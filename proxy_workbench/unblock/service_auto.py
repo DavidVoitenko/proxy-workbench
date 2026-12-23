@@ -952,7 +952,13 @@ class Auto(Double, Steps, FarWays):
         if self._service.connection.session is None:
             return None                         # It has ended during the question before.
         place = self._service.network()
-        found = self._address = await exit_address(self._service.connection.through())
+        connection = self._service.connection
+        found = self._address = await exit_address(connection.through())
+        if found is not None and place == self._service.network() and (connection.view()['current'] or {}).get('id') == ident and not (
+                connection.settings.get('pairs')):
+            with suppress(UnblockError):        # The rule goes by the last answer, also when it is a worse one.
+                self._service.exits.keep(tuple(map(self._service.find, connection.settings['chain'] or [ident])), found)
+            connection.look()
         if self._exit[0] == ident:
             self._exit, self._where = (ident, None), place
             with suppress(UnblockError):        # Deleted meanwhile, and then nobody can tell.
@@ -961,14 +967,9 @@ class Auto(Double, Steps, FarWays):
                     found = self._service.exits.lately(node)
                 self._exit = ident, hides(node, found, self.known_address())
             self._country = getattr(found, 'country', None)
-            if found is not None and not self._service.connection.settings.get('pairs'):
-                with suppress(UnblockError):    # The rule goes by the last answer, also when it is a worse one.
-                    chain = self._service.connection.settings['chain']
-                    self._service.exits.keep(tuple(map(self._service.find, chain or [ident])), found)
-                self._service.connection.look()
-            elif found is not None and self._exit[1] is False:
+            if connection.settings.get('pairs') and self._exit[1] is False:
                 self._service.shield.proved = None      # Two servers and one address: that is no pair any more.
-                self._service.connection.look()
+                connection.look()
             self._service.guard.note('address', self._exit[1], ident)
             if self._country and self._service.private.get('seen', {}).get(ident) != self._country:
                 with suppress(UnblockError):    # The list and the card name the country that sites see.

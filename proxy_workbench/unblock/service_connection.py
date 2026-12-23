@@ -100,7 +100,7 @@ class Connection:
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
         self._parted = False                        # The person has taken the last one away himself.
-        self._card = False                          # The session was given a card for the whole computer last.
+        self._card = None                           # The options of the session, while it has a card for the whole computer.
         self._shut = ()                             # Two servers in a row that were closed by the protection.
         self.extras, self._ask_again = None, 0.0    # What the running session got from `service_rules`.
         self.holding = False                        # The session has no server yet and keeps everything closed.
@@ -797,7 +797,7 @@ class Connection:
         await self._met(nodes)
         self.session, self.extras = self._service.session(self.settings), _extras(options)
         self.session.rule = self._service.promise
-        self.session.kill_switch, self._card = self._card_closes(), bool(options.tun)
+        self.session.kill_switch, self._card = self._card_closes(), options if options.tun else None
         return await blocking(self.session.start, nodes, options)
 
     async def _reload(self, nodes, options):
@@ -807,13 +807,17 @@ class Connection:
             system.agree()                      # It was turned on for the owner's nodes only.
         self.extras, self.session.kill_switch = _extras(options), self._card_closes()
         await self._met(nodes)
-        if self._card and not options.tun and self.closes() and not self._refused:
-            self.wants_system = True            # Before the card goes, or for a moment everything would go directly.
+        if self._card is not None and not options.tun and self.closes() and not self._refused:
+            # Before the card goes, or for a moment everything would go directly. Who carries the traffic until now may be a
+            # stranger without a yes, and to him the programs are not sent for a moment either.
+            with suppress(UnblockError):
+                await blocking(self.session.reload, [CLOSED], self._card)
+            self.wants_system = True
             await self._switch()
         try:
             return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
         finally:
-            self._card = bool(options.tun)
+            self._card = options if options.tun else None
 
     def _may_finish(self):
         """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
@@ -952,7 +956,7 @@ class Connection:
             except Exception as exc:
                 # The local port goes on working, and the page tells how to use it.
                 code, reason = code_of(exc, 'system_proxy')
-                if (reason or code) in ('gateway_unavailable', 'gateway_changed', 'not_running'):
+                if (reason or code) in ('gateway_unavailable', 'gateway_changed', 'not_running', 'public_nodes_need_consent'):
                     self._retry = 0.0           # The session has just closed or opened, and nobody has refused anything.
                     return
                 self.wants_system, self._refused = False, True
