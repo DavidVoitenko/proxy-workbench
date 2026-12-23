@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">سرور تلاش ہو رہا ہے</string>
+    <string name="ui_step_site">ویب سائٹ کھل رہی ہے</string>
+    <string name="ui_step_ready">تیار</string>
+    <string name="ui_today">آج</string>
+    <string name="ui_traffic_quiet">خاموش</string>
+    <string name="ui_traffic_idle">صفحے لوڈ ہوں تو رفتار دکھے گی</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">دوسرے طریقے</string>
+    <string name="ui_other_ways_hide">دوسرے طریقے چھپائیں</string>
+    <string name="ui_more_purpose">مقصد کے مطابق چنیں</string>
+</resources>

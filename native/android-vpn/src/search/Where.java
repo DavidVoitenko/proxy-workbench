@@ -15,6 +15,8 @@ import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.util.Locale;
 import java.util.TreeSet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 
@@ -23,6 +25,10 @@ import org.proxyworkbench.vpn.servers.OpenNodes;
  * and the names that a Wi-Fi gives to every phone. Only a hash with a secret of this phone is kept.
  */
 public final class Where {
+    private static final int MAX_TRUSTED = 128;
+    private static final ExecutorService FILES = Executors.newSingleThreadExecutor(work -> new Thread(work, "where-store"));
+    private static volatile Learned cached;
+
     private Where() { }
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("networks", Context.MODE_PRIVATE); }
@@ -70,8 +76,16 @@ public final class Where {
         }
     }
 
+    private static Learned current(Context context) {
+        Learned hit = cached;
+        if (hit != null) return hit;
+        Learned loaded = Learned.read(memory(context).getString("learned", ""));
+        cached = loaded;
+        return loaded;
+    }
+
     public static Learned.Memory learned(Context context, boolean hide, boolean limited) {
-        return Learned.read(memory(context).getString("learned", "")).of(id(context, hide, limited), System.currentTimeMillis());
+        return current(context).of(id(context, hide, limited), System.currentTimeMillis());
     }
 
     /** This way has opened a page here. */
@@ -85,13 +99,17 @@ public final class Where {
     private static void change(Context context, boolean hide, boolean limited, java.util.function.UnaryOperator<Learned.Memory> step) {
         String id = id(context, hide, limited);
         if (id == null) return;
-        Learned all = Learned.read(memory(context).getString("learned", ""));
+        Learned all = current(context);
         Learned.Memory before = all.of(id, System.currentTimeMillis()), after = step.apply(before);
-        if (after != before) memory(context).edit().putString("learned", all.put(id, after).save()).apply();
+        if (after != before) {
+            String saved = all.put(id, after).save();
+            Context app = context.getApplicationContext();
+            FILES.execute(() -> memory(app).edit().putString("learned", saved).apply());
+        }
     }
 
     private static Network trustedIn;
-    private static final java.util.Set<String> TRUSTED = new java.util.HashSet<>();
+    private static final java.util.Set<String> TRUSTED = new java.util.LinkedHashSet<>();
 
     /**
      * The person uses this own server although nobody can tell whether it hides the address. That holds until the phone leaves the
@@ -102,6 +120,10 @@ public final class Where {
         if (here == null) return;
         if (!here.equals(trustedIn)) TRUSTED.clear();
         trustedIn = here;
+        if (!TRUSTED.contains(key) && TRUSTED.size() >= MAX_TRUSTED) {
+            java.util.Iterator<String> it = TRUSTED.iterator();
+            if (it.hasNext()) { it.next(); it.remove(); }
+        }
         TRUSTED.add(key);
     }
 
@@ -114,5 +136,13 @@ public final class Where {
         return TRUSTED.contains(key);
     }
 
-    public static void cleared(Context context) { memory(context).edit().clear().apply(); }
+    public static void cleared(Context context) {
+        cached = null;
+        synchronized (Where.class) {
+            trustedIn = null;
+            TRUSTED.clear();
+        }
+        Context app = context.getApplicationContext();
+        FILES.execute(() -> memory(app).edit().clear().apply());
+    }
 }

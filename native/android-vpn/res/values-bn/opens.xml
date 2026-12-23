@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">কী খোলে</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT এবং আরও</string>
+    <string name="opens_lead">অ্যাপটি সরাসরি সাইট খোলে। সাইন ইন, কল ও ভিডিও আলাদাভাবে কাজ করতে পারে।</string>
+    <string name="opens_tip">কিছু খুলছে না? সেটিতে চাপ দিন, অ্যাপটি সেটি খোলে এমন সার্ভার খুঁজবে।</string>
+    <string name="opens_start">কী খোলে পরীক্ষা করুন</string>
+    <string name="opens_find">%1$s খোলে এমন সার্ভার খুঁজবেন? সার্ভার না পাওয়া পর্যন্ত বর্তমান সংযোগ থাকবে।</string>
+    <string name="opens_find_yes">খুঁজুন</string>
+</resources>

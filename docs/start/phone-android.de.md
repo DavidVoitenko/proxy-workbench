@@ -48,7 +48,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 - **Immer Ihre Adresse verbergen.** Tippen Sie auf **Mehr**, dann auf **Seiten über VPN**, und schalten Sie **Meine Adresse immer verbergen** ein. Websites öffnen sich dann nur über einen Server. Schließt Android die App selbst, sehen Websites Ihre Adresse wieder. Dagegen hilft **Verbindungen ohne VPN blockieren** in den VPN-Einstellungen von Android.
 - **Neue Versionen bekommen.** Die App aktualisiert sich selbst. Manchmal bittet Android Sie um Bestätigung. Alles dazu finden Sie unter **Mehr** → **Aktualisierung**.
 - **Kostenlose Proxys für eine andere App.** Tippen Sie auf **Mehr**, dann auf **Kostenlose Proxys**. [Mehr dazu](find-free-proxies.de.md#auf-einem-android-handy)
-- **Ihre Sprache.** Die App spricht 18 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr** → **Sprache** ändern Sie nur die App.
+- **Ihre Sprache.** Die App spricht 24 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr** → **Sprache** ändern Sie nur die App.
 
 **Nach der Installation.** Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie sie aus.
 

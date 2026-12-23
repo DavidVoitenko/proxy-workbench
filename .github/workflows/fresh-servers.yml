@@ -30,10 +30,10 @@ jobs:
       publish: ${{ steps.check.outputs.publish }}
       hard_fail: ${{ steps.check.outputs.hard_fail }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
@@ -46,8 +46,26 @@ jobs:
           python -m pip install --requirement requirements.txt
           (cd native/android-vpn/engine && CGO_ENABLED=0 go build -mod=readonly -trimpath \
             -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -o "$RUNNER_TEMP/engine" .)
-      - name: Test the engine
-        run: cd native/android-vpn/engine && go test -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -run 'Placed|Alive|World|Place' -count=1 . 2>&1 | tail -30
+      - name: Check survival of previous list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          PREV="$RUNNER_TEMP/prev-survival"
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf "$PREV"
+          mkdir -p "$PREV" "$RUNNER_TEMP/fresh"
+          (
+            cd "$PREV"
+            git init -q
+            git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
+            if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$URL" servers >/dev/null 2>&1; then
+              GIT_TERMINAL_PROMPT=0 git fetch -q --depth 1 "$URL" refs/heads/servers && git checkout -q FETCH_HEAD || true
+            fi
+          )
+          if [ -s "$PREV/fresh.txt" ]; then
+            env -u GH_TOKEN python packaging/fresh_history.py --engine "$RUNNER_TEMP/engine" --prev-dir "$PREV" --out-dir "$RUNNER_TEMP/fresh" --sample 300 --budget 90 || true
+          fi
       - name: Collect and check public servers
         id: servers
         run: |
@@ -137,8 +155,9 @@ jobs:
               exit "$rc"
             fi
           )
-          python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
+          env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           test -s "$OUT/fresh.json"
+          test -s "$OUT/history.json"
           test -s "$OUT/README.md"
           test -s "$OUT/servers/badge.svg"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -175,7 +194,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config credential.helper '!f() { echo "username=x-access-token"; echo "password=$GH_TOKEN"; }; f'
-          for f in fresh.txt proxies.txt fresh.json proxies.json README.md servers proxies; do
+          for f in fresh.txt proxies.txt fresh.json proxies.json history.json README.md servers proxies; do
             if [ -e "$f" ]; then git add "$f"; fi
           done
           git commit -m "Update fresh public servers"

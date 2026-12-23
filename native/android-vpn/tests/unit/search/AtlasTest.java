@@ -90,18 +90,25 @@ public final class AtlasTest {
     }
 
     private static void closedOnly() throws IOException {
+        // Unusable entries (plain vless/vmess/ss, private/loopback hosts, realm) are dropped before indexing.
         String plainVless = "vless://11111111-1111-4111-8111-111111111111@plain.example.org:80?security=none#DE";
-        String plainVmessJson = "{\"v\":\"2\",\"ps\":\"🇩🇪 plain\",\"add\":\"plain2.example.org\",\"port\":\"80\",\"id\":\"11111111-1111-4111-8111-111111111111\",\"aid\":\"0\",\"scy\":\"none\",\"net\":\"tcp\",\"tls\":\"\"}";
+        String plainVmessJson = "{\"v\":\"2\",\"ps\":\"\uD83C\uDDE9\uD83C\uDDEA plain\",\"add\":\"plain2.example.org\",\"port\":\"80\",\"id\":\"11111111-1111-4111-8111-111111111111\",\"aid\":\"0\",\"scy\":\"none\",\"net\":\"tcp\",\"tls\":\"\"}";
         String plainVmess = "vmess://" + Base64.getEncoder().encodeToString(plainVmessJson.getBytes(StandardCharsets.UTF_8));
         String plainOnly = "vless://11111111-1111-4111-8111-111111111111@only.example.org:80?security=none#FR";
+        String localHost = "trojan://pw@127.0.0.1:443#DE";
+        String plainSs = "ss://" + Base64.getUrlEncoder().withoutPadding().encodeToString("none:pw".getBytes(StandardCharsets.UTF_8)) + "@s.example.org:8388#DE";
+        String realmHy2 = "hysteria2://pw@h.example.org:443?realm=example.com#DE";
         Atlas.Maker maker = new Atlas.Maker();
-        maker.add(plainVless + "\n" + plainVmess + "\n" + link(9, "🇩🇪 safe") + "\n" + plainOnly);
+        maker.add(plainVless + "\n" + plainVmess + "\n" + link(9, "\uD83C\uDDE9\uD83C\uDDEA safe") + "\n" + plainOnly
+            + "\n" + localHost + "\n" + plainSs + "\n" + realmHy2);
         Atlas.Packed packed = maker.pack(2);
         Atlas atlas = Atlas.open(packed.head);
+        same(atlas.counts(), "{DE=1}");
         List<OpenNodes.Node> de = atlas.servers("DE", body(packed), 10, node -> true);
         same(de.size(), 1);
         same(de.get(0).options.get("server"), "h9.example.org");
         same(atlas.servers("FR", body(packed), 10, node -> true).size(), 0);
+        expect(atlas.counts() == atlas.counts(), "Cached counts");
     }
 
     /** Without a network nothing comes, without the consent nothing is asked, and a list that is a page is none. */
@@ -170,6 +177,20 @@ public final class AtlasTest {
         expect(rest.silent(Collections.singleton("other")) == rest, "Nothing new");
         for (int i = 0; i < 40; i++) rest = rest.add(OpenNodes.parse(link(100 + i, "x")).nodes.get(0), "DE", i, now + i);
         expect(rest.in("DE", now + 40).size() == Finds.OF_COUNTRY && rest.rows.size() == Finds.OF_COUNTRY + 1, "No endless list");
+        // Batch add and strict MOST bound.
+        List<OpenNodes.Node> batchNodes = new ArrayList<>();
+        List<String> batchCountries = new ArrayList<>();
+        List<Integer> batchDelays = new ArrayList<>();
+        String[] iso = java.util.Locale.getISOCountries();
+        for (int i = 0; i < Finds.MOST + 60; i++) {
+            batchNodes.add(OpenNodes.parse(link(5000 + i, "x")).nodes.get(0));
+            batchCountries.add(iso[i % 40]);
+            batchDelays.add(100 + i);
+        }
+        Finds batched = Finds.EMPTY.addBatch(batchNodes, batchCountries, batchDelays, now + 50);
+        expect(batched.rows.size() == Finds.MOST, "Bounded MOST: " + batched.rows.size());
+        expect(batched.of(batchNodes.get(batchNodes.size() - 1).key) != null, "O(1) lookup");
+        expect(batched.of("missing") == null, "Missing key");
     }
 
     private static void page() throws Exception {
@@ -205,6 +226,12 @@ public final class AtlasTest {
             same(Countries.known("iceland") + Countries.known("zzz") + Countries.known("united"), "ISnullnull");
         }
         expect(Countries.matches("DE", "герм") == false && Countries.matches("DE", "germany"), "Only the language of the app and English");
+        List<Countries.Country> all = Countries.list(Collections.emptyList(), new HashMap<String, Integer>() {{
+            put("DE", 10); put("JP", 20); put("US", 30);
+        }}, null);
+        same(Countries.filter(all, "japan").size(), 1);
+        same(Countries.filter(all, "japan").get(0).code, "JP");
+        same(Countries.filter(all, "").size(), 3);
     }
 
     /** People type what they say, and that is seldom the official name. */
@@ -266,6 +293,32 @@ public final class AtlasTest {
         page();
         words();
         one();
+        spreadFinds();
         System.out.println("Atlas OK");
+    }
+
+    private static void spreadFinds() throws IOException {
+        long now = 1_000 * Finds.FRESH_MS;
+        Finds finds = Finds.EMPTY;
+        for (int i = 0; i < 40; i++) {
+            finds = finds.add(OpenNodes.parse(link(200 + i, "🇯🇵 s" + i)).nodes.get(0), "JP", 90 + (i % 20), now);
+        }
+        String starKey = finds.rows.get(10).node.key;
+        finds = finds.star(starKey, true);
+        // Star stays first regardless of device seed; non-stars vary between devices.
+        List<Finds.Found> a = finds.in("JP", now, 101L);
+        List<Finds.Found> b = finds.in("JP", now, 202L);
+        expect(a.get(0).node.key.equals(starKey) && b.get(0).node.key.equals(starKey), "Star exact");
+        expect(!a.get(1).node.key.equals(b.get(1).node.key) || !a.get(2).node.key.equals(b.get(2).node.key), "Spread");
+        // Atlas.servers with seed returns different subsets for large countries.
+        Atlas.Maker maker = new Atlas.Maker();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 300; i++) sb.append(link(500 + i, "🇩🇪 d" + i)).append('\n');
+        maker.add(sb.toString());
+        Atlas.Packed packed = maker.pack(10);
+        Atlas atlas = Atlas.open(packed.head);
+        List<OpenNodes.Node> s1 = atlas.servers("DE", body(packed), 20, node -> true, 303L);
+        List<OpenNodes.Node> s2 = atlas.servers("DE", body(packed), 20, node -> true, 404L);
+        expect(s1.size() == 20 && s2.size() == 20 && !s1.get(0).key.equals(s2.get(0).key), "Atlas spread");
     }
 }

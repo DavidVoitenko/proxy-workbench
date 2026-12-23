@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Açılan saytlar</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT və başqaları</string>
+    <string name="opens_lead">Tətbiq saytların özünü açır. Hesaba giriş, zənglər və videolar fərqli işləyə bilər.</string>
+    <string name="opens_tip">Nəsə açılmır? Ona toxunun, tətbiq açan server axtaracaq.</string>
+    <string name="opens_start">Açılanları yoxla</string>
+    <string name="opens_find">%1$s saytını açan server axtarılsın? Tapılana qədər hazırkı bağlantı qalacaq.</string>
+    <string name="opens_find_yes">Axtar</string>
+</resources>

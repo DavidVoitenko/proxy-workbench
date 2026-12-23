@@ -198,7 +198,7 @@ phone.alt_countries: "Workbench VPN: die Seite Länder; Balken zeigen, wie schne
 phone.alt_proxy: "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden"
 
 android.title: "Android"
-android.button: "**[Derselbe Knopf auf dem Handy](@start_android).** Unsere eigene App, ohne Computer und ohne Konto, in 18 Sprachen."
+android.button: "**[Derselbe Knopf auf dem Handy](@start_android).** Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen."
 android.countries: "**[Länder](@start_country).** Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen."
 android.check: "**[Verbindung prüfen](@start_check).** Geschwindigkeit, eine saubere Adresse und Datenlecks."
 android.ai: "**[KI-Dienste](@start_ai).** Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren."
@@ -285,7 +285,7 @@ auto.more: "**[Browser-Erweiterung](@extension)** für Chrome und Firefox. Ferti
 auto.cli: "**[Kommandozeile](@cli).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`."
 
 comfort.title: "Komfort und Datenschutz"
-comfort.languages: "**12 Sprachen am Computer, 18 auf dem Handy,** ein dunkles und ein helles Design."
+comfort.languages: "**12 Sprachen am Computer, 24 auf dem Handy,** ein dunkles und ein helles Design."
 comfort.tools: "**[Alle Werkzeuge auf einer Seite](@tools),** mit einer Suche nach dem, was Sie tun möchten."
 comfort.update: "**[Die App aktualisiert sich selbst](@update)** von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten."
 comfort.account: "**Kein Konto** und keine Nutzungsstatistik."

@@ -72,7 +72,7 @@ public final class ReviewScreen extends Screen {
         LinearLayout more = p.details(page, false);
         p.note(more, t("review_owner"));
         if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.note(more, t("proxy_open"));
-        if (address != null) p.note(more, t("review_subscription", String.valueOf(Uri.parse(address).getHost())));
+        if (address != null) p.note(more, t("review_subscription", Lang.quoted(String.valueOf(Uri.parse(address).getHost()))));
         if (unverified > 0) p.note(more, t(list.nodes.size() == 1 ? "key_unverified" : "review_unverified", unverified));
         if (list.skipped > 0) p.note(more, t("review_skipped", list.skipped));
         for (OpenNodes.Node node : list.nodes.subList(0, Math.min(12, list.nodes.size()))) p.note(more, node.detail());

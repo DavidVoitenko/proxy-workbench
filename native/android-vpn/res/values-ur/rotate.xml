@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">پتہ خود بدلیں</string>
+    <string name="rotate_lead">کنکشن کے دوران ایپ ساتھ ہی دوسرا سرور ڈھونڈتی ہے اور صرف اس کے چلنے پر بدلتی ہے۔</string>
+    <string name="rotate_off">بند</string>
+    <string name="rotate_every">ہر %1$s منٹ بعد</string>
+    <string name="rotate_next">%1$s منٹ میں نیا پتہ</string>
+    <string name="rotate_note">آپ کا چنا ہوا ملک، سروسز، ویب سائٹس اور دوہری حفاظت برقرار رہتی ہے۔ سرور نہ ملے تو کنکشن جاری رہتا ہے اور ۵ منٹ بعد دوبارہ کوشش ہوتی ہے۔</string>
+    <string name="rotate_waits_tv">TV پر VPN شیئر کرتے وقت رکا رہتا ہے، تاکہ TV کا کنکشن نہ ٹوٹے۔</string>
+    <string name="rotate_waits_own">آپ کے خود چنے ہوئے سرور کو نہیں بدلتا۔</string>
+    <string name="rotate_waits_pause">VPN کے وقفے کے دوران رکا رہتا ہے۔</string>
+</resources>

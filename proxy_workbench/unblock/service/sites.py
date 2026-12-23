@@ -319,6 +319,7 @@ class Sites:
         self._country = ''                      # Where a node has to come out, or nowhere special.
         self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
         self._behind = {}                       # node key -> whether `BEHIND` opened
+        self._delays = {}                       # node key -> measured ms from the latest narrow scan
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
         self._held = None                       # The same while another way is being tried, see `aside`.
@@ -554,6 +555,20 @@ class Sites:
         better = [node for node in good if self._behind.get(node.key) is not False or node.key[:16] in stars]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         found = better if len(better) >= min(FEW, want) else good
+        # Spread public nodes of similar speed using this device's seed while keeping stars, pinned and own exact.
+        if self._delays:
+            from ..nodes import spread
+            seed = self._service.spread_seed()
+            fixed = [node for node in found if node.source == 'personal' or node.key[:16] in stars or node.key[:16] == chosen]
+            public_front = [node for node in found if node not in fixed and self._behind.get(node.key) is not False and node.key in self._delays]
+            public_back = [node for node in found if node not in fixed and self._behind.get(node.key) is False and node.key in self._delays]
+            public_rest = [node for node in found if node not in fixed and node.key not in self._delays]
+            found = [
+                *fixed,
+                *spread.order_by_speed(public_front, lambda node: self._delays[node.key], lambda node: node.key, seed),
+                *spread.order_by_speed(public_back, lambda node: self._delays[node.key], lambda node: node.key, seed),
+                *public_rest,
+            ]
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
         return tuple([node for node in found if node.source == 'personal' or encrypted(node)] or found)
 
@@ -597,6 +612,7 @@ class Sites:
 
         dns = None
         self.done, self.total = 0, len(nodes)
+        self._delays = {}
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
         spoken = {}
@@ -645,10 +661,13 @@ class Sites:
                                     on_result=tested, cores=cores, spoken=scan.spoken, **url)
             self._service.remember(rows)
             memory.learn(rows)
+            for row in rows:
+                if row.ok and row.delay is not None:
+                    self._delays[row.node.key] = row.delay
             if self._country:                   # The lists hold back what is silent, so the next look asks others.
                 self._service.lists.note([row.node for row in rows if not row.ok and row.code != 'not_checked'])
             # `check` keeps the order it got. For the reserve that says more than a delay.
-            alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
+            alive = self._nearest([row.node for row in (rows if in_order else controller.rank(rows, seed=self._service.spread_seed())) if row.ok])
             alive.sort(key=nearer)
             self._open(alive, scan)
             seen = [scan.results[node.key] for node in alive if node.key in scan.results]

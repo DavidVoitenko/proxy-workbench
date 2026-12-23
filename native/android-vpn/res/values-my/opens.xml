@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">ဖွင့်နိုင်သည့်အရာများ</string>
+    <string name="opens_hint">YouTube၊ Telegram၊ ChatGPT နှင့် အခြားအရာများ</string>
+    <string name="opens_lead">အက်ပ်က ဝဘ်ဆိုက်များကို တိုက်ရိုက်ဖွင့်ပေးသည်။ အကောင့်ဝင်ခြင်း၊ ဖုန်းခေါ်ခြင်းနှင့် ဗီဒီယိုကြည့်ခြင်းတို့မှာ ကွဲပြားနိုင်သည်။</string>
+    <string name="opens_tip">တစ်ခုခု မဖွင့်ဘူးလား။ ၎င်းကိုနှိပ်ပါ။ အက်ပ်က ဖွင့်ပေးနိုင်မည့် ဆာဗာကို ရှာပေးမည်။</string>
+    <string name="opens_start">ဖွင့်နိုင်သည်များ စစ်ဆေးရန်</string>
+    <string name="opens_find">%1$s ကို ဖွင့်ပေးနိုင်သည့် ဆာဗာကို ရှာမလား။ တွေ့သည်အထိ လက်ရှိချိတ်ဆက်မှုကို ဆက်ထားမည်။</string>
+    <string name="opens_find_yes">ရှာရန်</string>
+</resources>

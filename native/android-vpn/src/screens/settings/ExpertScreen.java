@@ -103,4 +103,14 @@ public final class ExpertScreen extends Screen {
 
     /** The proxy must never outlive a visible screen. */
     @Override public void paused() { if (mobile != null) mobile.stop(); }
+
+    @Override public void leave() {
+        if (mobile != null) mobile.stop();
+        super.leave();
+    }
+
+    @Override public void closed() {
+        if (mobile != null) mobile.stop();
+        super.closed();
+    }
 }

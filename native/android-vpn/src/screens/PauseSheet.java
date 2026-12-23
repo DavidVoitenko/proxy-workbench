@@ -66,8 +66,7 @@ public final class PauseSheet {
                 app.top().refresh();
             });
         } else {
-            PauseAlarm.pause(app, PauseTimer.FIFTEEN_MIN_MS);
-            app.top().refresh();
+            show(app);
         }
     }
 

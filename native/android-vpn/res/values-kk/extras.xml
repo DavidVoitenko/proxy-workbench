@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Өшірулі</string>
+    <string name="tile_search">Сервер ізделуде…</string>
+    <string name="tile_failed">Қосылмады</string>
+    <string name="tile_add">Жылдам баптауларға батырма қосу</string>
+    <string name="tile_hint">Қолданбаны ашпай-ақ VPN-ді бір түртіп қосып, өшіріңіз.</string>
+    <string name="tile_added">Батырма жылдам баптауларда.</string>
+    <string name="tile_step_open">Жылдам баптауларды ашып, қарындашты түртіңіз</string>
+    <string name="tile_step_drag">Workbench VPN-ді жоғары сүйреңіз</string>
+    <string name="routes_direct">VPN-сіз, тікелей</string>
+    <string name="routes_direct_hint">Шетелден келгендерді қабылдамайтын сайттар үшін, мысалы, банк. Олар мекенжайыңызды көреді.</string>
+    <string name="routes_direct_waits">Бұл тізім күтіп тұр: «Мекенжайымды әрдайым жасыру» қосулы.</string>
+    <string name="exit_but">Сіз таңдаған сайттардан басқа сайттар сіздің орнына %1$s көреді</string>
+    <string name="address_hidden_but">Сіз таңдаған сайттардан басқа сайттар мекенжайыңызды көрмейді</string>
+    <string name="site_past">VPN-сіз ашу</string>
+    <string name="site_past_added">%1$s енді VPN-сіз ашылады және мекенжайыңызды көреді. Сайт бетін қайта жүктеңіз.</string>
+    <string name="ads_title">Жарнама мен бақылауды бұғаттау</string>
+    <string name="ads_hint">VPN қосулы кезде жұмыс істейді. Бейнелер ішіндегі жарнама қалуы мүмкін.</string>
+    <string name="ads_on">VPN қосулы кезде жұмыс істейді. Сайт дұрыс ашылмай ма? Мұны өшіріп, бетті қайта жүктеңіз.</string>
+    <string name="calls_good">Қоңырау мен ойынға жақсы · жауап %1$s мс</string>
+    <string name="calls_slow">Қоңырау кідіруі мүмкін · жауап %1$s мс</string>
+    <string name="calls_none">Бұл желіде қоңырау мен ойын істемеуі мүмкін</string>
+    <string name="calls_vain">Тексерілген серверлердің ешқайсысы жарамады.</string>
+    <string name="calls_find">Қоңырауға сервер табу</string>
+    <string name="must_title">Ашылуы міндетті сайттар</string>
+    <string name="must_lead">4 сайтқа дейін. Барлығын ашатын сервер арқылы ғана қосыламыз.</string>
+    <string name="must_find">Оларды ашатын сервер табу</string>
+    <string name="must_many">4 сайттан артық болмайды</string>
+    <string name="must_opens">Тексерілді, ашады: %1$s</string>
+    <string name="must_closed">Қазір ашылмайды: %1$s</string>
+    <string name="must_none">%1$s ашатын сервер табылмады</string>
+</resources>

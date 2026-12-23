@@ -46,6 +46,8 @@ public final class Model extends Moment {
 
     private static Rate rate = new Rate();
     private static Runnable meter;
+    private static String countriesKey;
+    private static List<Countries.Country> countriesCache = java.util.Collections.emptyList();
 
     private Model() { }
 
@@ -193,7 +195,20 @@ public final class Model extends Moment {
     // ---- Countries ----
 
     /** Own countries first, then the checked ones by speed, then every other one that a list names. Empty while nothing is known: see loading(). */
-    public static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app), order(app)); }
+    public static List<Countries.Country> countries(MainActivity app) {
+        boolean others = others(app);
+        String chosen = country(app);
+        Countries.Order order = order(app);
+        OpenNodes state = app.state();
+        int storeHash = app.store == null ? 0 : java.util.Arrays.hashCode(app.store.identity());
+        String key = Known.version() + ":" + state.nodes.size() + ":" + state.picked + ":" + chosen + ":"
+            + others + ":" + order.name() + ":" + Lang.t("language_code") + ":" + storeHash;
+        if (key.equals(countriesKey)) return countriesCache;
+        List<Countries.Country> built = Countries.list(servers(app), Known.claimed(app, others), chosen, order);
+        countriesKey = key;
+        countriesCache = built;
+        return built;
+    }
 
     /** The page of one country at this moment. */
     public static Countries.Place place(MainActivity app, String code) {

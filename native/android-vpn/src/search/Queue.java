@@ -56,6 +56,11 @@ final class Queue {
 
     /** `worked` has carried a connection on this phone. `passes` is the kind that did in this very network the last time, or null. */
     static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight, Kind passes) {
+        return order(nodes, worked, sight, passes, 0L);
+    }
+
+    /** Same as above, spreading unknown servers with `seed` within each kind and neighbourhood turn when `seed != 0`. */
+    static List<OpenNodes.Node> order(Collection<OpenNodes.Node> nodes, java.util.function.Predicate<String> worked, Sight sight, Kind passes, long seed) {
         List<OpenNodes.Node> first = new ArrayList<>(), last = new ArrayList<>();
         Map<Kind, List<OpenNodes.Node>> kinds = new EnumMap<>(Kind.class);
         for (OpenNodes.Node node : nodes) {
@@ -65,10 +70,10 @@ final class Queue {
         List<List<OpenNodes.Node>> rows = new ArrayList<>();
         for (Map.Entry<Kind, List<OpenNodes.Node>> row : kinds.entrySet()) {
             boolean closed = sight.noDatagrams && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.TUNNEL);
-            if (closed) last.addAll(spread(row.getValue()));
+            if (closed) last.addAll(spread(row.getValue(), seed));
             // One connection for everything is stopped less often than many.
-            else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED)) rows.add(0, spread(row.getValue()));
-            else rows.add(spread(row.getValue()));
+            else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED)) rows.add(0, spread(row.getValue(), seed));
+            else rows.add(spread(row.getValue(), seed));
         }
         // The kind that has passed here goes first and has two places in every turn, so the others are not held up for long.
         for (List<OpenNodes.Node> row : new ArrayList<>(rows)) if (Kind.of(row.get(0)) == passes) {
@@ -88,13 +93,17 @@ final class Queue {
     }
 
     /** The usual port first, because strict networks close the others, and every neighbourhood before the second server of any. */
-    private static List<OpenNodes.Node> spread(List<OpenNodes.Node> nodes) {
-        Map<String, Integer> seen = new HashMap<>(), turn = new HashMap<>();
-        for (OpenNodes.Node node : nodes)
-            turn.put(node.key, seen.merge(((String) node.options.get("server")).replaceFirst("[.:][^.:]*$", "") + usual(node), 1, Integer::sum));
+    private static List<OpenNodes.Node> spread(List<OpenNodes.Node> nodes, long seed) {
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
+        if (seed != 0L) rows.sort((a, b) -> Spread.compare(seed, a.key, b.key));
+        Map<String, Integer> seen = new HashMap<>(), turn = new HashMap<>();
+        for (OpenNodes.Node node : rows)
+            turn.put(node.key, seen.merge(((String) node.options.get("server")).replaceFirst("[.:][^.:]*$", "") + usual(node), 1, Integer::sum));
         // Somebody on the way could take the place of a server that proves nothing, so such a one waits for the others.
-        rows.sort(java.util.Comparator.comparing(OpenNodes.Node::unverified).thenComparing(node -> turn.get(node.key)).thenComparing(node -> !usual(node)));
+        java.util.Comparator<OpenNodes.Node> order = java.util.Comparator.comparing(OpenNodes.Node::unverified)
+            .thenComparing(node -> turn.get(node.key)).thenComparing(node -> !usual(node));
+        if (seed != 0L) order = order.thenComparing((a, b) -> Spread.compare(seed, a.key, b.key));
+        rows.sort(order);
         return rows;
     }
 

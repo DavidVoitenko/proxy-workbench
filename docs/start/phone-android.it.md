@@ -48,7 +48,7 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 - **Nascondere sempre il tuo indirizzo.** Tocca **Altro**, poi **Quali siti usano la VPN** e attiva **Nascondi sempre il mio indirizzo**. I siti si apriranno solo tramite un server. Se Android chiude l’app da solo, vedranno di nuovo il tuo indirizzo. Per evitarlo, attiva **Blocca le connessioni senza VPN** nelle impostazioni VPN di Android.
 - **Ricevere nuove versioni.** L’app si aggiorna da sola. A volte Android ti chiede di confermare. Trovi tutto in **Altro → Aggiornamento**.
 - **Proxy gratuiti per un’altra app.** Tocca **Altro**, poi **Proxy gratuiti**. [Scopri di più](find-free-proxies.it.md#su-un-telefono-android)
-- **La tua lingua.** L’app parla 18 lingue e segue quella del telefono. **Altro → Lingua** cambia solo la lingua dell’app.
+- **La tua lingua.** L’app parla 24 lingue e segue quella del telefono. **Altro → Lingua** cambia solo la lingua dell’app.
 
 **Dopo l’installazione.** Revoca il permesso del passaggio 2: nelle impostazioni del telefono cerca «app sconosciute», scegli il browser e disattivalo.
 

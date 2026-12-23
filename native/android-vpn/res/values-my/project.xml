@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">ပရောဂျက်အကြောင်း</string>
+    <string name="project_lead">ခလုတ်တစ်ခုနှိပ်ရုံဖြင့် သုံးနိုင်သော အခမဲ့ VPN နှင့် အခမဲ့ ပရောက်စီများပါသည့် အက်ပ်။ မူရင်းကုဒ်ကို အများမြင်နိုင်ပြီး GitHub မရှိလည်း အားလုံးသုံးနိုင်သည်။</string>
+    <string name="project_open">အကောင့်မလိုပါ</string>
+    <string name="project_account">GitHub အကောင့်ဖြင့်</string>
+    <string name="project_tell">မိတ်ဆွေကို ပြောပြရန်</string>
+    <string name="project_report">အက်ပ်က ဖြည့်ပေးမည်၊ သင်က ပို့ပေးပါ</string>
+    <string name="project_versions">ဗားရှင်းအသစ်များ</string>
+    <string name="project_code">မူရင်းကုဒ်</string>
+    <string name="project_star">ကြယ်ပွင့်ပေးရန်</string>
+    <string name="project_star_hint">အခြားသူများ အက်ပ်ကို ရှာတွေ့ရန် ကူညီပေးသည်</string>
+    <string name="project_vote">အကြံပြုချက်နှင့် မဲများ</string>
+    <string name="project_vote_hint">အကြံပြုချက်ရေးပါ သို့မဟုတ် အခြားသူ၏အကြံကို ထောက်ခံပါ</string>
+    <string name="project_words">ဘာသာပြန်ကို ပိုကောင်းအောင်လုပ်ရန်</string>
+    <string name="project_words_hint">စကားစုတစ်ခု ပြင်ပေးရုံနဲ့ ရပါပြီ</string>
+    <string name="project_list">စာရင်းပို့ရန်</string>
+    <string name="project_list_hint">ဖွင့်နိုင်သော ပရောက်စီများ သို့မဟုတ် ဆာဗာများ</string>
+    <string name="project_bug">ပြဿနာတင်ပြရန်</string>
+    <string name="project_public">GitHub တွင် သင်လုပ်သမျှကို သင့်အကောင့်အမည်နှင့်အတူ လူတိုင်းမြင်နိုင်သည်။</string>
+    <string name="project_safer">သင်နေထိုင်ရာတွင် အန္တရာယ်ရှိနိုင်ပါက မိတ်ဆွေကိုသာ ပြောပြပါ။</string>
+    <string name="project_message">Proxy Workbench: ခလုတ်တစ်ခုနှိပ်ရုံဖြင့် သုံးနိုင်သော အခမဲ့ VPN နှင့် ပရောက်စီများပါသည့် အက်ပ်။ Windows၊ Mac၊ Linux နှင့် Android အတွက်ဖြစ်ပြီး မူရင်းကုဒ်ကို အများမြင်နိုင်သည်။ ဒေါင်းလုဒ်: %1$s</string>
+    <string name="project_send">လင့်ခ်ပို့ရန်</string>
+    <string name="project_closed">GitHub မဖွင့်ဘူးလား။</string>
+    <string name="project_closed_hint">အင်တာနက်မရှိဘဲ အက်ပ်ကို မျှဝေရန်</string>
+    <string name="project_source">GitHub တွင် ဗားရှင်းအသစ်များနှင့် မူရင်းကုဒ် ရှိသည်</string>
+    <string name="invite_text">အသုံးဝင်ခဲ့သလား။ GitHub တွင် ကြယ်ပွင့်ပေးပါ။ ဒါမှ အခြားသူတွေ ရှာတွေ့နိုင်မည်။</string>
+    <string name="invite_public">ကြယ်ပွင့်ပေးထားသည်ကို လူတိုင်းမြင်နိုင်သည်။ အကောင့်မရှိဘူးလား။ မိတ်ဆွေကို ပြောပြပါ။</string>
+    <string name="invite_later">နောက်မှ</string>
+    <string name="give_title">အက်ပ်မျှဝေရန်</string>
+    <string name="give_hint">Bluetooth သို့မဟုတ် သင့် Wi-Fi မှတစ်ဆင့် ဖိုင်အဖြစ်ပို့ပါ။ အင်တာနက်မလိုပါ။</string>
+    <string name="crash_github">GitHub တွင် ပြဿနာတင်ပြရန်</string>
+    <string name="report_form">GitHub ရှိ အတိုချုံးဖောင်</string>
+    <string name="report_form_hint">ရွေးချယ်စရာအနည်းငယ်သာရှိပြီး ရေးစရာမလိုပါ</string>
+</resources>

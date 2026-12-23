@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Мекенжайды автоматты өзгерту</string>
+    <string name="rotate_lead">Қосылып тұрғанда қолданба басқа серверді қатар іздейді де, ол жұмыс істегенде ғана ауысады.</string>
+    <string name="rotate_off">Өшірулі</string>
+    <string name="rotate_every">Әр %1$s минут сайын</string>
+    <string name="rotate_next">Жаңа мекенжай %1$s мин кейін</string>
+    <string name="rotate_note">Таңдаған еліңізді, қызметтерді, сайттарды және қос қорғанысты сақтайды. Сервер табылмаса, қосылым үзілмейді де, 5 минуттан кейін қайта іздейді.</string>
+    <string name="rotate_waits_tv">VPN теледидармен ортақ қолданылғанда кідіртіледі, теледидардың қосылымы үзілмейді.</string>
+    <string name="rotate_waits_own">Өзіңіз таңдаған серверді өзгертпейді.</string>
+    <string name="rotate_waits_pause">VPN кідіртілгенде тоқтайды.</string>
+</resources>

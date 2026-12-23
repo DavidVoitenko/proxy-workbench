@@ -48,7 +48,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 - **Toujours masquer votre adresse.** Touchez **Plus**, puis **Sites utilisant le VPN**, et activez **Toujours masquer mon adresse**. Les sites s’ouvrent alors uniquement par un serveur. Si Android ferme l’application, ils voient de nouveau votre adresse. Activez **Bloquer les connexions sans VPN** dans les réglages VPN d’Android pour éviter cela.
 - **Obtenir les nouvelles versions.** L’application se met à jour toute seule. Android vous demande parfois de confirmer. Tout se trouve sous **Plus → Mise à jour**.
 - **Proxys gratuits pour une autre application.** Touchez **Plus**, puis **Proxys gratuits**. [En savoir plus](find-free-proxies.fr.md#sur-un-téléphone-android).
-- **Votre langue.** L’application parle 18 langues et suit celle du téléphone. **Plus → Langue** ne change que l’application.
+- **Votre langue.** L’application parle 24 langues et suit celle du téléphone. **Plus → Langue** ne change que l’application.
 
 **Après l’installation.** Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 

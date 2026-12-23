@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Server qidirilmoqda</string>
+    <string name="ui_step_site">Sayt ochilmoqda</string>
+    <string name="ui_step_ready">Tayyor</string>
+    <string name="ui_today">Bugun</string>
+    <string name="ui_traffic_quiet">Tinch</string>
+    <string name="ui_traffic_idle">Sahifalar yuklanganda tezlik ko‘rinadi</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">Boshqa yo‘llar</string>
+    <string name="ui_other_ways_hide">Boshqa yo‘llarni yashirish</string>
+    <string name="ui_more_purpose">Maqsadga qarab tanlash</string>
+</resources>

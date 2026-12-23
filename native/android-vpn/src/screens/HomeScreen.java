@@ -141,10 +141,14 @@ public final class HomeScreen extends Screen {
         if (stepTrack != null) stepTrack.stop();
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
-        if (foot != null) foot.removeCallbacks(pauseTick);
+        if (foot != null) {
+            foot.removeCallbacks(pauseTick);
+            Invite.cancel(foot);
+        }
         if (aurora != null) aurora.animate().cancel();
         if (traffic != null) traffic.stop();
-        if (watching) { Model.unwatch(); watching = false; }
+        Model.unwatch();
+        watching = false;
     }
 
     @Override public void resumed() {
@@ -408,7 +412,8 @@ public final class HomeScreen extends Screen {
         row.addView(view, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
         TextView label = ui.type(row, text, compact ? 15 : 16, 650);
         label.setTextColor(ui.text());
-        label.setSingleLine(true);
+        label.setSingleLine(!ui.large());
+        label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(ui.dp(7));
         label.setLayoutParams(lp);
@@ -459,6 +464,8 @@ public final class HomeScreen extends Screen {
                 @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     info.setClassName(Button.class.getName());
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
+                        android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK, t("quick_remove")));
                 }
             });
         }
@@ -649,6 +656,7 @@ public final class HomeScreen extends Screen {
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
         why.setPadding(ui.dp(4),ui.dp(8),ui.dp(4),ui.dp(shut() ? 4 : 12));
+        why.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (shut()) {
             TextView held = ui.type(foot,t("home_closed"),compact ? 16 : 17,600);
             held.setGravity(Gravity.CENTER);
@@ -671,6 +679,7 @@ public final class HomeScreen extends Screen {
                     help == Trouble.Help.SETTINGS || help == Trouble.Help.WARP ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
                 Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
             }
+            Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> app.open(new HealthScreen())),"check",t("health_title"),false);
         }
     }
 }

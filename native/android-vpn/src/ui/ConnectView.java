@@ -74,7 +74,7 @@ public final class ConnectView extends FrameLayout {
         face = new RadialGradient(0,0,100,ui.dark ?
             new int[]{0xFF041317,0xFF082120,0xFF16403D,0xFF367369,0xFF1D5148} :
             new int[]{0xFFF7FFFC,0xFFDCFFF1,0xFFAFF8DC,0xFF8CDEBE,0xFF499982},stops,CLAMP);
-        filled = new RadialGradient(0,7,102,new int[]{0xFF004732,0xFF00774D,0xFF00C77B,0xFF20F79F,0xFF90FFDA},stops,CLAMP);
+        filled = new RadialGradient(0,7,102,new int[]{0xFF004732,0xFF00774D,0xFF00915D,0xFF20F79F,0xFF90FFDA},new float[]{0,.62f,.86f,.975f,1},CLAMP);
         amber = new RadialGradient(0,5,100,new int[]{0xFF45281C,0xFF64391A,0xFFB56612,0xFFFFAA32,0xFFFFDE8B},stops,CLAMP);
         gleam = new RadialGradient(-68,-87,110,new int[]{0xFFFFFFFF,0x90D3FFF7,0x2CBAF6EE,0x00CFFFFF},
             new float[]{0,.27f,.63f,1},CLAMP);
@@ -110,6 +110,7 @@ public final class ConnectView extends FrameLayout {
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(frame);
+        animate().cancel();
         super.onDetachedFromWindow();
     }
 

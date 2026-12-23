@@ -4,7 +4,7 @@ package org.proxyworkbench.vpn.state;
 import java.util.Locale;
 
 /**
- * Texts of the screen by name, from res/values and its 17 translations. Classes without Android use
+ * Texts of the screen by name, from res/values and its 23 translations. Classes without Android use
  * them too, so the source is set from outside: Locales on a phone, the XML files in a test on the JVM.
  */
 public final class Lang {
@@ -21,9 +21,9 @@ public final class Lang {
 
     static void use(Source next) {
         String code = String.valueOf(next.find("language_code"));
-        zero = code.equals("fa") ? '\u06F0' : '0'; // phones in Arabic and Hindi mostly show the Latin ones
-        leftwards = code.equals("ar") || code.equals("fa");
-        joined = leftwards || code.equals("hi");
+        zero = code.equals("fa") ? '\u06F0' : code.equals("bn") ? '\u09E6' : code.equals("my") ? '\u1040' : '0'; // phones in Arabic, Urdu and Hindi mostly show the Latin ones
+        leftwards = code.equals("ar") || code.equals("fa") || code.equals("ur");
+        joined = leftwards || code.equals("hi") || code.equals("bn") || code.equals("my");
         source = next;
     }
 

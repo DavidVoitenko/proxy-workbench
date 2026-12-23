@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">সীমাবদ্ধ নেটওয়ার্ক</string>
+    <string name="closed_lead">কিছু নেটওয়ার্কে নির্দিষ্ট সময়ে শুধু অনুমোদিত সাইট খোলে। তখন কিছুই ডাউনলোড করা যায় না, তাই সার্ভারগুলো আগে থেকেই ফোনে রাখতে হয়।</string>
+    <string name="closed_net_ordinary">সাধারণ নেটওয়ার্ক</string>
+    <string name="closed_net_approved">এখানে শুধু অনুমোদিত সাইট খোলে</string>
+    <string name="closed_net_offline">ইন্টারনেট নেই</string>
+    <string name="closed_net_unknown">এই নেটওয়ার্কে এখনও পরীক্ষা হয়নি</string>
+    <string name="closed_short_approved">শুধু অনুমোদিত সাইট</string>
+    <string name="closed_short_offline">ইন্টারনেট নেই</string>
+    <string name="closed_short_ordinary_ready">সাধারণ, সংরক্ষণ প্রস্তুত</string>
+    <string name="closed_short_ordinary_empty">সাধারণ, কিছু সংরক্ষিত নেই</string>
+    <string name="closed_short_ready">সংরক্ষণ প্রস্তুত</string>
+    <string name="closed_short_empty">এখনও কিছু সংরক্ষিত নেই</string>
+    <string name="closed_short_preparing">সংরক্ষণ তৈরি হচ্ছে</string>
+    <string name="closed_net_section">এই নেটওয়ার্ক</string>
+    <string name="closed_check_now">এখন পরীক্ষা করুন</string>
+    <string name="closed_reserve_section">সার্ভার সংরক্ষণ</string>
+    <string name="closed_reserve_ready">সংরক্ষণ প্রস্তুত: %1$s</string>
+    <string name="closed_reserve_ready_at">সংরক্ষণ প্রস্তুত: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">এখনও কিছু সংরক্ষিত নেই</string>
+    <string name="closed_servers_one">%1$sটি সার্ভার</string>
+    <string name="closed_servers_few">%1$sটি সার্ভার</string>
+    <string name="closed_servers_many">%1$sটি সার্ভার</string>
+    <string name="closed_updated_today">আজ %1$s-এ হালনাগাদ হয়েছে</string>
+    <string name="closed_updated_yesterday">গতকাল %1$s-এ হালনাগাদ হয়েছে</string>
+    <string name="closed_updated_on">%1$s-এ হালনাগাদ হয়েছে</string>
+    <string name="closed_reserve_honest">সংরক্ষণ করলে সংযোগের সম্ভাবনা বাড়ে, তবে নিশ্চয়তা নেই।</string>
+    <string name="closed_mobile_data">মোবাইল ডেটায় এতে ১ MB-এরও কম লাগবে।</string>
+    <string name="closed_get_ready">প্রস্তুত করুন</string>
+    <string name="closed_progress_lists">সার্ভারের তালিকা আনা হচ্ছে…</string>
+    <string name="closed_progress_starting">সার্ভার পরীক্ষা হচ্ছে…</string>
+    <string name="closed_progress_testing">সার্ভার পরীক্ষা হচ্ছে: %1$sটি, মোট %2$sটির মধ্যে</string>
+    <string name="closed_two_servers">পরপর দুটি সার্ভার চালু থাকলে এটি পাওয়া যাবে না।</string>
+    <string name="closed_prepare_empty">এই নেটওয়ার্কে সার্ভারের তালিকা আনা যায়নি। সাধারণ নেটওয়ার্কে চেষ্টা করুন।</string>
+    <string name="closed_prepare_none">পরীক্ষা করা কোনো সার্ভারই এখন সাড়া দেয়নি। পরে বা অন্য নেটওয়ার্কে চেষ্টা করুন।</string>
+    <string name="closed_help_section">আর কী কাজে লাগে</string>
+    <string name="closed_help_entry">সীমাবদ্ধ নেটওয়ার্কের জন্য নিজের সার্ভার</string>
+    <string name="closed_help_entry_hint">নিজের সার্ভারের জন্য নেটওয়ার্ক পরীক্ষা করুন</string>
+    <string name="closed_help_give">ইন্টারনেট ছাড়া অ্যাপটি দিন</string>
+    <string name="closed_help_give_hint">ফাইল হিসেবে পাঠান বা Wi-Fi দিয়ে শেয়ার করুন</string>
+</resources>

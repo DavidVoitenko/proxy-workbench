@@ -533,12 +533,23 @@ public final class Ui {
         return view;
     }
 
+    /** Gives a clickable non-button view the Button role for TalkBack. */
+    public static void asButton(View view) {
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+    }
+
     public void touch(View view, Runnable action) {
         view.setFilterTouchesWhenObscured(true);
         view.setMinimumHeight(dp(48));
         view.setMinimumWidth(dp(48));
         sink(view);
         view.setFocusable(true);
+        if (!(view instanceof Button) && !(view instanceof CompoundButton)) asButton(view);
         view.setOnClickListener(v -> {
             haptic(v, false);
             action.run();
@@ -645,6 +656,8 @@ public final class Ui {
         field.setHint(example);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines > 1
             ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
+        field.setTextDirection(View.TEXT_DIRECTION_LTR);
+        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         if (lines > 1) {
             field.setMinLines(lines);
             field.setMaxLines(8);
@@ -690,7 +703,7 @@ public final class Ui {
         field.setTextSize(16);
         field.setTextColor(text());
         field.setHintTextColor(muted());
-        field.setBackground(box(surface(), dark ? 0xFF445C6F : 0xFF6D877E, RADIUS_CARD));
+        field.setBackground(box(surface(), dark ? 0xFF4D697E : 0xFF6D877E, RADIUS_CARD));
     }
 
     /** Work in progress with a way to stop it. */
@@ -717,6 +730,8 @@ public final class Ui {
         TextView view = label(parent, "", size);
         view.setText(text);
         view.setTypeface(Typeface.MONOSPACE);
+        view.setTextDirection(View.TEXT_DIRECTION_LTR);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setPadding(dp(16), dp(12), dp(16), dp(12));
         view.setBackground(box(background(), border(), RADIUS_SMALL));

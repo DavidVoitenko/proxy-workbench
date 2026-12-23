@@ -217,7 +217,7 @@ The same and more, each function with its guide:
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [The same button on the phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). An app of our own, without a computer or an account, in 18 languages.
+- [The same button on the phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.html). An app of our own, without a computer or an account, in 24 languages.
 - [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html). The fastest one or any country of the free lists.
 - [Check the connection](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html). Speed, a clean address and leaks.
 - [AI services](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html). The app looks for a server that ChatGPT, Claude, Gemini and others accept.
@@ -275,7 +275,7 @@ Nobody can promise a way out of such a network. It depends on the operator and t
 <details>
 <summary><b>Comfort and privacy</b> · <b>7</b></summary>
 
-- 12 languages on the computer, 18 on the phone, a dark and a light theme.
+- 12 languages on the computer, 24 on the phone, a dark and a light theme.
 - [All tools on one page](docs/program/all-tools.md), with a search for what you want to do.
 - [The app updates itself](docs/program/auto-update.md) from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.
 - No account and no usage statistics.

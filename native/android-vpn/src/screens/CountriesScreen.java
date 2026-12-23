@@ -50,7 +50,15 @@ public final class CountriesScreen extends Screen {
     @Override public void turned() { redraw(); }
     @Override public void resumed() { kept = 0; }
 
+    @Override public void paused() {
+        if (rows != null) rows.removeCallbacks(rest);
+        rest = () -> { };
+        super.paused();
+    }
+
     @Override public void leave() {
+        if (rows != null) rows.removeCallbacks(rest);
+        rest = () -> { };
         super.leave();
         kept = app.place();
     }
@@ -67,6 +75,7 @@ public final class CountriesScreen extends Screen {
         title.setPadding(0,ui.dp(8),0,ui.dp(12));
         search = ui.field(page,"",Face.word("find"),1);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         search.setCompoundDrawablesRelative(ui.icon("find",22,ui.ink()),null,null,null);
         search.setCompoundDrawablePadding(ui.dp(12));
         search.setTextSize(17);
@@ -172,8 +181,7 @@ public final class CountriesScreen extends Screen {
             ui.arrow(row);
             row.setContentDescription(Lang.join(label,detail));
         }
-        List<Countries.Country> found = new ArrayList<>();
-        for (Countries.Country item : list) if (Countries.matches(item.code,query)) found.add(item);
+        List<Countries.Country> found = Countries.filter(list,query);
         if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==1) {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
@@ -319,16 +327,32 @@ public final class CountriesScreen extends Screen {
         private final Ui ui;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int bars;
-        Signal(Ui ui,Countries.Speed speed) {
+        private final boolean onSelected;
+        Signal(Ui ui,Countries.Speed speed) { this(ui,speed,false); }
+        Signal(Ui ui,Countries.Speed speed,boolean onSelected) {
             super(ui.activity);
             this.ui = ui;
+            this.onSelected = onSelected;
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             bars = speed == Countries.Speed.FAST ? 4 : speed == Countries.Speed.NORMAL ? 2 :
                 speed == Countries.Speed.SLOW ? 1 : 0;
         }
         @Override protected void onDraw(Canvas c) {
+            int active = onSelected ? (ui.dark ? 0xFFFFFFFF : 0xFF04694A) : ui.emerald();
+            int inactive = onSelected ? active : (ui.dark ? 0xFF5D767A : 0xFF6F8F87);
+            float stroke = Math.max(1f,ui.dp(1));
             for (int i=0;i<4;i++) {
-                paint.setColor(i<bars ? ui.emerald() : ui.dark ? 0xFF42565B : 0xFFB3D4CC);
-                c.drawRoundRect(ui.dp(i*9),ui.dp(18-6*i),ui.dp(i*9+5),getHeight(),ui.dp(2),ui.dp(2),paint);
+                float left = ui.dp(i*9), top = ui.dp(18-6*i), right = ui.dp(i*9+5), bottom = getHeight();
+                if (onSelected && i>=bars) {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(stroke);
+                    paint.setColor(inactive);
+                    c.drawRoundRect(left+stroke*.5f,top+stroke*.5f,right-stroke*.5f,bottom-stroke*.5f,ui.dp(2),ui.dp(2),paint);
+                } else {
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(i<bars ? active : inactive);
+                    c.drawRoundRect(left,top,right,bottom,ui.dp(2),ui.dp(2),paint);
+                }
             }
         }
     }

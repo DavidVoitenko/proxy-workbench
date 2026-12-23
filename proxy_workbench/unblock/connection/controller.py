@@ -460,9 +460,17 @@ class Result:
         return dict(self.node.public(), delay=self.delay, code=self.code)
 
 
-def rank(results):
-    """Working nodes, the fastest first."""
-    return sorted((row for row in results if row.ok), key=lambda row: row.delay)
+def rank(results, *, seed=None):
+    """Working nodes, the fastest first. With `seed`, public nodes in the good-speed band follow device order."""
+    ok = [row for row in results if row.ok]
+    if not seed or len(ok) <= 1:
+        return sorted(ok, key=lambda row: row.delay)
+    from ..nodes import spread
+    own = sorted((row for row in ok if row.node.source == 'personal'), key=lambda row: row.delay)
+    public = [row for row in ok if row.node.source != 'personal']
+    if public:
+        public = spread.order_by_speed(public, lambda row: row.delay, lambda row: row.node.key, seed)
+    return own + public
 
 
 def expected_status(url):

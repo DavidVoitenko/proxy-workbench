@@ -201,7 +201,7 @@ phone.alt_countries: "Workbench VPN 的“国家/地区”页面：进度条显�
 phone.alt_proxy: "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮"
 
 android.title: "Android"
-android.button: "**[手机上也能按同一个按钮](@start_android)。** 我们自己的应用，无需电脑或账号，支持 18 种语言。"
+android.button: "**[手机上也能按同一个按钮](@start_android)。** 我们自己的应用，无需电脑或账号，支持 24 种语言。"
 android.countries: "**[国家/地区](@start_country)。**可选最快的服务器，也可从免费列表中选择任意国家/地区。"
 android.check: "**[检查连接](@start_check)。** 查看速度、地址是否干净，以及是否有流量泄漏。"
 android.ai: "**[AI 服务](@start_ai)。** 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。"
@@ -288,7 +288,7 @@ auto.more: "适用于 Chrome 和 Firefox 的**[浏览器扩展](@extension)**。
 auto.cli: "**[命令行](@cli)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。"
 
 comfort.title: "使用体验与隐私"
-comfort.languages: "**电脑支持 12 种语言，手机支持 18 种，**并提供深色和浅色主题。"
+comfort.languages: "**电脑支持 12 种语言，手机支持 24 种，**并提供深色和浅色主题。"
 comfort.tools: "**[所有工具都在一个页面](@tools)，**并可搜索您想做的事。"
 comfort.update: "**[应用会自动更新](@update)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。"
 comfort.account: "**不用注册账号**，也不统计使用情况。"

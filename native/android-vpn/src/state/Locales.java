@@ -14,11 +14,11 @@ import org.proxyworkbench.vpn.ui.Theme;
 
 /** The language of the app: the one of the phone, or the one that the person chose here. */
 public final class Locales {
-    /** The languages of the desktop app, in its order, and six more that only the phone has. English is res/values. "in" is Indonesian. */
+    /** The languages of the desktop app, in its order, and twelve more that only the phone has. English is res/values. "in" is Indonesian. */
     public static final List<String> CODES = Arrays.asList("en", "ru", "de", "es", "fr", "it", "ja", "pl", "pt", "tr", "uk", "zh",
-        "ar", "fa", "hi", "in", "ko", "vi");
+        "ar", "fa", "hi", "in", "ko", "vi", "ur", "bn", "uz", "kk", "az", "my");
     // These languages have no translation yet, and Russian is understood there more often than English.
-    private static final List<String> RUSSIAN = Arrays.asList("be", "kk", "ky", "uz", "tg", "tk", "hy", "az", "mo");
+    private static final List<String> RUSSIAN = Arrays.asList("be", "ky", "tg", "tk", "hy", "mo");
 
     private Locales() { }
 

@@ -219,7 +219,7 @@ phone.alt_countries: "Workbench VPN の国の画面：国ごとの応答速度�
 phone.alt_proxy: "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン"
 
 android.title: "Android"
-android.button: "**[スマホでも同じボタン](@start_android)。** パソコンもアカウントも不要の専用アプリで、18 言語に対応しています。"
+android.button: "**[スマホでも同じボタン](@start_android)。** パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。"
 android.apps: "**[VPN を使うアプリ](@start_android)。** 銀行など選んだアプリ以外すべて、または選んだアプリだけを対象にします。"
 android.own: "**[自分のプロキシ](@start_android)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。"
 android.site: "**[サイトが開かないとき](@start_android)** は、スマホが理由を調べます。"
@@ -283,7 +283,7 @@ auto.more: "Chrome と Firefox 用の**[ブラウザー拡張機能](@extension)
 auto.cli: "**[コマンドライン](@cli)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。"
 
 comfort.title: "使いやすさとプライバシー"
-comfort.languages: "**パソコンは 12 言語、スマホは 18 言語**に対応。ダークテーマとライトテーマを選べます。"
+comfort.languages: "**パソコンは 12 言語、スマホは 24 言語**に対応。ダークテーマとライトテーマを選べます。"
 comfort.tools: "**[すべてのツールを 1 ページに](@tools)**まとめ、したいことを検索できます。"
 comfort.update: "**[アプリは自動で更新](@update)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。"
 comfort.account: "**アカウント不要**。利用状況の統計も集めません。"

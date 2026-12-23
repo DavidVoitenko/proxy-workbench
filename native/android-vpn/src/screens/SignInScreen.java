@@ -12,12 +12,17 @@ import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import java.io.ByteArrayInputStream;
+import java.net.InetAddress;
+import java.util.Collections;
+import java.util.Locale;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -71,6 +76,7 @@ public final class SignInScreen extends Screen {
     private WebView fresh() {
         WebView view = new WebView(app);
         forgetPages(view);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true); // hardly any such page works without it
         settings.setDomStorageEnabled(true);
@@ -82,7 +88,17 @@ public final class SignInScreen extends Screen {
             /** Only pages. No other app opens from here. */
             @Override public boolean shouldOverrideUrlLoading(WebView from, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
-                return !"http".equals(scheme) && !"https".equals(scheme);
+                return !"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme);
+            }
+            /** Block non-HTTP(S) schemes and loopback, unspecified or core fake-IP subresources. */
+            @Override public WebResourceResponse shouldInterceptRequest(WebView from, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ((!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) || blockedHost(uri.getHost())) {
+                    return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden",
+                        Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
+                }
+                return null;
             }
             /** Android itself looks again only after minutes, and learns of the sign-in only when it is asked to look. */
             @Override public void onPageFinished(WebView from, String address) {
@@ -120,6 +136,7 @@ public final class SignInScreen extends Screen {
 
     /** Neither the code from a message nor the page is lost when the person looks into another app. */
     @Override public void closed() {
+        main.removeCallbacksAndMessages(null);
         if (watcher != null) app.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(watcher);
         watcher = null;
         if (web == null) return;
@@ -129,6 +146,38 @@ public final class SignInScreen extends Screen {
         old.stopLoading();
         forgetPages(old);
         old.destroy();
+    }
+
+    private static boolean blockedHost(String rawHost) {
+        if (rawHost == null || rawHost.isEmpty()) return true;
+        String host = rawHost.toLowerCase(Locale.ROOT);
+        if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
+        while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+        if (host.isEmpty() || host.equals("localhost") || host.endsWith(".localhost")) return true;
+        boolean ipv4Literal = host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}");
+        boolean ipv6Literal = host.indexOf(':') >= 0 && host.matches("[0-9a-f:.]+");
+        if (!ipv4Literal && !ipv6Literal) return false;
+        try {
+            byte[] addr = InetAddress.getByName(host).getAddress();
+            if (addr.length == 16) {
+                boolean mapped = true;
+                for (int i = 0; i < 10; i++) if (addr[i] != 0) mapped = false;
+                if (mapped && addr[10] == (byte) 0xFF && addr[11] == (byte) 0xFF) {
+                    addr = new byte[]{addr[12], addr[13], addr[14], addr[15]};
+                } else {
+                    boolean allZero = true;
+                    for (int i = 0; i < 15; i++) if (addr[i] != 0) allZero = false;
+                    return allZero && (addr[15] == 0 || addr[15] == 1);
+                }
+            }
+            if (addr.length == 4) {
+                int a = addr[0] & 0xFF, b = addr[1] & 0xFF;
+                return a == 127 || a == 0 || (a == 198 && (b == 18 || b == 19));
+            }
+        } catch (Exception invalid) {
+            return true;
+        }
+        return false;
     }
 
     /** Nothing of such a page stays on the phone. */

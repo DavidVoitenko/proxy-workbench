@@ -63,28 +63,28 @@ public final class BesideTest {
         same(state.snapshot().phase, Beside.Phase.ON);
         same(state.snapshot().port, 8899);
 
-        // Cap at 16 distinct unknown devices.
+        // Cap at 16 distinct unknown devices (host 192.168.1.10 itself is always excluded).
         for (int i = 1; i <= 20; i++) {
-            boolean accepted = state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1." + i + "\"}");
+            boolean accepted = state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.2." + i + "\"}");
             same(accepted, i <= Beside.MAX_ASKING);
         }
         same(state.snapshot().asking.size(), Beside.MAX_ASKING);
-        ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.1\"}"), "duplicate ask rejected");
+        ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.2.1\"}"), "duplicate ask rejected");
 
         // Invalid peer IP ignored.
-        state.deny("192.168.1.2");
+        state.deny("192.168.2.2");
         ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"8.8.8.8\"}"), "public IP ask rejected");
 
         // Allow moves device from asking to allowed.
-        String allowCmd = state.allowCommand("192.168.1.1");
+        String allowCmd = state.allowCommand("192.168.2.1");
         ok(allowCmd != null && allowCmd.contains("\"action\":\"allow\""), allowCmd);
-        ok(state.snapshot().allowed.contains("192.168.1.1"), "allowed contains device");
-        ok(!state.snapshot().asking.contains("192.168.1.1"), "asking removed device");
+        ok(state.snapshot().allowed.contains("192.168.2.1"), "allowed contains device");
+        ok(!state.snapshot().asking.contains("192.168.2.1"), "asking removed device");
 
         // Revoke removes allowed device.
-        String revokeCmd = state.revokeCommand("192.168.1.1");
+        String revokeCmd = state.revokeCommand("192.168.2.1");
         ok(revokeCmd != null && revokeCmd.contains("\"action\":\"revoke\""), revokeCmd);
-        ok(!state.snapshot().allowed.contains("192.168.1.1"), "revoked removed device");
+        ok(!state.snapshot().allowed.contains("192.168.2.1"), "revoked removed device");
 
         // Stopped clears everything (per session only).
         ok(state.onEvent("{\"kind\":\"stopped\",\"code\":\"ended\"}"), "stopped event");
@@ -166,6 +166,32 @@ public final class BesideTest {
         switching.suspendForSwitch();
         switching.reset("");
         ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "reset clears resume");
+
+        // Cap allowed devices at MAX_ALLOWED.
+        Beside capped = new Beside();
+        capped.begin("192.168.1.10", 8899);
+        capped.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        for (int i = 1; i <= Beside.MAX_ALLOWED + 5; i++) {
+            String cmd = capped.allowCommand("10.0.0." + i);
+            same(cmd != null, i <= Beside.MAX_ALLOWED);
+        }
+        same(capped.snapshot().allowed.size(), Beside.MAX_ALLOWED);
+
+        // Self-peer (phone's own IP) is refused in both ask events and allowCommand.
+        Beside self = new Beside();
+        self.begin("192.168.1.10", 8899);
+        self.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        ok(!self.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.10\"}"), "self ask rejected");
+        ok(self.allowCommand("192.168.1.10") == null, "self allow rejected");
+
+        // dropSuspendedIfUnavailable clears pending resume once host IP disappears.
+        self.suspendForSwitch();
+        ok(self.hasPendingResume(), "pending resume recorded");
+        ok(!self.dropSuspendedIfUnavailable(Collections.singletonList("192.168.1.10")), "kept while IP present");
+        ok(self.hasPendingResume(), "still pending");
+        ok(self.dropSuspendedIfUnavailable(Collections.singletonList("10.0.0.5")), "dropped when IP gone");
+        ok(!self.hasPendingResume(), "pending cleared");
+        ok(self.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "will not resume after drop");
 
         System.out.println("Beside OK");
     }

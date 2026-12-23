@@ -97,7 +97,7 @@ class ZipTests(unittest.TestCase):
 
         names = {path.relative_to(ROOT).as_posix() for path in package_files.files().values()} | portable_verify.STATIC
         files = {portable_verify.bundle_name(name): (ROOT / name).read_bytes() for name in names}
-        padding = {f'proxy_workbench/module_with_a_long_name_{index}.py': b'x' * (len(files['LICENSE']) * 8)
+        padding = {f'proxy_workbench/module_with_a_long_name_{index}.py': b'x' * 8_680
                    for index in range(len(files) // 2)}
         self.assertEqual(inspect({**files, **padding}), len(files) + len(padding))
         # 3.3.3 had none of these files. A newer archive cannot lose just one of them.

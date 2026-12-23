@@ -1825,11 +1825,16 @@
     "classes": [
      "Installed",
      "MainActivity",
+     "PauseAlarm",
+     "QuickStore",
      "QuickTile",
      "Restarted",
+     "RotateStore",
      "ShareFiles",
      "TunnelService",
-     "UpdateJob"
+     "UpdateJob",
+     "Widget",
+     "WidgetFlag"
     ]
    },
    "screens": {

@@ -275,7 +275,7 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 <details>
 <summary><b>Kolaylık ve gizlilik</b> · <b>7</b></summary>
 
-- Bilgisayarda 12, telefonda 18 dil; koyu ve açık tema.
+- Bilgisayarda 12, telefonda 24 dil; koyu ve açık tema.
 - [Tüm araçlar tek sayfada](../program/all-tools.md)<sup>EN</sup>, yapmak istediğinizi arayabilirsiniz.
 - [Uygulama kendini günceller](../program/auto-update.md)<sup>EN</sup>: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.
 - Hesap gerekmez ve kullanım istatistiği tutulmaz.

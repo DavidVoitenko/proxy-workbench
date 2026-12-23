@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">ပိတ်ထားသည်</string>
+    <string name="tile_search">ဆာဗာရှာနေသည်…</string>
+    <string name="tile_failed">ချိတ်ဆက်၍မရပါ</string>
+    <string name="tile_add">အမြန်ဆက်တင်ခလုတ် ထည့်ရန်</string>
+    <string name="tile_hint">အက်ပ်ကို မဖွင့်ဘဲ တစ်ချက်နှိပ်ရုံဖြင့် VPN ကို ဖွင့်နိုင်၊ ပိတ်နိုင်သည်။</string>
+    <string name="tile_added">ခလုတ်ကို အမြန်ဆက်တင်များတွင် ထည့်ပြီးပါပြီ။</string>
+    <string name="tile_step_open">အမြန်ဆက်တင်များကို ဖွင့်ပြီး ခဲတံကို နှိပ်ပါ</string>
+    <string name="tile_step_drag">Workbench VPN ကို အပေါ်သို့ ဆွဲတင်ပါ</string>
+    <string name="routes_direct">VPN မသုံးဘဲ တိုက်ရိုက်</string>
+    <string name="routes_direct_hint">သင့်ဘဏ်ကဲ့သို့ နိုင်ငံခြားမှလာသူများကို လက်မခံသော ဝဘ်ဆိုက်များအတွက် ဖြစ်သည်။ ၎င်းတို့က သင့်လိပ်စာကို မြင်မည်။</string>
+    <string name="routes_direct_waits">“ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်” ကို ဖွင့်ထားသဖြင့် ဤစာရင်းကို စောင့်နေသည်။</string>
+    <string name="exit_but">သင်ရွေးထားသော ဝဘ်ဆိုက်များမှလွဲ၍ အခြားဝဘ်ဆိုက်များက သင့်အစား %1$s ကို မြင်မည်</string>
+    <string name="address_hidden_but">သင်ရွေးထားသော ဝဘ်ဆိုက်များမှလွဲ၍ သင့်လိပ်စာကို ဖျောက်ထားသည်</string>
+    <string name="site_past">VPN မသုံးဘဲ ဖွင့်ရန်</string>
+    <string name="site_past_added">%1$s ကို ယခု VPN မသုံးဘဲ ဖွင့်နိုင်ပြီး သင့်လိပ်စာကို မြင်နိုင်သည်။ ဝဘ်ဆိုက်စာမျက်နှာကို ပြန်ဖွင့်ပါ။</string>
+    <string name="ads_title">ကြော်ငြာနှင့် ခြေရာခံမှုကို ပိတ်ရန်</string>
+    <string name="ads_hint">VPN ဖွင့်ထားချိန်တွင် အလုပ်လုပ်သည်။ ဗီဒီယိုထဲက ကြော်ငြာများတော့ ကျန်နိုင်သည်။</string>
+    <string name="ads_on">VPN ဖွင့်ထားချိန်တွင် အလုပ်လုပ်သည်။ ဝဘ်ဆိုက် ပျက်နေသလို ဖြစ်ပါသလား။ ၎င်းကို ပိတ်ပြီး စာမျက်နှာကို ပြန်ဖွင့်ပါ။</string>
+    <string name="calls_good">ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းအတွက် ကောင်းသည် · တုံ့ပြန်ချိန် %1$s မီလီစက္ကန့်</string>
+    <string name="calls_slow">ဖုန်းခေါ်ဆိုမှု နောက်ကျနိုင်သည် · တုံ့ပြန်ချိန် %1$s မီလီစက္ကန့်</string>
+    <string name="calls_none">ဤနေရာတွင် ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းများ အလုပ်မလုပ်နိုင်ပါ</string>
+    <string name="calls_vain">စစ်ဆေးထားသော ဆာဗာများထဲတွင် သင့်တော်သည့်ဆာဗာ မရှိပါ။</string>
+    <string name="calls_find">ဖုန်းခေါ်ဆိုရန် ဆာဗာရှာရန်</string>
+    <string name="must_title">ဖွင့်ရမည့် ဝဘ်ဆိုက်များ</string>
+    <string name="must_lead">ဝဘ်ဆိုက် ၄ ခုအထိ ထည့်နိုင်သည်။ ၎င်းတို့အားလုံးကို ဖွင့်နိုင်သော ဆာဗာမှသာ ချိတ်ဆက်မည်။</string>
+    <string name="must_find">၎င်းတို့ကို ဖွင့်နိုင်သော ဆာဗာရှာရန်</string>
+    <string name="must_many">ဝဘ်ဆိုက် ၄ ခုထက် မပိုရပါ</string>
+    <string name="must_opens">စစ်ဆေးပြီး၊ ဖွင့်နိုင်သည်: %1$s</string>
+    <string name="must_closed">ယခု မဖွင့်နိုင်ပါ: %1$s</string>
+    <string name="must_none">%1$s ကို ဖွင့်နိုင်သော ဆာဗာ မတွေ့ပါ</string>
+</resources>

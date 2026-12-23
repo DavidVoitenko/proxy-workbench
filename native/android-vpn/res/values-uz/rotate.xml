@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Manzilni avtomatik almashtirish</string>
+    <string name="rotate_lead">Ulanib turganda ilova yaqin atrofda boshqa server qidiradi va faqat ishlasa unga o‘tadi.</string>
+    <string name="rotate_off">O‘chiq</string>
+    <string name="rotate_every">Har %1$s daqiqada</string>
+    <string name="rotate_next">Yangi manzil %1$s daqiqada</string>
+    <string name="rotate_note">Tanlangan mamlakat, xizmatlar, saytlar va ikki karra himoya saqlanadi. Server topilmasa, ulanish qoladi va 5 daqiqadan keyin yana urinadi.</string>
+    <string name="rotate_waits_tv">VPN televizorga ulashilganda to‘xtab turadi, televizor uzilib qolmaydi.</string>
+    <string name="rotate_waits_own">O‘zingiz tanlagan serverni almashtirmaydi.</string>
+    <string name="rotate_waits_pause">VPN to‘xtatilganda ishlamaydi.</string>
+</resources>

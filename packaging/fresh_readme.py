@@ -39,12 +39,14 @@ def _load_sibling(name: str, filename: str):
 
 fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
 fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
+fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
 LIVE_PAGE_URL = 'https://davidvoitenko.github.io/proxy-workbench/servers.html'
 _FLAG_RE = re.compile(r'[\U0001F1E6-\U0001F1FF]{2}')
 _DELAY_RE = re.compile(r'(\d+)\s*ms\s*$')
+_COUNTRY_FILE_RE = re.compile(r'^([A-Z]{2})\.txt$')
 _BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
 
 
@@ -275,13 +277,46 @@ def _plural(count: int, one: str, many: str) -> str:
     return f'{count} {one if count == 1 else many}'
 
 
+def _read_country_files(source_dir: Path | None, limit: int) -> tuple[dict[str, list[str]], dict[str, int]]:
+    """Read validated per-country files from `source_dir/servers`, capped at `limit` lines each."""
+    if source_dir is None:
+        return {}, {}
+    servers_dir = source_dir / 'servers'
+    if not servers_dir.is_dir():
+        return {}, {}
+    by_country: dict[str, list[str]] = {}
+    best_ms: dict[str, int] = {}
+    for path in sorted(servers_dir.iterdir()):
+        if not path.is_file():
+            continue
+        match = _COUNTRY_FILE_RE.fullmatch(path.name)
+        if match is None:
+            continue
+        code = fresh_servers.valid_country(match.group(1))
+        if code is None:
+            continue
+        try:
+            text = path.read_text(encoding='utf-8')
+        except (OSError, UnicodeError):
+            continue
+        parsed, parsed_best = split_servers_by_country(text)
+        rows = parsed.get(code)
+        if rows:
+            by_country[code] = rows[:max(0, limit)]
+            if code in parsed_best:
+                best_ms[code] = parsed_best[code]
+    return by_country, best_ms
+
+
 def render_readme(
     fresh_summary: dict | None,
     proxies_summary: dict | None,
     *,
     best_ms: dict[str, int] | None = None,
     server_files: set[str] | None = None,
+    file_counts: dict[str, int] | None = None,
     proxy_kinds: dict[str, int] | None = None,
+    survival: dict | None = None,
     repo: str = DEFAULT_REPO,
     branch: str = DEFAULT_BRANCH,
 ) -> str:
@@ -321,6 +356,11 @@ def render_readme(
         f'{_plural(proxy_count, "proxy", "proxies")}**'
     )
 
+    clean_survival = fresh_history.sanitize_survival(survival)
+    if clean_survival is None and isinstance(fresh_summary, dict):
+        clean_survival = fresh_history.sanitize_survival(fresh_summary.get('survival'))
+    survival_pct_val = fresh_history.survival_pct(clean_survival)
+
     lines = [
         f'Made by [Proxy Workbench]({repo_url}), the free VPN with one button '
         f'([live page]({LIVE_PAGE_URL})). A star helps others to find the list.',
@@ -330,6 +370,13 @@ def render_readme(
         summary_line,
         '',
         time_line,
+    ]
+    if survival_pct_val is not None:
+        lines.extend([
+            '',
+            f'Of the servers checked three hours ago {survival_pct_val} % still work.',
+        ])
+    lines.extend([
         '',
         'Each VPN server opened a page and showed its real exit country without WARP. '
         'Each HTTP and SOCKS5 proxy opened an HTTPS page twice without a login.',
@@ -338,7 +385,7 @@ def render_readme(
         '',
         '| List | Raw GitHub | jsDelivr mirror |',
         '| --- | --- | --- |',
-    ]
+    ])
 
     def _link_row(title: str, rel_path: str) -> str:
         return f'| {title} | `{raw_base}/{rel_path}` | `{cdn_base}/{rel_path}` |'
@@ -355,6 +402,7 @@ def render_readme(
         lines.append(_link_row(socks5_label, 'proxies/socks5.txt'))
     lines.append(_link_row('Summary JSON (servers and proxies)', 'fresh.json'))
     lines.append(_link_row('Proxy counts JSON', 'proxies.json'))
+    lines.append(_link_row('History JSON (last 90 days)', 'history.json'))
     lines.append(_link_row('One country (replace DE)', 'servers/DE.txt'))
     lines.append('')
 
@@ -369,6 +417,7 @@ def render_readme(
         )
         for code, count in ordered:
             label = f'{fresh_servers.flag(code)} {fresh_servers.country_name(code)}'
+            shown_count = file_counts.get(code, count) if file_counts is not None else count
             delay = best_lookup.get(code)
             best_text = f'{delay} ms' if delay is not None else '-'
             has_file = server_files is None or code in server_files
@@ -377,7 +426,7 @@ def render_readme(
                 file_cell = f'[{rel}]({rel}) · [raw]({raw_base}/{rel}) · [jsDelivr]({cdn_base}/{rel})'
             else:
                 file_cell = '-'
-            lines.append(f'| {label} | {count} | {best_text} | {file_cell} |')
+            lines.append(f'| {label} | {shown_count} | {best_text} | {file_cell} |')
     else:
         lines.append('No server counts are available in this snapshot.')
     lines.append('')
@@ -420,23 +469,64 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
             json.dumps(proxies_summary, ensure_ascii=False, indent=2) + '\n',
         )
 
+    clean_survival = fresh_history.sanitize_survival(fresh_proxies._read_json_dict(new_dir / 'survival.json'))
+    summary_changed = False
+    if clean_survival is not None:
+        summary['survival'] = {
+            **clean_survival,
+            'pct': fresh_history.survival_pct(clean_survival),
+        }
+        summary_changed = True
+
     best_ms: dict[str, int] = {}
     server_files: set[str] = set()
+    protocols: dict[str, int] = {}
+    file_counts: dict[str, int] = {}
+    by_country: dict[str, list[str]] = {}
     fresh_path = out_dir / 'fresh.txt'
     if fresh_path.is_file():
-        by_country, best_ms = split_servers_by_country(fresh_path.read_text(encoding='utf-8'))
+        fresh_text = fresh_path.read_text(encoding='utf-8')
+        protocols = fresh_history.count_server_protocols(fresh_text)
+        if protocols:
+            summary['protocols'] = protocols
+            summary_changed = True
+        by_country, best_ms = split_servers_by_country(fresh_text)
+    country_src = new_dir if merge_info['servers_updated'] else prev_dir
+    extra_by_country, extra_best = _read_country_files(country_src, fresh_servers.COUNTRY_FILE_LIMIT)
+    for code in sorted(set(by_country) | set(extra_by_country)):
+        seen: set[str] = set()
+        merged_lines: list[str] = []
+        for line in (*extra_by_country.get(code, ()), *by_country.get(code, ())):
+            if line not in seen:
+                seen.add(line)
+                merged_lines.append(line)
+        if not merged_lines:
+            continue
+        reparsed, reparsed_best = split_servers_by_country('\n'.join(merged_lines))
+        rows = reparsed.get(code, [])[:fresh_servers.COUNTRY_FILE_LIMIT]
+        if rows:
+            by_country[code] = rows
+            if code in reparsed_best:
+                best_ms[code] = reparsed_best[code]
+            elif code in extra_best:
+                best_ms[code] = extra_best[code]
+    if by_country:
         servers_dir = out_dir / 'servers'
         servers_dir.mkdir(parents=True, exist_ok=True)
-        for code, rows in by_country.items():
+        for code, rows in sorted(by_country.items()):
             if rows:
                 fresh_servers._atomic_write(servers_dir / f'{code}.txt', '\n'.join(rows) + '\n')
                 server_files.add(code)
+                file_counts[code] = len(rows)
         if best_ms:
-            summary['best_ms'] = best_ms
-            fresh_servers._atomic_write(
-                out_dir / 'fresh.json',
-                json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
-            )
+            summary['best_ms'] = {code: best_ms[code] for code in sorted(best_ms)}
+            summary_changed = True
+
+    if summary_changed:
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
 
     proxy_kinds: dict[str, int] = {}
     proxies_path = out_dir / 'proxies.txt'
@@ -450,6 +540,21 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
             if rows:
                 fresh_servers._atomic_write(proxies_dir / f'{kind}.txt', '\n'.join(rows) + '\n')
 
+    effective_survival = clean_survival or fresh_history.sanitize_survival(summary.get('survival'))
+    prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
+    new_row = fresh_history.build_history_row(
+        summary,
+        proxies_summary,
+        protocols=protocols or None,
+        proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
+    )
+    history_doc = fresh_history.merge_history(prev_history, new_row)
+    fresh_servers._atomic_write(
+        out_dir / 'history.json',
+        fresh_history.format_history(history_doc),
+    )
+
     badges = render_badges(summary, proxies_summary)
     for rel_path, svg in badges.items():
         target = out_dir / rel_path
@@ -461,7 +566,9 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         proxies_summary,
         best_ms=best_ms,
         server_files=server_files,
+        file_counts=file_counts if extra_by_country else None,
         proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
     )
     fresh_servers._atomic_write(out_dir / 'README.md', readme)
     return {
@@ -469,6 +576,7 @@ def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> d
         'countries': len(server_files),
         'proxy_kinds': proxy_kinds,
         'badges': len(badges),
+        'history_rows': len(history_doc['rows']),
     }
 
 

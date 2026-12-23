@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">အခမဲ့၊ အခြားသူ၏</string>
+    <string name="kind_own">သင့်ကိုယ်ပိုင်</string>
+    <string name="kind_two">နှစ်ဆ</string>
+    <string name="look_title">ဘာသာစကားနှင့် အသွင်အပြင်</string>
+    <string name="expert_ways">ချိတ်ဆက်နည်းများ</string>
+    <string name="expert_sites">ဝဘ်ဆိုက်များနှင့် ကြော်ငြာများ</string>
+    <string name="expert_exchange">မျှဝေခြင်းနှင့် အစု</string>
+    <string name="expert_checks">စစ်ဆေးမှုများနှင့် အပ်ဒိတ်များ</string>
+    <string name="hint_routes">အားလုံး သို့မဟုတ် ပိတ်ထားသောအရာများသာ၊ သင်ရွေးထားသော ခြွင်းချက်များနှင့်အတူ</string>
+    <string name="hint_must">၎င်းတို့ကို ဖွင့်ပေးနိုင်သော ဆာဗာကိုသာ အသုံးပြုမည်</string>
+    <string name="hint_servers">တစ်ခုကို ရွေးရန်၊ စစ်ဆေးရန် သို့မဟုတ် ဖျက်ရန်</string>
+    <string name="hint_friend">သင့်အနီးရှိသူက သူ့အင်တာနက်ကို သင့်အား မျှဝေပေးသည်</string>
+    <string name="hint_report">တူညီသောကွန်ရက်ရှိ အခြားသူများကို ကူညီပေးသည်</string>
+    <string name="hint_update">ဗားရှင်းအသစ်များကို အလိုအလျောက် သို့မဟုတ် ကိုယ်တိုင်ရယူရန်</string>
+    <string name="hint_safe">ဤချိတ်ဆက်မှုတွင် တိုင်းတာခဲ့သည်များ</string>
+    <string name="hint_two">ဆာဗာနှစ်ခုကို ဆက်တိုက်အသုံးပြုသည်၊ သို့သော် ပိုနှေးသည်</string>
+</resources>

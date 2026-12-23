@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.state.Lang;
 public final class Beside {
     public static final int DEFAULT_PORT = 8899;
     public static final int MAX_ASKING = 16;
+    public static final int MAX_ALLOWED = 32;
 
     public static final String ACTION_START = "start";
     public static final String ACTION_STOP = "stop";
@@ -186,6 +187,8 @@ public final class Beside {
     public synchronized String allowCommand(String address) {
         if (!isPrivateIpv4(address) || phase != Phase.ON) return null;
         String clean = address.trim();
+        if (clean.equals(host)) return null;
+        if (!allowed.contains(clean) && allowed.size() >= MAX_ALLOWED) return null;
         asking.remove(clean);
         allowed.add(clean);
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
@@ -226,13 +229,24 @@ public final class Beside {
         resumeAllowed.clear();
     }
 
+    public synchronized boolean hasPendingResume() { return !resumeHost.isEmpty(); }
+
+    public synchronized boolean dropSuspendedIfUnavailable(List<String> currentAddresses) {
+        if (resumeHost.isEmpty() || stillAvailable(resumeHost, currentAddresses)) return false;
+        clearResumeLocked();
+        return true;
+    }
+
     /** Saves the current listener so it can be restored after a server switch restarts the core. */
     public synchronized void suspendForSwitch() {
         if (phase != Phase.OFF && isPrivateIpv4(host)) {
             resumeHost = host;
             resumePort = port > 0 ? port : DEFAULT_PORT;
             resumeAllowed.clear();
-            resumeAllowed.addAll(allowed);
+            for (String item : allowed) {
+                if (resumeAllowed.size() >= MAX_ALLOWED) break;
+                resumeAllowed.add(item);
+            }
         }
         phase = Phase.OFF;
         host = "";
@@ -291,6 +305,7 @@ public final class Beside {
             error = "";
             allowed.clear();
             for (String item : Json.strings(doc, "allowed")) {
+                if (allowed.size() >= MAX_ALLOWED) break;
                 if (isPrivateIpv4(item)) allowed.add(item);
             }
             return true;
@@ -310,7 +325,7 @@ public final class Beside {
             Object addrObj = doc.get("address");
             if (!(addrObj instanceof String)) return false;
             String addr = ((String) addrObj).trim();
-            if (!isPrivateIpv4(addr) || allowed.contains(addr) || asking.contains(addr)) return false;
+            if (!isPrivateIpv4(addr) || addr.equals(host) || allowed.contains(addr) || asking.contains(addr)) return false;
             if (asking.size() >= MAX_ASKING) return false;
             asking.add(addr);
             return true;

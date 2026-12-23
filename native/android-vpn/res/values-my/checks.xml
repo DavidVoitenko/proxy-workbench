@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">ဝဘ်ဆိုက်များက သင့်တကယ့်လိပ်စာကို မြင်မည်။ ဆက်စစ်မလား။</string>
+    <string name="site_server_opens">ဤဆာဗာမှတစ်ဆင့် ဖွင့်နိုင်သည်</string>
+    <string name="site_server_refuses">ဤဆာဗာ၏ လိပ်စာကို ဝဘ်ဆိုက်က လက်မခံပါ</string>
+    <string name="site_find">ဤဝဘ်ဆိုက်ဖွင့်နိုင်မည့် ဆာဗာရှာရန်</string>
+    <string name="site_direct">ဆာဗာမသုံးဘဲ စစ်ဆေးရန်</string>
+    <string name="site_direct_opens">ဆာဗာမသုံးဘဲလည်း ဖွင့်နိုင်သည်</string>
+    <string name="trouble_site_silent">ဤဝဘ်ဆိုက်သည် စမ်းကြည့်သော ဆာဗာများအားလုံးမှတစ်ဆင့် မဖွင့်ပါ။ အိမ်သုံးလိပ်စာရှိ ကိုယ်ပိုင်ပရောက်စီက မကြာခဏ အကူအညီဖြစ်သည်။</string>
+    <string name="note_closed">ဆာဗာများ အကြောင်းမပြန်ပါ၊ အင်တာနက်ပိတ်ထားသည်</string>
+    <string name="note_closed_more">အက်ပ်က ဆက်ရှာနေသည်။ ဆာဗာမရှိလျှင် ဝဘ်ဆိုက်များက သင့်လိပ်စာကို မြင်မည်။</string>
+    <string name="note_closed_search">အက်ပ်က ဆက်ရှာနေသည်။</string>
+    <string name="note_open">ဆာဗာမသုံးဘဲ ဖွင့်ရန်</string>
+    <string name="sign_in_past">ဤစာမျက်နှာတစ်ခုတည်းသာ VPN ကို ကျော်သွားသည်</string>
+    <string name="trouble_clock">ဖုန်း၏ ရက်စွဲ သို့မဟုတ် အချိန် မှားနေသောကြောင့် ဝဘ်ဆိုက်များ မဖွင့်ပါ။</string>
+    <string name="help_date">ရက်စွဲဆက်တင်များ ဖွင့်ရန်</string>
+    <string name="health_clock">ဖုန်း၏ ရက်စွဲ မှားနေသည်</string>
+    <string name="auto_step_block">သင့်လိပ်စာကို ခဏလေးပင် မမြင်စေရန် “VPN မပါသော ချိတ်ဆက်မှုများကို ပိတ်ရန်” ကိုလည်း ဖွင့်ပါ</string>
+    <string name="auto_block_hint">VPN ပြင်ပတွင်ထားသော အက်ပ်များ အင်တာနက်မရတော့ပါ။ အားလုံးပိတ်ရန် ထိုနေရာကို ဖွင့်ပါ။</string>
+    <string name="auto_is_on">“အမြဲဖွင့် VPN” ဖွင့်ထားသည်</string>
+    <string name="auto_is_locked">“အမြဲဖွင့် VPN” ဖွင့်ထားပြီး VPN ကို ကျော်သွားတာမရှိပါ</string>
+    <string name="auto_silent">အသိပေးချက်များ ပိတ်ထားသည်</string>
+    <string name="auto_silent_hint">VPN ပိတ်သွားလျှင် သင်မသိနိုင်ပါ</string>
+    <string name="auto_battery">VPN ကိုယ်တိုင် ပိတ်သွားသလား။</string>
+    <string name="auto_battery_hint">ဤအက်ပ်ကို ဘက်ထရီကန့်သတ်ချက်မရှိဘဲ အသုံးပြုခွင့်ပြုပါ</string>
+    <string name="routes_lock">အက်ပ်မဖွင့်ထားချိန်တွင်လည်း</string>
+    <string name="routes_lock_hint">Android ကိုယ်တိုင်သာ လုပ်နိုင်သည်</string>
+    <string name="review_over">စာရင်းတစ်ခုတွင် ဆာဗာ %1$s ခုအထိ ထည့်နိုင်သည်။ မထည့်နိုင်ခဲ့သည်များ: %2$s။</string>
+    <string name="review_add_alive">အလုပ်လုပ်သော ဆာဗာများ ထည့်ရန်: %1$s</string>
+    <string name="review_add_all">အားလုံး ထည့်ရန်: %1$s</string>
+    <string name="home_unproven">နိုင်ငံကို အတည်မပြုရသေးပါ</string>
+</resources>

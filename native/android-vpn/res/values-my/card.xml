@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">ရလဒ် မျှဝေရန်</string>
+    <string name="card_safe_vpn">ပုံကို မြင်သူတိုင်း သင် VPN သုံးကြောင်း သိနိုင်သည်။ သင့်အတွက် ဘေးကင်းသောနေရာတွင်သာ ပြပါ။</string>
+    <string name="card_safe_proxies">ပုံကို မြင်သူတိုင်း သင်ပရောက်စီများ သုံးကြောင်း သိနိုင်သည်။ သင့်အတွက် ဘေးကင်းသောနေရာတွင်သာ ပြပါ။</string>
+    <string name="card_square">စတုရန်း</string>
+    <string name="card_wide">အလျားလိုက်</string>
+    <string name="card_country">ဆာဗာနိုင်ငံကို ပြရန်</string>
+    <string name="card_save">ဓာတ်ပုံပြခန်းထဲ သိမ်းရန်</string>
+    <string name="card_saved">“Workbench VPN” ဖိုင်တွဲရှိ ဓာတ်ပုံပြခန်းထဲ သိမ်းပြီးပါပြီ။</string>
+    <string name="card_copy">ပုံကူးရန်</string>
+    <string name="card_copy_text">စာသားကူးရန်</string>
+    <string name="card_words">မက်ဆေ့ချ်စာသား</string>
+    <string name="card_note">ပုံကို သင့်ဖုန်းတွင် ဖန်တီးထားပြီး မည်သည့်နေရာသို့မျှ မပို့ထားပါ။ သင့်လိပ်စာ၊ အင်တာနက်ကုမ္ပဏီ သို့မဟုတ် မြို့ကို မပြပါ။</string>
+    <string name="card_failed">ပုံဖန်တီး၍မရပါ။ ဖုန်းတွင် နေရာအနည်းငယ်လွတ်အောင်လုပ်ပြီး ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="card_clean">သန့်ရှင်းသောလိပ်စာ</string>
+    <string name="card_hidden">ပေါက်ကြားမှုမရှိပါ</string>
+    <string name="card_free">အခမဲ့</string>
+    <string name="card_countries">နိုင်ငံများ: %1$s</string>
+    <string name="card_working">အလုပ်လုပ်သော ပရောက်စီများ</string>
+    <string name="card_seconds">%1$s စက္ကန့်အတွင်း</string>
+    <string name="card_minutes">%1$s မိနစ်အတွင်း</string>
+    <string name="card_found">တွေ့သော အလုပ်လုပ်သည့် ပရောက်စီများ: %1$s</string>
+    <string name="card_what">အခမဲ့ VPN နှင့် ပရောက်စီများ</string>
+    <string name="card_open">GitHub တွင် အရင်းအမြစ်ကုဒ်ကြည့်ရန်</string>
+    <string name="card_mine">ယခုသုံးနေသော ကျွန်ုပ်၏ VPN: %1$s</string>
+    <string name="card_about">Proxy Workbench: အခမဲ့၊ အရင်းအမြစ်ဖွင့်ထားသော VPN နှင့် ပရောက်စီများ</string>
+</resources>

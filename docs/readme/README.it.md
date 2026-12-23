@@ -217,7 +217,7 @@ Lo stesso e molto altro, con una guida per ogni funzione:
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [Lo stesso pulsante sul telefono](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.it.html). Un’app nostra, senza computer né account, in 18 lingue.
+- [Lo stesso pulsante sul telefono](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.it.html). Un’app nostra, senza computer né account, in 24 lingue.
 - [Paesi](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.it.html). Il più veloce oppure un paese qualsiasi degli elenchi gratuiti.
 - [Controlla la connessione](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.it.html). Velocità, indirizzo pulito e fughe di dati.
 - [Servizi di IA](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.it.html). L’app cerca un server accettato da ChatGPT, Claude, Gemini e dagli altri servizi.
@@ -275,7 +275,7 @@ Nessuno può garantire una via d’uscita da una rete così. Dipende dall’oper
 <details>
 <summary><b>Comodità e privacy</b> · <b>7</b></summary>
 
-- 12 lingue sul computer, 18 sul telefono, tema scuro e chiaro.
+- 12 lingue sul computer, 24 sul telefono, tema scuro e chiaro.
 - [Tutti gli strumenti in una pagina](../program/all-tools.md)<sup>EN</sup>, con una ricerca per trovare quello che vuoi fare.
 - [L’app si aggiorna da sola](../program/auto-update.md)<sup>EN</sup> da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione.
 - Nessun account e nessuna statistica d’uso.

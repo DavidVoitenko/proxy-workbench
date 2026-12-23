@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">အလုပ်လုပ်သည်</string>
+    <string name="service_human">သင်သည် လူဖြစ်ကြောင်း သက်သေပြရန် တောင်းဆိုသည်</string>
+    <string name="service_country">ဤလိပ်စာရှိ နိုင်ငံတွင် မရနိုင်ပါ</string>
+    <string name="service_refused">ဤလိပ်စာကို လက်မခံပါ</string>
+    <string name="service_silent">အကြောင်းမပြန်ပါ</string>
+    <string name="trouble_services_silent">သင်ရွေးထားသော ဝန်ဆောင်မှုများ အလုပ်လုပ်သည့် ဆာဗာ မတွေ့ပါ</string>
+    <string name="help_any_server">မည်သည့်ဆာဗာမဆို သုံးရန်</string>
+</resources>

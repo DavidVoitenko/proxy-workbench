@@ -207,7 +207,7 @@ phone.alt_countries: "Workbench VPN: the page Countries, bars show how fast each
 phone.alt_proxy: "Workbench VPN: the page My own proxy with the button Check and connect"
 
 android.title: "Android"
-android.button: "**[The same button on the phone](@start_android).** An app of our own, without a computer or an account, in 18 languages."
+android.button: "**[The same button on the phone](@start_android).** An app of our own, without a computer or an account, in 24 languages."
 android.countries: "**[Countries](@start_country).** The fastest one or any country of the free lists."
 android.check: "**[Check the connection](@start_check).** Speed, a clean address and leaks."
 android.ai: "**[AI services](@start_ai).** The app looks for a server that ChatGPT, Claude, Gemini and others accept."
@@ -296,7 +296,7 @@ auto.more: "**[Browser extension](@extension)** for Chrome and Firefox. There ar
 auto.cli: "**[Command line](@cli).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer."
 
 comfort.title: "Comfort and privacy"
-comfort.languages: "**12 languages on the computer, 18 on the phone,** a dark and a light theme."
+comfort.languages: "**12 languages on the computer, 24 on the phone,** a dark and a light theme."
 comfort.tools: "**[All tools on one page](@tools),** with a search for what you want to do."
 comfort.update: "**[The app updates itself](@update)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off."
 comfort.account: "**No account** and no usage statistics."

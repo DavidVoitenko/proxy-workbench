@@ -71,8 +71,8 @@ class BuildExtensionTests(unittest.TestCase):
             EXT_DIR / '_locales' / 'en' / 'messages.json',
             EXT_DIR / '_locales' / 'ru' / 'messages.json',
             EXT_DIR / 'README.md',
-            ROOT / 'docs' / 'start' / 'browser-extension.md',
-            ROOT / 'docs' / 'start' / 'browser-extension.ru.md',
+            ROOT / 'docs' / 'start' / 'extension.md',
+            ROOT / 'docs' / 'start' / 'extension.ru.md',
         ]
         for path in files:
             text = path.read_text(encoding='utf-8')

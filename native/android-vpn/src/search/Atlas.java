@@ -44,7 +44,7 @@ public final class Atlas {
     static final String NOWHERE = "";
     /** Of one list. The longest one has more than a megabyte. */
     static final int LIST_BYTES = 2 << 20;
-    private static final int MAX_SERVERS = 20_000, MAX_LINE = 4096, IV = 12, TAG = 128;
+    private static final int MAX_SERVERS = 20_000, MAX_LINE = 4096, MAX_CLAIMS = 8_192, IV = 12, TAG = 128;
     public static final Atlas EMPTY = new Atlas(0, new byte[16], Collections.emptyMap());
 
     /** Reads a piece of the file behind its head. */
@@ -53,22 +53,23 @@ public final class Atlas {
     public final long at;                          // when the lists were read, in milliseconds
     private final byte[] key;               // of the blocks. The head that holds it is sealed by the phone
     private final Map<String, int[]> rows;  // country: servers, offset, length
+    private final Map<String, Integer> counts;
 
     private Atlas(long at, byte[] key, Map<String, int[]> rows) {
         this.at = at;
         this.key = key;
         this.rows = rows;
+        Map<String, Integer> cached = new TreeMap<>();
+        for (Map.Entry<String, int[]> row : rows.entrySet())
+            if (!row.getKey().equals(NOWHERE)) cached.put(row.getKey(), row.getValue()[0]);
+        this.counts = Collections.unmodifiableMap(cached);
     }
 
     /** Servers that say they stand there. */
     int count(String code) { return rows.containsKey(code) ? rows.get(code)[0] : 0; }
 
     /** Countries that some server claims, and how many of them do. */
-    Map<String, Integer> counts() {
-        Map<String, Integer> result = new TreeMap<>();
-        for (Map.Entry<String, int[]> row : rows.entrySet()) if (!row.getKey().equals(NOWHERE)) result.put(row.getKey(), row.getValue()[0]);
-        return result;
-    }
+    Map<String, Integer> counts() { return counts; }
 
     java.util.Collection<String> codes() { return Collections.unmodifiableSet(rows.keySet()); }
 
@@ -118,9 +119,19 @@ public final class Atlas {
 
     /** At most `most` servers of a block that this phone can use and `wanted` takes, in the order of the lists. */
     List<OpenNodes.Node> servers(String code, Body body, int most, Predicate<OpenNodes.Node> wanted) throws IOException {
+        return servers(code, body, most, wanted, 0L);
+    }
+
+    /** Same, sampling in this device's order when `seed != 0`. */
+    List<OpenNodes.Node> servers(String code, Body body, int most, Predicate<OpenNodes.Node> wanted, long seed) throws IOException {
+        List<String> source = lines(code, body);
+        if (seed != 0L && source.size() > 1) {
+            source = new ArrayList<>(source);
+            source.sort((a, b) -> Spread.compare(seed, a, b));
+        }
         List<OpenNodes.Node> result = new ArrayList<>();
         Set<String> keys = new HashSet<>();
-        for (String line : lines(code, body)) {
+        for (String line : source) {
             if (result.size() >= most) break;
             OpenNodes.Node node;
             try { node = OpenLinks.parse(line); }
@@ -135,7 +146,7 @@ public final class Atlas {
     /** Takes one list after another and forgets everything but the text of its servers. */
     static final class Maker {
         // What OpenLinks reads. A proxy of a stranger is not taken: he and the network could read along.
-        private static final Pattern LINK = Pattern.compile("(?:vless|vmess|trojan|ss|hysteria2|hy2|tuic|anytls|wireguard|wg)://\\S.*");
+        private static final String[] SCHEMES = {"vless://", "vmess://", "trojan://", "ss://", "hysteria2://", "hy2://", "tuic://", "anytls://", "wireguard://", "wg://"};
         private final Map<String, StringBuilder> blocks = new TreeMap<>();
         private final Map<String, Integer> counts = new HashMap<>();
         private final Map<String, String> claims = new HashMap<>(); // most titles come again and again
@@ -152,20 +163,199 @@ public final class Atlas {
             }
         }
 
+        private static String scheme(String line) {
+            for (String prefix : SCHEMES) if (line.startsWith(prefix)) return prefix;
+            return null;
+        }
+
+        private static boolean usable(String scheme, String server) {
+            int bodyStart = scheme.length();
+            if (bodyStart >= server.length() || Character.isWhitespace(server.charAt(bodyStart))) return false;
+            int queryAt = server.indexOf('?', bodyStart);
+            int pathAt = server.indexOf('/', bodyStart);
+            int authEnd = server.length();
+            if (pathAt >= 0 && pathAt < authEnd) authEnd = pathAt;
+            if (queryAt >= 0 && queryAt < authEnd) authEnd = queryAt;
+            String authority = server.substring(bodyStart, authEnd);
+            int at = authority.lastIndexOf('@');
+            String userInfo = at >= 0 ? authority.substring(0, at) : "";
+            String hostPort = at >= 0 ? authority.substring(at + 1) : authority;
+            if (hostPort.isEmpty()) return false;
+            String host;
+            int port = -1;
+            if (hostPort.charAt(0) == '[') {
+                int close = hostPort.indexOf(']');
+                if (close < 0) return false;
+                host = hostPort.substring(1, close);
+                if (close + 1 < hostPort.length()) {
+                    if (hostPort.charAt(close + 1) != ':') return false;
+                    port = parsePort(hostPort.substring(close + 2));
+                    if (port < 1) return false;
+                }
+            } else {
+                int colon = hostPort.lastIndexOf(':');
+                if (colon >= 0) {
+                    host = hostPort.substring(0, colon);
+                    port = parsePort(hostPort.substring(colon + 1));
+                    if (port < 1) return false;
+                } else {
+                    host = hostPort;
+                }
+            }
+            if (!remoteHost(host)) return false;
+            String query = queryAt >= 0 ? server.substring(queryAt + 1) : "";
+            if (scheme.equals("vless://")) {
+                if (!safeVlessQuery(query)) return false;
+            } else if (scheme.equals("hysteria2://") || scheme.equals("hy2://")) {
+                if (hasQueryParam(query, "realm") || hasQueryParam(query, "realm-opts")) return false;
+            } else if (scheme.equals("ss://")) {
+                if (!safeSsCipher(userInfo)) return false;
+            }
+            return true;
+        }
+
+        private static boolean safeVlessQuery(String query) {
+            if (query.isEmpty()) return false;
+            boolean encrypted = false;
+            int pos = 0;
+            while (pos < query.length()) {
+                int amp = query.indexOf('&', pos);
+                int end = amp < 0 ? query.length() : amp;
+                int eq = query.indexOf('=', pos);
+                if (eq > pos && eq < end) {
+                    String k = query.substring(pos, eq).toLowerCase(Locale.ROOT);
+                    String v = query.substring(eq + 1, end).toLowerCase(Locale.ROOT);
+                    if (k.equals("security")) {
+                        if (v.equals("none")) return false;
+                        if (v.equals("tls") || v.equals("reality") || v.equals("xtls")) encrypted = true;
+                    } else if (k.equals("encryption")) {
+                        if (!v.isEmpty() && !v.equals("none")) encrypted = true;
+                    }
+                }
+                if (amp < 0) break;
+                pos = amp + 1;
+            }
+            return encrypted;
+        }
+
+        private static boolean hasQueryParam(String query, String name) {
+            int pos = 0;
+            while (pos < query.length()) {
+                int amp = query.indexOf('&', pos);
+                int end = amp < 0 ? query.length() : amp;
+                int eq = query.indexOf('=', pos);
+                int keyEnd = eq >= pos && eq < end ? eq : end;
+                if (query.regionMatches(true, pos, name, 0, name.length()) && keyEnd - pos == name.length()) return true;
+                if (amp < 0) break;
+                pos = amp + 1;
+            }
+            return false;
+        }
+
+        private static boolean safeSsCipher(String userInfo) {
+            if (userInfo.isEmpty()) return true;
+            String decoded = userInfo;
+            if (userInfo.indexOf(':') < 0) {
+                try { decoded = new String(OpenLinks.base64(plain(userInfo)), StandardCharsets.UTF_8); }
+                catch (IllegalArgumentException bad) { return false; }
+            }
+            int colon = decoded.indexOf(':');
+            if (colon <= 0) return false;
+            String cipher = decoded.substring(0, colon).toLowerCase(Locale.ROOT);
+            return !cipher.equals("none") && !cipher.equals("plain") && !cipher.equals("dummy");
+        }
+
+        private static int parsePort(String text) {
+            if (text.isEmpty() || text.length() > 5) return -1;
+            int value = 0;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c < '0' || c > '9') return -1;
+                value = value * 10 + (c - '0');
+            }
+            return value >= 1 && value <= 65535 ? value : -1;
+        }
+
+        private static boolean remoteHost(String raw) {
+            if (raw == null || raw.isEmpty()) return false;
+            String host = raw.toLowerCase(Locale.ROOT);
+            if (host.endsWith(".")) host = host.substring(0, host.length() - 1);
+            if (host.isEmpty() || host.equals("localhost") || host.equals("::1") || host.equals("::")) return false;
+            if (host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".localdomain")
+                || host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home") || host.endsWith(".home.arpa")) return false;
+            if (host.indexOf(':') >= 0) return true;
+            if (host.indexOf('.') < 0) return false;
+            if (host.startsWith("127.") || host.startsWith("0.") || host.startsWith("10.")
+                || host.startsWith("192.168.") || host.startsWith("198.18.") || host.startsWith("198.19.")
+                || host.startsWith("169.254.")) return false;
+            if (host.startsWith("172.")) {
+                int dot = host.indexOf('.', 4);
+                if (dot > 4) {
+                    int second = parsePort(host.substring(4, dot));
+                    if (second >= 16 && second <= 31) return false;
+                }
+            }
+            return true;
+        }
+
+        private static String jsonField(String json, String name) {
+            String key = "\"" + name + "\"";
+            int idx = json.indexOf(key);
+            if (idx < 0) return null;
+            int colon = json.indexOf(':', idx + key.length());
+            if (colon < 0) return null;
+            int i = colon + 1;
+            while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
+            if (i >= json.length()) return null;
+            if (json.charAt(i) == '"') {
+                int end = json.indexOf('"', i + 1);
+                while (end > 0 && json.charAt(end - 1) == '\\') end = json.indexOf('"', end + 1);
+                return end < 0 ? null : json.substring(i + 1, end);
+            }
+            int end = i;
+            while (end < json.length() && ",}".indexOf(json.charAt(end)) < 0) end++;
+            return json.substring(i, end).trim();
+        }
+
+        private static boolean usableVmess(String inside) {
+            if (inside.isEmpty() || inside.charAt(0) != '{') return false;
+            String add = jsonField(inside, "add");
+            String portStr = jsonField(inside, "port");
+            String id = jsonField(inside, "id");
+            if (add == null || portStr == null || id == null || id.isEmpty()) return false;
+            if (!remoteHost(add) || parsePort(portStr) < 1) return false;
+            String tls = jsonField(inside, "tls");
+            String scy = jsonField(inside, "scy");
+            if (scy == null) scy = jsonField(inside, "cipher");
+            boolean noTls = tls == null || tls.isEmpty() || tls.equalsIgnoreCase("none");
+            boolean weak = scy != null && (scy.equalsIgnoreCase("none") || scy.equalsIgnoreCase("zero"));
+            return !(noTls && weak);
+        }
+
         private void line(String line) {
-            if (!LINK.matcher(line).matches()) return;
+            String prefix = scheme(line);
+            if (prefix == null) return;
             int mark = line.indexOf('#');
             String server = mark < 0 ? line : line.substring(0, mark), title = mark < 0 ? "" : line.substring(mark + 1);
-            if (server.startsWith("vmess://")) {
+            if (prefix.equals("vmess://")) {
                 String inside = inside(server.substring(8));
+                if (!usableVmess(inside)) return;
                 Matcher name = NAME.matcher(inside);
                 if (name.find()) {
                     title = escaped(name.group(1));
                     server = inside.substring(0, name.start()) + inside.substring(name.end());
+                } else {
+                    server = inside;
                 }
+            } else {
+                if (!usable(prefix, server)) return;
             }
             if (!known.add(hash(server))) return;
-            String code = claims.computeIfAbsent(title, name -> String.valueOf(claim(plain(name))));
+            String code = claims.get(title);
+            if (code == null) {
+                code = String.valueOf(claim(plain(title)));
+                if (claims.size() < MAX_CLAIMS) claims.put(title, code);
+            }
             if (code.equals("null")) code = NOWHERE;
             blocks.computeIfAbsent(code, key -> new StringBuilder()).append(line).append('\n');
             counts.merge(code, 1, Integer::sum);
@@ -235,19 +425,40 @@ public final class Atlas {
 
     /** Two letters, or null when the title says nothing. Of a way through several countries the last one is meant: that is where it ends. */
     static String claim(String title) {
-        Matcher way = WAY.matcher(title);
-        int last = -1;
-        while (way.find()) last = way.end();
-        if (last > 0) {
-            String end = claim(title.substring(last));
-            if (end != null) return end;
+        if (title.isEmpty()) return null;
+        if (hasArrow(title)) {
+            Matcher way = WAY.matcher(title);
+            int last = -1;
+            while (way.find()) last = way.end();
+            if (last > 0) {
+                String end = claim(title.substring(last));
+                if (end != null) return end;
+            }
         }
         String code = Flag.code(title);
         if (code != null) return code;
-        Matcher letters = LETTERS.matcher(title);
-        if (letters.find() && Flag.country(letters.group(1))) return letters.group(1);
-        Matcher words = HAN.matcher(title);
-        while (words.find()) if (CHINESE.containsKey(words.group())) return CHINESE.get(words.group());
+        if (hasHan(title)) {
+            Matcher letters = LETTERS.matcher(title);
+            if (letters.find() && Flag.country(letters.group(1))) return letters.group(1);
+            Matcher words = HAN.matcher(title);
+            while (words.find()) if (CHINESE.containsKey(words.group())) return CHINESE.get(words.group());
+        }
         return null;
+    }
+
+    private static boolean hasArrow(String title) {
+        for (int i = 0; i < title.length(); i++) {
+            char c = title.charAt(i);
+            if (c == '>' || c == '\u2192' || c == '\u27A1' || c == '\u21D2' || c == '\u279C') return true;
+        }
+        return false;
+    }
+
+    private static boolean hasHan(String title) {
+        for (int i = 0; i < title.length(); i++) {
+            char c = title.charAt(i);
+            if (c >= '\u4e00' && c <= '\u9fff') return true;
+        }
+        return false;
     }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">လိုင်စင်များ</string>
+    <string name="licences_own">ဤအက်ပ်သည် GPL-3.0 လိုင်စင်ဖြင့် ဖြန့်ချိထားသည်။ သင် အသုံးပြုခြင်း၊ ကူးယူခြင်း၊ ပြန်လည်မျှဝေခြင်းနှင့် ပြင်ဆင်ခြင်း ပြုလုပ်နိုင်သည်။ ပြန်လည်မျှဝေသူသည် မူရင်းကုဒ်ကိုလည်း ပေးရမည်။ အာမခံမရှိပါ။</string>
+    <string name="licences_source">မူရင်းကုဒ်</string>
+    <string name="licences_text">GPL-3.0 လိုင်စင်စာသား</string>
+    <string name="licences_parts">အခြားသူများ၏ အစိတ်အပိုင်းများ: %1$s</string>
+    <string name="licences_core">ချိတ်ဆက်မှုကို GPL-3.0 လိုင်စင်ရှိ Mihomo ဖြင့် လုပ်ဆောင်သည်။ ၎င်းကို အက်ပ်ထဲတွင် ထည့်သွင်းထားသောကြောင့် အက်ပ်တစ်ခုလုံးလည်း ထိုလိုင်စင်အောက်တွင် ရှိသည်။</string>
+</resources>

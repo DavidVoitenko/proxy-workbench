@@ -225,6 +225,50 @@ class BadgesAndReadme(unittest.TestCase):
             self.assertEqual(len(de_lines), 2)
             self.assertTrue(de_lines[0].startswith('vmess://'))
 
+    def test_build_branch_files_merges_full_country_files_and_caps_at_400(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            new_dir, prev_dir, out_dir = root / 'new', root / 'prev', root / 'out'
+            (new_dir / 'servers').mkdir(parents=True)
+            (prev_dir / 'servers').mkdir(parents=True)
+            fresh_lines = [
+                f'trojan://pw@45.10.{i}.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20{100 + i}%20ms'
+                for i in range(100)
+            ]
+            full_de = [
+                f'trojan://pw@46.{i // 200}.{i % 200}.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20{50 + i}%20ms'
+                for i in range(420)
+            ]
+            (new_dir / 'fresh.txt').write_text('\n'.join(fresh_lines) + '\n', encoding='utf-8')
+            (new_dir / 'fresh.json').write_text(json.dumps({
+                'schema': 1, 'checked_at': '2026-12-23T13:15:00Z',
+                'asked': 500, 'opened': 420, 'answered': 420, 'published': 100,
+                'countries': {'DE': 100},
+            }), encoding='utf-8')
+            (new_dir / 'servers' / 'DE.txt').write_text('\n'.join(full_de) + '\n', encoding='utf-8')
+            (new_dir / 'servers' / 'XX.txt').write_text(full_de[0] + '\n', encoding='utf-8')
+            (new_dir / 'servers' / 'evil.txt').write_text(full_de[0] + '\n', encoding='utf-8')
+            fresh_readme.build_branch_files(new_dir, None, out_dir)
+            de_out = (out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()
+            self.assertEqual(len(de_out), 400)
+            self.assertFalse((out_dir / 'servers' / 'XX.txt').exists())
+            self.assertFalse((out_dir / 'servers' / 'evil.txt').exists())
+            readme = (out_dir / 'README.md').read_text(encoding='utf-8')
+            self.assertIn('| 🇩🇪 Germany | 400 | 50 ms |', readme)
+
+            # When new_dir has no servers update, previous country files stay intact.
+            only_prx = root / 'only_prx'
+            only_prx.mkdir()
+            (only_prx / 'proxies.txt').write_text('http://45.1.1.1:8080\n', encoding='utf-8')
+            (only_prx / 'proxies.json').write_text(json.dumps({
+                'checked_at': '2026-12-23T13:30:00Z',
+                'asked': 1, 'opened': 1, 'answered': 1, 'published': 1,
+                'kinds': {'http': 1, 'socks5': 0}, 'countries': {'DE': 1},
+            }), encoding='utf-8')
+            out_prev = root / 'out_prev'
+            fresh_readme.build_branch_files(only_prx, out_dir, out_prev)
+            self.assertEqual(len((out_prev / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()), 400)
+
     @unittest.skipUnless(SAMPLE_DIR.is_dir(), 'local fresh2 example data not present')
     def test_build_branch_files_with_real_example_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -292,7 +336,7 @@ class BadgesAndReadme(unittest.TestCase):
             fresh_readme.build_branch_files(new_dir, None, out_dir)
 
             allowlist = {
-                'README.md', 'fresh.txt', 'fresh.json', 'proxies.txt', 'proxies.json',
+                'README.md', 'fresh.txt', 'fresh.json', 'proxies.txt', 'proxies.json', 'history.json',
                 'proxies/http.txt', 'proxies/socks5.txt',
                 'servers/badge.svg', 'servers/countries.svg', 'servers/checked.svg',
                 'servers/badge.ru.svg', 'servers/countries.ru.svg', 'servers/checked.ru.svg',
@@ -325,6 +369,74 @@ class BadgesAndReadme(unittest.TestCase):
                 ElementTree.fromstring(body)
                 for forbidden in ('<script', 'alert', 'BUY VIP', 't.me', '../', 'evil', 'onload', 'True'):
                     self.assertNotIn(forbidden, body, f'Hostile token leaked into {svg_path.name}: {forbidden!r}')
+
+            history_body = (out_dir / 'history.json').read_text(encoding='utf-8')
+            history_doc = json.loads(history_body)
+            self.assertEqual(history_doc['schema'], 1)
+            for forbidden in ('<script', 'alert(', 'BUY VIP', 't.me/spam', '../', 'evil.example',
+                              'onload', 'passwd', 'pwn', '[click]', 'True', 'XX', 'EU'):
+                self.assertNotIn(forbidden, history_body, f'Hostile token leaked into history.json: {forbidden!r}')
+
+    def test_readme_survival_line_and_history_merge(self):
+        md_with = fresh_readme.render_readme(
+            {'checked_at': '2026-12-23T12:00:00Z', 'published': 10, 'countries': {'DE': 10}},
+            None,
+            survival={'tested': 300, 'alive': 216},
+        )
+        self.assertIn('Of the servers checked three hours ago 72 % still work.', md_with)
+        self.assertIn('history.json', md_with)
+        self.assertNotIn('!', md_with)
+        self.assertNotIn('—', md_with)
+
+        md_without = fresh_readme.render_readme(
+            {'checked_at': '2026-12-23T12:00:00Z', 'published': 10, 'countries': {'DE': 10}},
+            None,
+        )
+        self.assertNotIn('checked three hours ago', md_without)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            new_dir, prev_dir, out_dir = root / 'new', root / 'prev', root / 'out'
+            new_dir.mkdir(); prev_dir.mkdir()
+            (new_dir / 'fresh.txt').write_text(
+                'vless://u@198.51.100.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%2080%20ms\n',
+                encoding='utf-8',
+            )
+            (new_dir / 'fresh.json').write_text(json.dumps({
+                'schema': 1,
+                'checked_at': '2026-12-23T12:00:00Z',
+                'asked': 100, 'opened': 40, 'answered': 30, 'published': 1,
+                'countries': {'DE': 1},
+            }), encoding='utf-8')
+            (new_dir / 'survival.json').write_text(json.dumps({
+                'checked_at': '2026-12-23T12:00:00Z',
+                'tested': 200, 'alive': 150, 'pct': 75,
+            }), encoding='utf-8')
+            (prev_dir / 'history.json').write_text(json.dumps({
+                'schema': 1,
+                'rows': [{
+                    't': '2026-12-23T09:00:00Z',
+                    'asked': 90, 'opened': 35, 'servers': 1, 'proxies': 0, 'countries': 1,
+                    'protocols': {'vless': 1},
+                }],
+            }), encoding='utf-8')
+            info = fresh_readme.build_branch_files(new_dir, prev_dir, out_dir)
+            self.assertEqual(info['history_rows'], 2)
+            summary = json.loads((out_dir / 'fresh.json').read_text(encoding='utf-8'))
+            self.assertEqual(summary['protocols'], {'vless': 1})
+            self.assertEqual(summary['survival'], {'tested': 200, 'alive': 150, 'pct': 75})
+            history = json.loads((out_dir / 'history.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(history['rows']), 2)
+            self.assertEqual(history['rows'][1]['survival'], {'tested': 200, 'alive': 150})
+            readme = (out_dir / 'README.md').read_text(encoding='utf-8')
+            self.assertIn('Of the servers checked three hours ago 75 % still work.', readme)
+
+            # Corrupt previous history.json still produces a valid single-row history.json.
+            corrupt_dir, out2 = root / 'corrupt', root / 'out2'
+            corrupt_dir.mkdir()
+            (corrupt_dir / 'history.json').write_text('{not json', encoding='utf-8')
+            info2 = fresh_readme.build_branch_files(new_dir, corrupt_dir, out2)
+            self.assertEqual(info2['history_rows'], 1)
 
 
 if __name__ == '__main__':

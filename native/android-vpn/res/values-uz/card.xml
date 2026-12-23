@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Ulashish</string>
+    <string name="card_safe_vpn">Rasmni ko‘rganlar VPN ishlatayotganingizni biladi. Uni faqat o‘zingiz uchun xavfsiz joyda ko‘rsating.</string>
+    <string name="card_safe_proxies">Rasmni ko‘rganlar proksi ishlatayotganingizni biladi. Uni faqat o‘zingiz uchun xavfsiz joyda ko‘rsating.</string>
+    <string name="card_square">Kvadrat</string>
+    <string name="card_wide">Eniga</string>
+    <string name="card_country">Server mamlakatini ko‘rsatish</string>
+    <string name="card_save">Galereyaga saqlash</string>
+    <string name="card_saved">«Workbench VPN» jildiga saqlandi.</string>
+    <string name="card_copy">Rasmni nusxalash</string>
+    <string name="card_copy_text">Matnni nusxalash</string>
+    <string name="card_words">Xabar matni</string>
+    <string name="card_note">Rasm telefoningizda yaratildi va hech qayerga yuborilmadi. Unda manzilingiz, provayderingiz yoki shahringiz ko‘rsatilmagan.</string>
+    <string name="card_failed">Rasm yaratilmadi. Telefonda joy bo‘shatib, qayta urinib ko‘ring.</string>
+    <string name="card_clean">Toza manzil</string>
+    <string name="card_hidden">Ma’lumot sizib chiqmayapti</string>
+    <string name="card_free">Bepul</string>
+    <string name="card_countries">Mamlakatlar: %1$s</string>
+    <string name="card_working">Ishlayotgan proksilar</string>
+    <string name="card_seconds">%1$s soniyada</string>
+    <string name="card_minutes">%1$s daqiqada</string>
+    <string name="card_found">Ishlayotgan proksilar topildi: %1$s</string>
+    <string name="card_what">Bepul VPN va proksilar</string>
+    <string name="card_open">GitHub’da ochiq kod</string>
+    <string name="card_mine">Hozirgi VPNim: %1$s</string>
+    <string name="card_about">Proxy Workbench: bepul, ochiq kodli VPN va proksilar</string>
+</resources>

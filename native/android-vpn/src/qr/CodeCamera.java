@@ -136,6 +136,7 @@ public final class CodeCamera implements SurfaceHolder.Callback {
     /** The page is gone. A later surface must not open the camera again. */
     public void end() {
         view.getHolder().removeCallback(this);
+        main.removeCallbacksAndMessages(null);
         close();
     }
 

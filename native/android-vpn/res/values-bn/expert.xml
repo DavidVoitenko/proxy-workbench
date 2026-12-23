@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">বিনামূল্যে, অন্যের</string>
+    <string name="kind_own">আপনার</string>
+    <string name="kind_two">দ্বৈত</string>
+    <string name="look_title">ভাষা ও থিম</string>
+    <string name="expert_ways">সংযোগের উপায়</string>
+    <string name="expert_sites">সাইট ও বিজ্ঞাপন</string>
+    <string name="expert_exchange">শেয়ার ও সংগ্রহ</string>
+    <string name="expert_checks">পরীক্ষা ও আপডেট</string>
+    <string name="hint_routes">সবগুলো, শুধু বন্ধ সাইটগুলো, আর আপনার ব্যতিক্রম</string>
+    <string name="hint_must">শুধু সেগুলো খোলে এমন সার্ভার ব্যবহার হবে</string>
+    <string name="hint_servers">একটি বেছে নিন, পরীক্ষা করুন বা মুছুন</string>
+    <string name="hint_friend">আপনার কাছের কেউ ইন্টারনেট শেয়ার করবেন</string>
+    <string name="hint_report">একই নেটওয়ার্কের অন্যদের কাজে লাগে</string>
+    <string name="hint_update">নতুন সংস্করণ, নিজে থেকে বা হাতে</string>
+    <string name="hint_safe">এই সংযোগে যা মাপা হয়েছে</string>
+    <string name="hint_two">পরপর দুটি সার্ভার, তবে গতি কম</string>
+</resources>

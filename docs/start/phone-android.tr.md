@@ -48,7 +48,7 @@ Telefonlar için ücretsiz Workbench VPN uygulaması var. Bilgisayar veya hesap 
 - **Adresinizi her zaman gizleyin.** **Daha fazla**, ardından **VPN kullanan siteler** seçeneğine dokunup **Adresimi her zaman gizle** ayarını açın. Siteler yalnızca sunucu üzerinden açılır. Android uygulamayı kendi kendine kapatırsa siteler adresinizi yeniden görür. Android VPN ayarlarındaki **VPN olmadan bağlantıları engelle** seçeneği bunu önler.
 - **Yeni sürümleri alın.** Uygulama kendini günceller. Bazen Android onayınızı ister. Tüm güncelleme bilgileri **Daha fazla → Güncelleme** bölümündedir.
 - **Ücretsiz proxy'ler.** **Daha fazla**, ardından **Ücretsiz proxy’ler** seçeneğine dokunun. [Ayrıntılı bilgi](find-free-proxies.tr.md#android-telefonda)
-- **Diliniz.** Uygulama 18 dili destekler ve telefonun dilini kullanır. **Daha fazla → Dil** yalnızca uygulamanın dilini değiştirir.
+- **Diliniz.** Uygulama 24 dili destekler ve telefonun dilini kullanır. **Daha fazla → Dil** yalnızca uygulamanın dilini değiştirir.
 
 **Yükleme sonrası.** 2. adımda verdiğiniz izni geri alın: telefon ayarlarında “bilinmeyen uygulamalar” diye arayın, tarayıcınızı seçip izni kapatın.
 

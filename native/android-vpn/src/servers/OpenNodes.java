@@ -37,7 +37,7 @@ import org.proxyworkbench.vpn.update.Updates;
  * entry is Node.outbound() of proxy_workbench/unblock/nodes/model.py. No Android classes here.
  */
 public final class OpenNodes {
-    public static final int MAX_NODES = 512, MAX_BYTES = 1 << 20;
+    public static final int MAX_NODES = 512, MAX_BYTES = 2 << 20;
     static final int MAX_SAVED = 3 << 20; // the engine accepts a request of 4 MiB
     private static final String FORMAT = "pwbpool";
 
@@ -164,8 +164,8 @@ public final class OpenNodes {
         return true;
     }
 
-    /** JSON data only and bounded. A nested file path never reaches the core. */
-    private static Object plain(Object value, int depth) {
+    /** JSON data only and bounded. Nested keys must be canonical outside HTTP header maps, and file paths never reach the core. */
+    private static Object plain(Object value, int depth, boolean freeKeys) {
         require(depth <= 4, "invalid_field");
         if (value == null || value instanceof Boolean) return value;
         if (value instanceof Integer) return ((Integer) value).longValue();
@@ -180,7 +180,7 @@ public final class OpenNodes {
         }
         if (value instanceof List) {
             List<Object> copy = new ArrayList<>();
-            for (Object item : (List<?>) value) copy.add(plain(item, depth + 1));
+            for (Object item : (List<?>) value) copy.add(plain(item, depth + 1, freeKeys));
             require(copy.size() <= 64, "invalid_field");
             return copy;
         }
@@ -188,8 +188,12 @@ public final class OpenNodes {
         Map<String, Object> copy = new LinkedHashMap<>();
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
             String name = (String) entry.getKey();
-            require(!name.equals("certificate") && !name.equals("private-key") && readable(name), "invalid_field");
-            copy.put(name, plain(entry.getValue(), depth + 1));
+            require(readable(name), "invalid_field");
+            if (!freeKeys) {
+                String norm = name.toLowerCase(Locale.ROOT).replace('_', '-');
+                require(name.equals(norm) && !norm.equals("certificate") && !norm.equals("private-key"), "invalid_field");
+            }
+            copy.put(name, plain(entry.getValue(), depth + 1, "headers".equals(name)));
         }
         return copy;
     }
@@ -231,10 +235,25 @@ public final class OpenNodes {
                     continue;
                 }
                 require(FIELDS.get(kind).contains(entry.getKey()), "unsupported_field");
-                options.put(entry.getKey(), plain(entry.getValue(), 0));
+                options.put(entry.getKey(), plain(entry.getValue(), 0, "headers".equals(entry.getKey())));
             }
             options.put("server", host(options.get("server")));
             options.put("port", port(options.get("port")));
+            Object xhttp = options.get("xhttp-opts");
+            if (xhttp instanceof Map) {
+                Object downObj = ((Map<?, ?>) xhttp).get("download-settings");
+                if (downObj instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> down = (Map<String, Object>) downObj;
+                    if (down.containsKey("server") && down.get("server") != null) {
+                        Object dlServer = down.get("server");
+                        try { down.put("server", host(dlServer)); }
+                        catch (Failure invalid) {
+                            require(dlServer instanceof String && ((String) dlServer).matches("\\[?[0-9A-Fa-f:.]{1,64}\\]?"), "invalid_server");
+                        }
+                    }
+                }
+            }
             String required = kind.equals("tuic") ? (options.containsKey("token") ? "token" : "uuid password")
                 : REQUIRED.getOrDefault(kind, "type");
             for (String field : required.split(" "))
@@ -505,8 +524,42 @@ public final class OpenNodes {
     /** The address of a list when the text is nothing but one https URL. */
     public static String subscription(String text) {
         if (text.length() > 4096) return null; // a whole list, and the next line would take hours for a hostile one
+        for (int i = 0; i < text.length(); ) {
+            int c = text.codePointAt(i);
+            int type = Character.getType(c);
+            if ((c < 0x20 && c != '\n' && c != '\r' && c != '\t') || c == 0x7F
+                    || (type == Character.CONTROL && c != '\n' && c != '\r' && c != '\t')
+                    || type == Character.FORMAT || type == Character.SURROGATE || type == Character.PRIVATE_USE) return null;
+            i += Character.charCount(c);
+        }
         String line = text.trim().replaceFirst("#\\S*$", ""); // the name that other clients show
-        return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
+        if (line.length() > 2048 || !line.matches("https://[^\\s@#]+") || line.indexOf('/', 8) <= 0) return null;
+        int end = line.indexOf('/', 8), query = line.indexOf('?', 8);
+        if (query >= 0 && query < end) end = query;
+        String authority = line.substring(8, end), name;
+        if (authority.startsWith("[")) {
+            int close = authority.indexOf(']');
+            if (close < 0) return null;
+            name = authority.substring(1, close);
+            String rest = authority.substring(close + 1);
+            if (!rest.isEmpty()) {
+                if (!rest.startsWith(":")) return null;
+                try { port(rest.substring(1)); }
+                catch (Failure invalid) { return null; }
+            }
+        } else {
+            int colon = authority.lastIndexOf(':');
+            if (colon >= 0) {
+                try { port(authority.substring(colon + 1)); }
+                catch (Failure invalid) { return null; }
+                name = authority.substring(0, colon);
+            } else {
+                name = authority;
+            }
+        }
+        try { host(name); }
+        catch (Failure invalid) { return null; }
+        return line;
     }
 
     /** Servers of this phone for another list of it. Only this also takes pairs. */

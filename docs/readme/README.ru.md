@@ -217,7 +217,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 18 языках.
+- [Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 24 языках.
 - [Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков.
 - [Проверить подключение](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html). Скорость, чистота адреса и утечки.
 - [Нейросети](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html). Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.
@@ -275,7 +275,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Удобство и конфиденциальность</b> · <b>7</b></summary>
 
-- 12 языков на компьютере, 18 на телефоне, тёмная и светлая тема.
+- 12 языков на компьютере, 24 на телефоне, тёмная и светлая тема.
 - [Все инструменты на одной странице](../program/all-tools.ru.md), с поиском по тому, что вы хотите сделать.
 - [Программа обновляется сама](../program/auto-update.ru.md) с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
 - Без учётной записи и без сбора статистики.

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Süni intellekt xidmətləri üçün</string>
+    <string name="ai_few">Yalnız lazım olanları seçin: nə qədər çox olsa, hamısı üçün bir server tapmaq bir o qədər çətin olar.</string>
+    <string name="ai_from">Sizin ünvanınızdan</string>
+    <string name="ai_through">Bağlantı üzərindən</string>
+    <string name="ai_seek">Server tapın və qoşulun</string>
+    <string name="ai_move">Onlar üçün server tapın</string>
+    <string name="ai_ready">Seçdiklərinizin hamısı işləyir</string>
+    <string name="ai_free">Bu xidmətlər pulsuz ünvanları tez-tez bloklayır. Öz proxy-niz daha etibarlıdır.</string>
+    <string name="ai_account">Dəstəklənən ölkədəki ünvan xidmətin şərtlərini dəyişmir: xidmət hesabınızı məhdudlaşdıra bilər.</string>
+    <string name="ai_means">“İşləyir” o deməkdir ki, xidmət bu ünvana giriş verir. Tətbiq hesabınıza daxil olmur.</string>
+    <string name="ai_asking">Xidmətlər yoxlanılır…</string>
+</resources>

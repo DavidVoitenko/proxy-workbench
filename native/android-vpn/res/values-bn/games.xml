@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">গেম ও কল</string>
+    <string name="games_off">এখনও সংযোগ হয়নি।</string>
+    <string name="games_connecting">সংযোগ হচ্ছে…</string>
+    <string name="games_no_server">সার্ভার ছাড়া সংযুক্ত। গেম সরাসরি ইন্টারনেটে যাচ্ছে।</string>
+    <string name="games_only_blocked">এখন শুধু বন্ধ সাইটগুলো VPN ব্যবহার করছে, তাই গেম সরাসরি চলতে পারে।</string>
+    <string name="games_measuring">সার্ভারের সাড়া মাপা হচ্ছে…</string>
+    <string name="games_udp_good">গেমের জন্য ভালো · %1$s মিলিসেকেন্ড</string>
+    <string name="games_udp_calls">কলের জন্য ভালো · %1$s মিলিসেকেন্ড</string>
+    <string name="games_udp_slow">দেরি বোঝা যায় · %1$s মিলিসেকেন্ড</string>
+    <string name="games_udp_none">এখানে কল ও গেম কাজ নাও করতে পারে</string>
+    <string name="games_find">গেমের জন্য সার্ভার খুঁজুন</string>
+    <string name="games_searching">সাড়া দেওয়ার সময় দেখে সার্ভার মেলানো হচ্ছে…</string>
+    <string name="games_searching_count">তুলনা হয়েছে: %1$sটি সার্ভার, মোট %2$sটির মধ্যে…</string>
+    <string name="games_none_better">এর চেয়ে ভালো সার্ভার পাওয়া যায়নি</string>
+    <string name="games_two_servers">পরপর দুটি সার্ভার চালু থাকলে এটি পাওয়া যাবে না।</string>
+    <string name="games_apps_section">শুধু গেম VPN ব্যবহার করবে</string>
+    <string name="games_apps_changed">অ্যাপের বাছাই বদলেছে: এখন শুধু টিক দেওয়া অ্যাপগুলো VPN ব্যবহার করবে।</string>
+    <string name="games_apps_restored">আগের অ্যাপ বাছাই ফিরিয়ে আনা হয়েছে।</string>
+    <string name="games_apps_all_again">আবার সব অ্যাপ VPN ব্যবহার করছে।</string>
+    <string name="games_no_installed">এই ফোনে কোনো গেম পাওয়া যায়নি। নিচে যেকোনো অ্যাপ বেছে নিতে পারেন।</string>
+    <string name="games_all_apps">সব অ্যাপ</string>
+    <string name="games_honest_section">জেনে রাখুন</string>
+    <string name="games_honest_ping">VPN খুব কমই পিং কমায়। গেম বা তার সার্ভার বন্ধ থাকলে এটি কাজে লাগে।</string>
+    <string name="games_honest_own">বিনামূল্যের সার্ভার প্রায়ই বদলায়। অনেকক্ষণ খেলতে নিজের সার্ভার বেশি নির্ভরযোগ্য।</string>
+    <string name="games_own_hint">অনেকক্ষণ খেলার জন্য বেশি নির্ভরযোগ্য</string>
+</resources>

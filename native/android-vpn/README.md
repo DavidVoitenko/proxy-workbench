@@ -2,7 +2,7 @@
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
 The app is for **devices running Android 10 (API 29) or later**, with a package each for arm64-v8a, armeabi-v7a and x86_64,
-also for [televisions](#television-and-other-processors), and speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
+also for [televisions](#television-and-other-processors), and speaks 24 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
 [Workbench VPN for Android](../../docs/phone/personal-vpn-android.md). It has three
 independent parts:

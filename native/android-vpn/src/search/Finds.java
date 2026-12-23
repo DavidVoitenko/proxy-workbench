@@ -44,19 +44,47 @@ public final class Finds {
 
     public static final Finds EMPTY = new Finds(Collections.emptyList());
     final List<Found> rows;
+    private final Map<String, Found> byKey;
 
-    private Finds(List<Found> rows) { this.rows = Collections.unmodifiableList(rows); }
-
-    public Found of(String key) {
-        for (Found row : rows) if (row.node.key.equals(key)) return row;
-        return null;
+    private Finds(List<Found> rows) {
+        this.rows = Collections.unmodifiableList(rows);
+        if (rows.isEmpty()) {
+            this.byKey = Collections.emptyMap();
+        } else {
+            Map<String, Found> map = new HashMap<>(rows.size() * 2);
+            for (Found row : rows) map.put(row.node.key, row);
+            this.byKey = map;
+        }
     }
+
+    public Found of(String key) { return key == null ? null : byKey.get(key); }
 
     /** Those of one country in the order to try them: stars, then the quickest of today, then the older ones. */
     public List<Found> in(String country, long now) {
-        List<Found> result = new ArrayList<>();
-        for (Found row : rows) if (row.country.equals(country)) result.add(row);
-        result.sort(Comparator.comparing((Found row) -> !row.star).thenComparing(row -> !row.fresh(now)).thenComparingInt(row -> row.ms));
+        return in(country, now, 0L);
+    }
+
+    /** Same, spreading non-star fresh servers of similar speed and old servers with `seed` when `seed != 0`. */
+    public List<Found> in(String country, long now, long seed) {
+        List<Found> stars = new ArrayList<>(), fresh = new ArrayList<>(), old = new ArrayList<>();
+        for (Found row : rows) {
+            if (!row.country.equals(country)) continue;
+            if (row.star) stars.add(row);
+            else if (row.fresh(now)) fresh.add(row);
+            else old.add(row);
+        }
+        stars.sort(Comparator.comparing((Found row) -> !row.fresh(now)).thenComparingInt(row -> row.ms));
+        if (seed == 0L) {
+            fresh.sort(Comparator.comparingInt(row -> row.ms));
+            old.sort(Comparator.comparingInt(row -> row.ms));
+        } else {
+            fresh = Spread.order(fresh, row -> row.ms, row -> row.node.key, seed);
+            old.sort((a, b) -> Spread.compare(seed, a.node.key, b.node.key));
+        }
+        List<Found> result = new ArrayList<>(stars.size() + fresh.size() + old.size());
+        result.addAll(stars);
+        result.addAll(fresh);
+        result.addAll(old);
         return result;
     }
 
@@ -69,14 +97,34 @@ public final class Finds {
 
     /** It has answered just now, and sites have seen this country through it. */
     Finds add(OpenNodes.Node node, String country, int ms, long now) {
-        Found old = of(node.key);
-        List<Found> next = new ArrayList<>(rows);
-        next.remove(old);
-        next.add(0, new Found(node, country, ms, now, old != null && old.star));
+        return addBatch(Collections.singletonList(node), Collections.singletonList(country), Collections.singletonList(ms), now);
+    }
+
+    /** Adds several servers in one snapshot, keeping stars first and capping the total at MOST. */
+    Finds addBatch(List<OpenNodes.Node> nodes, List<String> countries, List<Integer> delays, long now) {
+        if (nodes.isEmpty()) return this;
+        Map<String, Found> fresh = new LinkedHashMap<>();
+        for (int i = nodes.size() - 1; i >= 0; i--) {
+            OpenNodes.Node node = nodes.get(i);
+            String country = countries.get(i);
+            if (fresh.containsKey(node.key) || !Flag.country(country)) continue;
+            Found old = byKey.get(node.key);
+            fresh.put(node.key, new Found(node, country, delays.get(i), now, old != null && old.star));
+        }
+        if (fresh.isEmpty()) return this;
+        List<Found> next = new ArrayList<>(fresh.size() + rows.size());
+        next.addAll(fresh.values());
+        for (Found row : rows) if (!fresh.containsKey(row.node.key)) next.add(row);
         Map<String, Integer> count = new HashMap<>();
-        List<Found> kept = new ArrayList<>();
-        for (Found row : next) // the latest ones come first, and a star is never forgotten
-            if (row.star || count.merge(row.country, 1, Integer::sum) <= OF_COUNTRY && kept.size() < MOST) kept.add(row);
+        List<Found> kept = new ArrayList<>(Math.min(MOST, next.size()));
+        for (Found row : next) {
+            if (kept.size() >= MOST) break;
+            if (row.star) kept.add(row);
+        }
+        for (Found row : next) {
+            if (kept.size() >= MOST) break;
+            if (!row.star && count.merge(row.country, 1, Integer::sum) <= OF_COUNTRY) kept.add(row);
+        }
         return new Finds(kept);
     }
 

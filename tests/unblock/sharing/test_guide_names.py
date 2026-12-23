@@ -1,4 +1,5 @@
 """The buttons that the short guides name in bold are the ones that the pages show."""
+import json
 from pathlib import Path
 import re
 import unicodedata
@@ -74,8 +75,18 @@ def quoted(line):
     return [plain(words) for bold in re.findall(r'^\s*- \*\*(.+?)\*\*', line) for words in re.findall(r'[“«](.+?)[”»]', bold)]
 
 
+def extension(code):
+    """The words of the browser extension, and those of the browsers on the way to it."""
+    own = json.loads((ROOT / 'extensions/browser/_locales' / code / 'messages.json').read_text(encoding='utf-8'))
+    browsers = dict(en='Developer mode|Load unpacked|Load Temporary Add-on', ru='Режим разработчика|Загрузить распакованное расширение|Загрузить временное дополнение')
+    shown = [item['message'].replace('$1', '3').replace('$2', '12') for item in own.values()]
+    return shown + [part + '.' for text in shown for part in text.split('. ')] + browsers[code].split('|') + ['ON']  # the badge
+
+
 def meant(guide, part, line, pages):
     """The pages that a line can mean: the application for Android has words of its own for the same things."""
+    if guide.startswith('extension'):
+        return extension('ru' if guide.endswith('.ru.md') else 'en')
     phone = guide.startswith('phone-android') or 'Android' in part
     computer = not phone or re.search('computer|компьютер', line)
     return [text for key, text in pages.items() if (phone or 'Android' in line if str(key).startswith('phone.') else computer)]

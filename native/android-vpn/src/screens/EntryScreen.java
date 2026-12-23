@@ -22,6 +22,7 @@ public final class EntryScreen extends Screen {
     private EntryTask task;
     private String problem, answer;
     private boolean anyway, checking, away;
+    private Runnable poll;
 
     public EntryScreen(String link) { read(link); }
 
@@ -86,12 +87,14 @@ public final class EntryScreen extends Screen {
 
     /** The person is told to turn Wi-Fi off, and does it without leaving this page. */
     private void follow(LinearLayout drawn, String link) {
+        if (poll != null && page != null) page.removeCallbacks(poll);
         away = false;
-        drawn.postDelayed(() -> {
+        poll = () -> {
             if (away || page != drawn || app.top() != this) return;
             if (Objects.equals(link, Look.link(app))) follow(drawn, link);
             else redraw();
-        }, 2_000);
+        };
+        drawn.postDelayed(poll, 2_000);
     }
 
     // The state of the VPN and the network decides what this page offers.
@@ -105,8 +108,17 @@ public final class EntryScreen extends Screen {
 
     @Override public void resumed() { if (task != null && answer == null && !checking) redraw(); }
 
+    @Override public void paused() {
+        away = true;
+        if (poll != null && page != null) page.removeCallbacks(poll);
+        poll = null;
+        super.paused();
+    }
+
     @Override public void leave() {
         away = true;
+        if (poll != null && page != null) page.removeCallbacks(poll);
+        poll = null;
         checking = false;
         super.leave();
     }

@@ -21,6 +21,7 @@ public final class Navigation extends LinearLayout {
     private final Ui ui;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int index;
+    private android.animation.ValueAnimator slide;
     private float light;
 
     public static int tab(Screen screen) {
@@ -74,12 +75,20 @@ public final class Navigation extends LinearLayout {
         }
         light = index;
         if (previous >= 0 && previous != index && Ui.motion()) {
-            android.animation.ValueAnimator slide = android.animation.ValueAnimator.ofFloat(previous,index);
+            slide = android.animation.ValueAnimator.ofFloat(previous,index);
             slide.setInterpolator(Ui.EASE);
             slide.setDuration(220);
             slide.addUpdateListener(a -> { light = (Float)a.getAnimatedValue(); invalidate(); });
             slide.start();
         }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (slide != null) {
+            slide.cancel();
+            slide = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     /** From the page the arrows lead here only downwards, and to the tab that is open. */
@@ -89,7 +98,7 @@ public final class Navigation extends LinearLayout {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        paint.setShader(new RadialGradient(0,0,ui.dp(70),ui.dark ? 0x5900EBA2 : 0x7012E797,
+        paint.setShader(new RadialGradient(0,0,ui.dp(70),ui.dark ? 0x5900EBA2 : 0x5212E797,
             0x0000EBA2,Shader.TileMode.CLAMP));
     }
 

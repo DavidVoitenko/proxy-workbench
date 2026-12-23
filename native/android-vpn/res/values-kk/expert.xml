@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Тегін, басқа біреудікі</string>
+    <string name="kind_own">Өзіңіздікі</string>
+    <string name="kind_two">Екі сервер арқылы</string>
+    <string name="look_title">Тіл және тақырып</string>
+    <string name="expert_ways">Қосылу тәсілдері</string>
+    <string name="expert_sites">Сайттар мен жарнама</string>
+    <string name="expert_exchange">Бөлісу және ортақ қор</string>
+    <string name="expert_checks">Тексеру және жаңарту</string>
+    <string name="hint_routes">Барлығы ма, әлде тек бұғатталғандары ма, және ерекшеліктеріңіз</string>
+    <string name="hint_must">Оларды ашатын сервер ғана қолданылады</string>
+    <string name="hint_servers">Біреуін таңдаңыз, тексеріңіз не жойыңыз</string>
+    <string name="hint_friend">Жақыныңыз интернетін сізбен бөліседі</string>
+    <string name="hint_report">Сол желідегі басқа адамдарға көмектеседі</string>
+    <string name="hint_update">Жаңа нұсқалар өздігінен не қолмен орнатылады</string>
+    <string name="hint_safe">Осы қосылымда өлшенгені</string>
+    <string name="hint_two">Қатарынан екі сервер, бірақ баяуырақ</string>
+</resources>

@@ -52,6 +52,7 @@ import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
 import org.proxyworkbench.vpn.screens.keys.ScanScreen;
 import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
@@ -94,6 +95,7 @@ public final class MainActivity extends Activity {
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
     private boolean interrupted, typing;
+    private final Runnable onChanged = this::refresh;
     public AlertDialog preview;
     public OpenStore store;        // null when the saved list cannot be read
     public String failure = "";    // why the last start did not work, for the main page
@@ -210,9 +212,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        TunnelService.changed = this::refresh;
+        TunnelService.changed = onChanged;
         TunnelService.look();
         ReserveKeeper.consider(this);
+        Known.preload(this);
+        Known.warm(this, state());
         AutoUpdate.opened(this);
         if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
@@ -236,15 +240,19 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
-        TunnelService.changed = null;
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
         interrupted = top().working();
         top().leave();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
+        dismissPreview();
+        org.proxyworkbench.vpn.state.Model.unwatch();
         top().leave();
         for (Screen screen : stack) screen.closed();
+        displayed = null;
         super.onDestroy();
     }
 
@@ -447,7 +455,7 @@ public final class MainActivity extends Activity {
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
         window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.show();
-        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = window.getButton(which);
             if (button != null) button.setFilterTouchesWhenObscured(true);
         }
@@ -482,22 +490,20 @@ public final class MainActivity extends Activity {
 
     /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
     public void consent(String question, String yes, Runnable action) {
-        confirm(question, yes, action);
-        if (preview == null) return;
-        AlertDialog window = preview;
-        TextView words = window.findViewById(android.R.id.message);
-        if (words == null) return;
-        String link = Lang.t("risk_title");
-        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
-        text.setSpan(new android.text.style.ClickableSpan() {
-            @Override public void onClick(View view) {
-                if (preview != window) return;
-                dismissPreview();
-                open(new RiskScreen());
-            }
-        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        words.setText(text);
-        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
+            .setNegativeButton(Lang.t("cancel"), null)
+            .setNeutralButton(Lang.t("risk_title"), null)
+            .setPositiveButton(yes, null));
+        window.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            open(new RiskScreen());
+        });
+        window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            action.run();
+        });
     }
 
     // ---- Saved keys ----
@@ -763,11 +769,13 @@ public final class MainActivity extends Activity {
         setIntent(new Intent()); // the text of a key must not live on in the task
         if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
+            if (!AutoUpdate.fromNotice(this, intent)) return;
             home("", Ui.IDLE);
             open(new UpdateScreen(true));
             return;
         }
         if (PauseAlarm.ASK_PAUSE.equals(intent.getAction())) {
+            if (!TunnelService.fromPauseNotice(intent)) return;
             home("", Ui.IDLE);
             PauseSheet.askNotificationPause(this);
             return;

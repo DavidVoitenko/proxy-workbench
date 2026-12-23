@@ -275,7 +275,7 @@ Ninguém pode prometer uma saída dessa rede. Depende da operadora e da região 
 <details>
 <summary><b>Conforto e privacidade</b> · <b>7</b></summary>
 
-- 12 idiomas no computador e 18 no celular, tema escuro e claro.
+- 12 idiomas no computador e 24 no celular, tema escuro e claro.
 - [Todas as ferramentas em uma página](../program/all-tools.md)<sup>EN</sup>, com busca pelo que você quer fazer.
 - [O aplicativo se atualiza sozinho](../program/auto-update.md)<sup>EN</sup> pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso.
 - Sem cadastro e sem estatísticas de uso.

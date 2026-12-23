@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Yopiq tarmoqlar</string>
+    <string name="closed_lead">Ba’zi tarmoqlarda ayrim paytlarda faqat ruxsat berilgan saytlar ochiladi. Bunday paytda hech narsa yuklab bo‘lmaydi, shuning uchun serverlar oldindan telefonda bo‘lishi kerak.</string>
+    <string name="closed_net_ordinary">Oddiy tarmoq</string>
+    <string name="closed_net_approved">Bu yerda faqat ruxsat berilgan saytlar ochiladi</string>
+    <string name="closed_net_offline">Internet yo‘q</string>
+    <string name="closed_net_unknown">Bu tarmoq hali tekshirilmagan</string>
+    <string name="closed_short_approved">Faqat ruxsat berilgan saytlar</string>
+    <string name="closed_short_offline">Internet yo‘q</string>
+    <string name="closed_short_ordinary_ready">Oddiy, zaxira tayyor</string>
+    <string name="closed_short_ordinary_empty">Oddiy, zaxira yo‘q</string>
+    <string name="closed_short_ready">Zaxira tayyor</string>
+    <string name="closed_short_empty">Hali zaxira yo‘q</string>
+    <string name="closed_short_preparing">Zaxira tayyorlanmoqda</string>
+    <string name="closed_net_section">Bu tarmoq</string>
+    <string name="closed_check_now">Hozir tekshirish</string>
+    <string name="closed_reserve_section">Serverlar zaxirasi</string>
+    <string name="closed_reserve_ready">Zaxira tayyor: %1$s</string>
+    <string name="closed_reserve_ready_at">Zaxira tayyor: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Hali zaxira yo‘q</string>
+    <string name="closed_servers_one">%1$s ta server</string>
+    <string name="closed_servers_few">%1$s ta server</string>
+    <string name="closed_servers_many">%1$s ta server</string>
+    <string name="closed_updated_today">bugun soat %1$s da yangilandi</string>
+    <string name="closed_updated_yesterday">kecha soat %1$s da yangilandi</string>
+    <string name="closed_updated_on">%1$s da yangilandi</string>
+    <string name="closed_reserve_honest">Zaxira ulanish imkonini oshiradi, ammo kafolat bermaydi.</string>
+    <string name="closed_mobile_data">Mobil tarmoqda bunga 1 MB dan kam internet sarflanadi.</string>
+    <string name="closed_get_ready">Tayyorlash</string>
+    <string name="closed_progress_lists">Serverlar ro‘yxati yuklanmoqda…</string>
+    <string name="closed_progress_starting">Serverlar tekshirilmoqda…</string>
+    <string name="closed_progress_testing">Serverlar tekshirilmoqda: %1$s / %2$s</string>
+    <string name="closed_two_servers">Ketma-ket ikkita server yoqilganida ishlamaydi.</string>
+    <string name="closed_prepare_empty">Bu tarmoqda serverlar ro‘yxatini yuklab bo‘lmadi. Oddiy tarmoqda urinib ko‘ring.</string>
+    <string name="closed_prepare_none">Tekshirilgan serverlardan hech biri hozir javob bermadi. Keyinroq yoki boshqa tarmoqda urinib ko‘ring.</string>
+    <string name="closed_help_section">Yana nima yordam beradi</string>
+    <string name="closed_help_entry">Yopiq tarmoqlar uchun o‘z serveringiz</string>
+    <string name="closed_help_entry_hint">Tarmog‘ingizda shaxsiy serverni tekshirish</string>
+    <string name="closed_help_give">Ilovani internetsiz ulashish</string>
+    <string name="closed_help_give_hint">Fayl qilib yuboring yoki Wi-Fi orqali ulashing</string>
+</resources>

@@ -863,3 +863,10 @@ func answers127(t *testing.T) http.HandlerFunc {
 		rw.Write(packed)
 	}
 }
+
+func TestDoubleRejectsNestedDownloadSettingsBypass(t *testing.T) {
+	raw := parsed(t, `{"type":"vless","server":"a.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811","tls":true,"xhttp-opts":{"Download-Settings":{"Server":"192.168.1.1"}}}`)
+	if _, err := clean(raw, "n1"); err == nil {
+		t.Fatal("non-canonical Download-Settings passed clean() and would bypass sealed()")
+	}
+}

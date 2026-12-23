@@ -152,6 +152,21 @@ class SelectionAndOrdering(unittest.TestCase):
         # First 100 entries include every country once (round-robin).
         self.assertEqual(len({row.country for row in chosen[:100]}), 100)
 
+    def test_default_limits_and_country_files(self):
+        self.assertEqual((fresh.PER_COUNTRY, fresh.MAX_TOTAL, fresh.COUNTRY_FILE_LIMIT), (100, 3000, 400))
+        measured = [
+            fresh.Measured(make_node('trojan', f'{10 + i // 200}.{i % 200}.1.1'), 'DE', 50 + i)
+            for i in range(450)
+        ] + [
+            fresh.Measured(make_node('trojan', f'90.{i}.1.1'), 'AL', 400 + i)
+            for i in range(3)
+        ]
+        chosen, counts = fresh.select_servers(measured)
+        self.assertEqual((counts['DE'], counts['AL'], len(chosen)), (100, 3, 103))
+        files = fresh.select_country_files(measured)
+        self.assertEqual((len(files['DE']), len(files['AL'])), (400, 3))
+        self.assertEqual([r.delay for r in files['DE']], sorted(r.delay for r in files['DE']))
+
 
 class RenderingAndSummary(unittest.TestCase):
     def test_render_links_round_trips_supported_protocols(self):
@@ -297,6 +312,10 @@ class EngineAndCli(unittest.TestCase):
             self.assertEqual(summary['asked'], 5)
             self.assertEqual(summary['opened'], 5)
             self.assertEqual(summary['answered'], 5)
+            self.assertTrue((out_dir / 'servers' / 'DE.txt').is_file())
+            self.assertTrue((out_dir / 'servers' / 'NL.txt').is_file())
+            self.assertEqual(len((out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()), 3)
+            self.assertEqual(len((out_dir / 'servers' / 'NL.txt').read_text(encoding='utf-8').splitlines()), 2)
 
     def test_main_returns_1_on_engine_failure(self):
         async def ok_fetch(url):
@@ -329,7 +348,11 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('persist-credentials: false', collect)
         self.assertIn('::notice::', collect)
         self.assertIn('uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5', collect)
+        self.assertIn('packaging/fresh_history.py', collect)
+        self.assertIn('--sample 300', collect)
+        self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
         self.assertIn('packaging/fresh_readme.py', collect)
+        self.assertIn('test -s "$OUT/history.json"', collect)
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
         self.assertIn('needs: collect', publish)
@@ -338,7 +361,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'README.md', 'servers', 'proxies'):
+        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'README.md', 'servers', 'proxies'):
             self.assertIn(item, publish)
 
     @staticmethod
@@ -411,6 +434,7 @@ class WorkflowContract(unittest.TestCase):
                     self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
                     out_dir = runner_temp / 'publish'
                     self.assertTrue((out_dir / 'fresh.json').is_file())
+                    self.assertTrue((out_dir / 'history.json').is_file())
                     self.assertTrue((out_dir / 'README.md').is_file())
                     self.assertTrue((out_dir / 'servers' / 'badge.svg').is_file())
                     self.assertEqual((out_dir / 'fresh.txt').is_file(), expect_prev)

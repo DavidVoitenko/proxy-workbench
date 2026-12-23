@@ -170,12 +170,14 @@ class Reserve:
         return dict(count=self.view()['count'])
 
     def due(self):
-        """Whether a day has passed and the person still agrees."""
+        """Whether a day (plus per-device jitter up to 30 min) has passed and the person still agrees."""
         service, now = self._service, time.time()
         if not service.reserve_wanted() or service.auto.running or time.monotonic() < self._due:
             return False
         at = (self.view() or {}).get('checked_at')
-        return at is None or not 0 <= now - at < DAY
+        from ..nodes import spread
+        jitter = spread.jitter_seconds(service.spread_seed(), 'reserve', spread.JITTER_SECONDS)
+        return at is None or not 0 <= now - at < DAY + jitter
 
     async def keep(self):
         """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""

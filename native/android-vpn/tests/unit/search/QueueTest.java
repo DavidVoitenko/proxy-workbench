@@ -101,11 +101,57 @@ public final class QueueTest {
         expect(real.open().nodes.size() * 10 >= rows.size() * 9); // a new spelling in a list must not stop a release
     }
 
+    private static void spreading() {
+        // 10,000 devices, 300 similar servers (80..120 ms) + 10 slow servers (450..900 ms).
+        List<int[]> rows = new ArrayList<>();
+        for (int i = 0; i < 300; i++) rows.add(new int[]{i, 80 + (i % 41)});
+        for (int i = 0; i < 10; i++) rows.add(new int[]{300 + i, 450 + i * 50});
+        int[] counts = new int[300];
+        int slow = 0;
+        java.util.Random rng = new java.util.Random(20261223L);
+        int devices = 10_000;
+        double fair = devices / 300.0;
+        for (int d = 0; d < devices; d++) {
+            long seed = rng.nextLong() & ((1L << 53) - 1);
+            if (seed == 0L) seed = 1L;
+            List<int[]> ordered = Spread.order(rows, r -> r[1], r -> "node-" + r[0], seed);
+            int picked = ordered.get(0)[0];
+            if (picked >= 300) slow++;
+            else counts[picked]++;
+        }
+        int max = 0, min = Integer.MAX_VALUE;
+        for (int c : counts) {
+            if (c > max) max = c;
+            if (c < min) min = c;
+        }
+        expect(slow == 0 && min > 0 && max <= 3.0 * fair);
+
+        // Stratified sampling gives different slices for different device seeds.
+        StringBuilder huge = new StringBuilder();
+        for (int i = 0; i < 2000; i++) huge.append("trojan://x@s").append(i).append(".example:443#s").append(i).append('\n');
+        String a = PublicLists.some(huge.toString(), 111L);
+        String b = PublicLists.some(huge.toString(), 222L);
+        expect(a.trim().split("[\r\n]+").length == PublicLists.LINES);
+        expect(b.trim().split("[\r\n]+").length == PublicLists.LINES);
+        expect(!a.equals(b));
+
+        // Country source helper validates 2-letter uppercase codes and mirrors fresh.txt.
+        PublicLists.Source de = PublicLists.ofCountry("DE");
+        expect(de != null && de.addresses().size() >= 3 && de.addresses().get(0).endsWith("/servers/DE.txt"));
+        expect(PublicLists.ofCountry("bad") == null && PublicLists.ofCountry(null) == null);
+
+        // Queue.order with seed keeps worked nodes first while varying unknown ones.
+        List<OpenNodes.Node> all = nodes(KINDS);
+        String worked = all.get(1).key;
+        expect(Queue.order(all, worked::equals, Queue.Sight.NOTHING, null, 77L).get(0).key.equals(worked));
+    }
+
     public static void main(String[] args) throws Exception {
         Texts.use("en");
         order();
         stock();
         seeds();
+        spreading();
         System.out.println("Queue OK");
     }
 }

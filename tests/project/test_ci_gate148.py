@@ -465,8 +465,12 @@ class ScopeTests(unittest.TestCase):
         return dict(head_sha=self.sha.get(name, name), head_branch=branch, event=event, conclusion=conclusion)
 
     def test_a_push_to_main_with_prose_only_takes_the_short_path(self):
-        self.assertIn("        if: github.event_name == 'pull_request' || github.event_name == 'push'\n"
-                      '        uses: actions/checkout@v7\n        with:\n          fetch-depth: 0\n', JOBS['classify'])
+        self.assertRegex(
+            JOBS['classify'],
+            r"        if: github\.event_name == 'pull_request' \|\| github\.event_name == 'push'\n"
+            r'        uses: actions/checkout@[0-9a-f]{40}  # v\d+\.\d+\.\d+\n'
+            r'        with:\n          fetch-depth: 0\n          persist-credentials: false\n',
+        )
         self.assertIn('      actions: read ', JOBS['classify'])
         for scope, changes in (('docs', self.PROSE), ('full', self.CODE)):
             for name in changes:

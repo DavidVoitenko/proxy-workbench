@@ -23,7 +23,7 @@ class CiRunTests(unittest.TestCase):
     def test_scoped_run_then_undo_preserves_usage(self):
         guard = self.enterContext(offline_network())
         self.addCleanup(self.assertEqual, guard, [])
-        data = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        data = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         path = data / group_ports.CONFIG
         first = group('settled', 8171, route_policy=BASE, limit_bytes=8000, used_bytes=700)
         second = group('held', 8172)

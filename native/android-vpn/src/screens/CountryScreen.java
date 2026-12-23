@@ -209,11 +209,19 @@ final class CountryScreen extends Screen {
             boolean used = key.equals(now.using);
             LinearLayout row = p.bare(list, used ? null : () -> Model.hunt(app, code, key, false));
             if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
-            row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN),
+            row.setSelected(used);
+            row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN, used),
                 new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
             LinearLayout words = p.text(row, name, brief(item));
-            row.setContentDescription(Lang.join(name + ".", pace(item)));
-            if (used) p.bright(words);
+            row.setContentDescription(used ? Lang.join(name + ".", t("health_connected") + ".", pace(item)) : Lang.join(name + ".", pace(item)));
+            if (used) {
+                p.bright(words);
+                View mark = new View(app);
+                mark.setBackground(new Parts.Mark(p, true));
+                LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
+                mp.setMarginStart(p.dp(8));
+                row.addView(mark, mp);
+            }
             ImageView star = p.iconButton(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), () -> {
                 Known.star(app, key, !item.star);
                 refresh();

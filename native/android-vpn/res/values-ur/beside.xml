@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">VPN ٹی وی کے ساتھ شیئر کریں</string>
+    <string name="beside_lead">اس فون کا VPN اسی Wi-Fi یا فون کے ہاٹ اسپاٹ پر موجود ٹی وی، PlayStation، Switch یا ٹیبلٹ پر استعمال کریں۔</string>
+    <string name="beside_android_tv">Android TV یا ٹی وی باکس</string>
+    <string name="beside_android_tv_hint">بہتر طریقہ: یہ ایپ سیدھی ٹی وی پر انسٹال کریں</string>
+    <string name="beside_need_vpn">VPN ابھی کنیکٹ نہیں ہے۔ شیئر کرنے کے لیے پہلے کنیکٹ کریں۔</string>
+    <string name="beside_vpn_starting">VPN ابھی کنیکٹ ہو رہا ہے۔ تھوڑی دیر انتظار کریں۔</string>
+    <string name="beside_need_server">شیئر کرنے کے لیے فعال سرور ضروری ہے۔ سرور کے بغیر شیئر نہیں کر سکتے۔</string>
+    <string name="beside_no_wifi">Wi-Fi یا فون کا ہاٹ اسپاٹ آن کریں تاکہ آس پاس کے آلے اس فون سے جڑ سکیں۔</string>
+    <string name="beside_open_network">نیٹ ورک کی ترتیبات کھولیں</string>
+    <string name="beside_ready_hint">صرف آپ کے منظور کردہ آلے کنیکٹ ہو سکتے ہیں۔ VPN یا Wi-Fi بند ہونے پر شیئرنگ خود بند ہو جاتی ہے۔</string>
+    <string name="beside_turn_on">شیئرنگ آن کریں</string>
+    <string name="beside_turn_off">شیئرنگ بند کریں</string>
+    <string name="beside_starting">شیئرنگ شروع ہو رہی ہے…</string>
+    <string name="beside_address">پتہ</string>
+    <string name="beside_port">پورٹ</string>
+    <string name="beside_copy_hint">کاپی کرنے کے لیے ٹیپ کریں</string>
+    <string name="beside_steps_title">ٹی وی، کنسول یا ٹیبلٹ پر</string>
+    <string name="beside_step_one">نیٹ ورک کی ترتیبات کھولیں اور اسی Wi-Fi یا ہاٹ اسپاٹ سے کنیکٹ کریں۔</string>
+    <string name="beside_step_two">پراکسی کو دستی طور پر سیٹ کریں۔</string>
+    <string name="beside_step_three">اوپر دکھایا گیا پتہ اور پورٹ درج کریں۔ لاگ اِن اور پاس ورڈ خالی چھوڑیں۔</string>
+    <string name="beside_ask_device">نیا آلہ %1$s۔ کیا یہ آپ کا ہے؟</string>
+    <string name="beside_allow">ہاں، اجازت دیں</string>
+    <string name="beside_deny">نہیں</string>
+    <string name="beside_allowed_title">منظور شدہ آلے</string>
+    <string name="beside_allowed_empty">اس سیشن میں ابھی کوئی آلہ منظور نہیں کیا گیا۔</string>
+    <string name="beside_disconnect">منقطع کریں</string>
+    <string name="beside_honest_title">VPN سے کیا گزرتا ہے</string>
+    <string name="beside_honest_text">اسٹور، ویڈیو اور ڈاؤن لوڈ اس فون سے گزرتے ہیں۔ آن لائن گیمز اور وہ ایپس جو آلے کی پراکسی استعمال نہیں کرتیں، اس سے باہر جاتی ہیں۔ آلے صرف اسی سیشن کے لیے منظور رہتے ہیں۔</string>
+    <string name="beside_honest_off">شیئرنگ بند ہونے پر ٹی وی یا کنسول پر پراکسی بند کریں تاکہ انٹرنیٹ پھر چلنے لگے۔</string>
+    <string name="beside_note_on">شیئرنگ %1$s:%2$s</string>
+    <string name="beside_note_ask">نیا آلہ %1$s</string>
+    <string name="beside_short_off">بند</string>
+    <string name="beside_short_starting">شروع ہو رہا ہے…</string>
+    <string name="beside_short_on">چالو · %1$s</string>
+    <string name="beside_short_ask">نیا آلہ</string>
+    <string name="beside_err_no_server">پہلے سرور کے ذریعے کنیکٹ کریں۔</string>
+    <string name="beside_err_no_wifi">Wi-Fi یا ہاٹ اسپاٹ کا مقامی پتہ نہیں ملا۔</string>
+    <string name="beside_err_port">مقامی پورٹ نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
+</resources>

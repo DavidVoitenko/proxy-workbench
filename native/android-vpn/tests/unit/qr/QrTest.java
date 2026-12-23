@@ -154,9 +154,39 @@ public final class QrTest {
         System.out.println("QR photos OK");
     }
 
+    private static String qrFrame(String ident, int number, int count, byte[] raw) {
+        String encoded = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        String prefix = "PWQ1/" + ident + "/" + number + "/" + count + "/";
+        java.util.zip.CRC32 crc = new java.util.zip.CRC32();
+        crc.update((prefix + encoded).getBytes(StandardCharsets.US_ASCII));
+        return prefix + String.format(java.util.Locale.ROOT, "%08x", crc.getValue()) + "/" + encoded;
+    }
+
+    private static void seriesBounds() {
+        QrSeries tooMany = new QrSeries();
+        same(tooMany.add(qrFrame("0123456789abcdef", 1, 201, new byte[]{'r', 'a'})), QrSeries.Seen.DAMAGED);
+
+        QrSeries huge = new QrSeries();
+        byte[] half = new byte[(QrSeries.MAX + 64) / 2 + 10];
+        half[0] = 'r';
+        same(huge.add(qrFrame("0123456789abcdef", 1, 2, half)), QrSeries.Seen.NEW);
+        same(huge.add(qrFrame("0123456789abcdef", 2, 2, half)), QrSeries.Seen.DAMAGED);
+
+        QrSeries badMode = new QrSeries();
+        same(badMode.add(qrFrame("0123456789abcdef", 1, 1, new byte[]{'x', 'a'})), QrSeries.Seen.NEW);
+        try {
+            badMode.join();
+            throw new AssertionError("invalid mode prefix accepted");
+        } catch (org.proxyworkbench.vpn.servers.OpenNodes.Failure expected) {
+            same(expected.code, "chunk_damaged");
+        }
+        System.out.println("QR series bounds OK");
+    }
+
     public static void main(String[] args) throws Exception {
         modules();
         desktop();
         photos();
+        seriesBounds();
     }
 }

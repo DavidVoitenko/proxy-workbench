@@ -28,6 +28,12 @@ public final class UpdateScreen extends Screen {
     private TextView words;
     private String shown;           // the state of AutoUpdate that this page has drawn, or null while it works
     private boolean atOnce;         // the notice has asked already
+    private final java.util.function.Consumer<Boolean> onAnswer = good -> {
+        busy = null;
+        if (app == null || app.top() != this) return;
+        redraw();
+        if (!good) other();
+    };
 
     public UpdateScreen() { this(false); }
     public UpdateScreen(boolean atOnce) { this.atOnce = atOnce; }
@@ -84,10 +90,20 @@ public final class UpdateScreen extends Screen {
     /** leave() has ended the work, and Android does not always answer when its window is just closed. */
     @Override public void resumed() { if (busy == null && shown == null) redraw(); }
 
+    @Override public void paused() {
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
+        super.paused();
+    }
+
     @Override public void leave() {
         busy = null;
-        AutoUpdate.answer = null;
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
         super.leave();
+    }
+
+    @Override public void closed() {
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
+        super.closed();
     }
 
     private boolean remember(String other) {
@@ -162,12 +178,7 @@ public final class UpdateScreen extends Screen {
                 else broken(code);
             }
         });
-        AutoUpdate.answer = good -> {
-            busy = null;
-            if (app.top() != this) return;
-            redraw();
-            if (!good) other();
-        };
+        AutoUpdate.answer = onAnswer;
         busy = "update_installing";
         redraw();
     }

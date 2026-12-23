@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Ойындар мен қоңыраулар</string>
+    <string name="games_off">Әлі қосылған жоқ.</string>
+    <string name="games_connecting">Қосылуда…</string>
+    <string name="games_no_server">Серверсіз қосылды. Ойындар тікелей шығады.</string>
+    <string name="games_only_blocked">Қазір VPN тек бұғатталған сайттарға қолданылады, сондықтан ойындар тікелей шығуы мүмкін.</string>
+    <string name="games_measuring">Сервер жауабы өлшенуде…</string>
+    <string name="games_udp_good">Ойынға жақсы · %1$s мс</string>
+    <string name="games_udp_calls">Қоңырауға жарайды · %1$s мс</string>
+    <string name="games_udp_slow">Кідіріс сезіледі · %1$s мс</string>
+    <string name="games_udp_none">Бұл желіде қоңырау мен ойын істемеуі мүмкін</string>
+    <string name="games_find">Ойынға сервер табу</string>
+    <string name="games_searching">Серверлер жауап уақыты бойынша салыстырылуда…</string>
+    <string name="games_searching_count">Серверлер салыстырылды: %1$s / %2$s…</string>
+    <string name="games_none_better">Бұдан жақсы сервер табылмады</string>
+    <string name="games_two_servers">Қатарынан екі сервер қосулы кезде қолжетімсіз.</string>
+    <string name="games_apps_section">VPN-ді тек ойын қолданады</string>
+    <string name="games_apps_changed">Қолданбалар таңдауы өзгерді: енді VPN-ді тек белгіленген қолданбалар пайдаланады.</string>
+    <string name="games_apps_restored">Алдыңғы қолданбалар таңдауы қалпына келді.</string>
+    <string name="games_apps_all_again">Енді барлық қолданба VPN-ді қайта қолданады.</string>
+    <string name="games_no_installed">Бұл телефоннан ойын табылмады. Төменнен кез келген қолданбаны таңдауға болады.</string>
+    <string name="games_all_apps">Барлық қолданба</string>
+    <string name="games_honest_section">Білген жөн</string>
+    <string name="games_honest_ping">VPN жауап кідірісін сирек азайтады. Ойын не оның серверлері бұғатталғанда көмектеседі.</string>
+    <string name="games_honest_own">Тегін серверлер жиі ауысады. Ұзақ ойнауға өз серверіңіз тұрақтырақ.</string>
+    <string name="games_own_hint">Ұзақ ойнауға тұрақтырақ</string>
+</resources>

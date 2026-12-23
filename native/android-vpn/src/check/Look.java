@@ -69,7 +69,13 @@ public final class Look {
     private OutputStream target;            // of a download
     private LongConsumer progress;
     private BiPredicate<Integer, byte[]> taken; // of several lists
+    private MetaListener meta;              // optional HTTP validator / 304 metadata per list
     private boolean every;                  // and all of them are wanted
+
+    /** Receives ETag, Last-Modified and 304 Not Modified metadata for list `at`. */
+    public interface MetaListener {
+        void onMeta(int at, String etag, String modified, boolean notModified);
+    }
     private java.util.function.Consumer<Map<String, Object>> news; // of a search for proxies
     private Tried tried;                    // of a search for an address
     private volatile boolean cancelled;
@@ -86,6 +92,7 @@ public final class Look {
 
     public void cancel() {
         cancelled = true;
+        main.removeCallbacksAndMessages(null);
         questions.cancel();
         core.kill();
     }
@@ -126,6 +133,46 @@ public final class Look {
         Look look = new Look(context, "allowed");
         look.request.put("Country", country(context));
         return look.start(60_000, SiteCheck.Allowed::new, answer);
+    }
+
+    /** Starts the core process with an empty names request to verify it launches and answers without using the network. */
+    public static Look engine(Context context, Answer<Boolean> answer) {
+        Look look = new Look(context, "names");
+        look.request.put("Names", new ArrayList<Object>());
+        new Thread(() -> {
+            boolean ok = look.ping(12_000);
+            look.main.post(() -> {
+                if (!look.cancelled) answer.done(Boolean.valueOf(ok));
+            });
+        }, "look-engine").start();
+        return look;
+    }
+
+    private boolean ping(long limitMs) {
+        deadline = SystemClock.elapsedRealtime() + limitMs;
+        try (LocalSocket channel = core.launch()) {
+            channel.getOutputStream().write(frame((byte) 5, request));
+            DataInputStream input = new DataInputStream(channel.getInputStream());
+            while (!expired()) {
+                channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
+                int tag = input.read();
+                if (tag != 'R') return false;
+                int size = input.readInt();
+                if (size < 0 || size > MAX_ANSWER) return false;
+                byte[] body = new byte[size];
+                input.readFully(body);
+                Json.read(new String(body, StandardCharsets.UTF_8));
+                return true;
+            }
+        } catch (IOException | RuntimeException broken) {
+            return false;
+        } catch (Exception unavailable) {
+            return false;
+        } finally {
+            questions.cancel();
+            core.end();
+        }
+        return false;
     }
 
     /** The answer is a link for the desktop. Its author asked about the network, so every VPN must be off. */
@@ -207,10 +254,12 @@ public final class Look {
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
         private boolean only, every;
+        private Map<String, Map<String, String>> validators;
+        private MetaListener meta;
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         public Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
-            this.context = context;
+            this.context = context.getApplicationContext();
             this.keys = keys;
             this.limitMs = limitMs;
             this.progress = progress;
@@ -229,6 +278,13 @@ public final class Look {
         /** All lists are wanted, so the first one does not end the wait for the others. */
         public Download every() {
             every = true;
+            return this;
+        }
+
+        /** Optional HTTP validators (If-None-Match / If-Modified-Since) and 304 metadata callback. */
+        public Download withValidators(Map<String, Map<String, String>> validators, MetaListener meta) {
+            this.validators = validators;
+            this.meta = meta;
             return this;
         }
 
@@ -297,6 +353,7 @@ public final class Look {
             task.put("Limit", (long) limit);
             task.put("Wait", Math.max(1, limitMs / 1000 - 1)); // what has come by then is still told
             task.put("Only", only);
+            if (validators != null && !validators.isEmpty()) task.put("Validators", new LinkedHashMap<String, Object>(validators));
             look.request.put("Lists", task);
             List<OpenNodes.Node> nodes = new ArrayList<>();
             if (carrier != null) nodes.add(carrier);
@@ -309,6 +366,7 @@ public final class Look {
             }
             look.servers(keys, nodes);
             look.taken = taken;
+            look.meta = meta;
             look.every = every;
             running = look;
             if (cancelled) throw new IOException();
@@ -413,7 +471,19 @@ public final class Look {
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
                     at = (int) Json.number(head, "at");
-                    list = ByteBuffer.allocate((int) Math.min(8 << 20, Json.number(head, "size")));
+                    long listSize = Json.number(head, "size");
+                    boolean notModified = Boolean.TRUE.equals(head.get("not_modified"));
+                    if (meta != null) {
+                        String etag = head.get("etag") instanceof String ? (String) head.get("etag") : "";
+                        String modified = head.get("modified") instanceof String ? (String) head.get("modified") : "";
+                        meta.onMeta(at, etag, modified, notModified);
+                    }
+                    if (notModified || listSize == 0) {
+                        list = null;
+                        if (notModified && !every) deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
+                        continue;
+                    }
+                    list = ByteBuffer.allocate((int) Math.min(8 << 20, listSize));
                 } else if (taken != null) {
                     if (list == null || list.remaining() < size) break;
                     if (list.put(body).hasRemaining()) continue;

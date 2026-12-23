@@ -279,6 +279,7 @@ final class ProxiesScreen extends Screen {
             if (before != null) fill(before);
             if (before != proxy) fill(proxy);
         });
+        row.setSelected(opened == proxy);
         p.flag(row, proxy.country, p.large() ? 36 : Parts.TILE);
         boolean works = !proxy.silent && asked != proxy;
         p.text(row, proxy.place(), works ? Lang.quoted(proxy.address) : t(asked == proxy ? "proxies_checking" : "proxies_silent"));
