@@ -41,7 +41,7 @@ The list of a package is written while it is built, from the files that are real
 | Runtime of the AppImage with libfuse | AppImage | MIT, LGPL-2.1 |
 | **Mihomo 1.19.35** | Beside the program in the downloads for Windows, macOS and Linux, as a separate program | GPL-3.0 |
 | **Mihomo 1.19.35** and its Go libraries | Inside the engine of the Android app | GPL-3.0, others that go together with it |
-| Servers for the first start and approved networks, from open lists | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. The owner of each list is named |
+| Servers for the first start and approved networks, from open lists | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. Each list is named with its address |
 | Networks of hosting companies, from [IPtoASN](https://iptoasn.com) | All packages | Public domain (PDDL 1.0) |
 | Languages and clock zones of countries | Programs for a computer, Python package, container | Unicode License, public domain |
 
