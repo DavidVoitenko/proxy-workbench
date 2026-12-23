@@ -21,8 +21,11 @@ final class AutoWay {
         boolean limited();
         /** The person never wants to show the address of this phone, so there is no way without a server. */
         boolean hide();
-        /** Only servers of one country are wanted. No other way may take their place. */
-        boolean country();
+        /**
+         * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
+         * their place. The reason for the case that none is found, `country_silent`, SERVICES or SITE, or null without a wish.
+         */
+        String wish();
         /**
          * Sites see a server now, or did until it was lost. By itself the search replaces such a way only with one that
          * hides the address as well, because hardly anybody looks at the page at that moment. The way without a server
@@ -46,6 +49,7 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
+    static final String SERVICES = "services_silent", SITE = "site_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -60,8 +64,13 @@ final class AutoWay {
     private boolean detour; // the present way was chosen where only approved sites open
     private boolean quiet;  // looks for a better way than a detour, which carries the traffic meanwhile
     private int failures;
+    private static final int HOPS = 3; // servers that stop after the first kilobytes, before one of them has to do
+    private int hops;
+    private boolean hopping; // another server is looked for only because this one stops after the first kilobytes
+    private boolean slow;   // the line needs more time, and the present way has got it
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
+    private String given = ""; // why the last move has ended, while the connection before it goes on
 
     AutoWay(Phone phone) { this(phone, null); }
 
@@ -90,10 +99,21 @@ final class AutoWay {
     /** A connection that has worked is lost, and another one is being looked for. After a round in vain it is a failure. */
     boolean recovering() { return held && (running() || chosen != null && badSince >= 0 && failures == 0); }
     boolean failed() { return failed; }
+    /** After a search in vain the traffic stays closed, and the next search waits for its time. */
+    boolean resting() { return chosen != null && badSince >= 0 && failures > 0; }
+
+    /** The network is another one now, so the next search need not wait. */
+    void nudge() {
+        if (!resting()) return;
+        again = phone.now() + AGAIN_MS;
+        begin(chosen);
+    }
+
     Way current() { return current; }
     Way chosen() { return chosen; }
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
     String reason() { return reason; }
+    String given() { return given; }
 
     void start() { start(false); }
 
@@ -120,8 +140,9 @@ final class AutoWay {
     private void start(boolean from) {
         again = 0;
         held = false;
-        failures = 0;
+        failures = hops = 0;
         moving = from;
+        given = "";
         detour &= from;
         begin(null);
     }
@@ -142,7 +163,7 @@ final class AutoWay {
     void resume() {
         again = 0;
         held = true;
-        failures = 0;
+        failures = hops = 0;
         begin(null);
     }
 
@@ -152,7 +173,7 @@ final class AutoWay {
         detour = way == Way.RESERVE;
         chosen = last = way;
         held = true;
-        failures = 0;
+        failures = hops = 0;
         again = 0;
         for (Way other : Way.values()) marks.put(other, other == way ? Mark.CHOSEN : Mark.SKIPPED);
     }
@@ -173,7 +194,7 @@ final class AutoWay {
 
     private void begin(Way lost) {
         current = chosen = null;
-        failed = false;
+        failed = hopping = false;
         download = Download.NONE;
         badSince = -1;
         if (!quiet) phone.look();
@@ -230,7 +251,7 @@ final class AutoWay {
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
-        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.country() || moving && phone.hides())
+        return way == Way.OWN && !phone.ownKeys() || way == Way.WITHOUT_SERVER && (limited || phone.hide() || phone.wish() != null || moving && phone.hides())
             || strange(way) && !phone.strangersAllowed() || way == Way.RESERVE && !phone.reserve();
     }
 
@@ -255,8 +276,13 @@ final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 15_000 : 40_000;
+            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
+            // Every server that answers has to open more than the usual sites.
+            if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
+            // One country has few servers that live, so more of them have to be asked, and the page shows how far that is.
+            if (current == Way.PUBLIC && !quiet && phone.wish() != null) limit = Math.max(limit, 100_000);
             end = phone.now() + limit;
+            slow = false;
             if (current == Way.PUBLIC) {
                 if (download == Download.READY) phone.use(current);
                 else if (download == Download.EMPTY) fail("subscription_unreachable");
@@ -265,7 +291,15 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.country() ? "country_silent" : reason.isEmpty() ? "unclear" : reason);
+        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
+    }
+
+    /** Answers need seconds on this line, so the servers get more time. Once for every way. */
+    void patient() {
+        if (!running() || current == Way.WITHOUT_SERVER || slow) return;
+        slow = true;
+        limit += 35_000;
+        end += 35_000;
     }
 
     /** The person has withdrawn the consent. */
@@ -308,6 +342,7 @@ final class AutoWay {
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
+        given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
@@ -347,6 +382,10 @@ final class AutoWay {
                 badSince = -1;
                 lostReason = "";
                 if (health.state != Health.State.NO_NETWORK) recovered();
+                if (health.cut && strange(chosen) && hops < HOPS && phone.strangersAllowed()) {
+                    hop();
+                    return;
+                }
             } else {
                 if (badSince < 0) {
                     badSince = phone.now();
@@ -386,11 +425,28 @@ final class AutoWay {
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();
             fail("allowed_only");
+        } else if (health.state == Health.State.CLOCK) {
+            finish("clock"); // no other way does better
         } else if (health.state == Health.State.NO_KEY || health.state == Health.State.BYPASS_FAILS
                 || health.state == Health.State.NO_INTERNET || health.state == Health.State.UNCLEAR) {
             fail(health.state.name().toLowerCase(Locale.ROOT));
         }
     }
+
+    /**
+     * Pages do not load through this server, though it answers: the network stops the connection after the first
+     * kilobytes. Another stranger's server may do better, and this one goes on until then. No other way takes part, least
+     * of all the one that shows the address. After some of them the last one stays, and the page says what is wrong.
+     */
+    private void hop() {
+        hops++;
+        begin(chosen);
+        left.removeIf(other -> !strange(other));
+        hopping = running();
+    }
+
+    /** The connection still works in its way while a better server is looked for, so its messages end nothing. */
+    boolean hopping() { return hopping && running(); }
 
     /** The lost connection works again while the search has only tested others. It stays. */
     void returned() {
@@ -424,7 +480,8 @@ final class AutoWay {
             restrict();
             fail("allowed_only");
         } else if (current == Way.PUBLIC && phone.limited() && left.contains(Way.RESERVE) && phone.reserve()) {
-            restrict(); // nothing can be downloaded here, and an ordinary server is not reached
+            restrict(); // hardly anything can be downloaded here, and an ordinary server is seldom reached
+            left.addLast(Way.PUBLIC); // but when the reserve is silent too, there is time for the rest of them
             fail("allowed_only");
         } else if (running() && now >= end) {
             fail(current == Way.PUBLIC && download != Download.READY ? "subscription_unreachable" : "unclear");

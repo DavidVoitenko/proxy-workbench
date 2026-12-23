@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Situs akan melihat alamat asli Anda. Tetap periksa?</string>
+    <string name="site_server_opens">Terbuka melalui server ini</string>
+    <string name="site_server_refuses">Situs menolak alamat server ini</string>
+    <string name="site_find">Cari server yang bisa membuka situs ini</string>
+    <string name="site_direct">Periksa tanpa server</string>
+    <string name="site_direct_opens">Situs juga terbuka tanpa server</string>
+    <string name="trouble_site_silent">Situs ini tidak terbuka melalui server mana pun yang dicoba. Proxy pribadi dengan alamat rumah sering membantu.</string>
+    <string name="note_closed">Tidak ada server yang merespons, internet tertutup</string>
+    <string name="note_closed_more">Aplikasi terus mencari. Tanpa server, situs akan melihat alamat Anda.</string>
+    <string name="note_closed_search">Aplikasi terus mencari.</string>
+    <string name="note_open">Buka tanpa server</string>
+    <string name="sign_in_past">Hanya halaman ini yang melewati VPN</string>
+    <string name="trouble_clock">Tanggal atau waktu di ponsel ini salah, jadi situs tidak bisa dibuka.</string>
+    <string name="help_date">Buka pengaturan tanggal</string>
+    <string name="health_clock">Tanggal di ponsel ini salah</string>
+    <string name="auto_step_block">Agar alamat Anda selalu tersembunyi, aktifkan juga “Blokir koneksi tanpa VPN”</string>
+    <string name="auto_block_hint">Aplikasi yang Anda kecualikan dari VPN tidak akan bisa mengakses internet. Untuk menonaktifkan semuanya, buka menu yang sama.</string>
+    <string name="auto_is_on">“VPN selalu aktif” menyala</string>
+    <string name="auto_is_locked">“VPN selalu aktif” menyala dan tidak ada koneksi yang melewati VPN</string>
+    <string name="auto_silent">Notifikasi mati</string>
+    <string name="auto_silent_hint">Anda tidak akan tahu jika VPN mati</string>
+    <string name="auto_battery">VPN mati sendiri?</string>
+    <string name="auto_battery_hint">Izinkan aplikasi ini bekerja tanpa batasan baterai</string>
+    <string name="routes_lock">Juga saat aplikasi tidak berjalan</string>
+    <string name="routes_lock_hint">Hanya Android yang bisa melakukannya</string>
+    <string name="review_over">Daftar dapat memuat hingga %1$s server. Tidak ditambahkan: %2$s.</string>
+    <string name="review_add_alive">Tambahkan yang berfungsi: %1$s</string>
+    <string name="review_add_all">Tambahkan semua: %1$s</string>
+</resources>

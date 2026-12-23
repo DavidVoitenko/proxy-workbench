@@ -92,8 +92,11 @@ func same(t *testing.T, what string, got, want any) {
 	}
 }
 
+var quietOnes = quietSites // before TestMain takes them away from the tests that stay on loopback
+
 func TestDiagnosisMatchesDesktop(t *testing.T) {
 	swap(t, &busyTime, 0)
+	swap(t, &quietSites, quietOnes)
 	codes := map[string]bool{}
 	for at, example := range examples[struct {
 		Kind, Host, Country string
@@ -113,7 +116,8 @@ func TestDiagnosisMatchesDesktop(t *testing.T) {
 			if example.Kind == "allowed" {
 				report := q.allowedOnly(example.Country)
 				want := example.Report.(map[string]any)
-				delete(want, "passed") // the desktop repeats names or addresses there
+				delete(want, "passed")   // the desktop repeats names or addresses there
+				network.calls.QUIC = nil // the phone asks about datagrams beside this, see look()
 				same(t, "report", report, want)
 			} else {
 				report := q.diagnose(example.Host, example.Port, example.Country)

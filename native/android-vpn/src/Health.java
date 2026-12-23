@@ -22,6 +22,7 @@ final class Health {
         NO_INTERNET,    // there is a network, but nothing answers in it
         ALLOWED_ONLY,   // the network opens only approved sites
         NO_KEY,         // the internet works, but no key answers
+        CLOCK,          // the date of the phone is wrong, so no certificate counts
         UNCLEAR,        // something answers, and it proves nothing
         STOPPED         // Android or a changed app ended the session
     }
@@ -99,6 +100,7 @@ final class Health {
             case "allowed_only": return State.ALLOWED_ONLY;
             case "keys": return State.NO_KEY;
             case "blocked": return State.BYPASS_FAILS;
+            case "clock": return State.CLOCK;
             default: return State.UNCLEAR;
         }
     }

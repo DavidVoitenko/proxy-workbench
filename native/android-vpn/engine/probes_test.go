@@ -127,6 +127,7 @@ func TestVisitOutcomes(t *testing.T) {
 		"other name":      {secure(ca.sign("other.example", nil, hour), nil), manner{}, "ok mismatch"},
 		"expired":         {secure(ca.sign("example.org", nil, time.Now().Add(-time.Minute)), nil), manner{}, "ok expired"},
 		"stranger":        {secure(stranger.sign("example.org", nil, hour), nil), manner{}, "ok untrusted"},
+		"expired other":   {secure(ca.sign("other.example", nil, time.Now().Add(-time.Minute)), nil), manner{}, "ok mismatch"},
 		"expired foreign": {secure(stranger.sign("other.example", nil, time.Now().Add(-time.Minute)), nil), manner{}, "ok untrusted"},
 		"silent":          {func(c net.Conn) { hello2(c); time.Sleep(time.Second) }, manner{}, "ok timeout"},
 		"reset":           {func(c net.Conn) { hello2(c); c.(*net.TCPConn).SetLinger(0) }, manner{}, "ok reset"},
