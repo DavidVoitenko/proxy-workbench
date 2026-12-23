@@ -4,12 +4,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
-- **Телефон: владелец чужого сервера не получает ничего незащищённого.** Страницы `http://`, почта и файлы без шифрования останавливаются в самом телефоне, а браузер по возможности сам переходит на защищённую страницу. Сервер, который подменил сертификаты двух известных сайтов, закрывается навсегда, и сразу ищется другой. Серверы без шифрования из списков больше не берутся. Если перестал отвечать ваш собственный сервер, приложение сначала спросит, а не подключит чужой. Страница **Ещё → Защита от плохих серверов** показывает, что проверено в этом подключении и когда.
-- **Лицензии видны прямо в программе.** «Как это работает → Лицензии» на компьютере и «Ещё → Помощь → Лицензии» на Android показывают, чьи части внутри и на каких условиях. Код программы под MIT, приложение для Android под GPL-3.0. [Что вам можно](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/licences.ru.md). Licenses are now shown in both apps: whose parts are inside and on which terms.
-- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети.
-- **Ещё два способа на Android: Tor и WARP.** Tor медленный, но часто проходит там, где закрыто почти всё: приложение само находит мосты, показывает ход в процентах и возвращается к быстрому способу, когда он появится. WARP, бесплатный сервис Cloudflare, подключается с маскировкой. Каждый работает только после вашего согласия, условия Cloudflare принимаете вы сами. Приложение помнит, что прошло в каждой сети, и начинает с этого.
-
-## [4.0.0] — 2026-12-22
+## [4.0.0] — 2026-12-23
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
 
@@ -21,6 +16,9 @@ The format follows Keep a Changelog and semantic versioning.
 - **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и то, как быстро отвечает сервер, и предупреждает, когда сайты видят ваш настоящий адрес.
 - **Весь компьютер или только нужное.** Все программы, выбранные сайты или всё, кроме банка. [Как выбрать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.ru.md).
 - **iPhone без нашего приложения.** Три способа, всё готовит компьютер, а телефон сканирует один код. [Подключить iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.ru.md).
+- **Двойная защита.** Соединение идёт через два сервера в разных странах: первый не видит, какие сайты вы открываете, второй не знает вашего адреса. Есть и уровень через Tor. Это медленнее обычного.
+- **Ваш адрес под контролем.** Отметьте **Всегда скрывать мой адрес**, и сайты не откроются, пока программа не убедится, что они видят адрес сервера, а не ваш. Страница **Скорость и чистота** проверит скорость, утечки и чёрные списки.
+- **Реклама и слежка** блокируются, пока вы подключены. Это включается одним переключателем.
 - **Нейросети.** Программа проверяет, пускают ли ваш адрес ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, и находит сервер, с которым пускают. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.ru.md).
 - **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Разрешённые сайты она знает пока для трёх стран, в остальных ответ может быть неясным. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
 - **Когда обычный VPN заблокирован:** обход без сервера, маскировка соединения, Tor, Cloudflare WARP, туннели через DNS и TURN.
@@ -39,6 +37,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 **И ещё**
 
+- **О рисках прямо.** Страница **Насколько это безопасно?** говорит, что видит чужой сервер и чего через него не делать. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/is-it-safe.ru.md). Нужен VPN, которым пользуетесь только вы? [Что и где купить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/buy-own-vpn.ru.md).
 - **Обновляется сама** на компьютере и телефоне: скачивает новую версию с GitHub, сверяет её и ставит. Это можно выключить.
 - Новый вид: чёрная тема, новая иконка, 12 языков на компьютере и в описании, 18 на телефоне.
 - После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
@@ -58,6 +57,9 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **Countries.** Pick a country or keep “Fastest”. The app shows the country and how fast the server answers, and warns you when sites see your real address.
 - **The whole computer or only what you need.** All programs, chosen sites, or everything except your bank. [How to choose](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.md).
 - **iPhone without an app of ours.** Three ways; the computer prepares everything and the phone scans one code. [Connect an iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.md).
+- **Double protection.** The connection goes through two servers in different countries: the first does not see which sites you open, the second does not know your address. There is a level through Tor too. It is slower than usual.
+- **Your address under control.** Tick **Always hide my address**, and no site opens until the app has made sure that sites see the address of the server and not yours. The page **Speed and cleanliness** checks the speed, leaks and blacklists.
+- **Ads and trackers** are blocked while you are connected. One switch turns this on.
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let your address in, and finds a server with which they do. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.md).
 - **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. It knows the approved sites of three countries so far, elsewhere its answer may be unclear. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
 - **When ordinary VPNs are blocked:** a bypass without a server, disguised connections, Tor, Cloudflare WARP, tunnels through DNS and TURN.
@@ -76,6 +78,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 **Also**
 
+- **Plain words about the risks.** The page **How safe is it?** says what a stranger’s server sees and what not to do through it. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/is-it-safe.md). Do you want a VPN that only you use? [What to buy and where](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/buy-own-vpn.md).
 - **It updates itself** on the computer and the phone: it downloads the new version from GitHub, checks it and installs it. You can turn this off.
 - A new look: a black theme, a new icon, 12 languages on the computer and in the documentation, 18 on the phone.
 - After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
@@ -89,6 +92,10 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 ### Details / Подробности
 
+- **Телефон: владелец чужого сервера не получает ничего незащищённого.** Страницы `http://`, почта и файлы без шифрования останавливаются в самом телефоне, а браузер по возможности сам переходит на защищённую страницу. Сервер, который подменил сертификаты двух известных сайтов, закрывается навсегда, и сразу ищется другой. Серверы без шифрования из списков больше не берутся. Если перестал отвечать ваш собственный сервер, приложение сначала спросит, а не подключит чужой. Страница **Ещё → Защита от плохих серверов** показывает, что проверено в этом подключении и когда.
+- **Лицензии видны прямо в программе.** «Как это работает → Лицензии» на компьютере и «Ещё → Помощь → Лицензии» на Android показывают, чьи части внутри и на каких условиях. Код программы под MIT, приложение для Android под GPL-3.0. [Что вам можно](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/licences.ru.md). Licenses are now shown in both apps: whose parts are inside and on which terms.
+- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети.
+- **Ещё два способа на Android: Tor и WARP.** Tor медленный, но часто проходит там, где закрыто почти всё: приложение само находит мосты, показывает ход в процентах и возвращается к быстрому способу, когда он появится. WARP, бесплатный сервис Cloudflare, подключается с маскировкой. Каждый работает только после вашего согласия, условия Cloudflare принимаете вы сами. Приложение помнит, что прошло в каждой сети, и начинает с этого.
 - **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/program/auto-update.ru.md).
 - **Тёмная тема основная.** Новая установка тёмная при любых настройках системы, без белой вспышки при открытии. Тёмные и страницы для телефона, и приложение для Android. Если вы выбирали светлую тему, она останется.
 - **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/program/manual.ru.md#check).
