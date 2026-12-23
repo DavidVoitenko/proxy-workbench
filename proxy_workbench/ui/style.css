@@ -29945,6 +29945,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #ob-hero #gh-invite .gh-quiet { border-color: rgb(180 230 214 / 30%); color: var(--ob-white); }
 #ob-thanks { width: 100%; }
 #ob-thanks:empty { display: none; }
+#page-unblock :is(#ob-report, #ob-handoff) > .ob-link { padding-inline: 0; }
 .gh-found:empty { display: none; }
 .gh-found > * { margin: 16px auto 0 !important; }
 #shell-scan .gh-found > #gh-invite { max-width: 620px; }
@@ -29969,7 +29970,7 @@ main:has(> #page-unblock.active) { position: relative; }
   #sidebar-about span { display: none; }
 }
 @media (width < 768px) {
-  .gh-dialog:is([open], .gh-small[open]) { inset: auto 0 0; width: 100vw; max-height: calc(94dvh - env(safe-area-inset-top)); margin: 0 !important; border-width: 1px 0 0; border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
+  .gh-dialog:is([open], .gh-small[open]) { inset: auto 0 0; width: 100% !important; max-width: none !important; max-height: calc(94dvh - env(safe-area-inset-top)); margin: 0 !important; border-width: 1px 0 0; border-radius: 26px 26px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important; }
   .gh-doors { grid-template-columns: minmax(0, 1fr); }
   .gh-door { min-height: 80px; }
   .gh-intro { align-items: flex-start; gap: 14px; }

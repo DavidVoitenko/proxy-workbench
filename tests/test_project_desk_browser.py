@@ -56,7 +56,7 @@ class ProjectPages(unittest.TestCase):
         self.connected()
         card = self.page.locator('#gh-invite')
         expect(card).to_contain_text('Did it help? Star it on GitHub: that is how others find it')
-        expect(card).to_contain_text('Stars are public')
+        expect(card).to_contain_text('Everybody can see your star next to your GitHub name')
         # It stands under the state and leaves the round button free, and nobody loses the place on the page.
         self.assertTrue(self.page.evaluate("""() => {
             const at = document.querySelector('#gh-invite').getBoundingClientRect(), big = document.querySelector('#ob-connect').getBoundingClientRect();
@@ -87,6 +87,18 @@ class ProjectPages(unittest.TestCase):
         self.until("document.querySelector('#ob-hero').dataset.lens === 'connected'")
         self.page.wait_for_timeout(1500)
         expect(card).to_be_hidden()
+
+    def test_a_card_below_the_edge_of_the_window_is_not_seen_yet(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size(dict(width=390, height=844))
+        self.connected()
+        card = self.page.locator('#gh-invite')
+        expect(card).to_be_visible()
+        self.page.wait_for_timeout(5000)
+        self.assertNotIn('thanked', self.file())
+        card.evaluate("node => node.scrollIntoView({block: 'center'})")
+        self.page.wait_for_timeout(5000)
+        self.assertIs(self.file()['thanked'], True)
 
     def test_who_has_pressed_the_star_on_the_page_is_not_invited_later(self):
         self.connected(connection=0)
@@ -158,7 +170,22 @@ class ProjectPages(unittest.TestCase):
         expect(about).to_contain_text('No keys of your own')
         about.locator('#gh-proxies').click()
         expect(self.page.locator('#source-proposal')).to_be_visible()
+        # The catalogue above it is long and comes later. The form still stands in the window and has the focus.
+        self.until("document.querySelectorAll('#catalog-list [data-catalog-select]').length > 9")
+        self.page.wait_for_timeout(600)
+        self.assertTrue(self.page.evaluate("""() => {
+            const at = document.querySelector('#source-proposal'), box = at.getBoundingClientRect();
+            return box.top > 0 && box.top < innerHeight - 100 && at.contains(document.activeElement); }"""))
         self.assertEqual(self.outside, [])
+
+    def test_the_report_of_the_operator_guesses_no_country(self):
+        from playwright.sync_api import expect
+        self.page.add_init_script("localStorage.setItem('proxy-workbench-lang', 'ru')")
+        self.connected(connection=0)
+        self.page.locator('#sidebar-about').click()
+        self.page.locator('#gh-works').click()
+        self.until("document.querySelector('#ob-report-country').options.length > 1")
+        expect(self.page.locator('#ob-report-country')).to_have_value('')
 
     def test_sharing_starts_with_github_and_the_way_without_internet_comes_second(self):
         from playwright.sync_api import expect
@@ -194,6 +221,7 @@ class ProjectPages(unittest.TestCase):
         expect(self.page.locator('#gh-about')).to_be_visible()
         expect(self.page.locator('#shell-menu')).to_be_hidden()
         self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 390)
+        self.assertEqual(self.page.evaluate("document.querySelector('#gh-about').getBoundingClientRect().width"), 390)
 
     def test_a_failure_offers_one_report_that_is_read_before_github_opens(self):
         from playwright.sync_api import expect

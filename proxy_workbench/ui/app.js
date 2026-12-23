@@ -5505,7 +5505,7 @@ const messages = {
     'workspace.github.linkFirst': "Does GitHub open there? A link is better: it always leads to the newest version",
     'workspace.github.invite': "Did it help? Star it on GitHub: that is how others find it",
     'workspace.github.later': "Not now",
-    'workspace.github.starsPublic': "Stars are public.",
+    'workspace.github.starsPublic': "Everybody can see your star next to your GitHub name.",
     'workspace.github.inviteTell': "No account? Tell a friend",
     'workspace.github.updated': "Updated to {version}:",
     'workspace.github.updatedNews': "what is new",
@@ -16014,7 +16014,7 @@ const messages = {
     'workspace.github.linkFirst': "GitHub там открывается? Лучше дайте ссылку: по ней всегда новая версия",
     'workspace.github.invite': "Помогло? Поставьте звезду на GitHub: так программу найдут другие",
     'workspace.github.later': "Не сейчас",
-    'workspace.github.starsPublic': "Звёзды видны всем.",
+    'workspace.github.starsPublic': "Звезду увидят все рядом с вашим именем на GitHub.",
     'workspace.github.inviteTell': "Нет учётной записи? Расскажите другу",
     'workspace.github.updated': "Обновлено до {version}:",
     'workspace.github.updatedNews': "что нового",
@@ -36935,13 +36935,22 @@ const aboutProject = (() => {
   }
   // The finder knows how to reach a folded section. This does the same without its list.
   function openSection(tab, target) {
+    opener = null;                      // The place on the page takes the focus, not the button that led here.
     dialog.close();
     document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab, target}, cancelable: true}));
     showTab(tab);
     revealToolTarget(target);
     if (!target.matches('summary, button')) target.tabIndex = -1;
     target.focus({preventScroll: true});
-    target.scrollIntoView({block: 'center', behavior: 'instant'});
+    const show = () => target.scrollIntoView({block: 'center', behavior: 'instant'});
+    show();
+    if (tab !== 'sources') return;
+    // The catalogue above it comes a moment later and pushes the form away. Whoever moves takes over.
+    const grows = new ResizeObserver(show), moved = new AbortController();
+    const end = () => { grows.disconnect(); moved.abort(); };
+    grows.observe($('page-' + tab));
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(type, end, {signal: moved.signal, passive: true});
+    setTimeout(end, 5000);
   }
 
   for (const [id, path] of [['gh-star', ''], ['gh-news-link', '/releases/tag/v' + PRODUCT_VERSION], ['gh-ideas', '/discussions/categories/ideas'],
@@ -37040,20 +37049,27 @@ if ($('gh-problem')) {
   function hide() {
     wish = null;
     clearTimeout(seenTimer);
+    eye.unobserve(card);
     card.hidden = true;
   }
+  // Seen is what stood in the window for a while. A card below its edge still waits.
+  // Who left at once has not seen it either. Afterwards it never returns, with or without an answer.
+  const eye = new IntersectionObserver(looks => {
+    clearTimeout(seenTimer);
+    if (over || looks.at(-1).intersectionRatio < .6) return;
+    seenTimer = setTimeout(() => {
+      if (document.hidden || !card.checkVisibility()) return hide();
+      over = true;
+      close('invite');
+    }, SEEN);
+  }, {threshold: .6});
   /** The card comes under the state that shows a success and goes with it. */
   function offer(kind, host, calm) {
     wish = [kind, host, calm];
     if (over || !card.hidden || due !== kind || !calm || !host || document.hidden || !line.hidden) return;
     host.append(card);
     card.hidden = false;
-    // Who left at once has not seen it. Afterwards it never returns, with or without an answer.
-    seenTimer = setTimeout(() => {
-      if (document.hidden || !card.checkVisibility()) return hide();
-      over = true;
-      close('invite');
-    }, SEEN);
+    eye.observe(card);
   }
   async function worked(kind, mark) {
     if (sent === kind + mark) return;

@@ -82,6 +82,26 @@ class InvitationTests(Folder):
             for number in range(5):
                 self.assertEqual(self.ask('worked', kind='search', mark=str(number))['invite'], '')
 
+    def test_a_file_that_cannot_be_read_counts_as_a_no(self):
+        # The answer may stand in it. The terminal reads it the same way.
+        path = self.data / project_desk.STATE_NAME
+        for text in ('', '[]', '{"thanked": tr', '\0'):
+            with self.subTest(text=text):
+                path.write_text(text, encoding='utf-8')
+                project_desk.arrive(self.data)
+                for number in range(5):
+                    self.assertEqual(self.ask('worked', kind='search', mark=str(number))['invite'], '')
+                self.assertEqual((self.file()['mode'], 'helped' in self.file()), ('off', False))
+        path.unlink()
+        path.mkdir()                    # Stands for every reason why the system does not give the file.
+        self.assertEqual(self.ask('worked', kind='search', mark='9'), dict(ok=True, invite=''))
+
+    def test_after_an_answer_in_the_terminal_the_counters_go_too(self):
+        self.ask('worked', kind='search', mark='1')
+        (self.data / project_desk.STATE_NAME).write_text(json.dumps(dict(self.file(), thanked=True)), encoding='utf-8')
+        self.ask('status')
+        self.assertEqual(self.file(), dict(thanked=True))
+
     def test_a_damaged_file_is_an_empty_one(self):
         path = self.data / project_desk.STATE_NAME
         for text in ('', '[]', '{"helped": 7}', '{"helped": {"connection": -4, "search": true, "days": "9", "day": 3, "last_search": null}}', '\0'):
@@ -228,7 +248,7 @@ class PageTests(unittest.TestCase):
         for language in ('en', 'ru'):
             words = catalogs[language][0]
             self.assertEqual([key for key in used if not words.get(key, '').strip()], [])
-        self.assertIn('ё', catalogs['ru'][0]['workspace.github.starsPublic'])
+        self.assertIn('ё', catalogs['ru'][0]['workspace.github.inviteTell'])
 
 
 if __name__ == '__main__':

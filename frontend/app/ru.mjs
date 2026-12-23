@@ -5484,7 +5484,7 @@ export default {
     'workspace.github.linkFirst': "GitHub там открывается? Лучше дайте ссылку: по ней всегда новая версия",
     'workspace.github.invite': "Помогло? Поставьте звезду на GitHub: так программу найдут другие",
     'workspace.github.later': "Не сейчас",
-    'workspace.github.starsPublic': "Звёзды видны всем.",
+    'workspace.github.starsPublic': "Звезду увидят все рядом с вашим именем на GitHub.",
     'workspace.github.inviteTell': "Нет учётной записи? Расскажите другу",
     'workspace.github.updated': "Обновлено до {version}:",
     'workspace.github.updatedNews': "что нового",

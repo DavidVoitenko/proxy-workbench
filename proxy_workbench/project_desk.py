@@ -37,11 +37,14 @@ _lock = threading.Lock()
 # --- The file ---------------------------------------------------------------------
 
 def _read(data):
+    """What stands there but cannot be read may have been a "no", so it counts as one."""
     try:
         state = json.loads((Path(data) / STATE_NAME).read_text(encoding='utf-8'))
-    except (OSError, ValueError, RecursionError):
+    except FileNotFoundError:
         return {}
-    return state if isinstance(state, dict) else {}
+    except (OSError, ValueError, RecursionError):
+        return dict(mode='off')
+    return state if isinstance(state, dict) else dict(mode='off')
 
 
 def _save(data, state):
@@ -81,8 +84,13 @@ def arrive(data):
 
 # --- The invitation -------------------------------------------------------------------
 
+def _over(state):
+    """Asked already, here or in the terminal, or not wanted at all. Then nothing is counted any more."""
+    return bool(state.get('thanked')) or state.get('mode') == 'off'
+
+
 def _invite(state):
-    if state.get('thanked') or state.get('mode') == 'off':
+    if _over(state):
         return ''
     helped = _helped(state)
     if helped['connection'] >= CONNECTIONS and helped['days'] >= DAYS:
@@ -92,8 +100,13 @@ def _invite(state):
 
 def _today(data, state, today):
     """Counts the days of use up to the second one. No list of days is kept, only the last one."""
+    if _over(state):
+        if 'helped' in state:
+            state = {name: value for name, value in state.items() if name != 'helped'}
+            _save(data, state)
+        return state
     helped = _helped(state)
-    if state.get('thanked') or helped['days'] >= DAYS or helped['day'] == today:
+    if helped['days'] >= DAYS or helped['day'] == today:
         return state
     state = dict(state, helped=dict(helped, day=today, days=helped['days'] + 1))
     _save(data, state)
@@ -112,7 +125,7 @@ def worked(data, kind, mark, *, today=None):
     with _lock:
         state = _today(data, _read(data), today or date.today().isoformat())
         helped, last = _helped(state), f'last_{kind}'
-        if not state.get('thanked') and helped[last] != mark:
+        if not _over(state) and helped[last] != mark:
             state = dict(state, helped=dict(helped, **{kind: helped[kind] + 1, last: mark}))
             _save(data, state)
     return dict(ok=True, invite=_invite(state))

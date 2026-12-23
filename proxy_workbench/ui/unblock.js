@@ -6805,7 +6805,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     const country = el('report-country'), names = new Intl.DisplayNames([lang], {type: 'region'}), chosen = country.value;
     const rows = reportChoices.map(item => [names.of(item.id.toUpperCase()) || item.name, item.id]).sort((a, b) => a[0].localeCompare(b[0], lang));
     country.replaceChildren(new Option('—', ''), ...rows.map(([name, id]) => new Option(name, id)));
-    country.value = chosen || {ru: 'ru', tr: 'tr', zh: 'cn'}[lang] || '';
+    country.value = chosen;             // A language is no country, and a wrong one would go into the table of everybody.
     fillOperators();
   }
   function fillOperators() {

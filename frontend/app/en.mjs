@@ -5484,7 +5484,7 @@ export default {
     'workspace.github.linkFirst': "Does GitHub open there? A link is better: it always leads to the newest version",
     'workspace.github.invite': "Did it help? Star it on GitHub: that is how others find it",
     'workspace.github.later': "Not now",
-    'workspace.github.starsPublic': "Stars are public.",
+    'workspace.github.starsPublic': "Everybody can see your star next to your GitHub name.",
     'workspace.github.inviteTell': "No account? Tell a friend",
     'workspace.github.updated': "Updated to {version}:",
     'workspace.github.updatedNews': "what is new",
