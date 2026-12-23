@@ -100,8 +100,12 @@ class UpdateTests(Folder):
         self.assertIs(self.news(), False)
         self.assertEqual(self.file()['version'], branding.PRODUCT_VERSION)
 
-    def test_a_folder_of_an_earlier_version_tells_once(self):
+    def test_a_folder_of_the_terminal_has_no_news(self):
         (self.data / 'proxies.sqlite3').touch()
+        self.assertIs(self.news(), False)
+
+    def test_a_folder_of_an_earlier_version_tells_once(self):
+        (self.data / 'gui-instance.lock').touch()
         self.assertIs(self.news(), True)
         self.assertIs(self.news(), True)            # Nobody has seen it yet.
         self.ask('close', what='update')

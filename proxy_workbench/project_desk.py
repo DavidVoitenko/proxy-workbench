@@ -26,8 +26,8 @@ PEOPLE = paths.PACKAGE / 'contributors.json'
 #: The invitation waits for the third connection and the second day, whichever comes later. Whoever only looks
 #: for proxies is asked after the second search that has found some.
 CONNECTIONS, SEARCHES, DAYS = 3, 2, 2
-#: Any of these in the data folder means that an earlier version has worked with it.
-_WORK = ('proxies.sqlite3', 'gui-settings.json', 'unblock')
+#: Every version of this page leaves it in the data folder. The terminal does not, so its first use is no update.
+_TRACE = 'gui-instance.lock'
 _VERSION = re.compile(r'\d{1,9}\.\d{1,9}\.\d{1,9}')
 _MARK = re.compile(r'[\w.:-]{1,64}', re.ASCII)
 _LOGIN = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})')
@@ -75,7 +75,7 @@ def arrive(data):
         if isinstance(seen, str) and _VERSION.fullmatch(seen):
             newer = compare_versions(PRODUCT_VERSION, seen) > 0
         else:                           # Versions before 4.0 did not write this down.
-            newer = any((data / name).exists() for name in _WORK)
+            newer = (data / _TRACE).exists()
         _save(data, dict(state, version=PRODUCT_VERSION, updated=newer))
 
 

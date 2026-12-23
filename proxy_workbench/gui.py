@@ -243,6 +243,8 @@ class App(
     def __init__(self, data, *, execute_jobs=False):
         self.data = data.resolve()
         self.data.mkdir(parents=True, exist_ok=True)
+        from . import project_desk
+        project_desk.arrive(self.data)
         self.instance_lock = (self.data/'gui-instance.lock').open('a+b')
         try:
             if os.name == 'nt':
@@ -255,8 +257,6 @@ class App(
         except OSError:
             self.instance_lock.close()
             raise OSError('GUI already running') from None
-        from . import project_desk
-        project_desk.arrive(self.data)
         from .damaged_files import put_aside
         self.damaged_files = put_aside(self.data)
         if self.damaged_files:
