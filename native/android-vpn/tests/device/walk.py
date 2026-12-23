@@ -27,7 +27,7 @@ def texts():
     for folder in folders:
         for file in sorted((RES / folder).glob('*.xml')):
             for item in ET.parse(file).getroot().iter('string'):
-                if folder not in folders[:2] and not re.fullmatch(r'language|face_countries|\w+_title|(menu|help)_\w+|more_apps|own_all|safe_now|bypass_test', item.get('name')):
+                if folder not in folders[:2] and not re.fullmatch(r'language|face_countries|\w+_title|(menu|help)_\w+|more_apps|seal_page|own_all|safe_now|bypass_test', item.get('name')):
                     continue
                 raw = ''.join(item.itertext()).strip().strip('"')
                 raw = raw.replace("\\'", "'").replace('\\"', '"').replace('\\n', '\n').replace('\\@', '@')
