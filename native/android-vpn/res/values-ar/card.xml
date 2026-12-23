@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">شارك النتيجة</string>
+    <string name="card_safe_vpn">سيعرف كل من يرى الصورة أنك تستخدم VPN. اعرضها فقط في الأماكن الآمنة لك.</string>
+    <string name="card_safe_proxies">سيعرف كل من يرى الصورة أنك تستخدم بروكسيات. اعرضها فقط في الأماكن الآمنة لك.</string>
+    <string name="card_square">مربعة</string>
+    <string name="card_wide">عريضة</string>
+    <string name="card_country">أظهر بلد الخادم</string>
+    <string name="card_save">احفظ في المعرض</string>
+    <string name="card_saved">حُفظت في المعرض، في مجلد “Workbench VPN”.</string>
+    <string name="card_copy">انسخ الصورة</string>
+    <string name="card_copy_text">انسخ النص</string>
+    <string name="card_words">نص الرسالة</string>
+    <string name="card_note">أُنشئت الصورة على هاتفك ولم تُرسل إلى أي مكان. ولا تُظهر عنوانك أو مزود الخدمة أو مدينتك.</string>
+    <string name="card_failed">تعذّر إنشاء الصورة. أفرغ بعض مساحة التخزين على الهاتف ثم حاول مجددًا.</string>
+    <string name="card_clean">العنوان سليم</string>
+    <string name="card_hidden">لا توجد تسريبات</string>
+    <string name="card_free">مجاني</string>
+    <string name="card_countries">البلدان: %1$s</string>
+    <string name="card_working">بروكسيات تعمل</string>
+    <string name="card_seconds">خلال %1$s ث</string>
+    <string name="card_minutes">خلال %1$s د</string>
+    <string name="card_found">عُثر على بروكسيات تعمل: %1$s</string>
+    <string name="card_what">شبكة VPN وبروكسيات مجانية</string>
+    <string name="card_open">شفرة مفتوحة المصدر على GitHub</string>
+    <string name="card_mine">شبكة VPN لدي الآن: %1$s</string>
+    <string name="card_about">Proxy Workbench: شبكة VPN وبروكسيات مجانية مفتوحة المصدر</string>
+</resources>

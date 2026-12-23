@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Поделиться результатом</string>
+    <string name="card_safe_vpn">Каждый, кто увидит картинку, поймёт, что у вас VPN. Показывайте её только там, где это для вас безопасно.</string>
+    <string name="card_safe_proxies">Каждый, кто увидит картинку, поймёт, что у вас прокси. Показывайте её только там, где это для вас безопасно.</string>
+    <string name="card_square">Квадрат</string>
+    <string name="card_wide">Широкая</string>
+    <string name="card_country">Показывать страну сервера</string>
+    <string name="card_save">Сохранить в галерею</string>
+    <string name="card_saved">Сохранено в галерею, в папку «Workbench VPN».</string>
+    <string name="card_copy">Скопировать картинку</string>
+    <string name="card_copy_text">Скопировать текст</string>
+    <string name="card_words">Текст к картинке</string>
+    <string name="card_note">Картинка нарисована на вашем телефоне и никуда не отправлена. На ней нет вашего адреса, провайдера и города.</string>
+    <string name="card_failed">Не получилось сделать картинку. Освободите немного памяти на телефоне и попробуйте снова.</string>
+    <string name="card_clean">Адрес чистый</string>
+    <string name="card_hidden">Утечек нет</string>
+    <string name="card_free">Бесплатно</string>
+    <string name="card_countries">Стран: %1$s</string>
+    <string name="card_working">Рабочих прокси</string>
+    <string name="card_seconds">за %1$s с</string>
+    <string name="card_minutes">за %1$s мин</string>
+    <string name="card_found">Нашлось рабочих прокси: %1$s</string>
+    <string name="card_what">Бесплатный VPN и прокси</string>
+    <string name="card_open">Открытый код на GitHub</string>
+    <string name="card_mine">Мой VPN сейчас: %1$s</string>
+    <string name="card_about">Proxy Workbench: бесплатный VPN и прокси с открытым кодом</string>
+</resources>

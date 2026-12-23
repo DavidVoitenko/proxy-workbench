@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">分享结果</string>
+    <string name="card_safe_vpn">看到图片的人都会知道您在使用 VPN。请只在对您安全的地方展示。</string>
+    <string name="card_safe_proxies">看到图片的人都会知道您在使用代理。请只在对您安全的地方展示。</string>
+    <string name="card_square">方形</string>
+    <string name="card_wide">宽幅</string>
+    <string name="card_country">显示服务器所在国家/地区</string>
+    <string name="card_save">保存到相册</string>
+    <string name="card_saved">已保存到相册的“Workbench VPN”文件夹。</string>
+    <string name="card_copy">复制图片</string>
+    <string name="card_copy_text">复制文字</string>
+    <string name="card_words">配图文字</string>
+    <string name="card_note">图片是在您的手机上生成的，没有发送到任何地方。图片不会显示您的地址、网络服务提供商或所在城市。</string>
+    <string name="card_failed">无法生成图片。请释放一些手机存储空间，然后重试。</string>
+    <string name="card_clean">地址状况</string>
+    <string name="card_hidden">没有泄漏</string>
+    <string name="card_free">免费</string>
+    <string name="card_countries">国家/地区：%1$s</string>
+    <string name="card_working">可用代理</string>
+    <string name="card_seconds">%1$s 秒内</string>
+    <string name="card_minutes">%1$s 分钟内</string>
+    <string name="card_found">找到可用代理：%1$s</string>
+    <string name="card_what">免费 VPN 和代理</string>
+    <string name="card_open">GitHub 上的开源项目</string>
+    <string name="card_mine">我当前的 VPN：%1$s</string>
+    <string name="card_about">Proxy Workbench：免费开源 VPN 和代理</string>
+</resources>

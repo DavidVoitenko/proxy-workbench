@@ -46,7 +46,16 @@ final class Model extends Moment {
             facts.services = new java.util.ArrayList<>(services(app));
             facts.services.removeIf(row -> !row.needed);
         }
-        facts.others = others(app);
+        // The question comes back after a search in which they were allowed, but the page must not say that they were not tried.
+        facts.asks = AutoRun.asks(app, facts.nodes, facts.missed == null ? facts.wanted : facts.missed) 
+            && (Shield.doubled(app) || facts.search.mark(AutoWay.Way.PUBLIC) != AutoWay.Mark.FAILED); // of two servers: only the pairs with the own one were tried
+        facts.others = others(app) && !facts.asks;
+        facts.kept = AutoRun.kept() && health.pair;
+        facts.proving = TunnelService.proving();
+        facts.mine = !AutoRun.question(app).isEmpty();
+        facts.doubled = Shield.doubled(app);
+        facts.tor = Tor.here(app) && !Tor.on(app) && !facts.doubled; // each of these is one server
+        facts.warp = !Warp.accepted(app) && !facts.doubled;
         facts.readable = app.store != null;
         facts.starting = app.starting();
         facts.on = TunnelService.active >= 0;
@@ -71,6 +80,7 @@ final class Model extends Moment {
 
     private static void connect(MainActivity app) {
         app.say("", Ui.IDLE);
+        Shield.again();
         AutoRun.start(app, others(app));
     }
 
@@ -87,6 +97,12 @@ final class Model extends Moment {
                 choose(app, null);
                 if (app.idle()) connect(app);
                 break;
+            case ONE_SERVER: Shield.lower(app); break;
+            case TRUST:
+                AutoRun.trust(app);
+                if (!TunnelService.openSession()) connect(app);
+                break;
+            case WAIT: AutoRun.waits(); break;
             case ANY_SERVER:
                 ServiceDesk.untick(app);
                 if (AutoRun.unmet() != null) AutoRun.need(app, "", false);
@@ -98,13 +114,42 @@ final class Model extends Moment {
             case SETTINGS: app.vpnSettings(); break;
             case OWN_SERVER: app.open(new AddScreen()); break;
             case ALLOW_OTHERS:
-                app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+                app.consent(Lang.t(now(app).reason == Trouble.Reason.OWN_SILENT ? "safe_ask" : "way_risk"), Lang.t("allow_public"), () -> {
+                    Safety.agree();
                     AutoRun.strangers(app, true);
-                    connect(app);
+                    take(app, Trouble.Help.RETRY); // the same search, now with them
                 });
                 break;
+            case TOR: tor(app, () -> connect(app)); break;
+            case WARP: app.open(new WarpScreen()); break;
             case RESET: app.confirm(Lang.t("keys_delete_all_ask"), Lang.t("delete"), () -> KeysScreen.clear(app));
         }
+    }
+
+    // ---- Two more ways, each with its own question ----
+
+    /** Asks whether the Tor network may be used from now on, and then does the rest. */
+    static void tor(MainActivity app, Runnable then) {
+        app.confirm(Lang.join(Lang.t("tor_hint") + ".", Lang.t("tor_ask_more")), Lang.t("tor_yes"), () -> {
+            Tor.on(app, true);
+            then.run();
+        });
+    }
+
+    /** From the pages of these ways: a search that begins with this one. A connection that works goes on until then. */
+    static void first(MainActivity app, AutoWay.Way way) {
+        if (!app.readable()) return;
+        if (way == AutoWay.Way.TOR && !Tor.on(app)) {
+            tor(app, () -> first(app, way));
+            return;
+        }
+        if (TunnelService.active >= 0 && !TunnelService.openSession() || app.starting()) {
+            app.say(Lang.t("error_busy"), Ui.WAIT);
+            return;
+        }
+        if (AutoRun.view().running()) AutoRun.cancel(app);
+        app.home("", Ui.IDLE);
+        AutoRun.first(app, way);
     }
 
     // ---- The only question ----
@@ -165,7 +210,7 @@ final class Model extends Moment {
         for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
         app.say("", Ui.IDLE);
         if (own || others(app)) AutoRun.hunt(app, code, server, other);
-        else app.confirm(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
+        else app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
             AutoRun.strangers(app, true);
             AutoRun.hunt(app, code, server, other);
         });
@@ -210,6 +255,20 @@ final class Model extends Moment {
     static void seekServices(MainActivity app) {
         app.say("", Ui.IDLE);
         AutoRun.seek(app);
+    }
+
+    /** Up to Must.MOST sites that the next server has to open. An empty list asks nothing of it. The search begins with seekServices(). */
+    static void mustOpen(MainActivity app, List<String> sites) {
+        ServiceDesk.sites(app, sites);
+        AutoRun.need(app, "", false);
+    }
+
+    static List<String> mustOpen(MainActivity app) { return ServiceDesk.sites(app); }
+
+    /** Why the search has ended, with the names of the sites when it was only about them. */
+    static String why(MainActivity app, Trouble.Reason reason) {
+        List<String> sites = mustOpen(app);
+        return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
     }
 
     /** The same for a server through which one site opens. It is a wish for this search alone. */
@@ -260,20 +319,37 @@ final class Model extends Moment {
     static boolean everything(MainActivity app) { return app.state().everything; }
 
     /** False when it could not be saved: draw the old value again. "Only blocked sites" also ends alwaysHide(). */
-    static boolean everything(MainActivity app, boolean all) { return app.save(app.state().rules(all, app.state().quic)); }
+    static boolean everything(MainActivity app, boolean all) {
+        if (!all && Shield.level(app) == Shield.Level.TWO) {
+            app.say(Lang.t("guard_all_sites"), Ui.WAIT);
+            return false;
+        }
+        return app.save(app.state().rules(all, app.state().quic));
+    }
 
     /** "Always hide my address": without a server nothing opens, and all sites go through it. Off by default. */
     static boolean alwaysHide(MainActivity app) { return app.state().hide; }
 
     static boolean alwaysHide(MainActivity app, boolean on) {
-        boolean bare = on && TunnelService.openSession() && app.state().mode == OpenNodes.Mode.ALONE;
+        boolean bare = on && TunnelService.openSession() && (app.state().mode == OpenNodes.Mode.ALONE || app.state().warp());
         if (!app.save(app.state().hide(on))) return false;
         if (bare) connect(app); // sites see this phone now, so look for a server
         return true;
     }
 
-    /** Apps that stay outside, such as banks. The page AppsScreen changes them, the sentence is Lang.t("apps_hint"). */
-    static int apart(MainActivity app) { return app.state().outside.isEmpty() ? 0 : app.state().outside.split(",").length; }
+    /** Zero only when every app will use the next connection. */
+    static int apart(MainActivity app) {
+        OpenNodes state = app.state();
+        return !state.only && state.outside.isEmpty() ? 0 : state.packages().split(",").length;
+    }
+
+    /** Some sites go past the server and see this phone, as the person has chosen on the page RoutesScreen. */
+    static boolean past(MainActivity app) { return !app.state().hide && !app.state().direct.isEmpty(); }
+
+    /** Names of ads and trackers are refused in every app that uses the VPN. Off by default. */
+    static boolean blockAds(MainActivity app) { return app.state().ads; }
+
+    static boolean blockAds(MainActivity app, boolean on) { return app.save(app.state().blockAds(on)); }
 
     /** The person's own servers, for the page "own server". */
     static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }

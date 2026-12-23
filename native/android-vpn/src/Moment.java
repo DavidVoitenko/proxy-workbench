@@ -42,12 +42,15 @@ class Moment {
         final boolean serverless;       // sites open without a server and see this phone
         final boolean others;           // the server belongs to a stranger: no passwords, no bank
         final boolean cut;              // the network cuts long downloads
+        final int calls;                // whether calls get through the server, for Calls.text(). 0 while nobody knows
+        final AutoWay.Way service;      // TOR or WARP carries the traffic, or null
 
         final List<Services.Row> services; // the ticked AI services with their answers, only in CONNECTED
 
         // FAILED. Also in CONNECTED after the choice of a country that does not answer: the previous connection goes on.
+        final boolean proving;          // SEARCHING, WEAK: a server answers, and everything waits until its address is compared
         final Trouble.Reason reason;
-        final List<Trouble.Help> help;  // up to three buttons, the most useful first
+        final List<Trouble.Help> help;  // up to four buttons, the most useful first
 
         private Now(State state, Facts facts, Health health, Trouble.Reason reason) {
             boolean seeking = state == State.SEARCHING || state == State.WEAK, on = state == State.CONNECTED && health != null;
@@ -58,19 +61,25 @@ class Moment {
             done = seeking ? facts.progress.done() : 0;
             total = seeking ? facts.progress.total() : 0;
             fraction = seeking ? facts.progress.fraction() : 0;
+            proving = seeking && facts.proving;
             since = on ? health.since : 0;
             exit = on ? facts.exit : null;
-            country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
-            this.server = server && !health.stranger ? Flag.plain(health.server) : null;
+            country = !server ? null : exit != null && exit.country != null ? exit.country
+                : health.stranger || health.pair ? null : Flag.code(health.server); // the title of a stranger's server is only a claim
+            this.server = server && !health.stranger && !health.pair ? Flag.plain(health.server) : null;
+            service = server && health.service ? health.stranger ? AutoWay.Way.TOR : AutoWay.Way.WARP : null;
             ms = on ? health.ms : 0;
             hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
             serverless = on && !server;
             others = server && health.stranger;
             cut = on && health.cut;
+            calls = server ? health.calls : 0;
             services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.kept(reason)
-                : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
+            List<Trouble.Help> help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.kept(reason)
+                : Trouble.offered(Trouble.help(reason, facts.wanted != null, facts.others, facts.locked), reason,
+                    facts.tor && facts.wanted == null, facts.warp && facts.wanted == null && !facts.nodes.hide);
+            this.help = facts.asks ? Trouble.asking(reason, help) : help;
         }
     }
 
@@ -84,8 +93,13 @@ class Moment {
         String wanted;          // the chosen country, or null
         Trouble.Reason unmet;   // no server serves the ticked services or the wanted site, and another connection goes on
         List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
+        boolean doubled;        // two servers in a row are wanted, and one never takes their place
         String missed;          // a country that was chosen in vain while another connection goes on, or null
+        boolean kept;           // another pair of servers was looked for in vain, and the one before goes on
         boolean others;         // servers of other people are allowed
+        boolean proving;        // see Now.proving
+        boolean mine;           // a server of the person is in doubt, and the person has not been asked about it here
+        boolean asks;           // but only after a question, because the person has a server, and so none of them was tried
         boolean readable = true; // the saved servers
         boolean starting;       // Android asks for its permission or starts the service
         boolean on;             // the VPN of this app runs
@@ -96,11 +110,18 @@ class Moment {
         boolean locked;         // and asking again may only fail again
         boolean portal;         // the network wants a sign-in on its own page first, and nothing opens before it
         boolean ended;          // the last session has ended by itself
+        boolean tor, warp;      // these ways are possible here, and the person has not been asked or has said no
     }
 
     Moment() { }
 
-    private static Now failed(Facts facts, String code) { return new Now(State.FAILED, facts, null, Trouble.of(code)); }
+    private static Now failed(Facts facts, String code) {
+        Trouble.Reason reason = Trouble.of(code);
+        if (reason == Trouble.Reason.UNPROVEN && facts.mine) return new Now(State.FAILED, facts, null, Trouble.Reason.UNPROVEN_OWN);
+        if (!facts.asks && facts.doubled && facts.pool == null && (reason == Trouble.Reason.SERVERS_SILENT || reason == Trouble.Reason.COUNTRY_SILENT || reason == Trouble.Reason.BLOCKED
+            || reason == Trouble.Reason.UNKNOWN || reason == Trouble.Reason.NO_PAIR)) reason = facts.nodes.hide ? Trouble.Reason.NO_PAIR_CLOSED : Trouble.Reason.NO_PAIR;
+        return new Now(State.FAILED, facts, null, facts.asks ? reason.own() : reason);
+    }
 
     static Now at(Facts facts) {
         AutoWay search = facts.search;
@@ -112,14 +133,15 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed != null ? Trouble.Reason.COUNTRY_SILENT : facts.kept ? Trouble.Reason.PAIR_KEPT : null);
         // In front of such a page every server looks dead. Android can notice it later than the search.
         if (facts.portal && (facts.on || search.failed() && Trouble.portal(search.reason()))) return failed(facts, "sign_in");
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
         boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE);
-        if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
+        boolean doubt = health.state == Health.State.UNPROVEN || health.state == Health.State.VISIBLE;
+        if (facts.on) return failed(facts, !doubt && (wish || search.reason().equals(AutoWay.UNPROVEN)) ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
         // A search that has ended since then knows better why there is no connection now.

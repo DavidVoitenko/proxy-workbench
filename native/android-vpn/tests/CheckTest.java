@@ -74,6 +74,8 @@ public final class CheckTest {
             }
             for (String fields : new String[]{GOOD, GOOD.replace("home", "?"), GOOD.replace("home", "center"), GOOD.replace("false", "true"), "", "\"own\":true"})
                 expect((clean(fields).word() + clean(fields).advice()).indexOf('_') < 0, language + fields);
+            Leaks chosen = leaks(TIGHT.replace("\"apart\":0", "\"inside\":3"));
+            expect(chosen.advice().equals(Lang.t("note_only_apps", 3)) && chosen.facts().contains(Lang.t("apps_only")), language + chosen.facts());
             for (String fields : new String[]{TIGHT, TIGHT.replace(":0", ":3"), TIGHT.replace("closed", "visible"), TIGHT.replace("\"everything\":true", "\"everything\":false"), "", "\"own\":true"}) {
                 Leaks leaks = leaks(fields);
                 expect((leaks.word() + leaks.advice() + leaks.facts()).indexOf('_') < 0, language + leaks.facts());

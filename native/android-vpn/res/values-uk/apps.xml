@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">Усі, крім вибраних</string>
+    <string name="apps_only">Лише вибрані</string>
+    <string name="apps_only_hint">Інші застосунки виходять в інтернет напряму, і сайти бачать вашу адресу.</string>
+    <string name="apps_only_none">Виберіть хоча б один застосунок.</string>
+    <string name="apps_reconnect_now">Підключити знову</string>
+    <string name="apps_locked">Android зараз блокує інтернет для застосунків без VPN.</string>
+    <string name="apps_gap">Кілька секунд сайти бачитимуть вашу адресу.</string>
+</resources>

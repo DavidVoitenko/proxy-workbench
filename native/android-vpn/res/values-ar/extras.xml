@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">إيقاف</string>
+    <string name="tile_search">جارٍ البحث عن خادم…</string>
+    <string name="tile_failed">تعذّر الاتصال</string>
+    <string name="tile_add">أضف زرًا إلى الإعدادات السريعة</string>
+    <string name="tile_hint">بنقرة واحدة، تشغّل VPN أو توقفه من دون فتح التطبيق.</string>
+    <string name="tile_added">الزر موجود في الإعدادات السريعة.</string>
+    <string name="tile_step_open">افتح الإعدادات السريعة واضغط رمز القلم</string>
+    <string name="tile_step_drag">اسحب Workbench VPN إلى الأعلى</string>
+    <string name="routes_direct">مباشرةً دون VPN</string>
+    <string name="routes_direct_hint">للمواقع التي لا تسمح للزوار من الخارج بالدخول، مثل موقع مصرفك. ستظهر لها عنوانك.</string>
+    <string name="routes_direct_waits">هذه القائمة تنتظر: خيار «إخفاء عنواني دائمًا» مفعّل.</string>
+    <string name="exit_but">ترى المواقع %1$s بدلًا منك، باستثناء المواقع التي اخترتها</string>
+    <string name="address_hidden_but">عنوانك مخفي عن المواقع، باستثناء المواقع التي اخترتها</string>
+    <string name="site_past">افتحه دون VPN</string>
+    <string name="site_past_added">يفتح %1$s الآن دون VPN، ويظهر له عنوانك. أعد تحميل صفحة الموقع.</string>
+    <string name="ads_title">حظر الإعلانات وأدوات التتبع</string>
+    <string name="ads_hint">يعمل عند تشغيل VPN. قد تبقى الإعلانات داخل الفيديوهات.</string>
+    <string name="ads_on">يعمل عند تشغيل VPN. هل لا يعمل موقع كما ينبغي؟ أوقف هذا الخيار وأعد تحميله.</string>
+    <string name="calls_good">مناسب للمكالمات والألعاب · زمن الاستجابة %1$s مللي ثانية</string>
+    <string name="calls_slow">قد تتأخر المكالمات · زمن الاستجابة %1$s مللي ثانية</string>
+    <string name="calls_none">قد لا تعمل المكالمات والألعاب هنا</string>
+    <string name="calls_vain">لا يناسب أي من الخوادم التي فُحصت.</string>
+    <string name="calls_find">ابحث عن خادم للمكالمات</string>
+    <string name="must_title">مواقع يجب أن تفتح</string>
+    <string name="must_lead">حتى 4 مواقع. لا نتصل إلا عبر خادم يفتحها كلها.</string>
+    <string name="must_find">ابحث عن خادم يفتحها</string>
+    <string name="must_many">لا تضف أكثر من 4 مواقع</string>
+    <string name="must_opens">تم الفحص، يفتح: %1$s</string>
+    <string name="must_closed">لا يفتح الآن: %1$s</string>
+    <string name="must_none">لم نعثر على خادم يفتح %1$s</string>
+</resources>

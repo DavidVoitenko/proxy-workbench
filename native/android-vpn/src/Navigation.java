@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -52,7 +53,14 @@ final class Navigation extends LinearLayout {
             ui.touch(item, () -> app.tab(dest));
             item.setMinimumHeight(ui.dp(shortBar ? 48 : 60));
             item.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            item.setId(View.generateViewId());
             addView(item,Ui.share());
+        }
+        // The arrows go along the bar and stop at its ends.
+        for (int i = 0; i < 3; i++) {
+            View before = getChildAt(Math.max(0,i-1)), after = getChildAt(Math.min(2,i+1));
+            getChildAt(i).setNextFocusLeftId((ui.rtl() ? after : before).getId());
+            getChildAt(i).setNextFocusRightId((ui.rtl() ? before : after).getId());
         }
         light = index;
         if (previous >= 0 && previous != index && Ui.motion()) {
@@ -62,6 +70,12 @@ final class Navigation extends LinearLayout {
             slide.addUpdateListener(a -> { light = (Float)a.getAnimatedValue(); invalidate(); });
             slide.start();
         }
+    }
+
+    /** From the page the arrows lead here only downwards, and to the tab that is open. */
+    @Override public void addFocusables(java.util.ArrayList<View> views, int direction, int mode) {
+        if (hasFocus()) super.addFocusables(views,direction,mode);
+        else if (direction != FOCUS_LEFT && direction != FOCUS_RIGHT) getChildAt(Math.max(0,index)).addFocusables(views,direction,mode);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {

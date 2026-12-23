@@ -189,6 +189,12 @@ downloads:
         name: "workbench-vpn-{version}-android-arm64.apk"
       - label: SHA-256
         name: "workbench-vpn-{version}-android-arm64.apk.sha256"
+      - label: ARMv7
+        name: "workbench-vpn-{version}-android-armv7.apk"
+        since: "4.0.0"
+      - label: x86-64
+        name: "workbench-vpn-{version}-android-x86_64.apk"
+        since: "4.0.0"
   - system: system.linux
     since: "4.0.0"
     files:

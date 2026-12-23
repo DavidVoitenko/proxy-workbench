@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Free, someone else’s</string>
+    <string name="kind_own">Yours</string>
+    <string name="kind_two">Double</string>
+    <string name="look_title">Language and theme</string>
+    <string name="expert_ways">Ways to connect</string>
+    <string name="expert_sites">Sites and ads</string>
+    <string name="expert_exchange">Sharing and pool</string>
+    <string name="expert_checks">Checks and updates</string>
+    <string name="hint_routes">All of them or only the blocked ones, and your exceptions</string>
+    <string name="hint_must">Only a server that opens them is used</string>
+    <string name="hint_servers">Choose, check or delete one</string>
+    <string name="hint_friend">Someone close shares their internet with you</string>
+    <string name="hint_report">Helps other people in the same network</string>
+    <string name="hint_update">New versions, by themselves or by hand</string>
+    <string name="hint_safe">What was measured on this connection</string>
+    <string name="hint_two">Two servers in a row, but slower</string>
+</resources>

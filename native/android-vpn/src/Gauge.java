@@ -23,6 +23,7 @@ final class Gauge extends FrameLayout {
     private final RectF box = new RectF();
     private final TextView number, unit, stage;
     private final int side;
+    private final LinearLayout words;
     private Shader face, arc, halo;
     private ValueAnimator move;
     private float shown, wanted;
@@ -33,7 +34,7 @@ final class Gauge extends FrameLayout {
         this.side = ui.dp(side);
         setWillNotDraw(false);
         setClipChildren(false);
-        LinearLayout words = ui.column(null);
+        words = ui.column(null);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         number = ui.type(words, "", ui.large() ? 34 : side < 200 ? 42 : 50, 750);
         number.setFontFeatureSettings("tnum");
@@ -53,6 +54,10 @@ final class Gauge extends FrameLayout {
 
     @Override protected void onMeasure(int width, int height) {
         super.onMeasure(width, MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
+        words.measure(MeasureSpec.makeMeasureSpec(Math.round(side * .62f), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        float fits = Math.min(1, side * .62f / Math.max(1, words.getMeasuredHeight())); // some scripts have taller lines
+        words.setScaleX(fits);
+        words.setScaleY(fits);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {

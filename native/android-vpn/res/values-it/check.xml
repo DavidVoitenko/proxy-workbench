@@ -39,7 +39,7 @@
     <string name="check_clean_listed_more">Alcuni siti potrebbero non accettarlo.</string>
     <string name="check_clean_unknown_more">I servizi non hanno risposto o non concordano. Riprova più tardi.</string>
     <string name="check_clean_own">Questo è il tuo indirizzo</string>
-    <string name="check_clean_own_more">I siti vedono direttamente il tuo telefono. Per nasconderlo, scegli un server.</string>
+    <string name="check_clean_own_more">I siti vedono l’indirizzo IP del tuo telefono. Per nasconderlo, scegli un server.</string>
     <string name="check_leaks">Perdite</string>
     <string name="check_leaks_none">Nessuna perdita</string>
     <string name="check_leaks_none_more">Tutto passa attraverso la VPN.</string>

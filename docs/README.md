@@ -39,7 +39,7 @@ Native clients, optional dependencies and system services have separate installa
 | Свой VPN: что купить · A VPN of your own: what to buy | [Серверы, прокси, цены](start/buy-own-vpn.ru.md) · [Servers, proxies, prices](start/buy-own-vpn.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |
-| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |
+| VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) · [Что ещё умеет телефон](phone-extras.ru.md) · [Phone extras](phone-extras.md) |
 | Провайдеры · Providers | [Accounts](provider-adapters.md) · [Compare costs](provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](manual.ru.md#export) · [Антидетект-браузеры](antidetect.ru.md) · [Antidetect browsers](antidetect.md) · [Templates](export-templates.md) |
 | Автоматизация · Automation | [API](api.md) · [Docker](docker.ru.md) · [Docker in English](docker.md) · [Сервер без экрана](linux-server.ru.md) · [Linux server](linux-server.md) · [Python](clients.md) · [aiohttp](clients-other-languages.md) |

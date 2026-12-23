@@ -16,10 +16,9 @@
     <string name="face_progress">%1$s di %2$s</string>
     <string name="face_way_title">Server gratuiti</string>
     <string name="face_way_fast">Ho capito, connetti</string>
-    <string name="face_way_own">Senza server di altri</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
-    <string name="face_exit">Per i siti ti trovi in %1$s</string>
+    <string name="face_exit">Per i siti risulti in: %1$s</string>
     <string name="face_home_weak">Segnale debole, riconnessione</string>
     <string name="face_home_stopped">Connessione non riuscita</string>
     <string name="face_home_own">I miei server</string>

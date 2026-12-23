@@ -88,7 +88,7 @@ final class TestScreen extends Screen {
     }
 
     private void start() {
-        if (alone && app.state().hide && !agreed) { // the sites would see this phone
+        if (alone && Shield.unseen(app) && !agreed) { // the sites would see this phone
             page.post(() -> {
                 if (app.top() == this) app.confirm(t("shows_address"), t("check"), () -> {
                     agreed = true;
@@ -98,9 +98,9 @@ final class TestScreen extends Screen {
             });
             return;
         }
-        OpenNodes state = alone ? app.state().choose(OpenNodes.Mode.ALONE, null) : app.state();
+        OpenNodes state = alone ? app.state().hide(false).choose(OpenNodes.Mode.ALONE, null) : app.state(); // the person was asked before this test
         if (!alone && state.mode == OpenNodes.Mode.ALONE) state = state.choose(OpenNodes.Mode.AUTO, null);
-        OpenNodes list = state;
+        OpenNodes single = Pairs.without(state), list = single.nodes.isEmpty() ? state : single; // a pair is tested by its own search
         OpenNodes.Report[] latest = new OpenNodes.Report[1];
         CoreSession[] mine = new CoreSession[1];
         mine[0] = session = probe(app, list, fresh -> {
@@ -147,13 +147,13 @@ final class TestScreen extends Screen {
             p.tile(row, opens ? "check" : "close", opens ? Parts.GREEN : Parts.RED, 44);
             p.text(row, Health.SITES[i], t(helped ? "test_around" : opens ? "test_open" : "test_closed"));
         }
-        if (around) p.main(page, t("bypass_on"), () -> {
-            if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
+        if (around && !Shield.unseen(app)) p.main(page, t("bypass_on"), () -> { // that way shows the address
+            if (Shield.unseen(app) || !app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
             app.bare(true);
             app.home("", Ui.IDLE);
-            app.connect();
+            Shield.connect(app);
         });
-        else if (closed) p.main(page, t("connect"), () -> {
+        else if (around || closed) p.main(page, t("connect"), () -> {
             app.home("", Ui.IDLE);
             if (Model.asked(app)) Model.press(app);
             else app.open(new FirstScreen());

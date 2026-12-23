@@ -8,7 +8,14 @@ from proxy_workbench.unblock import formats, profile
 from tests.web_support import ROOT, node_ok
 
 KEY = 'workspace.unblock.safe.'
-ONLY_COMPUTER = {'plain', 'plain.text', 'two', 'two.text'}      # The phone does neither.
+#: Where the phone does something else, or knows more to say, it has words of its own: part of each, which has to stay there.
+PHONE = {
+    'free.sees': ('Your provider too when the server does not encrypt', 'Если сервер не шифрует, то и ваш провайдер'),
+    'forged.text': ('six well-known sites again every 5 to 10 minutes', 'раз в 5–10 минут снова проверяет шесть известных сайтов'),
+    'plain.text': ('opens the https:// version of such a page or stops it', 'открывает такую страницу по https:// или останавливает её'),
+    'two.text': ('if both belong to one person.', 'если оба держит один человек.'),     # it takes no second server without encryption
+    'who.note': ('a stranger runs it', 'его держит незнакомый человек'),                 # it never says "key"
+}
 SHORTER = {'who.note', 'lock.text', 'plain.text', 'two.text'}     # The guide says these with other words around them.
 OUTSIDE = {'title', 'copied', 'sees', 'good', 'never', 'rules.law', 'rules.fair', 'rules.licence', 'who', 'lock', 'forged', 'plain', 'two'}
 
@@ -26,10 +33,11 @@ class WordTests(unittest.TestCase):
         for language, folder in (('en', 'values'), ('ru', 'values-ru')):
             rows = ElementTree.parse(ROOT / 'native/android-vpn/res' / folder / 'risk.xml').getroot()
             phone = {row.get('name'): row.text for row in rows}
-            words = {'risk_' + name.replace('.', '_'): text for name, text in computer(language).items() if name not in ONLY_COMPUTER}
-            # The phone never says "key": its own test of texts refuses the word.
-            self.assertIn({'en': 'a stranger runs it', 'ru': 'его держит незнакомый человек'}[language], phone.pop('risk_who_note'))
-            del words['risk_who_note']
+            words = {'risk_' + name.replace('.', '_'): text for name, text in computer(language).items()}
+            for name, own in PHONE.items():
+                key = 'risk_' + name.replace('.', '_')
+                self.assertIn(own[language == 'ru'], phone[key])
+                self.assertNotEqual(phone.pop(key), words.pop(key), key + ' is the same now, so it needs no exception')
             self.assertEqual(phone, words, language)
 
     def test_the_guide_says_the_same(self):

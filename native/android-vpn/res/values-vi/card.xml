@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Chia sẻ kết quả</string>
+    <string name="card_safe_vpn">Ai xem hình cũng sẽ biết bạn đang dùng VPN. Chỉ chia sẻ ở nơi an toàn với bạn.</string>
+    <string name="card_safe_proxies">Ai xem hình cũng sẽ biết bạn đang dùng proxy. Chỉ chia sẻ ở nơi an toàn với bạn.</string>
+    <string name="card_square">Vuông</string>
+    <string name="card_wide">Ngang</string>
+    <string name="card_country">Hiện quốc gia của máy chủ</string>
+    <string name="card_save">Lưu vào thư viện</string>
+    <string name="card_saved">Đã lưu vào thư viện, trong thư mục “Workbench VPN”.</string>
+    <string name="card_copy">Sao chép hình</string>
+    <string name="card_copy_text">Sao chép nội dung</string>
+    <string name="card_words">Nội dung tin nhắn</string>
+    <string name="card_note">Hình được tạo trên điện thoại và chưa gửi đi đâu. Hình không hiển thị địa chỉ, nhà mạng hay thành phố của bạn.</string>
+    <string name="card_failed">Không tạo được hình. Hãy giải phóng bớt bộ nhớ điện thoại rồi thử lại.</string>
+    <string name="card_clean">Địa chỉ sạch</string>
+    <string name="card_hidden">Không rò rỉ</string>
+    <string name="card_free">Miễn phí</string>
+    <string name="card_countries">Quốc gia: %1$s</string>
+    <string name="card_working">Proxy đang hoạt động</string>
+    <string name="card_seconds">trong %1$s giây</string>
+    <string name="card_minutes">trong %1$s phút</string>
+    <string name="card_found">Tìm thấy proxy đang hoạt động: %1$s</string>
+    <string name="card_what">VPN và proxy miễn phí</string>
+    <string name="card_open">Mã nguồn mở trên GitHub</string>
+    <string name="card_mine">VPN của tôi hiện tại: %1$s</string>
+    <string name="card_about">Proxy Workbench: VPN và proxy miễn phí, mã nguồn mở</string>
+</resources>

@@ -26,7 +26,7 @@ import (
 	C "github.com/metacubex/mihomo/constant"
 )
 
-// lookRequest carries one of eight kinds: site, allowed, entry, fetch, lists, names, services or proxies.
+// lookRequest carries one of nine kinds: site, allowed, entry, fetch, lists, names, services, proxies or warp.
 type lookRequest struct {
 	Kind    string
 	Host    string // site
@@ -37,13 +37,36 @@ type lookRequest struct {
 	Fetch   *fetchTask
 	Lists   *gatherTask
 	Proxies *proxyTask
-	Nodes   []map[string]any // fetch and lists: used when the direct way is closed
+	Warp    *warpTask
+	Tor     *torTask         // fetch and lists: the session goes through Tor, and a node of that kind uses it too
+	Nodes   []map[string]any // fetch, lists and warp: used when the direct way is closed
 	Names   []string         // names: of servers that need an address before the resolvers are closed
 	// services: through the first of Nodes, or without one as this phone itself is seen.
 	Services []need
 	Trace    string
 	// DNS of the physical network, for fetch, lists, names and services.
 	Resolvers []string
+	Strangers []int // positions in Nodes, as in openRequest
+	// The person has chosen two servers in a row, so nobody is asked who also hears from the second one.
+	Apart bool
+	// The only node is a pair, and its second server belongs to the person.
+	Own bool
+}
+
+// open is the same request for the core. The pair of a running session carries a download as it carries everything else.
+func (r lookRequest) open() openRequest {
+	if r.Apart {
+		stayApart()
+	}
+	request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers, Strangers: r.Strangers}
+	if len(r.Nodes) != 1 || r.Nodes[0][before] == nil {
+		return request
+	}
+	request.Double = &quest{}
+	if r.Own {
+		request.Double.Own = []int{0}
+	}
+	return request.paired()
 }
 
 // desk asks the app for answers of Android's resolver, which the core cannot reach.
@@ -112,7 +135,14 @@ func runLook(conn *net.UnixConn) {
 	conn.SetDeadline(time.Time{})
 	questions := &desk{conn: conn, waiting: map[int]chan answers{}}
 	guard(conn, true, questions)
-	network := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}
+	var running *gateway
+	if r.Tor != nil {
+		if running = r.Tor.running(); running != nil {
+			nodeTimeout = max(nodeTimeout, torTimeout/2)
+		}
+	}
+	network, request := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}, r.open()
+	request.gate = running
 	var result any
 	switch r.Kind {
 	case "site":
@@ -120,7 +150,7 @@ func runLook(conn *net.UnixConn) {
 		if !ok || r.Port < 1 || r.Port > 65535 {
 			return
 		}
-		openRequest{Resolvers: r.Resolvers}.install()
+		request.install()
 		result = network.explain(host, r.Port, r.Country, r.HasNode)
 	case "allowed":
 		result = look(network, r.Country)
@@ -133,29 +163,33 @@ func runLook(conn *net.UnixConn) {
 		if r.Fetch == nil || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Fetch.run(request, conn)
 	case "lists":
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
 		bindTime = 20 * time.Second
-		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Lists.run(request, conn)
 	case "proxies":
 		if r.Proxies == nil || !r.Proxies.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Proxies.run(context.Background(), openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Proxies.run(context.Background(), request, conn)
+	case "warp":
+		if r.Warp == nil || len(r.Nodes) > maxNodes {
+			return
+		}
+		result = r.Warp.run(request, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return
 		}
-		names, _ := openRequest{Resolvers: r.Resolvers}.install()
+		names, _ := request.install()
 		result = addresses(names, r.Names)
 	case "services":
 		if len(r.Services) == 0 || !validNeeds(r.Services, r.Trace) || len(r.Nodes) > 1 {
 			return
 		}
-		request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}
 		request.install()
 		dial := via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
 		if len(r.Nodes) > 0 {

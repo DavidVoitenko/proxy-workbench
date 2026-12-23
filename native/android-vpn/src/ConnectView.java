@@ -30,7 +30,7 @@ final class ConnectView extends FrameLayout {
     private final Runnable frame = this::invalidate;
     private int diameter;
     private Model.State state;
-    private boolean active, visible;
+    private boolean active, visible, two;
     private float fraction, fromFraction, startLight, startWarm, startRing, light, heat, ring, shown;
     private long began, counted, last, pressedAt = -1000;
     private float size = 1, velocity;
@@ -53,6 +53,8 @@ final class ConnectView extends FrameLayout {
         this.ui = ui;
         setWillNotDraw(false);
         setFocusable(true);
+        setFocusedByDefault(true);
+        setDefaultFocusHighlightEnabled(false); // Remote draws a ring around the lens, not a box
         setFilterTouchesWhenObscured(true);
         setOnClickListener(v -> press.run());
         words = ui.column(null);
@@ -109,7 +111,9 @@ final class ConnectView extends FrameLayout {
 
     void show(Model.State next, float value, int dp) {
         long now = SystemClock.uptimeMillis();
-        if (next != state || diameter != ui.dp(dp)) {
+        boolean pair = Shield.doubled(ui.activity);
+        if (next != state || diameter != ui.dp(dp) || two != pair) {
+            two = pair;
             boolean animate = state != null && isLaidOut() && Ui.motion();
             if (animate) {
                 animate().cancel();
@@ -125,7 +129,7 @@ final class ConnectView extends FrameLayout {
             boolean connected = next == Model.State.CONNECTED || next == Model.State.WEAK;
             if (search && state != next) fraction = shown = 0;
             state = next;
-            String title = search ? Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
+            String title = search ? pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
             int color = connected || ui.dark ? Color.WHITE : ui.text();
             int icon = ui.dp(ui.large() ? 42 : connected ? 54 : 64);
             glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));
