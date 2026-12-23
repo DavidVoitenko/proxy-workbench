@@ -17,7 +17,6 @@
     <string name="face_way_title">Kostenlose Server</string>
     <string name="face_risk">Andere betreiben diese Server. Nutzen Sie sie für Websites und Videos. Geben Sie darüber keine Passwörter ein und erledigen Sie keine Bankgeschäfte.</string>
     <string name="face_way_fast">Verstanden, verbinden</string>
-    <string name="face_way_own">Ohne fremde Server</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
     <string name="face_exit">Für Websites sind Sie hier: %1$s</string>

@@ -112,6 +112,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     static void strangers(Context context, boolean allowed) {
         prefs(context).edit().putBoolean("strangers", allowed).apply();
         if (!allowed) {
+            Safety.revoked(context);
             ReserveKeeper.stop();
             Known.stop();
         }
@@ -172,6 +173,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     static void hunt(MainActivity app, String code, String first, boolean other) {
         OpenNodes state = app.state();
         RUN.tapped = first;
+        if (first != null && strangers(app)) Safety.agree(); // the tap on that server is the answer to the question before one of a stranger
         RUN.avoid = other && state.mode == OpenNodes.Mode.PICKED ? state.picked : null;
         choose(app, code, true);
     }
@@ -290,8 +292,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = wanted(context, saved.state);
-        return wanted == null && bare.isEmpty() ? list
-            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node))));
+        return wanted == null && bare.isEmpty() && !Safety.any(context) ? list
+            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && !(list.strangers.contains(node.key) && Safety.bad(context, node)) && (wanted == null || wanted.equals(Known.place(context, node))));
     }
 
     static void start(MainActivity app, boolean strangers) {
@@ -533,18 +535,44 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
         return false;
     }
+    /** The person has a server and wants to be asked before one of a stranger, or none at all, takes its place. */
+    private boolean asks() { return asks(context, saved.state); }
+
+    static boolean asks(Context context, OpenNodes state) { return asks(context, state, wanted(context, state)); }
+
+    /** `wanted` is a country or null. */
+    static boolean asks(Context context, OpenNodes state, String wanted) {
+        if (!strangers(context) || !Safety.asks(context, state)) return false;
+        for (OpenNodes.Node node : state.nodes)
+            if (!state.strangers.contains(node.key) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+        return false; // the wanted country has no server of the person
+    }
+
+    /** The server in use has shown false certificates and is closed. The search for another one begins at once. */
+    static void betrayed() {
+        RUN.main.post(() -> {
+            if (RUN.saved == null || RUN.saved.state.mode != OpenNodes.Mode.PICKED || !RUN.active()) return;
+            RUN.search.betrayed();
+            RUN.refresh();
+        });
+    }
+
     @Override public String wish() {
         return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : calls || wanted(context, saved.state) != null ? "country_silent" : null; // or one for calls
     }
-    @Override public boolean strangersAllowed() { return strangers(context); }
+    @Override public boolean strangersAllowed() { return strangers(context) && !asks(); }
     @Override public boolean limited() { return limited(context); }
     /** Without a server sites see this phone. That never begins by itself while nobody looks: closed() asks then. */
-    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null; }
+    @Override public boolean hide() {
+        if (asks()) return true;
+        return saved.state.hide || hid && TunnelService.changed == null;
+    }
     @Override public boolean hides() { return hid; }
     @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
     @Override public boolean warp() { return Warp.accepted(context); }
     @Override public boolean tor() { return Tor.on(context); }
-    @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
+    /** Whoever wants to be asked before a stranger's server gets their own one tried first in every search, although it was silent in the last. */
+    @Override public boolean freshKeys() { return Safety.asking(context) || prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
     @Override public Way session() {
         return ownsSession && TunnelService.openSession() && saved != null ? AutoWay.of(saved.state) : null;
     }
@@ -713,6 +741,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
                 if (search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
             }
             dead.clear();
+            if (search.chosen() == Way.OWN) Safety.over();
             if (search.chosen() == Way.OWN && saved != null) settle(app);
             if (saved != null) {
                 OpenNodes state = saved.state;
@@ -951,7 +980,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         pending = null;
         applied = search.chosen();
         // The network itself is at fault otherwise, and no answer of a person would open anything.
-        if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
+        if (asks() && Trouble.servers(search.reason())) Safety.silent(context, saved.state.everything); // one notice is enough
+        else if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
             told = true;
             TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
         }
@@ -1008,10 +1038,12 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         applied = originWay == null ? AutoWay.of(origin) : originWay;
         origin = null;
         remember("watch");
+        if (applied == Way.OWN) Safety.over();
         return applied;
     }
 
     @Override public void stop() {
+        Safety.over();
         clearWork();
         restore();
         origin = null;
@@ -1031,6 +1063,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     }
 
     @Override public void use(Way way) {
+        if (AutoWay.strange(way)) Safety.agree(); // it was allowed when it began, and a change on a page must not end the session
         cancelCheck();
         pending = null;
         applied = null;
@@ -1193,6 +1226,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * and those of an earlier search. The person waits for a download only when all of them are silent.
      */
     @Override public void collect() {
+        Safety.agree();
         cancelDownload();
         if (search.current() == Way.PUBLIC) {
             cancelCheck();

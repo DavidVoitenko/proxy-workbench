@@ -17,7 +17,6 @@
     <string name="face_way_title">Serveurs gratuits</string>
     <string name="face_risk">D’autres personnes gèrent ces serveurs. Vous pouvez les utiliser pour les sites et les vidéos. Évitez les mots de passe et les opérations bancaires.</string>
     <string name="face_way_fast">Compris, se connecter</string>
-    <string name="face_way_own">Sans serveurs tiers</string>
     <string name="face_download">Réception</string>
     <string name="face_upload">Envoi</string>
     <string name="face_exit">Pour les sites, vous êtes en %1$s</string>

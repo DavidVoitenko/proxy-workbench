@@ -105,6 +105,7 @@ final class MoreScreen extends Screen {
             case "ScanScreen": return new ScanScreen(null);
             case "AppsScreen": return new AppsScreen();
             case "AutoScreen": return new AutoScreen();
+            case "SafetyScreen": return new SafetyScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();

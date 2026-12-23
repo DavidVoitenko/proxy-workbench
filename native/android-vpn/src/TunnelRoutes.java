@@ -45,6 +45,17 @@ final class TunnelRoutes {
         cover(upper, bits + 1, route);
     }
 
+    /** Whether a literal address stays inside this phone or its network, or belongs to one of the other blocks. */
+    static boolean near(String literal, String... others) {
+        byte[] address = bytes(literal); // an IPv4 address inside IPv6 comes out as IPv4
+        for (String[] list : new String[][]{NEAR, others}) for (String near : list) {
+            String[] parts = near.split("/");
+            byte[] base = bytes(parts[0]);
+            if (base.length == address.length && same(base, address, Integer.parseInt(parts[1]))) return true;
+        }
+        return false;
+    }
+
     private static boolean same(byte[] one, byte[] other, int bits) {
         int rest = one.length * 8 - bits;
         return new BigInteger(1, one).shiftRight(rest).equals(new BigInteger(1, other).shiftRight(rest));

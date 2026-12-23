@@ -92,7 +92,8 @@ final class Queue {
         for (OpenNodes.Node node : nodes)
             turn.put(node.key, seen.merge(((String) node.options.get("server")).replaceFirst("[.:][^.:]*$", "") + usual(node), 1, Integer::sum));
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
-        rows.sort(java.util.Comparator.comparing((OpenNodes.Node node) -> turn.get(node.key)).thenComparing(node -> !usual(node)));
+        // Somebody on the way could take the place of a server that proves nothing, so such a one waits for the others.
+        rows.sort(java.util.Comparator.comparing(OpenNodes.Node::unverified).thenComparing(node -> turn.get(node.key)).thenComparing(node -> !usual(node)));
         return rows;
     }
 

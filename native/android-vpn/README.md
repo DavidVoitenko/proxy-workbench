@@ -298,6 +298,43 @@ The nodes, the subscription address and the choices are encrypted with their
 own Android Keystore key in the app's no-backup directory. **Delete all keys**
 removes the file and the key.
 
+### Servers of strangers
+
+`engine/guard.go` stands in `relay`, through which everything for the group goes, so no rule can forget it. A session request names the
+positions of strangers (`Strangers`), and own servers never meet any of this.
+
+* A connection to one of `plainPorts` ends in the process. On ports 80 and 8080 a small server answers: a GET on port 80 gets a 307 to
+  `https://` when that host has a valid certificate there, everything else a page of explanation in the language of the person (`Notice`).
+  On other ports the first word of a connection is read, and an HTTP method ends it. The chain of a new connection is looked at again,
+  because the group may move meanwhile. `P` and `p` on the control socket open and close all this until the process ends, and `Plain` in the
+  request tells the next process. `p` also hangs up everything that goes through a stranger, or a mail connection opened before
+  would go on in the clear, and asks for a new look at once.
+* `pilot.watch` looks at certificates: once for every new server, and every 5 to 10 minutes while over 64 KiB have come since.
+  `examine` asks for all watched sites, and only a look without any false certificate is `genuine`. A false one is held against the server
+  when another server of the group shows the site as genuine, or when nobody else can be asked and the site is in `Proven` (recognised on
+  this phone in the last 30 days). Two such sites, or one that another server has confirmed and that is false a second time, are `forged`. One
+  site of `Proven` without that is `doubt`, and it leaves `Proven` (`Lost`), so a site with a new issuer costs one server and not all.
+  Three false ones of any kind are `doubt` too: the list of issuers of the phone has accepted the test page through the same node, so it
+  is not to blame. What is left is `unclear`: the server stays, and neither page shows a tick for it again. An expired
+  certificate never counts.
+* Without any answer a look is `silent` and comes again after 30 seconds. After three of them, while the test page opens through the node, it
+  is `mute`.
+* After `forged`, `doubt` or `mute` the relay refuses the node, its connections are closed, and `Bad` keeps it out of the next processes.
+  `Safety` stores `Node.place()`, a part of the hash of the server's address, for good after `forged`, or for this run of the app after the other
+  two. The lists have the same server with several accounts and fingerprints, so the key of a node would not do. A server that is known by its
+  name and by its address counts as two. `AutoRun.betrayed` begins the next search without the usual 15 seconds.
+* `Safety.asks` keeps strangers (and the way without a server) out while an own server exists and the person has not answered. The
+  request then lists all strangers as `Bad`, so the core cannot take a spare one by itself. The answer lasts for one search and the
+  connection that it finds, and `Safety.resumed` gives it to a connection that Android or an update has interrupted. A stranger's server
+  that stays in the saved choice is no answer. The next search asks the own servers first, also when they were silent in the last one.
+  A page on which a person picks a stranger's server by hand calls `Safety.agree()`.
+* The main page speaks of a stopped page only when a browser has asked for it (`text/html` in the request). What apps ask in the
+  background is only counted. Bytes on port 80 that are no HTTP, such as those of messengers, end the connection at once.
+* `Safety.lines` is the list "What is protected now". A tick needs a report of this connection. "Pages without encryption are stopped" comes
+  from a request to `stop.invalid` that has to be answered by this very process.
+
+`Node.closed` keeps servers without encryption and addresses of home networks out of every list, seed, reserve and saved choice.
+
 ### The search for a way
 
 `AutoWay` is the ladder and `AutoRun` its hands. The ways are the person's own keys, public
@@ -550,7 +587,7 @@ connection, `tor.go`, `bridges.go` and `warp.go` the two ways with a question of
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Learned` (what passed in each network), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Learned` (what passed in each network), `Reserve`, `Queue` (the order of strangers' servers), `Proof` (what the core says about certificates), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, `Project` (links to GitHub, the rules of the one invitation and the form for an error) and `Lang`.
 Android parts: `Invite` places that invitation on the main page, `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.

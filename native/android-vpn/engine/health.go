@@ -231,13 +231,22 @@ type pilot struct {
 	call    int // of the node `called`: milliseconds, noCalls or zero while nobody knows, see calls.go
 	called  int
 	rings   chan rung
+	// The looks at certificates through a stranger's server, see guard.go.
+	looking bool
+	proved  int // the node of the last look, else -1
+	due     time.Time
+	loaded  int64 // bytes that had come before it
+	mute    int   // looks in a row in which none of the sites has answered
+	proofs  chan finding
+	leave   bool                  // the node in use is closed since a moment ago
+	plain   [3]int32              // as the parent knows it
 	test    func(sample bool) int // one request through the node in use
 }
 
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
-		called: -1, rings: make(chan rung, 16)}
+		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
 			p.members[at] = proxy
@@ -264,7 +273,12 @@ func (p *pilot) send() bool {
 	if p.now.Calls = 0; p.chosen >= 0 && p.called == p.chosen {
 		p.now.Calls = p.call
 	}
-	return p.now.send(p.conn) == nil
+	if p.plain = ward.Load().counted(); p.plain != [3]int32{} {
+		p.now.Plain = &[3]int32{p.plain[0], p.plain[1], p.plain[2]}
+	}
+	err := p.now.send(p.conn)
+	p.now.Proof = nil // told once
+	return err == nil
 }
 
 func (p *pilot) say(tag byte) bool {
@@ -364,7 +378,12 @@ func (p *pilot) locate() {
 	go func() {
 		direct := make(chan *exit, 1)
 		go func() {
-			direct <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
+			bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
+			here := seen(bare)
+			if here == nil {
+				here = seen(bare) // one lost answer proves nothing
+			}
+			direct <- here
 		}()
 		found := seen(throughCore(autoGroup))
 		if found == nil {
@@ -374,7 +393,8 @@ func (p *pilot) locate() {
 		if found == nil {
 			return
 		}
-		// Without a direct answer that way is closed, and what has answered did not come by it.
+		// Twice nothing, while the page has answered by the server: the way of the phone itself is closed, so the answer did not
+		// come by it. Many networks close it. Without a verdict there, each search would leave every server that works.
 		here := <-direct
 		own := here != nil && here.Address == found.Address
 		p.exits <- located{at, &exit{found.Address, found.Country, &own}}
@@ -530,11 +550,14 @@ func (p *pilot) fly(names *ordered) {
 	}
 	p.running = true
 	for {
+		p.watch()
 		asked := p.wait()
-		if !p.beat(&beat) {
+		if !p.beat(&beat) || p.running && p.plain != ward.Load().counted() && !p.send() {
 			return
 		}
-		if p.chosen < 0 {
+		leave := p.leave
+		p.leave = false
+		if p.chosen < 0 && !leave {
 			// Ordinary sites still work. Look for a node and start again with it.
 			if asked || time.Since(p.checked) > pause {
 				p.checked, pause = time.Now(), min(2*pause, idle)
@@ -545,11 +568,11 @@ func (p *pilot) fly(names *ordered) {
 			}
 			continue
 		}
-		moved := position(p.group.now()) != p.chosen
+		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
 		silence := min(time.Since(p.checked), time.Since(p.heard))
 		due := silence > idle || p.used && silence > checkup
-		if !asked && !moved && !quiet && !due {
+		if !asked && !moved && !quiet && !due && !leave {
 			continue
 		}
 		if moved { // the core has left a node that refused connections
@@ -621,6 +644,10 @@ func (p *pilot) wait() (asked bool) {
 			p.hear(row)
 		case row := <-p.rings:
 			p.picked(row)
+		case found := <-p.proofs:
+			if p.learn(found); p.leave {
+				return false // nothing goes through that node any more, so the next one is due now
+			}
 		case <-over:
 			return false
 		}

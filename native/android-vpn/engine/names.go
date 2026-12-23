@@ -5,7 +5,11 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
 	"net/netip"
+	"net/url"
+	"slices"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -174,4 +178,91 @@ func (r openRequest) resolvers() (names, sites *ordered) {
 	}
 	sites = &ordered{Resolver: names.Resolver, home: names.home, second: client(secureDNS, "https", autoGroup), gate: names.gate}
 	return
+}
+
+// afar looks for the servers of strangers. The name of one may lead to this phone or to a device of its home network, and then
+// a public list would decide what is sent there. Only endpoints exclusive to the person's own servers are exempt.
+type afar struct {
+	resolver.Resolver
+	own map[string]bool
+}
+
+var homeRanges = prefixes(private + " 0.0.0.0/8 192.0.0.0/24 240.0.0.0/4 ::/127")
+var nat64 = netip.MustParsePrefix("64:ff9b::/96")
+
+func (r openRequest) afar(names resolver.Resolver) resolver.Resolver {
+	if len(r.Strangers) == 0 {
+		return names
+	}
+	own, public := map[string]bool{}, map[string]bool{}
+	for at, node := range r.Nodes {
+		if slices.Contains(r.Strangers, at) {
+			mentioned(node, public)
+		} else {
+			mentioned(node, own)
+		}
+	}
+	for name := range public {
+		delete(own, name)
+	}
+	return &afar{names, own}
+}
+
+// A label, SNI or password that happens to be a hostname must never grant it an exception.
+func mentioned(node map[string]any, names map[string]bool) {
+	xhttp, _ := node["xhttp-opts"].(map[string]any)
+	down, _ := xhttp["download-settings"].(map[string]any)
+	for _, field := range []any{node["server"], down["server"], node["ip"]} {
+		if name, ok := field.(string); ok && name != "" {
+			names[bareName(name)] = true
+		}
+	}
+	realm, _ := node["realm-opts"].(map[string]any)
+	if raw, ok := realm["server-url"].(string); ok {
+		if address, err := url.Parse(raw); err == nil {
+			names[bareName(address.Hostname())] = true
+		}
+	}
+	stun, _ := realm["stun-servers"].([]any)
+	for _, item := range stun {
+		server, _ := item.(string)
+		if host, _, err := net.SplitHostPort(server); err == nil {
+			names[bareName(host)] = true
+		}
+	}
+}
+
+func bareName(host string) string { return strings.ToLower(strings.TrimSuffix(host, ".")) }
+
+func (a *afar) keep(host string, ips []netip.Addr, err error) ([]netip.Addr, error) {
+	if err != nil || literal(host) || a.own[bareName(host)] { // OpenNodes.Node.closed() has judged the literal ones
+		return ips, err
+	}
+	far := slices.DeleteFunc(slices.Clone(ips), func(ip netip.Addr) bool {
+		ip = ip.Unmap().WithZone("")
+		if nat64.Contains(ip) {
+			raw := ip.As16()
+			ip = netip.AddrFrom4([4]byte(raw[12:]))
+		}
+		return !ip.IsValid() || covered(homeRanges, ip)
+	})
+	if len(far) == 0 {
+		return nil, resolver.ErrIPNotFound
+	}
+	return far, nil
+}
+
+func (a *afar) LookupIP(ctx context.Context, host string) ([]netip.Addr, error) {
+	ips, err := a.Resolver.LookupIP(ctx, host)
+	return a.keep(host, ips, err)
+}
+
+func (a *afar) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
+	ips, err := a.Resolver.LookupIPv4(ctx, host)
+	return a.keep(host, ips, err)
+}
+
+func (a *afar) LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
+	ips, err := a.Resolver.LookupIPv6(ctx, host)
+	return a.keep(host, ips, err)
 }

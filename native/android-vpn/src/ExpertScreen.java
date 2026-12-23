@@ -62,6 +62,7 @@ final class ExpertScreen extends Screen {
         usb = p.row(exchange, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
 
         LinearLayout checks = group(p, "expert_checks");
+        p.row(checks, "shield", Parts.GREEN, t("safe_title"), t("safe_now"), "", () -> app.open(new SafetyScreen()));
         p.row(checks, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
         p.row(checks, "report", Parts.PURPLE, t("menu_report"), t("hint_report"), "", () -> app.open(new ReportScreen()));
         p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));

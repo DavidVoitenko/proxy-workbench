@@ -17,7 +17,6 @@
     <string name="face_way_title">Server gratuiti</string>
     <string name="face_risk">Questi server sono gestiti da altre persone. Usali per siti e video. Evitali per le password e le operazioni bancarie.</string>
     <string name="face_way_fast">Ho capito, connetti</string>
-    <string name="face_way_own">Senza server di altri</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
     <string name="face_exit">Per i siti risulti in: %1$s</string>

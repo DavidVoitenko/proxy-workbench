@@ -176,7 +176,7 @@ final class HomeScreen extends Screen {
             lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? 192 : compact ? 244 : 284);
         }
         String code = on ? now.country : Model.country(app);
-        String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
+        String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
@@ -258,6 +258,8 @@ final class HomeScreen extends Screen {
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
+        String notice = Safety.notice();
+        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"shield",notice,true);
     }
 
     /** A stranger's server has had time to show where it stands, and has not. */

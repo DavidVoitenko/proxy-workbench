@@ -122,7 +122,13 @@ final class CoreSession implements Runnable {
     /** Asks the core to make a request now. The answer is a report. */
     synchronized void look() {
         try { if (control != null && !cancelled) control.write('C'); }
-        catch (IOException ended) { control = null; }
+        catch (IOException ended) { core.kill(); } // a core we can no longer control must not carry traffic
+    }
+
+    /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
+    synchronized void plain(boolean opened) {
+        try { if (control != null && !cancelled) control.write(opened ? 'P' : 'p'); }
+        catch (IOException ended) { core.kill(); } // especially when permission has just been withdrawn
     }
 
     /** Asks about the present connection, engine/speed.go and clean.go. Answers come on main. False when nothing works. */
@@ -207,7 +213,8 @@ final class CoreSession implements Runnable {
                 output.write(kind);
                 channel.setFileDescriptorsForSend(null);
             }
-            output.write(request());
+            boolean allowed = Safety.plain(), heeds = false;
+            output.write(open == null ? request() : Safety.guarded(context, open, request(), descriptor == null));
             long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
             byte[] signal = new byte[1];
             while (!cancelled) {
@@ -246,6 +253,9 @@ final class CoreSession implements Runnable {
                     break;
                 }
                 if (open != null) control(output);
+                // The person may have closed connections without encryption again while the core was starting and heard nothing.
+                if (open != null && !heeds && allowed != Safety.plain()) plain(!allowed);
+                heeds = true;
                 main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
                 heard = SystemClock.uptimeMillis();
                 limitMs = BEAT_MS;

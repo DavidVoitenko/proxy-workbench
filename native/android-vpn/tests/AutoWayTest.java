@@ -366,6 +366,29 @@ public final class AutoWayTest {
         expect(p.uses.equals(Arrays.asList(OWN, WITHOUT_SERVER, OWN, PUBLIC, OWN)) && p.stops == 0);
     }
 
+    /** A server with false certificates is closed for good, so nobody waits to see whether it comes back. */
+    private static void betrayed() {
+        Phone p = new Phone(false, true, false, PUBLIC);
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        p.chosen(PUBLIC);
+        int before = p.downloads;
+        p.waitMs(5_000);
+        p.run.betrayed();
+        p.trying(PUBLIC);
+        expect(p.downloads == before + 1 && p.stops == 0);
+        // The person's own server is silent, and they want to be asked: no other way opens by itself, not even the one without a server.
+        p = new Phone(true, false, false, null, phone -> phone.hide = true);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        p.waitMs(15_000);
+        expect(p.run.chosen() == OWN && p.rests == 1 && p.stops == 0 && p.uses.equals(Arrays.asList(OWN)) && p.run.reason().equals("no_key"));
+        p.allowed = true; // the answer
+        p.hide = false;
+        p.waitMs(60_000);
+        p.trying(PUBLIC);
+    }
+
     private static void rests() {
         Phone p = new Phone(false, false);
         p.run.health(BYPASS);
@@ -1070,6 +1093,7 @@ public final class AutoWayTest {
         rememberedBypass();
         stop();
         watch();
+        betrayed();
         rests();
         recovers();
         hidden();
