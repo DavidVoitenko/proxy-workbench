@@ -12,7 +12,7 @@
 
 VPN: одна кнопка ищет живой сервер и подключает, когда через него открываются страницы.
 
-Прокси: программа знает 112 открытых списков и оставляет только те адреса, что отвечают сейчас.
+Прокси: программа знает 113 открытых списков и оставляет только те адреса, что отвечают сейчас.
 
 Windows, macOS, Linux и Android. iPhone подключается через компьютер.
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 </div>
 
 > Почему бесплатно? Серверы держат другие люди, своих у проекта нет. Не вводите через них пароли и не открывайте банк.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.ru.svg" alt="серверов сейчас" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.ru.svg" alt="стран" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.ru.svg" alt="проверка каждые 3 часа" height="20"></a><br>
+<sub>Проверенный список: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ru.html">живая страница с картой</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">файлы по странам</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">серверы</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">прокси</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Прокси</b> · <b>8</b></summary>
 
-- [Бесплатные списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). Кнопка **Найти** читает 13 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 112. Можно добавить и свои.
+- [Бесплатные списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). Кнопка **Найти** читает 14 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 113. Можно добавить и свои.
 - [Свои прокси в любом виде](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html). Вставьте строку, таблицу, сообщение продавца или ссылку.
 - [VPN через бесплатные прокси](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html). Программа подключается, только если ваши сайты открываются через прокси.
 - [Проверка на ваших сайтах](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ru.html). Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.

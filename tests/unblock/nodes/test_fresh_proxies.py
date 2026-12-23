@@ -401,6 +401,8 @@ class WorkflowAndCatalogIntegration(unittest.TestCase):
         self.assertIn('--budget 660', WORKFLOW)
         self.assertIn('--budget 540', WORKFLOW)
         self.assertIn('proxies.txt', WORKFLOW)
+        self.assertIn('proxies.json', WORKFLOW)
+        self.assertIn('packaging/fresh_readme.py', WORKFLOW)
         self.assertIn('prev-servers', WORKFLOW)
 
     def test_catalogue_upstream_and_desktop_phone_lists(self):

@@ -12,7 +12,7 @@
 
 VPN：ボタンを押すと使えるサーバーを探し、サイトを開くと接続します。
 
-プロキシ：112 件の公開リストを確認し、今使えるものだけ残します。
+プロキシ：113 件の公開リストを確認し、今使えるものだけ残します。
 
 Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。
 
@@ -31,6 +31,13 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 </div>
 
 > 無料の理由：サーバーはほかの人のもので、プロジェクト独自のものはありません。パスワード入力や銀行の利用は避けてください。
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>プロキシ</b> · <b>8</b></summary>
 
-- [無料リスト](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 13 件を読み込みます。<b>その他の設定</b>で <b>有効なソースをすべて</b>選ぶと 112 件すべてを読み込みます。自分のリストも追加できます。
+- [無料リスト](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 14 件を読み込みます。<b>その他の設定</b>で <b>有効なソースをすべて</b>選ぶと 113 件すべてを読み込みます。自分のリストも追加できます。
 - [さまざまな形式のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。
 - [無料プロキシ経由で VPN に接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html)。 指定したサイトをプロキシ経由で開けるときだけ接続します。
 - [指定したサイトでチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html)。 実際にリクエストを送り、好きな回数だけチェックして、期待した応答か確認します。

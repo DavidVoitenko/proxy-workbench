@@ -12,7 +12,7 @@
 
 VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server.
 
-Proxy: l’app conosce 112 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
+Proxy: l’app conosce 113 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
 
 Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 </div>
 
 > Perché è gratuita? I server appartengono ad altre persone: il progetto non ne possiede. Non inserire password e non accedere alla banca tramite questi server.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Lo stesso e molto altro, con una guida per ogni funzione:
 <details>
 <summary><b>Proxy</b> · <b>8</b></summary>
 
-- [Elenchi gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.it.html). **Cerca** legge 13 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 112. Puoi aggiungere i tuoi.
+- [Elenchi gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.it.html). **Cerca** legge 14 elenchi scelti per iniziare in fretta. Seleziona **Tutte le fonti attive** in **Altre impostazioni** per leggerli tutti: 113. Puoi aggiungere i tuoi.
 - [Proxy tuoi, in qualsiasi formato](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.it.html). Incolla una riga, una tabella, un messaggio del fornitore o un link.
 - [Una VPN tramite proxy gratuiti](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.it.html). L’app si connette solo se i tuoi siti si aprono attraverso il proxy.
 - [Controlli sui tuoi siti](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.it.html). Richieste vere, ripetute quando vuoi, con la risposta che ti aspetti.

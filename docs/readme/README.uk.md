@@ -12,7 +12,7 @@
 
 VPN: одна кнопка шукає доступний сервер і підключається, коли через нього відкриваються сторінки.
 
-Проксі: застосунок знає 112 відкритих списків і залишає лише ті проксі, які відповідають зараз.
+Проксі: застосунок знає 113 відкритих списків і залишає лише ті проксі, які відповідають зараз.
 
 Windows, macOS, Linux і Android. iPhone підключається через комп’ютер.
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux і Android. iPhone підключається через �
 </div>
 
 > Чому безкоштовно? Сервери належать іншим людям, у проєкту немає власних. Не вводьте через них паролі й не заходьте у свій банк.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Проксі</b> · <b>8</b></summary>
 
-- [Безкоштовні списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). **Знайти** читає 13 списків, вибраних для швидкого початку. Позначте **Усі ввімкнені джерела** в розділі **Ще налаштування** — і застосунок читатиме всі 112. Можна додати власні.
+- [Безкоштовні списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). **Знайти** читає 14 списків, вибраних для швидкого початку. Позначте **Усі ввімкнені джерела** в розділі **Ще налаштування** — і застосунок читатиме всі 113. Можна додати власні.
 - [Ваші проксі в будь-якому вигляді](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.uk.html). Вставте рядок, таблицю, повідомлення від продавця або посилання.
 - [VPN через безкоштовні проксі](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.uk.html). Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.
 - [Перевірка на ваших сайтах](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.uk.html). Справжні запити, скільки треба разів, із потрібною вам відповіддю.

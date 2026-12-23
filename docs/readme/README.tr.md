@@ -12,7 +12,7 @@
 
 VPN: Tek düğmeye basın; uygulama çalışan bir sunucu arar ve siteler açılıyorsa bağlanır.
 
-Proxy’ler: Uygulama 112 herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar.
+Proxy’ler: Uygulama 113 herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar.
 
 Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 </div>
 
 > Neden ücretsiz? Sunucular başkalarına ait; projenin kendi sunucusu yok. Bu sunuculardan parola girmeyin, bankanızı açmayın.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 <details>
 <summary><b>Proxy’ler</b> · <b>8</b></summary>
 
-- [Ücretsiz listeler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). **Bul** hızlı başlangıç için seçilen 13 listeyi okur. **Diğer ayarlar** altında **Tüm etkin kaynaklar**’ı işaretlerseniz 112 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.
+- [Ücretsiz listeler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). **Bul** hızlı başlangıç için seçilen 14 listeyi okur. **Diğer ayarlar** altında **Tüm etkin kaynaklar**’ı işaretlerseniz 113 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.
 - [Kendi proxy’lerinizi farklı biçimlerde ekleyin](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
 - [Ücretsiz proxy’ler üzerinden VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.tr.html). Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - [Sitelerinizde kontrol](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.tr.html). Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.

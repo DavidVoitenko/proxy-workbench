@@ -12,7 +12,7 @@
 
 VPN: Mit einem Knopf sucht die App einen funktionierenden Server und verbindet Sie, sobald sich Webseiten darüber öffnen lassen.
 
-Proxys: Die App kennt 112 öffentliche Listen und behält nur Proxys, die jetzt antworten.
+Proxys: Die App kennt 113 öffentliche Listen und behält nur Proxys, die jetzt antworten.
 
 Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Computer.
 
@@ -31,6 +31,13 @@ Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Compute
 </div>
 
 > Warum kostenlos? Die Server gehören anderen Menschen, das Projekt hat keine eigenen. Geben Sie dort keine Passwörter ein und rufen Sie darüber nicht Ihre Bank auf.
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 <details>
 <summary><b>Proxys</b> · <b>8</b></summary>
 
-- [Kostenlose Listen](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html). **Suchen** liest zum schnellen Start 13 ausgewählte Listen. Aktivieren Sie unter **Weitere Einstellungen** die Option **Alle aktiven Quellen**, dann liest die App alle 112. Eigene Listen können Sie hinzufügen.
+- [Kostenlose Listen](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html). **Suchen** liest zum schnellen Start 14 ausgewählte Listen. Aktivieren Sie unter **Weitere Einstellungen** die Option **Alle aktiven Quellen**, dann liest die App alle 113. Eigene Listen können Sie hinzufügen.
 - [Ihre Proxys in jedem Format](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.de.html). Fügen Sie eine Zeile, Tabelle, Nachricht des Anbieters oder einen Link ein.
 - [VPN über kostenlose Proxys](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.de.html). Die App verbindet nur, wenn sich Ihre Webseiten über den Proxy öffnen.
 - [Prüfungen Ihrer Webseiten](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.de.html). Echte Anfragen, so oft Sie möchten, mit der Antwort, die Sie erwarten.

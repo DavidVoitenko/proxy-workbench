@@ -37,6 +37,9 @@ HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
 WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
 BADGES = 'https://img.shields.io'
+LIVE_RAW = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/'
+LIVE_BADGES = LIVE_RAW + 'servers/'
+LIVE_BRANCH = 'https://github.com/DavidVoitenko/proxy-workbench/tree/servers'
 SITE = 'docs/_data/front.json'
 SOURCES = 'translated.json'
 SHOTS = 'docs/assets/screenshots/readme'
@@ -46,7 +49,7 @@ WORKS, PEOPLE = 'works.json', 'people.json'
 #: More rows than these make the page long. The rest is behind the link to all reports.
 MAX_COUNTRIES = 12
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('top', 'badge', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
+README_ONLY = ('top', 'badge', 'live', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
@@ -325,6 +328,22 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
         badge('downloads', f'github/downloads/{project}/total?label={label["downloads"]}&color=0f9d6b', '#download'),
         badge('license', f'static/v1?label={label["license"]}&message={quote("MIT · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
+    live_suffix = '.ru.svg' if code == 'ru' else '.svg'
+    live_url = link('live_servers')
+    live_badges = ' '.join([
+        f'<a href="{live_url}"><img src="{LIVE_BADGES}badge{live_suffix}" alt="{t("live.badge_servers")}" height="20"></a>',
+        f'<a href="{live_url}"><img src="{LIVE_BADGES}countries{live_suffix}" alt="{t("live.badge_countries")}" height="20"></a>',
+        f'<a href="{live_url}"><img src="{LIVE_BADGES}checked{live_suffix}" alt="{t("live.badge_checked")}" height="20"></a>',
+    ])
+    live_block = (
+        '<div align="center">\n\n'
+        f'{live_badges}<br>\n'
+        f'<sub>{t("live.label")} <a href="{live_url}">{t("live.page")}</a> · '
+        f'<a href="{LIVE_BRANCH}">{t("live.branch")}</a> · '
+        f'<a href="{LIVE_RAW}fresh.txt">{t("live.servers")}</a> · '
+        f'<a href="{LIVE_RAW}proxies.txt">{t("live.proxies")}</a></sub>\n\n'
+        '</div>'
+    )
     sample = f'<sub>{t("top.sample")}</sub>'
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
@@ -334,6 +353,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
         f'> {t("intro.free")}',
+        live_block,
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'[{t("open.link")}]({link("start_connect")})',

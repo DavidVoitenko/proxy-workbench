@@ -22,6 +22,7 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Открыть сайты · Open blocked sites | [Четыре вопроса](start/choose.ru.md) · [Одна кнопка](start/connect.ru.md) · [Four questions](start/choose.md) · [One button](start/connect.md) |
+| Живой список серверов и прокси · Live checked list | [Страница с картой](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html) · [Live page with map](https://davidvoitenko.github.io/proxy-workbench/servers.html) · [Файлы по странам · Files on GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) |
 | Телефон · Phone | [Android](start/phone-android.ru.md) · [iPhone](start/phone-iphone.ru.md) · [Android, English](start/phone-android.md) · [iPhone, English](start/phone-iphone.md) |
 | Свой прокси · Own proxy | [Подключиться](start/own-proxy.ru.md) · [Connect](start/own-proxy.md) |
 | Для опытных · For experienced people | [Свой сервер](start/i-have-a-key.ru.md) · [Настроить новый](start/own-server.ru.md) · [Your own server](start/i-have-a-key.md) · [Set up a new one](start/own-server.md) |

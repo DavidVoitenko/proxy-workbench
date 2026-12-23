@@ -120,9 +120,15 @@ class ReadmeBuild(unittest.TestCase):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
                 self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
                 for picture in pictures:
-                    if not picture.startswith((BUILD['BADGES'] + '/', AVATARS)):
+                    if not picture.startswith((BUILD['BADGES'] + '/', BUILD['LIVE_BADGES'], AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
+                self.assertEqual(sum(picture.startswith(BUILD['LIVE_BADGES']) for picture in pictures), 3)
+                expected_page = 'servers.ru.html' if code == 'ru' else 'servers.html'
+                self.assertIn(expected_page, text)
+                self.assertIn('https://github.com/DavidVoitenko/proxy-workbench/tree/servers', text)
+                self.assertIn(BUILD['LIVE_RAW'] + 'fresh.txt', text)
+                self.assertIn(BUILD['LIVE_RAW'] + 'proxies.txt', text)
 
     def test_the_table_of_functions_names_a_place_for_each(self):
         self.assertEqual(set(COMMON['can']), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'title', 'computer', 'phone'})

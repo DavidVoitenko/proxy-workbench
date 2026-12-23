@@ -12,7 +12,7 @@
 
 VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通过该服务器打开时连接。
 
-代理：应用会查询 112 个公开列表，只保留当前有响应的代理。
+代理：应用会查询 113 个公开列表，只保留当前有响应的代理。
 
 支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。
 
@@ -31,6 +31,13 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 </div>
 
 > 为什么免费？服务器属于其他人，这个项目没有自己的服务器。请勿在使用这些服务器时输入密码或登录网银。
+
+<div align="center">
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
+<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+
+</div>
 
 <a id="free-vpn"></a>
 
@@ -195,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>代理</b> · <b>8</b></summary>
 
-- [免费列表](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 13 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 112 个列表。您也可以添加自己的列表。
+- [免费列表](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 <b>查找</b>会读取 14 个精选列表，方便快速开始。在<b>更多设置</b>中勾选<b>所有已启用的来源</b>，就会读取全部 113 个列表。您也可以添加自己的列表。
 - [支持各种格式的自有代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 可以粘贴一行文字、一张表格、服务商发来的消息或一个链接。
 - [通过免费代理连接 VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 只有代理能打开您需要的网站时，应用才会连接。
 - [检查您指定的网站](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html)。 应用会实际访问网站，您可以随时重复检查，并设定预期结果。
