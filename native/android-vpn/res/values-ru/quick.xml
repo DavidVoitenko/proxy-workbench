@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">Пауза</string>
+    <string name="quick_pause_hint">Для банка или магазина, который не принимает VPN</string>
+    <string name="quick_pause_5">5 минут</string>
+    <string name="quick_pause_15">15 минут</string>
+    <string name="quick_pause_60">1 час</string>
+    <string name="quick_paused_until">Пауза до %1$s</string>
+    <string name="quick_resume_now">Включить сейчас</string>
+    <string name="quick_pause_hide_ask">Во время паузы сайты будут видеть адрес этого телефона. Поставить VPN на паузу?</string>
+    <string name="quick_off_hour">Отключить через час</string>
+    <string name="quick_off_at">Отключится в %1$s</string>
+    <string name="quick_off_cancel">Отменить отключение</string>
+    <string name="quick_widget_off">Выключен</string>
+    <string name="quick_widget_desc">Включение и выключение Workbench VPN с главного экрана</string>
+    <string name="quick_widget_pin">Поставить кнопку на главный экран</string>
+    <string name="quick_widget_manual">Удерживайте пустое место на главном экране, откройте «Виджеты» и добавьте Workbench VPN.</string>
+    <string name="quick_remove">Убрать</string>
+    <string name="quick_recent_hide_ask">Убрать недавние страны с главного экрана?</string>
+    <string name="quick_recent_connect">Подключиться: %1$s</string>
+</resources>
