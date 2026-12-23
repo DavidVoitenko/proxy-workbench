@@ -1,0 +1,25 @@
+name: Engine tests
+on:
+  push:
+    branches: [ci/engine]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - run: |
+          cd native/android-vpn/engine
+          T=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
+          gofmt -l . | tee /dev/stderr | (! grep .)
+          go vet -mod=readonly -tags $T . || true
+          go test -mod=readonly -tags $T -count=1 . 2>&1 | tail -80
+          go test -mod=readonly -tags $T -count=1 -race -run 'Beside|Call|Placed|Prox|Seed' . 2>&1 | tail -40
