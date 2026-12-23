@@ -4081,7 +4081,7 @@
       revision += 1;
       await refresh();
     }
-    if (reply?.code === 'shows_address' && mayShow(fields)) return act(action, {...fields, agree: true});
+    if (reply?.code === 'shows_address' && mayShow(fields)) return Object.assign(await act(action, {...fields, agree: true}), {agreed: true});
     if (reply?.ok !== true) throw fault(reply?.code, reply?.reason);
     return reply;
   }
@@ -4104,7 +4104,7 @@
     const end = follow(reply.job);
     // "Cancel" was pressed before the job had a number.
     if (flow?.stopped) act('cancel', {job: reply.job}).catch(() => {});
-    return end;
+    return reply.agreed ? Object.assign(await end || {}, {agreed: true}) : end;
   }
   const follow = job => new Promise((resolve, reject) => {
     waiters.set(job, {resolve, reject, missed: 0});
