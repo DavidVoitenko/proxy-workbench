@@ -430,8 +430,11 @@ class RequestTests(Case):
         self.assertNotIn(PASSWORD, json.dumps(self.ok('state')))
         ident = self.ok('probe.private', **{'async': True})['job']
         until(lambda: self.ok('state')['jobs'][-1]['state'] == 'done')
+        more = lambda: next(row for row in self.ok('state')['jobs'] if row['id'] == ident).get('more')      # noqa: E731
+        self.assertTrue(more(), 'the page has to know that something waits for it')
         self.assertEqual(self.ok('answer', job=ident)['password'], PASSWORD)
         self.assertEqual(self.ok('answer', job=ident), dict(ok=True, count=1))
+        self.assertIsNone(more())
 
     def test_a_subscription_without_encryption_is_tried_with_it(self):
         async def fetch(url):

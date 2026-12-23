@@ -340,7 +340,9 @@ class Job:
 
     def public(self):
         return dict(id=self.id, action=self.action, done=self.done, total=self.total, state=self.state,
-                    code=self.code, reason=self.reason, result=self.result)
+                    code=self.code, reason=self.reason, result=self.result,
+                    # A confirmation, a password or an invitation waits for whoever has started this, see the action `answer`.
+                    **({'more': True} if self.answer is not None else {}))
 
 
 class Jobs:
