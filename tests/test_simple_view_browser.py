@@ -90,7 +90,7 @@ class InternetPageInTheFrame(unittest.TestCase):
         for theme in ('dark', 'light'):
             with self.subTest(theme=theme):
                 self.show(theme, True)
-                words = self.page.locator('#ob-device-sub')
+                words = self.page.locator('#ob-place small')
                 color = words.evaluate('item => getComputedStyle(item).color')
                 words.evaluate("item => item.style.setProperty('color', 'transparent', 'important')")
                 picture = base64.b64encode(words.screenshot()).decode()
