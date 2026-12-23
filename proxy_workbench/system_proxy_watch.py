@@ -18,6 +18,12 @@ import time
 from . import paths, system_proxy as sp
 
 
+#: Seconds for the watching process to begin. In a packed program it unpacks a hundred megabytes first, and a virus scanner
+#: reads them. With eight seconds a busy Windows had no system proxy at all after some starts. One that has ended is seen
+#: at once.
+BEGINS = 60
+
+
 def _fingerprint(record):
     return hashlib.sha256(sp._encode(record)).hexdigest().encode('ascii')
 
@@ -55,7 +61,7 @@ def _arm(child, record, proof):
             ready.set()
 
     threading.Thread(target=receive, name='proxy-watch-ready', daemon=True).start()
-    if not ready.wait(8) or answer != [b'R']:
+    if not ready.wait(BEGINS) or answer != [b'R']:
         raise sp.ProxyError('watch_failed')
 
 
