@@ -316,7 +316,7 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 	// Behind a pair that ends at a stranger nobody is asked from here as well: he would know both ends.
 	silent := r.Double != nil && len(r.Double.Own) == 0
 	if !silent {
-		group.Go(func() { near = seenAt(past, traceURL) })
+		group.Go(func() { near = myself() })
 		group.Go(func() { near6 = seenAt(past, traceURL6) })
 	}
 	group.Go(func() { far6 = seenAt(app, traceURL6) })
@@ -328,20 +328,16 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 	})
 	group.Wait()
 	result := map[string]any{"address": "unknown", "six": "unknown", "names": compareNames(theirs, mine)}
-	if far != nil {
-		result["address"] = sure(subscriber(far, near), "visible", "hidden")
+	if own := ownAddress(far, near); own != nil {
+		result["address"] = sure(*own, "visible", "hidden")
 	}
 	switch {
 	case subscriber(far6, near6):
 		result["six"] = "visible"
-	case far6 != nil:
+	case far6 != nil && (near6 != nil || near != nil): // the phone was reached past the server, so it has no such address or another one
 		result["six"] = "hidden"
-	case far != nil: // the server has no such way, and the TUN takes these packets, so they go nowhere
+	case far6 == nil && far != nil: // the server has no such way, and the TUN takes these packets, so they go nowhere
 		result["six"] = "closed"
-	}
-	if near == nil && near6 == nil && far != nil {
-		// Nothing came back without the server, so there was nothing to compare with. What answered came another way.
-		result["alone"] = true
 	}
 	return result
 }

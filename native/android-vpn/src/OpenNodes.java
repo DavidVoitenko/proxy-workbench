@@ -1040,7 +1040,7 @@ final class OpenNodes {
             String country = seen.get("country") == null ? "" : Json.string(seen, "country"), address = Json.string(seen, "ip");
             require(literal(address), "invalid_json");
             Boolean own = (Boolean) seen.get("own");
-            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own);
+            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own, Json.flag(seen, "apart"), Json.flag(seen, "settled"));
         }
 
         private static Map<Integer, Integer> pairs(Map<String, Object> document, String name) {

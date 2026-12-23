@@ -93,7 +93,7 @@ final class Safety {
         synchronized (doubtful) { closed.addAll(doubtful); }
         // A check carries nothing of the person. Closed to it, a server that nobody has asked would stand on the page as dead.
         boolean refused = !AutoRun.strangers(context) || !check && AutoRun.asks(context, nodes);
-        return Proof.guarded(request, nodes, closed, refused, memory(context).getString("proven", ""), day(), open,
+        return Proof.guarded(request, nodes, closed, check ? java.util.Collections.emptySet() : AutoRun.shut(), refused, memory(context).getString("proven", ""), day(), open,
             Lang.t("safe_home_stopped"), Lang.t("safe_page_text"));
     }
 
@@ -279,7 +279,9 @@ final class Safety {
         if (left != null) lines.add(new Line(Line.BAD, Lang.t(left.value.forged() ? "safe_left" : left.value.mute() ? "safe_left_mute" : "safe_left_doubt"),
             Lang.t(left.value.forged() ? "safe_left_more" : "safe_left_doubt_more")));
         if (health.state != Health.State.CONNECTED) return lines;
-        if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
+        Exit exit = TunnelService.exit;
+        if (address == null && exit != null && exit.settled) lines.add(new Line(Line.BAD, Lang.t("safe_address_unknown"), Lang.t("home_sees", Lang.quoted(exit.address))));
+        else if (address == null) lines.add(new Line(Line.WAIT, Lang.t("safe_address_wait"), ""));
         else if (!address.value) lines.add(new Line(Line.BAD, Lang.t("safe_address_bad"), at(context, address.at)));
         else {
             int apart = TunnelService.apart();

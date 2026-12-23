@@ -22,6 +22,7 @@ final class Trouble {
         NO_PAIR,            // two servers in a row are wanted and none were found. The person decides about one
         NO_PAIR_CLOSED,     // the same for somebody who always hides the address, so nobody asks
         PAIR_KEPT,          // another pair was looked for in vain, and the one in use goes on
+        UNPROVEN,           // the address always has to be hidden, and of no server that answers is that certain
         BLOCKED,            // the internet works, this network closes every way that was tried
         OTHER_VPN,          // another VPN is on
         NOT_ALLOWED,        // Android did not get the permission, or gave no window for it
@@ -96,6 +97,7 @@ final class Trouble {
             case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
             case AutoWay.SITE: return Reason.SITE_SILENT;
             case "no_key": case "subscription_unreachable": return Reason.SERVERS_SILENT;
+            case AutoWay.UNPROVEN: return Reason.UNPROVEN;
             case "bypass_fails": return Reason.BLOCKED;
             case "no_pair": return Reason.NO_PAIR;
             case "vpn_is_on": return Reason.OTHER_VPN;
@@ -156,6 +158,7 @@ final class Trouble {
             // Two servers with another country protect better than one of the wanted country.
             case NO_PAIR: return !others || country ? Arrays.asList(others ? Help.FASTEST : Help.ALLOW_OTHERS, Help.ONE_SERVER, Help.RETRY) : Arrays.asList(Help.ONE_SERVER, Help.RETRY, Help.OTHER_NETWORK);
             case NO_PAIR_CLOSED: return !others || country ? Arrays.asList(others ? Help.FASTEST : Help.ALLOW_OTHERS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.OTHER_NETWORK);
+            case UNPROVEN: return others ? Arrays.asList(Help.RETRY, Help.OTHER_NETWORK) : Arrays.asList(Help.ALLOW_OTHERS, Help.RETRY, Help.OTHER_NETWORK);
             case OTHER_VPN: return Arrays.asList(Help.SETTINGS, Help.RETRY);
             case NOT_ALLOWED: return locked ? Arrays.asList(Help.SETTINGS, Help.RETRY) : Arrays.asList(Help.RETRY, Help.SETTINGS);
             case PAIR_KEPT: case ENDED: case NO_SPACE: return Collections.singletonList(Help.RETRY);

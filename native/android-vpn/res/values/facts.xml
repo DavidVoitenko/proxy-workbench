@@ -10,4 +10,7 @@
     <string name="why_cast">The cast button does not help: the TV loads the video itself, past the VPN. Mirror the whole phone screen instead.</string>
     <string name="routes_home">Printers, TVs and other devices at home still work with the VPN on.</string>
     <string name="routes_home_locked">Searching for such devices may fail now, because Android blocks connections without the VPN.</string>
+    <string name="home_sees">Sites see: %1$s</string>
+    <string name="safe_address_unknown">Your address could not be compared with the one that sites see, so it is not certain that it is hidden</string>
+    <string name="trouble_unproven">A server answers, but it is not certain that it hides your address. “Always hide my address” is on, so the app does not use it.</string>
 </resources>

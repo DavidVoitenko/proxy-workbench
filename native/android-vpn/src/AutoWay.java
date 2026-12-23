@@ -57,6 +57,7 @@ final class AutoWay {
     private enum Download { NONE, BUSY, READY, EMPTY }
 
     static final String SERVICES = "services_silent", SITE = "site_silent";
+    static final String UNPROVEN = "unproven"; // servers have answered, and nobody could show that sites do not see the phone behind them
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -329,7 +330,7 @@ final class AutoWay {
             return;
         }
         boolean silent = reason.isEmpty() || reason.equals("no_key") || reason.equals("unclear") || reason.equals("subscription_unreachable");
-        finish(limited ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
+        finish(limited && !reason.equals(UNPROVEN) ? "allowed_only" : silent && phone.wish() != null ? phone.wish() : reason.isEmpty() ? "unclear" : reason);
     }
 
     /** The start of Tor goes on, so there is a reason to wait for it. The core itself ends one that stands still. */

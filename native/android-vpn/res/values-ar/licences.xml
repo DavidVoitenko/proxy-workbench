@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">التراخيص</string>
+    <string name="licences_own">هذا التطبيق مرخّص بموجب GPL-3.0. يمكنك استخدامه ونسخه وتمريره إلى الآخرين وتعديله. ومن يمرّره إلى الآخرين يقدّم معهم شيفرته المصدرية أيضًا. لا توجد ضمانات.</string>
+    <string name="licences_source">الشيفرة المصدرية</string>
+    <string name="licences_text">نص GPL-3.0</string>
+    <string name="licences_parts">أجزاء من أعمال مؤلفين آخرين: %1$s</string>
+    <string name="licences_core">يعتمد الاتصال على Mihomo، المرخّص بموجب GPL-3.0. وهو مضمّن في التطبيق، لذا يخضع التطبيق كله للرخصة نفسها.</string>
+</resources>

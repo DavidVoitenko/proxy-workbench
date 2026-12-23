@@ -30,7 +30,9 @@
     <string name="risk_protects">What protects you</string>
     <string name="risk_lock">Encryption of sites: https://</string>
     <string name="risk_lock_text">With it the owner of the server sees the name of the site, but not what you read and type. A page that the browser marks “Not secure” can be read and changed. If the browser warns about the certificate, close the page.</string>
-    <string name="risk_plain">Pages without encryption: http://</string>
+    <string name="risk_two">Two servers</string>
+    <string name="risk_two_text">The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person.</string>
+    <string name="risk_plain">Pages without encryption</string>
     <string name="risk_plain_text">Through a stranger’s server the app opens the https:// version of such a page or stops it, because the owner could read and change it. You can allow these pages on the page “What is protected now” until you disconnect.</string>
     <string name="risk_forged">Certificate checks</string>
     <string name="risk_forged_text">Before connecting, the app opens a real site through the server and checks its certificate. While you use a stranger’s server, it checks six well-known sites again every 5 to 10 minutes and leaves a server that shows false certificates.</string>

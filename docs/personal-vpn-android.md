@@ -86,7 +86,9 @@ The last server cannot be deleted while you are connected: sites would then see 
 **All sites use the server by default.** They see its address and stay closed while no server
 answers. In **More → For experienced people → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
-at all. **More details** adds sites that always go through the server.
+at all, and a server that shows your own address is not used. Some networks close both pages that tell an address. Then nobody can
+compare, the main page says only which address sites see, and with this setting a server of your own is not used either. A free
+server is, when sites see exactly the address at which the phone reaches it. **More details** adds sites that always go through the server.
 
 **ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
 what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
@@ -553,6 +555,11 @@ phone, and every control has a name for TalkBack.
 этом до первого поиска. Если включено
 **Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
 перестают работать через несколько часов, тогда поищите снова.
+
+При включённом **Всегда скрывать мой адрес** не используется и сервер, который показывает сайтам ваш собственный адрес. Некоторые
+сети закрывают обе страницы, которые называют адрес. Тогда сравнить не с чем: на главной написано только, какой адрес видят сайты,
+и с этой настройкой ваш собственный сервер тоже не используется. Бесплатный используется, если сайты видят ровно тот адрес, по
+которому к нему подключается телефон.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с

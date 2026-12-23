@@ -81,10 +81,19 @@ final class Proof {
      * same one with other accounts. `notice` is the page in place of one without encryption.
      */
     static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
-        if (open.mode == OpenNodes.Mode.ALONE || open.strangers.isEmpty()) return frame;
+        return guarded(frame, open, bad, Collections.emptySet(), ask, proven, day, plain, notice);
+    }
+
+    /** `refused`: keys of servers, also of the person, that must not carry anything now. */
+    static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, Set<String> refused, boolean ask, String proven, long day, boolean plain, String... notice) {
+        if (open.mode == OpenNodes.Mode.ALONE || open.strangers.isEmpty() && refused.isEmpty()) return frame;
         List<Object> strangers = new ArrayList<>(), closed = new ArrayList<>(), known = new ArrayList<>();
         Map<String, List<Long>> places = new LinkedHashMap<>();
         for (int i = 0; i < open.nodes.size(); i++) {
+            if (refused.contains(open.nodes.get(i).key)) {
+                closed.add((long) i);
+                continue;
+            }
             if (!open.strangers.contains(open.nodes.get(i).key)) continue;
             OpenNodes.Node node = open.nodes.get(i);
             // The sites of a pair go through its second server. When that belongs to the person, no stranger can touch a page.
@@ -95,7 +104,7 @@ final class Proof {
         }
         for (int site : days(proven, day).keySet()) known.add((long) site);
         Map<String, Object> more = new LinkedHashMap<>();
-        more.put("Strangers", strangers);
+        if (!strangers.isEmpty()) more.put("Strangers", strangers);
         // After the first false certificate another account at this address must not take over in this same core.
         places.values().removeIf(group -> group.size() < 2);
         if (!places.isEmpty()) more.put("Aliases", new ArrayList<>(places.values()));

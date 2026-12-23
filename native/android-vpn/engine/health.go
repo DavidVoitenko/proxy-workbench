@@ -21,6 +21,7 @@ import (
 
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/listener/inner"
@@ -115,12 +116,89 @@ func reach(dial dialing, address string, wait time.Duration) (net.Conn, *meter, 
 type exit struct {
 	Address string `json:"ip"`
 	Country string `json:"country,omitempty"` // two letters
-	Own     *bool  `json:"own,omitempty"`     // sites see the address of the phone itself. Nil until that is known
+	Own     *bool  `json:"own,omitempty"`     // sites see the address of the phone itself. Nil until both were measured
+	// Nobody has compared the addresses, but this one is hardly that of the phone: see distant(). It is no proof, and no page may
+	// call the address hidden because of it. Only the search for somebody who always hides decides by it.
+	Apart   bool `json:"apart,omitempty"`
+	Settled bool `json:"settled,omitempty"` // nothing more will be known about this server
 }
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
 // service knows the real address there.
 func seen(dial dialing) *exit { return seenAt(dial, traceURL) }
+
+// hedge is how long the first page may be silent before the second one is asked as well.
+var hedge = 2 * time.Second
+
+// myself asks for the address of this phone past every server. Two hosts tell it, because many networks close the first. The
+// second has a name, and only its IPv4 address is used: an IPv6 address of the phone beside an IPv4 one of a server would
+// always look like another place.
+func myself() *exit {
+	bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
+	first := make(chan *exit, 1)
+	go func() { first <- seenAt(bare, traceURL) }()
+	select {
+	case found := <-first:
+		if found != nil {
+			return found
+		}
+		first <- nil
+	case <-time.After(hedge):
+	}
+	if found := seenAt(func(ctx context.Context, host string, port int) (net.Conn, error) {
+		if resolver.DirectHostResolver == nil {
+			return nil, resolver.ErrIPNotFound
+		}
+		ips, err := resolver.DirectHostResolver.LookupIPv4(ctx, host)
+		if err != nil || len(ips) == 0 {
+			return nil, resolver.ErrIPNotFound
+		}
+		return bare(ctx, ips[0].String(), port)
+	}, traceTwin); found != nil {
+		return found
+	}
+	return <-first
+}
+
+// ownAddress compares what sites see behind a server with the address of the phone. Nil when nobody can tell: one of them is
+// not known, or they are of two kinds.
+func ownAddress(found, here *exit) *bool {
+	if found == nil || here == nil {
+		return nil
+	}
+	a, b := netip.MustParseAddr(found.Address), netip.MustParseAddr(here.Address)
+	if a.Is4() != b.Is4() {
+		return nil
+	}
+	own := subscriber(found, here)
+	return &own
+}
+
+// distant tells whether the address behind this server can be taken for another one than that of the phone without a comparison.
+// Behind a server of a stranger that shows the very address at which the phone reaches it, the two could only be one if that
+// stranger sat behind the same router. The lists have some six thousand servers, and the internet has billions of subscribers.
+// A server of the person may well stand at home, where all three addresses are the same, so there it says nothing.
+func (r openRequest) distant(at int, found *exit) bool {
+	if r.Tor != nil {
+		return true // the last station of Tor is never this phone
+	}
+	if r.Double != nil {
+		return !slices.Contains(r.Double.Own, at) // a pair of strangers, whose two ends the search has seen in two countries
+	}
+	if !slices.Contains(r.Strangers, at) || at < 0 || at >= len(r.Nodes) {
+		return false
+	}
+	server, _ := r.Nodes[at]["server"].(string)
+	places := []netip.Addr{}
+	if ip, err := netip.ParseAddr(server); err == nil {
+		places = append(places, ip)
+	} else {
+		ctx, stop := context.WithTimeout(context.Background(), nodeTimeout)
+		defer stop()
+		places, _ = resolver.ProxyServerHostResolver.LookupIP(ctx, server)
+	}
+	return slices.ContainsFunc(places, func(ip netip.Addr) bool { return ip.Unmap().WithZone("").String() == found.Address })
+}
 
 func seenAt(dial dialing, address string) *exit {
 	stream, m, target := reach(dial, address, nodeTimeout)
@@ -380,44 +458,33 @@ func (p *pilot) locate() {
 	}
 	p.asked, p.exit = p.chosen, nil
 	p.round++
-	at, round := p.chosen, p.round
+	at, round, request := p.chosen, p.round, p.request
 	// A direct question would tell one service both ends. Only compare a pair with a personal exit.
 	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {
 		direct := make(chan *exit, 1)
 		if !silent {
-			go func() {
-				bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
-				here := seen(bare)
-				if here == nil {
-					here = seen(bare) // one lost answer proves nothing
-				}
-				direct <- here
-			}()
+			go func() { direct <- myself() }()
 		}
 		// The automatic group can switch while the question is in flight.
 		dial := throughCore("n" + strconv.Itoa(at))
 		found := seen(dial)
 		if found == nil {
-			found = seen(dial) // one more try, or the page would stay without a country
+			found = seenAt(dial, traceTwin) // or the page would stay without a country
 		}
-		p.exits <- located{at, round, found}
-		if found == nil || silent {
+		if found == nil {
+			p.exits <- located{at, round, nil}
 			return
 		}
-		// Twice nothing, while the page has answered by the server: the way of the phone itself is closed, so the answer did not
-		// come by it. Many networks close it. Without a verdict there, the page could never say that the address is hidden, and
-		// the way back from the reserve would refuse every server. Behind a pair of strangers nobody is asked, and none of them
-		// stands where this phone is.
-		own := false
-		if !silent {
-			here := <-direct
-			if here == nil && p.request.Double != nil {
-				return // this pair ends at a server of the person, which may stand at home. Nobody can tell, so nothing is said
-			}
-			own = here != nil && here.Address == found.Address
+		view := exit{Address: found.Address, Country: found.Country, Apart: request.distant(at, found)}
+		p.exits <- located{at, round, &view}
+		// What nobody has measured is not said: "not known" is not "hidden". Behind a pair of strangers nobody is asked at all,
+		// because one service would learn both ends.
+		last := view
+		if last.Settled = true; !silent {
+			last.Own = ownAddress(found, <-direct)
 		}
-		p.exits <- located{at, round, &exit{found.Address, found.Country, &own}}
+		p.exits <- located{at, round, &last}
 	}()
 }
 

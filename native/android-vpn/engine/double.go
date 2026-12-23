@@ -25,7 +25,6 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
-	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/proxydialer"
@@ -720,7 +719,7 @@ func (r openRequest) seek(conn io.Writer) {
 		s.here <- nil // nobody but the person has a server where this phone is, and whoever is asked would know both ends
 	} else {
 		go func() {
-			s.here <- seen(via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}))
+			s.here <- myself()
 		}()
 	}
 	proxies, ready, asking := map[int]C.Proxy{}, make(chan *half, len(first)+1), new(atomic.Int32)

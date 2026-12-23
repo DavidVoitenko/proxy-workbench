@@ -29,6 +29,7 @@ final class RiskScreen extends Screen {
         p.section(page, t("risk_protects"));
         shield("lock", t("risk_lock"), t("risk_lock_text"));
         shield("close", t("risk_plain"), t("risk_plain_text"));
+        shield("double", t("risk_two"), t("risk_two_text"));
         shield("check", t("risk_forged"), t("risk_forged_text"));
 
         p.section(page, t("risk_limits"));

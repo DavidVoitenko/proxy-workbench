@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/component/ca"
+	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/listener"
 	"github.com/metacubex/mihomo/tunnel"
@@ -450,34 +451,79 @@ func TestSilentAfterGoodCertificates(t *testing.T) {
 	s.until("the end of patience", proofOf("mute"))
 }
 
-// Many networks close the page that names an address, and then only the server reaches it. One lost answer is no such proof.
-func TestLostReferenceIsAskedAgain(t *testing.T) {
+// Many networks close the page that names an address, so a second host is asked. When both are silent nobody knows whether sites
+// see this phone, and nothing says that they do not.
+func TestAddressIsHiddenOnlyWhenMeasured(t *testing.T) {
+	yes := true
 	for _, row := range []struct {
-		name string
-		lost int32 // so many direct requests get no answer
-		own  bool
-	}{{"at once", 0, true}, {"at the second try", 1, true}, {"closed", 1000, false}} {
-		var asked atomic.Int32
-		direct := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			if asked.Add(1) <= row.lost {
-				panic(http.ErrAbortHandler)
-			}
-			io.WriteString(w, "ip=203.0.113.9\nwarp=off\n") // what the server tells as well
-		}))
-		_, port, _ := net.SplitHostPort(direct.Listener.Addr().String())
+		name         string
+		first, twin  bool // whether they answer the phone itself
+		own          *bool
+		asked, again int32
+	}{{"the first answers", true, true, &yes, 1, 0}, {"the first is closed", false, true, &yes, 1, 1}, {"both are closed", false, false, nil, 1, 1}} {
+		var asked, again atomic.Int32
+		page := func(count *atomic.Int32, open bool) string {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if count.Add(1); !open {
+					panic(http.ErrAbortHandler)
+				}
+				io.WriteString(w, "ip=203.0.113.9\nwarp=off\n") // what sites see behind the server as well
+			}))
+			t.Cleanup(server.Close)
+			_, port, _ := net.SplitHostPort(server.Listener.Addr().String())
+			return port
+		}
 		list, _ := strangersServers(t, 1)
-		swap(t, &traceURL, "http://trace.example:"+port+"/cdn-cgi/trace")
-		swap(t, &pinnedNames, &ordered{Resolver: fixed{"trace.example": "127.0.0.1"}, gate: new(gate)})
-		s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true})
-		r := s.until(row.name, func(event any) bool {
-			r, ok := event.(report)
-			return ok && r.Exit != nil && r.Exit.Own != nil
-		}).(report)
-		if *r.Exit.Own != row.own || asked.Load() != min(row.lost+1, 2) {
-			t.Fatal(row.name, *r.Exit.Own, asked.Load())
+		swap(t, &traceURL, "http://trace.example:"+page(&asked, row.first)+"/cdn-cgi/trace")
+		swap(t, &traceTwin, "http://twin.example:"+page(&again, row.twin)+"/cdn-cgi/trace")
+		swap(t, &pinnedNames, &ordered{Resolver: fixed{"trace.example": "127.0.0.1", "twin.example": "127.0.0.1"}, gate: new(gate)})
+		s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Strangers: []int{0}})
+		early := s.until(row.name, func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil }).(report)
+		if early.Exit.Own != nil && !early.Exit.Settled {
+			t.Fatal(row.name, "said before it was known", early.Exit)
+		}
+		last := early
+		if !last.Exit.Settled {
+			last = s.until(row.name, func(event any) bool { r, ok := event.(report); return ok && r.Exit != nil && r.Exit.Settled }).(report)
+		}
+		if (last.Exit.Own == nil) != (row.own == nil) || row.own != nil && *last.Exit.Own != *row.own || last.Exit.Address != "203.0.113.9" || last.Exit.Apart {
+			t.Fatal(row.name, last.Exit)
+		}
+		if asked.Load() != row.asked || again.Load() != row.again {
+			t.Fatal(row.name, asked.Load(), again.Load())
 		}
 		s.stop()
-		direct.Close()
+	}
+}
+
+// What an address is worth to somebody who always hides, when nobody could compare it.
+func TestDistantAddress(t *testing.T) {
+	swap(t, &resolver.ProxyServerHostResolver, resolver.Resolver(fixed{"entry.example": "198.51.100.7"}))
+	seen := &exit{Address: "198.51.100.7"}
+	node := func(server string) []map[string]any { return []map[string]any{{"server": server}} }
+	for _, row := range []struct {
+		name string
+		r    openRequest
+		want bool
+	}{
+		{"a stranger's entrance is its exit", openRequest{Nodes: node("198.51.100.7"), Strangers: []int{0}}, true},
+		{"the same under a name", openRequest{Nodes: node("entry.example"), Strangers: []int{0}}, true},
+		{"another exit", openRequest{Nodes: node("203.0.113.1"), Strangers: []int{0}}, false},
+		{"a name that leads nowhere", openRequest{Nodes: node("lost.example"), Strangers: []int{0}}, false},
+		{"a server of the person may stand at home", openRequest{Nodes: node("198.51.100.7")}, false},
+		{"two strangers", openRequest{Nodes: node("203.0.113.1"), Double: &quest{}}, true},
+		{"a pair that ends at the person's server", openRequest{Nodes: node("198.51.100.7"), Double: &quest{Own: []int{0}}}, false},
+		{"Tor", openRequest{Tor: &torTask{}}, true},
+	} {
+		if got := row.r.distant(0, seen); got != row.want {
+			t.Error(row.name, got)
+		}
+	}
+	if ownAddress(&exit{Address: "198.51.100.7"}, &exit{Address: "2001:db8::1"}) != nil || ownAddress(seen, nil) != nil || ownAddress(nil, seen) != nil {
+		t.Error("two kinds of addresses, or a missing one, were compared")
+	}
+	if own := ownAddress(seen, &exit{Address: "198.51.100.8"}); own == nil || *own {
+		t.Error("another address")
 	}
 }
 

@@ -177,7 +177,7 @@ final class HomeScreen extends Screen {
         }
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
-            (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
+            (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
             Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
             content = key;
@@ -320,7 +320,9 @@ final class HomeScreen extends Screen {
         boolean but = Model.past(app); // the person has sent some sites past the server
         String who = now.service == AutoWay.Way.WARP && all ? t("warp_address") : hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
                 : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
-            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t(partly ? "home_partly" : "address_visible");
+            : all && now.exit == null ? Face.word("unknown")
+            // Nobody could compare it with the address of the phone, so nothing calls that one hidden.
+            : all && now.exit.hidden == null ? t("home_sees",Lang.join(now.exit.country == null ? "" : Countries.name(now.exit.country) + ",",Lang.quoted(now.exit.address))) : t(partly ? "home_partly" : "address_visible");
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
@@ -328,7 +330,7 @@ final class HomeScreen extends Screen {
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setCompoundDrawablePadding(ui.dp(10));
-        line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,ui.emerald()),null,null,null);
+        line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,hidden ? ui.emerald() : ui.ink()),null,null,null);
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         if (partly) ui.touch(line,() -> app.open(new AppsScreen()));
