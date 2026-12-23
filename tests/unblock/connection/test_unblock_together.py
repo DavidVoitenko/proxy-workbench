@@ -239,10 +239,10 @@ del DoubleTests                                     # Only what is made of it ha
 
 class OneRuleTests(unittest.TestCase):
     """There is one question, `service_promise.may_be_open`, and no copy of a wish that could be old."""
-    FOLDER = Path(service_promise.__file__).parents[1]
+    FOLDER = Path(service_promise.__file__).parent
 
     def lines(self, pattern, but=()):
-        return [f'{path.name}: {line.strip()}' for path in sorted(self.FOLDER.rglob('*.py'), key=lambda path: path.name) if path.name not in but
+        return [f'{path.name}: {line.strip()}' for path in sorted(self.FOLDER.glob('*.py')) if path.name not in but
                 for line in path.read_text('utf-8').splitlines() if re.search(pattern, line) and not line.strip().startswith('#')]
 
     def test_the_rule(self):

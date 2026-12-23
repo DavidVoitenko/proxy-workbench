@@ -18,7 +18,7 @@ class Service(unittest.TestCase):
         back = (PHONE / 'src/search/AutoRun.java').read_text('utf-8')
         self.assertIn('|| origin.broken()) return null;', back)
         for name in ('WhyScreen', 'TestScreen'):
-            page = (PHONE / f'src/{name}.java').read_text('utf-8')
+            page = next((PHONE / 'src').rglob(f'{name}.java')).read_text('utf-8')
             for start in re.finditer(r'app\.save\(app\.state\(\)\.choose\(OpenNodes\.Mode\.ALONE', page):
                 self.assertIn('if (Shield.unseen(app) || !', page[start.start() - 40:start.start()], name)
         # A search for proxies tells no server that may be the second of two who is here.
@@ -241,7 +241,7 @@ class Service(unittest.TestCase):
     def test_notifications_do_not_replace_each_other(self):
         numbers = []
         for name in ('TunnelService', 'AutoUpdate', 'Safety'):
-            source = (PHONE / f'src/{name}.java').read_text(encoding='utf-8')
+            source = next((PHONE / 'src').rglob(f'{name}.java')).read_text(encoding='utf-8')
             words = dict(re.findall(r'\b([A-Z]+) = (\d+)', source))
             used = set(re.findall(r'\b(?:notify|tell)\((?:context, )?(\d+|[A-Z]+),', source))
             self.assertTrue(used, name)
@@ -357,7 +357,7 @@ class Service(unittest.TestCase):
         self.assertLess(seek.index('CoreSession.current(networks, network, false)'), use)
         self.assertLess(seek.index('result == Pool.Check.PASSED'), use)
         self.assertIn('Pairs.secondHosts(state)', run)
-        status = self.method('@Override void status(int index, String... words)')
+        status = self.method('@Override public void status(int index, String... words)')
         self.assertIn('nodes.used().get(report.now)', status)
         self.assertIn('Pairs.publicContact(nodes,', status)
         self.assertIn('Known.worked(', status)
