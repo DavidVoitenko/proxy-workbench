@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1209 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
+1217 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -578,6 +578,9 @@
 
 - [Read who sees traffic and what is safe](../start/is-it-safe.md). Explains what each server owner can see and what the app cannot promise.
 - [Hide sites from the owner of a server through Cloudflare](../vpn/double-protection.md). Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.
+- [Change the sign and name of the app](../start/phone-android.md). The home screen shows a calculator, notes, weather or a clock. Notices and the widget become neutral too.
+- [Lock the app with the fingerprint or code of the phone](../start/phone-android.md). Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.
+- [Erase all data of the app with one button](../start/phone-android.md). Deletes connections, settings, lists and reports and closes the app, as after the installation.
 
 **Giving and receiving**
 
@@ -591,6 +594,7 @@
 - [Send the app and servers as files](../phone/personal-vpn-android.md). Sends the app installer offline and optionally chosen servers in a .pwb file under a one-time password.
 - [Transfer your servers via QR codes](../phone/phone-servers.md). Encrypts chosen servers with a one-time password and shows them as sequential QR codes for another phone.
 - [Open a received .pwopen or .pwb file](../phone/phone-servers.md). Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.
+- [Move servers, stars and settings to another phone](../start/phone-android.md). A code on the screen, a file or Wi-Fi without internet, under a one-time phrase. The new phone replaces everything or adds to it.
 
 **Connection**
 
@@ -607,6 +611,9 @@
 - [Follow connecting in four steps](../start/phone-android.md). Shows connection progress in four steps with a server counter, leaving one main button and Other ways after a failure.
 - [Pause VPN for 5, 15 or 60 minutes](../start/phone-android.md). Temporarily pauses the connection for the chosen duration and resumes automatically.
 - [Add a VPN widget to the home screen](../start/phone-android.md). Shows VPN state and lets you turn it on or off from the phone home screen.
+- [Choose the server for the task: video, calls, games or AI](../start/phone-android.md). Checks several servers for speed or response time and takes the one that fits without interrupting the connection.
+- [Go on when a server falls silent](../start/phone-android.md). Notices a silent server and changes to another one in about three seconds. Waiting pages load through it.
+- [Turn the VPN on by itself in a strange Wi-Fi](../start/phone-android.md). Connects in networks that you have not called home. At home it does nothing or turns off.
 
 **Rules for sites and apps**
 
@@ -694,7 +701,7 @@
 
 **Devices at home**
 
-- [Share VPN with a TV, console or tablet](../start/tv-console-router.md). Opens a local proxy over Wi-Fi or phone hotspot with manual approval for each device for one session.
+- [Share the VPN with a TV, console, computer or another phone](../start/tv-console-router.md). Shows a QR code. The other device opens a page with the steps for itself, and you allow it for one session.
 
 <a id="simple-system"></a>
 
@@ -1645,6 +1652,10 @@
 **Help**
 
 - [Create an anonymous report on your network](../phone/personal-vpn-android.md). Builds a text with country, carrier, and working methods without addresses or keys to copy or share.
+
+**Countries and free servers**
+
+- [Take a list from a mirror only with the signature of the project](../vpn/server-lists.md). When GitHub is closed, the list comes from a mirror. A list of somebody else or a changed one is refused.
 
 <a id="expert-system"></a>
 

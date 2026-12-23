@@ -27,7 +27,7 @@ const source = item => item.id.split('-')[0];
 const matchesList = (item,key) => key === 'tunnel' ? item.id.startsWith('vpn-v') : source(item) === key;
 const terms = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const searchIndex = new Map(roadmapItems.map(item => [
-  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.guide, item.next ? 'новое в следующей версии' : ''].join(' ')),
+  item.id, terms([item.number, item.title, item.now, item.todo, topics[item.topic], item.guide, item.next ? 'новое в версии 4.1' : ''].join(' ')),
 ]));
 function node(tag, text, cls) {
   const element = document.createElement(tag);
@@ -115,7 +115,7 @@ function row(item) {
   const summary = node('summary');
   const label = node('span');
   const meta = node('span', topics[item.topic] + '  ·  ' + item.number, 'meta');
-  if (item.next) meta.append(node('span', 'новое в следующей версии', 'next'));
+  if (item.next) meta.append(node('span', 'новое в версии 4.1', 'next'));
   label.append(meta, node('span', item.title, 'title'));
   summary.append(label, tag(item.status));
   const body = node('div', '', 'detail');
