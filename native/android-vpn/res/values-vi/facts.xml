@@ -3,4 +3,11 @@
 <resources>
     <string name="home_bank">Ngân hàng không qua VPN</string>
     <string name="home_hotspot">Bạn đang chia sẻ Internet. Các thiết bị đó kết nối ngoài VPN.</string>
+    <string name="home_free">Máy chủ miễn phí</string>
+    <string name="home_partly">Không phải ứng dụng nào cũng ẩn địa chỉ của bạn</string>
+    <string name="key_claimed">Quốc gia lấy từ tên máy chủ</string>
+    <string name="key_use_stranger">Nếu máy chủ ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.</string>
+    <string name="why_cast">Nút truyền nội dung không giúp được: TV tự tải video, không qua VPN. Hãy chiếu toàn bộ màn hình điện thoại.</string>
+    <string name="routes_home">Máy in, TV và các thiết bị khác ở nhà vẫn hoạt động khi bật VPN.</string>
+    <string name="routes_home_locked">Hiện có thể không tìm thấy các thiết bị này vì Android chặn kết nối khi không dùng VPN.</string>
 </resources>

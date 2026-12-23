@@ -172,7 +172,6 @@
     <string name="own_line">Fügen Sie einen Link oder eine Zeile ein</string>
     <string name="own_paste">Link einfügen</string>
     <string name="own_yours">Ihre eigenen Server</string>
-    <string name="public_short">Fremder Server. Gut für Seiten und Videos, besser nicht für Passwörter und Bank.</string>
     <string name="review_add">Hinzufügen &amp; verbinden</string>
     <string name="review_checking">Wird geprüft…</string>
     <string name="review_silent">Antwortet gerade nicht</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Über Tor</string>
     <string name="help_warp">Über WARP</string>
     <string name="way_on">Ein</string>
-    <string name="way_off">Aus</string>
     <string name="tor_ask_more">Seiten laufen über drei Stationen von Freiwilligen. Die letzte kann ungeschützte Seiten lesen. Geben Sie deshalb keine Passwörter ein und öffnen Sie nicht Ihre Bank. Anrufe und Spiele funktionieren nicht. Das Netzwerk kann erkennen, dass Sie Tor nutzen.</string>
     <string name="tor_yes">Ausprobieren</string>
     <string name="tor_allow">Ausprobieren, wenn sonst nichts funktioniert hat</string>

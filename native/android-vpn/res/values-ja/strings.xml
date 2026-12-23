@@ -105,9 +105,9 @@
     <string name="give_app_share">アプリを送る</string>
     <string name="give_closed">ページを閉じました。</string>
     <string name="give_codes">サーバーのコードを表示</string>
-    <string name="give_codes_hint">もう一方のスマートフォンで「その他」→「自分のプロキシ」を開き、スキャンボタンをタップしてください</string>
+    <string name="give_codes_hint">もう一方のスマホで「その他」→「自分のサーバーまたはプロキシ」を開き、スキャンボタンをタップしてください</string>
     <string name="give_hotspot">ネットワーク設定</string>
-    <string name="give_keys_hint">相手はあなたと同じサーバーを使います。</string>
+    <string name="give_keys_hint">サーバー自体のパスワードを変更するまで、このサーバーを使い続けられます。</string>
     <string name="give_no_network">もう一台のスマホがつながるように、Wi-Fi かテザリングをオンにしてください。</string>
     <string name="give_page">Wi-Fi で共有</string>
     <string name="give_page_code">ページのアドレスが入ったコード</string>
@@ -169,10 +169,9 @@
     <string name="own_all">すべてのサーバー</string>
     <string name="own_check">確認して接続</string>
     <string name="own_lead">お持ちでなくても大丈夫です。無料サーバーはアプリが自動で見つけます。</string>
-    <string name="own_line">販売元から届いた接続情報を貼り付けてください</string>
+    <string name="own_line">リンクまたは文字列を貼り付け</string>
     <string name="own_paste">リンクを貼り付ける</string>
     <string name="own_yours">自分のサーバー</string>
-    <string name="public_short">知らない人のサーバーです。サイトや動画には使えますが、パスワードや銀行には向きません。</string>
     <string name="review_add">追加して接続</string>
     <string name="review_checking">使えるか確認しています…</string>
     <string name="review_silent">今は応答しません</string>
@@ -186,7 +185,7 @@
     <string name="share_change">変更</string>
     <string name="share_code">アプリへのリンクのコード</string>
     <string name="share_file">ファイルで送る</string>
-    <string name="share_hint">インターネットがなくてもアプリを渡せます</string>
+    <string name="share_hint">GitHubへのリンク、コード、またはインターネットなしで渡せるファイル</string>
     <string name="share_scan">相手のカメラで読み取ってもらう</string>
     <string name="share_scan_hint">相手のスマホにはインターネットが必要です</string>
     <string name="share_servers">サーバーを送る</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">この国のサーバーは今どれも応答しません。</string>
     <string name="trouble_servers_silent">今はどのサーバーも応答しません。</string>
     <string name="trouble_blocked">インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。</string>
-    <string name="trouble_other_vpn">別の VPN がオンです。先にオフにしてください。</string>
+    <string name="trouble_other_vpn">Androidで使えるVPNは一度に1つだけです。勤務先がVPNをオンにした場合、オフにできるのは勤務先だけです。</string>
     <string name="trouble_not_allowed">接続するには Android での許可が必要です。</string>
     <string name="trouble_ended">接続がオフになりました。</string>
     <string name="trouble_no_space">保存できませんでした。空き容量を確認してください。</string>
@@ -233,7 +232,7 @@
     <string name="help_other_network">別のネットワークを選ぶ</string>
     <string name="help_fastest">最速の国を使う</string>
     <string name="help_ask_friend">身近な人に共有してもらう</string>
-    <string name="help_own_server">自分のプロキシ</string>
+    <string name="help_own_server">自分のサーバーまたはプロキシ</string>
     <string name="help_allow_others">公開サーバーを使う</string>
     <string name="help_settings">VPN の設定を開く</string>
     <string name="help_reset">削除してやり直す</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor経由</string>
     <string name="help_warp">WARP経由</string>
     <string name="way_on">オン</string>
-    <string name="way_off">オフ</string>
     <string name="tor_ask_more">ページはボランティアの中継地点を3つ経由します。最後の中継地点は保護されていないページを読めるため、パスワードを入力したり、銀行サイトを開いたりしないでください。通話やゲームは使えません。Torの利用がネットワークに知られることがあります。</string>
     <string name="tor_yes">試す</string>
     <string name="tor_allow">ほかの方法でつながらないときに試す</string>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">مجاني، تابع لشخص آخر</string>
+    <string name="kind_own">ملكك</string>
+    <string name="kind_two">مزدوج</string>
+    <string name="look_title">اللغة والمظهر</string>
+    <string name="expert_ways">طرق الاتصال</string>
+    <string name="expert_sites">المواقع والإعلانات</string>
+    <string name="expert_exchange">المشاركة والمجموعة</string>
+    <string name="expert_checks">الفحوصات والتحديثات</string>
+    <string name="hint_routes">كلها أو المحظورة فقط، مع استثناءاتك</string>
+    <string name="hint_must">لا يُستخدم إلا خادم يفتحها</string>
+    <string name="hint_servers">اختر خادمًا أو تحقّق منه أو احذفه</string>
+    <string name="hint_friend">يشاركك شخص مقرّب اتصال الإنترنت لديه</string>
+    <string name="hint_report">يساعد أشخاصًا آخرين على الشبكة نفسها</string>
+    <string name="hint_update">تحديثات تلقائية أو يدوية</string>
+</resources>

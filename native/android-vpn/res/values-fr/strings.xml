@@ -105,9 +105,9 @@
     <string name="give_app_share">Envoyer l’application</string>
     <string name="give_closed">La page est fermée.</string>
     <string name="give_codes">Montrer les codes des serveurs</string>
-    <string name="give_codes_hint">Sur l’autre téléphone, ouvrez « Plus » → « Mon proxy » et appuyez sur le bouton de scan</string>
+    <string name="give_codes_hint">Sur l’autre téléphone, ouvrez « Plus » → « Mon serveur ou proxy » et appuyez sur le bouton de scan</string>
     <string name="give_hotspot">Réglages réseau</string>
-    <string name="give_keys_hint">Votre proche utilisera le même serveur que vous.</string>
+    <string name="give_keys_hint">Cette personne gardera ce serveur jusqu’à ce que vous changiez le mot de passe sur le serveur lui-même.</string>
     <string name="give_no_network">Activez le Wi-Fi ou un point d’accès pour que l’autre téléphone puisse se connecter à celui-ci.</string>
     <string name="give_page">Partager par Wi-Fi</string>
     <string name="give_page_code">Code contenant l’adresse de la page</string>
@@ -169,10 +169,9 @@
     <string name="own_all">Tous les serveurs</string>
     <string name="own_check">Vérifier et se connecter</string>
     <string name="own_lead">Vous n’en avez pas ? Pas besoin : l’application trouve elle-même des serveurs gratuits.</string>
-    <string name="own_line">Collez la ligne fournie par le vendeur</string>
+    <string name="own_line">Collez un lien ou une ligne</string>
     <string name="own_paste">Coller le lien</string>
     <string name="own_yours">Vos propres serveurs</string>
-    <string name="public_short">Serveur d’un inconnu. Bien pour les sites et vidéos, à éviter pour les mots de passe et la banque.</string>
     <string name="review_add">Ajouter et connecter</string>
     <string name="review_checking">Vérification en cours…</string>
     <string name="review_silent">Ne répond pas pour l’instant</string>
@@ -186,7 +185,7 @@
     <string name="share_change">Modifier</string>
     <string name="share_code">Code avec le lien vers l’application</string>
     <string name="share_file">Envoyer en fichier</string>
-    <string name="share_hint">Transmettez l’application même sans internet</string>
+    <string name="share_hint">Un lien vers GitHub, un code ou un fichier sans internet</string>
     <string name="share_scan">À scanner avec l’appareil photo du téléphone</string>
     <string name="share_scan_hint">Cet autre téléphone a besoin d’internet</string>
     <string name="share_servers">Envoyer les serveurs</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">Aucun serveur de ce pays ne répond pour l’instant.</string>
     <string name="trouble_servers_silent">Aucun serveur ne répond pour l’instant.</string>
     <string name="trouble_blocked">Internet fonctionne, mais ce réseau bloque tout ce que nous avons essayé.</string>
-    <string name="trouble_other_vpn">Un autre VPN est activé. Désactivez-le d’abord.</string>
+    <string name="trouble_other_vpn">Android n’autorise qu’un seul VPN à la fois. Si votre employeur l’a activé, lui seul peut le désactiver.</string>
     <string name="trouble_not_allowed">Android a besoin de votre autorisation pour se connecter.</string>
     <string name="trouble_ended">La connexion a été coupée.</string>
     <string name="trouble_no_space">Enregistrement impossible. Vérifiez l’espace libre.</string>
@@ -233,7 +232,7 @@
     <string name="help_other_network">Choisir un autre réseau</string>
     <string name="help_fastest">Prendre le pays le plus rapide</string>
     <string name="help_ask_friend">Demander à un proche de partager</string>
-    <string name="help_own_server">Mon proxy</string>
+    <string name="help_own_server">Mon serveur ou proxy</string>
     <string name="help_allow_others">Utiliser des serveurs publics</string>
     <string name="help_settings">Ouvrir les réglages VPN</string>
     <string name="help_reset">Supprimer et recommencer</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Via Tor</string>
     <string name="help_warp">Via WARP</string>
     <string name="way_on">Activé</string>
-    <string name="way_off">Désactivé</string>
     <string name="tor_ask_more">Les pages passent par trois relais bénévoles. Le dernier peut lire les pages non protégées : ne saisissez pas de mots de passe et n’ouvrez pas votre banque. Les appels et les jeux ne fonctionnent pas. Le réseau peut remarquer que vous utilisez Tor.</string>
     <string name="tor_yes">Essayer</string>
     <string name="tor_allow">Essayer si rien d’autre n’a fonctionné</string>

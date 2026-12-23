@@ -107,7 +107,7 @@
     <string name="give_codes">Показати коди серверів</string>
     <string name="give_codes_hint">На іншому телефоні відкрийте «Ще» → «Власний проксі» та натисніть кнопку сканування</string>
     <string name="give_hotspot">Налаштування мережі</string>
-    <string name="give_keys_hint">Близька людина користуватиметься тим самим сервером, що й ви.</string>
+    <string name="give_keys_hint">Цей сервер залишиться в людини, доки ви не зміните пароль на самому сервері.</string>
     <string name="give_no_network">Увімкніть Wi-Fi або точку доступу, щоб інший телефон міг підключитися до цього.</string>
     <string name="give_page">Роздати через Wi-Fi</string>
     <string name="give_page_code">Код з адресою сторінки</string>
@@ -169,10 +169,9 @@
     <string name="own_all">Усі сервери</string>
     <string name="own_check">Перевірити й підключити</string>
     <string name="own_lead">Не маєте свого? Він вам не потрібен: застосунок сам знайде безкоштовні сервери.</string>
-    <string name="own_line">Вставте рядок від продавця</string>
+    <string name="own_line">Вставте посилання або рядок</string>
     <string name="own_paste">Вставити посилання</string>
     <string name="own_yours">Ваші сервери</string>
-    <string name="public_short">Чужий сервер. Сайти й відео дивитися можна, паролі та банк краще без нього.</string>
     <string name="review_add">Додати й підключити</string>
     <string name="review_checking">Перевіряємо, чи працює…</string>
     <string name="review_silent">Зараз не відповідає</string>
@@ -186,7 +185,7 @@
     <string name="share_change">Змінити</string>
     <string name="share_code">Код із посиланням на застосунок</string>
     <string name="share_file">Надіслати файлом</string>
-    <string name="share_hint">Передайте застосунок навіть без інтернету</string>
+    <string name="share_hint">Посилання на GitHub, код або файл без інтернету</string>
     <string name="share_scan">Нехай наведе камеру телефону</string>
     <string name="share_scan_hint">На тому телефоні потрібен інтернет</string>
     <string name="share_servers">Надіслати сервери</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">Жоден сервер цієї країни зараз не відповідає.</string>
     <string name="trouble_servers_silent">Жоден сервер зараз не відповідає.</string>
     <string name="trouble_blocked">Інтернет працює, але ця мережа блокує все, що ми спробували.</string>
-    <string name="trouble_other_vpn">Увімкнено інший VPN. Спершу вимкніть його.</string>
+    <string name="trouble_other_vpn">Android дозволяє використовувати лише один VPN одночасно. Якщо його ввімкнув роботодавець, вимкнути його може лише він.</string>
     <string name="trouble_not_allowed">Android чекає вашого дозволу на підключення.</string>
     <string name="trouble_ended">З’єднання було вимкнено.</string>
     <string name="trouble_no_space">Не вдалося зберегти. Перевірте вільне місце.</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Через Tor</string>
     <string name="help_warp">Через WARP</string>
     <string name="way_on">Увімкнено</string>
-    <string name="way_off">Вимкнено</string>
     <string name="tor_ask_more">Сторінки проходять через три вузли волонтерів. Останній може читати незахищені сторінки, тому не вводьте паролі й не відкривайте сайт банку. Дзвінки та ігри не працюватимуть. Мережа може помітити, що ви користуєтеся Tor.</string>
     <string name="tor_yes">Спробувати</string>
     <string name="tor_allow">Спробувати, якщо більше нічого не допомогло</string>

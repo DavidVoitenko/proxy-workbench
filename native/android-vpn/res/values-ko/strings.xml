@@ -105,9 +105,9 @@
     <string name="give_app_share">앱 보내기</string>
     <string name="give_closed">페이지가 닫혔어요.</string>
     <string name="give_codes">서버 코드 보기</string>
-    <string name="give_codes_hint">다른 휴대전화에서 ‘더보기’ → ‘내 프록시’를 열고 스캔 버튼을 탭하세요</string>
+    <string name="give_codes_hint">다른 휴대전화에서 ‘더보기’ → ‘내 서버 또는 프록시’를 열고 스캔 버튼을 누르세요</string>
     <string name="give_hotspot">네트워크 설정</string>
-    <string name="give_keys_hint">상대방도 같은 서버를 사용해요.</string>
+    <string name="give_keys_hint">서버에서 직접 비밀번호를 바꿀 때까지 이 서버를 계속 사용할 수 있어요.</string>
     <string name="give_no_network">다른 휴대전화가 여기에 연결할 수 있도록 Wi-Fi나 핫스팟을 켜세요.</string>
     <string name="give_page">Wi-Fi로 공유</string>
     <string name="give_page_code">페이지 주소 코드</string>
@@ -169,10 +169,9 @@
     <string name="own_all">모든 서버</string>
     <string name="own_check">확인하고 연결</string>
     <string name="own_lead">서버가 없어도 괜찮아요. 앱이 무료 서버를 자동으로 찾아요.</string>
-    <string name="own_line">판매자가 준 문자열 붙여넣기</string>
+    <string name="own_line">링크나 문자열 붙여넣기</string>
     <string name="own_paste">링크 붙여넣기</string>
     <string name="own_yours">내 서버</string>
-    <string name="public_short">다른 사람의 서버예요. 사이트와 동영상에는 괜찮지만 비밀번호나 은행 앱에는 사용하지 않는 게 좋아요.</string>
     <string name="review_add">추가하고 연결</string>
     <string name="review_checking">작동하는지 확인 중…</string>
     <string name="review_silent">지금 응답 없음</string>
@@ -186,7 +185,7 @@
     <string name="share_change">변경</string>
     <string name="share_code">앱 링크 코드</string>
     <string name="share_file">파일로 보내기</string>
-    <string name="share_hint">인터넷이 없어도 앱을 전달할 수 있어요</string>
+    <string name="share_hint">GitHub 링크, 코드 또는 인터넷 없이 보낼 파일</string>
     <string name="share_scan">상대방이 카메라로 여기를 비추게 하세요</string>
     <string name="share_scan_hint">상대방 휴대전화에 인터넷이 필요해요</string>
     <string name="share_servers">서버 보내기</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">현재 이 국가의 서버가 응답하지 않아요.</string>
     <string name="trouble_servers_silent">응답하는 서버가 없어요.</string>
     <string name="trouble_blocked">인터넷은 연결됐지만 이 네트워크에서 모든 시도가 차단됐어요.</string>
-    <string name="trouble_other_vpn">다른 VPN이 켜져 있어요. 먼저 끄세요.</string>
+    <string name="trouble_other_vpn">Android에서는 VPN을 한 번에 하나만 사용할 수 있어요. 회사에서 VPN을 켰다면 회사만 끌 수 있어요.</string>
     <string name="trouble_not_allowed">연결하려면 Android 권한이 필요해요.</string>
     <string name="trouble_ended">연결이 끊겼어요.</string>
     <string name="trouble_no_space">저장하지 못했어요. 여유 공간을 확인하세요.</string>
@@ -233,7 +232,7 @@
     <string name="help_other_network">다른 네트워크 선택</string>
     <string name="help_fastest">가장 빠른 국가 선택</string>
     <string name="help_ask_friend">가까운 사람에게 공유 요청</string>
-    <string name="help_own_server">내 프록시</string>
+    <string name="help_own_server">내 서버 또는 프록시</string>
     <string name="help_allow_others">공개 서버 사용</string>
     <string name="help_settings">VPN 설정 열기</string>
     <string name="help_reset">삭제하고 다시 시작</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Tor로 연결</string>
     <string name="help_warp">WARP로 연결</string>
     <string name="way_on">켜짐</string>
-    <string name="way_off">꺼짐</string>
     <string name="tor_ask_more">페이지는 자원봉사자가 운영하는 중계 서버 세 곳을 거쳐요. 마지막 서버는 보호되지 않은 페이지를 읽을 수 있으니 비밀번호를 입력하거나 은행 사이트를 열지 마세요. 통화와 게임은 작동하지 않아요. 네트워크에서 Tor 사용을 알아챌 수도 있어요.</string>
     <string name="tor_yes">사용해 보기</string>
     <string name="tor_allow">다른 방법이 모두 안 될 때 사용해 보기</string>

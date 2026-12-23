@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">O projekcie</string>
+    <string name="project_lead">Darmowy VPN z jednym przyciskiem i darmowymi proxy, z otwartym kodem. Wszystko działa także bez GitHuba.</string>
+    <string name="project_open">Bez konta</string>
+    <string name="project_account">Z kontem GitHub</string>
+    <string name="project_tell">Powiedz o nim znajomemu</string>
+    <string name="project_report">Aplikacja wypełni formularz, Ty go wyślesz</string>
+    <string name="project_versions">Nowe wersje</string>
+    <string name="project_code">Kod źródłowy</string>
+    <string name="project_star">Dodaj gwiazdkę</string>
+    <string name="project_star_hint">Dzięki temu inni znajdą aplikację</string>
+    <string name="project_vote">Pomysły i głosy</string>
+    <string name="project_vote_hint">Zgłoś pomysł lub poprzyj inny</string>
+    <string name="project_words">Popraw tłumaczenie</string>
+    <string name="project_words_hint">Wystarczy jedno zdanie</string>
+    <string name="project_list">Prześlij listę</string>
+    <string name="project_list_hint">Otwarte proxy lub serwery</string>
+    <string name="project_bug">Zgłoś problem</string>
+    <string name="project_public">To, co robisz na GitHubie, jest widoczne dla wszystkich obok nazwy Twojego konta.</string>
+    <string name="project_safer">Jeśli tam, gdzie mieszkasz, to niebezpieczne, po prostu powiedz o tym znajomemu.</string>
+    <string name="project_message">Proxy Workbench: darmowy VPN z jednym przyciskiem i darmowymi proxy w jednej aplikacji. Dla Windows, Mac, Linux i Androida, z otwartym kodem. Pobierz: %1$s</string>
+    <string name="project_send">Wyślij link</string>
+    <string name="project_closed">GitHub się nie otwiera?</string>
+    <string name="project_closed_hint">Przekaż aplikację bez internetu</string>
+    <string name="project_source">Nowe wersje i kod źródłowy są na GitHubie</string>
+    <string name="invite_text">Pomogło? Dodaj gwiazdkę na GitHubie, żeby inni też znaleźli aplikację</string>
+    <string name="invite_public">Gwiazdki są widoczne dla wszystkich. Nie masz konta? Powiedz o aplikacji znajomemu.</string>
+    <string name="invite_later">Nie teraz</string>
+    <string name="give_title">Przekaż aplikację</string>
+    <string name="give_hint">Jako plik przez Bluetooth lub przez Wi-Fi. Internet nie jest potrzebny.</string>
+    <string name="crash_github">Zgłoś na GitHubie</string>
+    <string name="report_form">Krótki formularz na GitHubie</string>
+    <string name="report_form_hint">Kilka opcji do wyboru, nic do pisania</string>
+</resources>

@@ -13,7 +13,7 @@ has only the private pool and the USB mode, and its labels are in Russian.
 The app speaks the language of the phone: English, Russian, German, Spanish,
 French, Italian, Japanese, Polish, Portuguese, Turkish, Ukrainian, Chinese,
 Arabic, Persian, Hindi, Indonesian, Korean or Vietnamese.
-**More → Language** changes it for this app alone. The app is dark on every phone. **More → Theme** also has
+**More → Language and theme** changes it for this app alone. The app is dark on every phone. The same page also has
 **Light** and **As on the phone**.
 
 ## Which file to take
@@ -80,11 +80,11 @@ TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wro
 the `.pwb` and `.pwopen` files of Proxy Workbench. With several servers it uses one
 that works and moves to another when it stops answering. Your servers stand on the same page
 with a flag, the country and a word for the speed. Tap one to use only this one, to share it or to delete it.
-**All servers** has the choice **Best available server** and, under **More details**, the check of all of them.
+**All servers**, there and under **More → For experienced people**, has the choice **Best available server** and, under **More details**, the check of all of them.
 The last server cannot be deleted while you are connected: sites would then see your own address.
 
 **All sites use the server by default.** They see its address and stay closed while no server
-answers. In **More → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
+answers. In **More → For experienced people → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
 at all. **More details** adds sites that always go through the server.
 
@@ -172,7 +172,7 @@ casting to a TV may stop working. The private pool never starts this way.
 
 ### Check speed, address and leaks
 
-While you are connected, tap **Speed and address** on the main page or in **More**, and then **Check**.
+While you are connected, tap **Speed and address** in **More**, or one of the two graphs on the main page, and then **Check**.
 Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
 
 | Card | What it measures |
@@ -283,7 +283,7 @@ first ones usually come within ten seconds.
   goes on for the country you choose.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
-  servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
+  servers it has the sign **Free, someone else’s**. **Copy all** takes the whole list, one link on a line.
 
 Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
 through them. The app asks once before the first search. While you are connected through a server, the search goes through
@@ -301,7 +301,7 @@ VPN is on.
 
 ### A site does not open?
 
-Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
+Open **More → A site does not open?**, choose a site or type its address and tap **Check**. The
 check takes up to a minute and a half. While you are connected through a server, the app opens the site
 through it. When it does not open there, **Find a server that opens this site** looks for another one, and
 the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
@@ -347,14 +347,14 @@ the developers of this app signed it.
 
 ### Tell what works, and update
 
-* **More → Help → Share what works here** makes a short text without addresses,
+* **More → For experienced people → Share what works here** makes a short text without addresses,
   names or keys. You see every letter of it first, and nothing is sent by itself. While you are connected, the text is
   ready at once: choose the operator and tap **Show the text**. **Open the form on GitHub** takes it to the browser, and you send
   it there yourself. **Share** gives it to any other app and needs no account. For a country or a server that the text has
   no name for there is a **Short form on GitHub** with a few choices.
 * The app updates by itself. Once a day, and when you open it, it asks `github.com` for a newer version: through
   your server while you are connected, otherwise directly. On Wi-Fi without a data limit it downloads the file at once,
-  on mobile data only when you tap **Download** in **More → Update**.
+  on mobile data only when you tap **Download** in **More → For experienced people → Update**.
 * On Android 12 and newer the app may install it without a question, and does that while nobody uses the phone. Android 10
   and 11 always ask: a notification says that the new version is ready, and one tap leads to the question of Android.
   A phone with Android 12 or newer may ask as well.
@@ -423,7 +423,7 @@ phone, and every control has a name for TalkBack.
 Нужен прокси для браузера или другой программы? **Ещё → Бесплатные прокси → Найти прокси**. Приложение прочитает 13
 открытых списков и покажет HTTP и SOCKS5, через которые дважды открылась защищённая страница: страна, адрес, время ответа.
 Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
-называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
+отмечен словами **Бесплатный, чужой**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
 четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
 Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
 подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
@@ -501,13 +501,13 @@ phone, and every control has a name for TalkBack.
 и не открывайте банк. Близкий, у которого сайты открываются свободно, может поделиться своим интернетом:
 **Ещё → Для опытных → Попросить близкого поделиться**.
 
-По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Какие сайты через VPN** можно выбрать
+По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
 **Только заблокированные**: остальные откроются напрямую и увидят ваш адрес. Банки и государственные приложения,
 которые не работают с VPN, выключите в **Ещё → Какие приложения через VPN**, их может быть до 50.
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
-* **Скорость и чистота** (на главной и в **Ещё**) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
+* **Скорость и чистота** (в **Ещё** или по нажатию на график скорости на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
   скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
   что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера
@@ -535,7 +535,8 @@ phone, and every control has a name for TalkBack.
 * **Обновление** — приложение обновляется само: раз в день и при запуске спрашивает о новой версии, по Wi-Fi скачивает её сразу.
   На Android 10 и 11 установку всегда подтверждаете вы. Подпись файла должна совпасть с подписью установленного
   приложения. Выключается на той же странице.
-* **Для опытных** — прежний пул своих серверов Trojan и мобильный прокси по USB.
+* **Для опытных** — всё остальное, по группам: способы подключения, сайты и реклама, серверы, обмен и пул, проверки и
+  обновления. Там же прежний пул своих серверов Trojan и мобильный прокси по USB.
 
 ## Private pool: scope and checks
 

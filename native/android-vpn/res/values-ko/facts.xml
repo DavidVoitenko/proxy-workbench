@@ -3,4 +3,11 @@
 <resources>
     <string name="home_bank">은행 앱은 VPN 없이</string>
     <string name="home_hotspot">인터넷을 공유 중이에요. 연결된 기기는 VPN을 거치지 않아요.</string>
+    <string name="home_free">무료 서버</string>
+    <string name="home_partly">앱마다 주소가 숨겨지는 건 아니에요</string>
+    <string name="key_claimed">서버 이름에서 국가를 가져와요</string>
+    <string name="key_use_stranger">응답이 끊기면 앱이 다른 서버를 사용해요.</string>
+    <string name="why_cast">전송 버튼으로는 안 돼요. TV가 VPN을 거치지 않고 직접 동영상을 불러와요. 휴대전화 화면 전체를 미러링하세요.</string>
+    <string name="routes_home">VPN을 켜도 집에 있는 프린터, TV와 다른 기기를 계속 사용할 수 있어요.</string>
+    <string name="routes_home_locked">Android가 VPN 없이 연결하는 것을 차단해 지금은 이런 기기를 찾지 못할 수 있어요.</string>
 </resources>

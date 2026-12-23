@@ -173,7 +173,6 @@
     <string name="own_line">Paste a link or a line</string>
     <string name="own_paste">Paste the link</string>
     <string name="own_yours">Your own servers</string>
-    <string name="public_short">A stranger’s server. Fine for sites and video, better not for passwords and banking.</string>
     <string name="review_add">Add and connect</string>
     <string name="review_checking">Checking whether it works…</string>
     <string name="review_silent">Does not answer now</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Through Tor</string>
     <string name="help_warp">Through WARP</string>
     <string name="way_on">On</string>
-    <string name="way_off">Off</string>
     <string name="tor_hint">Slow, but it often passes where nearly everything is closed</string>
     <string name="tor_ask_more">Pages go through three stations of volunteers. The last one can read unprotected pages, so do not enter passwords or open your bank. Calls and games do not work. The network may notice that you use Tor.</string>
     <string name="tor_yes">Try it</string>

@@ -105,9 +105,9 @@
     <string name="give_app_share">Kirim aplikasi</string>
     <string name="give_closed">Halaman ditutup.</string>
     <string name="give_codes">Tampilkan kode server</string>
-    <string name="give_codes_hint">Di ponsel lain, buka “Lainnya” → “Proxy saya”, lalu ketuk tombol pindai</string>
+    <string name="give_codes_hint">Di ponsel lain, buka “Lainnya” → “Server atau proxy saya”, lalu ketuk tombol pindai</string>
     <string name="give_hotspot">Setelan jaringan</string>
-    <string name="give_keys_hint">Mereka akan menggunakan server yang sama dengan Anda.</string>
+    <string name="give_keys_hint">Server ini akan tetap digunakan sampai Anda mengubah kata sandi langsung di server.</string>
     <string name="give_no_network">Aktifkan Wi-Fi atau hotspot agar ponsel lain dapat terhubung ke ponsel ini.</string>
     <string name="give_page">Bagikan melalui Wi-Fi</string>
     <string name="give_page_code">Kode berisi alamat halaman</string>
@@ -169,10 +169,9 @@
     <string name="own_all">Semua server</string>
     <string name="own_check">Periksa dan hubungkan</string>
     <string name="own_lead">Belum punya? Tidak perlu. Aplikasi akan mencari server gratis secara otomatis.</string>
-    <string name="own_line">Tempel baris dari penjual</string>
+    <string name="own_line">Tempel tautan atau baris</string>
     <string name="own_paste">Tempel tautan</string>
     <string name="own_yours">Server Anda</string>
-    <string name="public_short">Server milik orang lain. Cocok untuk membuka situs dan menonton video, tetapi sebaiknya jangan gunakan untuk memasukkan kata sandi atau melakukan transaksi perbankan.</string>
     <string name="review_add">Tambahkan dan hubungkan</string>
     <string name="review_checking">Memeriksa apakah berfungsi…</string>
     <string name="review_silent">Tidak merespons saat ini</string>
@@ -186,7 +185,7 @@
     <string name="share_change">Ubah</string>
     <string name="share_code">Kode berisi tautan ke aplikasi</string>
     <string name="share_file">Kirim sebagai file</string>
-    <string name="share_hint">Bagikan aplikasi, bahkan tanpa internet</string>
+    <string name="share_hint">Tautan GitHub, kode, atau file tanpa internet</string>
     <string name="share_scan">Minta mereka mengarahkan kamera ponsel ke sini</string>
     <string name="share_scan_hint">Ponsel itu perlu internet</string>
     <string name="share_servers">Kirim server</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">Tidak ada server di negara ini yang merespons saat ini.</string>
     <string name="trouble_servers_silent">Tidak ada server yang merespons saat ini.</string>
     <string name="trouble_blocked">Internet berfungsi, tetapi jaringan ini memblokir semua yang kami coba.</string>
-    <string name="trouble_other_vpn">VPN lain sedang aktif. Matikan terlebih dahulu.</string>
+    <string name="trouble_other_vpn">Android hanya mengizinkan satu VPN aktif sekaligus. Jika kantor Anda yang mengaktifkannya, hanya mereka yang bisa mematikannya.</string>
     <string name="trouble_not_allowed">Android memerlukan izin Anda untuk terhubung.</string>
     <string name="trouble_ended">Koneksi terputus.</string>
     <string name="trouble_no_space">Tidak dapat menyimpan. Periksa ruang penyimpanan yang tersedia.</string>
@@ -233,7 +232,7 @@
     <string name="help_other_network">Pilih jaringan lain</string>
     <string name="help_fastest">Pilih negara tercepat</string>
     <string name="help_ask_friend">Minta bantuan orang terdekat</string>
-    <string name="help_own_server">Proxy saya</string>
+    <string name="help_own_server">Server atau proxy saya</string>
     <string name="help_allow_others">Gunakan server publik</string>
     <string name="help_settings">Buka setelan VPN</string>
     <string name="help_reset">Hapus lalu mulai lagi</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">Lewat Tor</string>
     <string name="help_warp">Lewat WARP</string>
     <string name="way_on">Aktif</string>
-    <string name="way_off">Mati</string>
     <string name="tor_ask_more">Halaman melewati tiga relay sukarelawan. Relay terakhir dapat membaca halaman tanpa perlindungan, jadi jangan masukkan kata sandi atau buka aplikasi bank. Panggilan dan game tidak berfungsi. Jaringan mungkin mengetahui bahwa Anda memakai Tor.</string>
     <string name="tor_yes">Coba</string>
     <string name="tor_allow">Coba jika cara lain tidak berhasil</string>

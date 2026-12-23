@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Gratis, de otra persona</string>
+    <string name="kind_own">Suyo</string>
+    <string name="kind_two">Doble</string>
+    <string name="look_title">Idioma y tema</string>
+    <string name="expert_ways">Formas de conexión</string>
+    <string name="expert_sites">Sitios y anuncios</string>
+    <string name="expert_exchange">Intercambio y grupo</string>
+    <string name="expert_checks">Comprobaciones y actualizaciones</string>
+    <string name="hint_routes">Todos o solo los bloqueados, y sus excepciones</string>
+    <string name="hint_must">Solo se usa un servidor que los abra</string>
+    <string name="hint_servers">Elija, compruebe o borre uno</string>
+    <string name="hint_friend">Alguien cercano comparte su conexión a Internet con usted</string>
+    <string name="hint_report">Ayuda a otras personas en la misma red</string>
+    <string name="hint_update">Versiones nuevas, automáticas o manuales</string>
+</resources>

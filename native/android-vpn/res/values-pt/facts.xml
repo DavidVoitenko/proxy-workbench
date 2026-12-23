@@ -3,4 +3,11 @@
 <resources>
     <string name="home_bank">Banco sem VPN</string>
     <string name="home_hotspot">Você está compartilhando sua internet. Esses dispositivos passam fora da VPN.</string>
+    <string name="home_free">Servidor grátis</string>
+    <string name="home_partly">Seu endereço não fica oculto em todos os aplicativos</string>
+    <string name="key_claimed">País indicado pelo nome do servidor</string>
+    <string name="key_use_stranger">Se ele parar de responder, o aplicativo usa outro servidor.</string>
+    <string name="why_cast">O botão de transmitir não ajuda: a TV carrega o vídeo por conta própria, fora da VPN. Espelhe a tela inteira do celular.</string>
+    <string name="routes_home">Impressoras, TVs e outros aparelhos de casa continuam funcionando com a VPN ligada.</string>
+    <string name="routes_home_locked">A busca por esses aparelhos pode falhar agora, porque o Android bloqueia conexões sem a VPN.</string>
 </resources>

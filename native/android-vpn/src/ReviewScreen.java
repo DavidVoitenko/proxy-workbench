@@ -44,8 +44,7 @@ final class ReviewScreen extends Screen {
         }
         if (list.nodes.size() == 1) one(p, list.nodes.get(0));
         else many(p);
-        if (!list.strangers.isEmpty() || alone) p.hint(page, "people", t("public_short"), Parts.AMBER);
-        if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.hint(page, "globe", t("proxy_open"), Parts.AMBER);
+        if (!list.strangers.isEmpty() || alone) p.risk(page, t("way_risk"));
         boolean nothing = known == list.nodes.size() && address == null && !alone; // a proxy that was used before may be wanted again
         if (nothing) p.hint(page, "check", t("review_known"), Parts.GREEN);
         if (list.over() > 0) p.hint(page, "help", t("review_over", OpenNodes.MAX_NODES, list.over()), Parts.AMBER);
@@ -59,6 +58,7 @@ final class ReviewScreen extends Screen {
         if (some) p.quiet(page, t("review_add_all", list.nodes.size()), () -> add(list.settled(alive)));
         LinearLayout more = p.details(page, false);
         p.note(more, t("review_owner"));
+        if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.note(more, t("proxy_open"));
         if (address != null) p.note(more, t("review_subscription", String.valueOf(Uri.parse(address).getHost())));
         if (unverified > 0) p.note(more, t(list.nodes.size() == 1 ? "key_unverified" : "review_unverified", unverified));
         if (list.skipped > 0) p.note(more, t("review_skipped", list.skipped));
@@ -206,6 +206,5 @@ final class ReviewScreen extends Screen {
         boolean idle = app.idle();
         app.home(idle && count == list.nodes.size() ? "" : done, Ui.GOOD);
         if (idle) app.connect();
-        if (idle && list.nodes.stream().anyMatch(OpenNodes.Node::open)) app.say(t("proxy_open"), Ui.WAIT); // it was not read on a page that went by
     }
 }

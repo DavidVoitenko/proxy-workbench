@@ -105,9 +105,9 @@
     <string name="give_app_share">发送应用</string>
     <string name="give_closed">页面已关闭。</string>
     <string name="give_codes">显示服务器二维码</string>
-    <string name="give_codes_hint">在另一部手机上打开“更多”→“我的代理”，然后点击扫描按钮</string>
+    <string name="give_codes_hint">在另一部手机上打开“更多”→“自己的服务器或代理”，然后点按扫描按钮</string>
     <string name="give_hotspot">网络设置</string>
-    <string name="give_keys_hint">对方将使用与您相同的服务器。</string>
+    <string name="give_keys_hint">对方可以一直使用这台服务器，直到您在服务器上修改密码。</string>
     <string name="give_no_network">请打开 Wi-Fi 或热点，让另一部手机能连接到这部手机。</string>
     <string name="give_page">通过 Wi-Fi 分享</string>
     <string name="give_page_code">包含页面地址的二维码</string>
@@ -169,10 +169,9 @@
     <string name="own_all">所有服务器</string>
     <string name="own_check">检查并连接</string>
     <string name="own_lead">没有自己的代理也没关系，应用会自动寻找免费服务器。</string>
-    <string name="own_line">粘贴服务商提供的代理链接</string>
+    <string name="own_line">粘贴链接或一行文本</string>
     <string name="own_paste">粘贴链接</string>
     <string name="own_yours">您自己的服务器</string>
-    <string name="public_short">陌生人的服务器。可以浏览网站和看视频，最好不要输入密码或使用网银。</string>
     <string name="review_add">添加并连接</string>
     <string name="review_checking">正在检查是否可用…</string>
     <string name="review_silent">目前没有响应</string>
@@ -186,7 +185,7 @@
     <string name="share_change">更改</string>
     <string name="share_code">包含应用链接的二维码</string>
     <string name="share_file">以文件发送</string>
-    <string name="share_hint">没有网络也能传送应用</string>
+    <string name="share_hint">GitHub 链接、代码，或无需联网传送的文件</string>
     <string name="share_scan">请对方用手机相机扫描</string>
     <string name="share_scan_hint">对方的手机需要联网</string>
     <string name="share_servers">发送服务器</string>
@@ -222,7 +221,7 @@
     <string name="trouble_country_silent">该国家/地区目前没有服务器响应。</string>
     <string name="trouble_servers_silent">目前没有服务器响应。</string>
     <string name="trouble_blocked">互联网可用，但此网络阻止了我们尝试的所有方法。</string>
-    <string name="trouble_other_vpn">另一个 VPN 已开启。请先将其关闭。</string>
+    <string name="trouble_other_vpn">Android 一次只能运行一个 VPN。如果 VPN 是雇主开启的，只有雇主能将其关闭。</string>
     <string name="trouble_not_allowed">Android 需要您的许可才能连接。</string>
     <string name="trouble_ended">连接已被关闭。</string>
     <string name="trouble_no_space">无法保存。请检查可用空间。</string>
@@ -233,7 +232,7 @@
     <string name="help_other_network">选择其他网络</string>
     <string name="help_fastest">使用最快的国家/地区</string>
     <string name="help_ask_friend">请亲友分享</string>
-    <string name="help_own_server">我的代理</string>
+    <string name="help_own_server">自己的服务器或代理</string>
     <string name="help_allow_others">使用公共服务器</string>
     <string name="help_settings">打开 VPN 设置</string>
     <string name="help_reset">删除并重新开始</string>
@@ -655,7 +654,6 @@
     <string name="help_tor">通过 Tor</string>
     <string name="help_warp">通过 WARP</string>
     <string name="way_on">已开启</string>
-    <string name="way_off">已关闭</string>
     <string name="tor_ask_more">网页会经过志愿者运营的三个中继节点。最后一个节点可以读取未加密的页面，因此请勿输入密码或打开银行网站。通话和游戏无法使用。网络可能会发现您正在使用 Tor。</string>
     <string name="tor_yes">试试看</string>
     <string name="tor_allow">其他方式都无效时再试</string>
