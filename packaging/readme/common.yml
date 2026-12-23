@@ -171,6 +171,14 @@ links:
     default: docs/start/one-program.md
   start_tv:
     default: docs/start/tv-console-router.md
+  start_playstation:
+    default: docs/start/playstation.md
+  start_switch:
+    default: docs/start/nintendo-switch.md
+  start_xbox:
+    default: docs/start/xbox.md
+  start_androidtv:
+    default: docs/start/android-tv.md
   ownproxies:
     default: docs/proxies/own-proxies.md
   tools:

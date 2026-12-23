@@ -320,7 +320,7 @@ works.way.tor: "Tor"
 
 guides.title: "Guías según lo que quiera hacer"
 guides.text: "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](@start_choose)."
-guides.open: "**Sitios abiertos:** [en este ordenador](@start_connect) · [en Android](@start_android) · [en un iPhone](@start_iphone) · [elegir un país](@start_country) · [mediante su propio proxy](@start_ownproxy) · [servicios de IA](@start_ai) · [Telegram](@start_telegram) · [en todo el ordenador](@start_whole) · [un programa](@start_oneprogram) · [un televisor, una consola o un router](@start_tv)"
+guides.open: "**Sitios abiertos:** [en este ordenador](@start_connect) · [en Android](@start_android) · [en un iPhone](@start_iphone) · [elegir un país](@start_country) · [mediante su propio proxy](@start_ownproxy) · [servicios de IA](@start_ai) · [Telegram](@start_telegram) · [en todo el ordenador](@start_whole) · [un programa](@start_oneprogram) · [un televisor, una consola o un router](@start_tv) · [PlayStation](@start_playstation) · [Nintendo Switch](@start_switch) · [Xbox](@start_xbox) · [Android TV](@start_androidtv)"
 guides.proxies: "**Proxies:** [encontrar gratis](@start_find) · [conectarse a través de ellos](@start_freevpn) · [comprobar una lista](@start_list) · [una dirección para un programa](@start_address) · [scripts, agentes de IA y n8n](@start_scripts)"
 guides.people: "**Dar la aplicación a alguien:** [sin internet](@start_offline)"
 guides.trouble: "**Problemas:** [no funciona](@start_trouble) · [no se abre un sitio](@start_site) · [¿es bueno este servidor?](@start_check) · [solo se abren unos pocos sitios](@start_allowed) · [pasar a un ordenador nuevo](@start_move) · [quitar la aplicación](@start_remove)"
