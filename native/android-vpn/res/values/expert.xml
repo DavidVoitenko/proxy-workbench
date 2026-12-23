@@ -15,4 +15,6 @@
     <string name="hint_friend">Someone close shares their internet with you</string>
     <string name="hint_report">Helps other people in the same network</string>
     <string name="hint_update">New versions, by themselves or by hand</string>
+    <string name="hint_safe">What was measured on this connection</string>
+    <string name="hint_two">Two servers in a row, but slower</string>
 </resources>

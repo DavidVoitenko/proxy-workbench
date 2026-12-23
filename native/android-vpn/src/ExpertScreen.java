@@ -17,8 +17,8 @@ final class ExpertScreen extends Screen {
         p.head(title(), false, true);
 
         LinearLayout ways = group(p, "expert_ways");
-        p.row(ways, "shield", Parts.GREEN, t("guard_title"), t("guard_two_title"), t(Shield.level(app) == Shield.Level.TWO ? "guard_two_short" : "guard_one_short"), () -> app.open(new ShieldScreen()));
-        p.row(ways, "shield", Parts.AZURE, t("help_warp"), state(Warp.accepted(app), "warp_hint"), "", () -> app.open(new WarpScreen()));
+        p.row(ways, "double", Parts.GREEN, t("guard_two_title"), state(Shield.level(app) == Shield.Level.TWO, "hint_two"), "", () -> app.open(new ShieldScreen()));
+        p.row(ways, "guard", Parts.AZURE, t("help_warp"), state(Warp.accepted(app), "warp_hint"), "", () -> app.open(new WarpScreen()));
         if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), state(Tor.on(app), "tor_hint"), "", () -> app.open(new TorScreen()));
         LinearLayout strangers = p.bare(ways, null);
         p.tile(strangers, "people", Parts.AMBER, 44);
@@ -45,7 +45,7 @@ final class ExpertScreen extends Screen {
         int must = Model.mustOpen(app).size();
         p.row(sites, "check", Parts.GREEN, t("must_title"), t("hint_must"), must > 0 ? Lang.number(must) : "", () -> app.open(new MustScreen()));
         LinearLayout ads = p.bare(sites, null);
-        p.tile(ads, "shield", Parts.GREEN, 44);
+        p.tile(ads, "guard", Parts.GREEN, 44);
         TextView words = (TextView) p.text(ads, t("ads_title"), t(Model.blockAds(app) ? "ads_on" : "ads_hint")).getChildAt(1);
         p.toggle(ads, Model.blockAds(app), on -> {
             if (!Model.blockAds(app, on)) return false;
@@ -63,7 +63,7 @@ final class ExpertScreen extends Screen {
         usb = p.row(exchange, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
 
         LinearLayout checks = group(p, "expert_checks");
-        p.row(checks, "shield", Parts.GREEN, t("safe_now"), t("safe_title"), "", () -> app.open(new ShieldScreen()));
+        p.row(checks, "shield", Parts.GREEN, t("safe_now"), t("hint_safe"), "", () -> app.open(new SafetyScreen()));
         p.row(checks, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
         p.row(checks, "report", Parts.PURPLE, t("menu_report"), t("hint_report"), "", () -> app.open(new ReportScreen()));
         p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));

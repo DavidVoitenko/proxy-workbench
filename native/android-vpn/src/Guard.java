@@ -3,16 +3,15 @@ package org.proxyworkbench.vpn;
 
 import android.widget.LinearLayout;
 
-/** On the page "Protection": what is protected now, by measurements of this connection, and the protections one by one. */
+/** The page SafetyScreen: what is protected now, by measurements of this connection, and the protections one by one. */
 final class Guard {
     private Guard() { }
 
-    static void rows(MainActivity app, Ui ui, LinearLayout page) {
+    static void rows(MainActivity app, LinearLayout page) {
         Screen screen = app.top();
         Parts p = new Parts(screen);
         boolean stranger = stranger();
         long connection = Safety.connection();
-        p.section(page, Lang.t("safe_now"));
         java.util.List<Safety.Line> lines = Safety.lines(app, Model.everything(app));
         if (lines.isEmpty()) p.note(page, Lang.t(app.idle() ? "safe_now_off" : "safe_now_none"));
         else {
@@ -43,7 +42,7 @@ final class Guard {
         });
 
         LinearLayout watch = p.tall(p.bare(page, null));
-        p.tile(watch, "shield", Parts.AZURE, 46);
+        p.tile(watch, "guard", Parts.AZURE, 46);
         int gone = Safety.condemned(app);
         p.text(watch, Lang.t("safe_watch"), Lang.join(Lang.t("safe_watch_hint"), gone > 0 ? Lang.t("safe_watch_gone", gone) : ""));
 
@@ -65,8 +64,9 @@ final class Guard {
             p.text(row, Lang.t("safe_locked"), Lang.t("safe_locked_hint"));
         } else p.tall(p.row(page, "power", Parts.AMBER, Lang.t(locked == null ? "safe_unlocked_perhaps" : "safe_unlocked"), Lang.t("safe_unlocked_hint"), "", app::vpnSettings));
 
-        p.section(page, Lang.t("safe_limits"));
-        p.note(page, Lang.t("safe_limits_hint"));
+        LinearLayout more = p.details(page, false);
+        p.section(more, Lang.t("safe_limits"));
+        p.note(more, Lang.t("safe_limits_hint"));
     }
 
     private static boolean stranger() { return TunnelService.health.state == Health.State.CONNECTED && TunnelService.health.stranger; }

@@ -200,7 +200,7 @@ final class HomeScreen extends Screen {
             else if (search) searching();
             else if (on || weak) connected(code,weak);
             else {
-                country(code,Face.word("country"),null,code == null ? Face.word("fastest") : Countries.name(code));
+                country(code,Face.word("country"),Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
             }
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             Invite.below(app,ui,foot,now);
@@ -260,7 +260,7 @@ final class HomeScreen extends Screen {
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         String notice = Safety.notice();
-        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new ShieldScreen())),"shield",notice,true);
+        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"lock",notice,true);
     }
 
     /** A stranger's server has had time to show where it stands, and has not. */

@@ -15,4 +15,5 @@
     <string name="hint_friend">Una persona vicina condivide la sua connessione con te</string>
     <string name="hint_report">Aiuta altre persone sulla stessa rete</string>
     <string name="hint_update">Nuove versioni, in automatico o manualmente</string>
+    <string name="hint_safe">Cosa è stato misurato su questa connessione</string>
 </resources>

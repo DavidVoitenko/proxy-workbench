@@ -330,12 +330,19 @@ class Service(unittest.TestCase):
         self.assertIn('guard_all_sites', choice)
 
     def test_no_tick_before_sites_see_a_server(self):
+        # A choice proves nothing. The line about the level only says what is missing, and the shield with its tick stands beside
+        # the address that sites have seen.
         page = (PHONE / 'src/ShieldScreen.java').read_text(encoding='utf-8')
         line = page[page.index('static void line(MainActivity app, Ui ui, LinearLayout foot) {'):]
         line = line[:line.index('/** The way of the connection')]
-        self.assertEqual(line.count('"shield"'), 1)
-        self.assertIn('proven ? ui.icon("shield"', line)
-        self.assertRegex(line, r'boolean proven = !single && [^;]*Health\.State\.CONNECTED\s+&& TunnelService\.exit != null && Boolean\.TRUE\.equals\(TunnelService\.exit\.hidden\);')
+        self.assertNotIn('"shield"', line)
+        self.assertIn('if (!single && !(', line)
+        home = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        seen = home[home.index('private void exit(String code) {'):]
+        self.assertIn('boolean hidden = now.hidden && all;', seen)
+        self.assertIn('ui.icon(hidden ? "shield" : "globe"', seen)
+        moment = (PHONE / 'src/Moment.java').read_text(encoding='utf-8')
+        self.assertIn('exit != null && Boolean.TRUE.equals(exit.hidden);', moment)
 
     def test_a_search_in_vain_for_another_pair_is_told(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
@@ -382,10 +389,11 @@ class Service(unittest.TestCase):
     def test_tick_requires_full_coverage(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')
         self.assertIn('RUN.presentExit == TunnelService.exit ? RUN.presentExit : null', run)
-        page = (PHONE / 'src/ShieldScreen.java').read_text(encoding='utf-8')
-        proven = page[page.index('boolean proven = '):].split(';', 1)[0]
-        for guard in ('Model.everything(app)', 'Model.apart(app) == 0', 'TunnelService.apart() == 0', 'TunnelService.health.pair'):
-            self.assertIn(guard, proven)
+        page = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        whole = page[page.index('private void exit(String code) {'):]
+        whole = whole[whole.index('boolean all = '):].split(';', 1)[0]
+        for guard in ('Model.everything(app)', 'Model.apart(app)==0', 'TunnelService.apart()==0', '!now.serverless'):
+            self.assertIn(guard, whole)
 
     def test_pair_messages_are_available_in_english_and_russian(self):
         for folder in ('values', 'values-ru'):

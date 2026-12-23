@@ -15,4 +15,6 @@
     <string name="hint_friend">Близкий человек даст вам свой интернет</string>
     <string name="hint_report">Поможет другим людям в такой же сети</string>
     <string name="hint_update">Новые версии, сами или вручную</string>
+    <string name="hint_safe">Что измерено на этом подключении</string>
+    <string name="hint_two">Два сервера подряд, но медленнее</string>
 </resources>

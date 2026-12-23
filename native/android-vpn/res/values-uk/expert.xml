@@ -15,4 +15,5 @@
     <string name="hint_friend">Хтось поруч ділиться з вами інтернетом</string>
     <string name="hint_report">Допомагає іншим людям у тій самій мережі</string>
     <string name="hint_update">Нові версії: автоматично або вручну</string>
+    <string name="hint_safe">Що перевірено в цьому підключенні</string>
 </resources>

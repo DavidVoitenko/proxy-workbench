@@ -15,4 +15,5 @@
     <string name="hint_friend">亲友与您分享他们的网络</string>
     <string name="hint_report">帮助使用同一网络的其他人</string>
     <string name="hint_update">自动或手动获取新版本</string>
+    <string name="hint_safe">此连接的检测结果</string>
 </resources>
