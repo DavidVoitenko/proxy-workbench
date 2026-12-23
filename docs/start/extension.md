@@ -46,7 +46,7 @@ Until the extension is published in the stores, Firefox forgets temporary add-on
 1. Click the extension icon and pick a source:
    - **Free checked**: HTTP and SOCKS5 proxies checked every three hours by GitHub Actions for this project, with mirror fallbacks.
    - **My proxy**: host, port, and optional login and password. For a proxy with a login, click **Allow proxy login**.
-   - **Local gateway**: Proxy Workbench running on this computer (`127.0.0.1:8899` by default).
+   - **Gateway**: Proxy Workbench running on this computer (`127.0.0.1:8899` by default).
 2. For free proxies, choose **Country** (starts at **Fastest**) and click **Connect**.
 3. Before the first free proxy, the extension shows a warning. Read it and click **Got it, connect**.
 4. The extension checks candidates in order, up to 12 addresses with a 6 s limit each, and shows progress: **Checking proxy 3 of 12**.
@@ -70,8 +70,8 @@ Open **Settings** inside the popup:
 
 ## If it did not work
 
-- **"No working proxy found."** The extension tried up to 12 addresses and turned the proxy off. Try another country, click **Refresh list**, or try again later.
-- **"Could not load the proxy list."** This network blocks GitHub and its mirrors. Use **My proxy** or **Local gateway**.
+- **No working proxy found.** The extension tried up to 12 addresses and turned the proxy off. Try another country, click **Refresh list**, or try again later.
+- **Could not load the proxy list from GitHub or its mirrors.** This network blocks GitHub and its mirrors. Use **My proxy** or **Gateway**.
 - **A proxy died while in use.** For free proxies, the extension tries the next candidate and updates the badge (`...` while searching, `ON` when connected, `X` on failure). Your own proxy and the local gateway never fall back to a stranger's server.
 - **Your bank or a local site fails.** Add its domain to **Bypass proxy** and click **Save**.
 - **Your own proxy with a password fails.** Check the login and password and click **Allow proxy login**.
