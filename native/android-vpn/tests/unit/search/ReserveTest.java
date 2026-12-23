@@ -131,6 +131,9 @@ public final class ReserveTest {
         // A list for another country needs no change here.
         String more = "{\"sources\":[" + row("a-open", "aa", "blocked", 150) + "," + row("a-day", "aa", "whitelist", 60) + "," + row("a-small", "aa", "blocked", 90)
             + "," + row("b-day", "bb", "whitelist", 900) + "," + row("c-open", "cc", "blocked", 9) + "," + row("world", "any", "blocked", 9) + "]}";
+        List<PublicLists.Source> all = PublicLists.all(read("../../proxy_workbench/unblock/public_sources.json"));
+        expect(all.size() == lists.size() + 1 && all.get(0).id.equals("proxy-workbench-fresh") && PublicLists.suited(all, "", false).get(0) == all.get(0),
+            "The list that GitHub checks comes first");
         same(names(PublicLists.read(more), "aa"), "[a-day, a-small]");
         same(names(PublicLists.read(more), "bb"), "[b-day]");
         same(names(PublicLists.read(more), "cc"), "[]");

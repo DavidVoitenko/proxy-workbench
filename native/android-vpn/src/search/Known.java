@@ -246,7 +246,7 @@ public final class Known {
         List<String> texts = new ArrayList<>();
         int all = 0;
         try {
-            List<PublicLists.Source> lists = PublicLists.every(PublicLists.read(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), false);
+            List<PublicLists.Source> lists = PublicLists.every(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), false);
             all = lists.size();
             PublicLists.texts(lists, true, task.every(), Atlas.LIST_BYTES, (source, text) -> {
                 texts.add(text);
@@ -328,7 +328,7 @@ public final class Known {
     private static List<PublicLists.Source> left(Context context, boolean limited) throws IOException {
         List<PublicLists.Source> rest = new ArrayList<>();
         long now = SystemClock.elapsedRealtime();
-        for (PublicLists.Source source : PublicLists.suited(PublicLists.read(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), limited)) {
+        for (PublicLists.Source source : PublicLists.suited(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), limited)) {
             Long at = taken.get(source.id);
             if (at == null || now - at > HOUR_MS) rest.add(source);
         }

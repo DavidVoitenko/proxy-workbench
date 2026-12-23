@@ -63,6 +63,20 @@ public final class PublicLists {
         return Collections.unmodifiableList(result);
     }
 
+    /** The list that GitHub checks for this project every three hours: servers that have just answered, with their real countries. */
+    private static final String FRESH = "{\"sources\":[{\"id\":\"proxy-workbench-fresh\",\"format\":\"links\",\"region\":\"any\",\"purpose\":\"blocked\",\"nodes\":1500,"
+        + "\"homepage\":\"https://github.com/DavidVoitenko/proxy-workbench\",\"checked\":\"2026-12-23\","
+        + "\"url\":\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\",\"mirrors\":["
+        + "\"https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt\","
+        + "\"https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt\"]}]}";
+
+    /** The checked list, then those of the catalogue inside the app. */
+    public static List<Source> all(String catalog) {
+        List<Source> result = new ArrayList<>(read(FRESH));
+        result.addAll(read(catalog));
+        return Collections.unmodifiableList(result);
+    }
+
     /** Lists made for a country first, then the general ones. `limited`: the network opens only approved sites. */
     public static List<Source> suited(List<Source> all, String region, boolean limited) {
         List<Source> result = new ArrayList<>();

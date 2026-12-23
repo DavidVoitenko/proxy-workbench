@@ -243,7 +243,7 @@ public final class ReserveKeeper {
             try {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
-                List<PublicLists.Source> all = PublicLists.read(asset(context, "public_sources.json"));
+                List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"));
                 List<PublicLists.Source> lists = Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT));
                 if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
                 java.util.Set<String> done = new java.util.HashSet<>();
