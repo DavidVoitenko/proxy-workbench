@@ -59,7 +59,7 @@ def make_aapt(badging, tree, expected_apk=None):
 ILLUSTRATIONS = {'launcher_sphere': 432, 'aurora': 1080, 'night': 1080, 'art_welcome': 960, 'art_heart': 220,
                  **dict.fromkeys(('art_blocked', 'art_empty', 'art_gift', 'art_open', 'art_server', 'art_share', 'art_trouble'), 640)}
 #: By day the main page has the light of all other pages behind it, so this scene has one form. The icon has one too.
-ONE_FORM = {('drawable-nodpi', 'night'), ('drawable-night-nodpi', 'launcher_sphere')}
+ONE_FORM = {('drawable-night-nodpi', 'launcher_sphere')}
 
 def webp(data):
     """The chunks of a WebP file."""
