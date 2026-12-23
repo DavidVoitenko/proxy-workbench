@@ -5634,7 +5634,7 @@
 
   /** What the check of speed and cleanliness (line-check.js) needs from this page. `next` tells whether to check again. */
   const lineBridge = {
-    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
+    state: () => ({on: session().phase === 'connected', id: session().current?.id || '', free: session().current?.source === 'public', hides: options().hide_address === true, canDevice: view?.capabilities?.device === true && !bypassing()}),
     async next() {
       const next = nextAddress();
       if (!next) return goTo('countries', inWays);

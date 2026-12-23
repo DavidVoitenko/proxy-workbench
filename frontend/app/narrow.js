@@ -260,6 +260,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
     move($('quick-output'), $('shell-feedback'));
+    move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
     options.querySelector('summary').after($('quick-form'));
     if (!goal.value) goal.value = 'site';

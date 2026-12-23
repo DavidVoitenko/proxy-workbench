@@ -1786,6 +1786,7 @@ class Desktop(unittest.TestCase):
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
         expect(sheet).to_contain_text('Passwords and the bank are better without them')
+        expect(self.page.locator('#ob-find-warp')).to_be_hidden()     # Its terms are a question of their own, for later.
         # Nothing is chosen in advance, and the way back leads to the button.
         expect(self.page.locator('#ob-find-hint')).to_be_focused()
         sheet.get_by_role('button', name='Cancel').click()
@@ -1803,7 +1804,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_text('Disconnect')
         expect(self.page.locator('#ob-public-mark')).to_be_visible()
         expect(self.page.locator('#ob-progress')).to_be_hidden()
-        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, use_tor=True, use_warp=False))
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, use_tor=True))
         # The answer is remembered: the next time the button works at once. The settings row changes it.
         button.click()
         expect(state).to_have_text('Not connected')
@@ -1899,7 +1900,7 @@ class Desktop(unittest.TestCase):
         session['address_hidden'] = True
         sheet.locator('#ob-find-agree').click()
         expect(self.page.locator('#ob-public-mark')).to_be_visible(timeout=20000)
-        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True, use_tor=True, use_warp=False))
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True, use_tor=True))
         expect(shield).to_have_text('Your address is hidden')
         expect(button).to_be_hidden()
         self.page.locator('#ob-home-ways').click()
