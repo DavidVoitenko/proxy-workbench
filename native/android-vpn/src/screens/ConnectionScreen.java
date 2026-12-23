@@ -122,6 +122,12 @@ final class ConnectionScreen extends Screen {
         numbers.setLineSpacing(0, 1.15f);
         numbers.setFontFeatureSettings("tnum");
         numbers.setPadding(0, p.dp(4), 0, p.dp(8));
+        // Before the first check there is nothing to read, so its button stands above the empty rows and not below them.
+        boolean first = on && !runs && result == null;
+        if (first) {
+            buttons(p, null, true);
+            p.note(page, t("check_hint", SpeedTest.MEGABYTES));
+        }
         cards[0] = new Card(p, "gauge", t("check_speed"));
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
@@ -137,8 +143,7 @@ final class ConnectionScreen extends Screen {
             Checkup.stop();
             redraw();
         });
-        else buttons(p, result, on);
-        if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES));
+        else if (!first) buttons(p, result, on);
         if (on && !runs) p.row(p.group(page), "globe", Parts.AZURE, t("opens_title"), t("opens_hint"), "", () -> app.open(new OpensScreen()));
         ResultCard card = runs || result == null ? null : card(result);
         if (card != null) CardScreen.offer(p, card);
