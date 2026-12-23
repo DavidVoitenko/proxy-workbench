@@ -504,7 +504,7 @@ class PlaceTests(unittest.TestCase):
         places = removal.places(found, home=self.home, environ={}, platform='linux')
         self.assertEqual([Path(path).name for path in removal.plan(places)['strange']], ['backups'])
         self.assertEqual(removal.wipe(places), [])
-        self.assertEqual([str(path.relative_to(found.data)) for path in sorted(found.data.rglob('*'))], ['backups', 'backups/family.zip'])
+        self.assertEqual([path.relative_to(found.data).as_posix() for path in sorted(found.data.rglob('*'))], ['backups', 'backups/family.zip'])
 
     def test_a_disk_a_home_folder_and_a_link_are_never_deleted(self):
         for path in (Path('/'), self.home, self.home.parent):
