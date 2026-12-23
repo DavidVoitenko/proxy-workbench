@@ -207,3 +207,5 @@ and change bounds. It has no per-observation data. Without addresses the
 provider cannot match exits; the times allow a search in their own logs.
 Review it before sending; nothing is sent automatically. The result is a
 measurement of your own log, not a refund decision.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

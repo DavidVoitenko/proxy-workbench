@@ -45,3 +45,5 @@ Na telefonie z Androidem naciśnij **Więcej**, potem **Moje własne proxy** i w
 - **Działało, ale przestało.** Czy komputer lub aplikacja zostały uruchomione ponownie? Otwórz to samo miejsce, naciśnij **Zobacz, co się zmieni**, zaznacz pole i ponownie naciśnij **Zacznij udostępniać**. Stare zaproszenie zwykle nadal działa. Jeśli to nie pomoże, adres internetowy w Twoim domu prawdopodobnie się zmienił: naciśnij **Kopiuj zaproszenie** i wyślij je ponownie.
 - **Połączenie jest wolne.** Każda strona przechodzi przez Twoje łącze dwa razy: w obie strony.
 - **W obu miejscach strony są blokowane.** Udostępnianie nie pomoże. Jeśli masz działający serwer, [przekaż do niego dostęp](without-internet.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

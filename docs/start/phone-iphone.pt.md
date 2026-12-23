@@ -68,3 +68,5 @@ Depois disso, o celular funciona sem o computador. O código dá acesso ao seu p
 - **Você não tem computador.** O computador de alguém próximo serve para a primeira e a terceira opção: o celular só precisa dele uma vez.
 
 Esses aplicativos são feitos por outras pessoas, e o projeto não é responsável por eles. Testamos as três opções sem um iPhone de verdade.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

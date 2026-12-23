@@ -40,3 +40,5 @@ cannot predict an invoice with minimum charges or different billing rules.
 The comparison panel keeps the selection and rates in memory until you close
 or refresh it, change profiles, or leave **Sources**. Saving a report creates
 a separate, unencrypted copy on your computer.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

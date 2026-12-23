@@ -43,3 +43,5 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 - **La API responde 403.** La clave no tiene el permiso necesario. Emita otra que lo tenga.
 - **Usa Docker.** Dentro de un contenedor, `127.0.0.1` es el propio contenedor. Consulte la [guía de Docker](../automation/docker.md) (en inglés).
 - **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

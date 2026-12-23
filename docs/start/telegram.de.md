@@ -47,3 +47,5 @@ Auf einem iPhone nutzen Sie eine dieser [drei Möglichkeiten](phone-iphone.de.md
 - **Telegram verbindet sich ständig.** Klicken Sie in der App auf **Ausschalten**, dann erneut auf **Für Telegram einschalten** und **In Telegram öffnen**.
 - **Telegram ging nach dem Schließen der App oder einem Neustart des Computers nicht mehr.** Starten Sie die App, öffnen Sie dieselbe Stelle und klicken Sie erneut auf **Für Telegram einschalten**. Telegram verbindet sich von selbst. Oder schalten Sie den Proxy wie oben beschrieben aus.
 - **Nichts hilft.** Vielleicht sperrt Ihr Netz auch die Telegram-Website. Dann [verbinden Sie sich mit einem Knopf](connect.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

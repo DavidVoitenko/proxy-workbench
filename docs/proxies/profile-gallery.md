@@ -476,3 +476,5 @@ python -I -B packaging/check_gallery.py --canonical path/to/new-entry.json --bas
 подписанту отчёт или собирать массив JSON вручную не требуется.
 
 Автоматизированные офлайн-тесты модерации: `tests/test_gallery_review.py` (под `tests.offline_guard.offline_network()`).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

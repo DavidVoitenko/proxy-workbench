@@ -962,15 +962,8 @@ higher **Last request #** on the desktop. If the number stays unchanged,
 the client may be showing a saved copy. Reopening an existing profile can
 leave that copy intact. A one-hour interval in the profile is a suggestion.
 
-[Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases/tag/v6.1.0)
-was tested on Linux ARM64 in a disposable guest with only loopback, a
-temporary CA and synthetic HTTPS exits. Its `profile` command imported
-sing-box, Clash and Base64 from activated Workbench HTTPS links. All three
-kept TLS enabled for the exits. A fresh client database picked up the new
-selection and the change from one to four hours. Repeating `profile` with
-the same database returned the old record without contacting Workbench.
-The command also printed the private URL and could exit successfully on a
-refused import. Keep real device URLs out of commands and logs.
+The `profile` command of [Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases/tag/v6.1.0) prints the private URL and can end
+without an error on a refused import. Repeating it with the same database returns the old record. Keep real device URLs out of commands and logs.
 
 For a **Base64** subscription, the core’s linked-subscription reader
 fetched the same URL again when parsing the same local list. The parsed
@@ -1802,3 +1795,5 @@ until a successful retry. Old links stay revoked.
 
 - Ordinary issues use plain HTTP on loopback. Only grants activated through a separate HTTPS invitation are served to a trusted local network. A copy already imported into a client can survive link revocation.
 - The default is `profile-update-interval: 1` with a static `profile-title`. The optional usage headers above contain no labels, credentials or endpoint addresses. Access can expire before a client refreshes. The server checks authorization on every read.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -90,3 +90,5 @@ English and Russian browser check, pressing Tab after the source comparison
 button focused the named results region. Right Arrow scrolled the wide
 table horizontally. Contrast and accessible name checks still have
 `incomplete` entries that need manual review.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

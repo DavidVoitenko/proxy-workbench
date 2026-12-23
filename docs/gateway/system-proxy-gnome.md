@@ -127,3 +127,5 @@ keyfile. Without the tools, those cases are skipped. The tests cover an
 empty profile, original manual routes, cancellation, exclusions, a failed
 staged edit and a conflicting writer. These checks ran on macOS with GLib.
 The isolated keyfile tests do not involve a desktop session.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -18,3 +18,5 @@ description: "本页已更新：现在只要点一个按钮，应用就会自动
 - [恢复 Telegram](telegram.zh-CN.md)
 - [通过免费代理连接](free-proxies-vpn.zh-CN.md)
 - [还没想好？先回答四个问题](choose.zh-CN.md)
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

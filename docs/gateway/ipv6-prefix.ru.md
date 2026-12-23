@@ -30,3 +30,5 @@ proxy-workbench ipv6-prefix entry --folder ./my-server --session shop
 Адреса `2001:db8::/32` отведены для примеров: подставьте свой префикс. `plan` ничего не записывает. `files` сохраняет ещё и `plan.json`, он нужен команде `entry`. Имя сессии держит один адрес, в нём допустимы буквы, цифры, `_` и `.`.
 
 В Windows PowerShell `<` не работает. Выполните команду `ssh` из `cmd` или сначала скопируйте файл через `scp`.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -252,3 +252,5 @@ and other identifying details. Use them only when those details are needed.
 ## Reuse the measurements
 
 Choose **Save report as JSON** to download the same sample as a `provider-report/1` document. Confirm the warning about names, origins and prices first. Use the resulting file with the [provider audit](provider-audit.md). Treat the JSON and HTML as unencrypted private files.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

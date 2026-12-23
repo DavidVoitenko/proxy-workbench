@@ -171,3 +171,5 @@ python -m proxy_workbench corporate-chain \
 | `local_pem_required`, `pem_unavailable`, `pem_too_large`, `pem_changed`, `too_many_certificates`, `too_many_ca_files`, `invalid_host` | Ошибка локального пути, размера, количества сертификатов/CA или формата `--host`. |
 | `system_roots_required`, `system_roots_unavailable`, `system_roots_empty`, `too_many_system_roots` | Ошибка использования `--confirm-sha256`/`--bundle-dir` в офлайн-режиме `--ca`, недоступность или превышение лимита корней TLS-контекста. |
 | `pem_pin_required`, `pem_pin_mismatch`, `local_bundle_required`, `bundle_exists`, `bundle_unsupported`, `bundle_write_failed`, `ca_load_failed` | Отсутствует или не совпал `--confirm-sha256`, небезопасный/существующий `--bundle-dir`, отказ загрузки OpenSSL или записи пакета. |
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

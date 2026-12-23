@@ -545,3 +545,5 @@ Workbench requests
 and the selected installer in the same directory. jsDelivr sees your IP
 address, repository, commit and requested paths. Put jsDelivr last to use
 it as a backup.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

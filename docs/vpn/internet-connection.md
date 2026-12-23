@@ -38,7 +38,7 @@ These programs go online directly, so sites see your address. That also holds wh
 - The list waits while **Always hide my address** or **Double protection** is on. The page says so. What these programs have open past the connection ends at once.
 - There is room for 50 programs.
 
-**On a Mac** with macOS 27 the system no longer tells the app which program opened a connection. The page says so and shows no button. Choose **Everything except** and list the sites. The list works on Windows, on Linux and on a Mac with an earlier macOS. It has been tested there with automated tests only, not by hand on each system.
+**On a Mac** with macOS 27 the system no longer tells the app which program opened a connection. The page says so and shows no button. Choose **Everything except** and list the sites. The list works on Windows, on Linux and on a Mac with an earlier macOS.
 
 ## Block ads and trackers
 
@@ -77,6 +77,8 @@ The **Internet** page shows the country only after a check through the server. U
 
 The way without a server shows your own address, so this list says nothing about it. Turn on **Always hide my address** if you do not want that way.
 
+**Always hide my address** looks at a server before it gets your traffic. The app asks `1.1.1.1` through that server which address it sees. A server that shows your own address, for example one at your home, is not used, and neither is one without an answer. The same holds when the app changes the server by itself, takes one from the reserve or connects again after a restart. If no server is left, the page says why.
+
 ## The icon next to the clock
 
 With the page closed only the icon is left. Its shape changes with the connection:
@@ -90,3 +92,5 @@ With the page closed only the icon is left. Its shape changes with the connectio
 The menu says **Connected: Netherlands** only when a check through the server has seen that country. Until then it says **Connected, country not checked yet**. **Another server** goes on through another working server at once. If there is none, the page **Internet** opens. Point at the icon to read the state in words.
 
 An icon of your own, set with `--tray-icon`, stays as it is.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

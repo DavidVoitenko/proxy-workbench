@@ -47,3 +47,5 @@ The page contains only counts, dates and fixed labels. Country codes come from t
 ## Python interface
 
 `pool_report.write(data, output, now=None)` writes the file and returns the summary dict. `pool_report.summarize(status, rows, now)` and `pool_report.render(summary)` build it from an already verified publication. Errors raise `pool_report.ReportError`, a `ValueError` subclass. `pool_report._parser()` and `pool_report.main(argv)` provide the command line.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

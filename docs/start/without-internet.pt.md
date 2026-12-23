@@ -51,3 +51,5 @@ Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar
 - **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca contém as letras I, L, O ou U.
 - **O navegador avisa sobre o certificado da página.** Isso é esperado: a página está no seu computador. Confira o número.
 - **A outra pessoa tem iPhone.** Veja [Conectar um iPhone](phone-iphone.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -42,3 +42,5 @@ Wpisz adres. Aplikacja ustali, co przeszkadza, i zaproponuje jeden przycisk, kt�
 - **Otwierają się tylko niektóre strony, na przykład banków.** Przeczytaj [Otwierają się tylko dozwolone strony](allowed-sites-only.pl.md).
 - **Usługa AI odmawia Ci dostępu.** Zobacz [ChatGPT i inne usługi AI](ai-services.pl.md).
 - **Coś innego.** Przeczytaj [Nie działa: co teraz](it-does-not-work.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

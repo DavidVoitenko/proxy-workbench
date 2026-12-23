@@ -577,3 +577,5 @@ python -m proxy_workbench.check_evidence --json --lang ru
 ```
 
 From Python, call `check_evidence.calibrate(lang='en')` and `check_evidence.render_calibration(report, lang='en')`.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

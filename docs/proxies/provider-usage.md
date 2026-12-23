@@ -120,3 +120,5 @@ The system store protects credentials in the password store and keeps
 metadata in the local private index. Neither mode writes usage into the
 main results database. Accounts without a valid provider label still have
 their normal gateway and byte limits but contribute no provider sessions.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

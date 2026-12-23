@@ -44,7 +44,7 @@ Proxy Workbench is now a free VPN as well. Press one button on the computer or t
 - [Download](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) and [everything that is new](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
 - [Which guide do I need?](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/choose.md)
 
-**What we know too little about:** networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
+**What helps most:** a word about networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
 
 Everybody who has sent changes for this version is named at the end of the release text. Thank you!
 

@@ -44,3 +44,5 @@ Ein Server gibt Ihnen einen Link, der mit `vless://`, `vmess://`, `ss://`, `troj
 - **Kein Server hat geantwortet.** Der Server ist ausgeschaltet oder wird hier blockiert. Prüfen Sie ihn im Bedienfeld des Hosting-Anbieters oder [richten Sie ihn erneut ein](own-server.de.md).
 - **Der Server lehnt Sie ab.** Der Link ist veraltet. Holen Sie sich einen neuen vom Server.
 - **Sie haben einen Proxy mit Benutzername und Passwort.** Siehe [Mein eigener Proxy](own-proxy.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

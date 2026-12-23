@@ -62,3 +62,5 @@ Uygulama size proxy listesi değil, bağlantı sağlar. Proxy bulup kopyalamak i
 
 - **Kendi sunucunuz.** **Daha fazla → Kendi proxy’m** alanına `vless://…` gibi bağlantıları da yapıştırabilirsiniz. [Kendi sunucunuz](i-have-a-key.tr.md).
 - **Sunucularınızı bilgisayardan aktarın.** Bilgisayarda **Telefon bağla** düğmesine, ardından **Android** seçeneğine basıp kamerayı koda tutun; bu kod uygulamayı getirir. **Uygulama kuruldu** düğmesine basın. Sunucularınızın olduğu sonraki kodu uygulamanın içinden tarayın: **Daha fazla → Kendi proxy’m → QR kodu tara**.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

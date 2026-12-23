@@ -274,3 +274,5 @@ python -m proxy_workbench.gallery_bundle install entry1.json entry2.json --temp 
 * Для обычной установки используйте `read_bundle`, `plan_bundle`, `apply_bundle`. При отдельном вычислении `compute_confirm_sha256` передайте открытое соединение SQLite в аргументе `conn=`.
 * Исключение: `BundleError` (наследник `profile_gallery.GalleryError`).
 * Тесты: `tests.test_gallery_bundle` (под `tests.offline_guard.offline_network()`).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

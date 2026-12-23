@@ -40,3 +40,5 @@ Das Finden und Kopieren von Proxys funktioniert am Computer. Auf einem Android-H
 - **Sie möchten wissen, warum ein Proxy nicht funktioniert.** Wählen Sie links **Proxys**, öffnen Sie **Weitere Einstellungen** und wählen Sie **Fehlgeschlagen**.
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
 - **Während der Suche ist Ihr Internet zu Hause langsam.** Viele gleichzeitige Verbindungen belasten einen kleinen Router. Wenn der Router sie ablehnt, wird die App langsamer. Warten Sie, bis die Suche beendet ist.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

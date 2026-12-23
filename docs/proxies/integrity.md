@@ -673,3 +673,5 @@ Saved results do not carry the rule hash, by design. The report reminds you to m
 | 3 | Insufficient facts for a conclusion |
 
 Messages follow the terminal language (`PROXY_WORKBENCH_LANG=ru|en`); the `code` fields in `--json` are stable.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

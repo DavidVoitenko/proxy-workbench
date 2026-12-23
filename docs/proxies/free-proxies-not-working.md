@@ -46,3 +46,5 @@ HTTP and SOCKS5 describe different proxy protocols, not just different port numb
 If the target returns a login page or challenge with HTTP 200, record a content mismatch, not a pass. A certificate error is not proof of interception on its own: a wrong hostname, clock, certificate chain or proxy configuration can also explain it. Stop rather than disabling verification. When yesterday's entry fails, compare timestamps and inspect the same approved upstream against the same fixture before assuming the site changed.
 
 [All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

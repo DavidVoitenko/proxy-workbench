@@ -112,3 +112,5 @@ can use the installed service's `--release-guard --allow-direct` command
 under the conditions in the service guide. This permits direct traffic.
 The packaging checks do not test Windows installation, signatures, ACLs,
 filter enforcement, routing, DNS, crash recovery or the recovery command.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

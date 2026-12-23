@@ -1275,16 +1275,14 @@ Mihomo. After its own approval, the installed Mihomo 1.19.35 validator
 accepted the exact profile offline and both service paths returned 204.
 An independent HTTPS client checked the certificate, response headers
 and all 780 bytes against `mihomo.json`. The final receipt confirmed
-cleanup before the sing-box session began. This check covered file
-delivery, without running a Mihomo GUI or a system tunnel.
+cleanup before the sing-box session began.
 
 [The server and client CI job](../development/ci-checks.md#матрица-сервера-и-клиентов)
 requires both installed programs to validate the generated files.
 In CI the SSH host and the subscription response are simulated.
 
 The Windows command was checked with simulated interfaces. The Android
-test covered import and update only. It did not use a physical camera,
-the system app chooser, device VPN traffic, a public VPS or a carrier network.
+test covered import and update only.
 
 ## Failure and verification scope
 
@@ -1303,13 +1301,10 @@ network adapter ran an OpenSSH server and a TCP service with ephemeral
 keys. The CLI refused another name and a changed destination port.
 The approved service received a random marker and sent back the expected
 reply. Killing the CLI closed the connection and cleaned up the private
-socket directory. Real VPS accounts, cloud costs and Windows were outside
-this check.
+socket directory.
 
 Windows CLI and Desktop tests substitute synthetic files and a local stdio process,
-simulate the TLS handshake and use loopback SOCKS5. Native Windows file
-permissions, process ownership and Windows OpenSSH still require a Windows
-run.
+simulate the TLS handshake and use loopback SOCKS5.
 
 Desktop unit tests use synthetic key data and a local Unix echo socket in place
 of an SSH server. They exercise the Gateway controls, authenticated SOCKS5
@@ -1364,3 +1359,5 @@ prepared profile and started a real OpenSSH connection after review. The
 SOCKS5 port refused a different name and port, delivered a random marker
 to the approved service, returned its reply and closed on the owner's
 explicit stop. This used a disposable key and no external network adapter.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -43,3 +43,5 @@ Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama hen�
 - **Bu bilgisayardan denetleyemiyorsunuz.** **Oradaki birinden iste** seçeneği bir bağlantı oluşturur. O kişi bağlantıyı uygulamasında açıp yanıtı size gönderir.
 - **Çalışıyordu, sonra durdu.** Aynı bölümü açıp yeniden denetleyin. Uygulama iki sunucudan hangisinin yanıt vermediğini söyler.
 - **Vazgeçtiniz.** Ödemeye devam etmemek için barındırma sitelerinden iki sunucuyu da silin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

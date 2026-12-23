@@ -159,12 +159,15 @@ GitHub non si apre? [Passa l’app senza internet](https://davidvoitenko.github.
 | Connettere una console, una TV o un router | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Ripristinare tutte le impostazioni prima di rimuovere l’app | ✓ | – |
+| Due server in fila: nessun gestore vede sia te sia i siti che apri | ✓ | – |
 | Bloccare i server di sconosciuti che falsificano i siti e non lasciar passare pagine senza cifratura | ✓ | – |
+| Connettersi solo tramite un server che apre i siti che ti servono | ✓ | – |
+| Scoprire se passano le chiamate e il traffico dei giochi | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN sul computer</b> · <b>18</b></summary>
+<summary><b>VPN sul computer</b> · <b>19</b></summary>
 
 - [Un pulsante](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html). L’app cerca da sola un modo: senza server, tramite server gratuiti o proxy gratuiti verificati.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Nascondere sempre il mio indirizzo](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html). L’app evita i modi senza server. Se **Tutto il computer** è disattivato, le chiamate dal browser e da alcuni programmi possono comunque passare fuori dalla VPN.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Restare senza connessione se cade la VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.it.html). All’inizio è disattivato. I siti nel browser aspettano la VPN invece di aprirsi senza. Per tutti i programmi, attiva anche **Tutto il computer**.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Riconnessione dopo il riavvio](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html) se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.

@@ -112,3 +112,5 @@ The [Desktop and API tests](../../tests/test_oxy246.py) and
 [recovery test](../../tests/test_oxy_desktop157.py) use synthetic accounts
 and a local HTTPS server. Live account access, range support and proxy
 authentication remain unverified.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

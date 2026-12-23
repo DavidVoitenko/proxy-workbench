@@ -103,3 +103,5 @@ GitHub-hosted machine and refuses any other. Its report contains the state that
 the machine was found in and whether Windows maintains `AutoDetect` by itself.
 Persistence across a real restart still requires validation on an isolated
 Windows machine.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

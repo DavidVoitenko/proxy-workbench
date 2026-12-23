@@ -43,3 +43,5 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 - **API odpowiada 403.** Klucz nie ma potrzebnego uprawnienia. Wystaw inny, z tym uprawnieniem.
 - **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../automation/docker.md) (po angielsku).
 - **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

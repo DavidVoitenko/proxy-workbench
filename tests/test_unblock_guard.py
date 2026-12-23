@@ -450,10 +450,13 @@ class PairTests(Judged):
         self.assertNotIn('Exit', [node['name'] for node in self.ok('state')['nodes']])
 
     def test_nobody_can_tell_the_address_of_the_last_server(self):
-        self.exits = {None: '203.0.113.5', 'Entry': '198.51.100.7', 'Third': '198.51.100.9', 'New': '198.51.100.10'}
-        self.begin(hide_address=True)
-        self.stays_closed('address_unknown')
-        self.exits['Exit'] = '198.51.100.8'     # Only a press opens it again, and as a pair.
+        self.exits = {None: '203.0.113.5', 'Entry': '198.51.100.7', 'Third': '198.51.100.9', 'New': '198.51.100.10',
+                      'Exit': None}
+        self.begin(hide_address=True)           # It is asked before it is taken, so nothing was ever opened.
+        until(lambda: self.view()['code'] == 'address_unknown')
+        self.assertEqual((self.view()['phase'], self.sessions), ('stopped', []))
+        self.assertEqual(self.service.options()['chain'], self.pair)
+        self.exits['Exit'] = '198.51.100.8'     # Another press asks anew, and it is still a pair.
         self.ok('start')
         until(lambda: self.view()['phase'] == 'connected' and self.view()['address_hidden'])
         self.assertEqual((self.view()['way'], self.view()['current']['name']), ('chain', 'Exit'))

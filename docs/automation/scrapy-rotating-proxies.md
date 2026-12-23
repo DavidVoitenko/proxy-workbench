@@ -46,3 +46,5 @@ Unlike a spider that carries a local proxy list around, Workbench's supported mi
 The supplied middleware owns its proxy settings. When testing an existing, separately configured Scrapy client that already sets `request.meta["proxy"]`, the same **fixed** standard desktop/CLI proxy username `session-smoke` can identify its approved test flow. Use either configuration mechanism, not both; never serialize a credential-bearing request. Keep the fixture, upstream and test name unchanged across callbacks.
 
 [All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

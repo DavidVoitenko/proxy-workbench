@@ -58,3 +58,5 @@ one observation. A limit reached before a decision excludes that address
 from the report and logs an aggregate warning without identifiers. Other
 addresses remain eligible for review. A database without the observation
 schema produces an empty report and a warning.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

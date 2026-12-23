@@ -119,3 +119,5 @@ All clients using this port share the same rules and counters. Workbench does no
 | `device_denied` | Check the single access, grant, storage, accounting, and remaining limit for the port. |
 
 For more details, see [client formats](../vpn/vpn-devices.md), [grant issuance and revocation rules](../vpn/vpn-grants.md), and [local subscription terms](../vpn/vpn-subscription.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

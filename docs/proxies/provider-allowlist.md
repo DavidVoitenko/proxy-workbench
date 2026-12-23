@@ -776,3 +776,5 @@ For exit 3 check the dashboard. For a home plan, check the saved
 No error triggers another write, fallback or automatic cleanup. For HTTP 429,
 wait at least [Webshare's documented minute](https://apidocs.webshare.io/#rate-limits)
 and any longer delay specified by the provider. Never repeat a move blindly.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

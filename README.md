@@ -159,12 +159,15 @@ Does somebody ask you for the app? Send the link to this page, not the file. [If
 | Connect a console, a TV or a router | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | See the speed of proxies and the black lists | ✓ | – |
+| Two servers in a row: nobody knows both you and your sites | ✓ | – |
 | Drop a stranger’s server that forges sites | ✓ | – |
+| Connect only through a server that opens the sites you name | ✓ | – |
+| Find out whether calls and games get through | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN on your computer</b> · <b>18</b></summary>
+<summary><b>VPN on your computer</b> · <b>19</b></summary>
 
 - [One button](https://davidvoitenko.github.io/proxy-workbench/start/connect.html). The app itself looks for a way: without a server, through free servers or through checked free proxies.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html). The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](docs/vpn/internet-connection.md). Off at first. Ads inside videos may stay.
 - [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html). The app then skips the ways without a server. Without **Entire computer**, calls in the browser and some programs can still go past the VPN.
 - [Protection from strangers’ servers](docs/vpn/strangers-servers.md). A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](docs/vpn/double-protection.md). Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Stay offline if the connection drops](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html). Off at first. Sites in the browser then wait for the VPN instead of opening past it. For all programs, turn on **Entire computer** too.
 - [A message when the connection is lost](docs/vpn/internet-connection.md), also while the page is closed.
 - [Connects again after a restart](https://davidvoitenko.github.io/proxy-workbench/start/connect.html) if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.

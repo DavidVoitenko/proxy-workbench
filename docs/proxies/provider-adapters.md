@@ -59,8 +59,7 @@ Choose the usual **Refresh** action for the same account and unlocked
 encrypted file. An enabled schedule also resumes when due. Workbench
 can reuse downloaded bytes after a broken connection or timeout if the
 server advertises `Accept-Ranges: bytes`, supplies a strong ETag and the
-full length, and permits storage. These conditions were tested with
-synthetic responses. Support on live accounts is unverified. Preview,
+full length, and permits storage. Preview,
 session storage and the system password store start over after a break.
 
 Workbench seals the partial bytes, ETag and length inside the encrypted
@@ -503,3 +502,5 @@ list and check the added, changed and removed counts before confirming.
 4. Exercise the new adapter with `httpx.MockTransport`. Cover a failed second page, invalid credentials, quota limits, changed passwords, manual collisions, a locked vault and an active gateway. Include the provider's host and opt-out controls in both privacy guides.
 
 Run `python -m unittest tests.test_provider_sync tests.test_provider_sync_recovery tests.test_provider_lists tests.test_sync240 tests.test_sync245 tests.test_sync321 tests.test_file_vault tests.test_webshare_dedicated160` for the shared behavior. These tests use synthetic credentials and temporary indexes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

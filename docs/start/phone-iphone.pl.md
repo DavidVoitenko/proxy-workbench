@@ -68,3 +68,5 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 - **Nie masz komputera.** Wystarczy komputer kogoś bliskiego, aby skorzystać z pierwszego albo trzeciego sposobu. Telefon potrzebuje go tylko raz.
 
 Te aplikacje tworzą inne osoby i projekt nie ma nad nimi kontroli. Wszystkie trzy sposoby sprawdziliśmy bez prawdziwego iPhone’a.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

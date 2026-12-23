@@ -562,7 +562,6 @@ IPv4 внутри одной виртуальной машины. При про�
 ссылке в другом окне WebView не удалось. Из исходной вкладки повторили
 отправку отчёта. Desktop автоматически обновил статус и показал один
 отчёт с двумя подтверждёнными портами из трёх и исходным временем.
-Физический телефон и реальную сеть получателя не проверяли.
 
 ## Invite one device
 
@@ -766,3 +765,7 @@ Refresh the owner panel to check activation or revoke the grant. After
 sleep, a vault lock or a network interruption, issue a fresh invitation.
 Revocation cannot erase a downloaded file or credentials copied from it.
 The optional listener is separate from the [local subscription](vpn-subscription.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

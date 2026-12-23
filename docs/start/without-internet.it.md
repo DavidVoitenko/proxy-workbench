@@ -51,3 +51,5 @@ Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi l'app
 - **La password non viene accettata.** Confrontala con quella sul foglio, un gruppo alla volta. Non contiene mai le lettere I, L, O o U.
 - **Il browser avvisa che il certificato della pagina non è valido.** È normale: la pagina è sul tuo computer. Controlla il numero.
 - **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

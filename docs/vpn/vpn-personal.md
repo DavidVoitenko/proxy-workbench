@@ -290,3 +290,5 @@ used the core's TUN DNS mapping for the destination. The receiving fixture
 verified the exact destination name and port in each CONNECT. This covers
 name forwarding in that setup. It cannot confirm how an external provider
 resolves names or how an arbitrary device handles DNS.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

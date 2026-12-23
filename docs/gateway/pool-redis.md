@@ -77,3 +77,5 @@ validation failures use `invalid_name`, `invalid_socket`, `invalid_rows`,
 Run `python -m unittest tests.test_pool_redis138` to exercise the adapter.
 The integration cases start only their own temporary Unix-socket instance
 and skip when the required local Redis tools are unavailable.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

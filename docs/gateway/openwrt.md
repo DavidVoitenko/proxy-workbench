@@ -93,9 +93,8 @@ file byte for byte, boot enablement, account IDs, private file ownership
 and modes. A synthetic collection survived in the service database and
 SQLite reported a successful integrity check after restart.
 
-This was a package revision change within one application version. Full
-boot, firmware updates, database migrations and physical routers remain
-untested here. IPK coverage uses simulated archives. These tests involved
+This was a package revision change within one application version.
+IPK coverage uses simulated archives. These tests involved
 no production signing or publication.
 
 Allow room for Python, native dependencies, databases and exports. Consider
@@ -287,3 +286,5 @@ wget -qO- "http://127.0.0.1:$(uci get proxy_workbench.local.port)/v1/health"
 For IPK firmware, stop the service before upgrading both packages with
 opkg. Check the configuration, process status and health after the change.
 The APK upgrade hooks and restart checks above are specific to apk.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

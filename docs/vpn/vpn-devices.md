@@ -196,7 +196,7 @@ even if you skipped **Check export formats**.
 | Format | UDP behavior in the file |
 | --- | --- |
 | Clash and sing-box | The generated rules reject UDP. Games and calls that require it may fail even when an exit passed an independent UDP test. |
-| Links and Base64 | The file contains proxy URIs without routing rules. UDP support on the receiving device remains untested. |
+| Links and Base64 | The file contains proxy URIs without routing rules. Whether UDP works depends on the receiving device. |
 
 In a transfer report, `transport.udp_policy` maps each format to `blocked`,
 `unspecified` or `refused`. A missing reject rule in a structured profile
@@ -500,3 +500,5 @@ include neither listener.
 
 For existing integrations that require an unauthenticated local port,
 use the separate **My proxies** workflow and confirm the connection.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

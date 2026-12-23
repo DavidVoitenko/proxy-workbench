@@ -139,3 +139,5 @@ proxy-workbench appsec-tools --har ./appsec-zap/zap.har --target app.example.tes
 ZAP 2.17.1 и mitmproxy 12.3.2 запускались с созданными файлами. Обе программы прошли через настоящий порт Workbench с паролем к локальному тестовому сервису, и их HAR прочитаны. К хосту на том же компьютере ZAP подключался напрямую, а ссылки на чужие хосты не открывал, в том числе на хост с похожим именем. Чужой HTTPS mitmproxy не трогал.
 
 Burp Suite не запускался: при первом запуске пользователь должен сам принять лицензию. Его настройки составлены по [документации PortSwigger](https://portswigger.net/burp/documentation/desktop/settings/network/connections) и файлам, которые сохранил сам Burp. Проверьте правило в окне, как описано выше. HAR из mitmproxy с числовым адресом IPv6 не разбирается: mitmproxy пишет такие адреса без скобок.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

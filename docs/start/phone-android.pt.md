@@ -60,3 +60,5 @@ O aplicativo conecta você, mas não fornece uma lista de proxies. Para encontra
 
 - **Seu próprio servidor.** O campo em **Mais → Meu proxy** também aceita links como `vless://…`. [Seu próprio servidor](i-have-a-key.pt.md).
 - **Seus servidores do computador.** No computador, pressione **Conectar um celular**, escolha **Android** e aponte a câmera para o código: ele instala o aplicativo. Pressione **O aplicativo está instalado**. No próprio aplicativo, leia o próximo código com seus servidores: **Mais → Meu proxy → Escanear um código QR**.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -68,3 +68,5 @@ Safari 和大多数应用都能使用这种连接。电话、游戏、邮件和�
 - **您没有电脑。** 请身边的人借用一下电脑，第一种和第三种方法只需要用电脑一次。
 
 这些应用由其他人开发，本项目无法管理它们。我们没有使用真实 iPhone 测试这三种方法。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

@@ -43,3 +43,5 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou par [vé
 - **L’API répond 403.** La clé n’a pas le droit nécessaire. Créez-en une autre avec ce droit.
 - **Vous utilisez Docker.** Dans un conteneur, `127.0.0.1` désigne le conteneur lui-même. Lisez le [guide Docker](../automation/docker.md) (en anglais).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

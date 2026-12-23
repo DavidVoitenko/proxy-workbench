@@ -255,3 +255,5 @@ compares 9 USD by traffic, 10 USD by IP and 15 USD unlimited. Fractional
 bytes round up once for the period. Costs use decimal arithmetic and remain
 strings in JSON. Ties are preserved. A single quote has no ranking. This
 scenario assumes the same workload and retry frequency throughout the period.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

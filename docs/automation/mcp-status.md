@@ -547,8 +547,7 @@ the owner close Desktop and remove that empty directory.
 On macOS the local test used two loopback CONNECT servers, synthetic
 network readings and the original exports with Playwright MCP 0.0.86 and
 Browser Use 0.11.9 in Chrome. It checked the request path and accounting
-on each exit and the shared stop after 429. It did not use a model, switch
-physical interfaces or measure a public IP. An independently launched
+on each exit and the shared stop after 429. An independently launched
 browser using only the JSON does not participate in this probe protocol.
 
 ### What the limits cover
@@ -1074,3 +1073,5 @@ are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
 Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission requires opt-in to a private search or a fixed run. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167 tests.test_mcp_matches192 tests.test_mcp_accept198` in the environment with the optional extra installed.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

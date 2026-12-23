@@ -68,3 +68,5 @@ Wynajmujesz dwa serwery: jeden za granicą, drugi w kraju. To kosztuje, a każdy
 - **Sprawdzenie nie daje jasnej odpowiedzi.** W większości krajów to na razie normalne: sprawdź to samodzielnie, jak opisano wyżej. W przeciwnym razie poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
 - **Wczoraj działało.** Lista się zmienia. Jeszcze raz spróbuj połączyć się z inną siecią.
 - **Chcesz tylko zadzwonić lub napisać.** Do zwykłych rozmów telefonicznych i SMS-ów internet nie jest potrzebny.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -103,3 +103,5 @@ proxy-workbench scan --config my-checks.json ...
 Возможные коды ошибок включают `E_CHECK_BUNDLE_IO`, `E_CHECK_BUNDLE_JSON`, `E_CHECK_BUNDLE_SCHEMA`, `E_CHECK_BUNDLE_REFERENCE`, `E_CHECK_BUNDLE_COLLISION`, `E_CHECK_BUNDLE_FORBIDDEN`, `E_CHECK_BUNDLE_ENGINE`.
 
 Пример безопасного пакета находится в [`examples/check-bundle.json`](../../examples/check-bundle.json) и использует только синтетические домены `.invalid`. Офлайн-проверка гарантирует синтаксическую и политическую корректность пакета и совместимость с движком `--config`, но не проверяет доступность внешнего сервиса, DNS-записи или реальное содержимое ответов сервера.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

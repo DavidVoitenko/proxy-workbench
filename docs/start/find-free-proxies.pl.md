@@ -40,3 +40,5 @@ Znajdowanie i kopiowanie proxy działa na komputerze. Na telefonie z Androidem [
 - **Chcesz wiedzieć, dlaczego proxy nie działa.** Wybierz po lewej **Proxy**, otwórz **Więcej ustawień** i wybierz **Nieudane**.
 - **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 - **Podczas wyszukiwania domowy internet działa wolniej.** Wiele połączeń naraz obciąża router. Gdy router odrzuca połączenia, aplikacja zwalnia. Poczekaj na zakończenie wyszukiwania.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

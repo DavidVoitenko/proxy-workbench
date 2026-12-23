@@ -68,3 +68,5 @@ Vous louez deux serveurs : un à l’étranger et un dans le pays. Cela coûte d
 - **La vérification ne donne pas de réponse claire.** C’est encore habituel dans la plupart des pays : faites un essai comme indiqué plus haut. Sinon, attendez quelques minutes et réessayez ; les restrictions vont et viennent.
 - **Ça fonctionnait hier.** La liste change. Réessayez une fois depuis l’autre réseau.
 - **Vous voulez seulement appeler ou écrire.** Les appels téléphoniques ordinaires et les SMS n’ont pas besoin d’internet.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

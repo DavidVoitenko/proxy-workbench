@@ -159,12 +159,15 @@ Did it help? A star on the [project page](https://github.com/DavidVoitenko/proxy
 | 连接游戏机、电视或路由器 | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | 卸载应用前恢复所有设置 | ✓ | – |
+| 依次经过两台服务器，没有任何一位运营者能同时看到您和您访问的网站 | ✓ | – |
 | 拦截伪造网站的陌生人服务器，并避免通过它访问未加密的网页 | ✓ | – |
+| 只通过能打开您所需网站的服务器连接 | ✓ | – |
+| 检查游戏和通话能否正常连接 | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>电脑上的 VPN</b> · <b>18</b></summary>
+<summary><b>电脑上的 VPN</b> · <b>19</b></summary>
 
 - [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [断线时保持离线](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。

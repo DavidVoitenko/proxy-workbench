@@ -159,12 +159,15 @@ GitHub が開けない人には、[インターネットなしでアプリを渡
 | ゲーム機、テレビ、ルーターを接続する | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | アプリを削除する前に、設定をすべて元に戻す | ✓ | – |
+| サーバーを 2 つ経由し、あなたと閲覧先の両方を知る持ち主が出ないようにする | ✓ | – |
 | サイトを偽装するサーバーを止め、暗号化されていないページを通さない | ✓ | – |
+| 必要なサイトが開けるサーバーだけを使って接続する | ✓ | – |
+| ゲームや通話がつながるか確認する | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>パソコンの VPN</b> · <b>18</b></summary>
+<summary><b>パソコンの VPN</b> · <b>19</b></summary>
 
 - [ボタンひとつ](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [アドレスを常に隠す](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 サーバーを使わない方法はスキップします。<b>パソコン全体</b>がオフの場合、ブラウザー内の通話や一部のプログラムは VPN を通らないことがあります。
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [接続が切れたら通信を止める](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)。 初期設定ではオフです。ブラウザーのサイトは VPN 経由になるまで待ちます。すべてのプログラムで有効にするには、<b>パソコン全体</b>もオンにしてください。
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [再起動後に再接続](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。

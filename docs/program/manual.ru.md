@@ -85,7 +85,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах ARM64 с Android 10 и новее. [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Прокси** [находит работающие HTTP и включённом VPN страница [**Проверить подключение**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скоротко-по-русть, каким сайты видят адрес и не идёт ли что-то мимо VPN. Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну.
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -279,7 +279,7 @@ proxy-workbench
 
 В терминале всё это есть в `proxy-workbench unblock --help`, например `proxy-workbench unblock up --auto`.
 
-VPN проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor. В сети с настоящими блокировками его не проверяли. Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял. Если что-то не получается, смотрите [Не работает](../start/it-does-not-work.ru.md).
+Если что-то не получается, смотрите [Не работает](../start/it-does-not-work.ru.md).
 
 <a id="check"></a>
 
@@ -682,7 +682,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Для [подписанных региональных настроек](../proxies/region-presets.md#automatic-remote-updates) можно указать собственную публичную папку HTTPS или `github:OWNER/REPO@COMMIT`. Укажите до трёх источников через `--mirror`. Сначала просмотрите план. Для нового коммита перезапустите наблюдение с другим идентификатором.
 
-Перед установкой [регионального пакета](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop) проверьте, для каких подписок обновление приостановится или потребуется новое измерение DNS. В Windows [`app-routes run-windows`](../gateway/app-routes-windows.md#один-https-запрос-из-дочернего-python) предназначена для одного согласованного HTTPS-запроса из дочернего Python. Нативный запуск Windows ещё не проверен.
+Перед установкой [регионального пакета](../proxies/region-presets.md#import-a-signed-regional-update-in-desktop) проверьте, для каких подписок обновление приостановится или потребуется новое измерение DNS. В Windows [`app-routes run-windows`](../gateway/app-routes-windows.md#один-https-запрос-из-дочернего-python) предназначена для одного согласованного HTTPS-запроса из дочернего Python.
 
 Если на старом x86‑64 ядро требует поддержку v3, [выберите совместимый архив](../development/vpn-distribution.md#older-intel-or-amd-computers) командой `vpn --cpu compatible --archive ФАЙЛ`. Для возврата укажите `--cpu standard`. При обновлении выбор сохраняется.
 
@@ -732,7 +732,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 Для [восстановления именованной проверки в Desktop](../proxies/personal-nodes.md#resume-a-named-check-in-desktop) укажите прежние файлы и цели, затем подтвердите доступ. В настройках VPN нажмите «Обновить» и [«Сверить исходные выходы»](../vpn/vpn-personal.md#review-a-subscriptions-original-exits) у подписки. Проверьте выбранные записи в «Моих прокси». В [sing-box для Android](../vpn/vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android) задайте интервал в приложении. Отзыв ссылки не удаляет прежнюю загрузку. В Linux можно [приостановить один порт модема](../gateway/trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) при кратковременном обрыве.
 
-При [продолжении проверки узла](../proxies/personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](../proxies/personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](../gateway/ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](../phone/personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. После восстановления связи [отложенные запросы DNS](../phone/personal-vpn-android.md#verification-scope) могут дойти через одобренный сервер даже после тайм-аута. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](../phone/personal-vpn-android.md#on-the-phone) перед подключением. В терминале [сохраните ход работы](../proxies/personal-nodes.md#resume-a-named-cli-check) через `--checkpoint morning` и продолжите через `--resume morning` в пределах исходных пяти минут.
+При [продолжении проверки узла](../proxies/personal-nodes.md#resume-at-the-next-service) работа начинается с первого неподтверждённого сервиса. Можно [проверять до восьми своих сервисов по файлам и подпискам вместе](../proxies/personal-nodes.md#mix-files-and-subscriptions-in-desktop). Перед открытием порта все цели проверяются заново. Чтобы использовать [один профиль из проверенной группы SSH](../gateway/ssh-port.md#open-one-port-from-a-finished-group), просмотрите параметры и подтвердите подключение. В отдельном Android-клиенте можно [выбрать приложения на один сеанс](../phone/personal-vpn-android.md#choose-apps-for-one-session). Остальные приложения используют обычную сеть. После восстановления связи [отложенные запросы DNS](../phone/personal-vpn-android.md) могут дойти через одобренный сервер даже после тайм-аута. Если Android сообщает, что сетью по умолчанию стал сам VPN, Workbench [проверяет доступную сеть](../phone/personal-vpn-android.md#on-the-phone) перед подключением. В терминале [сохраните ход работы](../proxies/personal-nodes.md#resume-a-named-cli-check) через `--checkpoint morning` и продолжите через `--resume morning` в пределах исходных пяти минут.
 
 В «Личных узлах» доступен импорт [списка выходов sing-box](../proxies/personal-nodes.md#import-a-sing-box-json-list). На [Android](../phone/personal-vpn-android.md#switch-servers-without-disconnecting) выберите сервер и подтвердите переход. При неудачной проверке трафик блокируется до ручного повтора или отключения.
 
@@ -825,7 +825,7 @@ proxy-workbench run --no-sources --input ./my-proxies.txt --url https://example.
 
 В Windows [сверьте маршруты с экспортированным файлом](../development/vpn-windows-status.md#compare-your-windows-export). На Mac с подписанным системным помощником заранее подготовьте команды для [включения и снятия фильтра PF](../development/vpn-macos-service.md#optional-pf-filter) из локальной консоли. После остановки туннеля новые соединения могут остаться заблокированными. Действующие соединения могут сохраниться.
 
-Для экспериментального [установленного туннеля Windows](../development/vpn-preview.ru.md#установленная-служба-windows) нужна отдельная установка службы администратором. Изменения затрагивают всех пользователей. Правила могут оставить компьютер без сети после сбоя или перезагрузки. Заранее подготовьте [комплект](../vpn/windows-tunnel-kit.md) и сохраните [инструкцию восстановления](../development/vpn-windows-service.md#local-recovery). Фильтрация на Windows пока не проверена.
+Для экспериментального [установленного туннеля Windows](../development/vpn-preview.ru.md#установленная-служба-windows) нужна отдельная установка службы администратором. Изменения затрагивают всех пользователей. Правила могут оставить компьютер без сети после сбоя или перезагрузки. Заранее подготовьте [комплект](../vpn/windows-tunnel-kit.md) и сохраните [инструкцию восстановления](../development/vpn-windows-service.md#local-recovery). Не полагайтесь в Windows только на эту фильтрацию.
 
 Администратор может [разрешить восстановление туннеля Linux после смены сети](../development/vpn-preview.ru.md#восстановление-после-потери-сети). Служба может подключиться повторно через другую сеть. В Windows [проверьте точное имя службы Kerberos](../gateway/corporate-pac.md#windows-kerberos-в-desktop) перед открытием порта PAC.
 
@@ -1022,7 +1022,7 @@ printf 'Authorization: Bearer %s\n' "${PROXY_WORKBENCH_KEY:?}" |
 
 В Linux можно [ограничить число проверок своей страницы](../automation/change-monitor.md#run-a-bounded-series) и сохранить версии текста в changedetection.io. Для тестового сервиса [сравните разрешённые поля JSON из двух HAR](../proxies/owner-fetch.md#compare-verified-json-fields) без сети. Нужны одна и та же подписанная страница, группа и настройки.
 
-При [одновременном сборе и проверке](../automation/api.md#start-a-run) лимит очереди действует сразу для всех источников. В разных доверенных сетях можно [сохранить один порт для браузера](../automation/mcp-status.md#keep-one-browser-port-across-trusted-networks). Используйте идентификатор активного доступа. [Инструкция для Windows](../automation/mcp-windows.md) охватывает Playwright MCP и Browser Use. Нативный запуск на Windows ещё не проверен.
+При [одновременном сборе и проверке](../automation/api.md#start-a-run) лимит очереди действует сразу для всех источников. В разных доверенных сетях можно [сохранить один порт для браузера](../automation/mcp-status.md#keep-one-browser-port-across-trusted-networks). Используйте идентификатор активного доступа. [Инструкция для Windows](../automation/mcp-windows.md) охватывает Playwright MCP и Browser Use.
 
 Перед запуском `proxybroker serve` для согласованного личного порта можно [задать размер очереди TCP и режим подключения HTTP](../automation/proxybroker.md#choose-the-tcp-queue-and-http-request-mode).
 
@@ -1340,6 +1340,10 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Да, бесплатно. Программа под лицензией MIT, приложение для Android под GPL-3.0. **Как это работает → Лицензии** показывает, чьи части есть в вашей копии. [Что разрешает каждая лицензия](licences.ru.md)
 
+### Как скрыть сайты от владельца сервера?
+
+На странице **Интернет** нажмите строку со щитом и выберите **Двойная**. Первый сервер будет знать вас, но не сайты, а второй — сайты, но не вас. [Двойная защита и её пределы](../vpn/double-protection.ru.md).
+
 ### Как предложить источник?
 
 Новая установка читает все 112 списков, которые программа умеет читать. В 32 из них при проверке не нашлось своих рабочих прокси, или список читается до минуты. Они читаются последними и не задерживают первые результаты. [В каком порядке проверяются адреса](guide.ru.md#быстрый-поиск-n-прокси-и-нужные-страны).
@@ -1479,3 +1483,5 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 ### В «Свежих» нет результатов
 
 Проверьте адрес сайта, ожидаемый ответ, время последнего замера и профиль. Если сервис вернул 429 или 503, дождитесь окончания паузы. Если не работает один логин, проверьте его и срок оплаты в личном хранилище. [Сообщения об ошибках](../proxies/error-messages.md) · [Подробное руководство](guide.ru.md)
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

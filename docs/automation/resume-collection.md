@@ -66,3 +66,5 @@ the collector can produce the individual resume records without creating
 an HTTP client. The optional API field `sources_reused` counts these
 records. It does not disclose identifiers or source URLs. The on-disk
 checkpoint keeps the original list of fingerprints for compatibility.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

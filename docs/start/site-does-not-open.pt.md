@@ -42,3 +42,5 @@ Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um 
 - **Só alguns sites abrem, como os bancos.** Leia [só sites permitidos abrem](allowed-sites-only.pt.md).
 - **Um serviço de IA não aceita você.** Veja [ChatGPT e outros serviços de IA](ai-services.pt.md).
 - **Outra coisa.** Leia [não funciona: e agora?](it-does-not-work.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -218,3 +218,5 @@ fixtures. They did not exercise public websites or paid accounts.
 ## Other languages
 
 See [Connect other languages to the local gateway](clients-other-languages.md) for aiohttp and Node.js examples.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

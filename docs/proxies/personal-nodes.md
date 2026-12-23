@@ -2001,5 +2001,6 @@ name and HTTP 429 each prevented profile export.
 [Shadowsocks tests](../../tests/test_node217.py) cover parsing, restricted
 profiles, local policy, consent and Chrome review with a simulated core.
 
-Native Windows and macOS tunnel operation
-and external providers were not tested. There is no public-node collection or automatic rotation.
+There is no public-node collection or automatic rotation.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

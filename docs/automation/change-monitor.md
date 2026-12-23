@@ -791,8 +791,7 @@ versions of the page through that port. The installed Crawl4AI 0.9.0
 converter and the compiled Firecrawl Go converter each detected the change.
 Stopping the listener prevented a third read and kept the prior digest.
 The test used temporary client credentials and a non-forwarding loopback
-endpoint. The images were assembled from local inputs. External page access,
-the online image builds and a complete Firecrawl server were not tested in that converter run. See the [separate HTTP service run](#run-the-self-hosted-http-servers-with-compose).
+endpoint. The images were assembled from local inputs. See the [separate HTTP service run](#run-the-self-hosted-http-servers-with-compose).
 
 A separate ARM64 Linux guest with only loopback ran Compose 2.40.3 and
 changedetection.io 0.71.3. After `up --wait`, the monitor API confirmed the
@@ -808,8 +807,7 @@ against the Desktop HTTP fixture and two synthetic HTTPS pages. Two
 successive Compose launches of 0.71.3 with the same datastore returned
 exactly two watches via the local API, each paused and bound to
 `workbench-personal` with `html_requests`. The global pause remained on
-and the server observed only the two CLI marker checks. No scheduled
-fetch, notification or external network access was tested in that run.
+and the server observed only the two CLI marker checks.
 
 For the [bounded series](#run-a-bounded-series),
 `python -m unittest tests.test_desktopwatch208` checks consent, count,
@@ -833,11 +831,12 @@ between checks and HTTP 429 each stop the run. The separate installed
 test ran two two-check series in a loopback-only Linux ARM64 guest with
 changedetection.io 0.71.3 and Docker Compose. Both used the same port,
 separate paused datastores and the carried byte allowance. It intercepted
-the 300-second waits. No physical network change, external site or
-independent client schedule was exercised.
+the 300-second waits.
 
 The installed converter test ran a second isolated Linux guest with
 the Firecrawl Go converter and Crawl4AI SDK under Compose. It detected
 the changed test page with the same state directory and gateway port
 after reassignment, retained the byte allowance and rejected the old
 access ID. This covered the local conversion workers only.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

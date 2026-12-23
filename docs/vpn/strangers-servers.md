@@ -68,3 +68,5 @@ The page shows whether somebody on the way could pretend to be the present serve
 - Up to seven minutes pass between two checks.
 
 Do not enter passwords or open your bank through a stranger’s server.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

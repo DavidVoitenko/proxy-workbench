@@ -56,3 +56,5 @@ order: 30
 - **システムがアプリを開かせてくれない。** [安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を見てください。
 - **プロキシが少なすぎる。** [使える無料プロキシを探す](find-free-proxies.ja.md)を見てください。
 - **スマホのアプリが動かない。** [Android](phone-android.ja.md#うまくいかないとき)または[iPhone](phone-iphone.ja.md#うまくいかないとき)を見てください。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

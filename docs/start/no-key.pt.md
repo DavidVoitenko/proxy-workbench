@@ -18,3 +18,5 @@ Também sem servidor:
 - [Voltar a usar o Telegram](telegram.pt.md)
 - [Conectar por proxies gratuitos](free-proxies-vpn.pt.md)
 - [Ainda está em dúvida? Quatro perguntas](choose.pt.md)
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

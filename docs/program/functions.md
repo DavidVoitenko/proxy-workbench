@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1149 functions of version 4.0.0, taken from its code. First those for everybody, then those for experienced people.
+1155 functions of version 4.0.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -14,6 +14,14 @@
 <a id="simple-vpn"></a>
 
 ### The VPN on the computer
+
+**Double protection**
+
+- [Find a server pair in different countries](../vpn/double-protection.md). The app looks for two servers with no apparent common owner and tests the route through both.
+- [Choose entry and exit countries](../vpn/double-protection.md). Set the first server's country and the country that websites see.
+- [Switch to another server pair](../vpn/double-protection.md). The app takes a tested backup pair or searches for a new one.
+- [Maintain double protection after a failure](../vpn/double-protection.md). If a pair fails, the app seeks a replacement without dropping to a single server on its own.
+- [Require Tor for the connection](../vpn/double-protection.md). If Tor stops, the connection stays closed until Tor returns.
 
 **Devices at home**
 
@@ -801,6 +809,10 @@
 <a id="expert-vpn"></a>
 
 ### The VPN on the computer
+
+**Double protection**
+
+- [Choose where your own server sits in the pair](../vpn/double-protection.md). Use your own server as the first hop or the exit.
 
 **Diagnosis of the VPN**
 

@@ -44,3 +44,5 @@ order: 30
 - **没有服务器响应。** 服务器可能关机了，或在您这里被屏蔽。请到主机服务商的控制面板检查，或[重新设置](own-server.zh-CN.md)。
 - **服务器拒绝连接。** 链接已过期。请从服务器获取新链接。
 - **您的代理带用户名和密码。** 请看[自己的代理](own-proxy.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

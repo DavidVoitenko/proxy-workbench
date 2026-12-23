@@ -20,8 +20,6 @@
 - **For experienced people:** [your own server](../start/i-have-a-key.md), [setting one up](../start/own-server.md), [sharing your internet](../start/help-relatives.md), Tor, Cloudflare WARP and tunnels.
 - **Fixed:** protection of banking and mail sites in the Docker gateway, the system proxy on macOS and Windows, several Windows failures.
 
-The new part was tested with a real core, a real Ubuntu and the real Tor network. Nobody has yet tried it in a network with real blocking or on a physical phone.
-
 ## New in 3.3.3
 
 In **Gateway**, [check your own IP or a published exit](../vpn/connection-review.md#check-my-ip-or-a-measured-exit).
@@ -914,3 +912,5 @@ Test only authorized endpoints. Respect site rules and local laws. Do not bypass
 ## 📜 License
 
 [MIT](../../LICENSE). Built-in source lists belong to their respective maintainers; their content, availability and licensing may change at any time.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

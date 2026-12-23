@@ -18,3 +18,5 @@ Sunucunuz olmasa da başka yollar:
 - [Telegram'ı geri getirin](telegram.tr.md)
 - [Ücretsiz proxy'lerle bağlanın](free-proxies-vpn.tr.md)
 - [Emin değil misiniz? Dört soru](choose.tr.md)
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

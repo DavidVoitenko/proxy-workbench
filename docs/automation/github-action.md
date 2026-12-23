@@ -58,3 +58,5 @@ It shows, for example, "38 of 500 answered · 2026-12-23". The picture comes fro
 - **Proxies with a login and a password are skipped.** The check takes no passwords.
 - The log shows numbers only. Addresses go into `working-file` and nowhere else.
 - Your job keeps its own Python. The action needs a runner with internet, because it installs four packages from PyPI.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

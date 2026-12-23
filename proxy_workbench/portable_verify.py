@@ -25,7 +25,7 @@ class DigestMismatch(ValueError):
 CHECKSUMS = {'docs/checksums-v3.2.0.txt', 'docs/checksums-v3.1.0.txt'}
 STATIC = CHECKSUMS | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
-    'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
+    'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json', 'proxy_workbench/contributors.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
     'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
     'proxy_workbench/tray/app-icon.png', 'proxy_workbench/tray/tray-icon.png',

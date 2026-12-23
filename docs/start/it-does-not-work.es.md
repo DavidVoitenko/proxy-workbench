@@ -56,3 +56,5 @@ Cualquiera puede leerlo. No publique nunca sus enlaces, contraseñas ni direccio
 - **El sistema no le deja abrir la aplicación.** Consulte [cómo abrirla de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
 - **Hay muy pocos proxies.** Consulte [Buscar proxies gratuitos que funcionen](find-free-proxies.es.md).
 - **La aplicación del teléfono no funciona.** Consulte [Android](phone-android.es.md#si-no-ha-funcionado) o [iPhone](phone-iphone.es.md#si-no-ha-funcionado).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

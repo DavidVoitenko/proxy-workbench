@@ -24967,7 +24967,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 @keyframes ob-blink { to { opacity: .3; transform: scale(.8); } }
 .ob-since { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: -8px; }
 .ob-since:not(:has(> :not([hidden]))) { display: none; }
-#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; }
+#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; color: #fde68a !important; background: rgb(120 74 8 / 46%) !important; border-color: rgb(251 191 36 / 42%) !important; }
 .ob-timer { font-size: clamp(28px, 3cqw, 38px); font-weight: 620; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--ob-white); }
 #page-unblock.ob-ready #ob-note { margin: 0 !important; max-width: 40ch; font-size: clamp(18px, 1.75cqw, 22px) !important; line-height: 1.45 !important; color: var(--ob-soft); text-wrap: pretty; }
 #page-unblock.ob-ready #ob-note:empty { display: none; }
@@ -25493,6 +25493,66 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 .own-ports p { margin: 0; }
 .own-port { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
 .own-port > * { overflow-wrap: anywhere; }
+
+/* ==========================================================================
+   Protection: the level, the pair of servers and the way through them
+   ========================================================================== */
+#page-unblock .ob-level {
+  position: relative; display: inline-block; max-width: 100%; min-height: 48px; padding: 8px 18px 8px 14px; border: 1px solid rgb(180 230 214 / 22%); border-radius: 99px;
+  color: var(--ob-white); background: rgb(8 26 26 / 62%); backdrop-filter: blur(10px); cursor: pointer; font: inherit; font-size: 17px; font-weight: 560; line-height: 1.3; text-align: start;
+  transition: border-color 220ms var(--pw-ease);
+}
+.ob-level-row { display: flex; align-items: center; gap: 10px; }
+.ob-level-row::after { content: ""; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 2px 2px 0 0; opacity: .7; transform: rotate(45deg); }
+#page-unblock .ob-level:hover { border-color: #34d399; }
+.ob-level-row > svg { flex: none; width: 24px; height: 24px; fill: none; stroke: #34d399; stroke-width: 1.8; stroke-linejoin: round; }
+#page-unblock .ob-level.ob-open { border-color: rgb(251 191 36 / 55%); }
+.ob-level.ob-open .ob-level-row > svg { stroke: #fbbf24; }
+
+/* Two servers: the way through them and its name are one card */
+#page-unblock .ob-level.ob-glass { display: block; width: 100%; padding: 0 0 16px; border-radius: 22px; }
+.ob-level.ob-glass .ob-level-row { padding-inline: 20px 26px; font-size: 19px; font-weight: 640; }
+.ob-level.ob-glass .ob-level-row::after { margin-left: auto; }
+
+/* Computer, glass spheres with the measured flags, a site. The light moves only where motion is wanted. */
+#page-unblock .ob-route { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 104px; padding: 18px 24px; }
+#ob-guard-route { max-width: 440px; margin-inline: auto !important; color: var(--ink); }
+.ob-route-end { position: relative; flex: none; width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.ob-sphere {
+  position: relative; flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 34% 26%, #a8f5da, #1a8f68 46%, #07352a 82%); box-shadow: 0 0 0 1px rgb(168 226 207 / 34%), 0 0 26px rgb(52 211 153 / 26%);
+}
+.ob-sphere svg { width: 46px; height: 46px; border-radius: 50%; }
+.ob-sphere::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 20%, rgb(255 255 255 / 62%), transparent 34%), radial-gradient(circle at 50% 112%, rgb(255 255 255 / 24%), transparent 46%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 22%); }
+.ob-route-line { position: absolute; left: 66px; right: 66px; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: linear-gradient(90deg, rgb(52 211 153 / 18%), rgb(52 211 153 / 62%), rgb(52 211 153 / 18%)); }
+.ob-route-line i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #d8fff0; box-shadow: 0 0 14px 4px rgb(94 240 184 / 75%); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ob-route-line i { animation: ob-travel 5.5s cubic-bezier(.45, .05, .55, .95) infinite; }
+}
+@keyframes ob-travel { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 86%, 100% { left: 100%; opacity: 0; } }
+
+/* Three large answers to one question */
+.ob-levels { display: flex; flex-direction: column; gap: 12px; }
+#page-unblock .ob-levelcard {
+  position: relative; display: flex; flex-direction: column; gap: 5px; width: 100%; padding: 18px 62px 18px 20px; border: 1.5px solid var(--pw-border); border-radius: 22px; cursor: pointer;
+  font: inherit; text-align: start; color: var(--ink); background: var(--ob-tile); box-shadow: inset 0 1px 0 var(--ob-hair); transition: border-color 220ms var(--pw-ease), background-color 220ms var(--pw-ease);
+}
+.ob-levelcard b { font-size: 21px; font-weight: 680; line-height: 1.25; }
+.ob-levelcard span { font-size: 17px; line-height: 1.45; color: var(--pw-muted); }
+#page-unblock .ob-levelcard:hover:not(:disabled), #page-unblock .ob-levelcard[aria-checked="true"] { border-color: var(--pw-accent); }
+#page-unblock .ob-levelcard:disabled { cursor: default; opacity: .72; }
+.ob-levelcard::after { content: ""; position: absolute; top: 20px; right: 18px; width: 28px; height: 28px; border: 2px solid var(--pw-border); border-radius: 50%; box-sizing: border-box; }
+.ob-levelcard[aria-checked="true"]::after { border: 8.5px solid var(--pw-accent); }
+#page-unblock #ob-guard-pair { margin-top: 6px; }
+.ob-guard-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+#page-unblock .ob-guard-now p { flex: 1 1 220px; font-size: 17px; line-height: 1.45; color: var(--pw-muted); }
+.ob-guard-now b { display: block; font-size: 19px; color: var(--ink); }
+#page-unblock #ob-guard-more > summary { padding: 8px 0; font-size: 17px; cursor: pointer; }
+#page-unblock #ob-guard :is(label, select) { font-size: 17px !important; }
+#page-unblock #ob-guard select { width: 100%; min-height: 54px; margin-top: 6px; padding-inline: 14px; border-radius: 16px; }
+#page-unblock #ob-guard > .hint { font-size: 16px !important; line-height: 1.5; }
+@container (max-width: 700px) { #page-unblock #ob-level { margin-block: 6px; } .ob-level.ob-glass .ob-level-row { font-size: 17.5px; } }
+@container (max-width: 420px) { #page-unblock .ob-route { gap: 6px; padding: 14px 16px; } .ob-sphere { width: 56px; height: 56px; } .ob-sphere svg { width: 40px; height: 40px; } .ob-route-line { left: 54px; right: 54px; } }
 
 /* Programs without the VPN and the switch against ads, on the page Internet. */
 #ob-programs .hint { margin: 0 0 6px; }

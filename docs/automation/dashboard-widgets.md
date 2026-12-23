@@ -1,6 +1,6 @@
 # Local dashboard examples
 
-Create a summary of saved group budgets, publication health and optional working counts. Each export is a point-in-time snapshot. The examples have been checked against Workbench's local data format. Compatibility with external dashboards and badge services has not been tested.
+Create a summary of saved group budgets, publication health and optional working counts. Each export is a point-in-time snapshot. The examples use Workbench's local data format.
 
 ## Start with an offline report
 
@@ -60,4 +60,8 @@ Exit code 0 means the command produced a result. Check the reported status befor
 
 ## Краткая справка
 
-Команда `dashboard-widgets` создаёт локальную сводку и примеры конфигурации. Совместимость с внешними сервисами не проверялась. Для обновления укажите `--expected-revision` из предыдущего манифеста. Проверяйте время формирования, контрольные суммы и статус. При `unavailable` актуальных показаний нет. После сбоя или параллельной правки сохраните обе версии файлов, включая содержимое `.dashboard-widgets-writing`, до ручного восстановления.
+Команда `dashboard-widgets` создаёт локальную сводку и примеры конфигурации. Для обновления укажите `--expected-revision` из предыдущего манифеста. Проверяйте время формирования, контрольные суммы и статус. При `unavailable` актуальных показаний нет. После сбоя или параллельной правки сохраните обе версии файлов, включая содержимое `.dashboard-widgets-writing`, до ручного восстановления.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -83,3 +83,5 @@ time and a review digest. `confirm` takes the same inputs and the returned
 digest. It recomputes the projection and returns only a decision. Inputs
 cannot supply an existing report, a note, a destination or a file path.
 The endpoint writes nothing. Rejections use fixed error codes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

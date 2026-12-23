@@ -68,3 +68,5 @@ Alquilará dos servidores: uno en el extranjero y otro dentro del país. Cuesta 
 - **La comprobación no da una respuesta clara.** Por ahora, esto es lo habitual en la mayoría de los países: compruébelo a mano como se explica arriba. Si no, espere unos minutos y vuelva a intentarlo; las restricciones aparecen y desaparecen.
 - **Ayer funcionaba.** La lista cambia. Pruebe otra vez con la otra red.
 - **Solo necesita llamar o escribir.** Las llamadas normales y los SMS no necesitan internet.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

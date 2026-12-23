@@ -208,3 +208,5 @@ Other failures still end with a traceback, because they indicate a defect that n
 The Windows GUI build (`proxy-workbench-gui.exe`), `pythonw` and the macOS app started from Finder or the Dock have no console. For the known causes above they show the same text in a native alert: a Windows message box, or a macOS alert shown by `/usr/bin/osascript`. The alert includes the title, cause, action, `doctor` command and code. The message is passed to the system as plain data, not as part of a command or script. It is never run through a shell. An unanswered macOS alert closes after two minutes. The macOS app also writes the message to standard error. Launching the macOS executable from a terminal prints the message only.
 
 The exit code stays 1. If the alert cannot be shown, for example on Linux without a console, the launch fails with the original error, as before this change. Unknown errors never produce an alert; they keep the normal crash path and its traceback. Command-line verbs and the worker process never show an alert.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

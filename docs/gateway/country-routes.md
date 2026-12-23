@@ -76,3 +76,5 @@ DNS isolation, actual egress country or protection of the operating system.
 These exports do not install a tunnel, change DNS settings or configure
 automatic downloads. Replace a profile when an approval or country
 observation changes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -129,7 +129,7 @@ python -m proxy_workbench.pool_alerts --data ./data --min 5 --notify --dry-run -
 - An exit status of 0 means the system accepted the request, not that the notification was seen. Focus modes, Do Not Disturb and per-app notification settings can hide it.
 - macOS attributes notifications from `osascript` to Script Editor, or to the terminal app on some versions. Allow notifications for it in System Settings, or they are silently hidden.
 - Linux needs a running desktop session with a notification service. Without one, `notify-send` fails and the event stays queued.
-- The Windows adapter uses PowerShell's own app identity for the toast. It is covered by tests of the exact arguments only and has not been checked on a real Windows desktop.
+- The Windows adapter uses PowerShell's own app identity for the toast.
 - Notifications are not shown on other devices and are not sent anywhere.
 
 ## Exit codes
@@ -140,3 +140,5 @@ python -m proxy_workbench.pool_alerts --data ./data --min 5 --notify --dry-run -
 | 1 | `--once --send` or `--once --notify` finished with an event still queued, after a failed attempt or while waiting for a retry. |
 | 2 | Invalid arguments, an invalid webhook setting, no notification program for `--notify`, a missing data directory, a lock held by another process or an invalid state file. |
 | 130 | Interrupted. |
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

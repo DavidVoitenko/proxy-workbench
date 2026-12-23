@@ -91,3 +91,5 @@ The output contains aggregate counts and provider and ASN labels. It omits proxy
 The loader accepts up to 250,000 ranges, 64 MiB of file data and 64 MiB after decompression, 16 KiB per input line and 128 columns. It checks an eight-second parsing budget between lines and after indexing. The JSON inventory limit is 8 MiB. The [report limits](network-overlap.md#coverage-and-privacy) apply separately.
 
 The desktop process caches one validated index or rejection for the current file identity. Replacing the file or changing its metadata triggers a new validation. Lookups use binary search in the sorted IPv4 or IPv6 ranges. A rejected replacement cannot silently reuse the old classifications.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

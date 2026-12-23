@@ -62,3 +62,5 @@ The app looks for these names in the release and in its `SHA256SUMS`:
 A new version tells the waiting old one that it is up. It answers `HEAD /` on the port from `gui-address.json` with `X-Workbench-Version` and with `X-Workbench-Update`, the `token` of `installed` in `self-update.json`. Every later version has to keep that, or the versions before it will take the update back.
 
 The release job publishes `SHA256SUMS` last. Until it is there, the app waits and asks again an hour later. To take a release back, make an earlier one the latest: copies that have not installed it yet drop it at the next check.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

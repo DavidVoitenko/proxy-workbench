@@ -44,3 +44,5 @@ Serwer daje Ci link zaczynający się od `vless://`, `vmess://`, `ss://`, `troja
 - **Żaden serwer nie odpowiada.** Serwer jest wyłączony albo zablokowany w tej sieci. Sprawdź go w panelu firmy hostingowej albo [skonfiguruj ponownie](own-server.pl.md).
 - **Serwer odrzuca połączenie.** Link jest nieaktualny. Pobierz nowy z serwera.
 - **Masz proxy z loginem i hasłem.** Zobacz [własne proxy](own-proxy.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

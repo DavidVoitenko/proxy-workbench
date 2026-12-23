@@ -78,3 +78,5 @@ does the rest.
 With a wrong date every site and most servers look broken. If several well-known sites agree that the clock is the
 reason, the page says so, shows what the clock says and offers **Open date and time**. The search goes on after you
 have corrected it.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

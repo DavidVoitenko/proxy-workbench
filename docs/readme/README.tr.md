@@ -159,12 +159,15 @@ Birinin GitHub’a erişimi yok mu? [Uygulamayı internet olmadan ulaştırın](
 | Oyun konsolu, televizyon veya yönlendirici bağlayın | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Uygulamayı kaldırmadan önce tüm ayarları sıfırlayın | ✓ | – |
+| Arka arkaya iki sunucu kullanın; hiçbiri hem sizi hem sitelerinizi görmesin | ✓ | – |
 | Sahte site gösteren sunucuyu durdurun, şifresiz sayfaları o sunucudan uzak tutun | ✓ | – |
+| Yalnızca ihtiyacınız olan siteleri açan sunucuyla bağlanın | ✓ | – |
+| Oyunların ve aramaların bağlanıp bağlanmadığını öğrenin | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>Bilgisayarınızda VPN</b> · <b>18</b></summary>
+<summary><b>Bilgisayarınızda VPN</b> · <b>19</b></summary>
 
 - [Tek düğme](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Adresimi her zaman gizle](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Bağlantı kesilince çevrimdışı kal](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Yeniden başlatınca yeniden bağlanır](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.

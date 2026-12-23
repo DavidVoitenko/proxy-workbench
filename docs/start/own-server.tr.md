@@ -47,3 +47,5 @@ Deneyimli kullanıcılar içindir. Başka bir ülkede küçük bir sunucu kirala
 - **“Bu örtü sitesi uygun değil.”** Başka, büyük bir site yazın.
 - **Çalışıyordu, sonra durdu.** **Sunucuyu denetle** düğmesine basın. Çalışıyorsa adres engellenmiş olabilir; barındırma şirketinden başka adres isteyin.
 - **Artık ihtiyacınız yok.** **Sunucudan kaldır** düğmesine basın. Ödemeye devam etmemek için barındırma sitesindeki sunucuyu da silin.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -103,3 +103,5 @@ The chart displays 20 observations and the separate check log displays up to
 for that address, with a 512 KiB limit per verdict and 48 MiB in total. The
 card warns if a read limit was reached. It cannot reconstruct observations
 that were never logged or have already been removed.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

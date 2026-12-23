@@ -835,3 +835,7 @@ Use a copy of your own exported list and accounts you are authorized to use. Thi
 **Private accounts and public pools stay separate.** A failed private connection never falls back to public proxies. For rotation across fresh published addresses, use the main gateway or [group ports](../gateway/group-ports.md). Group country filters use the endpoint country. Local group ports require no password. For one password-protected main gateway, set `PROXY_WORKBENCH_GATEWAY_TOKEN` before launch. For sticky sessions, the CLI option `gateway --session-ttl 10` sets the lifetime in minutes. It does not create a session by itself. Failover can change the address.
 
 **For integrations.** Use `{scheme}://{host}:{port}` in an [export template](../proxies/export-templates.md) for addresses without credentials. Including login details requires explicit confirmation and produces a readable plaintext file. The [Workbench API](api.md) checks an existing collection with `POST /v1/checks/check`. Use an API key scoped to that collection and a fresh `Idempotency-Key` for each new job. Poll `GET /v1/jobs/{id}?progress=true` for progress. This job does not check entries from **My proxies**.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

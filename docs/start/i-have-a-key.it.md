@@ -44,3 +44,5 @@ Un server ti dà un link che inizia con `vless://`, `vmess://`, `ss://`, `trojan
 - **Nessun server ha risposto.** Il server è spento o bloccato sulla tua rete. Controllalo nel pannello dell’azienda di hosting oppure [configuralo di nuovo](own-server.it.md).
 - **Il server non ti lascia entrare.** Il link non è più aggiornato. Prendine uno nuovo dal server.
 - **Hai un proxy con nome utente e password.** Leggi [Il mio proxy](own-proxy.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

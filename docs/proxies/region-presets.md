@@ -854,3 +854,5 @@ and a reliable clock. This local revision check cannot detect deletion or
 restoration of the entire store by someone with write access. Back up the
 directory with the rest of the Workbench data. Changing operator keys
 requires a separately reviewed migration.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

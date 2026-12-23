@@ -68,3 +68,5 @@ Sie mieten zwei Server: einen im Ausland und einen im eigenen Land. Das kostet G
 - **Die Prüfung ist nicht eindeutig.** Das ist in den meisten Ländern bisher normal. Prüfen Sie es wie oben selbst. Andernfalls warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
 - **Gestern ging es noch.** Die Liste ändert sich. Versuchen Sie es noch einmal über das andere Netz.
 - **Sie möchten nur telefonieren oder schreiben.** Für normale Anrufe und SMS brauchen Sie kein Internet.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

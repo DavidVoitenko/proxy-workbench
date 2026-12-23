@@ -47,3 +47,5 @@ Programınız çalışırken Proxy Workbench'i de açık tutun. Uygulama sayfas�
 - **Programınız bir betik.** [Birden çok dil için hazır örneklere](../automation/clients-other-languages.md) veya [API bağlantısına](api-mcp-n8n.tr.md) bakın.
 - **Önceki ayara dönmek istiyorsunuz.** Programınızın ayarlarından proxy'yi kapatın.
 - **Soldaki bölüm adları farklı.** **Gelişmiş mod** açıktır. Bu sayfanın anlattığı basit görünüme dönmek için üstteki düğmeye basın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -60,3 +60,5 @@ Aplikacja zapewnia połączenie, a nie listę proxy. Aby znaleźć i skopiować 
 
 - **Własny serwer.** Pole w **Więcej → Moje własne proxy** przyjmuje też linki takie jak `vless://…`. [Własny serwer](i-have-a-key.pl.md).
 - **Serwery z komputera.** Na komputerze naciśnij **Połącz telefon**, wybierz **Android** i skieruj aparat na kod: pobierze aplikację. Naciśnij **Aplikacja jest zainstalowana**. Zeskanuj kolejny kod z serwerami w samej aplikacji: **Więcej → Moje własne proxy → Zeskanuj kod QR**.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

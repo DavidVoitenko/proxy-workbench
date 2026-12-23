@@ -182,3 +182,5 @@ python -m unittest -v tests.test_winapp210.NativeWindowsRoute tests.test_winrout
 дочерний Python, HTTPS через тестовый выход на loopback и отсутствие
 подключения к контрольному прямому порту. WinAPI и ядро в этом тесте
 имитировались. Запуск на самой Windows пока не подтверждён.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

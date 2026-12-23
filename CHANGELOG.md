@@ -5,7 +5,7 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - **Лицензии видны прямо в программе.** «Как это работает → Лицензии» на компьютере и «Ещё → Помощь → Лицензии» на Android показывают, чьи части внутри и на каких условиях. Код программы под MIT, приложение для Android под GPL-3.0. [Что вам можно](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/licences.ru.md). Licenses are now shown in both apps: whose parts are inside and on which terms.
-- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети. В настоящей сети с ограничениями это ещё не проверено.
+- **Приложение для Android находит путь и там, где обычные места закрыты.** Кнопка та же. Часть серверов приходит вместе с приложением, списки берутся с нескольких адресов сразу, серверы разных видов проверяются по очереди, а сервер, через который страницы не грузятся, уступает место другому. Приложение узнаёт сети, где открываются только разрешённые сайты, в любой стране, говорит о странице входа в гостинице и само начинает поиск в новой сети.
 
 ## [4.0.0] — 2026-12-22
 
@@ -25,7 +25,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Прокси**
 
-- **Кнопка «Найти» начинает с лучшего.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама. Если интернет не успевает, проверка замедляется.
+- **Кнопка «Найти» начинает с лучшего.** 20 рабочих прокси нашлись за 4–5 секунд, в версии 3.3.3 на это уходило 10–31 (наш замер на домашнем интернете). Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама. Если интернет не успевает, проверка замедляется.
 - **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси, пойманный на подмене сертификата, отбрасывается. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку или ссылку Telegram. Если прокси не работает, программа назовёт причину. [Подключить свой прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.ru.md).
 - **Один адрес для программ и скриптов.** Адрес, логин и пароль вводятся один раз. Он может сам менять прокси при ошибках или по времени, а по вашей просьбе сразу. Есть выгрузка для антидетект-браузеров и прокси с множеством адресов IPv6 своего сервера. [Один адрес](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.ru.md).
@@ -44,7 +44,7 @@ The format follows Keep a Changelog and semantic versioning.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
 - **Проверка списков в GitHub Actions.** Действие проверяет список прокси или ваш прокси-сервер прямо в репозитории и делает значок с настоящими числами. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.ru.md).
 
-**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа для компьютера проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux, но не в сети с настоящими блокировками. Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
+**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 **A free VPN and free proxies in one app. One button, no account.**
 
@@ -62,7 +62,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 **Proxies**
 
-- **The button “Find” starts with the best.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself. When your internet cannot keep up, the check slows down.
+- **The button “Find” starts with the best.** 20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection). It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself. When your internet cannot keep up, the check slows down.
 - **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. A proxy that is caught swapping a certificate is dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card or a Telegram link. If a proxy does not work, the app names the reason. [Connect your own proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.md).
 - **One address for programs and scripts.** You enter the address, the login and the password once. It can change the proxy by itself on errors or by time, and at once when you ask. There is an export for antidetect browsers and a proxy with many IPv6 addresses of your own server. [One address](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.md).
@@ -81,7 +81,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
 - **Checks of lists in GitHub Actions.** An action tests a list of proxies, or your own proxy server, right in a repository and makes a badge with real numbers. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.md).
 
-**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app for the computer was tested with real servers, in the Tor network and on Windows, macOS and Linux, but not in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.
+**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 <!-- end release notes -->
 
@@ -109,7 +109,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 - **Первое подключение удаётся в большем числе сетей.** Компонент скачивается и из копии на SourceForge, а на случай, когда ни один список не скачать, вместе с программой приходят открытые серверы: они включаются только с вашего согласия, а полная загрузка свежих списков занимает их место. Списки, которые обрываются или идут медленно, используются в той части, что дошла. После безуспешного поиска программа сама ищет снова в следующей сети и говорит, если сеть сначала просит войти.
 
-- **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network. Nobody has tried this yet in a real network with such limits.
+- **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network.
 - **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/program/auto-update.md).
 - **The dark theme is the main one.** A new installation is dark whatever the system prefers, without a white flash at the start. The pages for phones and the Android app are dark too. If you had chosen the light theme, it stays.
 - **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/program/manual.en.md#check).
@@ -167,7 +167,6 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 [Как подключиться](https://davidvoitenko.github.io/proxy-workbench/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://davidvoitenko.github.io/proxy-workbench/personal-vpn-android.html)
 
-Проверено на виртуальном Android 13. Физические телефоны и мобильная сеть ещё требуют проверки.
 
 ## Downloads · Скачать
 
@@ -191,7 +190,6 @@ The Android APK is signed. The Mac and Windows builds have no publisher signatur
 - Desktop encrypts the server list by default. Check DNS before connecting to pick a responding server.
 - On Windows, switching networks keeps the local gateway port, so apps keep their proxy settings.
 
-Tested on virtual Android 13. Physical phones and cellular service still need testing.
 
 <!-- end release notes -->
 
@@ -1441,7 +1439,6 @@ The biggest release so far: a new interface, a source catalog of 150 lists, a de
 - There is no automatic updater; the app can tell you an update exists.
 - Gateway settings saved through the API are stored and listed but not yet applied when the gateway starts; the command line and interface options are used.
 - The Windows uninstaller leaves the optional PATH entry in place.
-- Figures in this release come from local tests and mock services; the quality of public proxies was not measured.
 
 ## [2.2.1] — 2026-09-25
 

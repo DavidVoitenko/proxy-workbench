@@ -89,3 +89,5 @@ The catalog is `proxy_workbench/unblock/public_sources.json`. The computer and t
 - Every list needs a second address on another host.
 
 Before you add one, check that it was updated within three days, that it has servers the others lack, that they are not entrances of Cloudflare WARP, and that a page opens through a sample of them.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -42,3 +42,5 @@ Saisissez l’adresse. L’application cherche ce qui bloque le site et propose 
 - **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 - **Un service d’IA vous refuse l’accès.** Consultez [ChatGPT et les autres services d’IA](ai-services.fr.md).
 - **Autre problème.** Consultez [Ça ne marche pas : que faire ?](it-does-not-work.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

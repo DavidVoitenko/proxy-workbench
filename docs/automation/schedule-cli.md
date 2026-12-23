@@ -39,3 +39,5 @@ Local times include the UTC offset for each instant. For example, `2026-10-25T02
 With `--json`, `next_at` holds Unix seconds and `next_local` holds the corresponding ISO 8601 date in `timezone`. For a saved interval with no prior activation or run, `assumed_activation_at` marks an estimate based on activation now. Preview also returns `preview: true` and a `runs` list containing `at` and `local` for each planned time. The plan assumes the scheduler keeps running, power conditions stay unchanged and earlier checks leave enough budget.
 
 A closed window or quiet hours can delay the next check. A disabled schedule, indefinite pause, exhausted budget or lack of a matching time can leave both next fields `null`. Read `reason` for the scheduler decision. When available, `budget_reset_at` is the reset time in Unix seconds. Check `next` again after the reset. Invalid scheduling fields such as an unknown zone return exit status 2 and `E_VALIDATION_FIELD`.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

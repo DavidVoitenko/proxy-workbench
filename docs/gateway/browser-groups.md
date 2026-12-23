@@ -90,3 +90,7 @@ this port, so the extension shows **Unknown**. Export never queries an IP servic
 В файл попадают ID и псевдонимы выбранных групп, фильтры стран и локальные
 HTTP-порты. Страна относится к адресу прокси. IP выхода у ротирующей группы
 может меняться, поэтому без подтверждённого измерения он остаётся неизвестным.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

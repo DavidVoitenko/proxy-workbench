@@ -40,3 +40,5 @@ Encontrar e copiar proxies funciona no computador. Em um celular Android, [o bot
 - **Você quer saber por que um proxy falhou.** Escolha **Proxies** à esquerda, abra **Mais definições** e escolha **Com falha**.
 - **A internet de casa fica lenta durante a busca.** Muitas conexões ao mesmo tempo sobrecarregam roteadores pequenos. O aplicativo reduz o ritmo quando o roteador recusa conexões. Espere a busca terminar.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

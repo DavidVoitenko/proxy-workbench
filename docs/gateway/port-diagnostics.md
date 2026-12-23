@@ -33,3 +33,7 @@ Under `sources`, `ok` means the port fields were readable. A missing file is nor
 Если `conflict` равен `true`, номер повторяется в параметрах запуска или совпадает с портом сохранённой группы. Проверьте раздел **Ротирующий шлюз → Порты групп**. Сохранённая группа может быть выключена. Поля `gui_marker` и `gateway_config` показывают совпадение с последним сохранённым портом интерфейса и настройкой шлюза. Эти записи могут устареть.
 
 Владелец порта остаётся неизвестным, поэтому `owner_verified` всегда равен `false`. Сравнение настроек не опрашивает службы и не освобождает порты. Если привязка не удалась, проверьте параметры запуска и права доступа. В разделе `sources` проверьте, удалось ли прочитать настройки.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

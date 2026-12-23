@@ -31,3 +31,7 @@ The data folder's `version-notice.json` stores the daily preference, last attemp
 При проверке GitHub получает обычный HTTPS-запрос, видит IP-адрес подключения и название программы. Запрос не содержит номер установленной версии, идентификатор устройства, список прокси или учётные данные. Настройка, время последней попытки, номер релиза, текст изменений и пропущенная версия сохраняются в файле `version-notice.json` в папке данных. При отключении программа очищает результат проверки и запоминает пропущенную версию.
 
 [Конфиденциальность и ответственное использование](../privacy.ru.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

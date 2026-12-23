@@ -42,3 +42,5 @@ Geben Sie die Adresse ein. Die App findet heraus, was den Zugang verhindert, und
 - **Nur wenige Webseiten funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
 - **Ein KI-Dienst lehnt Sie ab.** Siehe [ChatGPT und andere KI-Dienste](ai-services.de.md).
 - **Etwas anderes funktioniert nicht.** Lesen Sie [Es funktioniert nicht: Was nun?](it-does-not-work.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

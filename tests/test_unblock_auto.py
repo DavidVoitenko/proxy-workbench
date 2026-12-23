@@ -528,12 +528,12 @@ class AddressTests(Case):
     def test_an_unknown_answer_is_no_yes(self):
         self.ok('add', text='\n'.join((link('Silent'), link('Abroad', 444))))
         self.opens |= {'Silent', 'Abroad'}
-        self.exits = {None: '203.0.113.5', 'Abroad': '203.0.113.99'}
+        self.exits = {None: '203.0.113.5', 'Abroad': '203.0.113.99', 'Silent': None}
         self.assertEqual(self.start(hide_address=True)['result'], dict(way='own'))
         self.assertEqual((self.view()['current']['name'], self.hidden()), ('Abroad', True))
         self.ok('stop')
         self.phase('stopped')
-        del self.exits['Abroad']
+        self.exits['Abroad'] = None
         self.assertEqual(self.start(hide_address=True)['state'], 'failed')
         self.assertFalse(self.view()['running'])
         checks = {node['name']: node['checks'][0]['code'] for node in self.ok('state')['nodes']}

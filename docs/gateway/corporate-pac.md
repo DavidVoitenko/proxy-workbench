@@ -541,3 +541,5 @@ python -m proxy_workbench.route_policy restore /local/before-pac.json \
 | `pac_too_large`, `pac_too_many_lines`, `pac_too_many_tokens`, `pac_too_complex`, `pac_nesting_too_deep`, `pac_string_too_long`, `pattern_too_complex`, `pac_eval_limit_exceeded`, `too_many_approved_proxies` | Превышены лимиты размера, сложности, вложенности или числа правил. |
 | `local_pac_required`, `pac_empty`, `pac_unavailable`, `pac_changed`, `pac_invalid_encoding` | Ошибка локального пути, символьная ссылка, пустой файл, изменение файла во время чтения или ошибка UTF-8. |
 | `invalid_url`, `unsupported_url_scheme`, `url_credentials_forbidden`, `invalid_approved_proxy`, `proxy_credentials_forbidden` | Некорректный URL цели/прокси, неподдерживаемая схема или наличие логина/пароля. |
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -159,12 +159,15 @@ GitHub ne s’ouvre pas chez quelqu’un ? [Transmettez-lui l’application sans
 | Connecter une console, un téléviseur ou un routeur | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Rétablir tous les réglages avant de désinstaller l’application | ✓ | – |
+| Deux serveurs à la suite : aucun ne voit à la fois qui vous êtes et les sites visités | ✓ | – |
 | Écarter les serveurs qui falsifient les sites et leur cacher les pages non chiffrées | ✓ | – |
+| Se connecter uniquement par un serveur qui ouvre les sites voulus | ✓ | – |
+| Vérifier si les jeux et les appels passent | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN sur votre ordinateur</b> · <b>18</b></summary>
+<summary><b>VPN sur votre ordinateur</b> · <b>19</b></summary>
 
 - [Un bouton](https://davidvoitenko.github.io/proxy-workbench/start/connect.fr.html). L’application cherche elle-même une solution : sans serveur, avec des serveurs gratuits ou avec des proxys gratuits vérifiés.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Toujours masquer mon adresse](https://davidvoitenko.github.io/proxy-workbench/start/connect.fr.html). L’application écarte alors les solutions sans serveur. Sans **Tout l’ordinateur**, les appels du navigateur et de certains programmes peuvent quand même passer à côté du VPN.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Rester hors ligne si la connexion coupe](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.fr.html). Désactivé au départ. Les sites du navigateur attendent alors le VPN au lieu de s’ouvrir sans lui. Pour tous les programmes, activez aussi **Tout l’ordinateur**.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Se reconnecter après un redémarrage](https://davidvoitenko.github.io/proxy-workbench/start/connect.fr.html) si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.

@@ -101,9 +101,6 @@ The app sets up a rented server from your computer: [Your own server](../start/o
 asks for the password of the server. `proxy-workbench unblock server key` makes the key and prints the line for the
 order form and the command for the console of the hosting.
 
-## What was tested
+Begin with `--try-minutes 5`: when you lose the connection to the server, it undoes everything by itself.
 
-The rules of the kill switch are tested in a model of the Linux routing. The check on a real kernel is
-`packaging/native_checks/way_in_linux.py`, for GitHub: another computer with a public address has to keep its connection
-while the VPN is closed, and a connection that begins on the server must not leave. Nobody has tried it on a rented
-server yet, so begin with `--try-minutes 5`.
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

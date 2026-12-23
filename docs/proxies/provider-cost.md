@@ -349,3 +349,5 @@ input file paths.
 | `invalid_bills*` / `report_sha256_mismatch` / `provider_count_mismatch` | Malformed `provider-trial-bills/1` file, SHA-256 mismatch against `--trial`, or mismatched provider count. |
 | `invalid_bill_*` / `duplicate_bill_provider` / `invalid_trial_period` / `invalid_declared_rate` | Invalid timestamps, period order, identity, exclusivity flag, byte count, USD amount, or duplicate provider order. |
 | `cannot_read_or_write` | Local filesystem read or write error. |
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

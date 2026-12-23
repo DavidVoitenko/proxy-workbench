@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.title="Proxy Workbench" \
       org.opencontainers.image.description="Free VPN and free proxies, open source: finds public proxies, checks them against your sites and serves the working ones" \
       org.opencontainers.image.url="https://github.com/DavidVoitenko/proxy-workbench" \
       org.opencontainers.image.source="https://github.com/DavidVoitenko/proxy-workbench" \
-      org.opencontainers.image.documentation="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/docker.md" \
+      org.opencontainers.image.documentation="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/docker.md" \
       org.opencontainers.image.licenses="MIT"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

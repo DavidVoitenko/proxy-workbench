@@ -18,3 +18,5 @@ También sin servidor:
 - [Recupere Telegram](telegram.es.md)
 - [Conéctese a través de proxies gratuitos](free-proxies-vpn.es.md)
 - [¿No sabe por dónde empezar? Cuatro preguntas](choose.es.md)
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

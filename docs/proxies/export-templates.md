@@ -78,3 +78,5 @@ An import is refused, and the library left untouched, when the file:
 - would raise the library above 32 patterns (exit code 3, `"conflict": "template_limit"`).
 
 Errors go to stderr as `{"error": "<code>"}` without paths or file contents. Exit codes: 0 done or nothing to add; 2 invalid arguments or input (`source_missing`, `data_missing`, `destination_missing`, `destination_exists`); 1 a damaged or unwritable library (`template_storage`), a library changed during the import (`library_changed`), or `write_failed`; 3 limit conflict.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

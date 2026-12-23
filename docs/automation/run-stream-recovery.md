@@ -659,3 +659,5 @@ python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.tes
 Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они
 используют подменённые списки и ответы проверки, временный каталог и только
 адреса из документационных диапазонов.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

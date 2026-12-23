@@ -18,3 +18,5 @@ Auch ohne Server:
 - [Telegram wieder nutzen](telegram.de.md)
 - [Über kostenlose Proxys verbinden](free-proxies-vpn.de.md)
 - [Noch unsicher? Vier Fragen](choose.de.md)
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

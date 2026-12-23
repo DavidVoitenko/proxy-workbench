@@ -60,3 +60,5 @@ L’application vous connecte, mais ne fournit pas de liste de proxys. Pour trou
 
 - **Votre propre serveur.** Le champ sous **Plus → Mon proxy** accepte aussi ses liens, comme `vless://…`. [Votre propre serveur](i-have-a-key.fr.md).
 - **Récupérer les serveurs de votre ordinateur.** Sur l’ordinateur, appuyez sur **Connecter un téléphone**, choisissez **Android** et présentez le code à l’appareil photo : il transfère l’application. Appuyez sur **L’application est installée**. Dans l’application, scannez le code suivant, celui de vos serveurs : **Plus → Mon proxy → Scanner un code QR**.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

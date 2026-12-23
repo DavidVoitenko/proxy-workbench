@@ -104,3 +104,5 @@ An API error code takes priority over server prose. For older operations, the in
 The execution log retains recognized progress counts, job IDs, profile digests, known error codes and numerical wait times. Unrecognized log entries are hidden in the interface, since raw exception text can include paths, addresses or credentials. The last 600 lines are displayed. A separate diagnostics panel can provide more specific guidance.
 
 If a problem persists, open **How it works → Report a problem**. Review the draft, remove any private details and describe what you tried. Do not copy raw log files, credentials or private addresses into a public report.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

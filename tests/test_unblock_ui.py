@@ -1934,7 +1934,8 @@ class Desktop(unittest.TestCase):
         state['session'] = dict(state['session'], phase='connected', sites='connection', way='public', address_hidden=None,
                                 current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
         self.page.goto(self.url + '?ob=guard#unblock')
-        rows = self.page.locator('#ob-guard-rows')
+        rows = self.page.locator('#ob-guard')
+        self.page.locator('#ob-guard-all > summary').click()     # What is measured stands above, everything else behind one press.
         expect(rows).to_contain_text('Sites are being forged. Enter no passwords')
         expect(rows).to_contain_text('Not checked yet which address sites see')
         expect(rows.locator('[data-kind="yes"]')).to_have_count(0)
@@ -1956,7 +1957,7 @@ class Desktop(unittest.TestCase):
         state['session'] = before = dict(
             state['session'], running=True, phase='connected', sites='connection', way='public', address_hidden=True, port=4123,
             current=dict(id=state['nodes'][0]['id'], name='x', latency_ms=80, tool=None, source='public'))
-        rows, calls = self.page.locator('#ob-guard-rows'), 'Your address is hidden on pages'
+        rows, calls = self.page.locator('#ob-guard'), 'Your address is hidden on pages'
 
         def show(**session):
             state['session'] = dict(before, **session)

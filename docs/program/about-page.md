@@ -52,3 +52,5 @@ The link is missing where a report would help nobody: a wrong key, a wrong passw
 ## After an update
 
 One line says "Updated to 4.0.1: what is new", with a link to the release and thanks to those who took part. It shows once.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

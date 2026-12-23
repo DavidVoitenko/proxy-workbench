@@ -51,3 +51,5 @@ C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Par
 - **Le mot de passe ne fonctionne pas.** Comparez-le au papier, groupe par groupe. Il ne contient jamais les lettres I, L, O ou U.
 - **Le navigateur signale un problème de certificat pour la page.** C’est normal : la page se trouve sur votre ordinateur. Comparez le numéro.
 - **L’autre personne a un iPhone.** Consultez [Connecter un iPhone](phone-iphone.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

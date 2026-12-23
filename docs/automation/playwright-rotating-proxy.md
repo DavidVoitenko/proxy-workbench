@@ -50,3 +50,5 @@ Keep the smoke test small: load a credential-free staging page under your contro
 For one approved test on the standard authenticated desktop/CLI gateway, the proxy option has three fields: `server: "http://127.0.0.1:8899"`, `username: "session-smoke"`, and a password read from the test process's environment. Supply them once at browser launch; the password field is a value, not URL-encoded text. A fixed name associates eligible connections; it does not bind cookies to an exit or promise continuity.
 
 [All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

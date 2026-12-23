@@ -125,3 +125,5 @@ The offline tests in `tests/test_vpn_pool_update.py`,
 `tests/test_vpn_pool_update_128.py` and `tests/test_vpn_pool_supervisor134.py` use a session-only desk,
 synthetic check results and a recording controller. They exercise the consent
 and stop decisions without starting the core or routing traffic.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

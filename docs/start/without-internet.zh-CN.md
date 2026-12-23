@@ -51,3 +51,5 @@ order: 11
 - **密码不对。** 按组与纸上的密码逐一核对。密码中不会出现字母 I、L、O 或 U。
 - **浏览器提示网页证书有问题。** 这是正常的，因为网页就在您的电脑上。请核对数字。
 - **对方使用 iPhone。** 请看[连接 iPhone](phone-iphone.zh-CN.md)。
+
+没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

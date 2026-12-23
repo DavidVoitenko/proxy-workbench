@@ -18,3 +18,5 @@ description: "このページは移動しました。今はボタン1つで使�
 - [Telegramを使えるようにする](telegram.ja.md)
 - [無料プロキシで接続する](free-proxies-vpn.ja.md)
 - [どれかわからないとき：4つの質問](choose.ja.md)
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

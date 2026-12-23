@@ -33,3 +33,5 @@ proxy-workbench antidetect send --browser adspower --input own.txt --key-stdin <
 ```
 
 `send` without `--confirm` only shows the change and prints a code. Repeat the same command with `--confirm CODE` to carry it out. `--profile ID` also gives a proxy to a free browser profile, in the order of the rows. If the browser shows another port of its local API, give it as `--address 28425`. `--via PROXY` reaches a cloud API through a proxy.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

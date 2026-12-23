@@ -51,3 +51,5 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Comparta la
 - **La contraseña no coincide.** Compárela con lo que apuntó, grupo por grupo. No contiene las letras I, L, O ni U.
 - **El navegador avisa del certificado de la página.** Es normal: la página está en su ordenador. Compare el número.
 - **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md) (en inglés).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

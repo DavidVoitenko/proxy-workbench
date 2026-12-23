@@ -152,3 +152,5 @@ action cannot give a service retry a fresh budget.
 - HTTP 429 from the API can indicate full capacity or a request quota.
   Respect the API delay. An HTTP 429 in a saved service response prevents
   this action entirely.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

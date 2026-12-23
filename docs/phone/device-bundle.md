@@ -1179,8 +1179,7 @@ The counts include the independent installed-core checks.
 Executable staging and verification read 1,416,117,036 bytes in both
 runs. With reuse, direct comparisons account for 906,255,964 of those
 bytes. These are application reads. Physical disk traffic depends on the
-operating system. The Linux timings above predate this change. Performance
-under emulation remains unmeasured with reuse.
+operating system. The Linux timings above predate this change.
 
 A later macOS ARM64 run measured the same five operations in fresh CLI
 processes using the same two releases. The table shows the median elapsed
@@ -1370,3 +1369,5 @@ use Workbench's canonical spelling and LF terminators.
 - Supported types refer to the supplied records. The default assessment
   covers structure only. Client import, DNS behavior, availability and
   network performance remain unknown in both modes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

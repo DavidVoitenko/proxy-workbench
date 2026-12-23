@@ -383,3 +383,5 @@ attempts out of the remaining queue. A request whose result was still in
 memory can run again. If the file changes or is unlocked with a different
 key, the old worker cannot transfer pending results to the new vault.
 Reopen the file and review the saved remainder before continuing.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

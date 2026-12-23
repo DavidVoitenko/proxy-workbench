@@ -45,3 +45,5 @@ Per chi se ne intende. Noleggi un piccolo server in un altro paese e l’app lo 
 - **«Questo sito di copertura non va bene».** Inserisci un altro sito grande.
 - **Funzionava, poi ha smesso.** Premi **Verifica il server**. Se funziona, potrebbero aver bloccato l’indirizzo: chiedi all’hosting di cambiarlo.
 - **Non ti serve più.** Premi **Rimuovi dal server**. Poi elimina il server sul sito dell’hosting, altrimenti continuerai a pagarlo.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

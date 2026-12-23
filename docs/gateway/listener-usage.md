@@ -119,3 +119,5 @@ while the desk is open. A failed usage write keeps the pending counters in
 memory and blocks a new connection there. A crash can leave an open session
 without final counters. Inspect it before recovery. The desk refuses another
 metered start for that grant while the session remains open.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

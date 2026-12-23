@@ -173,3 +173,5 @@ requesting a replacement invitation.
   sleep or vault lock may require a new HTTPS invitation. Withdrawing
   permission stops further reads but cannot recall information already
   displayed on the phone.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

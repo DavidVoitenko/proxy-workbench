@@ -813,3 +813,5 @@ python3 packaging/verify_app_routes.py --archive "$mac_archive" \
 и отсутствующее в списках приложения получают HTTP 502 по разным правилам.
 При успехе в JSON появляется раздел `guest`. Результат относится к TCP
 внутри этой ВМ и не подтверждает работу UDP или клиентских приложений на Mac.
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

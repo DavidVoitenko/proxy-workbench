@@ -382,3 +382,5 @@ destination does not erase existing backups, source pages or WAL history.
 | pycparser | 3.12 | Transitive requirement of the tested cffi wheel | Install the wheel with dependencies into a clean environment |
 
 The transitive versions reflect the local macOS build. They can differ on other platforms. No advisory report was supplied for this change. Packaging tests check compatibility for this build. Vulnerability assessment remains separate. If an upgrade fails to open existing files, stop rollout, keep a copy of the ciphertext and retry with the previous compatible build.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

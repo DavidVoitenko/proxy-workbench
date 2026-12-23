@@ -139,16 +139,6 @@ and [local backup format](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/ome
 The new entry has type `FixedProfile`. The [restore implementation](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-target/src/options.coffee#L341-L371)
 checks the first character to identify JSON.
 
-We tested the official [ZeroOmega v3.5.2 Chromium release](https://github.com/zero-peak/ZeroOmega/releases/tag/v3.5.2)
-in Chrome for Testing 156.0.8078.4 on macOS. The test used **Make backup**,
-imported each CLI export with **Restore from file** and selected **Workbench**
-in the extension menu. HTTP and HTTPS reached a local test endpoint through
-a running Workbench gateway. Requests to `localhost`, `127.0.0.1` and `::1`
-went directly to local servers. A second backup confirmed that the merge
-kept both original profiles and their settings. After rollback, the exported
-settings matched the original and the test browser used its previous direct
-route again. This check covers local traffic only.
-
 To repeat with Python Playwright, cryptography, IPv6 loopback and local copies
 of Chrome for Testing and the release archive, run the following command.
 The test checks the archive SHA-256 before extraction and loads the extension
@@ -164,3 +154,5 @@ For separate parser and [profile matcher](https://github.com/zero-peak/ZeroOmega
 checks, set the same ZIP variable and run
 `python -m unittest tests.test_omega_profile139 tests.test_omega201` with
 Node.js 26 available.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

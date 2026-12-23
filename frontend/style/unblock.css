@@ -557,7 +557,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 @keyframes ob-blink { to { opacity: .3; transform: scale(.8); } }
 .ob-since { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: -8px; }
 .ob-since:not(:has(> :not([hidden]))) { display: none; }
-#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; }
+#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; color: #fde68a !important; background: rgb(120 74 8 / 46%) !important; border-color: rgb(251 191 36 / 42%) !important; }
 .ob-timer { font-size: clamp(28px, 3cqw, 38px); font-weight: 620; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--ob-white); }
 #page-unblock.ob-ready #ob-note { margin: 0 !important; max-width: 40ch; font-size: clamp(18px, 1.75cqw, 22px) !important; line-height: 1.45 !important; color: var(--ob-soft); text-wrap: pretty; }
 #page-unblock.ob-ready #ob-note:empty { display: none; }

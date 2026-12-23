@@ -46,3 +46,5 @@ For a single smoke test use one item, a bounded timeout (for example 30,000 mill
 For a same-host workflow using the standard authenticated desktop/CLI pool, the fixed test address template is `http://session-smoke:GATEWAY_PASSWORD@127.0.0.1:8899`. Inject a URL-encoded gateway secret privately; do not share the expanded workflow. Keep one name for the test. On Compose use the documented `workbench` login instead. Never substitute a different session after an access refusal.
 
 [All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

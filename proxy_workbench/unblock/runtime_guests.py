@@ -1,0 +1,81 @@
+"""Measure other servers beside the running connection, in its own core.
+
+A core of its own would do while the traffic of the computer goes its usual way. With a virtual network card for the
+whole computer it runs inside of that connection, and when the server in use has died and everything is closed, only
+the core that holds the card gets out at all. So a candidate comes into that core as a guest: no group knows it, no
+program reaches it, and a random login leads the one question of the measurement through it.
+"""
+from __future__ import annotations
+
+from contextlib import suppress
+from dataclasses import replace
+import secrets
+
+from .controller import refused
+from .model import UnblockError
+
+REJECT, OPEN = 'REJECT', 'Open'
+#: Guests at once. The administrator's process takes 256 nodes in all, see `elevated_host.MAX_NODES`.
+AT_ONCE = 24
+
+
+class Guests:
+    """The part of `runtime.Session` that has them."""
+
+    @property
+    def whole(self):
+        """Whether the running core takes the traffic of the whole computer."""
+        return self._captured()
+
+    def beside(self, ways, ask):
+        """What `ask(rows)` finds, `rows` being (way, port, login, password) of those that the core has taken. Blocks.
+
+        `ways` are tuples of nodes, entry first. The connection keeps its server meanwhile, or stays closed. Whoever
+        changes it during the question ends the visit, and then the answers are missing.
+        """
+        ways = [tuple(way) for way in ways][:AT_ONCE]
+        with self._op:
+            self._running()
+            core, builder = self._core, self._builder()
+        if core is None or not ways:
+            return ask([])
+        # A core that only reads them says which ones it does not take. The running one must not stumble over them.
+        rows = [node.outbound(f'{number}-{place}') for number, way in enumerate(ways) for place, node in enumerate(way)]
+        bad = {rows[index]['name'].partition('-')[0] for index in refused(
+            self._cores, rows, builder.encode, cancelled=self._stop.is_set)}
+        guests = [(f'guest-{secrets.token_hex(12)}', way) for number, way in enumerate(ways) if str(number) not in bad]
+        with self._op:
+            self._running()
+            if not guests or self._core is not core:
+                return ask([])                      # Another core has begun meanwhile. The question can be repeated.
+            live = self._live
+            keys = {node.key for node in live}
+            nodes = {node.key: node for _, way in guests for node in way if node.key not in keys}
+            seats = tuple('>'.join([login, *(f'!{node.key}' if node.key in nodes else node.key for node in way)])
+                          for login, way in guests)
+            try:
+                public = self._options.allow_public or any(node.source != 'personal' for node in nodes.values())
+                self._put(core, (*live, *nodes.values()), replace(self._options, guests=seats, allow_public=public))
+            except UnblockError:
+                self._put(core, live, self._options)    # What was refused must not stay half loaded.
+                raise
+        try:
+            return ask([(way, self.port, login, login) for login, way in guests])
+        finally:
+            with self._op, suppress(UnblockError):
+                if self._core is core and not self._stop.is_set():
+                    self._put(core, self._live, self._options)
+
+    def _put(self, core, nodes, options):
+        """Another document for the running core. The route is the same before and after it."""
+        with self._lock:
+            self._epoch += 1                        # What was asked meanwhile may belong to either document.
+        config = self._config(core, nodes, options)
+        if hasattr(core, 'load'):                   # The administrator's process builds the same document itself.
+            core.load(nodes, options, port=self.port, listen=self.port, password=self._password,
+                      kill_switch=self.closes)
+        else:
+            core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
+        core.listen(self.port)
+        if self._current or self.closes:
+            core.controller.select(OPEN, self._current or REJECT)

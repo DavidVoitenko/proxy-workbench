@@ -410,3 +410,7 @@ Exit **1** with `packet_written: true` means the new private packet is ready. Ke
 - `vendor_no_alert` means that engine returned `harmless` or `undetected` in a fresh follow-up. It cannot confirm a vendor decision or file safety.
 
 Exit **2** indicates an error such as incomplete release contents, a checksum mismatch, inconsistent results, a follow-up analysis no later than the original or an existing output file. The command makes no requests, initiates no scans and sends nothing. Verify report authenticity, build origin and signatures separately.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

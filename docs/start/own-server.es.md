@@ -45,3 +45,5 @@ Esta guía es para usuarios con experiencia. Alquile un servidor pequeño en otr
 - **«Este sitio no sirve como camuflaje».** Escriba la dirección de otro sitio importante.
 - **Funcionaba y luego dejó de hacerlo.** Pulse **Comprobar el servidor**. Si funciona, puede que hayan bloqueado su dirección: pida otra a la empresa de alojamiento.
 - **Ya no lo necesita.** Pulse **Quitar del servidor**. Después elimine el servidor en la web de alojamiento o seguirá pagando.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

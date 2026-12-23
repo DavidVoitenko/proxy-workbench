@@ -739,3 +739,5 @@ Use `--status --limit 20` to inspect individual outcomes separately.
 - A damaged stored summary shows as `"summary":null,"summary_damaged":true`. A damaged backoff row is ignored. A retry time more than one day ahead, for example after the clock moved backwards, is capped at one day.
 
 Exit codes are 0 for a successful inspection, status or delivery, 1 for a failed `--once` delivery, 2 for invalid configuration or a damaged, unsupported or otherwise invalid local state, and 130 for interruption. A failed delivery in watch mode does not exit.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

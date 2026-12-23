@@ -158,16 +158,18 @@ def _country(service):
     return found.lower() if found else None
 
 
-def ask_bridges(service, country, proxy, cancel, *, front=False, always=False):
+def ask_bridges(service, country, proxy, cancel, *, front=False, always=False, tools=None):
     """The advice for a country, directly or through a content network with the program of an installed Tor. Blocks.
 
-    No offers mean that Tor works there without a bridge. With `always` the common bridges are named then.
+    No offers mean that Tor works there without a bridge. With `always` the common bridges are named then. `tools` is
+    the Tor that will use them: without it the answer may name bridges for which that one has no program.
     """
     from . import tor_bridges
+    kinds = (*tools.transports, 'vanilla') if tools else ()
 
     def ask(fetch):
         if always:
-            return tor_bridges.recommend(fetch, country)
+            return tor_bridges.recommend(fetch, country, kinds)
         try:
             return tor_bridges.settings(fetch, country)
         except UnblockError as exc:
@@ -176,7 +178,7 @@ def ask_bridges(service, country, proxy, cancel, *, front=False, always=False):
             return tor_bridges.defaults(fetch)
     if not front:
         return ask(tor_bridges.fetcher(proxy, 10))
-    plugin = installation(service, None, False, cancel, auto=True).plugin('meek_lite')
+    plugin = tools and tools.plugin('meek_lite') or installation(service, None, False, cancel, auto=True).plugin('meek_lite')
     if plugin is None:
         raise UnblockError('moat_unavailable')
     with tor_bridges.Front(plugin.path, plugin.sha256, cancel=cancel) as way:
@@ -354,13 +356,16 @@ class FarWays:
         """Tor, the one of the person or the component. It is not started in advance: a connection to it can be noticed."""
         from . import service_programs
         service, country = self._service, self._settings['country'] or None
+        if self.shielded and (dead := service.tools.get('tor')) is not None and dead.node is not None and (
+                dead.view().get('status') in ('failed', 'off')):
+            await service.drop('tor')           # Its program has ended, and nothing else may take over at this level.
         mine, began, good = 'tor' not in service.tools, None, False
         if country and not mine:
             raise _Skip('other_country')        # It runs already, and its exits are anywhere.
         if mine and self._settings['use_tor']:
             await self._tor_ready()
         if mine and not service.tor_available():
-            raise _Skip('tor_missing' if self._settings['use_tor'] else 'tor_not_allowed')
+            raise _Skip('tor_missing' if self._settings['use_tor'] or self.shielded else 'tor_not_allowed')
         # Under limits hardly any bridge can be reached. Those that the person has chosen get their whole time.
         limit = 2 * LIMITED if self.network == 'limited' and not service.private.get('bridges') else BUDGET['tor']
         try:

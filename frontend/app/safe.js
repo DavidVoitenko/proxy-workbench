@@ -5,7 +5,7 @@
   const label = name => uiLabel('unblock.safe.' + name);
   const ways = [['free', 'globe', 'free.never'], ['proxy', 'link', 'free.never'], ['paid', 'key'], ['own', 'cpu'], ['none', 'wifi']];
   const boxes = new Set();
-  let dialog = null, told = false;
+  let dialog = null, place = null, told = false;
 
   function make(tag, cls = '', text = '') {
     const item = document.createElement(tag);
@@ -60,7 +60,7 @@
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
       part('who', ...ways.map(row => way(...row)), make('p', 'pw-safe-note', label('who.note')), ...more),
       part('protects', shield('lock', 'lock'), shield('forged', 'checkCircle'), shield('plain', 'ban'), shield('two', 'layers'),
-        ...[$('ob-guard') && go('guard', 'unblock.guard.title')].filter(Boolean)),
+        ...[$('ob-guard') && go('guard', 'unblock.shield.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
       part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
       part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
@@ -94,10 +94,10 @@
       head.append(title, close);
       dialog.append(head, body);
       document.body.append(dialog);
-      body.id = 'pw-safe-body';
+      place = body;
       name();
     }
-    show($('pw-safe-body'));      // Only now it is known whether the Internet page works here.
+    show(place);      // Only now it is known whether the Internet page works here.
     dialog.showModal();
     dialog.scrollTop = 0;
     dialog.querySelector('h2').focus({preventScroll: true});

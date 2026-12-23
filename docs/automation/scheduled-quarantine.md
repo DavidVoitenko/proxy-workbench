@@ -38,3 +38,5 @@ is `E_PUBLIC_QUARANTINE` if a pause applied or `E_STATE_NO_OBSERVATION`
 for an empty selection. The worker sends no requests, leaves the current
 publication untouched and charges no additional budget. A resumed job
 retains costs it incurred before the interruption.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -624,3 +624,5 @@ Use `supersedes` for a later, complete independent measurement of the same scena
 Matching fields cannot authenticate the source or detect rewritten timestamps, fabricated observations or a policy copied from the results. Even the [readiness report](../development/vpn-readiness.md) can mark a synthetic comparison complete. This grants no permission to enable a tunnel and establishes no protection on the current system.
 
 The tool cannot certify anonymity, identify DNS transport, test answer integrity or prove how a resolver was reached. It does not assess other UDP, QUIC, firewall or shutdown behavior. See the [VPN foundation](../development/vpn-foundation.md) for the separate core preflight.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

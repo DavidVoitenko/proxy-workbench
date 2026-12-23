@@ -47,3 +47,5 @@ order: 22
 - **プログラムがスクリプト。** [複数の言語](../automation/clients-other-languages.md)のサンプル、または[API への接続](api-mcp-n8n.ja.md)をご覧ください。
 - **左側の項目名が違う。** **詳細モード**がオンになっています。上部のボタンを押すと、このページで説明しているシンプルな表示に戻ります。
 - **元の設定に戻したい。** プログラムの設定でプロキシをオフにします。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

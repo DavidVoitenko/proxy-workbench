@@ -201,3 +201,5 @@ shared by several logins is added once. Removing one login leaves the
 others in place. If you import the deleted login again, it gets a new
 access record. An address that conflicts with its stored identifier
 stops the batch before any new credentials are saved.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

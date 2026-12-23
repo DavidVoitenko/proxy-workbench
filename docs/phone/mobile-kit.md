@@ -180,3 +180,5 @@ and confirmed installation compare the actual signing certificate. They
 require an ordinary single APK, one signer, and supported Android tools
 and device shell commands. These checks do not establish code safety or
 device compatibility.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

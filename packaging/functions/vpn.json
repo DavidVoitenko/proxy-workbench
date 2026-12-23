@@ -1,5 +1,77 @@
 [
  {
+  "id": "vpn-double",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Подобрать пару серверов в разных странах",
+  "en": "Find a server pair in different countries",
+  "what_ru": "Программа ищет два сервера без видимых признаков общего владельца и проверяет путь через оба.",
+  "what_en": "The app looks for two servers with no apparent common owner and tests the route through both.",
+  "where": "Интернет → строка со щитом → Двойная → Подключить",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-double-place",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Выбрать страны входа и выхода",
+  "en": "Choose entry and exit countries",
+  "what_ru": "Можно задать страну первого сервера и страну, которую увидят сайты.",
+  "what_en": "Set the first server's country and the country that websites see.",
+  "where": "Интернет → строка со щитом → Двойная → Настроить пару → Страна первого сервера и Страна, которую видят сайты",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-double-own",
+  "group": "Двойная защита",
+  "level": "expert",
+  "ru": "Выбрать место своего сервера в паре",
+  "en": "Choose where your own server sits in the pair",
+  "what_ru": "Свой сервер можно поставить первым или сделать выходным.",
+  "what_en": "Use your own server as the first hop or the exit.",
+  "where": "Интернет → строка со щитом → Двойная → Настроить пару → Ваш сервер в паре",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-double-switch",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Перейти на другую пару серверов",
+  "en": "Switch to another server pair",
+  "what_ru": "Программа возьмёт проверенную пару из запаса или поищет новую.",
+  "what_en": "The app takes a tested backup pair or searches for a new one.",
+  "where": "Интернет → строка со щитом → Двойная → Другая пара",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-double-reserve",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Сохранить двойную защиту при обрыве",
+  "en": "Maintain double protection after a failure",
+  "what_ru": "При сбое программа ищет замену паре без самостоятельного перехода на один сервер.",
+  "what_en": "If a pair fails, the app seeks a replacement without dropping to a single server on its own.",
+  "where": "Интернет → строка со щитом → Двойная",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-strict-tor",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Использовать только Tor для подключения",
+  "en": "Require Tor for the connection",
+  "what_ru": "Если Tor останавливается, соединение остаётся закрытым до его возвращения.",
+  "what_en": "If Tor stops, the connection stays closed until Tor returns.",
+  "where": "Интернет → строка со щитом → Через Tor",
+  "guide": "docs/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-routes-local",
   "group": "Диагностика VPN",
   "level": "expert",

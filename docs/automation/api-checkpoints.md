@@ -51,3 +51,5 @@ For a CLI run, [repeat the original command](resume-collection.md). The API retu
 A pause during a streamed response can leave the downloaded prefix charged even when no new members were committed. HTTP 206 can contribute recognised addresses, but a byte range cannot replace the last complete list or provide its cache validators. The worker ignores older cached generations identified as HTTP 206 when deciding whether it can reuse an answer.
 
 For example, if list A was committed and list B was rolled back, resuming an unchanged job downloads B again. Once the queue is fixed, resuming the checks skips both downloads and all previously committed verdicts. The worker cannot guarantee a single network request for work interrupted before commit.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

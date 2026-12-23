@@ -432,22 +432,20 @@ class Hiding(Case):
         self.service.sites.clear()
         self.sessions[-1].phase = 'no_node'
         until(lambda: 'nothing_worked' in self.codes(), 20)
-        self.assertIn('address', self.asked)
+        self.assertIn('Leaky', self.proved)
         self.still_protected()
-        self.assertIsNone(self.sessions[0].now, 'nobody carries the traffic now')
+        self.assertEqual(self.sessions[0].phase, 'no_node', 'nobody carries the traffic now')
         self.opens.add('Good')                                  # And the search goes on by itself.
         self.service.sites.clear()
         self.service.auto._again = time.monotonic()
-        until(lambda: (self.view()['current'] or {}).get('name') == 'Good', 20)
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Good' and self.view()['phase'] == 'connected', 20)
         self.still_protected()
 
-    def test_a_new_own_server_that_shows_the_address_gives_way_to_the_one_before(self):
+    def test_a_new_own_server_that_shows_the_address_does_not_take_over(self):
         self.protected()
-        self.asked.clear()
         self.opens.add('Home')
         self.ok('add', text=link('Home', host='home.example.net'))
-        until(lambda: self.asked.count('address') >= 1, 20)
-        until(lambda: (self.view()['current'] or {}).get('name') == 'Good' and not self.service.connection.starting, 20)
+        until(lambda: 'Home' in self.proved, 20)
         time.sleep(.5)
         self.assertEqual((self.view()['current']['name'], self.view()['address_hidden']), ('Good', True))
         self.still_protected()

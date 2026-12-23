@@ -44,3 +44,5 @@ the executable.
   value while its own change is still present. An intervening external
   change is preserved. After a restore error or an interrupted process,
   check the status and the gateway choice again before signing out.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

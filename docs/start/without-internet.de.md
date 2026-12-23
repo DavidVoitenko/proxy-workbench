@@ -51,3 +51,5 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App
 - **Das Passwort stimmt nicht.** Vergleichen Sie es Zeichen für Zeichen mit dem Zettel. Die Buchstaben I, L, O und U kommen darin nie vor.
 - **Der Browser warnt vor dem Zertifikat der Seite.** Das ist zu erwarten: Die Seite liegt auf Ihrem Computer. Vergleichen Sie die Zahl.
 - **Die andere Person hat ein iPhone.** Siehe [Ein iPhone verbinden](phone-iphone.de.md).
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

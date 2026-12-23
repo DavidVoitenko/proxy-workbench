@@ -294,7 +294,7 @@ response, address list or credential into these modules.
 
 Without a trusted local runner or a separately approved snapshot, leave
 the cloud step disabled. The package supplies no cloud relay. These are
-configuration examples, untested against the hosted services.
+configuration examples.
 
 ## Trigger when the pool drops
 
@@ -442,3 +442,5 @@ Run the tests with:
 ```sh
 python -m unittest tests.test_n8n_node tests.test_n8n_checks136 tests.test_n8n_results138 tests.test_n8n_package139
 ```
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

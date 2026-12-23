@@ -29,3 +29,5 @@ While the switch is on, the application also holds back new calendar firings of 
 `GET /api/schedules` reports `eco` for the current session. Headless runners and CLI commands never set it.
 
 **Scope.** The switch does not interrupt a running process or change a watch loop already in progress. It does not change sources, operating system settings, manual CLI runs, API jobs, headless schedule runners or gateway traffic. The new schedule worker limits apply only to checks and rechecks. Lower limits may extend a check. There is no guaranteed battery saving.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

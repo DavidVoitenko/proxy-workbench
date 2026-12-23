@@ -47,3 +47,5 @@ Nie zamykaj Proxy Workbench, gdy korzysta z niego Twój program. Możesz zamkną
 - **Jedne strony się otwierają, a inne nie.** Proxy otwierające jedną stronę może być zablokowane na innej. Sprawdź proxy na potrzebnej Ci stronie.
 - **Twój program to skrypt.** Zobacz gotowe przykłady dla [kilku języków](../automation/clients-other-languages.md) (po angielsku) albo [podłącz go do API](api-mcp-n8n.pl.md).
 - **Chcesz wrócić do poprzednich ustawień.** Wyłącz proxy w ustawieniach swojego programu.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -398,3 +398,5 @@ python -m proxy_workbench.vpn_grants --data DATA revoke-all
 These commands do not accept or print a token. Issuing a grant is possible
 only through the application API, because it requires the owner's current
 selection.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

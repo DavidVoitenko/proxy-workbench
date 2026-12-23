@@ -40,3 +40,5 @@ La recherche et la copie de proxys se font sur un ordinateur. Sur un téléphone
 - **Vous voulez savoir pourquoi un proxy a échoué.** Choisissez **Proxys** à gauche, ouvrez **Plus de réglages** et choisissez **Échoué**.
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
 - **L’internet à la maison ralentit pendant la recherche.** De nombreuses connexions à la fois peuvent surcharger un petit routeur. L’application ralentit quand le routeur les refuse. Attendez la fin de la recherche.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -106,3 +106,5 @@ server = await gateway.start(data_dir, asset_cache=cache)
 ```
 
 `Gateway.state()['asset_cache']` exposes aggregate counts and configured limits (`enabled`, `entries`, `bytes`, `hits`, `misses`, `coalesced_hits`, `bypasses`, `evictions`, `expirations`, `invalidations`, `rejected_responses`, `inflight`, `replay_only`, `offline_misses`) without publishing origins, paths, upstream addresses, or credentials.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

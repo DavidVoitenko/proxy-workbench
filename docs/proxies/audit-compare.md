@@ -97,3 +97,5 @@ read «неизвестно», and changes that may not be computed read «не
 The comparison relies on figures you entered in each audit. A difference
 does not establish overbilling, a faulty proxy or a refund right. Review
 financial data before sharing either file. Nothing is sent automatically.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

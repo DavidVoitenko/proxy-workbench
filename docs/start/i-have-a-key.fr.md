@@ -44,3 +44,5 @@ Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`
 - **Aucun serveur ne répond.** Il est éteint ou bloqué ici. Vérifiez-le dans le panneau de votre hébergeur, ou [configurez-le de nouveau](own-server.fr.md).
 - **Le serveur vous refuse l’accès.** Le lien n’est plus à jour. Récupérez-en un nouveau auprès du serveur.
 - **Vous avez un proxy avec identifiant et mot de passe.** Consultez [Me connecter avec mon proxy](own-proxy.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

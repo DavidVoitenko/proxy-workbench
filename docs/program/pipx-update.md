@@ -213,3 +213,5 @@ only the launcher. If the database has changed, preserve the current data
 and use the appropriate verified backup before attempting recovery. The
 updater cannot undo user data edits or repair an interrupted external
 installer.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

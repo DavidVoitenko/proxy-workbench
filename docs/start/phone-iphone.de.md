@@ -68,3 +68,5 @@ Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren P
 - **Sie haben keinen Computer.** Für den ersten und dritten Weg genügt der Computer einer Person in Ihrer Nähe. Das Handy braucht ihn nur einmal.
 
 Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich. Wir haben alle drei Möglichkeiten ohne echtes iPhone geprüft.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

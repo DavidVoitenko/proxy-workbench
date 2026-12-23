@@ -138,3 +138,5 @@ The explicit `list` request with `saved: true` also returns inactive file schedu
 The desktop uses one scheduler per private desk and closes it before releasing the vaults. The authenticated desktop endpoint `POST /api/personal/schedule` accepts only `create`, `list` and `delete`. The internal clock action `run-due` is unavailable over HTTP. Plans store a digest of the profile rules. The scheduler fetches the actual profile again before each run.
 
 The module detects a relocked file by the identity of `desk._file`, because the desk has no public lock counter.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -35,3 +35,5 @@ Vous avez une liste de proxys et voulez savoir lesquels ouvrent le site dont vou
 - **Il y a des adresses qui ne sont pas les vôtres.** L’application garde en mémoire les adresses trouvées auparavant.
 - **Tout n’a pas été vérifié à temps.** Cette vérification rapide s’arrête au bout de trois minutes. Pour une longue liste, utilisez le formulaire complet sous **Plus de réglages** sur la page **Test**. Le [manuel](../program/manual.en.md#check) l’explique (en anglais).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite ici.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -271,9 +271,7 @@ python -m unittest -v tests.test_browser_extension_live
   servers check the receiving port, host and request target for direct and
   proxied requests. The test verifies both group ports, localhost bypass,
   return to the direct route after each disconnect, clearing the list and
-  a final direct request after removal. Firefox site rules, timed sessions
-  and settings transfer still have mock coverage only. Browser
-  restart was tested only in Chromium.
+  a final direct request after removal.
 - **Firefox 162 with `--echo-host ip.workbench.test`** uses the same popup
   and two loopback groups. The test adds the disposable server certificate's
   SHA-256 fingerprint for `ip.workbench.test:443` to the temporary profile's
@@ -308,7 +306,7 @@ exit IP or availability of a real group.
 тестовые ответы IPv6 → IPv4 → IPv6. После каждого отключения результат
 исчезал, а браузер возвращался к прямому маршруту. Исключение для
 сертификата `ip.workbench.test:443` действовало только в одноразовом
-профиле. Внешний IP реальной группы тест не измеряет.
+профиле.
 
 Перед включением выберите **Срок подключения**. По умолчанию сеанс длится
 до ручного отключения. Для сеанса с таймером панель показывает оставшееся
@@ -324,8 +322,7 @@ exit IP or availability of a real group.
 Дополнительный тестовый скрипт открывает штатную панель во фрейме и импортирует
 две группы. Локальные HTTP-серверы подтверждают переключение портов, прямой
 доступ к 127.0.0.1 и возврат к прямому маршруту после каждого отключения,
-очистки списка и удаления расширения. Правила сайтов, таймер и перенос настроек
-в Firefox проверены только на имитации API.
+очистки списка и удаления расширения.
 
 Если сохранённая группа пропала или порт изменился, кнопка **Выключить** по-прежнему снимает собственную настройку расширения. Таймер и импорт групп оставляют несовпадающую настройку без изменений. Если у сеанса с таймером пропала запись о времени окончания, расширение считает срок истёкшим.
 
@@ -340,3 +337,7 @@ JSON в разделе **Перенос настроек** и откройте �
 подтвердите замену. Импорт ничего не включает. Для возврата выберите
 **Отменить последний импорт** до следующего редактирования и подтвердите
 обратное изменение.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

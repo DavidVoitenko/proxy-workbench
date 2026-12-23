@@ -45,3 +45,5 @@ En un teléfono Android, pulse **Más**, después **Mi propio proxy** y pegue al
 - **Funcionaba y luego dejó de hacerlo.** ¿Se reinició el ordenador o la aplicación? Vuelva al mismo lugar, pulse **Ver qué va a cambiar**, marque la casilla y pulse otra vez **Empezar a compartir**. La invitación anterior suele seguir funcionando. Si no se soluciona, quizá haya cambiado la dirección de internet de su casa: pulse **Copiar invitación** y vuelva a enviarla.
 - **Va lento.** Cada página pasa dos veces por su conexión, de ida y de vuelta.
 - **Ambos viven donde los sitios están bloqueados.** Compartir no ayudará. Si tiene un servidor que funciona, [compártaselo](without-internet.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -79,3 +79,5 @@ An error response contains only `ok: false` and a fixed `code`. Do not log
 request bodies, review values or the successful response containing the
 invitation. A changed grant, access revision, budget or delivery context
 requires fresh review.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

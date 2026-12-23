@@ -222,4 +222,5 @@ sender and recipient homes. The test checks both languages, reads each QR
 from the rendered page, passes the scan to `receive` and compares the
 recovered bytes with the original. It also checks refusal of an incorrect
 receipt, a wrong passphrase and a destination inside the transfer.
-This does not test a physical printer, a second computer or a phone client.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -53,3 +53,5 @@ For the same saved evidence on the command line, use
 `python -m proxy_workbench service-evidence --data ./data --batch` with
 your data directory. Compare `control_window` and `control_history`
 with the whole-job `diagnosis` and `connectivity`.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

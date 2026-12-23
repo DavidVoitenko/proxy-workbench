@@ -83,3 +83,5 @@ The synthetic server does not exercise core installation, binary pinning or
 the installed core's protocol implementation. Native Windows execution with
 the pinned core remains unverified. The [Windows profile preflight](../development/vpn-foundation.md#preflight-and-status) is a separate action.
 This experiment does not update providers.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

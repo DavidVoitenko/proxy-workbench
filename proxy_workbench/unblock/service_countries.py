@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+import itertools
 import json
 import re
 import time
@@ -262,6 +263,12 @@ class Lists:
                 rows.append((code is None, turn, node))     # Ten keys of one server fall silent together.
         return [row[-1] for row in sorted(rows, key=lambda row: row[:2])[:size]]
 
+    def elsewhere(self, countries, size):
+        """Servers outside these countries, as the lists mix them. Blocks."""
+        away = self._service.store.unwanted()
+        found = (node for node in self.nodes if node.key not in away and of(self._service, node) not in countries)
+        return list(itertools.islice(found, size))
+
 
 def clean(country):
     country = country.strip().upper()
@@ -365,11 +372,18 @@ def star(service, id, on):
 async def other(service, job):
     """Go on through another working server of the same country. The present one stays when there is none.
 
-    The session keeps a few servers that have passed the same test, so nothing is searched for here.
+    The session keeps a few servers that have passed the same test, so nothing is searched for here. With two servers
+    it is another pair, and with Tor there is nothing to choose from.
     """
     connection = service.connection
     if not connection.steady():
         raise UnblockError('not_running')
+    if connection.settings.get('pairs'):
+        async with service.auto._gate:
+            await service.auto.other_pair()
+        return dict(way=service.auto.way)
+    if service.options()['shield'] != 'one':
+        raise UnblockError('shield_on')
     state = connection.session.state()
     current, place, turn = state['current'], {row['id']: row['country'] for row in service.rows()}, service.lists.turn
     if current is None:

@@ -74,3 +74,5 @@ proxy-workbench unblock undo --everything
 ## Give access for a day
 
 A server that you give to somebody stays with that person until you change the password on the server itself. For a day or a week use **Share my internet** under **For experienced people** and choose **1 day**, **7 days** or **30 days**. That access ends by itself. Your computer has to stay on meanwhile.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -329,3 +329,5 @@ requires a clean exit, removal from the registry and restoration of the
 empty panel. This exercises the exported menu actions without simulating
 pointer input or a graphical login. Other panels may present the icon and
 menu differently.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -45,3 +45,5 @@ Android telefonda **Daha fazla**, ardından **Kendi proxy’m** düğmesine bas�
 - **Çalışıyordu, sonra durdu.** Bilgisayarınız veya uygulama yeniden mi başladı? Aynı yere gidip **Neyin değişeceğini gör** düğmesine basın, kutuyu işaretleyip **Paylaşmaya başla** düğmesine yeniden basın. Eski davet genellikle geçerliliğini korur. İşe yaramazsa evinizin internet adresi değişmiş olabilir: **Daveti kopyala** düğmesine basıp daveti yeniden gönderin.
 - **Yavaş çalışıyor.** Her sayfa bağlantınızdan iki kez geçer: gider ve döner.
 - **İkiniz de sitelerin engellendiği yerlerde yaşıyorsunuz.** Paylaşım işe yaramaz. Çalışan bir sunucunuz varsa [onu paylaşın](without-internet.tr.md).
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -70,7 +70,6 @@ The [integration checks](../../tests/test_royal241.py) use synthetic accounts.
 A [loopback HTTPS test](../../tests/test_royal_tls241.py) exercises two pages,
 a cookie and an interrupted response. The [recovery tests](../../tests/test_iproyal244.py)
 exercise conditional reads over loopback HTTPS and the Desktop controls.
-Live service access and support for strong ETags were not tested.
 
 ## IPRoyal Datacenter
 
@@ -170,3 +169,5 @@ the actual connection details.
 Run `python -m unittest tests.test_iproyal tests.test_iproyal197` for the
 synthetic tests. Set `PROXY_WORKBENCH_TEST_CHROME=1` with Chrome and
 Playwright installed to include the loopback Desktop test.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -40,3 +40,5 @@ Trovare e copiare proxy è possibile su un computer. Su un telefono Android, [il
 - **Vuoi sapere perché un proxy non ha funzionato.** A sinistra scegli **Proxy**, apri **Altre impostazioni** e scegli **Fallito**.
 - **Durante la ricerca internet di casa è lento.** Tante connessioni insieme possono sovraccaricare un router piccolo. L’app rallenta quando il router le rifiuta. Aspetta che la ricerca finisca.
 - **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

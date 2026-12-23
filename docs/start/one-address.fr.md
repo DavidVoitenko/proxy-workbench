@@ -47,3 +47,5 @@ Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouv
 - **Votre programme est un script.** Consultez les exemples prêts à l’emploi pour [plusieurs langages](../automation/clients-other-languages.md) (en anglais) ou [connectez-le à l’API](api-mcp-n8n.fr.md).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite sur cette page.
 - **Vous voulez revenir en arrière.** Désactivez le proxy dans les réglages de votre programme.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

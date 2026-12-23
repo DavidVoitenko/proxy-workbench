@@ -60,3 +60,5 @@ L’app ti dà una connessione, non un elenco di proxy. Per trovare e copiare pr
 
 - **Il tuo server.** Il campo in **Altro → Il mio proxy** accetta anche link come `vless://…`. [Il tuo server](i-have-a-key.it.md).
 - **I server del computer.** Sul computer premi **Connetti un telefono**, scegli **Android** e inquadra il codice: porta all’app. Premi **L’app è installata**. Scansiona il codice successivo, con i tuoi server, direttamente nell’app: **Altro → Il mio proxy → Inquadra un codice QR**.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

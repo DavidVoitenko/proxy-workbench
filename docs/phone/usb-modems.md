@@ -210,3 +210,5 @@ Without `--watch-profile`, the existing
 [short interruption option](../gateway/trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption)
 continues to require the original activation. Reviews from the two modes
 are separate. The single-port diagnostic is unchanged.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

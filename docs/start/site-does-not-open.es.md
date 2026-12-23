@@ -42,3 +42,5 @@ Escriba la dirección. La aplicación averiguará qué lo impide y le ofrecerá 
 - **Solo se abren algunos sitios, como los bancos.** Lea [Solo se abren los sitios permitidos](allowed-sites-only.es.md).
 - **Un servicio de IA no le deja entrar.** Consulte [ChatGPT y otros servicios de IA](ai-services.es.md).
 - **Otra cosa.** Lea [No funciona: qué hacer](it-does-not-work.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

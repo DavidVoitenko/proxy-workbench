@@ -2456,3 +2456,5 @@ Both commands read local files only. They print no names, addresses,
 network labels or absolute observation times. Exit 0 means the review
 completed, including unknown results. Neither command diagnoses filtering,
 attributes a difference to a proxy or changes routing.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

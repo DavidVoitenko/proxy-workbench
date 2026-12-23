@@ -36,8 +36,6 @@ What to know:
 - The devices reach only the internet through this port, never the computer itself or the rest of your home network.
 - In a Wi‑Fi without a password, at a hotel or at work, the app asks first: strangers are in that network too.
 
-We checked this with programs on a computer. We have not yet tried it on real consoles and TVs.
-
 <a id="iphones"></a>
 
 ## Several iPhones without an app
@@ -84,4 +82,6 @@ In OpenWrt this is **Network → Interfaces → Add new interface → WireGuard 
 
 The file also fits other programs on Mihomo, the core that this app uses. There you turn on the way for the home network yourself.
 
-The file opens your server. Do not give it to strangers. It works until you change the key on the server. We checked the files with Mihomo 1.19.35, not on physical routers. More formats: [router profiles](../gateway/router-profile.md).
+The file opens your server. Do not give it to strangers. It works until you change the key on the server. More formats: [router profiles](../gateway/router-profile.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -394,7 +394,8 @@ exit and cleanup of the observer, core, TUN, listeners and routes. Require
 normal launcher exit and `dot_check_verified: true`, with two TLS answers,
 two SERVFAIL replies and `plaintext_fallback_packets: 0`. The receipt keeps
 `protection_confirmed: false` because this checks only the NIC-less Linux
-guest. The host network and external resolvers remain untested.
+guest. The guest's DNS policy does not protect the host or control how
+external resolvers handle queries.
 
 ## Separate guest TUN pool expiry experiment
 
@@ -434,8 +435,7 @@ Require a normal launcher exit and `pool_check_verified: true`. The verifier
 returns 1 on a change of PID or interface index across samples, and 2 for
 invalid or incomplete evidence. The report identifies the plan as
 `offline_replay`. The guest does not run the Python scheduler or detect
-expiry itself. This experiment does not test host VPN operation, sleep,
-wake or external network connectivity.
+expiry itself.
 
 ## Separate HTTPS exit trust experiment
 
@@ -529,8 +529,9 @@ CONNECT requests, two deliveries and zero observed upstream queries. Exit 1
 signals a sampled PID or interface change and exit 2 rejects incomplete or
 invalid evidence. This verifies domain forwarding with the tested TUN DNS
 mapping. The provider file alone cannot recover a domain from an arbitrary
-numeric connection. The test does not measure remote DNS resolution by an
-external provider, physical network leaks or host VPN protection.
+numeric connection. Forwarding a domain name does not guarantee that the
+provider resolves it remotely, that traffic cannot leak on the physical
+network or that the host is protected.
 
 ## Separate guest TUN link outage experiment
 
@@ -682,8 +683,8 @@ clean shutdown and restoration of guest routes and DNS files.
 Require normal launcher exit and `policy_check_verified: true`. Exit 1
 signals a sampled process or interface change and exit 2 rejects incomplete
 or inconsistent evidence. This is a Linux test of the exported rules.
-It does not cover an Android client, a separate physical device, public
-DNS, external routing, or the host's network policy.
+The guest rules apply only inside Linux. They do not enforce policy on
+Android, other devices, public DNS servers, external routes or the host.
 
 ## Reloading two device policies on one guest core
 
@@ -724,8 +725,9 @@ requires four fresh rejection decisions with zero application responses,
 three distinct successful markers, zero observed upstream DNS queries and
 no direct deliveries. A changed PID or interface index at a checkpoint
 fails the continuity check. This measures **new connections after reload**
-in a single Linux guest. It does not test existing flows during the switch,
-simultaneous policies on separate devices or a physical Android client.
+in a single Linux guest. Do not assume that a reload changes existing
+connections or applies the same policy simultaneously on other devices,
+including Android phones.
 
 ## Two exact destinations on independent exits
 
@@ -869,8 +871,9 @@ Require normal launcher exit and `process_check_verified: true`. Exit 1
 signals a sampled PID or interface change and exit 2 rejects incomplete or
 inconsistent evidence. The test verifies Linux filename matching for new
 TCP connections while both clients stay alive. An executable name is not
-proof of application identity or code signing. Existing flows, other
-operating systems and host network enforcement remain untested here.
+proof of application identity or code signing. Do not rely on this rule
+to filter existing connections, traffic on other operating systems or
+traffic on the host.
 
 ## Separate guest helper and unprivileged client
 
@@ -1030,7 +1033,7 @@ Require normal launcher exit and `service_apply_verified: true`. The top-level
 result covers the experiment. Inspect `pending`, `refused` and `restart`
 separately. Only the last session confirms the new revision. Restarts are
 explicit requests by the harness. This is a guest test of the C gate and
-fixed worker, with no host service or physical sleep event.
+fixed worker.
 
 ## Interactive guest service
 
@@ -1134,6 +1137,7 @@ python3 packaging/vm_lab/verify_console.py --home-check --nonce "$(cat "$guest/n
 Require a normal launcher exit and `home_check_verified: true`. The
 `client_direct_deliveries` count excludes the gateway's local control.
 Packet counts may exceed the number of requests because TCP carries
-handshakes, acknowledgements and retransmissions. This test does not cover
-a physical LAN, Wi-Fi, external DNS, UDP or IPv6 forwarding, multiple
-devices, automatic restart or host gateway operation.
+handshakes, acknowledgements and retransmissions. The guest gateway
+filters one client's IPv4 TCP traffic to a single destination. Do not
+rely on it for LAN or Wi-Fi protection, external DNS, UDP or IPv6
+forwarding, other devices, automatic restart or host gateway protection.

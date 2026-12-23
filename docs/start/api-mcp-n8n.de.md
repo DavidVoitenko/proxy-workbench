@@ -43,3 +43,5 @@ Diese Seite ist für alle, die Skripte schreiben oder Abläufe automatisieren. I
 - **Die API antwortet mit 403.** Dem Schlüssel fehlt das nötige Recht. Stellen Sie einen anderen mit diesem Recht aus.
 - **Sie verwenden Docker.** In einem Container steht `127.0.0.1` für den Container selbst. Lesen Sie die [Docker-Anleitung](../automation/docker.md) (auf Englisch).
 - **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

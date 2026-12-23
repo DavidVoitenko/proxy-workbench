@@ -42,3 +42,5 @@ order: 9
 - **銀行など一部のサイトしか開かない。** [許可されたサイトしか開かない](allowed-sites-only.ja.md)を読んでください。
 - **AIサービスに拒否される。** [ChatGPTなどのAIサービス](ai-services.ja.md)を見てください。
 - **ほかの問題。** [うまくいかないときの対処](it-does-not-work.ja.md)を読んでください。
+
+うまくいきませんでしたか。AI に尋ねるか、[プロジェクトのサポート](https://github.com/DavidVoitenko/proxy-workbench/discussions)に書いてください。

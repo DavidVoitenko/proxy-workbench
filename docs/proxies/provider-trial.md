@@ -756,3 +756,5 @@ the report. No request can override the selection.
 3. Require explicit user confirmation on the displayed preview (`ready: true`), then call `start` with `ticket`, `selection_digest`, and `confirm: true`.
 4. Poll `status` while `running: true`, bind the **Stop** button to the displayed `trial_id`, and render `results.rows` and `results.reliability` when available.
 5. For a finished trial (`results` present), allow optional per-provider `USD/GB` inputs bound to `trial_id` via `cost` and allowlisted anonymized download (`provider-trial-anonymized.json`) via `export` without mixing with history. Entered rates are included in the exported file, not retained as settings. Use `provider-report` for multi-profile historical analysis.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

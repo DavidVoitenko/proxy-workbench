@@ -45,3 +45,5 @@ Sur un téléphone Android, elle appuie sur **Plus**, puis sur **Mon proxy** et 
 - **Ça a fonctionné, puis ça s’est arrêté.** Votre ordinateur ou l’application a redémarré ? Rouvrez le même écran, cliquez sur **Voir ce qui va changer**, cochez la case et cliquez de nouveau sur **Commencer le partage**. L’ancienne invitation reste généralement valable. Si cela ne suffit pas, l’adresse internet de votre domicile a sans doute changé : cliquez sur **Copier l’invitation** et renvoyez-la.
 - **C’est lent.** Chaque page passe deux fois par votre connexion, à l’aller et au retour.
 - **Vous vivez tous les deux là où les sites sont bloqués.** Vous ne pourrez pas l’aider de cette façon. Si vous avez un serveur qui fonctionne, [transmettez-le](without-internet.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

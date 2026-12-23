@@ -159,12 +159,15 @@ Did it help? A star on the [project page](https://github.com/DavidVoitenko/proxy
 | Eine Konsole, einen Fernseher oder Router verbinden | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Vor dem Entfernen der App alle Einstellungen zurücksetzen | ✓ | – |
+| Zwei Server hintereinander: Kein einzelner Betreiber sieht Sie und Ihre Webseiten zugleich | ✓ | – |
 | Gefälschte Webseiten durch fremde Server verhindern und unverschlüsselte Seiten fernhalten | ✓ | – |
+| Nur über einen Server verbinden, der die benötigten Webseiten öffnet | ✓ | – |
+| Prüfen, ob Spiele und Anrufe durchkommen | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN auf Ihrem Computer</b> · <b>18</b></summary>
+<summary><b>VPN auf Ihrem Computer</b> · <b>19</b></summary>
 
 - [Ein Knopf](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html). Die App sucht selbst einen Weg: ohne Server, über kostenlose Server oder geprüfte kostenlose Proxys.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Meine Adresse immer verbergen](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html). Die App überspringt dann Wege ohne Server. Ohne **Ganzer Computer** können Anrufe im Browser und manche Programme weiterhin am VPN vorbeigehen.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Offline bleiben, wenn die Verbindung abbricht](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.de.html). Anfangs ist die Funktion aus. Webseiten im Browser warten dann auf das VPN, statt daran vorbei zu öffnen. Für alle Programme schalten Sie zusätzlich **Ganzer Computer** ein.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Nach einem Neustart wieder verbinden](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html), wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.

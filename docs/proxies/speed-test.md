@@ -58,3 +58,5 @@ At the byte limit the reader stops immediately. A matching `Content-Length`
 can confirm completion only when no `Transfer-Encoding` overrides it.
 With concurrent downloads, each `speed.bytes` counts its own body data up to
 its reserved limit. Unused bytes return to the shared budget.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

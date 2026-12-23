@@ -2427,3 +2427,5 @@ event loop while using the lease.
 
 The file, collection and application modes are mutually exclusive. Public and group
 gateways, LAN addresses and arbitrary upstream URLs are outside this interface.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

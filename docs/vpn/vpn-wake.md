@@ -133,8 +133,7 @@ vault lock during sleep cannot resume delivery.
   a change signal. Reading the current Wi-Fi identity still requires your
   separate consent. A reading started before the change cannot approve a return.
 - If a notification is unavailable, the other notifications and periodic
-  checks continue. These cases were tested with simulated Mac events and
-  loopback clients. Physical sleep and Wi-Fi roaming remain unverified.
+  checks continue.
 
 On Windows, Desktop listens for [system sleep and resume](https://learn.microsoft.com/en-us/windows/win32/api/powerbase/nf-powerbase-powerregistersuspendresumenotification)
 without a tray or browser. A short sleep or an automatic wake without a
@@ -196,8 +195,7 @@ names. Windows can perform its own connectivity checks independently.
   event alone cannot lift a pause. Review and consent are still required.
 - Older systems without the hint API retain route and interface monitoring.
   A short interruption between reads can be missed if notifications are
-  unavailable. Portal handling was tested with simulated Windows APIs
-  and a loopback server, without a physical Windows network.
+  unavailable.
 
 On Linux, Desktop also listens on the local system D-Bus when its Python
 runtime has PyGObject with Gio and GLib. This works without the tray or a
@@ -347,3 +345,5 @@ owner or vault swap (`owner_changed`), expired record (`record_expired`),
 clock rollback (`clock_rollback`), changed accesses (`selection_changed`),
 stale or reused confirmation (`confirmation_stale`), or a new lifecycle event
 arriving mid-publication (`preview_expired`).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

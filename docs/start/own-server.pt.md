@@ -45,3 +45,5 @@ Para quem entende do assunto. Você aluga um servidor pequeno em outro país e o
 - **“Este site de cobertura não serve.”** Digite o endereço de outro site grande.
 - **Funcionou, mas depois parou.** Pressione **Verificar o servidor**. Se ele estiver funcionando, talvez o endereço tenha sido bloqueado. Peça outro à empresa de hospedagem.
 - **Você não precisa mais dele.** Pressione **Remover do servidor**. Depois, exclua o servidor no site de hospedagem para não continuar pagando.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

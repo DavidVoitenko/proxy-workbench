@@ -417,3 +417,5 @@ This is a precautionary charge. The usage report never adds it to measured
 traffic. For example, raising a 1 GB allowance to 1.1 GB after a crash makes
 only 100 MB available for the rest of the period. Restoring an older copy of
 the private store can also restore earlier counters.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

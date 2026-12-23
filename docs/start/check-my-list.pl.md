@@ -35,3 +35,5 @@ Masz listę proxy i chcesz sprawdzić, które z nich otwierają potrzebną Ci st
 - **Na liście są adresy, które nie należą do Ciebie.** Aplikacja pamięta adresy zebrane wcześniej.
 - **Nie wszystko udało się sprawdzić na czas.** To szybkie sprawdzanie kończy się po trzech minutach. Przy długiej liście użyj pełnego formularza w **Więcej ustawień** na stronie **Test**. Wyjaśnia go [podręcznik](../program/manual.en.md#check) (po angielsku).
 - **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

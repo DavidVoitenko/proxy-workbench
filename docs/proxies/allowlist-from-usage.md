@@ -344,3 +344,5 @@ the policy removes the restriction entirely. This policy applies only to
 clients using that group. It cannot enforce routing across an entire host
 or CI runner, prevent a program from connecting directly, or validate the
 ultimate address behind a hostname.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

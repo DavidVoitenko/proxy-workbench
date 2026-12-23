@@ -124,3 +124,5 @@ destination still needs access to the corresponding secrets.
   with a fresh salt and nonce. A wrong passphrase or a failed integrity check
   stops decryption before the output is created. Both directions validate the
   JSON using the Workbench import preview in an empty temporary workspace.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

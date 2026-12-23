@@ -454,3 +454,5 @@ check fail even while the other two ports are available. New sessions
 explicitly select `owned` and then `paid`. A 65,535-byte ceiling rejects
 the paid route before use. After disconnect, the test compares each port's
 byte count with its settled device session and the access traffic total.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

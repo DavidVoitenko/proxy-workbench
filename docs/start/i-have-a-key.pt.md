@@ -44,3 +44,5 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 - **Nenhum servidor respondeu.** Ele pode estar desligado ou bloqueado nesta rede. Confira no painel da empresa de hospedagem ou [configure-o de novo](own-server.pt.md).
 - **O servidor recusou sua conexão.** O link está desatualizado. Pegue outro no servidor.
 - **Você tem um proxy com usuário e senha.** Veja [meu proxy](own-proxy.pt.md).
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

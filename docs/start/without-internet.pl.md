@@ -51,3 +51,5 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem 
 - **Hasło nie pasuje.** Porównaj je z tym zapisanym na kartce, znak po znaku. Nie zawiera liter I, L, O ani U.
 - **Przeglądarka ostrzega o certyfikacie strony.** To normalne: strona znajduje się na Twoim komputerze. Porównaj numer.
 - **Druga osoba ma iPhone’a.** Zobacz instrukcję [Połącz iPhone’a](phone-iphone.pl.md).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -85,3 +85,5 @@ process list before the launcher can check anything. The launcher rejects
 common credential options and URLs containing user information. An arbitrary
 positional value cannot reliably be identified as a password. Only run
 programs you trust with your normal user permissions.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

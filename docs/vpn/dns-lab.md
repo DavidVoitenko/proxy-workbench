@@ -981,3 +981,5 @@ selection report.
 `run_lab(server, cases, *, transport, rounds, timeout, qps)` returns the same report as the CLI. `load_cases(document)` and `load_cases_json(raw)` validate the cases. `LoopbackZone(records, zones=..., faults=...)` is the in-process fixture used by `self_test()` and the tests. It answers only for its zones, returns NXDOMAIN for unknown names in them, returns REFUSED outside them, and never recurses. Its `faults` simulate a faulty server in tests.
 
 Run `python -m unittest tests.test_dns_lab_reliability` to reproduce failures over local sockets. Use `faults={'a.lab.test': {'tc_udp', 'short_tcp'}}` to force a UDP retry followed by a TCP length prefix and DNS header with the body missing. `short_tcp` closes the stream, `stall_tcp` keeps it open, `drop_tcp` sends nothing and `refuse_tcp` returns a complete DNS refusal. With `tcp=False` the fixture reserves the TCP port without listening. Depending on the OS, connection attempts time out or receive a refusal.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

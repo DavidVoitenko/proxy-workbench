@@ -40,3 +40,5 @@ the snapshot, including when a resumed collection needs the file again.
 Changing the text, making a hard link or broadening access can fail the job.
 Review previously committed progress in the job history. To use different
 content, stage it again and submit a new run with the new ID.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

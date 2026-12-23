@@ -5,7 +5,7 @@
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
-  const boxes = new Set();
+  const boxes = new Map();                  // Place -> 'now', 'rows' or both.
   let state = null, busy = '', failed = '', always = false, dismissed = 0, drawn = '';
 
   function make(tag, cls = '', text = '') {
@@ -218,20 +218,12 @@
       session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
-    for (const box of boxes) {
-      if (box.isConnected) fill(box, [now(), ...rows()]);
+    for (const [box, part] of boxes) {
+      if (box.isConnected) fill(box, [...(part === 'rows' ? [] : [now()]), ...(part === 'now' ? [] : rows())]);
       else boxes.delete(box);
     }
-    const hero = document.querySelector('#ob-hero .ob-hero-text');
-    if (!hero) return;
-    let place = $('ob-guard-ask');
-    if (!place) {
-      place = make('div');
-      place.id = 'ob-guard-ask';
-      place.setAttribute('role', 'status');
-      hero.querySelector('#ob-next').before(place);
-    }
-    const card = question();
+    if (!$('ob-guard-ask')) return;
+    const place = $('ob-guard-ask'), card = question();
     place.hidden = !card;
     $('ob-hero').toggleAttribute('data-guard-asks', asks());
     fill(place, card ? [card] : []);
@@ -242,13 +234,13 @@
     state = found;
     draw();
   };
-  globalThis.pwbGuardRows = box => {
+  globalThis.pwbGuardRows = (box, part = '') => {
     box.classList.add('pw-guard');
     if (!boxes.has(box)) drawn = '';
-    boxes.add(box);
+    boxes.set(box, part);
     draw();
   };
   document.addEventListener('pwb:language', draw);
-  const own = $('ob-guard-rows');
-  if (own) globalThis.pwbGuardRows(own);
+  if ($('ob-guard-rows')) globalThis.pwbGuardRows($('ob-guard-rows'), 'now');
+  if ($('ob-guard-details')) globalThis.pwbGuardRows($('ob-guard-details'), 'rows');
 })();

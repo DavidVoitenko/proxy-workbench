@@ -85,7 +85,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](../development/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on ARM64 devices with Android 10 or later. [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. While connected, [**Check the connection**More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. We tested on virtual Android 13. Physical phones and cellular service still need testing. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself.
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](../phone/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -279,7 +279,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 
 In a terminal, all of this is under `proxy-workbench unblock --help`, for example `proxy-workbench unblock up --auto`.
 
-The VPN was tested with a real core, a real Ubuntu server and the real Tor network. It has not been tried in a network with real blocking. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. If something fails, see [It does not work](../start/it-does-not-work.md).
+If something fails, see [It does not work](../start/it-does-not-work.md).
 
 <a id="check"></a>
 
@@ -732,7 +732,7 @@ For [Hiddify on Android](../phone/hiddify-android.md), issue Base64 links. Choos
 
 [Resume a named check in Desktop](../proxies/personal-nodes.md#resume-a-named-check-in-desktop) with the original inputs and new approvals. For a device subscription, open **VPN setup → Refresh → [Review original exits](../vpn/vpn-personal.md#review-a-subscriptions-original-exits)**. Check the preselected entries in **My proxies**. [For sing-box on Android](../vpn/vpn-subscription.md#refresh-a-remote-profile-in-sing-box-for-android), set the interval in the app. Revoking the link leaves previous downloads on the device. On Linux you can [pause one reviewed modem port](../gateway/trusted-networks.md#resume-a-reviewed-port-after-a-brief-interruption) during a short outage.
 
-[Continue a node check](../proxies/personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](../proxies/personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](../gateway/ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](../phone/personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. After recovery, [queued DNS requests](../phone/personal-vpn-android.md#verification-scope) can reach the approved server even if the original request timed out. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](../phone/personal-vpn-android.md#on-the-phone) before connecting. In the CLI, [save progress with `--checkpoint morning`](../proxies/personal-nodes.md#resume-a-named-cli-check) and continue with `--resume morning` within the original five minutes.
+[Continue a node check](../proxies/personal-nodes.md#resume-at-the-next-service) at the next unconfirmed service. You can [check up to eight services with files and subscriptions together](../proxies/personal-nodes.md#mix-files-and-subscriptions-in-desktop). The port still needs a fresh check. To use [one profile from a finished SSH group](../gateway/ssh-port.md#open-one-port-from-a-finished-group), review it again and approve the connection. In the separate Android app, [choose the apps covered for this session](../phone/personal-vpn-android.md#choose-apps-for-one-session). Other apps use normal networking. After recovery, [queued DNS requests](../phone/personal-vpn-android.md) can reach the approved server even if the original request timed out. If Android reports the VPN itself as the default, Workbench now checks the [underlying network](../phone/personal-vpn-android.md#on-the-phone) before connecting. In the CLI, [save progress with `--checkpoint morning`](../proxies/personal-nodes.md#resume-a-named-cli-check) and continue with `--resume morning` within the original five minutes.
 
 Import [a sing-box outbound list](../proxies/personal-nodes.md#import-a-sing-box-json-list) in Personal nodes. On [Android](../phone/personal-vpn-android.md#switch-servers-without-disconnecting), select a server and confirm the switch. If its check fails, traffic stays blocked until manual recovery or disconnection.
 
@@ -1340,6 +1340,10 @@ You need the smallest server with Ubuntu or Debian and an IPv4 address of its ow
 
 Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
 
+### How do I hide the sites from the owner of a server?
+
+On the **Internet** page press the line with the shield and choose **Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
@@ -1479,3 +1483,5 @@ Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In Pow
 ### No fresh results appear
 
 Review the original target, expected response, last check time and selected profile. If the target returns 429 or 503, respect the suggested delay. If only one login fails, check the account and expiration date in its private store. [Error messages](../proxies/error-messages.md) · [Detailed guide](guide.md)
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

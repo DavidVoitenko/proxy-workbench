@@ -153,3 +153,5 @@ main database. Keep the original until the restored vault opens successfully.
   16 MiB for the manifest, 64 MiB for the sealed vault and 256 MiB for the
   source database. The portable subset supports up to 1,000 collections,
   100,000 distinct endpoints, 200,000 memberships and 1,000 views.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

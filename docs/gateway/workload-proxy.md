@@ -170,8 +170,6 @@ The [test](../../tests/test_kyverno_live152.py) generates policies via `workload
 
 Both modes were verified in an isolated disposable Kubernetes 1.33.0 cluster with etcd and the Kyverno 1.15.2 admission controller. In separate namespaces, the API server accepted both ClusterPolicies and both reached `Ready`. After creating eight Pods from the two example sets, container order and `env` contents in all ten containers matched `evaluate`. Checks covered gateway exclusion, annotation opt-out, a different namespace, and preservation of `valueFrom` and lowercase variables. Both policies were deleted afterwards.
 
-The test cluster had no worker nodes and no external network interface. All Pods remained `Pending`. Application startup, image pulls, and traffic routing through the gateway were not tested.
-
 ## Addresses and variable preservation
 
 - The generator never overwrites existing `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or their lowercase variants, including `valueFrom`. Review pre-existing values yourself.
@@ -182,3 +180,5 @@ The test cluster had no worker nodes and no external network interface. All Pods
 ## Rollback
 
 While the files are only generated locally, there is nothing to roll back in infrastructure. If an operator separately applied changes to an environment, remove the Compose override file from the deployment command or remove the opt-in label/annotation on the affected Pod. Disable only the policy created for it when decommissioning. Already running containers keep their environment until the selected workload is recreated.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

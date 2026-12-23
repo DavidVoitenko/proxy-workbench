@@ -52,10 +52,10 @@ can:
   devices: computer
   site: computer
   clean: computer
-  double: later
+  double: computer
   guard: computer
-  mustopen: later
-  calls: later
+  mustopen: computer
+  calls: computer
   television: later
   tile: later
 
@@ -190,6 +190,8 @@ links:
     default: THIRD_PARTY_NOTICES.md
   functions:
     default: docs/program/functions.md
+  double:
+    default: docs/vpn/double-protection.md
   start_country:
     default: docs/start/choose-country.md
   start_check:

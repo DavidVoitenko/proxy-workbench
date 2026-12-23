@@ -54,7 +54,7 @@ If a target asks for a delay while a user pauses the job, the worker records tha
 
 The worker uses a saved remaining balance to recover a missing request, byte or collection item counter when the corresponding cap is known. A sudden process stop can still lose costs that never reached SQLite. After a rolled-back source batch, only previously committed list identities count as complete. The [offline resilience tests](../../tests/test_run_stream_resilience.py) also exercise 105 individual batches with duplicate rows, concurrent pause and recovery, and service outages spanning multiple batches.
 
-The [crash tests](../../tests/test_api_crash_window.py) terminate a disposable worker before and after the second list commit and the second check commit. Recovery keeps the original observation IDs and adds only new work to the last saved costs. An interrupted request can repeat if its response and cost never committed. This test covers a process exit on a local SQLite database. It does not simulate power loss or physical disk damage.
+The [crash tests](../../tests/test_api_crash_window.py) terminate a disposable worker before and after the second list commit and the second check commit. Recovery keeps the original observation IDs and adds only new work to the last saved costs. An interrupted request can repeat if its response and cost never committed. This test covers a process exit on a local SQLite database.
 
 If a checkpoint exists but both a cost and its remaining balance are unusable, the corresponding finite allowance stays closed. An intact cost still counts when the balance is missing. A saved HTTP 429, 502, 503 or 504 can identify a service stop even if the reason is lost. A missing or malformed retry time leaves that stop in place without inventing a deadline. If no service stop information ever reached storage, the worker cannot reconstruct it.
 
@@ -85,3 +85,5 @@ should treat the list as a set. An older client can still read it.
 A changed plan, stale position, modified row or custom schema causes a
 full rewrite. This reduces journal writes. The cost of validating a
 checkpoint still grows with the number of sources.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

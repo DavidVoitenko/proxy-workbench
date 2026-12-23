@@ -43,3 +43,5 @@ Stable IDs must be 3–80 characters. Workbench rejects a status containing a sh
 The private login record shares the Workbench VPN command lock. It stores a digest tied to the login, daemon instance, tailnet, local device, owner and reviewed home node. Workbench discards a recorded claim when it observes a different selection. It retains no raw status or preferences response.
 
 Tailscale exposes the current selection without a unique activation handle or an atomic compare-and-set operation. Avoid changing the exit from another program during these commands. Clearing and reselecting the same node between observations can look identical to an uninterrupted selection. If you changed it elsewhere, use that program to clear it.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

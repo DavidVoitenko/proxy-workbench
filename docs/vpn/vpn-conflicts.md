@@ -225,3 +225,7 @@ corresponding fixed text. Errors use the existing `invalid_input` shape.
 Проверка не определяет название другой VPN-программы.
 
 `python -m proxy_workbench.vpn_conflicts <файл>` проверяет заранее сохранённую выгрузку маршрутов (`ip route`, `ip -j route`, `netstat -rn`, `route print`, `Get-NetRoute | ConvertTo-Json` или конверт v1). Команда ищет конфликты с другим VPN и системным прокси: пары `/1`, конкурирующие маршруты по умолчанию, IPv6, дубли и перекрытия подсетей, совпадения локальных портов. Сеть, процессы и команды ОС не используются. В выводе нет имён интерфейсов, адресов и путей. Каждый вывод помечен как «признак», «предположение» или «нет данных». Наличие VPN по имени адаптера не определяется. Для каждого вывода текстовый отчёт показывает область, причину и безопасные шаги с подсказкой для Windows, macOS или Linux; код остаётся только ссылкой для поддержки. `--lang ru|en` выбирает язык текста, а `--guidance` выводит постоянный каталог «код → категория, причина, шаги» на русском и английском для интерфейса. JSON-отчёт `--json` не меняется.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

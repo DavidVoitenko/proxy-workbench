@@ -45,3 +45,5 @@ Su un telefono Android, premi **Altro**, poi **Il mio proxy** e incolla lì l’
 - **Funzionava, poi ha smesso.** Hai riavviato il computer o l’app? Apri la stessa pagina, premi **Guarda cosa cambierà**, seleziona la casella e premi di nuovo **Inizia a condividere**. Di solito il vecchio invito resta valido. Se non basta, probabilmente è cambiato l’indirizzo internet di casa: premi **Copia l’invito** e invialo di nuovo.
 - **È lento.** Ogni pagina passa due volte dalla tua connessione: in entrata e in uscita.
 - **Vivete entrambi dove i siti sono bloccati.** La condivisione non risolve il problema. Se hai un server funzionante, [passaglielo](without-internet.it.md).
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -35,3 +35,5 @@ Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi
 - **Size ait olmayan adresler görünüyor.** Uygulama daha önce topladığı adresleri hatırlıyor.
 - **Zamanında hepsi kontrol edilmedi.** Bu hızlı denetim üç dakika sonra durur. Uzun bir liste için **Test** sayfasında **Diğer ayarlar** bölümündeki tam formu kullanın. [Kılavuzda](../program/manual.en.md#check) ayrıntıları bulabilirsiniz.
 - **Soldaki adlar farklı.** **Gelişmiş mod** açıktır. Bu sayfada anlatılan basit görünüme dönmek için üstteki düğmeye basın.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

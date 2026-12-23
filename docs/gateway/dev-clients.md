@@ -641,3 +641,5 @@ The test checks their exact values, excludes the old FTP proxy and the
 shell's `ALL_PROXY`, and verifies that restore brings back the original
 container defaults, file contents and permissions. It starts no Compose
 service and tests neither routing nor build arguments.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

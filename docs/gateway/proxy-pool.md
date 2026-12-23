@@ -101,3 +101,5 @@ and twice the interval. A failed authorization or invalid selection triggers
 a guarded attempt to remove the previous snapshot on the next sync. If
 Redis is unavailable the old TTL remains. A stopped publisher cannot
 recall a copy a client has already read.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

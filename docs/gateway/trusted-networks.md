@@ -609,8 +609,7 @@ IPv4. Each authenticated HTTPS request got HTTP 204 and a different server
 marker. Both ports refused a different hostname. When one modem
 disconnected its listener stopped with `mobile_path_mismatch`. A fresh
 request on the other listener still reached its original server.
-This test used emulated SIMs and local TLS services. Physical radio coverage
-and carrier billing were outside its scope.
+This test used emulated SIMs and local TLS services.
 
 ### Limit an existing personal schedule to one network
 
@@ -1012,3 +1011,5 @@ clocks, accepts only `type: snapshot` and rejects `advance` and `jump`.
 
 Exit codes: 0 means the command ran, so read the JSON for the decision. 2
 means invalid arguments. 3 means an invalid, unreadable or refused input.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

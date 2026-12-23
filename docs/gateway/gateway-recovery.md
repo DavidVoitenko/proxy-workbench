@@ -46,3 +46,5 @@ The interface normally asks the operating system for an available loopback port.
 When no dialog is available, or with `--no-browser`, the startup message gives the requested number. Run the same command with `--port 0` to choose an available port, or keep the original `--port` value to retry it. For example, `proxy-workbench gui --port 0` starts the browser interface alone.
 
 A second desktop launch first contacts the running application through its local control channel. If it has to use the saved browser address, Workbench checks the data-folder lock and the running interface’s public launch identifier. If verification fails, wait for the other instance to finish starting or close it before retrying. Changing ports does not bypass the data-folder lock.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

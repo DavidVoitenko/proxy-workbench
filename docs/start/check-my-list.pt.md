@@ -35,3 +35,5 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 - **Há endereços que não são seus.** O aplicativo se lembra do que reuniu antes.
 - **Não deu tempo de verificar tudo.** Esta verificação rápida para depois de três minutos. Para uma lista longa, use o formulário completo em **Mais definições**, na página **Teste**. [O manual](../program/manual.en.md#check) explica como fazer.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

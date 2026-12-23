@@ -44,3 +44,5 @@ Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `tr
 - **Ningún servidor responde.** El servidor está apagado o bloqueado en su red. Compruébelo en el panel de la empresa de alojamiento o [vuelva a configurarlo](own-server.es.md).
 - **El servidor le rechaza.** El enlace está desactualizado. Obtenga otro desde el servidor.
 - **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

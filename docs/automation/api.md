@@ -2061,3 +2061,5 @@ unknown. It never grants access to a restricted key.
 `tests/test_filtered_page_cost.py` follows cursors over loopback and
 checks items, totals, order, scope, expiry and a publication change.
 It measures access to result fields separately from the numeric scan.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

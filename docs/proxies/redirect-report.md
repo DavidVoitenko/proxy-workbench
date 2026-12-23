@@ -471,3 +471,5 @@ On invalid input, `desktop(payload)` raises `ValueError` with one of these fixed
 - `invalid_max_rows` — the change row limit must be an integer in `1–5,000`.
 - `invalid_before` or `invalid_after` — missing file, excessive size or invalid recording for the selected mode.
 - `incompatible_hars` — different signed request scopes, regional alias sets or country counts.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

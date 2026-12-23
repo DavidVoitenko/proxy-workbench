@@ -68,3 +68,5 @@ Biri yurt dışında, diğeri ülkenizde olmak üzere iki sunucu kiralarsınız.
 - **Denetim net yanıt vermiyor.** Şimdilik çoğu ülkede bu normaldir: yukarıda anlatıldığı gibi elle deneyin. Olmazsa birkaç dakika bekleyip yeniden deneyin; kısıtlamalar gelip gidebilir.
 - **Dün çalışıyordu.** Liste değişmiş olabilir. Başka ağı yeniden deneyin.
 - **Yalnızca aramanız veya mesaj yazmanız gerekiyor.** Normal telefon görüşmeleri ve SMS için internet gerekmez.
+
+Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

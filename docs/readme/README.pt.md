@@ -159,12 +159,15 @@ O GitHub não abre para alguém? [Passe o aplicativo sem internet](https://david
 | Conectar um console, uma TV ou um roteador | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Restaurar todos os ajustes antes de remover o aplicativo | ✓ | – |
+| Dois servidores em sequência: nenhum deles vê ao mesmo tempo quem você é e quais sites acessa | ✓ | – |
 | Bloquear servidores de desconhecidos que falsificam sites e impedir que acessem páginas sem criptografia | ✓ | – |
+| Conectar só por um servidor que abre os sites de que você precisa | ✓ | – |
+| Verificar se jogos e chamadas funcionam | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN no computador</b> · <b>18</b></summary>
+<summary><b>VPN no computador</b> · <b>19</b></summary>
 
 - [Um botão](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html). O aplicativo procura uma forma: sem servidor, por servidores grátis ou por proxies grátis verificados.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Sempre ocultar meu endereço](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html). O aplicativo deixa de lado as formas sem servidor. Sem **Todo o computador**, chamadas feitas pelo navegador e alguns programas ainda podem passar por fora da VPN.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Ficar sem conexão se ela cair](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.pt.html). Vem desligado. Os sites no navegador esperam pela VPN em vez de abrir sem ela. Para todos os programas, ative também **Computador inteiro**.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Conecta de novo depois de reiniciar](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html) se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.

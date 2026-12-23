@@ -288,3 +288,5 @@ python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_tray
 python -m unittest tests.test_system_proxy_windows136 tests.test_system_proxy_windows195
 python -m unittest tests.test_system_proxy_windows_detect tests.test_system_proxy_release tests.test_system_proxy_unblock
 ```
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

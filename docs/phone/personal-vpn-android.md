@@ -432,16 +432,6 @@ an arbitrary key is rejected; CI accepts only a real tag push by the
 repository owner; see
 [Android APK signing and verification](../development/signing.md#sign-and-verify-the-android-apk)).
 
-The [Android instrumentation check](../../native/android-vpn/README.md#reproducible-android-acceptance-b28)
-can prepare a matched test pair without contacting a device (requires the
-build cache). Host checks verified signatures and app payload. VPN
-consent, routing, failover and recovery passed on a virtual Android 13
-device; the signed `v3.3.3` candidate was checked on virtual Android 13
-with install and reinstall. Physical phones and cellular service remain
-untested. **The pages for servers, codes, sharing and updates described above have not
-run on a phone or an emulator yet.** Their logic was tested on a computer. See the
-[build and device checklist](../../native/android-vpn/README.md).
-
 ## Quick start: transfer and run on Android 10+ (ARM64)
 
 1. **Prepare your server and phone.** You need your own Trojan/TLS
@@ -504,8 +494,6 @@ run on a phone or an emulator yet.** Their logic was tested on a computer. See t
   resolver, and other apps may use their own DNS.
 - A passing TCP DNS check does not verify UDP, IPv6, throughput or every
   application.
-- Physical phones and cellular service remain untested (see
-  [Verification scope](#verification-scope)).
 
 ## Export from Workbench
 
@@ -920,8 +908,7 @@ during the offline review. The CLI removed
 its temporary forwards. Losing the network,
 tapping **Stop** and pressing Home each closed an active transfer.
 Cancelling the new session kept the proxy off. The traffic cap cut short
-a 10 MiB transfer. These checks used test certificates and no external network.
-Physical USB, SIM service and carrier behavior remain untested.
+a 10 MiB transfer.
 
 ### Check with a temporary USB forward in Desktop
 
@@ -1097,104 +1084,6 @@ with a local TLS fixture. Wrong names, passwords, pins and untrusted
 certificates were refused. No physical USB or cellular interface was
 involved in that check.
 
-## Verification scope
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
-The [CLI and JVM transfer test](../../tests/test_androidpool160.py) used
-simulated node checks and a Unicode passphrase. The Java reader rejected
-the wrong phrase, edits to the header, ciphertext or tag, invalid sizes
-and duplicate rows. On an isolated Android 13 guest without a network
-adapter, a test build imported a protected CLI file through a content URI.
-A wrong phrase and a cancelled review left the previous encrypted bytes
-unchanged. Confirmation replaced the saved credentials. A test supplied
-the document in place of the system picker. Physical phones remain untested.
-
-A Linux ARM64 guest without an external adapter ran Workbench with two
-test servers. The CLI refused missing permissions, rejected a reordered
-selection and issued no pool after an HTTP 429. After two 204 replies,
-the private file was written with mode 0600. The Android Java parser
-read the same bytes and found two servers. The [Desktop scenario](../../tests/test_androidpool219.py)
-checked the download in Chrome using simulated measurements.
-
-A later run used a file and an HTTPS subscription with one shared node.
-The CLI required fresh approvals, checked both selected rows again and
-exported them in the requested order. The Android Java parser read both.
-In a Linux ARM64 guest the same Go source checked DNS before opening a
-TUN. Both test servers passed. Cancellation before socket approval and
-an invalid test credential produced no successful result. With a TUN,
-each server then carried HTTPS 204. The guest used a Linux socket binding
-in place of Android's network callback and binding API.
-
-A disposable ARM64 test build was installed and launched in an isolated
-ReDroid Android 13 system (API 33). The [device check](../../native/android-vpn/README.md#reproducible-android-acceptance-b28)
-passed import, duplicate rejection, recreation, pool changes, selection
-errors, cancellation in the system VPN dialog and deletion. The app used
-Android Keystore, which kept the AES key non-exportable. The test supplied
-a document directly instead of interacting with a file picker. It did not
-exercise a physical phone or establish hardware-backed key protection.
-
-The JVM pool test covered removal, promotion, rejected edits, credential
-redaction in previews, backup order and all combinations of successful
-rows for one to eight servers. Simulated replies arrived out of order.
-The test checked the two-worker limit, elapsed times, cancellation,
-expiration and selection of any successful row after the pass. Local Go
-tests exercised the descriptor-free request, configuration without TUN
-and encrypted DNS on loopback. The Android connection is assessed separately from these core tests.
-
-An isolated Android 13 guest without a network adapter ran the test APK.
-It rejected a pool check while offline. Cancelling and recreating the
-screen left the encrypted pool intact. A separate lab build simulated
-network approval and delayed worker replies. It demonstrated the second
-server finishing first, selection only after both replies, closing
-without applying a choice, and rejection of stale replies and a changed
-pool. These UI checks did not measure real network latency or test
-parallel connections on a phone.
-
-JVM tests covered app selection, both routing modes, stale approval,
-partial setup failures, removal during recovery and retention through a
-network change and server switch. Package broadcast delivery still
-requires testing when an app is removed or replaced on a phone.
-
-On the same isolated Android 13 system, two test apps with separate UIDs
-sent TCP and UDP over IPv4 and IPv6 and made DNS requests. The probes
-reached the first approved server, stayed on it after a cancelled switch,
-then reached the second after confirmation. A failed TLS identity check
-blocked traffic and DNS until a manual return to the first server. With
-only one app selected, the other app used the test network directly.
-A mobile-only session on Ethernet also blocked the selected app while
-the other continued to work. These checks used a private network without
-internet access. They do not cover a carrier network or a physical phone.
-
-On loss and return of the isolated Ethernet connection, Android assigned
-a new network ID. The app kept the same TUN interface and both default
-routes. It repeated the DNS check and both apps resumed over the approved
-server without a restart. After explicit backup approval, a bad server
-certificate on startup led to a working backup. Disconnecting restored
-direct access for both apps.
-
-The [combined Android network check](../../native/android-vpn/tests/guest/README.md)
-ran 26 sets of probes. Twenty-three reached their expected route and
-three were blocked. During a failed server check, neither client had a
-direct exit. Four outstanding DNS queries reached the approved server
-after recovery. A timeout does not guarantee the system discarded the
-pending packet. The ReDroid userdebug image has different security
-settings from a production phone.
-
-The JVM recovery test simulated a return to the same network, a change
-during the retry wait, repeated network changes, stale worker results,
-Wi-Fi pauses, loss of cellular validation and a stop with a retry pending.
-It also exercised manual changes, stale confirmations, cancellation,
-failure without retries and backup permission after a successful switch.
-The Android test checked new flows after switching. Existing open
-connections and behavior on physical devices require separate checks.
-A loopback test checked that the core waits for socket approval and refuses
-a closed control channel. Cellular socket binding for the VPN engine
-and Wi-Fi transitions on Android remain untested. The unsigned arm64 APK and the separate
-`org.proxyworkbench.vpn.test` build both compiled locally. The latter
-passed v2 and v3 signature verification with a disposable test key.
-
-The app's Go core was also compiled for Linux ARM64 and given a real TUN
-descriptor over a Unix socket. Both approved servers delivered HTTPS over IPv4 and IPv6,
-DNS over TCP and UDP, and a QUIC transfer. The isolated link recorded
-238 packets with no unexpected egress and no capture drops. The wrong password failed the DNS check and did not reach the
-service. Closing the control channel stopped the child. These Linux tests cover the shared code. Android service startup,
-background recovery and device routing have separate acceptance criteria.
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

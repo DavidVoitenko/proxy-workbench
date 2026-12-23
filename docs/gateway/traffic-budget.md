@@ -120,3 +120,5 @@ reserved amount after an interrupted session. Use the two-argument
 `reserve_window(start, spent_until)` callback in place of `reserve_period`
 to save the next window and its boundary together before the first write.
 Both callbacks follow the same locking and refusal rules.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

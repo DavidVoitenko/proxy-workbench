@@ -49,3 +49,5 @@ Open **Internet → All ways and settings → Check my proxies by the clock**. I
 - Proxies whose password cannot be read now and SOCKS4 are not checked. The page shows how many.
 
 Each check opens a small test page through every proxy. If you pay for traffic, choose a longer interval.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

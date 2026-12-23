@@ -60,3 +60,5 @@ Die App stellt eine Verbindung her, zeigt aber keine Proxy-Liste. Proxys finden 
 
 - **Eigener Server.** In das Feld unter **Mehr → Mein eigener Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md).
 - **Server vom Computer übernehmen.** Drücken Sie am Computer **Telefon verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Mein eigener Proxy → QR-Code scannen**.
+
+Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

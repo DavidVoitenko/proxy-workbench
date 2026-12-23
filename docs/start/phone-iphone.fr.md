@@ -68,3 +68,5 @@ Le téléphone fonctionnera ensuite sans l’ordinateur. Le code donne accès à
 - **Vous n’avez pas d’ordinateur.** L’ordinateur d’un proche suffit pour la première et la troisième méthode : le téléphone n’en a besoin qu’une seule fois.
 
 Ces applications sont créées par d’autres personnes, et ce projet ne les contrôle pas. Nous avons vérifié les trois méthodes sans vrai iPhone.
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

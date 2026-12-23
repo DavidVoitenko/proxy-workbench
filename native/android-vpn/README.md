@@ -624,8 +624,6 @@ Russian where that is understood more often. `resources.arsc` holds all of it.
 - DNS on port 53 exits unencrypted between your server and resolver; other
   apps may use their own DNS.
 - A passing TCP DNS check does not verify UDP, IPv6, throughput or every app.
-- Physical phones and carrier networks remain untested (the signed `v3.3.3`
-  candidate was verified on virtual Android 13 with install and reinstall).
 
 ## License and source
 

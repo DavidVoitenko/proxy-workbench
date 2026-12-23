@@ -56,3 +56,5 @@ Każdy może to przeczytać, więc nigdy nie publikuj swoich linków, haseł ani
 - **System nie pozwala otworzyć aplikacji.** Zobacz, [jak bezpiecznie ją otworzyć](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Za mało proxy.** Zobacz [znajdź działające darmowe proxy](find-free-proxies.pl.md).
 - **Aplikacja w telefonie nie działa.** Zobacz instrukcję dla [Androida](phone-android.pl.md#jeśli-się-nie-udało) albo [iPhone’a](phone-iphone.pl.md#jeśli-się-nie-udało).
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

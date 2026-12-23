@@ -47,3 +47,5 @@ To rebuild it, run `python packaging/generate_exit_regions.py` from the
 repository with the pinned Python tzdata package and a Node installation
 with full ICU. The generator uses the local tzdb zone table and ICU
 likely-subtag data. It requires no location, address or provider data.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

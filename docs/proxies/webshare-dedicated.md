@@ -112,3 +112,5 @@ The [connection tests](../../tests/test_webshare_dedicated160.py) and
 [recovery tests](../../tests/test_dedicated_pages162.py) use synthetic provider
 responses, a loopback TLS server and Chrome against a local Desktop server.
 No live account or proxy was tested.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

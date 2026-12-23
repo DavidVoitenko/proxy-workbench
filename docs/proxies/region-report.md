@@ -543,3 +543,7 @@ HTTP-статусы и результат проверки страницы по
 обрыва. Вместо путей выводятся метки. Для старых отчётов с разными
 идентификаторами страниц используйте `--confirm-same-page` только после
 сверки исходного адреса и условий проверки.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

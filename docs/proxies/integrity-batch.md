@@ -38,3 +38,5 @@ Exit codes are `0` when all inputs match, `1` when at least one input changed, `
 - On Windows, select a local folder directly. A directory junction as `--dir` stops the batch. Workbench checks timestamps for the path and the open file separately so different Windows time fields alone do not trigger `unstable_read`.
 - An unavailable, empty, oversized or linked reference refuses the batch with exit code 2. In this case, no sample is compared and no change is claimed. If the reference or the folder changes during the run, the batch is refused and no verdicts are printed.
 - A repeated `--reference` or `--dir`, combining `--dir` with `--sample`, more than one encoding, an unknown encoding, a URL as a path and abbreviated flags are refused.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

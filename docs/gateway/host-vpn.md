@@ -153,3 +153,5 @@ Add `--json` to any command for a machine-readable report. The exit code is 0 fo
 Workbench stores one activation record in the private login directory `$XDG_RUNTIME_DIR/proxy-workbench-host-vpn/activation.json` (default base `/run/user/<uid>`). Read-only commands create no files. The record binds the current UID, system bus instance, NetworkManager service owner, profile UUID, type and settings object to the active object returned by NetworkManager. A directory lock serializes changes within this login. The login account and its private runtime storage are trusted.
 
 A missing, invalid or stale record never grants control of another activation, even for the same UUID. Restarting NetworkManager, losing the runtime directory or signing out can break the association. In these cases use the system network controls to stop a remaining connection. If saving the record fails after activation, Workbench attempts to cancel that specific activation and reports whether it confirmed the stop.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -68,3 +68,5 @@ Noleggi due server: uno all’estero e uno nel tuo paese. Ha un costo, e paghi a
 - **La verifica non dà una risposta chiara.** Per ora è normale nella maggior parte dei paesi: fai una prova come descritto sopra. Altrimenti aspetta qualche minuto e riprova; le restrizioni possono comparire e sparire.
 - **Ieri funzionava.** L’elenco cambia. Riprova con l’altra rete.
 - **Devi solo chiamare o scrivere.** Per le normali telefonate e gli SMS non serve internet.
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

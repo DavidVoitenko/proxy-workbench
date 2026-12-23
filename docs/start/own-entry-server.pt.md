@@ -43,3 +43,5 @@ Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o apli
 - **Você não consegue verificar deste computador.** **Pedir a alguém que está lá** cria um link. A pessoa abre o link na cópia dela do aplicativo e manda a resposta.
 - **Funcionou, mas depois parou.** Abra a mesma seção e verifique de novo. O aplicativo mostra qual dos dois servidores não responde.
 - **Você desistiu.** Exclua os dois servidores nos sites de hospedagem para não continuar pagando.
+
+Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

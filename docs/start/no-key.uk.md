@@ -18,3 +18,5 @@ description: "Цю сторінку перенесено: тепер одна к
 - [Повернути Telegram](telegram.uk.md)
 - [Підключитися через безкоштовні проксі](free-proxies-vpn.uk.md)
 - [Не знаєте, що обрати? Чотири запитання](choose.uk.md)
+
+Не вийшло? Запитайте ШІ або напишіть у [підтримку проєкту](https://github.com/DavidVoitenko/proxy-workbench/discussions).

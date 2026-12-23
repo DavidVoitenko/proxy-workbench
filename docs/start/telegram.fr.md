@@ -47,3 +47,5 @@ Dans Telegram, ouvrez **Réglages → Avancé → Type de connexion** et choisis
 - **Telegram reste bloqué sur « Connexion ».** Dans l’application, cliquez sur **Désactiver**, puis de nouveau sur **Activer pour Telegram** et **Ouvrir dans Telegram**.
 - **Telegram s’est arrêté après la fermeture de l’application ou le redémarrage de l’ordinateur.** Lancez l’application, revenez au même endroit et appuyez de nouveau sur **Activer pour Telegram**. Telegram se reconnecte tout seul. Vous pouvez aussi désactiver le proxy comme indiqué plus haut.
 - **Rien ne fonctionne.** Votre réseau bloque peut-être aussi le site de Telegram. Dans ce cas, [connectez-vous en un clic](connect.fr.md).
+
+Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

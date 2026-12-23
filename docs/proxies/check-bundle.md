@@ -103,3 +103,5 @@ The command exits with `0` on success and `2` on any validation error, I/O error
 Possible error codes include `E_CHECK_BUNDLE_IO`, `E_CHECK_BUNDLE_JSON`, `E_CHECK_BUNDLE_SCHEMA`, `E_CHECK_BUNDLE_REFERENCE`, `E_CHECK_BUNDLE_COLLISION`, `E_CHECK_BUNDLE_FORBIDDEN`, and `E_CHECK_BUNDLE_ENGINE`.
 
 A safe example bundle is in [`examples/check-bundle.json`](../../examples/check-bundle.json) and uses only synthetic `.invalid` domains. Offline validation guarantees syntactic and policy compliance as well as compatibility with the `--config` engine, but does not verify external service reachability, DNS records, or actual server response bodies.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

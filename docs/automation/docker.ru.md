@@ -74,3 +74,5 @@ docker compose ps -a
 
 Перед обновлением остановите контейнеры и сохраните том `workbench-data`. Не выполняйте `down -v`: эта команда удаляет
 данные. Перенос тома, права доступа и проверки без сети описаны [по-английски](docker.md#preserve-an-existing-installation).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -159,12 +159,15 @@ GitHub się komuś nie otwiera? [Przekaż aplikację bez internetu](https://davi
 | Podłącz konsolę, telewizor lub router | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Przywróć ustawienia przed usunięciem aplikacji | ✓ | – |
+| Dwa serwery po kolei: żaden właściciel nie widzi jednocześnie Ciebie i odwiedzanych stron | ✓ | – |
 | Blokuj obcy serwer, który podmienia strony, i nie otwieraj przez niego stron bez szyfrowania | ✓ | – |
+| Łącz się tylko przez serwer, który otwiera potrzebne Ci strony | ✓ | – |
+| Sprawdź, czy działają gry i rozmowy | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN na komputerze</b> · <b>18</b></summary>
+<summary><b>VPN na komputerze</b> · <b>19</b></summary>
 
 - [Jeden przycisk](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html). Aplikacja sama szuka sposobu: bez serwera, przez darmowe serwery albo sprawdzone darmowe proxy.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Zawsze ukrywaj mój adres](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html). Aplikacja pomija wtedy sposoby bez serwera. Bez opcji **Cały komputer** połączenia w przeglądarce i niektórych programach mogą omijać VPN.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Brak internetu po zerwaniu połączenia](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.pl.html). Ta opcja jest domyślnie wyłączona. Strony w przeglądarce poczekają na VPN, zamiast otworzyć się poza nim. Dla wszystkich programów włącz też **Cały komputer**.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Łączy ponownie po uruchomieniu komputera](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html), jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.

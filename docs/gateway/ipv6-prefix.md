@@ -30,3 +30,5 @@ proxy-workbench ipv6-prefix entry --folder ./my-server --session shop
 `2001:db8::/32` is reserved for examples: enter your own prefix. `plan` writes nothing. `files` also saves `plan.json`, which `entry` needs later. A session name keeps one address and uses letters, digits, `_` and `.`.
 
 In Windows PowerShell `<` does not work. Run the `ssh` command from `cmd`, or copy the file with `scp` first.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -139,3 +139,5 @@ To compare countries, record one HAR for each exit in ZAP or mitmproxy and use `
 ZAP 2.17.1 and mitmproxy 12.3.2 were started with the created files. Both went through a real Workbench port with a password to a local test service, and their HAR files were read. ZAP connected directly to a host on the same computer and did not open links to foreign hosts, including one with a similar name. mitmproxy left foreign HTTPS untouched.
 
 Burp Suite was not started, because its first start requires the user to accept a license. Its settings follow the [PortSwigger documentation](https://portswigger.net/burp/documentation/desktop/settings/network/connections) and files saved by Burp. Check the rule in the window as described above. HAR files of mitmproxy with a numeric IPv6 host are not analyzed: mitmproxy writes such addresses without brackets.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

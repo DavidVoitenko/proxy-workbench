@@ -18,3 +18,5 @@ Możesz też skorzystać z tych sposobów bez serwera:
 - [Przywróć Telegrama](telegram.pl.md)
 - [Połącz się przez darmowe proxy](free-proxies-vpn.pl.md)
 - [Nie wiesz, co wybrać? Cztery pytania](choose.pl.md)
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

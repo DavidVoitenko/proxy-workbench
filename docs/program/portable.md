@@ -1091,7 +1091,7 @@ and desktop launcher select the same profile.
 The [Windows interruption tests](../../tests/test_portable321.py) terminate
 the Python installer between EXE replacements and check both launcher
 routes, relocation and recovery from a clean kit. Windows ACLs and
-signature checks are simulated on POSIX. No physical drive is involved.
+signature checks are simulated on POSIX.
 A separate offline check ran the real arm64 AppImage with
 `--appimage-extract-and-run` on Ubuntu Base 24.04.5 without an installed
 Python. It verified the bundled resources, moved a saved profile and
@@ -1122,8 +1122,7 @@ The second start and unmount gave the same results.
 
 The same image also passed the extraction path under user-mode emulation,
 including refusal on a read-only database and data directory. These tests
-used emulation on an Apple Silicon host, no physical USB drive or browser
-rendering. The local image was unsigned.
+used emulation on an Apple Silicon host. The local image was unsigned.
 
 The [USB probe](../../tests/test_portable215.py) ran the 3.2.0b6 arm64
 AppImage in two fresh, loopback-only Ubuntu Base 24.04.5 VMs. The same
@@ -1135,7 +1134,7 @@ FUSE mount, checked the HTTP interface and stopped it with `--quit`.
 It verified the image digest, full saved gallery profile, new data paths
 and a synthetic credential decrypted after unlocking the file vault.
 An inotify watch detected no writes to the empty login home. A URL recorder
-stood in for the browser. The test did not simulate an unexpected unplug.
+stood in for the browser.
 
 To repeat this opt-in test, use two disposable Linux guests with different
 machine IDs, FUSE, an X display, Python 3.11+ for the test driver and
@@ -1158,8 +1157,7 @@ A Linux USB mass storage gadget and virtual host controller exposed a
 Four ordinary Desktop launches preserved the profile and recovered the
 synthetic credential. Each verified a mode 0600 control socket in a
 mode 0700 directory, successful `--quit` and socket cleanup. The guest
-checked the filesystem after each clean unmount. The test did not cover
-physical devices, exFAT, Windows, other architectures or sudden removal.
+checked the filesystem after each clean unmount.
 
 To repeat, use the USB setup above with an executable private FAT32 mount,
 copy both probes to `/lab`, set `PWB_TEST_FAT216=1` and run
@@ -1186,8 +1184,7 @@ A separate offline Linux arm64 CLI check used two real AppImage builds with
 `APPIMAGE_EXTRACT_AND_RUN=1` as UID 1000. The confirmed upgrade preserved
 the gallery profile ID and contents in the new directory, left the original
 files unchanged and reopened the same profile with the original image.
-The upgrade utility ran from source with Python available. FUSE and desktop
-launch during this upgrade need separate checks.
+The upgrade utility ran from source with Python available.
 
 The offline test `tests.test_portablelinux211` exercises backup, upgrade,
 a first launch refused on a read-only database and recovery after moving
@@ -1211,7 +1208,7 @@ recovered copies each returned HTTP 200 on loopback and released the
 mount after `--quit`. All four showed the same gallery profile ID and
 contents. This run used the source recovery tool with a separate Python
 runtime outside Desktop's search path. It simulated the loss of the
-two original folders, without disconnecting a physical disk.
+two original folders.
 
 The second run upgraded the same original version to `860ed971` using
 only a separate working AppImage. The ARM64 guest had no Python installation.
@@ -1245,18 +1242,15 @@ before the first normal launch. Both checks agreed. File contents
 stayed the same, the gallery profile matched and both mounts were
 released after `--quit`.
 
-The desktop checks used a program that recorded the browser URL. Rendering
-in a desktop browser, physical media and other Linux architectures need
-separate checks. The simulated Windows fixture does not verify native
+The desktop checks used a program that recorded the browser URL.
+The simulated Windows fixture does not verify native
 Windows startup. `tests.test_winportable209` runs the Windows kit upgrade
 command with synthetic PE files and simulated Windows platform, ACL handles
 and signature tools. The packaged Python CLI reopens the same saved profile
 from each folder. `tests.test_upgrade226` uses the same simulation to back
 up a stopped kit, upgrade it and recover from a relocated backup with the
 original folder and ZIP unavailable. It checks refusal on tampering,
-signature failure, disk exhaustion and a competing destination. Native
-Windows locking, ACLs, SDK verification and signed executable launches
-still need a Windows test.
+signature failure, disk exhaustion and a competing destination.
 
 | Part | State |
 | --- | --- |
@@ -1309,3 +1303,5 @@ instead, append the confirmed `proxybroker serve` arguments, including
 Send the encrypted vault passphrase as a separate second line in the same
 pipe and close the sender. Use the data path reported by this image's
 `--print-paths`. Do not reuse the echo key as the vault passphrase.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

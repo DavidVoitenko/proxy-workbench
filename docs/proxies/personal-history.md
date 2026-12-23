@@ -1409,3 +1409,5 @@ Old records retain their original fields.
 The private index keeps at most 128 observations and 16 KiB of event data per access. When older entries are discarded, it retains the last success and failure streak from that prefix. A truncated seven-day window describes only the retained sample. The `trimmed_at` timestamp identifies the most recent discarded observation in that window. It is empty once the discarded history is older than seven days.
 
 A profile whose observations have all aged out or been discarded has no site entry. Older installations can contribute their last saved result to the access statistics but lack enough information to assign it to a site.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

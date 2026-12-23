@@ -230,3 +230,5 @@ The cache belongs to one instance in one process. A multi-worker service
 needs shared replay enforcement. A process restart discards this cache.
 Only this exact Workbench signature profile and the generated public
 directory format are supported.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

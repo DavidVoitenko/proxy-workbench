@@ -256,3 +256,5 @@ Metrics use the prefix `proxy_workbench_gateway_`. The counters are
 `connections_total`, `retries_total` and `rejected_total`. The `active`
 gauge counts reserved upstream slots. Monitoring connections contribute
 to `connections_total` only. Metrics have no address labels or log entries.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

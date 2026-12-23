@@ -61,3 +61,5 @@ no request log. The response and `POST /api/personal/list` show only
 `listener.save_traffic`, `listener.media_domain_count` and
 `listener.media_blocked` for this option. The count resets on disconnect.
 It counts refusals, since the size of an avoided download is unknown.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

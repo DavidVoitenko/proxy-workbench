@@ -1232,3 +1232,5 @@ and approval plus the two timestamps. New receipts also bind the provider
 row, access and profile selection by digest. The report omits those private
 identifiers and addresses. Use the [profile results](#read-checks-after-matching)
 to review later checks.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

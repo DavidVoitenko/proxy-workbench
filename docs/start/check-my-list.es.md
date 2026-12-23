@@ -35,3 +35,5 @@ Tiene una lista de proxies y quiere saber cuáles abren el sitio que necesita.
 - **Hay direcciones que no son suyas.** La aplicación recuerda lo que recopiló antes.
 - **No se comprobaron todos a tiempo.** Esta comprobación rápida se detiene al cabo de tres minutos. Para una lista larga, use el formulario completo en **Más ajustes**, en la página **Prueba**. [El manual](../program/manual.en.md#check) lo explica.
 - **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
+
+¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

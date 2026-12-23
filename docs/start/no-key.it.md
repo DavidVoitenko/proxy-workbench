@@ -18,3 +18,5 @@ Anche senza server:
 - [Ritrova Telegram](telegram.it.md)
 - [Connettiti tramite proxy gratuiti](free-proxies-vpn.it.md)
 - [Non sai cosa scegliere? Quattro domande](choose.it.md)
+
+Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

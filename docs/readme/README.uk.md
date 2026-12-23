@@ -159,12 +159,15 @@ GitHub не відкривається? [Передайте застосунок
 | Підключити ігрову приставку, телевізор або роутер | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Повернути всі налаштування перед видаленням застосунку | ✓ | – |
+| Два сервери поспіль: жоден власник не бачить і вас, і сайти, які ви відкриваєте | ✓ | – |
 | Відсіяти сервер незнайомця, який підмінює сайти, і не пускати через нього незашифровані сторінки | ✓ | – |
+| Підключатися лише через сервер, який відкриває потрібні вам сайти | ✓ | – |
+| Перевірити, чи працюють ігри й дзвінки | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>VPN на комп’ютері</b> · <b>18</b></summary>
+<summary><b>VPN на комп’ютері</b> · <b>19</b></summary>
 
 - [Одна кнопка](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html). Застосунок сам шукає спосіб: без сервера, через безкоштовні сервери або перевірені безкоштовні проксі.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -179,6 +182,7 @@ The same and more, each function with its guide:
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Завжди приховувати мою адресу](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html). Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.
 - [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
+- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
 - [Не виходити в інтернет, якщо VPN від’єднався](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html). Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Підключення після перезапуску](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.
