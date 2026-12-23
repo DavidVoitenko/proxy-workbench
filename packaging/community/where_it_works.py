@@ -27,10 +27,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.unblock.diagnosis import field_report
 from proxy_workbench.unblock.nodes.model import UnblockError
-from report_form import questions
+from report_form import countries, questions
 
 
 TABLE = ROOT / 'packaging' / 'readme' / 'works.json'
+SITE_TABLE = ROOT / 'docs' / 'works.json'
 MINIMUM = 5
 WEEKS = 8
 #: The answers of the form, by the English half of the choice.
@@ -113,19 +114,69 @@ def count(issues, *, now=None, minimum=MINIMUM, weeks=WEEKS):
     return dict(updated=now.date().isoformat() if rows else None, rows=rows), dict(summary)
 
 
+def site_payload(table, names=None, *, minimum=MINIMUM):
+    """Build the JSON payload served to the live page, enforcing `minimum` people per cell."""
+    names = countries() if names is None else names
+    rows = []
+    for item in (table or {}).get('rows') or ():
+        if not isinstance(item, dict):
+            continue
+        country = item.get('country')
+        if not isinstance(country, str) or not country.strip():
+            continue
+        clean = {'country': country, 'country_ru': names.get(country, country)}
+        has_network = False
+        for network in ('mobile', 'home'):
+            pair = item.get(network)
+            if (
+                isinstance(pair, (list, tuple))
+                and len(pair) == 2
+                and type(pair[0]) is int
+                and type(pair[1]) is int
+                and pair[1] >= minimum
+                and 0 <= pair[0] <= pair[1]
+            ):
+                clean[network] = [pair[0], pair[1]]
+                has_network = True
+        if not has_network:
+            continue
+        way = item.get('way')
+        clean['way'] = way if way in ('direct', 'server', 'tor') else None
+        rows.append(clean)
+    return dict(updated=(table or {}).get('updated') if rows else None, rows=rows)
+
+
+def _write_if_changed(path: Path, payload: dict) -> bool:
+    if path.is_file():
+        try:
+            existing = json.loads(path.read_text(encoding='utf-8'))
+            if isinstance(existing, dict) and existing.get('rows') == payload['rows']:
+                return False
+        except (OSError, UnicodeError, ValueError):
+            pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
+    return True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('reports', type=Path, help='the answer of gh issue list')
-    parser.add_argument('--write', action='store_true', help='write packaging/readme/works.json')
+    parser.add_argument('--write', action='store_true', help='write packaging/readme/works.json and docs/works.json')
+    parser.add_argument('--out', type=Path, default=TABLE, help='output path for README works.json')
+    parser.add_argument('--site-out', type=Path, default=SITE_TABLE, help='output path for site docs/works.json')
     args = parser.parse_args(argv)
     table, summary = count(json.loads(args.reports.read_text(encoding='utf-8')))
     text = json.dumps(table, ensure_ascii=False, indent=1) + '\n'
     print(json.dumps(summary), file=sys.stderr)
     if not args.write:
         print(text, end='')
-    elif json.loads(TABLE.read_text(encoding='utf-8'))['rows'] != table['rows']:       # a new date alone is no news
-        TABLE.write_text(text, encoding='utf-8', newline='\n')
-        print('Written: packaging/readme/works.json')
+        return 0
+    if _write_if_changed(args.out, table):       # a new date alone is no news
+        print(f'Written: {args.out}')
+    site = site_payload(table)
+    if _write_if_changed(args.site_out, site):
+        print(f'Written: {args.site_out}')
     return 0
 
 

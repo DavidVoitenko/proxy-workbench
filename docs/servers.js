@@ -206,19 +206,84 @@
     };
   };
 
-  async function fetchJsonWithFallback(filename) {
+  const validateSurvival = raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const tested = raw.tested;
+    const alive = raw.alive;
+    if (!Number.isInteger(tested) || !Number.isInteger(alive)) return null;
+    if (tested <= 0 || alive < 0 || alive > tested) return null;
+    return { tested, alive, pct: Math.round((100 * alive) / tested) };
+  };
+
+  const validateHistory = raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.rows)) return null;
+    const byTs = new Map();
+    for (const item of raw.rows) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const t = typeof item.t === 'string' ? item.t : '';
+      const ts = Date.parse(t);
+      if (!Number.isFinite(ts)) continue;
+      const servers = Number.isInteger(item.servers) && item.servers >= 0 ? item.servers : null;
+      const countries = Number.isInteger(item.countries) && item.countries >= 0 ? item.countries : null;
+      if (servers === null || countries === null) continue;
+      const survival = validateSurvival(item.survival);
+      byTs.set(ts, { t, ts, servers, countries, survival });
+    }
+    const rows = [...byTs.values()].sort((a, b) => a.ts - b.ts);
+    return { rows };
+  };
+
+  const validPair = raw => {
+    if (!Array.isArray(raw) || raw.length !== 2) return null;
+    const [helped, total] = raw;
+    if (!Number.isInteger(helped) || !Number.isInteger(total)) return null;
+    if (total < 5 || helped < 0 || helped > total) return null;
+    return [helped, total];
+  };
+
+  const validateWorks = raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.rows)) return null;
+    const allowedWays = new Set(['direct', 'server', 'tor']);
+    const rows = [];
+    for (const item of raw.rows) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const country = typeof item.country === 'string' ? item.country.trim() : '';
+      if (!country) continue;
+      const mobile = validPair(item.mobile);
+      const home = validPair(item.home);
+      if (!mobile && !home) continue;
+      const countryRu = typeof item.country_ru === 'string' && item.country_ru.trim() ? item.country_ru.trim() : country;
+      const way = typeof item.way === 'string' && allowedWays.has(item.way) ? item.way : null;
+      rows.push({ country, countryRu, mobile, home, way });
+    }
+    const updated = typeof raw.updated === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.updated) ? raw.updated : '';
+    return { updated, rows };
+  };
+
+  async function fetchJsonWithFallback(filename, validator = validateSummary) {
     for (let i = 0; i < BASES.length; i += 1) {
       const url = BASES[i] + filename;
       try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) continue;
-        const data = validateSummary(await res.json());
+        const data = validator(await res.json());
         if (data) return { data, mirrorIndex: i };
       } catch {
         // Try the next mirror.
       }
     }
     return null;
+  }
+
+  async function fetchWorks() {
+    const url = main.dataset.worksUrl || 'works.json';
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) return null;
+      return validateWorks(await res.json());
+    } catch {
+      return null;
+    }
   }
 
   async function copyText(text) {
@@ -290,6 +355,15 @@
     rows: document.getElementById('country-rows'),
     empty: document.getElementById('country-empty'),
     copyMain: document.getElementById('copy-main-list'),
+    historySection: document.getElementById('history-section'),
+    historyRange: document.getElementById('history-range'),
+    historyCharts: document.getElementById('history-charts'),
+    historySrRows: document.getElementById('history-sr-rows'),
+    worksEmpty: document.getElementById('works-empty'),
+    worksIntro: document.getElementById('works-intro'),
+    worksTable: document.getElementById('works-table'),
+    worksRows: document.getElementById('works-rows'),
+    worksMeta: document.getElementById('works-meta'),
   };
 
   // Wire static copy buttons right away so they work even if JSON fetch fails.
@@ -602,12 +676,270 @@
     }
   }
 
+  const shortDateFormatter = (() => {
+    try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch { return null; }
+  })();
+
+  const formatShortDate = ts => {
+    const d = new Date(ts);
+    if (shortDateFormatter) {
+      try { return shortDateFormatter.format(d); } catch { /* fallback below */ }
+    }
+    const pad = v => String(v).padStart(2, '0');
+    return `${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  };
+
+  function buildChartSvg({ id, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
+    const w = 360;
+    const h = 156;
+    const padL = 40;
+    const padR = 14;
+    const padT = 14;
+    const padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const baseY = padT + plotH;
+
+    const svg = svgEl('svg', {
+      class: 'live-chart-svg',
+      viewBox: `0 0 ${w} ${h}`,
+      role: 'img',
+      'aria-label': ariaLabel,
+      preserveAspectRatio: 'xMidYMid meet',
+    });
+
+    const values = points.map(p => p.v);
+    let yMin = minFixed !== null ? minFixed : Math.min(...values);
+    let yMax = maxFixed !== null ? maxFixed : Math.max(...values);
+    if (yMin === yMax) {
+      if (minFixed === null) yMin = Math.max(0, yMin - 1);
+      if (maxFixed === null) yMax = yMax + 1;
+      if (yMin === yMax) yMax = yMin + 1;
+    } else if (minFixed === null || maxFixed === null) {
+      const span = yMax - yMin;
+      const pad = Math.max(1, Math.ceil(span * 0.12));
+      if (minFixed === null) yMin = Math.max(0, yMin - pad);
+      if (maxFixed === null) yMax = yMax + pad;
+    }
+
+    const xMin = points[0].ts;
+    const xMax = points[points.length - 1].ts;
+    const xOf = ts => {
+      if (points.length === 1 || xMax <= xMin) return padL + plotW / 2;
+      return padL + ((ts - xMin) / (xMax - xMin)) * plotW;
+    };
+    const yOf = v => baseY - ((v - yMin) / (yMax - yMin)) * plotH;
+
+    const gradId = `chart-grad-${id}`;
+    const defs = svgEl('defs');
+    const grad = svgEl('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+    grad.append(
+      svgEl('stop', { offset: '0%', class: 'chart-stop-top' }),
+      svgEl('stop', { offset: '100%', class: 'chart-stop-bot' }),
+    );
+    defs.append(grad);
+    svg.append(defs);
+
+    const gridTicks = [yMin, Math.round((yMin + yMax) / 2), yMax];
+    for (const val of gridTicks) {
+      const y = yOf(val);
+      svg.append(svgEl('line', {
+        x1: padL,
+        y1: y.toFixed(1),
+        x2: padL + plotW,
+        y2: y.toFixed(1),
+        class: 'chart-grid',
+      }));
+      const lbl = svgEl('text', {
+        x: padL - 7,
+        y: (y + 3.5).toFixed(1),
+        'text-anchor': 'end',
+        class: 'chart-axis',
+      });
+      lbl.textContent = `${fmtNum(val)}${suffix}`;
+      svg.append(lbl);
+    }
+
+    const coords = points.map(p => [xOf(p.ts), yOf(p.v)]);
+    if (coords.length >= 2) {
+      const linePath = coords.map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)} ${baseY.toFixed(1)} L${coords[0][0].toFixed(1)} ${baseY.toFixed(1)} Z`;
+      svg.append(svgEl('path', { d: areaPath, fill: `url(#${gradId})`, class: 'chart-area' }));
+      svg.append(svgEl('path', { d: linePath, class: 'chart-line' }));
+    }
+
+    const last = coords[coords.length - 1];
+    svg.append(svgEl('circle', {
+      cx: last[0].toFixed(1),
+      cy: last[1].toFixed(1),
+      r: coords.length === 1 ? '5' : '3.5',
+      class: 'chart-dot',
+    }));
+
+    const xTicks = points.length === 1
+      ? [{ ts: xMin, anchor: 'middle', x: padL + plotW / 2 }]
+      : points.length >= 3
+        ? [
+          { ts: xMin, anchor: 'start', x: padL },
+          { ts: points[Math.floor((points.length - 1) / 2)].ts, anchor: 'middle', x: padL + plotW / 2 },
+          { ts: xMax, anchor: 'end', x: padL + plotW },
+        ]
+        : [
+          { ts: xMin, anchor: 'start', x: padL },
+          { ts: xMax, anchor: 'end', x: padL + plotW },
+        ];
+    for (const tick of xTicks) {
+      const lbl = svgEl('text', {
+        x: tick.x.toFixed(1),
+        y: h - 7,
+        'text-anchor': tick.anchor,
+        class: 'chart-axis',
+      });
+      lbl.textContent = formatShortDate(tick.ts);
+      svg.append(lbl);
+    }
+
+    return svg;
+  }
+
+  function renderChartCard({ id, title, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
+    const card = el('article', { class: 'card live-chart-card' });
+    const head = el('div', { class: 'live-chart-head' });
+    head.append(el('h3', { class: 'live-chart-title' }, title));
+
+    if (!points.length) {
+      head.append(el('span', { class: 'live-chart-value' }, '-'));
+      card.append(head);
+      card.append(el('p', { class: 'small live-chart-empty' }, T.history_no_survival || 'No three-hour rechecks yet.'));
+      return card;
+    }
+
+    const latest = points[points.length - 1].v;
+    const minV = Math.min(...points.map(p => p.v));
+    const maxV = Math.max(...points.map(p => p.v));
+    head.append(el('span', { class: 'live-chart-value' }, `${fmtNum(latest)}${suffix}`));
+    card.append(head);
+    card.append(el('p', { class: 'small live-chart-meta' }, fmt(T.history_min_max || 'min {min} · max {max}', {
+      min: `${fmtNum(minV)}${suffix}`,
+      max: `${fmtNum(maxV)}${suffix}`,
+    })));
+    card.append(buildChartSvg({ id, points, suffix, minFixed, maxFixed, ariaLabel }));
+    return card;
+  }
+
+  function renderHistory(history) {
+    if (!els.historySection || !els.historyCharts || !els.historySrRows) return;
+    if (!history || history.rows.length < 3) {
+      els.historySection.hidden = true;
+      return;
+    }
+
+    const rows = history.rows;
+    const serverPts = rows.map(r => ({ ts: r.ts, v: r.servers }));
+    const survivalPts = rows.filter(r => r.survival !== null).map(r => ({ ts: r.ts, v: r.survival.pct }));
+    const countryPts = rows.map(r => ({ ts: r.ts, v: r.countries }));
+
+    if (els.historyRange) {
+      els.historyRange.textContent = fmt(T.history_range || '{n} checks · {from} to {to}', {
+        n: fmtNum(rows.length),
+        from: formatShortDate(rows[0].ts),
+        to: formatShortDate(rows[rows.length - 1].ts),
+      });
+    }
+
+    els.historyCharts.textContent = '';
+    els.historyCharts.append(
+      renderChartCard({
+        id: 'servers',
+        title: T.history_servers_title || 'Working servers',
+        points: serverPts,
+        ariaLabel: T.history_aria_servers || 'Working VPN servers over time',
+      }),
+      renderChartCard({
+        id: 'survival',
+        title: T.history_survival_title || 'Still work after 3 hours',
+        points: survivalPts,
+        suffix: '%',
+        minFixed: 0,
+        maxFixed: 100,
+        ariaLabel: T.history_aria_survival || 'Share of servers still working after three hours',
+      }),
+      renderChartCard({
+        id: 'countries',
+        title: T.history_countries_title || 'Countries',
+        points: countryPts,
+        ariaLabel: T.history_aria_countries || 'Countries with working VPN servers over time',
+      }),
+    );
+
+    els.historySrRows.textContent = '';
+    for (const row of rows) {
+      const tr = document.createElement('tr');
+      tr.append(
+        el('th', { scope: 'row' }, formatUtc(row.t) || row.t),
+        el('td', null, fmtNum(row.servers)),
+        el('td', null, row.survival !== null ? `${row.survival.pct}%` : '-'),
+        el('td', null, fmtNum(row.countries)),
+      );
+      els.historySrRows.append(tr);
+    }
+
+    els.historySection.hidden = false;
+  }
+
+  function renderWorks(works) {
+    if (!els.worksTable || !els.worksRows || !els.worksEmpty) return;
+    if (!works || works.rows.length === 0) {
+      els.worksEmpty.hidden = false;
+      if (els.worksIntro) els.worksIntro.hidden = true;
+      els.worksTable.hidden = true;
+      if (els.worksMeta) els.worksMeta.hidden = true;
+      return;
+    }
+
+    const wayLabels = {
+      direct: T.works_way_direct || 'Without a server',
+      server: T.works_way_server || 'Server or proxy',
+      tor: T.works_way_tor || 'Tor',
+    };
+
+    els.worksRows.textContent = '';
+    for (const row of works.rows) {
+      const tr = document.createElement('tr');
+      const label = lang === 'ru' ? row.countryRu : row.country;
+      tr.append(
+        el('th', { scope: 'row' }, label),
+        el('td', { class: 'num', 'data-label': T.works_col_mobile || 'Mobile internet' }, row.mobile ? `${row.mobile[0]} / ${row.mobile[1]}` : '-'),
+        el('td', { class: 'num', 'data-label': T.works_col_home || 'Home internet' }, row.home ? `${row.home[0]} / ${row.home[1]}` : '-'),
+        el('td', { 'data-label': T.works_col_way || 'What helped' }, row.way ? (wayLabels[row.way] || '-') : '-'),
+      );
+      els.worksRows.append(tr);
+    }
+
+    els.worksEmpty.hidden = true;
+    if (els.worksIntro) els.worksIntro.hidden = false;
+    els.worksTable.hidden = false;
+    if (els.worksMeta) {
+      if (works.updated) {
+        els.worksMeta.textContent = fmt(T.works_updated || 'Updated {date}', { date: works.updated });
+        els.worksMeta.hidden = false;
+      } else {
+        els.worksMeta.hidden = true;
+      }
+    }
+  }
+
   async function init() {
     if (els.status) els.status.hidden = false;
-    const [freshRes, proxiesRes] = await Promise.all([
-      fetchJsonWithFallback('fresh.json'),
-      fetchJsonWithFallback('proxies.json'),
+    const [freshRes, proxiesRes, historyRes, works] = await Promise.all([
+      fetchJsonWithFallback('fresh.json', validateSummary),
+      fetchJsonWithFallback('proxies.json', validateSummary),
+      fetchJsonWithFallback('history.json', validateHistory),
+      fetchWorks(),
     ]);
+
+    renderHistory(historyRes ? historyRes.data : null);
+    renderWorks(works);
 
     const fresh = freshRes ? freshRes.data : null;
     const proxies = (proxiesRes ? proxiesRes.data : null) || (fresh ? fresh.proxies : null);

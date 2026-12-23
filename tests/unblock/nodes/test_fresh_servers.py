@@ -329,7 +329,11 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('persist-credentials: false', collect)
         self.assertIn('::notice::', collect)
         self.assertIn('uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5', collect)
+        self.assertIn('packaging/fresh_history.py', collect)
+        self.assertIn('--sample 300', collect)
+        self.assertLess(collect.index('Check survival of previous list'), collect.index('Collect and check public servers'))
         self.assertIn('packaging/fresh_readme.py', collect)
+        self.assertIn('test -s "$OUT/history.json"', collect)
         self.assertIn('uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9', collect)
 
         self.assertIn('needs: collect', publish)
@@ -338,7 +342,7 @@ class WorkflowContract(unittest.TestCase):
         self.assertIn('uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333', publish)
         self.assertIn('git init -b servers', publish)
         self.assertIn('git push --force', publish)
-        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'README.md', 'servers', 'proxies'):
+        for item in ('fresh.txt', 'proxies.txt', 'fresh.json', 'proxies.json', 'history.json', 'README.md', 'servers', 'proxies'):
             self.assertIn(item, publish)
 
     @staticmethod
@@ -411,6 +415,7 @@ class WorkflowContract(unittest.TestCase):
                     self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
                     out_dir = runner_temp / 'publish'
                     self.assertTrue((out_dir / 'fresh.json').is_file())
+                    self.assertTrue((out_dir / 'history.json').is_file())
                     self.assertTrue((out_dir / 'README.md').is_file())
                     self.assertTrue((out_dir / 'servers' / 'badge.svg').is_file())
                     self.assertEqual((out_dir / 'fresh.txt').is_file(), expect_prev)
