@@ -106,9 +106,9 @@
     <string name="give_app_share">Send the app</string>
     <string name="give_closed">The page is closed.</string>
     <string name="give_codes">Show the codes of the servers</string>
-    <string name="give_codes_hint">On the other phone open “More” → “My own proxy” and tap the scan button</string>
+    <string name="give_codes_hint">On the other phone open “More” → “My own server or proxy” and tap the scan button</string>
     <string name="give_hotspot">Network settings</string>
-    <string name="give_keys_hint">They will use the same server as you.</string>
+    <string name="give_keys_hint">They keep this server until you change the password on the server itself.</string>
     <string name="give_no_network">Turn on Wi-Fi or a hotspot, so that the other phone can connect to this one.</string>
     <string name="give_page">Share over Wi-Fi</string>
     <string name="give_page_code">Code with the address of the page</string>
@@ -170,7 +170,7 @@
     <string name="own_all">All servers</string>
     <string name="own_check">Check and connect</string>
     <string name="own_lead">Have none? You do not need it: the app finds free servers by itself.</string>
-    <string name="own_line">Paste the line from the seller</string>
+    <string name="own_line">Paste a link or a line</string>
     <string name="own_paste">Paste the link</string>
     <string name="own_yours">Your own servers</string>
     <string name="public_short">A stranger’s server. Fine for sites and video, better not for passwords and banking.</string>
@@ -187,7 +187,7 @@
     <string name="share_change">Change</string>
     <string name="share_code">Code with a link to the app</string>
     <string name="share_file">Send as a file</string>
-    <string name="share_hint">Hand over the app, even without internet</string>
+    <string name="share_hint">A link to GitHub, a code or a file without internet</string>
     <string name="share_scan">Let them point their phone camera here</string>
     <string name="share_scan_hint">That phone needs internet</string>
     <string name="share_servers">Send the servers</string>
@@ -223,7 +223,7 @@
     <string name="trouble_country_silent">No server in this country answers now.</string>
     <string name="trouble_servers_silent">No server answers now.</string>
     <string name="trouble_blocked">The internet works, but this network blocks everything we tried.</string>
-    <string name="trouble_other_vpn">Another VPN is on. Turn it off first.</string>
+    <string name="trouble_other_vpn">Android allows only one VPN at a time. If your employer turned it on, only they can turn it off.</string>
     <string name="trouble_not_allowed">Android needs your permission to connect.</string>
     <string name="trouble_ended">The connection was switched off.</string>
     <string name="trouble_no_space">Could not save. Check the free space.</string>
@@ -234,7 +234,7 @@
     <string name="help_other_network">Choose another network</string>
     <string name="help_fastest">Take the fastest country</string>
     <string name="help_ask_friend">Ask somebody close to share</string>
-    <string name="help_own_server">My own proxy</string>
+    <string name="help_own_server">My own server or proxy</string>
     <string name="help_allow_others">Use public servers</string>
     <string name="help_settings">Open VPN settings</string>
     <string name="help_reset">Delete and start again</string>

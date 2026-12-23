@@ -200,6 +200,7 @@ final class WhyScreen extends Screen {
             instead(p, card, served);
             p.quiet(page, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
         }
+        p.note(page, t("why_cast"));
         p.row(p.details(page, false), "direct", Parts.AZURE, t("site_direct"), t("address_visible"), "", () -> direct(() -> measure(served)));
     }
 
@@ -240,6 +241,7 @@ final class WhyScreen extends Screen {
                 t(refused ? "site_refuses_more" : few ? "site_few_more" : "site_blocked_more"));
             p.main(card, t("site_through"), () -> through(connected));
         }
+        p.note(page, t("why_cast"));
         reason(p, steps, connected && state.mode == OpenNodes.Mode.ALONE);
     }
 

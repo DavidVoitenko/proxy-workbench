@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">Banca senza VPN</string>
+    <string name="home_hotspot">Stai condividendo la connessione. Quei dispositivi passano fuori dalla VPN.</string>
+</resources>

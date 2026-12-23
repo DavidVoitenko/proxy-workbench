@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">用于 AI 服务</string>
-    <string name="ai_few">只选择您需要的服务：选择得越多，越难找到一台适用于所有服务的服务器。</string>
+    <string name="ai_few">只选择需要的：越多，越难找到适合全部的服务器。</string>
     <string name="ai_from">从您的地址</string>
     <string name="ai_through">通过连接</string>
     <string name="ai_seek">查找服务器并连接</string>

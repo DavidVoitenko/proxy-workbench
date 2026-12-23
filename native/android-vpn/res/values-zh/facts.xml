@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">银行应用不使用 VPN</string>
+    <string name="home_hotspot">您正在共享网络。这些设备的流量会绕过 VPN。</string>
+</resources>

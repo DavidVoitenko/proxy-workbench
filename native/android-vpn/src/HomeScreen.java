@@ -178,7 +178,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + hotspot();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -204,6 +204,7 @@ final class HomeScreen extends Screen {
                 LinearLayout site = ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new WhyScreen()));
                 Face.action(ui,site,"link",t("site_title"),false);
             }
+            Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
         }
@@ -239,12 +240,13 @@ final class HomeScreen extends Screen {
 
     private void connected(String code,boolean weak) {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
-            now.server != null ? Lang.quoted(Flag.plain(now.server)) : unproven() ? t("home_unproven") : Face.word("country");
-        country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
+            now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
+        country(code,name,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;
         }
+        if (hotspot()) caution(t("home_hotspot"));
         if (now.others || now.cut) caution(!now.cut ? t("way_risk") : !now.others ? Face.word("cut") : t("way_risk") + "\n" + Face.word("cut"));
         if (!now.services.isEmpty()) services();
         // On a low screen, or below a warning, the graphs may lie below the edge. What sites see of the person may not.
@@ -267,6 +269,9 @@ final class HomeScreen extends Screen {
         return now.others && now.country == null && now.since > 0 && android.os.SystemClock.elapsedRealtime() - now.since > 8_000;
     }
 
+    /** Android sends the devices that use this phone as a hotspot past every VPN app. Looked at only while the page is open. */
+    private boolean hotspot() { return now.state == Model.State.CONNECTED && LocalPage.hotspot(); }
+
     /** Directly below the country, because nobody scrolls to a warning. */
     private void caution(String text) {
         LinearLayout row = ui.horizontal(foot,compact ? 8 : 10);
@@ -283,6 +288,8 @@ final class HomeScreen extends Screen {
         words.setTextColor(ui.warn());
         words.setPaddingRelative(ui.dp(11),0,0,0);
         words.setLayoutParams(Ui.share());
+        // Whoever reads it about the bank wants to pay a bill now, without losing the VPN for the rest.
+        if (now.others && !text.equals(t("home_hotspot"))) ui.button(foot,t("home_bank"),Ui.SECONDARY,() -> app.open(new AppsScreen()));
     }
 
     /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */
@@ -333,10 +340,11 @@ final class HomeScreen extends Screen {
     private void exit(String code) {
         boolean all = Model.everything(app) && Model.apart(app)==0 && TunnelService.apart()==0 && !now.serverless;
         boolean hidden = now.hidden && all;
+        boolean partly = now.hidden && !all && Model.everything(app); // only because some apps were left out
         boolean but = Model.past(app); // the person has sent some sites past the server
         String who = now.service == AutoWay.Way.WARP && all ? t("warp_address") : hidden ? code == null ? t(but ? "address_hidden_but" : "address_hidden")
                 : but ? t("exit_but",Countries.name(code)) : Face.word("exit",Countries.name(code))
-            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t("address_visible");
+            : all && (now.exit == null || now.exit.hidden == null) ? Face.word("unknown") : t(partly ? "home_partly" : "address_visible");
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
@@ -347,6 +355,7 @@ final class HomeScreen extends Screen {
         line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,ui.emerald()),null,null,null);
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
+        if (partly) ui.touch(line,() -> app.open(new AppsScreen()));
         Ui.hug(line);
     }
 

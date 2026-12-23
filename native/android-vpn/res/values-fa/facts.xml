@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">بانک بدون VPN</string>
+    <string name="home_hotspot">اینترنتتان را به اشتراک گذاشته‌اید. دستگاه‌های دیگر از VPN عبور نمی‌کنند.</string>
+</resources>

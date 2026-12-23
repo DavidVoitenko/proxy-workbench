@@ -106,9 +106,9 @@
     <string name="give_app_share">Отправить приложение</string>
     <string name="give_closed">Страница закрыта.</string>
     <string name="give_codes">Показать коды серверов</string>
-    <string name="give_codes_hint">На другом телефоне откройте «Ещё» → «Свой прокси» и нажмите кнопку сканера</string>
+    <string name="give_codes_hint">На другом телефоне откройте «Ещё» → «Свой сервер или прокси» и нажмите кнопку сканера</string>
     <string name="give_hotspot">Настройки сети</string>
-    <string name="give_keys_hint">Близкий будет пользоваться тем же сервером, что и вы.</string>
+    <string name="give_keys_hint">Сервер останется у человека, пока вы не смените пароль на самом сервере.</string>
     <string name="give_no_network">Включите Wi-Fi или точку доступа, чтобы другой телефон мог подключиться к этому.</string>
     <string name="give_page">Раздать по Wi-Fi</string>
     <string name="give_page_code">Код с адресом страницы</string>
@@ -170,7 +170,7 @@
     <string name="own_all">Все серверы</string>
     <string name="own_check">Проверить и подключить</string>
     <string name="own_lead">Нет своего? Это не нужно: приложение само находит бесплатные серверы.</string>
-    <string name="own_line">Вставьте строку от продавца</string>
+    <string name="own_line">Вставьте ссылку или строку</string>
     <string name="own_paste">Вставить ссылку</string>
     <string name="own_yours">Ваши серверы</string>
     <string name="public_short">Чужой сервер. Сайты и видео смотреть можно, пароли и банк лучше без него.</string>
@@ -187,7 +187,7 @@
     <string name="share_change">Изменить</string>
     <string name="share_code">Код со ссылкой на приложение</string>
     <string name="share_file">Отправить файлом</string>
-    <string name="share_hint">Передайте приложение даже без интернета</string>
+    <string name="share_hint">Ссылка на GitHub, код или файл без интернета</string>
     <string name="share_scan">Пусть наведёт камеру телефона</string>
     <string name="share_scan_hint">Нужен интернет на том телефоне</string>
     <string name="share_servers">Отправить серверы</string>
@@ -223,7 +223,7 @@
     <string name="trouble_country_silent">Ни один сервер этой страны сейчас не отвечает.</string>
     <string name="trouble_servers_silent">Ни один сервер сейчас не отвечает.</string>
     <string name="trouble_blocked">Интернет работает, но эта сеть блокирует всё, что мы попробовали.</string>
-    <string name="trouble_other_vpn">Включён другой VPN. Сначала выключите его.</string>
+    <string name="trouble_other_vpn">Android разрешает только один VPN сразу. Если его включил работодатель, выключить может только он.</string>
     <string name="trouble_not_allowed">Android ждёт вашего разрешения на подключение.</string>
     <string name="trouble_ended">Соединение было отключено.</string>
     <string name="trouble_no_space">Не удалось сохранить. Проверьте свободное место.</string>
@@ -234,7 +234,7 @@
     <string name="help_other_network">Выбрать другую сеть</string>
     <string name="help_fastest">Взять самую быструю страну</string>
     <string name="help_ask_friend">Попросить близкого поделиться</string>
-    <string name="help_own_server">Свой прокси</string>
+    <string name="help_own_server">Свой сервер или прокси</string>
     <string name="help_allow_others">Использовать общие серверы</string>
     <string name="help_settings">Открыть настройки VPN</string>
     <string name="help_reset">Удалить и начать заново</string>

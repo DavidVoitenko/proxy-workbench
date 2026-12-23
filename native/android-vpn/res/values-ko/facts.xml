@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_bank">은행 앱은 VPN 없이</string>
+    <string name="home_hotspot">인터넷을 공유 중이에요. 연결된 기기는 VPN을 거치지 않아요.</string>
+</resources>

@@ -33,6 +33,7 @@ final class KeyScreen extends Screen {
         flag.setPadding(0, p.dp(18), 0, p.dp(14));
         page.addView(flag, Ui.wide(0));
         p.flag(flag, Flag.code(node.name), 104);
+        if (state.strangers.contains(key) && Flag.code(node.name) != null && Known.finds().of(key) == null) p.lead(page, t("key_claimed"), true);
         String status = KeysScreen.status(state, node);
         if (!status.isEmpty()) p.lead(page, status, true);
         if (state.strangers.contains(key)) p.hint(page, "people", t("public_short"), Parts.AMBER);
@@ -44,7 +45,7 @@ final class KeyScreen extends Screen {
         p.row(actions, "share", Parts.GREEN, t("share"), () -> app.open(new GiveScreen(key)));
         p.row(actions, "trash", Parts.RED, t("delete"), () -> KeysScreen.delete(app, node, app::onBackPressed));
         LinearLayout more = p.details(page, false);
-        p.note(more, t("key_use_hint"));
+        p.note(more, t(state.strangers.contains(key) ? "key_use_stranger" : "key_use_hint"));
         p.note(more, node.detail());
         p.calm();
     }
