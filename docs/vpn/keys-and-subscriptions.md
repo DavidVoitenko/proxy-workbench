@@ -52,7 +52,7 @@ While connected, the app checks about every 10 minutes for lists due for an upda
 
 ## Rename a server or take it out of the list
 
-1. Open **My servers** under **Internet**.
+1. Open **My servers** as shown above.
 2. Open **Details** for the server.
 3. Press **Rename**.
 4. Type a name in **New name**.
@@ -64,7 +64,7 @@ While connected, the app checks about every 10 minutes for lists due for an upda
 
 ## Try another address for the same server
 
-1. Open **My servers** under **Internet**.
+1. Open **My servers** as shown above.
 2. Open **Details** for a key that uses a content delivery network (CDN).
 3. Press **Find a working address**. If the app warns that the check will reveal a hidden site name to the network, continue only if you agree.
 4. Press **Use** beside one of the addresses that answered. This saves a separate key and keeps the original.

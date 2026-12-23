@@ -7,7 +7,7 @@ This guide shows how to add, check, organize, and share your own servers in [Wor
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
 2. Tap **My own server or proxy**.
-3. Paste the `https://` subscription link, for example `https://example.org/sub`, into **Paste the line from the seller**.
+3. Paste the `https://` subscription link, for example `https://example.org/sub`, into **Paste a link or a line**.
 4. Tap **Check and connect**.
 5. Review the list that loads and tap **Add and connect**.
 
@@ -18,7 +18,7 @@ Refreshing replaces the previous servers from that link and keeps any servers yo
 ## Add a WireGuard or AmneziaWG file, a QR code, or a picture
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
-2. Tap **My own server or proxy**. You can paste WireGuard or AmneziaWG `.conf` text right into **Paste the line from the seller** and tap **Check and connect**, or continue below for a QR code, picture, or file.
+2. Tap **My own server or proxy**. You can paste WireGuard or AmneziaWG `.conf` text right into **Paste a link or a line** and tap **Check and connect**, or continue below for a QR code, picture, or file.
 3. Tap **Scan a QR code** next to **Check and connect**.
 4. Allow the camera when Android asks.
 5. Point the camera at one QR code or a series of codes in any order. The screen shows how many codes are read and which numbers are still missing. If the servers are encrypted, enter **Password** on **A password is needed**, tap **Open**, then tap **Add and connect**.

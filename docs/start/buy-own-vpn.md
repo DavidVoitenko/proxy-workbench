@@ -139,7 +139,7 @@ For the others look into the letter about the server. Mostly it is `root`.
 
 ## After you bought it: three steps
 
-1. **Buy.** In the app, open **A safe VPN of your own** and press **Create a key for the server**. Copy the line into the field “SSH key” of the order. The server is already there, or there is no such field? Copy the command and paste it into the console of the server on the hosting site.
+1. **Buy.** In the app, open **All ways and settings → A safe VPN of your own** and press **Create a key for the server**. Copy the line into the field “SSH key” of the order. The server is already there, or there is no such field? Copy the command and paste it into the console of the server on the hosting site.
 2. **Paste the address.** It looks like `203.0.113.5` and is in the hosting panel or in the letter. Check the user name.
 3. **Set up.** The app shows what will change on the server and the fingerprint of the server. Compare the fingerprint with the one on the hosting site. It is not there? Next to it stands a command that shows it in the console of the server. The same? Press **Set up the server**, then **Connect**.
 

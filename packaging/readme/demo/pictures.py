@@ -70,7 +70,11 @@ def ways(page, section, inner=None):
 
 
 def tile(page, section):
-    page.locator(f'.ob-tiles button[data-ob-open="{section}"], button.ob-glass[data-ob-open="{section}"]:visible').first.click()
+    # Some of them stand on the main page only when they are needed.
+    button = page.locator(f'button.ob-glass[data-ob-open="{section}"]:visible')
+    if not button.count():
+        return ways(page, section)
+    button.first.click()
     page.wait_for_timeout(700)
 
 
@@ -85,6 +89,9 @@ def whole(page):
     page.locator('[data-ob-open=ways]:visible').first.click()
     page.locator('#ob-device-switch').click()
     page.wait_for_timeout(1500)
+    if not page.locator('#ob-device-row').is_visible():     # The app goes back to the main page when the way changes.
+        page.locator('[data-ob-open=ways]:visible').first.click()
+        page.wait_for_timeout(600)
 
 
 def found(page):
@@ -192,7 +199,11 @@ def sharing(page):
 
 
 def hand_over(page):
-    ways(page, 'handoff')
+    page.locator('#ob-home-ways').click()
+    page.locator('#ob-ways [data-gh-open=share]').click()
+    page.locator('details:has(#gh-handoff) > summary').click()
+    page.locator('#gh-handoff').click()
+    page.wait_for_timeout(700)
     page.locator('#ob-handoff-apps input').first.check()
     page.locator('#ob-handoff-wifi').click()
     page.wait_for_timeout(3500)
