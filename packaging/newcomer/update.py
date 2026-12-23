@@ -480,7 +480,26 @@ def login(copy, github):
     copy.quit('the very end')
 
 
+def busy():
+    """Who takes the processor, once in five seconds."""
+    psutil.cpu_percent()
+    before = {}
+    while True:
+        time.sleep(5)
+        now, rows = {}, []
+        for item in psutil.process_iter(['pid', 'name', 'cpu_times']):
+            times = item.info['cpu_times']
+            if times and item.info['pid']:
+                key = item.info['pid'], item.info['name']
+                now[key] = times.user + times.system
+                if key in before and now[key] - before[key] > .25:
+                    rows.append((round((now[key] - before[key]) / 5, 2), *key))
+        before = now
+        say('       cpu', psutil.cpu_percent(), 'memory', psutil.virtual_memory().percent, sorted(rows, reverse=True)[:6])
+
+
 if __name__ == '__main__':
+    threading.Thread(target=busy, daemon=True).start()
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--kind', choices=NAMES, required=True)
     parser.add_argument('--builds', type=Path, required=True)
