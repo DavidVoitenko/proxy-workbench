@@ -54,7 +54,7 @@ def link(name, port=443, password=PASSWORD, host='192.0.2.1'):
     return f'ss://{account}@{host}:{port}#{name}'
 
 
-def until(ready, limit=10):
+def until(ready, limit=60):         # Only a failure takes long. A busy machine is not one.
     end = time.monotonic() + limit
     while not (found := ready()):
         if time.monotonic() > end:

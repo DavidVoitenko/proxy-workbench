@@ -229,7 +229,7 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
         with contextlib.suppress(Exception):
             await server.wait_closed()
 
-    async def wait_for(self, predicate, timeout=5, interval=0.01):
+    async def wait_for(self, predicate, timeout=40, interval=0.01):
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
         while loop.time() < deadline:

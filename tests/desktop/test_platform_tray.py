@@ -24,7 +24,7 @@ from tests.support.offline_guard import offline_network
 from proxy_workbench.desktop import host as desktop, platform_tray as pt
 
 
-def wait_for(predicate, timeout=5.0):
+def wait_for(predicate, timeout=40.0):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():

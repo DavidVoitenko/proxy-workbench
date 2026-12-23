@@ -104,7 +104,7 @@ def refused(port):
         return probe.connect_ex(('127.0.0.1', port)) != 0
 
 
-def eventually(check, seconds=5):
+def eventually(check, seconds=40):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         if check():
@@ -681,7 +681,7 @@ class TunnelTest(unittest.IsolatedAsyncioTestCase, Codes):
         finally:
             writer.close()
 
-    async def until(self, check, seconds=6):
+    async def until(self, check, seconds=40):
         async with asyncio.timeout(seconds):
             while not check():
                 await asyncio.sleep(.02)

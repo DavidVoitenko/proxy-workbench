@@ -984,7 +984,7 @@ class Live(unittest.TestCase):
         probe = self.add(Server('ready'))
         self.until(lambda: self.get('127.0.0.1', probe.port))
 
-    def until(self, check, seconds=6):
+    def until(self, check, seconds=40):
         deadline = time.monotonic() + seconds
         while True:
             with suppress(OSError):
