@@ -18,6 +18,8 @@ This page explains what that means in practice. It is not legal advice.
 | Build the code into a closed product | Yes. Keep the text of the MIT License | No |
 | Warranty | None | None |
 
+The names **Proxy Workbench** and **Workbench VPN** and the logo do not come with the license: a changed version needs a name and an icon of its own. [What you may and may not do](../../TRADEMARKS.md)
+
 The names and signs of services in the app, such as YouTube or ChatGPT, belong to their owners. They only say which site is meant.
 
 ## Where to read the licenses
