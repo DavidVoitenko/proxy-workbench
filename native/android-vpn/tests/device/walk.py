@@ -749,36 +749,45 @@ class Walk:
         self.tab(0)
         self.step('the network is back', wait=10)
 
+    def online(self):
+        """The VPN is on, whatever the scene before has left."""
+        self.start()
+        self.tab(0)
+        time.sleep(1)
+        if self.tunnel():
+            return
+        self.press('connect', scroll=False)
+        for _ in range(15):
+            time.sleep(3)
+            if self.tunnel():
+                time.sleep(2)
+                return
+        raise AssertionError('no connection for this scene')
+
     def task(self):
-        """What for: a server for calls while the VPN is on, then everything again."""
-        for row in ('task_calls', 'task_video', 'task_any'):
-            self.fresh()
-            self.tab(0)
-            time.sleep(.8)
+        """What for: the server changes while the VPN stays on."""
+        for row in ('task_calls', 'task_video', 'task_games', 'task_any'):
+            self.online()
             nodes = self.dump()
-            if not (self.press('task_home_any', nodes=nodes, scroll=False) or any(self.press(name, scroll=False) for name in ('task_for_video', 'task_for_calls', 'task_for_games', 'task_for_ai'))):
+            if not any(self.press(name, nodes=nodes, scroll=False) for name in ('task_home_any', 'task_for_video', 'task_for_calls', 'task_for_games', 'task_for_ai')):
                 raise AssertionError('the home page has no row for the task')
             self.step('what for, ' + row, wait=1.2)
             self.press(row)
-            self.step('chosen ' + row, wait=1)
-            for second in range(4):
-                time.sleep(4)
-                self.step(f'after {row}, {4 * (second + 1)} s', read=second == 3)
+            for second in range(5):
+                time.sleep(3)
+                self.step(f'after {row}, {3 * (second + 1)} s', read=second == 4)
+                if not self.tunnel():
+                    raise AssertionError('the VPN went off when the task was chosen')
             self.back()
             self.tab(0)
-            self.step('home for ' + row, wait=1.2)
+            self.step('home for ' + row, wait=1.5)
 
     def english(self):
         """The pictures of the English guides, while the VPN is on."""
         self.speak('English')
-        self.fresh()
-        self.tab(0)
-        time.sleep(3)
-        nodes = self.step('english, home')
-        if not self.tunnel():
-            self.press('connect', nodes=nodes, scroll=False)
-            time.sleep(25)
-            self.step('english, home connected')
+        self.online()
+        time.sleep(6)
+        self.step('english, home connected')
         self.tab(1)
         self.step('english, countries', wait=2)
         for name in ('help_own_server', 'seal_page', 'discreet_title', 'beside_title', 'move_title'):
