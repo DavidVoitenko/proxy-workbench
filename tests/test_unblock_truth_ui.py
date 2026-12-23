@@ -96,6 +96,12 @@ class TruthPage(unittest.TestCase):
         found = self.page.locator('#ob-' + ident)
         return found.inner_text().strip() if found.is_visible() else None
 
+    def calls(self):
+        """Games and calls are told in the panel "Speed and cleanliness", which the start page only opens."""
+        self.assertTrue(self.page.locator('#ob-check #ob-calls').count(), 'nothing of it stands on the start page')
+        found = self.page.locator('#ob-calls').evaluate("item => item.hidden ? '' : [...item.children].filter(part => !part.hidden).map(part => part.textContent).join(' ')")
+        return ' '.join(found.split()) or None
+
     CLOSED = dict(phase='blocked', sites='closed', address_hidden=None, way=None, current=None, since=None, kill_switch=True)
 
     def test_pictures(self):
@@ -133,16 +139,17 @@ class TruthPage(unittest.TestCase):
             self.assertEqual(self.text('address-state'), said)
 
     def test_games_and_calls(self):
-        for whole, calls, said in ((True, 'pass', 'Games and calls: they work'), (True, 'unknown', 'Games and calls: could not find out'),
+        for whole, calls, said in ((True, 'pass', 'Games and calls: they work'), (True, 'unknown', None),        # Nothing found out is no news.
                                    (False, 'pass', 'Games and calls: they work once you turn on “Entire computer”'),
                                    (False, 'blocked', 'Games and calls: this server would not let them through Another server'),
                                    (False, 'unknown', None), (True, None, None)):
             self.show('calls', session=dict(device=whole), truth=dict(calls=calls))
-            self.assertEqual(self.text('calls') and ' '.join(self.text('calls').split()), said)
+            self.assertEqual(self.calls(), said)
         self.show('calls', session=dict(device=True, strategy='manual'), truth=dict(calls='blocked'))
-        self.assertTrue(self.page.locator('#ob-calls-other').is_hidden(), 'the person has chosen this one server')
+        self.assertNotIn('Another server', self.calls(), 'the person has chosen this one server')
         self.show('calls', session=dict(device=True), truth=dict(calls='blocked'))
-        self.assertIn('they do not get through', self.text('calls'))
+        self.assertIn('they do not get through', self.calls())
+        self.page.locator('#ob-check-open').click()
         self.stub.replies['calls.server'] = lambda body: self.stub.job('calls.server', lambda: None, code='no_calls_server')
         self.page.locator('#ob-calls-other').click()
         self.until("document.querySelector('#ob-calls-state').textContent.includes('none of the working servers')")
@@ -197,7 +204,8 @@ class TruthPage(unittest.TestCase):
         hide.check()
         self.page.locator('#ob-routes-save').click()
         sent = self.sent('start')
-        self.assertEqual((sent['hide_address'], sent['kill_switch']), (True, False), 'only the wish of the person is saved')
+        self.assertTrue(sent['hide_address'])
+        self.assertFalse(sent.get('kill_switch'), 'only the wish of the person is saved')
         self.stub.state['options']['hide_address'] = True
         self.page.goto(self.url + '?ob=ways/routes#unblock')
         self.page.reload()
