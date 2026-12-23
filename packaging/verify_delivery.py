@@ -85,6 +85,11 @@ def verify_component(base, page, timeout=120):
                 response = client.post(base.rstrip('/') + '/api/unblock', json=dict(action=action, **fields))
                 response.raise_for_status()
                 return response.json()
+            # The page "Licences" of a package names every part of others. packaging/notices.py has written the list.
+            answer = client.get(base.rstrip('/') + '/api/licences')
+            answer.raise_for_status()
+            if not answer.json()['parts']:
+                raise CheckError('the package does not name the parts of other authors that are in it')
             core = act('state')['core']
             if core['installed'] or core['download_bytes'] != 0:
                 raise CheckError(f'the network component of {core["platform"]} is not in the package')

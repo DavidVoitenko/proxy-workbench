@@ -5565,6 +5565,24 @@ const messages = {
     'workspace.vpn.format': "Device profile format",
     'workspace.vpn.links': "Personal proxy links",
     'workspace.vpn.use': "Uses mihomo (GPL-3.0) as a separate process. Proxy Workbench is independent of its authors.",
+    'workspace.licences.title': "Licences",
+    'workspace.licences.hint': "What you may do with the app and whose work is inside",
+    'workspace.licences.open': "Show licences",
+    'workspace.licences.own': "The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the licence stays with each copy.",
+    'workspace.licences.warranty': "Nobody is liable for damage: the app comes as it is, without a warranty.",
+    'workspace.licences.core': "Mihomo {version} keeps the connection. It is a separate program of other authors under the GPL-3.0.",
+    'workspace.licences.coreSource': "Its source code",
+    'workspace.licences.android': "The Android app is under the GPL-3.0 as a whole, because Mihomo is built into it.",
+    'workspace.licences.lists': "Open lists whose content is inside for the first start: {count}. Their authors and terms are in the full text. All other lists the app downloads itself, and they belong to their authors.",
+    'workspace.licences.parts': "Parts of other authors in this copy",
+    'workspace.licences.name': "Name",
+    'workspace.licences.version': "Version",
+    'workspace.licences.licence': "Licence",
+    'workspace.licences.none': "This copy has no libraries inside. They were installed beside it, and each keeps its licence in its own folder.",
+    'workspace.licences.loading': "Reading the list…",
+    'workspace.licences.failed': "Could not read the list. The full text below may still open.",
+    'workspace.licences.all': "All texts on one page",
+    'workspace.licences.source': "Source code of this version",
     'workspace.comparison.saveJson': "Save report as JSON",
     'workspace.comparison.jsonConfirm': "This file includes provider names, site origins, profile IDs and rates for the local audit. Save it?",
     'workspace.provider.limits': "Provider limits",
@@ -16028,6 +16046,24 @@ const messages = {
     'workspace.vpn.format': "Формат профиля устройства",
     'workspace.vpn.links': "Ссылки на личные прокси",
     'workspace.vpn.use': "Работает на отдельном ядре mihomo (GPL-3.0). Proxy Workbench не связан с авторами ядра.",
+    'workspace.licences.title': "Лицензии",
+    'workspace.licences.hint': "Что можно делать с программой и чей труд внутри",
+    'workspace.licences.open': "Показать лицензии",
+    'workspace.licences.own': "Сама программа — под лицензией MIT. Её можно бесплатно использовать, копировать и менять, в том числе на работе. Условие одно: текст лицензии остаётся при каждой копии.",
+    'workspace.licences.warranty': "Гарантий нет: программа даётся как есть, за ущерб её авторы не отвечают.",
+    'workspace.licences.core': "Соединение держит Mihomo {version}. Это отдельная программа других авторов под лицензией GPL-3.0.",
+    'workspace.licences.coreSource': "Её исходный код",
+    'workspace.licences.android': "Приложение для Android целиком под GPL-3.0, потому что Mihomo встроен внутрь него.",
+    'workspace.licences.lists': "Открытых списков, взятых внутрь для первого запуска: {count}. Их авторы и условия — в полном тексте. Остальные списки программа скачивает сама, и они принадлежат своим авторам.",
+    'workspace.licences.parts': "Чужие части в этой копии",
+    'workspace.licences.name': "Название",
+    'workspace.licences.version': "Версия",
+    'workspace.licences.licence': "Лицензия",
+    'workspace.licences.none': "В этой копии нет чужих библиотек. Они установлены рядом, и лицензия каждой лежит в её папке.",
+    'workspace.licences.loading': "Читаем список…",
+    'workspace.licences.failed': "Не удалось прочитать список. Полный текст ниже может открыться и так.",
+    'workspace.licences.all': "Все тексты на одной странице",
+    'workspace.licences.source': "Исходный код этой версии",
     'workspace.comparison.saveJson': "Сохранить отчёт в JSON",
     'workspace.comparison.jsonConfirm': "Файл для локальной сверки содержит имена провайдеров, сайты, ID профилей и тарифы. Сохранить его?",
     'workspace.provider.limits': "Лимиты провайдеров",
@@ -32079,6 +32115,73 @@ function setupViewManager() {
   });
 }
 
+// The page "Licences": our own licence, the network component and the parts of others in this very copy. The list comes
+// from the package, where the build has written it. Nothing is asked from the network.
+(() => {
+  const dialog = $('licences');
+  if (!dialog) return;
+  const words = (key, values) => uiLabel('licences.' + key, values);
+  let facts = null, failed = false;
+
+  function render() {
+    if (!dialog.open) return;
+    $('licences-core').textContent = words('core', {version: facts?.core.version || ''}).replace(/ {2,}/g, ' ');
+    $('licences-core-source').hidden = $('licences-source').hidden = $('licences-lists').hidden = !facts;
+    $('licences-table').hidden = !facts?.parts?.length;
+    $('licences-state').textContent = failed ? words('failed') : !facts ? words('loading') : facts.parts ? '' : words('none');
+    $('licences-state').hidden = !$('licences-state').textContent;
+    if (!facts) return;
+    $('licences-core-source').href = facts.core.source;
+    $('licences-source').href = facts.source;
+    $('licences-lists').textContent = words('lists', {count: facts.lists.length});
+    $('licences-parts').replaceChildren(...(facts.parts || []).map(part => {
+      const row = document.createElement('tr');
+      const name = document.createElement(/^https:\/\//.test(part.source) ? 'a' : 'span');
+      name.textContent = part.name;
+      if (name.href !== undefined) Object.assign(name, {href: part.source, target: '_blank', rel: 'noopener noreferrer'});
+      row.append(...[name, part.version, part.licence].map(value => {
+        const cell = document.createElement('td');
+        cell.append(value);
+        return cell;
+      }));
+      return row;
+    }));
+  }
+  async function open() {
+    // Another dialog may have the button. It stays behind and is there again after this one.
+    if (!dialog.open) dialog.showModal();
+    failed = false;
+    render();
+    $('licences-title').focus({preventScroll: true});
+    if (!facts) {
+      try { facts = await api('/api/licences'); } catch { failed = true; }
+    }
+    render();
+  }
+
+  // The page about the project has a place for one more quiet line.
+  const about = document.querySelector('#gh-about [data-gh-view="home"]');
+  if (about) {
+    const line = document.createElement('button');
+    line.type = 'button';
+    line.className = 'gh-problem-link';
+    line.dataset.licences = '';
+    line.dataset.i18n = 'workspace.licences.title';
+    line.textContent = words('title');
+    about.append(line);
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('[data-licences]')) open();
+  });
+  $('licences-close').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+  document.addEventListener('pwb:language', render);
+})();
+
 // ---------------------------------------------------------------------------
 // Connection path
 // ---------------------------------------------------------------------------
@@ -35609,7 +35712,7 @@ const TOOL_GROUPS = {
     ['tools.src.more', ['profile-gallery', 'geo-card', 'asset-review', 'personal-ca-panel', 'blocklist-panel']],
   ],
   help: [
-    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report']],
+    ['tools.help.app', ['version-settings', 'desktop-card', 'diagnostics-card', 'issue-report', 'licences-card']],
     ['tools.help.data', ['workspace-panel', 'archive-panel', 'retention-card', 'restore-card']],
     ['tools.help.how', ['client-examples', 'help-pipeline', 'help-features', 'help-faq', 'help-storage']],
   ],

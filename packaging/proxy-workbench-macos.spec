@@ -75,8 +75,9 @@ analysis = Analysis(
            *((str(path), 'proxy_workbench/core') for path in pack_core.packed_files(core))],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
     hiddenimports=package_files.frozen_imports(),
-    excludes=['tkinter', 'unittest', 'pydoc'],
+    excludes=[*package_files.UNUSED],
 )
+analysis.datas += package_files.notices(analysis)
 pyz = PYZ(analysis.pure)
 # Onedir inside the bundle, not onefile: PyInstaller 6.22 reports that onefile
 # combined with a .app bundle "clashes with macOS's security" and will be an

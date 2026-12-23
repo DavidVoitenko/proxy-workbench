@@ -29895,6 +29895,32 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   @media (width < 768px) { #ob-panel :is(.ob-actions, .button-row) > .button:not(.compact) { flex: 1 1 100%; } }
 }
 
+/* The page "Licences". Seldom opened, so it is quiet: text, one table and two buttons. */
+#licences[open] {
+  display: block; position: fixed; inset: 0; margin: auto; width: min(760px, calc(100vw - 32px)); max-width: none; height: fit-content; max-height: min(820px, calc(100dvh - 40px));
+  padding: 0 clamp(18px, 4vw, 30px) clamp(18px, 4vw, 30px); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere;
+  border: 1px solid var(--shell-edge); border-radius: 26px; background: var(--bg-card); color: var(--ink); font: 400 16px/1.5 var(--font);
+}
+#licences[open]::backdrop { background: rgb(2 10 18 / 62%); }
+#licences [hidden] { display: none !important; }
+#licences p { margin: 0 0 12px; max-width: 68ch; }
+#licences .lic-lead { font-size: 18px; line-height: 1.45; }
+#licences h3 { margin: 22px 0 10px; font: 660 17px/1.35 var(--font); color: var(--ink); }
+#licences a:not(.button) { color: var(--shell-accent, var(--pw-accent)); text-underline-offset: .22em; }
+.lic-bar { position: sticky; z-index: 1; top: 0; display: flex; align-items: center; margin-bottom: 14px; padding: 14px 0; background: var(--bg-card); }
+.lic-bar h2 { flex: 1; margin: 0; font: 700 23px/1.25 var(--font); color: var(--ink); outline: none; }
+.lic-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-secondary); cursor: pointer; }
+.lic-close:hover { background: var(--shell-edge); color: var(--ink); }
+.lic-close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.lic-table { max-height: 320px; overflow: auto; border: 1px solid var(--shell-edge); border-radius: 16px; }
+.lic-table table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.lic-table :is(th, td) { padding: 8px 14px; border: 0; border-bottom: 1px solid var(--shell-edge); background: none; text-align: start; vertical-align: top; }
+.lic-table thead th { position: sticky; top: 0; background: var(--bg-card); font-weight: 600; color: var(--ink-secondary); }
+.lic-table tr:last-child td { border-bottom: 0; }
+.lic-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+#licences-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+#licences-card :is(h2, p) { margin: 0; }
+
 /* ==========================================================================
    The page with all tools, the line "Try this too" under the simple pages and
    the way back from a place that a tile has opened. It uses the glass, the
