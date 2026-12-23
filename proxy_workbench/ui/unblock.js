@@ -3412,7 +3412,8 @@
   // form contents, belong in the address.
   function goTo(id, ways = inWays, replace = false, focus) {
     const url = new URL(location.href);
-    const path = [ways && 'ways', id].filter(Boolean).join('/');
+    const extra = id === 'country' && /^[A-Z]{2}$/.test(activeCountry) ? activeCountry : '';
+    const path = [ways && 'ways', id, extra].filter(Boolean).join('/');
     if (path) url.searchParams.set('ob', path);
     else url.searchParams.delete('ob');
     if (url.href !== location.href) {
@@ -3431,8 +3432,18 @@
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open && sheet !== 'safe') closeConsent();      // The question waits below the page about safety.
     const path = new URL(location.href).searchParams.get('ob') || '';
-    const [first, second] = path.split('/');
-    const ways = first === 'ways', id = ways ? second : first;
+    const parts = path.split('/');
+    const ways = parts[0] === 'ways', id = ways ? parts[1] : parts[0], extra = ways ? parts[2] : parts[1];
+    if (id === 'country') {
+      if (/^[A-Z]{2}$/.test(extra || '')) {
+        activeCountry = extra;
+        displayPlace('country', ways);
+        if (!places) loadCountries();
+        loadCountryServers(extra);
+        return;
+      }
+      activeCountry = '';
+    }
     displayPlace(sheets.has(id) ? id : '', ways);
   }
   function displayPlace(id, ways, focus) {
@@ -3441,16 +3452,24 @@
       exitMotion = null;
     }
     if (id === 'mine-proxy') id = 'more-keys';
+    if (id === 'country' && !activeCountry) {
+      id = 'countries';
+      if (!places) loadCountries();
+    }
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
-    if (previous === 'country' && id !== 'country' && moreJobId) {
+    if (((previous === 'country' && moreArea === 'country') || (previous === 'countries' && moreArea === 'countries')) &&
+        previous !== id && (moreJobId || morePending)) {
       const stopId = moreJobId;
+      moreRun += 1;
+      morePending = false;
       moreJobId = null;
       moreCountry = '';
-      act('cancel', {job: stopId}).catch(() => {});
+      moreArea = '';
+      if (stopId) act('cancel', {job: stopId}).catch(() => {});
     }
     inWays = ways;
     sheet = id;
@@ -3709,7 +3728,7 @@
   // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
   const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
     word.length < 3 || word === word.toUpperCase() ? word : word.replace(/ая$/, 'ую').replace(/(?<=[^у])я$/, 'ю').replace(/а$/, 'у')).join('');
-  let nowState = null, nowPending = false;
+  let nowState = null, nowPending = false, nowToken = 0;
   let searchSticky = {active: false, country: '', done: 0, total: 0, widened: false, step: ''};
   function updateSearchSticky() {
     if (!auto().running) {
@@ -3779,7 +3798,17 @@
     }
     return '';
   }
+  const hasMoreJob = () => morePending || moreJobId !== null || jobs().some(item => item.action === 'countries.more' && item.state === 'running');
+  function nowIsBusy() {
+    const reserveRunning = jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running');
+    const countryBusy = (sheet === 'countries' || sheet === 'country') && (auto().running || readingLists || hasMoreJob() || reserveRunning);
+    return Boolean((auto().running && Boolean(searchCountry())) || hasMoreJob() || countryBusy);
+  }
   function renderNowLines() {
+    if (view && !auto().running && !readingLists && !hasMoreJob() && !jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running')) {
+      nowState = null;
+      nowToken += 1;
+    }
     const text = view ? whatIsHappeningNow() : '';
     for (const id of ['now', 'countries-now', 'country-now-line']) {
       const box = el(id);
@@ -3790,15 +3819,16 @@
   }
   async function pollNow() {
     if (nowPending || !view || !present()) return;
-    const countryBusy = (sheet === 'countries' || sheet === 'country') && (auto().running || readingLists || moreJobId !== null || jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running'));
-    if (!((auto().running && Boolean(searchCountry())) || countryBusy)) {
-      if (!auto().running && !readingLists && moreJobId === null) nowState = null;
+    if (!nowIsBusy()) {
+      nowState = null;
+      nowToken += 1;
       return;
     }
+    const token = ++nowToken;
     nowPending = true;
     try {
       const reply = await api('/api/unblock', {action: 'countries.now'}, {timeoutMs: 8000});
-      if (reply?.ok === true) {
+      if (reply?.ok === true && token === nowToken && nowIsBusy()) {
         nowState = reply;
         updateSearchSticky();
         renderNowLines();
@@ -5008,28 +5038,47 @@
   };
   const regionOf = code => REGION_LIST.find(name => REGION_SETS[name]?.has(code)) || 'africa';
   let places = null, servers = null, readingLists = false, countryOrder = 'speed', allHere = false;
-  let activeCountry = '', countryServers = null, moreJobId = null, moreCountry = '';
+  let activeCountry = '', countryServers = null, moreJobId = null, moreCountry = '', moreArea = '', morePending = false, moreRun = 0;
+  async function readCountryLists(interactive = false) {
+    if (readingLists) return;
+    readingLists = true;
+    renderNowLines();
+    renderCountries();
+    const run = async (fields = {}) => {
+      const reply = await act('countries.read', fields);
+      return reply.job ? follow(reply.job) : reply;
+    };
+    try {
+      let reply;
+      try {
+        reply = await run();
+      } catch (error) {
+        if (!interactive || error?.code !== 'shows_address') throw error;
+        if (!mayShow({})) throw fault('cancelled');
+        reply = await run({agree: true});
+      }
+      places = reply;
+      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
+    } catch (error) {
+      if (interactive && error?.code !== 'cancelled') report('countries', error);
+    } finally {
+      readingLists = false;
+      renderNowLines();
+      renderCountries();
+      if (sheet === 'country') renderCountrySheet();
+    }
+  }
   async function loadCountries() {
     await look('countries', async () => {
       places = await task('countries');
       if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
     });
     renderCountries();
+    if (sheet === 'country') renderCountrySheet();
     loadServers();
     // The numbers come from the public lists. They are read again only when the last reading is old.
     if (!places?.due || readingLists) return;
-    readingLists = true;
-    renderNowLines();
-    renderCountries();
-    // Without the lists the page still has every country, so a failure here is no news.
-    // A search may run meanwhile. Its button has to cancel the search and not this reading.
-    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => {
-      places = reply;
-      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
-    }, () => {});
-    readingLists = false;
-    renderNowLines();
-    renderCountries();
+    await readCountryLists(false);
   }
   /** The servers of the country that is on now or chosen, with what was measured. */
   async function loadServers() {
@@ -5106,7 +5155,13 @@
     const when = item.ok ? checkedAgo(item.at) : '';
     const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms), when].filter(Boolean).join(' · ') : [label('countries.unproven', {speed: speedWord(item.latency_ms)}), speed(item.latency_ms), when].filter(Boolean).join(' · ') : label(item.ok === null ? 'countries.new' : 'countries.silent');
     const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
-      run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => { goTo('', false, true); if (item.extra) await act('countries.pick', {id: item.id}); else await useKey(item.id); })});
+      run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => {
+        if (item.extra) {
+          await act('countries.pick', {id: item.id});
+          if (running()) goTo('', false, true);
+          else if (await connect({strategy: 'manual'})) showState();
+        } else if (await useKey(item.id)) goTo('', false, true);
+      })});
     star.type = 'button';
     star.title = label('countries.star');
     star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
@@ -5129,7 +5184,6 @@
         const area = sheet === 'country' ? 'country' : 'countries';
         await work(area, async () => {
           await act('countries.ban', {id: item.id});
-          if (current) await otherServer();
         });
         await loadCountries();
         if (sheet === 'country') await loadCountryServers(countryCode);
@@ -5139,8 +5193,11 @@
     return box;
   }
   async function findMoreHere(code, area = 'country') {
-    if (!code || moreJobId) return;
+    if (!code || morePending || moreJobId) return;
+    const run = ++moreRun;
+    morePending = true;
     moreCountry = code;
+    moreArea = area;
     notice(area);
     renderNowLines();
     if (area === 'country') renderCountrySheet();
@@ -5148,22 +5205,32 @@
     try {
       const reply = await act('countries.more', {country: code});
       if (reply.job) {
+        if (moreRun !== run) {
+          act('cancel', {job: reply.job}).catch(() => {});
+          return;
+        }
         moreJobId = reply.job;
+        morePending = false;
         renderNowLines();
         if (area === 'country') renderCountrySheet();
-    else renderCountries();
+        else renderCountries();
         const done = await follow(reply.job);
+        if (moreRun !== run) return;
         const found = Number(done?.found) || 0;
         notice(area, found ? {key: 'places.moreDone', values: {count: amount(found)}, tone: 'good'} : {key: 'places.moreNone'});
       }
     } catch (error) {
-      if (error?.code !== 'cancelled') report(area, error);
+      if (moreRun === run && error?.code !== 'cancelled') report(area, error);
     } finally {
-      moreJobId = null;
-      moreCountry = '';
-      renderNowLines();
-      await loadServers();
-      if (sheet === 'country' && activeCountry === code) await loadCountryServers(code);
+      if (moreRun === run) {
+        morePending = false;
+        moreJobId = null;
+        moreCountry = '';
+        moreArea = '';
+        renderNowLines();
+        await loadServers();
+        if (sheet === 'country' && activeCountry === code) await loadCountryServers(code);
+      }
     }
   }
   function countrySubtitle(item) {
@@ -5238,8 +5305,11 @@
       const few = allHere ? servers.servers : servers.servers.filter((item, at) => at < 3 || item.id === session().current?.id);
       box.append(...few.map(item => serverRow(item, servers.servers.indexOf(item) + 1, servers.country)));
       if (few.length < servers.servers.length) foot.append(button(() => label('places.showAll', {count: amount(servers.servers.length)}), () => { allHere = true; renderCountries(); }, 'ob-quiet'));
+      const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
+      const stopMoreId = (moreJobId && moreCountry === servers.country ? moreJobId : null) || runningMore?.id || null;
       if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
-      if (servers.can_more && !moreJobId) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
+      if (stopMoreId || (morePending && moreCountry === servers.country)) foot.append(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountries(); renderNowLines(); } }, 'ob-quiet'));
+      else if (servers.can_more) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
     }
     const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
@@ -5267,7 +5337,14 @@
       block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
     }
     if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    write(el('country-hint'), readingLists ? label('countries.reading') : places && !allowPublic ? label('countries.ask') : '');
+    const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
+    if (hintBox.dataset.signature !== hintSig) {
+      hintBox.dataset.signature = hintSig;
+      if (readingLists) write(hintBox, label('countries.reading'));
+      else if (places && !allowPublic) write(hintBox, label('countries.ask'));
+      else if (places?.read_asks) hintBox.replaceChildren(label('countries.hidden'), ' ', button('countries.readNow', () => readCountryLists(true), 'ob-link'));
+      else write(hintBox, '');
+    }
     if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
     const bannedCount = Number(places?.banned) || 0;
     const footChildren = [];
@@ -5285,7 +5362,7 @@
       el('countries-foot').dataset.signature = footSig;
       el('countries-foot').replaceChildren(...footChildren);
     }
-    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId]);
+    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
@@ -5306,7 +5383,9 @@
     const here = session().phase === 'connected' && countryOf(session().current) === activeCountry;
     if (here && session().current?.source === 'public') actions.push(button('home.tryAnother', otherServer, 'ob-quiet'));
     else if (!here) actions.push(button(() => label('places.connectCountry', {country: name}), () => chooseCountry(activeCountry, Boolean(summary?.own > 0)), 'ob-go'));
-    if (moreJobId && moreCountry === activeCountry) actions.push(button(() => t('common.cancel'), () => act('cancel', {job: moreJobId}).catch(() => {}), 'ob-quiet'));
+    const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
+    const stopMoreId = (moreJobId && moreCountry === activeCountry ? moreJobId : null) || runningMore?.id || null;
+    if (stopMoreId || (morePending && moreCountry === activeCountry)) actions.push(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountrySheet(); renderNowLines(); } }, 'ob-quiet'));
     else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
     el('country-actions').replaceChildren(...actions);
     const listBox = el('country-servers'), rows = list(data?.servers);

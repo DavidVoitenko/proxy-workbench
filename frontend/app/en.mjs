@@ -10527,6 +10527,8 @@ export default {
     'workspace.unblock.countries.unchecked': "Servers: {count}, not checked yet",
     'workspace.unblock.countries.working': "{speed} · working: {working}",
     'workspace.unblock.countries.reading': "Reading the server lists. This takes a few seconds.",
+    'workspace.unblock.countries.hidden': "Without a connection the lists are not read by themselves, because their sites would see your address.",
+    'workspace.unblock.countries.readNow': "Read lists",
     'workspace.unblock.countries.ask': "How many servers each country has is shown after you allow free servers.",
     'workspace.unblock.countries.nameless': "{count} more servers name no country. We try them too.",
     'workspace.unblock.countries.servers': "Servers: {country}",

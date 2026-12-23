@@ -285,8 +285,11 @@ class Connection:
 
     def select(self, ident):
         """Pin a node, now or for the next start. None returns to the automatic choice."""
+        from . import countries as service_countries
         running = self.session is not None
-        if ident and self._service.options()['shield'] != 'one':
+        if ident and (self._service.promise.options()['shield'] != 'one'
+                      or self._service.options()['shield'] != 'one'
+                      or running and self.settings.get('shield', 'one') != 'one'):
             raise UnblockError('shield_on')     # One server instead of two or of Tor would be less without a word.
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
@@ -294,6 +297,20 @@ class Connection:
             self.settings = {**self.settings, 'allow_public': True}
         self._service.private.set(selected=ident)
         settings = self._wanted if self.starting else self.settings
+        if ident and (running or self.starting) and settings.get('country'):
+            place = service_countries.of(self._service, self._service.find(ident)) or ''
+            if settings['country'] != place:
+                self.settings = {**self.settings, 'country': place}
+                if self._wanted is not None:
+                    self._wanted = {**self._wanted, 'country': place}
+                auto = self._service.auto
+                if auto._base is not None:
+                    auto._base = {**auto._base, 'country': place}
+                if auto._settings is not None:
+                    auto._settings = {**auto._settings, 'country': place}
+                if not settings.get('once'):
+                    self._service.save_options(dict(country=place))
+                settings = self._wanted if self.starting else self.settings
         if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
             self.generation += 1                # A constant server is the only one in its session.
             self._service.loop.submit(self._start(self.generation, dict(settings)))
@@ -1143,6 +1160,8 @@ class Connection:
         self._service.truth.partly = False
         self._service.truth.forget()            # The next connection is measured anew, also through the same server.
         self._service.auto.unmeasured()
+        if self._service._lists is not None:
+            self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)
