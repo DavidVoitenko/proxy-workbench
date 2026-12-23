@@ -145,7 +145,7 @@ def facts_text():
             f"and from Unicode CLDR {regions['cldr']}:\n\n{UNICODE}\n"
             'Networks of hosting companies\n\nThey come from https://iptoasn.com, which Frank Denis maintains and gives to the public domain (PDDL 1.0).\n\n'
             'The databases of countries and providers\n\nThey are not in the package. When you download them: IP geolocation by DB-IP, '
-            'https://db-ip.com, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).')
+            'https://db-ip.com, under CC BY 4.0 (Creative Commons Attribution 4.0 International).')
 
 
 def notices_file():
