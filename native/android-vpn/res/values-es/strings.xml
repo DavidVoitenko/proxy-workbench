@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Un servidor de este tipo solo puede ser el primero. Te conoce, como antes, pero ya no ve los sitios.</string>
     <string name="guard_limits">Qué no hace</string>
     <string name="guard_one_limits">El sitio seguirá sabiendo quién eres si inicias sesión. Tu proveedor ve que usas una VPN, pero no qué sitios abres.</string>
-    <string name="guard_two_limits">Los sitios pueden reconocerte si inicias sesión. Tu proveedor puede ver que usas una VPN. Durante la búsqueda, Cloudflare (1.1.1.1) ve las direcciones y los países de los dos servidores. Comprobamos que sean distintos. Si una misma persona o empresa administra los dos servidores, puede ver tu dirección y los sitios que visitas.</string>
+    <string name="guard_two_limits">Los sitios pueden reconocerle cuando inicia sesión. Su proveedor puede ver que usa una VPN. Durante la búsqueda, Cloudflare (1.1.1.1) ve las direcciones y los países de ambos servidores. Comprobamos que sean distintos. Si una misma persona o empresa controla ambos servidores, puede ver su dirección y los sitios que visita. Un segundo servidor que este teléfono haya comprobado directamente alguna vez aún podría conocer su dirección.</string>
     <string name="guard_need_others">Los servidores gratuitos pertenecen a otras personas. El primero ve tu dirección, pero no los sitios. El segundo ve los sitios, pero no sabe quién eres.</string>
     <string name="trouble_no_pair">Ahora mismo no hay dos servidores que funcionen juntos. ¿Conectar a través de uno?</string>
     <string name="trouble_no_pair_closed">Ahora mismo no hay dos servidores que funcionen juntos. Has elegido ocultar siempre tu dirección, así que no usaremos una opción menos segura.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Esta comprobación omite la VPN, así que el sitio verá tu dirección y tu proveedor sabrá qué sitio estás comprobando.</string>
     <string name="guard_finding">Buscando dos servidores</string>
     <string name="trouble_pair_kept">No se encontró otra pareja. Sigues usando la pareja anterior.</string>
-    <string name="guard_two_own_limits">Si la búsqueda incluye tu propio servidor, el teléfono también se conecta directamente a Cloudflare en 1.1.1.1 para comparar direcciones. Cloudflare puede vincular tu dirección con las direcciones de los servidores.</string>
+    <string name="guard_two_own_limits">Si en la búsqueda se incluye su propio servidor, el teléfono también se conecta directamente a Cloudflare (1.1.1.1 o www.iana.org) para comparar las direcciones. Cloudflare puede relacionar su dirección con las de los servidores.</string>
     <string name="guard_all_sites">La protección Doble dirige todos los sitios a través de la VPN. Para usarla solo con los sitios bloqueados, elige primero la protección Estándar.</string>
     <string name="guard_route_unknown">Hay dos servidores conectados. La protección Doble no está confirmada.</string>
     <string name="guard_only_two">La protección Doble solo funciona con dos servidores. Para conectar así, elige primero la protección Estándar.</string>

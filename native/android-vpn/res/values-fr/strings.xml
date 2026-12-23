@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Un serveur de ce type ne peut être que le premier. Il vous connaît comme avant, mais ne connaît plus les sites.</string>
     <string name="guard_limits">Ce que cette protection ne fait pas</string>
     <string name="guard_one_limits">Un site vous reconnaît toujours quand vous vous connectez à votre compte. Votre fournisseur d’accès voit que vous utilisez un VPN, mais pas les sites que vous ouvrez.</string>
-    <string name="guard_two_limits">Les sites peuvent vous reconnaître quand vous vous connectez à votre compte. Votre fournisseur d’accès peut voir que vous utilisez un VPN. Pendant la recherche, Cloudflare (1.1.1.1) voit les adresses et les pays des deux serveurs. Nous vérifions qu’ils sont différents. Si les deux serveurs sont gérés par la même personne ou entreprise, celle-ci peut voir votre adresse et les sites que vous visitez.</string>
+    <string name="guard_two_limits">Les sites peuvent vous reconnaître quand vous vous connectez à votre compte. Votre fournisseur d’accès peut voir que vous utilisez un VPN. Pendant la recherche, Cloudflare (1.1.1.1) voit les adresses et les pays des deux serveurs. Nous vérifions qu’elles sont différentes. Si les deux serveurs sont gérés par la même personne ou entreprise, celle-ci peut voir votre adresse et les sites que vous consultez. Un second serveur que ce téléphone a déjà testé directement peut encore connaître votre adresse.</string>
     <string name="guard_need_others">Les serveurs gratuits appartiennent à d’autres personnes. Le premier serveur voit votre adresse, mais pas les sites. Le deuxième voit les sites, mais ne sait pas qui vous êtes.</string>
     <string name="trouble_no_pair">Aucune paire de serveurs ne fonctionne pour le moment. Se connecter via un seul serveur ?</string>
     <string name="trouble_no_pair_closed">Aucune paire de serveurs ne fonctionne pour le moment. Vous avez choisi de toujours masquer votre adresse ; nous n’utiliserons donc pas une option moins protectrice.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Cette vérification contourne le VPN : le site verra votre adresse et votre fournisseur d’accès saura quel site vous vérifiez.</string>
     <string name="guard_finding">Recherche de deux serveurs</string>
     <string name="trouble_pair_kept">Aucune autre paire n’a été trouvée. Vous utilisez toujours la paire précédente.</string>
-    <string name="guard_two_own_limits">Quand votre propre serveur participe à la recherche, le téléphone contacte aussi directement Cloudflare à l’adresse 1.1.1.1 pour comparer les adresses. Cloudflare peut relier votre adresse à celles des serveurs.</string>
+    <string name="guard_two_own_limits">Si votre serveur participe à la recherche, le téléphone contacte aussi directement Cloudflare (1.1.1.1 ou www.iana.org) pour comparer les adresses. Cloudflare peut relier votre adresse à celles des serveurs.</string>
     <string name="guard_all_sites">La protection Double fait passer tous les sites par le VPN. Pour ne l’utiliser que pour les sites bloqués, choisissez d’abord Standard.</string>
     <string name="guard_route_unknown">Deux serveurs sont connectés. La protection Double n’est pas confirmée.</string>
     <string name="guard_only_two">La protection Double ne fonctionne qu’avec deux serveurs. Pour vous connecter ainsi, choisissez d’abord Standard.</string>

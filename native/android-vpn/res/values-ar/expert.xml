@@ -16,4 +16,5 @@
     <string name="hint_report">يساعد أشخاصًا آخرين على الشبكة نفسها</string>
     <string name="hint_update">تحديثات تلقائية أو يدوية</string>
     <string name="hint_safe">ما تم قياسه على هذا الاتصال</string>
+    <string name="hint_two">خادمان متتاليان، لكنهما أبطأ</string>
 </resources>

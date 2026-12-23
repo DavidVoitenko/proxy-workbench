@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Ein Server dieser Art kann nur der erste sein. Er kennt Sie wie bisher, aber nicht mehr die Websites.</string>
     <string name="guard_limits">Was dadurch nicht erreicht wird</string>
     <string name="guard_one_limits">Wenn Sie sich anmelden, erkennt die Website Sie trotzdem. Ihr Anbieter sieht, dass Sie ein VPN nutzen, aber nicht, welche Websites Sie öffnen.</string>
-    <string name="guard_two_limits">Websites können Sie erkennen, wenn Sie sich anmelden. Ihr Anbieter kann sehen, dass Sie ein VPN nutzen. Bei der Suche sieht Cloudflare (1.1.1.1) die Adressen und Länder beider Server. Wir prüfen, ob sie verschieden sind. Betreibt dieselbe Person oder Firma beide Server, kann sie Ihre Adresse und die von Ihnen besuchten Websites sehen.</string>
+    <string name="guard_two_limits">Websites können Sie erkennen, wenn Sie sich anmelden. Ihr Anbieter kann sehen, dass Sie ein VPN nutzen. Bei der Suche sieht Cloudflare (1.1.1.1) die Adressen und Länder beider Server. Wir prüfen, ob sie verschieden sind. Betreibt dieselbe Person oder Firma beide Server, kann sie Ihre Adresse und die von Ihnen besuchten Websites sehen. Ein zweiter Server, den dieses Handy früher einmal direkt geprüft hat, kann Ihre Adresse noch kennen.</string>
     <string name="guard_need_others">Kostenlose Server gehören anderen. Der erste Server sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, weiß aber nicht, wer Sie sind.</string>
     <string name="trouble_no_pair">Gerade funktionieren keine zwei Server zusammen. Über einen Server verbinden?</string>
     <string name="trouble_no_pair_closed">Gerade funktionieren keine zwei Server zusammen. Sie haben gewählt, Ihre Adresse immer zu verbergen. Deshalb verwenden wir keine schwächere Verbindung.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Diese Prüfung umgeht das VPN. Die Website sieht daher Ihre Adresse, und Ihr Anbieter erfährt, welche Website Sie prüfen.</string>
     <string name="guard_finding">Zwei Server werden gesucht</string>
     <string name="trouble_pair_kept">Es wurde kein anderes Paar gefunden. Sie nutzen weiterhin das bisherige Paar.</string>
-    <string name="guard_two_own_limits">Wenn Ihr eigener Server in die Suche einbezogen wird, verbindet sich das Handy zum Adressvergleich auch direkt mit Cloudflare unter 1.1.1.1. Cloudflare kann Ihre Adresse mit den Adressen der Server verknüpfen.</string>
+    <string name="guard_two_own_limits">Wenn Ihr eigener Server in die Suche einbezogen wird, verbindet sich das Handy zum Adressvergleich auch direkt mit Cloudflare (1.1.1.1 oder www.iana.org). Cloudflare kann Ihre Adresse mit den Adressen der Server verknüpfen.</string>
     <string name="guard_all_sites">Double leitet alle Websites durch das VPN. Wenn Sie nur gesperrte Websites darüber leiten möchten, wählen Sie zuerst Standard.</string>
     <string name="guard_route_unknown">Zwei Server sind verbunden. Double ist nicht bestätigt.</string>
     <string name="guard_only_two">Double funktioniert nur mit zwei Servern. Wenn Sie sich so verbinden möchten, wählen Sie zuerst Standard.</string>

@@ -16,5 +16,5 @@
     <string name="hint_report">Pomaga innym osobom w tej samej sieci</string>
     <string name="hint_update">Nowe wersje, automatycznie lub ręcznie</string>
     <string name="hint_safe">Co zmierzono w tym połączeniu</string>
-    <string name="hint_two">Dwa serwery pod rząd, ale wolniej</string>
+    <string name="hint_two">Dwa serwery po kolei, ale wolniej</string>
 </resources>

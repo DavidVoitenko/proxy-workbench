@@ -52,7 +52,7 @@
     <string name="risk_copied">무료 프록시는 모르는 사람들이 운영해요. 프록시를 통해 비밀번호를 입력하지 마세요.</string>
     <string name="risk_who_note">누군가 채팅이나 채널에 모두가 쓰도록 올린 서버도 무료 서버예요. 모르는 사람이 운영해요.</string>
     <string name="risk_two">서버 두 대</string>
-    <string name="risk_two_text">첫 번째 서버는 내 주소는 보지만 사이트는 보지 못하고, 두 번째 서버는 사이트는 보지만 내 주소는 보지 못해요. 속도는 느려져요. 두 서버를 한 사람이 운영하면 도움이 되지 않아요.</string>
+    <string name="risk_two_text">첫 번째 서버는 주소는 보지만 사이트는 보지 못하고, 두 번째 서버는 사이트는 보지만 주소는 보지 못해요. 속도는 느려져요. 두 서버를 한 사람이 운영하면 도움이 되지 않아요.</string>
     <string name="risk_plain">암호화되지 않은 페이지</string>
-    <string name="risk_plain_text">타인의 서버를 거치면 앱이 이런 페이지를 https:// 버전으로 열거나 차단해요. 서버 운영자가 페이지를 읽고 바꿀 수 있기 때문이에요. 연결을 끊기 전까지 ‘현재 보호되는 항목’ 페이지에서 이런 페이지를 허용할 수 있어요.</string>
+    <string name="risk_plain_text">다른 사람의 서버를 거칠 때 앱은 이런 페이지를 https:// 버전으로 열거나 차단해요. 서버 운영자가 페이지를 읽거나 바꿀 수 있기 때문이에요. 연결을 끊을 때까지 ‘현재 보호되는 항목’ 페이지에서 이런 페이지를 허용할 수 있어요.</string>
 </resources>

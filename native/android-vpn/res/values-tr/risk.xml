@@ -52,7 +52,7 @@
     <string name="risk_copied">Ücretsiz proxy’leri tanımadığınız kişiler işletir: bunlar üzerinden parola girmeyin.</string>
     <string name="risk_who_note">Birinin sohbet veya kanalda herkesle paylaştığı sunucu da ücretsizdir: sunucuyu tanımadığınız biri işletir.</string>
     <string name="risk_two">İki sunucu</string>
-    <string name="risk_two_text">İlk sunucu adresinizi görür, siteleri görmez; ikincisi siteleri görür, adresinizi görmez. Daha yavaştır. İkisi de aynı kişiye aitse işe yaramaz.</string>
+    <string name="risk_two_text">İlk sunucu adresinizi görür ama siteleri görmez; ikinci sunucu siteleri görür ama adresinizi görmez. Daha yavaştır. İkisini de aynı kişi işletiyorsa işe yaramaz.</string>
     <string name="risk_plain">Şifrelenmemiş sayfalar</string>
-    <string name="risk_plain_text">Tanımadığınız birinin sunucusu üzerinden uygulama, böyle bir sayfanın https:// sürümünü açar ya da sayfanın yüklenmesini durdurur; çünkü sunucunun sahibi sayfayı okuyup değiştirebilir. Bağlantıyı kesene kadar bu sayfalara “Şu an neler korunuyor” sayfasından izin verebilirsiniz.</string>
+    <string name="risk_plain_text">Başkasının sunucusu üzerinden uygulama, böyle bir sayfanın https:// sürümünü açar ya da sayfayı engeller; çünkü sunucunun sahibi sayfayı okuyup değiştirebilir. Bağlantıyı kesene kadar bu sayfalara “Şu an neler korunuyor” sayfasından izin verebilirsiniz.</string>
 </resources>

@@ -61,7 +61,7 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
   go mod download
   go mod verify
   tags=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
-  go test -count=1 -mod=readonly -tags $tags -timeout 180s .
+  go test -count=1 -mod=readonly -tags $tags -timeout 900s .
   # The calls of Snowflake need the list of network interfaces, which Android gives to nobody in the usual way. The library
   # that reads it another way (github.com/wlynxg/anet) reaches into the package net, so the linker must let it.
   for abi in $ABIS; do

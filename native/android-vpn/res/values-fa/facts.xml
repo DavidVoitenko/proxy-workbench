@@ -11,5 +11,14 @@
     <string name="routes_home">چاپگرها، تلویزیون‌ها و دستگاه‌های دیگر خانه با روشن بودن VPN هم کار می‌کنند.</string>
     <string name="routes_home_locked">ممکن است پیدا کردن این دستگاه‌ها فعلاً کار نکند، چون Android اتصال بدون VPN را مسدود می‌کند.</string>
     <string name="home_sees">سایت‌ها می‌بینند: %1$s</string>
-    <string name="safe_address_unknown">آدرس شما با آدرسی که سایت‌ها می‌بینند قابل مقایسه نبود، بنابراین معلوم نیست پنهان شده باشد</string>
+    <string name="safe_address_unknown">نتوانستیم آدرس شما را با آدرسی که سایت‌ها می‌بینند مقایسه کنیم، پس مطمئن نیستیم پنهان شده باشد</string>
+    <string name="trouble_unproven">سرور پاسخ می‌دهد، اما نمی‌توان مطمئن شد آدرس شما را پنهان می‌کند. «همیشه آدرسم را پنهان کنید» روشن است، پس اتصال برقرار نمی‌شود.</string>
+    <string name="home_proving">در حال بررسی پنهان بودن آدرس شما</string>
+    <string name="health_unproven">نمی‌توان مطمئن شد آدرس شما پنهان است</string>
+    <string name="health_visible">این سرور آدرس خودتان را به سایت‌ها نشان می‌دهد</string>
+    <string name="trouble_visible">با این سرور، سایت‌ها آدرس خودتان را می‌بینند. «همیشه آدرسم را پنهان کنید» روشن است، پس اتصال برقرار نمی‌شود.</string>
+    <string name="help_trust">اتصال</string>
+    <string name="help_wait">صبر کنید</string>
+    <string name="safe_address_pair">با دو سرور، آدرس‌ها را مقایسه نمی‌کنیم تا هیچ‌کس از هر دو طرف باخبر نشود</string>
+    <string name="trouble_unproven_own">مقایسهٔ آدرس‌ها ممکن نشد. این سرور متعلق به شماست. اگر این سرور در خانهٔ شماست، سایت‌ها آدرس شما را می‌بینند. وصل شوید؟</string>
 </resources>
