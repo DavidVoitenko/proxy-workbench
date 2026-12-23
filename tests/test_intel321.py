@@ -41,6 +41,8 @@ class MacOpenSSLTests(unittest.TestCase):
         tray.touch()
         steps = {name: Mock() for name in ('Analysis', 'PYZ', 'EXE', 'COLLECT', 'BUNDLE')}
         steps['Analysis'].return_value.datas = []
+        found = steps['Analysis'].return_value.binaries = [
+            ('libcrypto.dylib', '/usr/local/lib/libcrypto.dylib', 'BINARY'), ('libcrypto.3.dylib', str(self.crypto), 'BINARY')]
 
         def compile_swift(command, **kwargs):
             Path(command[command.index('-o') + 1]).touch()
@@ -55,6 +57,8 @@ class MacOpenSSLTests(unittest.TestCase):
                            init_globals=dict(steps, SPECPATH=str(self.root / 'packaging')))
         binaries = list(steps['Analysis'].call_args.kwargs['binaries'])
         self.assertEqual(binaries, [(str(self.ssl), '.'), (str(self.crypto), '.')])
+        # The words that find a library on Linux must not bring the one of Homebrew beside it.
+        self.assertEqual(steps['Analysis'].return_value.binaries, found[1:])
 
     def test_static_wheel_leaves_python_ssl_untouched(self):
         self.imports.return_value = [('/usr/lib/libSystem.B.dylib', None)]

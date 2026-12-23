@@ -77,6 +77,9 @@ analysis = Analysis(
     hiddenimports=package_files.frozen_imports(),
     excludes=[*package_files.UNUSED],
 )
+# `unblock/_aes_ctr.py` looks for a shared OpenSSL on Linux only. On an Intel Mac PyInstaller follows its words to the one
+# of Homebrew, which the app never opens and which needs the macOS of the build machine.
+analysis.binaries = [row for row in analysis.binaries if row[0] != 'libcrypto.dylib']
 analysis.datas += package_files.notices(analysis)
 pyz = PYZ(analysis.pure)
 # Onedir inside the bundle, not onefile: PyInstaller 6.22 reports that onefile
