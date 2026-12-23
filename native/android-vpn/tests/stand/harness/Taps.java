@@ -119,7 +119,8 @@ public final class Taps {
 
     static final String[] PAGES = {"HomeScreen", "CountriesScreen", "MoreScreen", "AddScreen", "WhyScreen", "AppsScreen", "RoutesScreen", "AutoScreen", "LanguageScreen", "SupportScreen",
         "ExpertScreen", "UpdateScreen", "GiveScreen", "KeysScreen", "KeyScreen", "ReviewScreen", "NoKeyScreen", "ReportScreen", "ReceiveScreen", "EntryScreen", "ScanScreen", "PoolScreen", "FirstScreen",
-        "ThemeScreen", "ServicesScreen", "ConnectionScreen", "ProxiesScreen", "CountryScreen", "SignInScreen"};
+        "ServicesScreen", "ConnectionScreen", "ProxiesScreen", "CountryScreen", "SignInScreen",
+        "ShieldScreen", "SafetyScreen", "RiskScreen", "LicencesScreen", "ProjectScreen", "MustScreen", "TorScreen", "WarpScreen", "LinkScreen"};
 
     void state(String state) throws Exception {
         Auto.killed();

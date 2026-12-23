@@ -111,10 +111,9 @@ public final class Auto {
         Object old = get(AutoRun.class, null, "RUN"), context = get(AutoRun.class, old, "context");
         for (Field f : AutoRun.class.getDeclaredFields()) if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !java.lang.reflect.Modifier.isFinal(f.getModifiers())) {
             f.setAccessible(true);
-            f.set(old, f.get(fresh));
+            // A thread of the search before may still be at work, and in a phone it would have died with the process.
+            if (!f.getName().equals("context") || context != app()) f.set(old, f.get(fresh));
         }
-        // A thread of the search before may still be at work. In a phone it would have died with the process.
-        if (context == app()) set(AutoRun.class, old, "context", context);
         set(AutoRun.class, old, "search", new AutoWay((AutoWay.Phone) old));
     }
 
