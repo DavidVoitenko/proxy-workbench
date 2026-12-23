@@ -169,6 +169,8 @@ class Connection:
         without = settings['use_desync'] and settings['mode'] == 'blocked'
         if not nodes and not without and self._allowed(settings):
             raise UnblockError('local_helper_needs_bypass')     # There are only such helpers.
+        if not nodes and settings['chain']:
+            raise UnblockError('chain_unknown_node')    # No nodes left for profile.build to check.
         if not nodes and settings.get('only') == 'found':
             raise UnblockError('public_nodes_need_consent' if self.candidates({**settings, 'allow_public': True})
                                else 'no_free_proxies')

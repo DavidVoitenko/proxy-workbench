@@ -426,6 +426,31 @@ class RequestTests(Case):
         self.assertEqual(self.service.private.get('names'), {})
         self.assertEqual(self.act('remove', ids=['0' * 16]), dict(ok=False, code='unknown_node', reason='unknown_id'))
 
+    def test_removal_of_a_chosen_server_requires_confirmation_for_the_whole_request(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444), link('Three', 445)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair)
+        other = self.ident('Three')
+        for ids in ([pair[0]], [other, pair[1]], [self.service.find(pair[0]).key]):
+            self.assertEqual(self.act('remove', ids=ids), dict(ok=False, code='server_in_chain'))
+        self.assertEqual(self.act('remove', ids=pair, confirmed=False)['code'], 'server_in_chain')
+        self.assertEqual(self.act('remove', ids=pair, confirmed=1)['code'], 'invalid_request')
+        self.assertEqual(len(self.ok('state')['nodes']), 3)
+        self.assertEqual(self.ok('remove', ids=[other])['removed'], 1)
+        self.assertEqual(self.ok('remove', ids=[pair[1]], confirmed=True)['removed'], 1)
+        self.assertEqual(self.ok('state')['options']['chain'], pair)
+
+    def test_removing_a_subscription_checks_which_servers_would_disappear(self):
+        async def fetch(url):
+            return link('Two', 444).encode()
+        self.ok('add', text=link('One'))
+        with mock.patch.object(self.service, 'fetch', return_value=fetch):
+            self.job('subscribe', url='https://sub.example.org/list')
+        subscription = self.ok('state')['subscriptions'][0]['id']
+        self.ok('save_options', chain=[self.ident('One'), self.ident('Two')])
+        self.assertEqual(self.act('remove', subscription=subscription)['code'], 'server_in_chain')
+        self.assertEqual(self.ok('remove', subscription=subscription, confirmed=True)['removed'], 1)
+
     def test_a_long_list_does_not_ask_the_system_for_each_node(self):
         self.ok('add', text='\n'.join(f'trojan://pw@n{number}.example:443#{number}' for number in range(300)))
         with mock.patch('proxy_workbench.local_network.route_addresses', return_value=('192.0.2.7',)) as asked:
@@ -579,6 +604,20 @@ class RequestTests(Case):
 
 
 class ConnectionTests(Case):
+    def test_missing_servers_do_not_turn_double_protection_into_a_single_connection(self):
+        self.ok('add', text='\n'.join([link('One'), link('Two', 444)]))
+        pair = [self.ident('One'), self.ident('Two')]
+        self.ok('save_options', chain=pair, auto=True)
+        for ident in reversed(pair):
+            self.service.store.remove(ident)  # A list changed outside the page.
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+            self.assertEqual(self.act('start')['code'], 'chain_unknown_node')
+            self.assertEqual(self.act('start', mode='blocked', use_desync=True, domains=['news.example'])['code'],
+                             'chain_unknown_node')
+            self.assertEqual(self.sessions, [])
+            self.assertFalse(self.view()['running'])
+            self.assertEqual(self.ok('state')['options']['chain'], pair)
+
     def test_one_key_is_enough(self):
         self.assertEqual(self.act('start')['code'], 'no_nodes')
         found = self.connect()
