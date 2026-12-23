@@ -500,4 +500,4 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 
 ## ライセンス
 
-プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md) · [非公開・有料製品](../../COMMERCIAL.md)
+プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md) · [ソースコード非公開の製品](../../COMMERCIAL.md)

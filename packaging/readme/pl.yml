@@ -381,4 +381,4 @@ folders.tests: "Testy uruchamiane przed każdą wersją"
 
 license.title: "Licencja"
 license.text: "Kod programu: [AGPL-3.0](@license). Cała aplikacja na Androida: [GPL-3.0](@license_android), z silnikiem Mihomo. [Wszystkie części i ich licencje](@notices)"
-license.more: "[Nazwa i logo](@trademarks) · [Zamknięte i płatne produkty](@commercial)"
+license.more: "[Nazwa i logo](@trademarks) · [Produkty o zamkniętym kodzie źródłowym](@commercial)"

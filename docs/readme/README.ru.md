@@ -500,4 +500,4 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 
 ## Лицензия
 
-Код программы: [AGPL-3.0](../../LICENSE). Приложение для Android целиком: [GPL-3.0](../../native/android-vpn/LICENSE), внутри движок Mihomo. [Все части и их лицензии](../../THIRD_PARTY_NOTICES.md) · [Название и логотип](../../TRADEMARKS.md) · [Закрытые и платные продукты](../../COMMERCIAL.md)
+Код программы: [AGPL-3.0](../../LICENSE). Приложение для Android целиком: [GPL-3.0](../../native/android-vpn/LICENSE), внутри движок Mihomo. [Все части и их лицензии](../../THIRD_PARTY_NOTICES.md) · [Название и логотип](../../TRADEMARKS.md) · [Продукты с закрытым кодом](../../COMMERCIAL.md)

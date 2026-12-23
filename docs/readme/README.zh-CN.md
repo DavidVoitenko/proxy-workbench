@@ -500,4 +500,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [名称和标志](../../TRADEMARKS.md) · [闭源和付费产品](../../COMMERCIAL.md)
+程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md) · [名称和标志](../../TRADEMARKS.md) · [闭源产品](../../COMMERCIAL.md)

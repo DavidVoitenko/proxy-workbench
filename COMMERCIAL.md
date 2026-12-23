@@ -1,4 +1,4 @@
-# Closed and paid products · Закрытые и платные продукты
+# Closed-source products · Продукты с закрытым кодом
 
 <a id="en"></a>
 
@@ -8,8 +8,8 @@ The code of the computer part is under the [AGPL-3.0](LICENSE). You may change i
 
 **You need a separate permission from the author when you want to:**
 
-- build the code into a closed product, or sell a changed version without opening its source;
-- offer it as a paid service and keep your changes to yourself;
+- build the code into a product whose source stays closed;
+- pass on a changed version, or run it as a service for others, without opening its source;
 - use the name or the logo for your own product ([rules](TRADEMARKS.md)).
 
 The author, Davyd Voitenko ([DavidVoitenko](https://github.com/DavidVoitenko)), gives it under a written agreement. The usual terms:
@@ -33,8 +33,8 @@ Proxy Workbench бесплатен для всех: дома, на работе,
 
 **Отдельное разрешение автора нужно, если вы хотите:**
 
-- встроить код в закрытый продукт или продавать изменённую версию, не открывая её код;
-- сделать из него платный сервис и оставить изменения при себе;
+- встроить код в продукт, код которого остаётся закрытым;
+- передавать изменённую версию или сделать из неё сервис для других, не открывая её код;
 - назвать свой продукт нашим именем или взять наш логотип ([правила](TRADEMARKS.md#ru)).
 
 Разрешение даёт автор, Davyd Voitenko ([DavidVoitenko](https://github.com/DavidVoitenko)), по письменному договору. Обычные условия:

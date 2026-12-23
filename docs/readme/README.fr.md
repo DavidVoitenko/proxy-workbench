@@ -500,4 +500,4 @@ Python 3.11 ou plus récent, interface web locale et application Android native.
 
 ## Licence
 
-Code du programme : [AGPL-3.0](../../LICENSE). Application Android entière : [GPL-3.0](../../native/android-vpn/LICENSE), avec le moteur Mihomo. [Toutes les parties et leurs licences](../../THIRD_PARTY_NOTICES.md) · [Nom et logo](../../TRADEMARKS.md) · [Produits fermés et payants](../../COMMERCIAL.md)
+Code du programme : [AGPL-3.0](../../LICENSE). Application Android entière : [GPL-3.0](../../native/android-vpn/LICENSE), avec le moteur Mihomo. [Toutes les parties et leurs licences](../../THIRD_PARTY_NOTICES.md) · [Nom et logo](../../TRADEMARKS.md) · [Produits à code source fermé](../../COMMERCIAL.md)
