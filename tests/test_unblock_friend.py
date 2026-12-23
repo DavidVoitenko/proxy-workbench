@@ -1824,7 +1824,8 @@ class Live(Case):
                          asyncio.run(server.tls_answer(LOCAL, cover, 'cover.example')))
         sharing.stop()
         with self.assertRaises(ConnectionRefusedError):
-            socket.create_connection((LOCAL, sharing.internal['tcp']), timeout=2).close()
+            # Windows asks a closed port three times, half a second apart, before it says so.
+            socket.create_connection((LOCAL, sharing.internal['tcp']), timeout=10).close()
 
 
 if __name__ == '__main__':
