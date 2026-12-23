@@ -338,7 +338,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
                                  for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}</sub></p>',
 
-        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.phone'), f'[{t("proxies.link")}]({link("start_find")})',
+        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.fast'), t('proxies.phone'), f'[{t("proxies.link")}]({link("start_find")})',
 
         # Everything about safety in one place: a small table, the one surprise, the rest closed.
         '<a id="know"></a>', f'## {t("limits.title")}',

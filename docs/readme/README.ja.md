@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. <b>検索</b>を押します。そのサイトを実際に開けたプロキシだけが残ります。
 3. <b>コピー</b>を押すか、プロキシを自動で切り替えるアドレスをプログラムに渡します。
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [プロキシの探し方を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)

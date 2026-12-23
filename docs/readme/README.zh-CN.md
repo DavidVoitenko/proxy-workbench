@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. 按 <b>查找</b>。应用只会留下确实能打开该网站的代理。
 3. 按 <b>复制</b>，或者把一个会自动切换代理的地址交给您的程序。
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [查找代理步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)

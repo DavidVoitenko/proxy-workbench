@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. **Bul** düğmesine basın. Uygulama yalnızca o siteyi gerçekten açan proxy’leri tutar.
 3. **Kopyala** düğmesine basın ya da programınıza proxy’leri kendi değiştiren tek bir adres verin.
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [Proxy bulma kılavuzu](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html)

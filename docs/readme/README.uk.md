@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. Натисніть **Знайти**. Застосунок залишить лише ті проксі, через які сайт справді відкривається.
 3. Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [Як знайти проксі: покрокова інструкція](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html)

@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. Press **Find** and wait until the first ones are there.
 3. Press **Copy** and paste them into your program.
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [How to find proxies, step by step](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)

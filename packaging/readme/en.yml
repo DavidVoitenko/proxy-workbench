@@ -68,6 +68,7 @@ proxies.step1: "Choose **Check** and type the site that the proxies must open, o
 proxies.step2: "Press **Find** and wait until the first ones are there."
 proxies.step3: "Press **Copy** and paste them into your program."
 proxies.phone: "On an Android phone: **More → Free proxies → Find proxies**."
+proxies.fast: "20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection)."
 proxies.alt: "The app has found working proxies and shows the button Copy"
 proxies.alt_list: "The page Proxies: twenty addresses, each with its country, its kind and how fast it answers"
 proxies.link: "How to find proxies, step by step"

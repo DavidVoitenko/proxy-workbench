@@ -52,6 +52,8 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer.
 2. Pulse **Buscar**. La aplicación conserva solo los proxies que de verdad abren el sitio.
 3. Pulse **Copiar** o configure su programa con una dirección que cambie de proxy automáticamente.
 
+20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+
 On an Android phone: **More → Free proxies → Find proxies**.
 
 [Cómo encontrar proxies paso a paso](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.es.html)
