@@ -4094,7 +4094,7 @@
   async function task(action, fields = {}) {
     try { return await begun(action, fields); } catch (error) {
       if (error?.code !== 'shows_address' || !mayShow(fields)) throw error;
-      return begun(action, {...fields, agree: true});
+      return Object.assign(await begun(action, {...fields, agree: true}) || {}, {agreed: true});
     }
   }
   async function begun(action, fields) {
@@ -5592,7 +5592,8 @@
       // Nothing to work around: say so instead of switching something on.
       if (result.code === 'direct') return notice('desync', {key: 'why.ok', tone: 'good'});
       if (!result.strategy) return notice('desync', {key: 'desync.none', buttons: enabledKeys().length ? [['a.through', () => through(host)]] : [['addKey', openAdd]]});
-      await act('desync.start', {strategy: result.strategy});
+      // To look for a way and to switch it on is one wish, so one yes is enough for both.
+      await act('desync.start', {strategy: result.strategy, ...(result.agreed && {agree: true})});
     });
   }
   /** Send the site around the block for every program, not only for a browser with a proxy address. */

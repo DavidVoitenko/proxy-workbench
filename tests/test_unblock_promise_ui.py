@@ -44,6 +44,31 @@ class PromiseTests(unittest.TestCase):
         self.assertEqual(len(self.asked), 2)
         self.assertIn('will see your address', self.asked[0])
 
+    def test_one_yes_is_enough_to_find_a_way_and_to_switch_it_on(self):
+        from playwright.sync_api import expect
+        found, started = [], []
+
+        def find(body):
+            found.append(body.get('agree'))
+            return dict(ok=True, code='found', strategy='split-first') if body.get('agree') is True else dict(ok=False, code='shows_address')
+
+        def start(body):
+            started.append(body.get('agree'))
+            return dict(ok=True) if body.get('agree') is True else dict(ok=False, code='shows_address')
+        self.answers(True)
+        self.open()
+        area = self.section('desync')
+        self.stub.replies['desync.find'], self.stub.replies['desync.start'] = find, start
+        self.stub.state['tools']['desync'] = dict(running=True, port=5555, strategy='split-first')
+        area.locator('#ob-desync-host').fill('https://www.blocked.test/page')
+        area.get_by_role('button', name='Find a way').click()
+        expect(area.locator('#ob-desync-message').get_by_role('button', name='Use for the browser and most programs')).to_be_visible()
+        for _ in range(100):
+            if started:
+                break
+            self.page.wait_for_timeout(50)
+        self.assertEqual((found, started, len(self.asked)), ([None, True], [True], 1))
+
     def test_exceptions_say_when_they_do_not_count(self):
         from playwright.sync_api import expect
         self.stub.state['saved'] = dict(rules=dict(programs=[], waits=None, names=0, sites_wait='hide'))

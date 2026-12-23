@@ -9900,7 +9900,7 @@ export default {
     'workspace.unblock.bare.kill': "Вы выбрали не выходить в интернет без рабочего сервера, поэтому без него сайты не откроются.",
     'workspace.unblock.bare.hide': "Без сервера сайты увидят ваш адрес, а вы выбрали всегда его скрывать.",
     'workspace.unblock.routes.exceptWait': "Пока адрес скрыт, исключения не действуют.",
-    'workspace.unblock.err.showsAddress': "Эта проверка пойдёт без сервера. Провайдер и проверяемые сайты увидят ваш адрес. Продолжить?",
+    'workspace.unblock.err.showsAddress': "Это пойдёт без сервера. Провайдер и сайты увидят ваш адрес. Продолжить?",
     'workspace.unblock.guard.all': "Что ещё вас защищает",
     'workspace.unblock.buy.few': "Открываются только некоторые сайты?",
     'workspace.unblock.buy.own.text': "Им пользуетесь только вы. Три шага, около десяти минут.",
