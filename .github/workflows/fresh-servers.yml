@@ -94,7 +94,7 @@ jobs:
             fi
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: github.ref == 'refs/heads/main'
+        if: steps.check.outputs.publish == 'true'
         with:
           name: fresh-servers
           path: ${{ runner.temp }}/fresh
@@ -104,7 +104,7 @@ jobs:
 
   publish:
     needs: collect
-    if: needs.collect.outputs.publish == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
