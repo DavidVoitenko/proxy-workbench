@@ -138,7 +138,7 @@ upstream connections remain outside this offline test.
 
 `serve` asks GitHub once a day for the newest release and writes one line with the command to its log. It downloads nothing. Set `PROXY_WORKBENCH_UPDATES=off` in the environment of the container to stop the question. [Automatic updates of the installed app](auto-update.md).
 
-The first line of the log names the version and the address of the project. `PROXY_WORKBENCH_SIGN=off` removes it, together with [the line in generated files](project-sign.md).
+The first line of the log names the version and the address of the project. `PROXY_WORKBENCH_SIGN=off` removes it. Files generated in a container carry [no such line](project-sign.md) until you set `PROXY_WORKBENCH_SIGN=on`.
 
 ## Platform checks
 

@@ -27,5 +27,6 @@ sitemap: false
     if (!/\.ru\.html$/.test(location.pathname) && !/^(ru|be)\b/i.test(navigator.language || '')) return;
     for (const part of document.querySelectorAll('.lost')) part.hidden = part.lang !== 'ru';
     document.documentElement.lang = 'ru';
+    document.title = document.querySelector('.lost[lang=ru] h1').textContent + ' · {{ site.title }}';
   })();
 </script>

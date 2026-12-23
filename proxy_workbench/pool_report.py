@@ -289,6 +289,7 @@ def _parser():
 
 def main(argv=None):
     args = _parser().parse_args(argv)
+    project_sign.use(args.data)
     try:
         summary = write(args.data, args.output)
     except research.ReportError as exc:

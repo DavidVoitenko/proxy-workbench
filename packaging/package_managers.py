@@ -63,10 +63,10 @@ WINDOWS_DEVICE_RE = re.compile(r'CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]', re.I)
 GUID_RE = re.compile(r'\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}')
 FILE_NAME_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,127}')
 URL_RE = re.compile(r'https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~-]+)+')
-# Plain prose for descriptions: no quotes, backslashes, '#', braces or controls,
-# so the text means the same thing in YAML, JSON and a Ruby string literal.
 #: The words people type into `winget search`. At most 16, without spaces.
 TAGS = ('free-vpn', 'vpn', 'vpn-client', 'free-proxy', 'proxy', 'proxy-checker', 'proxy-list', 'socks5', 'open-source')
+# Plain prose for descriptions: no quotes, backslashes, '#', braces or controls,
+# so the text means the same thing in YAML, JSON and a Ruby string literal.
 TEXT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ,.;:()+/'-]{0,255}")
 AUTHORITY_RE = re.compile(r'Developer ID Application: [A-Za-z0-9 .,()&-]{1,120}')
 

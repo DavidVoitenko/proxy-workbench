@@ -1318,6 +1318,7 @@ def main(argv=None):
         args = parser.parse_args(argv)
     except SystemExit as stop:
         return stop.code
+    project_sign.use(args.data)
 
     has_working = args.working is not None or args.working_from_publication
     if (

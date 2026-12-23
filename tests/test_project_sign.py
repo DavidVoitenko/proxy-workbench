@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -49,7 +49,7 @@ class Sign(unittest.TestCase):
         project_sign.use(self.data)
         clean = {key: value for key, value in os.environ.items() if key not in (project_sign.ENV, 'TZ', 'CI', 'TERM')}
         self.enterContext(patch.dict(os.environ, clean, clear=True))
-        self.clock = self.enterContext(patch.object(project_sign, '_clock', return_value='Etc/UTC'))
+        self.clock = self.enterContext(patch.object(project_sign, '_clock', return_value='Europe/Paris'))
 
     def save(self, shown):
         return project_sign.handler(SimpleNamespace(data=self.data), dict(action='save', shown=shown))
@@ -58,13 +58,38 @@ class Sign(unittest.TestCase):
 class Switch(Sign):
     def test_a_restricted_country_shows_nothing_until_the_person_chooses(self):
         self.assertTrue(project_sign.shown())
-        for zone in ('Asia/Tehran', 'Asia/Shanghai', 'Europe/Minsk', 'China Standard Time', 'Russia Time Zone 3'):
+        for zone in ('Asia/Tehran', 'Asia/Shanghai', 'Africa/Cairo', 'America/Caracas', 'China Standard Time',
+                     'Turkey Standard Time', 'Russia Time Zone 3'):
             self.clock.return_value = zone
             self.assertFalse(project_sign.shown(), zone)
             self.assertEqual((project_sign.comment(), project_sign.footer(), project_sign.card(), project_sign.field(),
                               project_sign.unit()), ('', '', None, {}, ''))
         self.assertTrue(self.save(True)['shown'])
         self.assertTrue(project_sign.shown())
+
+    def test_a_clock_without_a_place_shows_nothing_either(self):
+        for zone in ('', 'UTC', 'Etc/UTC', 'Etc/GMT-3', 'GMT0', 'UTC-02', 'MSK-3', '<+0330>-3:30', '/etc/localtime'):
+            self.clock.return_value = zone
+            self.assertFalse(project_sign.shown(), zone)
+            self.assertTrue(project_sign.invited(), zone)       # Only the person at the terminal sees that one.
+        for zone in ('Europe/Kyiv', 'America/Argentina/Buenos_Aires', 'Japan', 'GMT Standard Time', 'W. Europe Standard Time'):
+            self.clock.return_value = zone
+            self.assertTrue(project_sign.shown(), zone)
+        self.clock.return_value = 'UTC'
+        with patch.dict(os.environ, {project_sign.ENV: 'on'}):
+            self.assertTrue(project_sign.shown())
+
+    def test_commands_with_a_folder_of_their_own_follow_the_choice_in_it(self):
+        from proxy_workbench import dashboard_widgets, pool_report, telegram_profile
+        project_sign.use(None)
+        (self.data / 'project-sign.json').write_text(json.dumps(dict(mode='off')))
+        commands = ((pool_report.main, ['--output', str(self.data / 'x' / 'pool.html')]), (dashboard_widgets.main, []),
+                    (telegram_profile.main, []))
+        for main, extra in commands:
+            project_sign.use(self.data / 'other')
+            with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+                main(['--data', str(self.data), *extra])
+            self.assertFalse(project_sign.shown(), main.__module__)
 
     def test_the_choice_is_kept_and_the_environment_wins(self):
         self.assertEqual(self.save(False), dict(ok=True, shown=False, fixed=False, url=branding.PROJECT_URL))
@@ -76,8 +101,9 @@ class Switch(Sign):
             self.assertEqual((reply['shown'], reply['fixed']), (True, True))
 
     def test_a_damaged_file_and_a_wrong_question_change_nothing(self):
-        (self.data / 'project-sign.json').write_text('[')
-        self.assertEqual(project_sign.mode(), 'auto')
+        for damaged in ('[]', '['):                 # It may have said "off".
+            (self.data / 'project-sign.json').write_text(damaged)
+            self.assertEqual(project_sign.mode(), 'off')
         app = SimpleNamespace(data=self.data)
         for wrong in (None, {}, dict(action='save'), dict(action='save', shown='no'), dict(action='save', shown=True, x=1),
                       dict(action='status', shown=True), dict(action='forget')):
@@ -92,6 +118,13 @@ class Switch(Sign):
             for value, expected in (('Asia/Tehran', 'Asia/Tehran'), (':Asia/Tehran', 'Asia/Tehran'), (':/custom', 'Europe/Paris')):
                 with patch.dict(os.environ, TZ=value):
                     self.assertEqual(CLOCK(), expected)
+            links['/etc/localtime'] = '/usr/share/zoneinfo/posix/Asia/Yangon'
+            self.assertEqual(CLOCK(), 'Asia/Yangon')
+            links['/etc/localtime'] = '/etc/localtime'          # A copy: the name is in the file beside it.
+            with patch.object(Path, 'read_text', return_value='Asia/Tehran\n'):
+                self.assertEqual(CLOCK(), 'Asia/Tehran')
+            with patch.object(Path, 'read_text', side_effect=FileNotFoundError):
+                self.assertEqual(CLOCK(), '')
 
 
 class Words(Sign):
@@ -270,7 +303,7 @@ class Page(test_unblock_ui.Desktop):
 
     def test_the_switch_is_saved_and_a_report_follows_it(self):
         from playwright.sync_api import expect
-        self.enterContext(patch.object(project_sign, '_clock', return_value='Etc/UTC'))
+        self.enterContext(patch.object(project_sign, '_clock', return_value='Europe/Paris'))
         self.open()
         self.section('others')
         switch = self.page.locator('#ob-sign-on')

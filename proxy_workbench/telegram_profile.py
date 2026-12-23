@@ -1367,6 +1367,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv=None):
     try:
         args = _parser().parse_args(argv)
+        project_sign.use((args.data or [None])[0])
         mt, _ = _mtproto_input(args)
         socks = args.file or args.data
         if args.refresh_page:

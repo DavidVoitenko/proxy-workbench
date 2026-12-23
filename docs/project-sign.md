@@ -26,13 +26,13 @@ Open the **Internet** page, then **All ways and settings** → **Phone and other
 
 For a script or a container set `PROXY_WORKBENCH_SIGN=off`. `on` turns the line on. The variable wins over the switch.
 
-If the clock of your computer is set to a country that restricts VPN programs by law, the line is off until you turn it on yourself. The app looks only at the time zone and asks nobody.
+The line is off until you turn it on yourself if the clock of your computer is set to a place where the internet is heavily filtered or the law restricts VPN programs. It is also off if the clock names no place: UTC on a server or in a container. The app looks only at the time zone and asks nobody.
 
 The choice is in `project-sign.json` in the data folder.
 
 ## In the terminal
 
-`--help` ends with the address. After the first result the terminal asks once for a star on GitHub, and then never again. It stays silent in a pipe, in a script, with `--json`, where the line is off, and where the page of the app has already asked. A star changes nothing in the app: everything works the same with and without it.
+`--help` ends with the address. After the first result the terminal asks once for a star on GitHub, and then never again. It stays silent in a pipe, in a script, with `--json`, where you turned the line off, in the places named above, and where the page of the app has already asked. A star changes nothing in the app: everything works the same with and without it.
 
 ## What it does not cover
 
