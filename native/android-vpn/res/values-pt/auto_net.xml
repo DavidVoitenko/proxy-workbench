@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Ativar em Wi-Fi desconhecido</string>
+    <string name="autonet_row_hint">Conecta sozinho fora das redes de casa</string>
+    <string name="autonet_lead">Em qualquer Wi-Fi que você não marcou como rede de casa, a VPN se conecta sozinha com o último país, proteção e sites escolhidos.</string>
+    <string name="autonet_on">Ligado</string>
+    <string name="autonet_off">Desligado</string>
+    <string name="autonet_wifi_hint">Ativa em redes Wi-Fi não marcadas como rede de casa</string>
+    <string name="autonet_mobile">Ativar em redes móveis</string>
+    <string name="autonet_mobile_hint">Conecta sozinho ao usar dados móveis</string>
+    <string name="autonet_now_section">Rede atual</string>
+    <string name="autonet_now_strange">Agora: rede desconhecida</string>
+    <string name="autonet_now_home">Agora: rede de casa</string>
+    <string name="autonet_now_mobile">Agora: rede móvel</string>
+    <string name="autonet_now_portal">Agora: Wi-Fi aguardando autenticação</string>
+    <string name="autonet_now_vpn">Agora: outra VPN está ativa</string>
+    <string name="autonet_now_other">Agora: rede cabeada ou outra rede</string>
+    <string name="autonet_now_none">Agora: sem Wi-Fi</string>
+    <string name="autonet_mark_home">É minha rede de casa</string>
+    <string name="autonet_forget_this">Esquecer esta rede</string>
+    <string name="autonet_router_note">As redes são reconhecidas pelos endereços do roteador, sem permissão de localização nem nomes de Wi-Fi. Uma cafeteria com as mesmas configurações de roteador pode parecer sua casa. Para não abrir exceções, use a VPN sempre ativa abaixo. Se trocar de roteador, toque de novo em “É minha rede de casa”.</string>
+    <string name="autonet_home_section">Em uma rede de casa</string>
+    <string name="autonet_home_nothing">Não fazer nada</string>
+    <string name="autonet_home_turn_off">Desativar se tiver sido ativada sozinha</string>
+    <string name="autonet_home_note">Uma VPN ativada manualmente continua ativa. Uma VPN desativada manualmente continua desligada até a rede mudar.</string>
+    <string name="autonet_homes_section">Redes de casa lembradas</string>
+    <string name="autonet_homes_empty">Nenhuma rede de casa salva ainda.</string>
+    <string name="autonet_home_item">Rede de casa %1$s</string>
+    <string name="autonet_home_added">Salva %1$s</string>
+    <string name="autonet_home_added_now">Salva %1$s · agora</string>
+    <string name="autonet_forget_item">Esquecer %1$s</string>
+    <string name="autonet_bg_section">Com o aplicativo fechado</string>
+    <string name="autonet_always_on_active">A VPN sempre ativa está ligada no Android, então o Android mantém a VPN ligada em todas as redes.</string>
+    <string name="autonet_always_on">VPN sempre ativa no Android</string>
+    <string name="autonet_always_on_hint">Mais confiável se você quer a VPN ativa em todas as redes</string>
+    <string name="autonet_battery">Permitir sem restrições de bateria</string>
+    <string name="autonet_battery_hint">Permite que o Android inicie a VPN em segundo plano no Android 12 ou mais recente</string>
+    <string name="autonet_silent">Permitir notificações</string>
+    <string name="autonet_silent_hint">Necessário para o botão Conectar se o Android bloquear a inicialização em segundo plano</string>
+    <string name="autonet_bg_note">Se o Android bloquear a inicialização em segundo plano, aparecerá uma notificação com um botão Conectar. Um Wi-Fi com página de acesso aguarda até você entrar.</string>
+    <string name="autonet_channel">VPN automática por rede</string>
+    <string name="autonet_note_title_wifi">Rede Wi-Fi desconhecida</string>
+    <string name="autonet_note_title_mobile">Rede móvel</string>
+    <string name="autonet_note_blocked">O Android bloqueou a inicialização da VPN em segundo plano. Toque em Conectar para ativá-la.</string>
+    <string name="autonet_note_open">Toque em Conectar para ativar a VPN nesta rede.</string>
+</resources>

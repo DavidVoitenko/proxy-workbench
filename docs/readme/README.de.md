@@ -184,7 +184,7 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 - [Ihr eigener Proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.de.html). Fügen Sie die Zeile des Anbieters ein und klicken Sie auf **Prüfen und verbinden**.
 - [Wenn ein Server ausfällt](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html), wechselt die App zum nächsten funktionierenden. Wenn Sie kostenlose Server erlaubt haben, kann es einer davon sein.
 - [Der ganze Computer oder der Browser](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.de.html). Mit einem Schalter nehmen Sie alle Programme mit. Ohne ihn bedient das VPN den Browser und die meisten Programme.
-- [Eine Konsole, ein Fernseher oder ein Router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.de.html). Das Telefon oder der Computer weist einer PlayStation, einer Switch oder einem Fernseher eine Adresse zu. Für einen Router erstellt der Computer eine Datei.
+- [Spielkonsole, Fernseher oder Router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.de.html). Das Telefon oder der Computer hilft bei PlayStation, Switch, Apple TV, Samsung, LG und Xbox; für den Router erstellt der Computer eine Datei.
 - [Welche Webseiten](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.de.html). Alle, nur die auf Ihrer Liste oder alle außer denen auf Ihrer Liste, zum Beispiel Ihrer Bank.
 - [Programme ohne VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.de.html). Wählen Sie die Datei des Programms selbst aus: Mit Snap, Flatpak und AppImage funktioniert das nicht. Auf einem Mac mit macOS 27 geben Sie stattdessen die Websites an.
 - [Werbung und Tracker blockieren](../vpn/internet-connection.md)<sup>EN</sup>. Anfangs ausgeschaltet. Werbung in Videos kann weiterhin erscheinen.
@@ -215,27 +215,32 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [Derselbe Knopf auf dem Handy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.
-- [Länder](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.de.html). Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen.
+- [Länder](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.de.html). Das schnellste Land oder ein Land Ihrer Wahl, mit Sortierung und bis zu 20 funktionierenden Servern pro Land.
 - [Verbindung prüfen](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.de.html). Geschwindigkeit, eine saubere Adresse und Datenlecks.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [Was sich öffnen lässt](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Prüft YouTube, Telegram, Instagram, KI-Dienste und mehr und sucht einen Server, über den sich gesperrte Dienste öffnen lassen.
 - [KI-Dienste](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.de.html). Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.
 - [Kostenlose Proxys](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html). Bis zu 30, die gerade funktionieren, nach Land sortiert. Kopieren Sie sie oder verbinden Sie sich über einen davon.
 - [Welche Apps das VPN nutzen](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Alle außer den ausgewählten, zum Beispiel Ihrer Bank, oder nur die ausgewählten.
 - [Ihr eigener Proxy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [Abgeschirmter Schutz](../vpn/double-protection.md)<sup>EN</sup>. Ein Server mit Cloudflare WARP dahinter: Der Serverbetreiber sieht nicht, welche Seiten Sie öffnen, und Cloudflare sieht Ihre Adresse nicht.
 - [Doppelter Schutz](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Zwei Server in zwei Ländern: Der erste kennt Sie, aber nicht die Websites; beim zweiten ist es umgekehrt.
 - [Schutz vor fremden Servern](../vpn/strangers-servers.md)<sup>EN</sup>. Während Sie verbunden sind, prüft die App weiter die Zertifikate bekannter Websites und sortiert Server aus, die sie fälschen.
 - [Eine Website öffnet sich nicht?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html) Das Telefon findet den Grund selbst heraus.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.de.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [Ist alles in Ordnung](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.de.html). Ein Fingertipp prüft Telefon, Netzwerk und App, zeigt, was zuerst zu tun ist, und kopiert einen Bericht ohne persönliche Daten.
+- [Gesperrte Netze](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Erkennt, wenn sich nur erlaubte Seiten öffnen lassen, und hält für diesen Tag bis zu 100 Server bereit.
 - [Websites, die sich öffnen müssen](../phone/phone-extras.md)<sup>EN</sup>. Geben Sie bis zu vier an. Die App nimmt nur einen Server, der sie alle öffnet.
 - [Werbung und Tracker blockieren](../phone/phone-extras.md)<sup>EN</sup>. Die Liste ist in der App enthalten. Werbung in Videos wird möglicherweise weiterhin angezeigt.
-- [Anrufe und Spiele](../phone/phone-extras.md)<sup>EN</sup>. Nach dem Verbinden sagt die App, ob sie über diesen Server funktionieren.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [Spiele und Anrufe](../phone/phone-extras.md)<sup>EN</sup>. Prüft die Antwortzeit des Servers für Anrufe und Spiele, findet einen schnelleren Server und leitet nur ein ausgewähltes Spiel darüber.
+- [Passend zur Aufgabe](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Video, Anrufe, Spiele oder KI: Die App prüft mehrere Server und nimmt den passenden.
+- [VPN teilen](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.de.html). Ein Fernseher, eine Spielkonsole, ein Computer oder ein anderes Telefon scannt den QR-Code auf dem Bildschirm und zeigt die passenden Schritte.
+- [Pause und Schnellzugriff](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Pause für 5, 15 oder 60 Minuten, nach einer Stunde automatisch ausschalten, Schaltflächen in der Benachrichtigung und ein Widget auf dem Startbildschirm.
+- [Neue Adresse nach Zeitplan](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Wechselt alle 10, 30 oder 60 Minuten zu einem anderen funktionierenden Server, ohne die Verbindung zu unterbrechen.
+- [Automatisch in unbekannten WLANs](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Das VPN schaltet sich in unbekannten Netzen ein und zu Hause auf Wunsch aus.
+- [Eine unauffällige App](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Anderes Symbol und anderer Name, Sperre mit Fingerabdruck oder Gerätesperre und „Alles löschen“.
+- [Auf ein anderes Telefon umziehen](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Eigene Server, Favoriten und Einstellungen mit einem Code übertragen.
 - [Ein Knopf in den Schnelleinstellungen](../phone/phone-extras.md)<sup>EN</sup>. Einmal tippen, und das VPN wird ein- oder ausgeschaltet.
 - [Android TV und Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Dieselbe App, mit der Fernbedienung.
 - [Mit einer nahestehenden Person teilen](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.de.html). Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.
@@ -263,7 +268,7 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 <summary><b>Netze, in denen nur zugelassene Webseiten öffnen</b> · <b>2</b></summary>
 
 - [Prüfen](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Finden Sie heraus, ob Ihr Netzwerk dazugehört. Bisher kennt die App die zugelassenen Websites aus drei Ländern. Die Anleitung zeigt, wie Sie von Hand testen.
-- [Vorrat anlegen](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Solange das Netz noch offen ist, speichert die App bis zu 200 erreichbare Server für den Tag, an dem sich nichts mehr herunterladen lässt.
+- [Serverreserve](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.de.html). Solange das Netz noch offen ist, speichert die App funktionierende Server (bis zu 200 am Computer, 100 am Telefon) für später.
 
 Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt vom Betreiber und der Region ab und kann sich täglich ändern.
 

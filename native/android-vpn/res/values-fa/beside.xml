@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">اشتراک‌گذاری VPN با تلویزیون</string>
-    <string name="beside_lead">از VPN این گوشی روی تلویزیون، PlayStation، Switch یا تبلتی در همان Wi-Fi یا نقطهٔ اتصال گوشی استفاده کنید.</string>
+    <string name="beside_title">اشتراک‌گذاری VPN</string>
+    <string name="beside_lead">از VPN این گوشی روی تلویزیون، کنسول بازی، گوشی دیگر، تبلت یا رایانه در همان Wi-Fi یا نقطهٔ اتصال گوشی استفاده کنید.</string>
     <string name="beside_android_tv">Android TV یا تی‌وی‌باکس</string>
     <string name="beside_android_tv_hint">بهتر است برنامه را مستقیم روی تلویزیون نصب کنید</string>
     <string name="beside_need_vpn">VPN هنوز وصل نیست. برای اشتراک‌گذاری، اول وصل شوید.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">شروع اشتراک‌گذاری</string>
     <string name="beside_turn_off">توقف اشتراک‌گذاری</string>
     <string name="beside_starting">در حال شروع…</string>
+    <string name="beside_qr_hint">دوربین دستگاه دیگر را اینجا بگیرید</string>
+    <string name="beside_qr_desc">کد QR برای راه‌اندازی VPN</string>
     <string name="beside_address">آدرس</string>
     <string name="beside_port">درگاه</string>
     <string name="beside_copy_hint">برای کپی بزنید</string>
-    <string name="beside_steps_title">در تلویزیون، کنسول یا تبلت</string>
+    <string name="beside_steps_title">در دستگاهی بدون دوربین</string>
     <string name="beside_step_one">تنظیمات شبکه را باز کنید و به همان Wi-Fi یا نقطهٔ اتصال وصل شوید.</string>
     <string name="beside_step_two">پروکسی را روی دستی بگذارید.</string>
     <string name="beside_step_three">آدرس و درگاه بالا را وارد کنید. نام کاربری و گذرواژه را خالی بگذارید.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">هنوز دستگاهی در این نشست مجاز نشده است.</string>
     <string name="beside_disconnect">قطع</string>
     <string name="beside_honest_title">چه چیزهایی از VPN می‌گذرند</string>
-    <string name="beside_honest_text">فروشگاه، ویدیوها و دانلودها از این گوشی می‌گذرند. بازی‌های آنلاین و برنامه‌هایی که از پروکسی دستگاه پیروی نمی‌کنند، مستقیم وصل می‌شوند. دستگاه‌ها فقط در همین نشست مجازند.</string>
-    <string name="beside_honest_off">وقتی اشتراک‌گذاری را متوقف کردید، پروکسی تلویزیون یا کنسول را خاموش کنید تا دوباره اینترنت داشته باشد.</string>
+    <string name="beside_honest_text">مرورگر، ویدیو و بارگیری‌ها از این گوشی می‌گذرند. بیشتر بازی‌های آنلاین و برنامه‌هایی که از پروکسی پیروی نمی‌کنند، از آن نمی‌گذرند. دستگاه‌ها فقط در همین نشست مجازند.</string>
+    <string name="beside_honest_off">وقتی اشتراک‌گذاری متوقف شد، پروکسی دستگاه دیگر را خاموش کنید تا دوباره اینترنت داشته باشد.</string>
     <string name="beside_note_on">اشتراک‌گذاری %1$s:%2$s</string>
     <string name="beside_note_ask">دستگاه جدید %1$s</string>
     <string name="beside_short_off">خاموش</string>

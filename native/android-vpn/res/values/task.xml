@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">What for</string>
+    <string name="task_lead">Choose what matters now. The app picks a server that fits.</string>
+    <string name="task_home_any">What for: everything</string>
+    <string name="task_any">Everything</string>
+    <string name="task_any_hint">Fastest server that opens blocked sites</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Higher download speed and steady servers first</string>
+    <string name="task_calls">Calls</string>
+    <string name="task_calls_hint">UDP passes, small and even delay</string>
+    <string name="task_games">Games</string>
+    <string name="task_games_hint">Smallest delay and UDP through the server</string>
+    <string name="task_ai">AI</string>
+    <string name="task_ai_hint">Server accepted by your chosen AI services</string>
+    <string name="task_for_video">For video</string>
+    <string name="task_for_calls">For calls</string>
+    <string name="task_for_games">For games</string>
+    <string name="task_for_ai">For AI</string>
+    <string name="task_fallback">No server fit this task, connected as usual</string>
+    <string name="task_searching">Looking for a server for this task</string>
+    <string name="task_ai_pick">Choose which AI services must open</string>
+    <string name="task_metered_note">On mobile data the speed check runs only when you tap.</string>
+</resources>

@@ -3548,8 +3548,14 @@
       event.preventDefault();
     }
     const id = link.dataset.obOpen;
+    if (id === 'guard' && consent.open) closeConsent();
     if (sheets.has(id)) goTo(id);
     else goTo('', id === 'ways');
+  });
+  el('shield').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    goTo('guard');
   });
   el('close').addEventListener('click', closePanel);
   el('back').addEventListener('click', () => {
@@ -3810,9 +3816,15 @@
       nowToken += 1;
     }
     const text = view ? whatIsHappeningNow() : '';
+    const progressShown = Boolean(el('progress') && !el('progress').hidden);
     for (const id of ['now', 'countries-now', 'country-now-line']) {
       const box = el(id);
       if (!box) continue;
+      if (id === 'now' && progressShown) {
+        write(box, '');
+        box.hidden = true;
+        continue;
+      }
       write(box, text);
       box.hidden = !text;
     }
@@ -4034,6 +4046,7 @@
     }
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
+    el('check-guard').hidden = !(Boolean(view?.shield) && on && view?.shield?.level === 'one' && stranger);
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     // The browser can go past a connection that hides the address: another program has changed the settings of the system.
     const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
@@ -4442,9 +4455,10 @@
     if (show && el('must-checks').dataset.signature !== signature) {
       el('must-checks').dataset.signature = signature;
       el('must-checks').replaceChildren(...checks.map(({site, ok, code}) => {
-        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', '', String(site));
+        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', 'ob-site-name', String(site));
         name.dir = 'ltr';
-        line.append(name, node('span', 'hint', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(site, site, 'sm'));
+        line.append(name, node('span', 'ob-site-status', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
         return line;
       }));
     }
@@ -4784,6 +4798,7 @@
     write(el('find-tor'), torSize ? label('more.tor', {size: size(torSize)}) : label('more.torHere'));
     // WARP shows the sites another address, but Cloudflare knows the real one. It is no way to hide.
     el('find-warp').closest('label').hidden = el('find-more').querySelector('a').hidden = hiding || !withWarp;
+    el('find-guard').hidden = !(Boolean(view?.shield) && !onlyMore && !hiding);
     write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
@@ -5153,7 +5168,7 @@
     open.title = label('places.openCountry', {country: item.title});
     open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
     const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
-    icon.append(elSvg('circle', {cx: 12, cy: 12, r: 1.6}), elSvg('circle', {cx: 12, cy: 5.5, r: 1.6}), elSvg('circle', {cx: 12, cy: 18.5, r: 1.6}));
+    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
     open.append(icon);
     open.addEventListener('click', item.open);
     box.append(row, open);
@@ -5311,14 +5326,14 @@
         }
       })})));
     if (servers?.servers?.length && !typed) {
-      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions ob-countries-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
       // The countries are what this panel is for: a long list of servers must not push them out of sight.
       const few = allHere ? servers.servers : servers.servers.filter((item, at) => at < 3 || item.id === session().current?.id);
       box.append(...few.map(item => serverRow(item, servers.servers.indexOf(item) + 1, servers.country)));
       if (few.length < servers.servers.length) foot.append(button(() => label('places.showAll', {count: amount(servers.servers.length)}), () => { allHere = true; renderCountries(); }, 'ob-quiet'));
       const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
       const stopMoreId = (moreJobId && moreCountry === servers.country ? moreJobId : null) || runningMore?.id || null;
-      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer, 'ob-quiet'));
       if (stopMoreId || (morePending && moreCountry === servers.country)) foot.append(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountries(); renderNowLines(); } }, 'ob-quiet'));
       else if (servers.can_more) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
@@ -5490,14 +5505,17 @@
     if (el('ai-list').dataset.signature === signature) return;
     el('ai-list').dataset.signature = signature;
     el('ai-list').replaceChildren(...rows.map(item => {
-      const pick = node('button', 'ob-pick', item.name);
+      const pick = node('button', 'ob-pick');
       pick.type = 'button';
+      pick.dataset.serviceId = item.id;
       pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
+      if (typeof pwbServiceSign === 'object') pick.append(pwbServiceSign.node(item.id, item.name, 'sm'));
+      pick.append(node('span', 'ob-pick-label', item.name));
       pick.addEventListener('click', () => {
         if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
         aiResult = null;
         renderAi();
-        [...el('ai-list').children].find(other => other.textContent === item.name)?.focus({preventScroll: true});
+        [...el('ai-list').children].find(other => other.dataset.serviceId === item.id)?.focus({preventScroll: true});
       });
       return pick;
     }));
@@ -5507,8 +5525,9 @@
     el('ai-result').replaceChildren(...(aiResult ? [node('li', 'ob-title', label(aiResult.through ? 'ai.through' : 'ai.from', {country: place || label('ai.somewhere')})),
       ...list(aiResult.checks).map(({site, ok, code, service}) => {
         const known = rows.find(item => item.id === service || item.site === site), soft = ['human', 'wait', 'down', 'unclear'].includes(aiCodes[code]);
-        const line = node('li', ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed');
-        line.append(node('span', '', known?.name || site), node('span', 'hint', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
+        const line = node('li', 'ob-ai-row ' + (ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed'));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(service || site, known?.name || site, 'sm'));
+        line.append(node('span', 'ob-ai-name', known?.name || site), node('span', 'ob-ai-status', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
         if (code === 'site_country' && /^https:/.test(known?.source || '')) {
           const link = node('a', '', label('ai.source'));
           link.href = known.source;

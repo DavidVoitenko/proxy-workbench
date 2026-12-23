@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Attiva su una rete Wi-Fi sconosciuta</string>
+    <string name="autonet_row_hint">Si connette da sola fuori dalle reti di casa</string>
+    <string name="autonet_lead">Su ogni rete Wi-Fi che non hai indicato come rete di casa, la VPN si connette con l’ultimo paese, la protezione e i siti scelti.</string>
+    <string name="autonet_on">Attiva</string>
+    <string name="autonet_off">Disattiva</string>
+    <string name="autonet_wifi_hint">Si attiva sulle reti Wi-Fi non indicate come reti di casa</string>
+    <string name="autonet_mobile">Attiva sulle reti mobili</string>
+    <string name="autonet_mobile_hint">Si connette da sola quando usi la rete mobile</string>
+    <string name="autonet_now_section">Rete attuale</string>
+    <string name="autonet_now_strange">Ora: rete sconosciuta</string>
+    <string name="autonet_now_home">Ora: rete di casa</string>
+    <string name="autonet_now_mobile">Ora: rete mobile</string>
+    <string name="autonet_now_portal">Ora: Wi-Fi in attesa di accesso</string>
+    <string name="autonet_now_vpn">Ora: un’altra VPN è attiva</string>
+    <string name="autonet_now_other">Ora: rete cablata o altra rete</string>
+    <string name="autonet_now_none">Ora: nessuna rete Wi-Fi</string>
+    <string name="autonet_mark_home">Questa è casa</string>
+    <string name="autonet_forget_this">Dimentica questa rete</string>
+    <string name="autonet_router_note">Le reti vengono riconosciute dagli indirizzi del router, senza accesso alla posizione né ai nomi Wi-Fi. Un bar con le stesse impostazioni del router può sembrare casa. Per non fare eccezioni, attiva qui sotto la VPN sempre attiva. Se cambi router, tocca di nuovo «Questa è casa».</string>
+    <string name="autonet_home_section">Su una rete di casa</string>
+    <string name="autonet_home_nothing">Non fare nulla</string>
+    <string name="autonet_home_turn_off">Disattiva se si è attivata da sola</string>
+    <string name="autonet_home_note">La VPN attivata manualmente resta attiva. Quella disattivata manualmente resta spenta finché non cambia la rete.</string>
+    <string name="autonet_homes_section">Reti di casa salvate</string>
+    <string name="autonet_homes_empty">Non hai ancora salvato reti di casa.</string>
+    <string name="autonet_home_item">Rete di casa %1$s</string>
+    <string name="autonet_home_added">Salvata %1$s</string>
+    <string name="autonet_home_added_now">Salvata %1$s · ora</string>
+    <string name="autonet_forget_item">Dimentica %1$s</string>
+    <string name="autonet_bg_section">Quando l’app è chiusa</string>
+    <string name="autonet_always_on_active">La VPN sempre attiva è abilitata in Android, quindi Android mantiene la VPN attiva su tutte le reti.</string>
+    <string name="autonet_always_on">VPN sempre attiva in Android</string>
+    <string name="autonet_always_on_hint">Più affidabile se vuoi la VPN attiva su tutte le reti</string>
+    <string name="autonet_battery">Consenti senza restrizioni per la batteria</string>
+    <string name="autonet_battery_hint">Consente ad Android 12 e versioni successive di avviare la VPN in background</string>
+    <string name="autonet_silent">Consenti notifiche</string>
+    <string name="autonet_silent_hint">Serve per il pulsante Connetti se Android blocca l’avvio in background</string>
+    <string name="autonet_bg_note">Se Android blocca l’avvio in background, appare una notifica con un solo pulsante Connetti. Se una rete Wi-Fi mostra una pagina di accesso, la VPN aspetta che tu acceda.</string>
+    <string name="autonet_channel">VPN automatica sulle reti</string>
+    <string name="autonet_note_title_wifi">Rete Wi-Fi sconosciuta</string>
+    <string name="autonet_note_title_mobile">Rete mobile</string>
+    <string name="autonet_note_blocked">Android ha bloccato l’avvio della VPN in background. Tocca Connetti per attivarla.</string>
+    <string name="autonet_note_open">Tocca Connetti per attivare la VPN su questa rete.</string>
+</resources>

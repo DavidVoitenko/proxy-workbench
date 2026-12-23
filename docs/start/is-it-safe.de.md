@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Wie sicher ist das?"
-description: "Wer sieht, welche Websites Sie öffnen, was über den Server eines Fremden in Ordnung ist und was nicht – und was Sie tun können, wenn Sie bereits ein Passwort eingegeben haben."
+description: "Wer sieht, welche Websites Sie öffnen, was über den Server eines Fremden in Ordnung ist und was nicht und was Sie tun können, wenn Sie bereits ein Passwort eingegeben haben."
 entrance: both
 order: 15.5
 ---
@@ -20,7 +20,7 @@ Die kostenlosen Server und Proxys werden von Fremden betrieben. Wir kennen sie n
 | Weg | Wer sieht, welche Websites Sie öffnen | Geeignet für | Nicht geeignet für |
 | --- | --- | --- | --- |
 | **Kostenloser Server** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. | Websites und Videos ohne Anmeldung | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
-| **Kostenloser Proxy** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. Außerdem Ihr Internetanbieter: Die Verbindung zum Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und der Blick darauf, wie eine Website in einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
+| **Kostenloser Proxy** | Der Betreiber, ein Fremder, der auch Ihre Adresse sieht. Außerdem Ihr Internetanbieter: Die Verbindung zu einem Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und Einblick darin, wie eine Website in einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
 | **Kostenpflichtiger Proxy oder VPN** | Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, womit Sie dem Anbieter vertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
 | [**Ihr eigener Server**](own-server.de.md) | Das Hosting-Unternehmen sieht, wohin der Datenverkehr des Servers geht, und weiß meist, wer bezahlt. Keine Fremden. | Konten, E-Mail und alltägliche Dinge. Eine Bank kann die Serveradresse ablehnen. | Mit Fremden teilen: Was sie tun, sieht so aus, als hätten Sie es getan |
 | **Ohne Server** | Wie immer Ihr Internetanbieter. | Alles, was Sie im normalen Internet tun, auch Bankgeschäfte | Ihre Adresse verbergen: Websites sehen sie |
@@ -33,10 +33,10 @@ Warum keine Torrents? Alle, die dieselbe Datei teilen, sehen die Serveradresse, 
 
 ## Was Sie schützt
 
-- **Verschlüsselte Websites: `https://`.** Damit sieht der Serverbetreiber den Namen der Website, aber nicht, was Sie lesen oder eingeben. Eine Seite, die der Browser als „Nicht sicher“ kennzeichnet, kann gelesen und verändert werden. Warnt der Browser vor dem Zertifikat, schließen Sie die Seite.
+- **Verschlüsselung von Websites: `https://`.** Damit sieht der Serverbetreiber den Namen der Website, aber nicht, was Sie lesen oder eingeben. Eine Seite, die der Browser als „Nicht sicher“ kennzeichnet, kann gelesen und verändert werden. Warnt der Browser vor dem Zertifikat, schließen Sie die Seite.
 - **Zertifikatsprüfung.** Vor dem Verbinden öffnet die App über den Server eine echte Website und prüft ihr Zertifikat. Ein Server, der es austauscht, wird nicht verwendet.
-- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet. Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Fortgeschrittene → Was jetzt geschützt ist**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
-- **Zwei Server.** Die Verbindung kann nacheinander über zwei Server laufen. Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Es ist langsamer. Es hilft nicht, wenn beide Server derselben Person gehören oder der zweite ein Proxy ohne Verschlüsselung ist.
+- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet: Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Fortgeschrittene → Was gerade geschützt wird**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
+- **Zwei Server.** Die Verbindung kann nacheinander über zwei Server laufen. Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Es ist langsamer. Es hilft nicht, wenn beide derselben Person gehören oder der zweite ein Proxy ohne Verschlüsselung ist. Auf Android gibt es unter **Mehr → Schutz** auch **Abgeschirmt**: einen Server mit Cloudflare WARP dahinter. So sieht der Serverbetreiber Ihre Websites nicht, während Cloudflare Ihre Adresse nicht sieht. [Mehr dazu](../vpn/double-protection.md)
 
 ## Was die App nicht kann
 
@@ -67,6 +67,14 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 
 - **Am Computer:** **Internet → Alle Wege und Einstellungen → Wie sicher ist das?** Denselben Link finden Sie in der Frage vor den kostenlosen Servern und unter der Proxy-Liste.
 - **Auf einem Android-Handy:** **Mehr → Hilfe → Wie sicher ist das?**
+
+## Wenn ein VPN auf Ihrem Handy Sie gefährdet
+
+Öffnen Sie auf Android **Mehr → Eine unauffällige App**:
+
+- **Symbol und Name auf dem Startbildschirm.** Wählen Sie **Rechner**, **Notizen**, **Wetter** oder **Uhr** für den Startbildschirm und Android TV. Hinweise werden neutral und bleiben auf dem Sperrbildschirm verborgen. Auch die Schaltfläche in den Schnelleinstellungen und das Startbildschirm-Widget bleiben neutral. Sie können beide auch entfernen. Android zeigt weiterhin den echten Namen in den Android-Einstellungen, das VPN-Symbol in der Statusleiste während der Verbindung und den erforderlichen Android-Hinweis.
+- **App-Sperre.** Lassen Sie beim Öffnen der App den Fingerabdruck, das Gesicht, die PIN oder das Muster Ihres Handys abfragen, sofort oder nachdem die App 1 oder 5 Minuten im Hintergrund war. Seiten erscheinen nie in der Liste der zuletzt verwendeten Apps. Die Verbindung, die Schaltfläche in den Schnelleinstellungen und die Hinweisschaltflächen funktionieren weiter, damit Sie die Verbindung jederzeit ausschalten können.
+- **Alles löschen.** Nach einer Bestätigung werden alle gespeicherten Verbindungen, Einstellungen, Listen und Protokolle vom Handy gelöscht und die App geschlossen, wie direkt nach der Installation.
 
 Möchten Sie ganz ohne Fremde auskommen? Nutzen Sie [einen Proxy oder ein VPN von jemandem, dem Sie vertrauen](i-have-a-key.de.md), oder richten Sie [Ihren eigenen Server](own-server.de.md) ein. Welche Adressen die App selbst abfragt, steht unter [Datenschutz](../privacy.md).
 

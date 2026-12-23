@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">Partager le VPN avec un téléviseur</string>
-    <string name="beside_lead">Utilisez le VPN de ce téléphone sur un téléviseur, une PlayStation, une Switch ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone.</string>
+    <string name="beside_title">Partager le VPN</string>
+    <string name="beside_lead">Utilisez le VPN de ce téléphone sur un téléviseur, une console, un autre téléphone, une tablette ou un ordinateur, sur le même Wi-Fi ou via le point d’accès du téléphone.</string>
     <string name="beside_android_tv">Android TV ou boîtier TV</string>
     <string name="beside_android_tv_hint">Encore mieux : installez l’application sur le téléviseur</string>
     <string name="beside_need_vpn">Le VPN n’est pas encore connecté. Connectez-le pour le partager.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Activer le partage</string>
     <string name="beside_turn_off">Arrêter le partage</string>
     <string name="beside_starting">Démarrage du partage…</string>
+    <string name="beside_qr_hint">Pointez la caméra de l’autre appareil ici</string>
+    <string name="beside_qr_desc">Code QR pour configurer le VPN</string>
     <string name="beside_address">Adresse</string>
     <string name="beside_port">Port</string>
     <string name="beside_copy_hint">Appuyez pour copier</string>
-    <string name="beside_steps_title">Sur le téléviseur, la console ou la tablette</string>
+    <string name="beside_steps_title">Sur un appareil sans caméra</string>
     <string name="beside_step_one">Ouvrez les paramètres réseau et connectez-vous au même Wi-Fi ou point d’accès.</string>
     <string name="beside_step_two">Réglez le proxy sur manuel.</string>
     <string name="beside_step_three">Saisissez l’adresse et le port affichés ci-dessus. Laissez le nom d’utilisateur et le mot de passe vides.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">Aucun appareil autorisé pour cette session.</string>
     <string name="beside_disconnect">Déconnecter</string>
     <string name="beside_honest_title">Ce qui passe par le VPN</string>
-    <string name="beside_honest_text">La boutique, les vidéos et les téléchargements passent par ce téléphone. Les jeux en ligne et les applications qui ignorent le proxy de l’appareil passent directement. Les appareils restent autorisés pour cette session seulement.</string>
-    <string name="beside_honest_off">Quand le partage s’arrête, désactivez le proxy sur le téléviseur ou la console pour retrouver Internet.</string>
+    <string name="beside_honest_text">Navigateurs, vidéos et téléchargements passent par ce téléphone. La plupart des jeux en ligne et des applications ignorant le proxy passent directement. Les appareils restent autorisés pour cette session seulement.</string>
+    <string name="beside_honest_off">À l’arrêt du partage, désactivez le proxy sur l’autre appareil pour retrouver Internet.</string>
     <string name="beside_note_on">Partage %1$s:%2$s</string>
     <string name="beside_note_ask">Nouvel appareil %1$s</string>
     <string name="beside_short_off">Arrêt</string>

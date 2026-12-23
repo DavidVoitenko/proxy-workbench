@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Télé, console ou routeur"
-description: "Utilisez le VPN sur un téléviseur, une PlayStation, une Switch, une Xbox ou dans toute la maison."
+description: "Utilisez le VPN sur un téléviseur, une PlayStation, une Switch, une Xbox, une Apple TV ou dans toute la maison."
 entrance: open
 order: 18
 ---
@@ -11,52 +11,71 @@ order: 18
 
 [English](tv-console-router.md)
 
-Une console ou un téléviseur ne peut pas toujours installer un VPN. Votre ordinateur, votre téléphone Android ou votre routeur peuvent vous aider. Repérez votre appareil.
+Une console ou un téléviseur ne peut pas toujours installer un VPN. Un proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web par le VPN. Votre ordinateur, votre téléphone Android ou votre routeur peuvent vous aider. Repérez votre appareil.
 
 | Appareil | Solution | L’ordinateur doit-il rester allumé ? |
 | --- | --- | --- |
-| [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse fournie par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
+| [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse et un port fournis par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
-| [Xbox](xbox.fr.md), [téléviseurs sans Android (Samsung, LG)](android-tv.fr.md) | Un point d’accès Windows, un câble relié à l’ordinateur ou un routeur | Oui, ou un routeur |
+| [Xbox (Series X|S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows ou un routeur | Oui, ou un routeur |
+| [Apple TV (tvOS)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un routeur, la recopie de l’écran entier par AirPlay ou un câble HDMI | Oui, ou un routeur |
+| [Téléviseurs sans Android (Samsung, LG)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un câble HDMI, la recopie de l’écran entier ou un routeur (proxy sur de rares modèles seulement) | Oui, ou un routeur |
 | Toute la maison | Un routeur et votre propre serveur | Non |
 
-Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Android TV, Samsung et LG](android-tv.fr.md).
+Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Android TV, Fire TV, Apple TV, Samsung et LG](android-tv.fr.md).
 
-## PlayStation, Nintendo Switch ou téléviseur avec réglage de proxy
+## PlayStation, Nintendo Switch ou téléviseur avec réglage de proxy (depuis un ordinateur)
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
 2. Appuyez sur **Téléphone et autres appareils**, puis sur **Télé et console** et **Console ou télé avec réglage de proxy**.
-3. Appuyez sur **Afficher l’adresse et le port**.
-4. Sur la console, ouvrez les réglages réseau, choisissez votre réseau domestique, activez le serveur proxy et saisissez cette adresse et ce port. Laissez le nom et le mot de passe vides.
-5. Lancez le test de connexion internet sur la console. L’ordinateur vous demande si l’appareil est à vous : appuyez sur **Oui, autoriser**.
+3. Appuyez sur **Afficher l’adresse et le port**. L’**Adresse** et le **Port** s’affichent sur cette page (généralement le port `8888`, `8080` ou `3128`). Sur un Wi-Fi public sans mot de passe, l’application vous demande d’abord votre accord, car d’autres personnes partagent ce réseau.
+4. Sur la console ou le téléviseur, ouvrez les réglages réseau, choisissez votre réseau domestique, activez le serveur proxy et saisissez cette adresse et ce port. Laissez le nom et le mot de passe vides.
+5. Lancez le test de connexion Internet sur la console. L’ordinateur vous demande si l’appareil est à vous : appuyez sur **Oui, autoriser**.
 6. Relancez le test sur la console.
 
-La boutique, les vidéos et les téléchargements passent alors par l’ordinateur. Les jeux en ligne le contournent le plus souvent : pour les faire passer par le VPN, il faut un routeur. Quand l’ordinateur est éteint, désactivez aussi le proxy sur la console, sinon elle n’a plus internet.
+L’ordinateur affiche **La connexion passe par cet ordinateur.** à côté de l’appareil. Jusqu’à 8 appareils peuvent l’utiliser en même temps, et l’accès reste enregistré sur le même réseau domestique après un redémarrage. Utilisez **Retirer** à côté d’un appareil ou **Désactiver pour tous** pour arrêter le partage. Les appareils accèdent uniquement à Internet, jamais à l’ordinateur lui-même ni au reste de votre réseau domestique.
+
+La boutique, les vidéos et les téléchargements passent alors par l’ordinateur (TCP uniquement). Les jeux en ligne utilisent surtout UDP et contournent un proxy : pour les faire passer par le VPN, il faut un routeur. Quand l’ordinateur est éteint, désactivez aussi le proxy sur la console, sinon elle n’a plus Internet.
 
 ## Depuis un téléphone Android
 
-Sur un téléviseur Android ou un boîtier TV, installez Workbench VPN directement sur le téléviseur. Pour une PlayStation, une Switch, un autre téléviseur ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone, celui-ci peut partager son VPN :
+Sur un téléviseur Android TV, Google TV ou un boîtier TV, installez Workbench VPN directement sur le téléviseur. Pour une PlayStation, une Switch, un autre téléviseur avec un menu de proxy ou une tablette connectés au même Wi-Fi ou au point d’accès du téléphone, celui-ci peut partager son VPN :
 
-1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas ce partage.
-2. Ouvrez **Partager le VPN avec un téléviseur** et activez le partage. La page affiche une adresse locale et un port.
-3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou au même point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez les champs du nom d’utilisateur et du mot de passe vides.
-4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui, autoriser**. L’appareil reste autorisé pour cette session seulement.
+1. Connectez Workbench VPN sur le téléphone à un serveur. Le mode de contournement direct ne permet pas le partage.
+2. Ouvrez **Plus → Partager le VPN** et touchez **Activer le partage**. L’**Adresse** et le **Port** s’affichent sur la page (généralement le port `8899`).
+3. Sur le téléviseur, la console ou la tablette, ouvrez les réglages réseau, connectez-vous au même Wi-Fi ou point d’accès, choisissez un proxy manuel et saisissez cette adresse et ce port. Laissez le nom d’utilisateur et le mot de passe vides.
+4. Quand l’appareil se connecte, le téléphone vous demande si c’est le vôtre. Touchez **Oui, autoriser**. L’appareil apparaît sous **Appareils autorisés** et reste autorisé pour cette session seulement.
 
-La boutique, les vidéos et les téléchargements passent par le téléphone. Les jeux en ligne et les applications qui ignorent le proxy de l’appareil passent directement. Le partage s’arrête automatiquement si le VPN ou le Wi-Fi se coupe. Vous pouvez aussi déconnecter un appareil autorisé à tout moment. Ensuite, désactivez le proxy sur le téléviseur ou la console pour qu’il retrouve internet.
+La boutique, les vidéos et les téléchargements passent par le téléphone (TCP uniquement). Les jeux en ligne et les applications qui ignorent le proxy de l’appareil le contournent. Le partage s’arrête automatiquement si le VPN ou le Wi-Fi se coupe. Vous pouvez toucher **Déconnecter** à côté de n’importe quel appareil autorisé ou **Arrêter le partage** à tout moment. Ensuite, désactivez le proxy sur le téléviseur ou la console pour qu’il retrouve Internet.
 
-## Autre téléviseur ou Xbox
+## Partager le VPN avec n’importe quel appareil par code QR
 
-- Reliez l’ordinateur au téléviseur avec un câble HDMI et lancez la vidéo sur l’ordinateur.
-- Le bouton de diffusion de la vidéo ne convient pas : le téléviseur charge alors la vidéo lui-même, en contournant le VPN. Dupliquez plutôt tout l’écran.
-- Une Xbox n’a pas de réglage de proxy. Seul un routeur peut l’aider.
+1. Sur le téléphone Android où le VPN est connecté à un serveur, ouvrez **Partager le VPN** et activez le partage. Le téléphone affiche un code QR ainsi que l’adresse et le port locaux.
+2. Sur l’autre appareil, connectez-vous au même Wi-Fi ou au point d’accès du téléphone.
+3. Pointez la caméra de l’autre appareil vers le code QR. Une page de configuration hébergée par le téléphone dans le réseau local s’ouvre. Elle détecte le type d’appareil et affiche uniquement les étapes qui le concernent, avec de grands boutons pour copier l’adresse et le port.
+   - **iPhone et iPad :** suivez les étapes **Réglages → Wi-Fi → i → Configurer le proxy → Automatique** avec l’adresse `/proxy.pac` affichée sur la page, ou configurez un proxy manuel.
+   - **Autre téléphone Android :** téléchargez Workbench VPN directement depuis le premier téléphone si nécessaire, puis touchez **Se connecter via ce téléphone** pour ajouter ce téléphone comme serveur et vous connecter. Les étapes pour configurer manuellement le proxy Wi-Fi sont également affichées.
+   - **Windows, macOS et Linux :** utilisez l’adresse du script de configuration automatique (`/proxy.pac`) dans les réglages proxy du système, ou configurez un proxy manuel.
+   - **ChromeOS, navigateurs de téléviseur et de console :** saisissez manuellement l’adresse et le port, et laissez le nom d’utilisateur et le mot de passe vides.
+4. Quand l’autre appareil utilise réellement le proxy, le premier téléphone vous demande si cet appareil est à vous. L’ouverture de la page de configuration ou de `/proxy.pac` ne déclenche pas cette question. Touchez **Oui, autoriser** une fois pour cette session.
+
+Le fichier `/proxy.pac` fait passer les sites publics par le téléphone sans basculer sur une connexion directe, et laisse uniquement les adresses du réseau domestique en accès direct. Les navigateurs, les vidéos et les téléchargements passent par le téléphone, tandis que la plupart des jeux en ligne et certaines applications ignorent le proxy et le contournent. À la fin du partage, désactivez le proxy sur l’autre appareil pour qu’il retrouve Internet.
+
+## Apple TV, Samsung, LG ou Xbox
+
+- **Xbox (Series X|S, One) :** il n’y a pas de réglage de proxy. Utilisez un point d’accès mobile Windows avec **Tout l’ordinateur**, le partage de connexion Internet de Windows via un câble Ethernet ou un routeur. Consultez le guide [Xbox](xbox.fr.md).
+- **Apple TV (tvOS) :** les modèles grand public n’ont pas de menu de proxy manuel dans les réglages Wi-Fi (seuls les profils de configuration via MDM le permettent). Utilisez un routeur avec votre propre serveur, la recopie de l’écran entier par AirPlay depuis un ordinateur ou un téléphone connecté au VPN, ou un câble HDMI.
+- **Samsung (Tizen) et LG (webOS) :** les modèles grand public n’ont généralement pas de menu de proxy (seulement les réglages IP et DNS). Reliez un ordinateur avec un câble HDMI et recopiez tout l’écran.
+- Le bouton de diffusion ou AirPlay dans un lecteur vidéo ne convient pas : le téléviseur charge alors la vidéo lui-même, en contournant le VPN. Recopiez plutôt tout l’écran (certains services payants interdisent la recopie).
 
 ## Pour les utilisateurs avertis : un routeur
 
-Le routeur a besoin de [votre propre serveur](i-have-a-key.fr.md). Les serveurs gratuits s’arrêtent souvent ; toute la maison serait alors privée d’internet. Sous **Téléphone et autres appareils → Routeur**, l’application crée un fichier pour un routeur compatible avec WireGuard ou OpenClash et indique quoi en faire.
+Le routeur a besoin de [votre propre serveur](i-have-a-key.fr.md). Les serveurs gratuits s’arrêtent souvent, et toute la maison serait alors privée d’Internet. Sous **Téléphone et autres appareils → Routeur**, l’application crée un fichier pour un routeur compatible avec WireGuard ou OpenClash et indique quoi en faire.
 
 ## Si ça n’a pas marché
 
-- **L’ordinateur ne vous demande rien.** La console doit être sur le même réseau domestique. Un réseau invité sépare les appareils. Si l’ordinateur demande l’autorisation des connexions entrantes, acceptez.
-- **Ça a fonctionné, puis ça s’est arrêté.** Le routeur a attribué une autre adresse à l’ordinateur. La page affiche la nouvelle : saisissez-la sur la console.
+- **Le téléphone ou l’ordinateur ne vous demande rien.** La console doit être sur le même réseau domestique. Un réseau invité sépare les appareils. Si le pare-feu de l’ordinateur demande l’autorisation des connexions entrantes, acceptez.
+- **Ça a fonctionné, puis ça s’est arrêté.** Le routeur a peut-être attribué une autre adresse à l’ordinateur ou au téléphone, ou le partage du téléphone s’est arrêté. La page affiche l’adresse actuelle : saisissez-la de nouveau sur la console.
+- **Pas d’Internet après l’arrêt.** Désactivez le proxy dans les réglages réseau de la console ou du téléviseur.
 
 Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

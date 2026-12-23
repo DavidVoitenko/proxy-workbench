@@ -31,6 +31,7 @@ public final class ConnectView extends FrameLayout {
     private final LinearLayout words;
     private final ImageView glyph;
     private final TextView label;
+    private float letters; // pixels, before fit() makes them smaller
     private final Runnable frame = this::invalidate;
     private int diameter;
     private Model.State state;
@@ -148,6 +149,7 @@ public final class ConnectView extends FrameLayout {
             float fontScale = ui.activity.getResources().getConfiguration().fontScale;
             if (!ui.large() && fontScale > 1.15f) baseSize /= Math.max(1f, fontScale / 1.15f);
             label.setTextSize(baseSize);
+            letters = label.getTextSize();
             label.setPadding(0,ui.dp(8),0,0);
             label.setText(title);
             label.setMaxWidth(search && !ui.large() ? ui.dp(132) : diameter);
@@ -172,10 +174,22 @@ public final class ConnectView extends FrameLayout {
         invalidate();
     }
 
+    /** A word never breaks in the middle: the letters get smaller until the longest one fits between the rims. */
+    private void fit(int room) {
+        if (letters <= 0) return;
+        android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+        paint.setTextSize(letters);
+        float widest = 0;
+        for (String word : label.getText().toString().split("\\s+")) widest = Math.max(widest, paint.measureText(word));
+        float size = widest > room - ui.dp(4) ? letters * (room - ui.dp(4)) / widest : letters;
+        if (Math.abs(size - label.getTextSize()) > .5f) label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+    }
+
     @Override protected void onMeasure(int w, int h) {
         int width = MeasureSpec.getSize(w);
         int d = Math.min(width-ui.dp(24),diameter);
         int max = Math.round(d * .76f);
+        fit(max);
         words.measure(MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int height = Math.max(d, Math.round(words.getMeasuredHeight() * 1.35f));
         setMeasuredDimension(width,height+ui.dp(PAD_DP));

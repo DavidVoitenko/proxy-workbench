@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">برای چه کاری</string>
+    <string name="task_lead">نیازتان را انتخاب کنید. برنامه سرور مناسب را پیدا می‌کند.</string>
+    <string name="task_home_any">برای چه کاری: همه‌چیز</string>
+    <string name="task_any">همه‌چیز</string>
+    <string name="task_any_hint">سریع‌ترین سروری که سایت‌های مسدودشده را باز می‌کند</string>
+    <string name="task_video">ویدیو</string>
+    <string name="task_video_hint">اولویت با سرعت بارگیری بیشتر و سرورهای پایدارتر</string>
+    <string name="task_calls">تماس‌ها</string>
+    <string name="task_calls_hint">UDP برقرار است، تأخیر کم و یکنواخت</string>
+    <string name="task_games">بازی‌ها</string>
+    <string name="task_games_hint">کمترین تأخیر و UDP از راه سرور</string>
+    <string name="task_ai">هوش مصنوعی</string>
+    <string name="task_ai_hint">سروری که سرویس‌های هوش مصنوعی انتخابی شما می‌پذیرند</string>
+    <string name="task_for_video">برای ویدیو</string>
+    <string name="task_for_calls">برای تماس‌ها</string>
+    <string name="task_for_games">برای بازی‌ها</string>
+    <string name="task_for_ai">برای هوش مصنوعی</string>
+    <string name="task_fallback">سروری برای این کار پیدا نشد، طبق معمول وصل شدید</string>
+    <string name="task_searching">در حال پیدا کردن سرور برای این کار</string>
+    <string name="task_ai_pick">سرویس‌های هوش مصنوعی موردنیاز را انتخاب کنید</string>
+    <string name="task_metered_note">در اینترنت همراه، بررسی سرعت فقط با زدن دکمه انجام می‌شود.</string>
+</resources>

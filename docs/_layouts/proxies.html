@@ -16,6 +16,11 @@ layout: base
     <figcaption>{{ t.home.shot.caption }}</figcaption>
   </figure>
 
+  <div class="site-wrap site-svc-chips site-svc-center" aria-hidden="true">
+    {%- assign px_svcs = "youtube:YouTube,telegram:Telegram,discord:Discord,instagram:Instagram,x:X,chatgpt:ChatGPT,claude:Claude" | split: "," -%}
+    {%- for pair in px_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc-chip">{% include service-sign.html id=kv[0] %}<span>{{ kv[1] }}</span></span>{% endfor -%}
+  </div>
+
   <ol class="walk site-wrap">
     {%- for item in p.steps %}
     <li id="{{ item.id }}">

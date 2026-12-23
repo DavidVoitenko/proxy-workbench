@@ -31,42 +31,59 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="La page Pays : le plus rapide et la liste, des barres montrent à quelle vitesse chaque pays répond" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La page Mon serveur ou proxy avec le bouton Vérifier et se connecter" width="260"></p>
 
-- **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**. [En savoir plus](choose-country.fr.md).
-- **Ce serveur est-il correct ?** Touchez **Vitesse et adresse**, puis **Vérifier**. [Explication des mots](check-connection.fr.md).
+- **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**. [En savoir plus](choose-country.fr.md)
+- **Utilisation.** Touchez **Usage : tout** sous le pays sur la page principale, puis choisissez **Tout**, **Vidéo** (priorité aux serveurs rapides en téléchargement et de longue durée), **Appels** (UDP autorisé, délai faible et régulier), **Jeux** (délai minimal et UDP) ou **IA** (réutilise les services de **Pour les services d’IA**). Une vérification rapide compare les meilleurs candidats ; chaque téléchargement vidéo est limité à 1 Mo et est automatiquement ignoré sur le réseau mobile jusqu’à ce que vous le lanciez. Votre choix est mémorisé et conservé lors du remplacement d’un serveur, sans réduire la protection ni changer de pays. Si aucun serveur ne convient, l’application se connecte comme d’habitude et vous l’indique.
+- **Ce serveur est-il correct ?** Touchez **Vitesse et adresse**, puis **Vérifier**. [Explication des mots](check-connection.fr.md)
 - **Ce qui s’ouvre avec ce serveur.** Touchez **Vitesse et adresse**, puis **Sites accessibles**. L’application teste YouTube, Telegram, Instagram, les services d’IA et d’autres sites. Touchez-en un qui ne s’est pas ouvert pour que l’application cherche un serveur qui l’ouvre.
-- **Réseaux où seuls les sites autorisés s’ouvrent.** Touchez **Plus**, puis **Réseaux restreints**. Vous voyez si le réseau est de ce type et si la réserve de serveurs est prête. [En savoir plus](allowed-sites-only.fr.md).
+- **Protection.** Touchez **Plus**, puis **Protection**. Choisissez **Standard** (un serveur), **Cloisonnée** (un serveur avec Cloudflare WARP derrière lui : le propriétaire du serveur ne voit pas les sites que vous consultez et Cloudflare ne voit pas votre adresse) ou **Double** (deux serveurs dans deux pays). [En savoir plus](../vpn/double-protection.md)
+- **Réseaux où seuls les sites autorisés s’ouvrent.** Touchez **Plus**, puis **Réseaux restreints**. Vous voyez si le réseau est de ce type et si la réserve de serveurs est prête. [En savoir plus](allowed-sites-only.fr.md)
+- **Partager avec un téléviseur ou une console.** Touchez **Plus**, puis **Partager le VPN** pour partager le VPN du téléphone en Wi-Fi ou via votre point d’accès avec une PlayStation, une Switch ou un téléviseur doté d’un menu proxy. [En savoir plus](tv-console-router.fr.md)
 - **Laisser la banque en dehors du VPN.** Touchez **Plus**, puis **Applications utilisant le VPN**, et désactivez la banque dans la liste.
 - **Jeux et appels.** Touchez **Plus**, puis **Jeux et appels**. Vous voyez le temps de réponse du serveur pour les appels et les jeux, pouvez chercher un serveur avec une latence plus faible et laisser un jeu choisi utiliser le VPN. Un VPN réduit rarement la latence ; il aide quand un jeu ou ses serveurs sont bloqués.
-- **Votre propre proxy.** Touchez **Plus**, puis **Mon serveur ou proxy**. Collez la ligne du vendeur et touchez **Vérifier et se connecter**. [En savoir plus](own-proxy.fr.md).
-- **ChatGPT et autres services d’IA.** Touchez **Plus**, puis **Pour les services d’IA**. Choisissez ceux dont vous avez besoin ; l’application cherche un serveur qu’ils acceptent. [En savoir plus](ai-services.fr.md).
-- **Activer la connexion automatiquement.** Touchez **Plus**, puis **Activer automatiquement**.
+- **Votre propre proxy.** Touchez **Plus**, puis **Mon serveur ou proxy**. Collez la ligne du vendeur et touchez **Vérifier et se connecter**. [En savoir plus](own-proxy.fr.md)
+- **ChatGPT et autres services d’IA.** Touchez **Plus**, puis **Pour les services d’IA**. Choisissez ceux dont vous avez besoin ; l’application cherche un serveur qu’ils acceptent. [En savoir plus](ai-services.fr.md)
+- **Activer la connexion automatiquement.** Touchez **Plus**, puis **Activer automatiquement**. La page présente deux étapes dans les réglages Android.
+- **Activer la connexion sur un Wi-Fi inconnu.** Dans **Plus → Activer automatiquement → Activer sur un Wi-Fi inconnu** (désactivé par défaut), le VPN se connecte automatiquement sur tout Wi-Fi qui n’est pas marqué **C’est chez moi**, en reprenant vos derniers choix de pays, de protection et de sites. Les réseaux mobiles ont leur propre interrupteur. Les réseaux sont reconnus sans autorisation de localisation ni nom du Wi-Fi ; si vous changez de routeur, marquez de nouveau **C’est chez moi**. Si vous désactivez le VPN manuellement, il reste désactivé jusqu’au changement de réseau. Sur un Wi-Fi avec une page de connexion, il attend que vous vous connectiez. Quand l’application est fermée, le VPN permanent d’Android est plus fiable ; sans restriction de batterie, l’application peut aussi démarrer en arrière-plan. Si Android l’en empêche, une notification avec un bouton **Se connecter** s’affiche.
 - **Pause et désactivation automatique.** Une fois connecté, touchez **Pause** pour désactiver le VPN pendant 5 minutes, 15 minutes ou 1 heure, puis le réactiver automatiquement. Vous pouvez aussi choisir **Désactiver dans une heure**.
 - **Boutons de la notification.** Une fois connecté, la notification affiche **Déconnecter**, **Autre serveur** et **Pause** (15 minutes).
 - **Widget d’écran d’accueil.** Ajoutez le bouton 2 × 1 depuis **Plus → Activer automatiquement → Ajouter un bouton à l’écran d’accueil** pour voir l’état du VPN et l’activer ou le désactiver.
 - **Pays récents.** Sur la page principale, touchez l’un des drapeaux des trois derniers pays pour vous y connecter. Faites un appui long pour le retirer.
 - **Donner l’application à un proche.** Touchez **Plus**, puis **Partager l’application**. Le code nécessite internet sur l’autre téléphone. Sans internet, utilisez **Partager par Wi-Fi** ou **Envoyer en fichier**.
-- **Toujours masquer votre adresse.** Touchez **Plus**, puis **Sites utilisant le VPN**, et activez **Toujours masquer mon adresse**. Les sites s’ouvrent alors uniquement par un serveur. Si Android ferme l’application, ils voient de nouveau votre adresse. Activez **Bloquer les connexions sans VPN** dans les réglages VPN d’Android pour éviter cela.
-- **Obtenir les nouvelles versions.** L’application se met à jour toute seule. Android vous demande parfois de confirmer. Tout se trouve sous **Plus → Mise à jour**.
-- **Proxys gratuits pour une autre application.** Touchez **Plus**, puis **Proxys gratuits**. [En savoir plus](find-free-proxies.fr.md#sur-un-téléphone-android).
-- **Votre langue.** L’application parle 24 langues et suit celle du téléphone. **Plus → Langue** ne change que l’application.
+- **Transférer sur un autre téléphone.** Touchez **Plus**, puis **Transférer sur un autre téléphone** (ou **J’ai déjà cette application** sur la première page d’une nouvelle installation). Voir ci-dessous.
+- **Toujours masquer votre adresse.** Touchez **Plus → Pour les utilisateurs avertis → Sites utilisant le VPN**, puis activez **Toujours masquer mon adresse**. Les sites s’ouvrent alors uniquement par un serveur. Si Android ferme l’application, ils voient de nouveau votre adresse. **Bloquer les connexions sans VPN** dans les réglages VPN d’Android empêche cela.
+- **Tout va bien ?** Touchez **Plus → Aide → Tout va bien ?** pour vérifier le téléphone, le réseau et l’application en une seule fois, puis copier un rapport privé. [En savoir plus](it-does-not-work.fr.md)
+- **Obtenir les nouvelles versions.** L’application se met à jour toute seule. Android vous demande parfois de confirmer. Tout se trouve sous **Plus → Pour les utilisateurs avertis → Mise à jour** (et sous **Plus → Mise à jour** lorsqu’une mise à jour est prête).
+- **Proxys gratuits pour une autre application.** Touchez **Plus**, puis **Proxys gratuits**. [En savoir plus](find-free-proxies.fr.md#sur-un-téléphone-android)
+- **Une application discrète.** Sous **Plus → Une application discrète**, vous pouvez choisir une icône et un nom neutres sur l’écran d’accueil (Calculatrice, Notes, Météo ou Horloge), activer un verrouillage avec le code PIN, le schéma, l’empreinte ou le visage de votre téléphone, ou toucher **Tout effacer** pour supprimer les données enregistrées et fermer l’application. Android conserve tout de même le vrai nom dans ses réglages, l’icône VPN dans la barre d’état pendant la connexion et la notification exigée par le système.
+- **Votre langue.** L’application parle 24 langues et suit celle du téléphone. **Plus → Langue et thème** ne change que l’application.
 
 **Après l’installation.** Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 
-**Ce que l’application peut faire.** Appareil photo : uniquement pour scanner un code, avec l’accord d’Android. Installer des applications : uniquement ses propres mises à jour. Elle ne demande pas vos contacts, votre position, vos fichiers ni vos messages.
+**Ce que l’application peut faire.** Appareil photo : uniquement pour scanner un code, avec l’accord d’Android. Verrouillage du téléphone : uniquement lorsque vous activez le verrouillage de l’application. Installer des applications : uniquement ses propres mises à jour. Elle ne demande pas vos contacts, votre position, vos fichiers ni vos messages.
+
+## Transférer sur un autre téléphone
+
+Une seule étape transfère vos serveurs personnels et leurs noms, le pays et le niveau de protection choisis, les serveurs favoris et masqués, les règles pour les applications et les sites, la rotation, la langue et le thème. Les listes publiques, résultats des vérifications, journaux et appareils enregistrés (y compris Cloudflare) restent sur l’ancien téléphone.
+
+1. Sur l’ancien téléphone, ouvrez **Plus → Transférer sur un autre téléphone** (également accessible depuis **Plus → Aide**), touchez **Envoyer depuis ce téléphone**, puis choisissez **Code à l’écran**, **Fichier** ou **Par Wi-Fi sans Internet**. L’application crée une phrase à usage unique et ne l’affiche qu’une fois.
+2. Sur le nouveau téléphone, touchez **J’ai déjà cette application** sur la première page (ou ouvrez **Plus → Transférer sur un autre téléphone → Transférer vers ce téléphone**), puis scannez le code ou ouvrez le fichier et saisissez la phrase.
+3. Lisez ce qui sera transféré, puis choisissez **Tout remplacer sur ce téléphone** ou **Ajouter à ce qui est déjà là**. Rien ne se connecte automatiquement après le transfert.
+
+N’envoyez jamais le fichier avec sa phrase. Une ancienne version de l’application refuse poliment les codes de transfert plus récents. Le même fichier `.pwopen` peut aussi être ouvert dans le programme pour ordinateur : il importe vos serveurs personnels et ignore les réglages du téléphone sans afficher d’erreur.
 
 ## Si ça n’a pas marché
 
 - **Le téléphone vous avertit au sujet du fichier.** « Développeur inconnu » est un message courant pour une application installée en dehors du magasin. Si le téléphone signale un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
 - **Le fichier ne s’installe pas.** Dans les réglages, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou une version plus récente.
 - **« Connexion impossible pour le moment ».** Touchez **Réessayer**. Si le bouton **Choisir un autre réseau** s’affiche, essayez-le.
-- **Un site ne s’ouvre pas ?.** Touchez **Plus**, puis **Savoir pourquoi un site ne s’ouvre pas**. Saisissez son adresse.
+- **Un site ne s’ouvre pas.** Touchez **Plus**, puis **Un site ne s’ouvre pas ?** Saisissez son adresse.
 - **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.
 - **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
 
 ## Pour les utilisateurs avertis
 
-- **Changer d’adresse automatiquement.** Dans **Plus → Pour les utilisateurs avertis → Change the address by itself**, choisissez un intervalle de 10, 30 ou 60 minutes. L’application cherche un autre serveur en parallèle de la connexion et ne bascule que s’il fonctionne.
-- **Votre propre serveur.** Le champ sous **Plus → Mon serveur ou proxy** accepte aussi ses liens, comme `vless://…`. [Votre propre serveur](i-have-a-key.fr.md).
+- **Changer d’adresse automatiquement.** Dans **Plus → Pour les utilisateurs avertis → Changer d’adresse automatiquement**, choisissez un intervalle de 10, 30 ou 60 minutes. L’application cherche un autre serveur en parallèle de la connexion et ne bascule que s’il fonctionne.
+- **Votre propre serveur.** Le champ sous **Plus → Mon serveur ou proxy** accepte aussi ses liens, comme `vless://…`. [Votre propre serveur](i-have-a-key.fr.md)
 - **Récupérer les serveurs de votre ordinateur.** Sur l’ordinateur, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, choisissez **Android** et présentez le code à l’appareil photo : il transfère l’application. Appuyez sur **L’application est installée**. Dans l’application, scannez le code suivant, celui de vos serveurs : **Plus → Mon serveur ou proxy → Scanner un code QR**.
 
 Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

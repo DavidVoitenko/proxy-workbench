@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Włączaj w obcej sieci Wi-Fi</string>
+    <string name="autonet_row_hint">Łączy automatycznie poza domowymi sieciami</string>
+    <string name="autonet_lead">W każdej sieci Wi-Fi, której nie oznaczysz jako domowej, VPN połączy się z ostatnio wybranym krajem, ochroną i stronami.</string>
+    <string name="autonet_on">Wł.</string>
+    <string name="autonet_off">Wył.</string>
+    <string name="autonet_wifi_hint">Włącza się w sieciach Wi-Fi nieoznaczonych jako domowe</string>
+    <string name="autonet_mobile">Włączaj w sieci komórkowej</string>
+    <string name="autonet_mobile_hint">Łączy automatycznie przy transmisji danych</string>
+    <string name="autonet_now_section">Obecna sieć</string>
+    <string name="autonet_now_strange">Teraz: obca sieć</string>
+    <string name="autonet_now_home">Teraz: sieć domowa</string>
+    <string name="autonet_now_mobile">Teraz: sieć komórkowa</string>
+    <string name="autonet_now_portal">Teraz: Wi-Fi z oczekującym logowaniem</string>
+    <string name="autonet_now_vpn">Teraz: włączony inny VPN</string>
+    <string name="autonet_now_other">Teraz: sieć przewodowa lub inna</string>
+    <string name="autonet_now_none">Teraz: brak Wi-Fi</string>
+    <string name="autonet_mark_home">To jest dom</string>
+    <string name="autonet_forget_this">Zapomnij tę sieć</string>
+    <string name="autonet_router_note">Sieci rozpoznajemy po adresach routera, bez dostępu do lokalizacji i nazw Wi-Fi. Kawiarnia z takimi samymi ustawieniami routera może wyglądać jak dom. Aby nie było wyjątków, włącz poniżej stały VPN. Po zmianie routera ponownie wybierz „To jest dom”.</string>
+    <string name="autonet_home_section">W sieci domowej</string>
+    <string name="autonet_home_nothing">Nic nie rób</string>
+    <string name="autonet_home_turn_off">Wyłącz, jeśli włączył się automatycznie</string>
+    <string name="autonet_home_note">VPN włączony ręcznie pozostaje włączony. VPN wyłączony ręcznie pozostaje wyłączony do zmiany sieci.</string>
+    <string name="autonet_homes_section">Zapamiętane sieci domowe</string>
+    <string name="autonet_homes_empty">Nie zapisano jeszcze żadnej sieci domowej.</string>
+    <string name="autonet_home_item">Sieć domowa %1$s</string>
+    <string name="autonet_home_added">Zapisano %1$s</string>
+    <string name="autonet_home_added_now">Zapisano %1$s · teraz</string>
+    <string name="autonet_forget_item">Zapomnij %1$s</string>
+    <string name="autonet_bg_section">Gdy aplikacja jest zamknięta</string>
+    <string name="autonet_always_on_active">W Androidzie włączono „Zawsze włączony VPN”, więc system utrzymuje VPN we wszystkich sieciach.</string>
+    <string name="autonet_always_on">Zawsze włączony VPN w Androidzie</string>
+    <string name="autonet_always_on_hint">Niezawodniejszy, gdy VPN ma działać w każdej sieci</string>
+    <string name="autonet_battery">Bez ograniczeń baterii</string>
+    <string name="autonet_battery_hint">Pozwala Androidowi uruchamiać VPN w tle na Androidzie 12 i nowszym</string>
+    <string name="autonet_silent">Zezwalaj na powiadomienia</string>
+    <string name="autonet_silent_hint">Potrzebne dla przycisku Połącz, jeśli Android blokuje uruchamianie w tle</string>
+    <string name="autonet_bg_note">Jeśli Android zablokuje uruchomienie w tle, pojawi się powiadomienie z przyciskiem Połącz. Sieć Wi-Fi ze stroną logowania poczeka, aż się zalogujesz.</string>
+    <string name="autonet_channel">Automatyczny VPN w sieci</string>
+    <string name="autonet_note_title_wifi">Obca sieć Wi-Fi</string>
+    <string name="autonet_note_title_mobile">Sieć komórkowa</string>
+    <string name="autonet_note_blocked">Android zablokował uruchomienie VPN w tle. Wybierz Połącz, aby go włączyć.</string>
+    <string name="autonet_note_open">Wybierz Połącz, aby włączyć VPN w tej sieci.</string>
+</resources>

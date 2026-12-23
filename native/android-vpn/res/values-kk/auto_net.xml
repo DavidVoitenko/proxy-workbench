@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">VPN-ді бейтаныс Wi-Fi желісінде қосу</string>
+    <string name="autonet_row_hint">Үй желісінен тыс жерде өздігінен қосылады</string>
+    <string name="autonet_lead">Үй деп белгілемеген кез келген Wi-Fi желісінде VPN соңғы таңдалған елмен, қорғаныс түрімен және сайттармен өздігінен қосылады.</string>
+    <string name="autonet_on">Қосулы</string>
+    <string name="autonet_off">Өшірулі</string>
+    <string name="autonet_wifi_hint">Үй деп белгіленбеген Wi-Fi желілерінде қосылады</string>
+    <string name="autonet_mobile">Мобильді желіде қосу</string>
+    <string name="autonet_mobile_hint">Мобильді интернетті пайдаланғанда өздігінен қосылады</string>
+    <string name="autonet_now_section">Ағымдағы желі</string>
+    <string name="autonet_now_strange">Қазір: бейтаныс желі</string>
+    <string name="autonet_now_home">Қазір: үй желісі</string>
+    <string name="autonet_now_mobile">Қазір: мобильді желі</string>
+    <string name="autonet_now_portal">Қазір: кіруді күтіп тұрған Wi-Fi</string>
+    <string name="autonet_now_vpn">Қазір: басқа VPN қосулы</string>
+    <string name="autonet_now_other">Қазір: сымды не басқа желі</string>
+    <string name="autonet_now_none">Қазір: Wi-Fi жоқ</string>
+    <string name="autonet_mark_home">Бұл үй</string>
+    <string name="autonet_forget_this">Бұл желіні ұмыту</string>
+    <string name="autonet_router_note">Желілер орналасқан жерге рұқсатсыз және Wi-Fi атауын пайдаланбай, маршрутизатор мекенжайлары арқылы танылады. Маршрутизаторының баптаулары бірдей дәмхана үй желісі болып көрінуі мүмкін. Ерекшеліксіз барлық желіде VPN керек болса, төмендегі әрдайым қосулы VPN-ді пайдаланыңыз. Маршрутизаторды ауыстырсаңыз, «Бұл үй» түймесін қайта басыңыз.</string>
+    <string name="autonet_home_section">Үй желісінде</string>
+    <string name="autonet_home_nothing">Ештеңе істемеу</string>
+    <string name="autonet_home_turn_off">Өздігінен қосылса, өшіру</string>
+    <string name="autonet_home_note">Қолмен қосылған VPN қосулы қалады. Қолмен өшірілген VPN желі ауысқанша қайта қосылмайды.</string>
+    <string name="autonet_homes_section">Есте сақталған үй желілері</string>
+    <string name="autonet_homes_empty">Әзірге үй желілері сақталмаған.</string>
+    <string name="autonet_home_item">Үй желісі %1$s</string>
+    <string name="autonet_home_added">Сақталды: %1$s</string>
+    <string name="autonet_home_added_now">Сақталды: %1$s · қазір</string>
+    <string name="autonet_forget_item">%1$s желісін ұмыту</string>
+    <string name="autonet_bg_section">Қолданба жабық кезде</string>
+    <string name="autonet_always_on_active">Android баптауларында әрдайым қосулы VPN іске қосылған, сондықтан Android VPN-ді барлық желіде қосулы ұстайды.</string>
+    <string name="autonet_always_on">Android жүйесіндегі әрдайым қосулы VPN</string>
+    <string name="autonet_always_on_hint">VPN барлық желіде қосулы болуы керек болса, сенімдірек</string>
+    <string name="autonet_battery">Батареяны пайдалануға шектеу қоймау</string>
+    <string name="autonet_battery_hint">Android 12 және кейінгі нұсқаларда VPN-ді фонда іске қосуға мүмкіндік береді</string>
+    <string name="autonet_silent">Хабарландыруларға рұқсат беру</string>
+    <string name="autonet_silent_hint">Android фонда іске қосуға тыйым салса, «Қосылу» түймесін пайдалану үшін керек</string>
+    <string name="autonet_bg_note">Android фонда іске қосуға тыйым салса, «Қосылу» түймесі бар хабарландыру шығады. Кіру беті бар Wi-Fi желісі жүйеге кіргенше күтеді.</string>
+    <string name="autonet_channel">Желілерде VPN-ді автоматты қосу</string>
+    <string name="autonet_note_title_wifi">Бейтаныс Wi-Fi желісі</string>
+    <string name="autonet_note_title_mobile">Мобильді желі</string>
+    <string name="autonet_note_blocked">Android VPN-ді фонда іске қосуға тыйым салды. Қосу үшін «Қосылу» түймесін басыңыз.</string>
+    <string name="autonet_note_open">Осы желіде VPN-ді қосу үшін «Қосылу» түймесін басыңыз.</string>
+</resources>

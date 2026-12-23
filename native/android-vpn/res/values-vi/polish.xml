@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s giờ</string>
     <string name="polish_connect_again">Kết nối lại</string>
     <string name="polish_connect_there">Kết nối lại ở đó</string>
+    <string name="polish_shield_one_for">Nhanh nhất cho các trang web thường dùng</string>
+    <string name="polish_shield_sealed_for">Ẩn các trang web khỏi chủ máy chủ</string>
+    <string name="polish_shield_two_for">Hai quốc gia, không qua Cloudflare</string>
+    <string name="polish_ai_pick_first">Chọn ít nhất một dịch vụ ở trên</string>
+    <string name="polish_beside_short">Trình duyệt, video và nội dung tải xuống đi qua VPN trên điện thoại</string>
+    <string name="polish_pool_short">Nhập tệp .pwb hoặc .txt từ ứng dụng máy tính</string>
+    <string name="polish_loading_next">Các quốc gia sẽ hiện ở đây trong vài giây</string>
+    <string name="polish_health_next">Kiểm tra điện thoại, mạng, VPN và bản cập nhật, không gửi dữ liệu</string>
+    <string name="polish_must_next">Mỗi dòng một trang web, ứng dụng sẽ tìm máy chủ truy cập được tất cả</string>
 </resources>

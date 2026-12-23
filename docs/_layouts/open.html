@@ -33,6 +33,14 @@ layout: base
         <h3>{{ item.title }}</h3>
         <div>
           <p>{% include text.html s=item.text %}</p>
+          {%- if item.id == "ai" %}
+          <div class="site-svc-chips" aria-hidden="true">
+            {%- assign ai_svcs = "chatgpt:ChatGPT,claude:Claude,gemini:Gemini,copilot:Copilot,grok:Grok,perplexity:Perplexity,deepseek:DeepSeek,midjourney:Midjourney,mistral:Mistral" | split: "," -%}
+            {%- for pair in ai_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc-chip" title="{{ kv[1] }}">{% include service-sign.html id=kv[0] %}<span>{{ kv[1] }}</span></span>{% endfor -%}
+          </div>
+          {%- elsif item.id == "telegram" %}
+          <div class="site-svc-chips" aria-hidden="true"><span class="site-svc-chip">{% include service-sign.html id="telegram" %}<span>Telegram</span></span></div>
+          {%- endif %}
           <p class="more">
           {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
           {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}{% endif -%}

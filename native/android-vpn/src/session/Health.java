@@ -37,7 +37,7 @@ public final class Health {
     public static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     public static final String[] SITES = {"YouTube", "Discord", "Instagram"};
-    public static final Health OFF = new Health(State.OFF, null, false, false, 0, false, true, Collections.emptyList(), 0, false, 0, false, false);
+    public static final Health OFF = new Health(State.OFF, null, false, false, 0, false, true, Collections.emptyList(), 0, false, 0, false, false, false);
 
     public final State state;
     public final String server;        // the name of the key in use, or null
@@ -53,9 +53,10 @@ public final class Health {
 
     public final boolean pair;         // that key is two servers in a row. Its name proves nothing, because any list can use such names
     public final boolean sealed;       // server -> Cloudflare WARP -> site
+    public final boolean taskMissed;   // no spare server fit the chosen task and fallback was used
 
     private Health(State state, String server, boolean stranger, boolean service, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
-                   boolean worked, int calls, boolean pair, boolean sealed) {
+                   boolean worked, int calls, boolean pair, boolean sealed, boolean taskMissed) {
         this.state = state;
         this.server = server;
         this.stranger = stranger;
@@ -69,6 +70,7 @@ public final class Health {
         this.calls = calls;
         this.pair = pair;
         this.sealed = sealed;
+        this.taskMissed = taskMissed;
     }
 
     /** Whether blocked sites are expected to open. */
@@ -77,7 +79,7 @@ public final class Health {
     /** The app is still working on it, so the screen shows progress and not an error. */
     public boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
 
-    public static Health stopped(long now) { return new Health(State.STOPPED, null, false, false, 0, false, true, Collections.emptyList(), now, false, 0, false, false); }
+    public static Health stopped(long now) { return new Health(State.STOPPED, null, false, false, 0, false, true, Collections.emptyList(), now, false, 0, false, false, false); }
 
     /** The state after an event. `report` belongs to the current attempt or is null. */
     public static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
@@ -112,7 +114,7 @@ public final class Health {
         boolean proven = state == State.CONNECTED || state == State.BYPASS;
         return new Health(state, server, stranger, nodes.service != null, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
             Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked,
-            state == State.CONNECTED && nodes.everything ? report.calls : 0, pair, sealed);
+            state == State.CONNECTED && nodes.everything ? report.calls : 0, pair, sealed, state == State.CONNECTED && report != null && report.taskMissed);
     }
 
     private static State reason(String why) {

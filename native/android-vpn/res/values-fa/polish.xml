@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s ساعت</string>
     <string name="polish_connect_again">دوباره وصل شوید</string>
     <string name="polish_connect_there">دوباره همان‌جا وصل شوید</string>
+    <string name="polish_shield_one_for">سریع‌ترین برای سایت‌های روزمره</string>
+    <string name="polish_shield_sealed_for">سایت‌ها را از گردانندهٔ سرور پنهان می‌کند</string>
+    <string name="polish_shield_two_for">دو کشور، بدون Cloudflare</string>
+    <string name="polish_ai_pick_first">دست‌کم یک سرویس از بالا انتخاب کنید</string>
+    <string name="polish_beside_short">مرورگر، ویدیو و بارگیری‌ها از VPN گوشی می‌گذرند</string>
+    <string name="polish_pool_short">فایل .pwb یا .txt را از برنامهٔ رایانه باز کنید</string>
+    <string name="polish_loading_next">کشورها چند ثانیهٔ دیگر اینجا نشان داده می‌شوند</string>
+    <string name="polish_health_next">گوشی، شبکه، VPN و به‌روزرسانی‌ها را بررسی می‌کند و چیزی نمی‌فرستد</string>
+    <string name="polish_must_next">هر خط یک سایت؛ سپس برنامه سروری برای همه پیدا می‌کند</string>
 </resources>

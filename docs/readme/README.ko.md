@@ -184,7 +184,7 @@ Linux · `sha256sum 'FILE'`
 - [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>연결 확인</b>을 누르세요.
 - [서버가 응답하지 않으면](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 무료 서버를 허용했다면 그중 하나로 연결될 수 있어요.
 - [컴퓨터 전체 또는 브라우저](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
-- [게임기, TV 또는 라우터](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 휴대폰이나 컴퓨터에서 PlayStation, Switch, TV에 주소를 제공해요. 라우터용 파일은 컴퓨터에서 만들어요.
+- [게임기, TV 또는 라우터](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.
 - [VPN을 사용할 사이트](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
 - [VPN을 사용하지 않을 앱](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.
 - [광고와 추적기 차단](../vpn/internet-connection.md)<sup>EN</sup>. 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
@@ -215,27 +215,32 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [휴대폰에서도 같은 버튼](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 18개 언어를 지원해요.
-- [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요.
+- [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.
 - [연결 확인](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. 속도, 주소 상태, 정보 유출을 확인해요.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [접속 가능한 서비스](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.
 - [AI 서비스](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini 등이 허용하는 서버를 찾아요.
 - [무료 프록시](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. 국가별로 지금 작동하는 프록시를 최대 30개 찾아요. 복사하거나 하나를 골라 연결하세요.
 - [VPN을 사용할 앱](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 은행처럼 선택한 앱을 제외한 모든 앱 또는 선택한 앱만 VPN을 사용하게 할 수 있어요.
 - [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 판매자가 보낸 한 줄을 붙여넣거나 코드를 스캔하세요.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
 - [이중 보호](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 두 국가의 서버 두 대를 사용해요. 첫 번째 서버는 내 주소만 알고 사이트는 모르며, 두 번째 서버는 그 반대예요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 연결 중에도 앱이 잘 알려진 사이트의 인증서를 계속 확인해요. 인증서를 위조하는 서버는 연결을 끊어요.
 - [사이트가 열리지 않나요?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html) 휴대폰이 이유를 직접 찾아요.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ko.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [문제가 없는지 확인](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ko.html). 버튼을 한 번 누르면 휴대전화, 네트워크, 앱을 확인하고 먼저 해결할 항목을 알려 줘요. 개인정보가 담기지 않은 보고서도 복사해요.
+- [제한된 네트워크](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 허용된 사이트만 열리는 때를 알아채고, 그날 쓸 서버를 최대 100개까지 미리 보관해요.
 - [꼭 열려야 하는 사이트](../phone/phone-extras.md)<sup>EN</sup>. 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.
 - [광고와 추적기 차단](../phone/phone-extras.md)<sup>EN</sup>. 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
-- [통화와 게임](../phone/phone-extras.md)<sup>EN</sup>. 연결한 뒤 앱에서 이 서버를 통해 통화와 게임이 연결되는지 알려 줘요.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [게임과 통화](../phone/phone-extras.md)<sup>EN</sup>. 통화와 게임에 맞춰 서버 응답 속도를 확인하고 더 빠른 서버를 찾아요. 선택한 게임만 VPN으로 연결할 수도 있어요.
+- [용도에 맞는 서버](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 동영상, 통화, 게임, AI 중 필요한 작업을 고르면 앱이 여러 서버를 확인해 가장 잘 맞는 서버를 선택해요.
+- [VPN 연결 공유](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. TV, 게임기, 컴퓨터 또는 다른 휴대전화로 화면의 QR 코드를 열면 해당 기기에 맞는 안내가 표시돼요.
+- [일시 중지와 빠른 제어](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.
+- [정해진 시간마다 새 주소](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.
+- [낯선 Wi-Fi에서 자동 연결](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.
+- [눈에 띄지 않는 앱](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 아이콘과 이름을 바꾸고, 휴대전화 지문이나 잠금 코드로 앱을 열 수 있어요. ‘모두 지우기’ 버튼도 있어요.
+- [다른 휴대전화로 옮기기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 내 서버, 즐겨찾기와 설정을 코드 하나로 옮겨요.
 - [빠른 설정 버튼](../phone/phone-extras.md)<sup>EN</sup>. 한 번 눌러 VPN을 켜거나 끄세요.
 - [Android TV와 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. 같은 앱을 리모컨으로 사용할 수 있어요.
 - [가까운 사람에게 공유](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.
@@ -263,7 +268,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>허용된 사이트만 열리는 네트워크</b> · <b>2</b></summary>
 
 - [네트워크 확인](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 내가 사용하는 네트워크가 여기에 해당하는지 확인하세요. 현재 앱은 세 국가의 허용된 사이트를 알고 있어요. 직접 확인하는 방법은 안내에 나와 있어요.
-- [예비 서버](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 네트워크가 열려 있을 때 앱이 작동하는 서버를 최대 200개 저장해 둬요. 아무것도 다운로드할 수 없는 날에 사용할 수 있어요.
+- [서버 미리 저장](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ko.html). 네트워크가 열려 있을 때 나중에 쓸 작동 중인 서버를 앱에 저장해요. 컴퓨터에는 최대 200개, 휴대전화에는 최대 100개까지 저장할 수 있어요.
 
 이런 네트워크에서 빠져나올 방법을 누구도 장담할 수 없어요. 통신사와 지역에 따라 다르고 매일 바뀌어요.
 

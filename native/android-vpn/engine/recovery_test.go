@@ -12,8 +12,8 @@ import (
 )
 
 // How long an app waits for its next page after the way to the server in use has broken, with the times of a real phone.
-// These tests need some seconds each, so they run together with the others only when RECOVERY is set. packaging and the
-// checks before a release set it.
+// These tests need some seconds each, so they run together with the others only when RECOVERY is set. The
+// workflow android-tv.yml sets it.
 func recovery(t *testing.T, count int, limit time.Duration, damage func(roads []*line), repair func(roads []*line)) {
 	t.Helper()
 	if os.Getenv("RECOVERY") == "" {
@@ -89,10 +89,25 @@ func ruin(mode int32, which ...int) func([]*line) {
 	}
 }
 
-func TestRecoveryRefused(t *testing.T)   { recovery(t, 3, 90*time.Second, ruin(closed, 0), nil) }
-func TestRecoverySilent(t *testing.T)    { recovery(t, 3, 90*time.Second, ruin(mute, 0), nil) }
-func TestRecoveryCut(t *testing.T)       { recovery(t, 3, 90*time.Second, ruin(halfWay, 0), nil) }
-func TestRecoveryTwoSilent(t *testing.T) { recovery(t, 3, 90*time.Second, ruin(mute, 0, 1), nil) }
+func TestRecoveryRefused(t *testing.T)   { recovery(t, 3, 3*time.Second, ruin(closed, 0), nil) }
+func TestRecoverySilent(t *testing.T)    { recovery(t, 3, 8*time.Second, ruin(mute, 0), nil) }
+func TestRecoveryCut(t *testing.T)       { recovery(t, 3, 25*time.Second, ruin(halfWay, 0), nil) }
+func TestRecoveryTwoSilent(t *testing.T) { recovery(t, 3, 8*time.Second, ruin(mute, 0, 1), nil) }
 func TestRecoveryOutage(t *testing.T) { // the network itself is gone for eight seconds
-	recovery(t, 3, 90*time.Second, ruin(mute, 0, 1, 2), ruin(passing, 0, 1, 2))
+	recovery(t, 3, 14*time.Second, ruin(mute, 0, 1, 2), ruin(passing, 0, 1, 2))
+}
+
+// An app that asks a dead site again and again looks like a silent server. The questions about it become rare.
+func TestSilenceThatIsNoneIsAskedLessAndLess(t *testing.T) {
+	p, before := &pilot{}, time.Duration(0)
+	for p.vains = 1; p.vains < 12; p.vains++ {
+		if now := p.rest(); now < before || now > 5*time.Minute {
+			t.Fatal(p.vains, now)
+		} else {
+			before = now
+		}
+	}
+	if p.vains = 0; p.rest() != 2*glance || before != 5*time.Minute {
+		t.Fatal(p.rest(), before)
+	}
 }

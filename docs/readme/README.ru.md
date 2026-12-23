@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 24 языках.
 - [Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая страна, сортировка и до 20 рабочих серверов в стране.
@@ -234,8 +234,13 @@ Linux · `sha256sum 'FILE'`
 - [Сайты, которые должны открываться](../phone/phone-extras.ru.md). Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.
 - [Блокировка рекламы и слежки](../phone/phone-extras.ru.md). Список лежит в приложении. Реклама внутри видео может остаться.
 - [Игры и звонки](../phone/phone-extras.ru.md). Проверяет отклик сервера для звонков и игр, ищет более быстрый сервер и пускает через VPN только выбранную игру.
+- [Выбор по задаче](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий.
+- [Раздать VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ru.html). Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.
 - [Пауза и быстрые кнопки](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Пауза на 5, 15 или 60 минут, автоотключение через час, кнопки в уведомлении и виджет.
 - [Новый адрес по часам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Меняет сервер на другой рабочий каждые 10, 30 или 60 минут без обрыва связи.
+- [Сам в чужом Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). VPN включается в незнакомых сетях, а дома, если хотите, выключается.
+- [Незаметное приложение](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Другой значок и имя, вход по отпечатку или коду телефона, кнопка «Стереть всё».
+- [Перенести на другой телефон](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Свои серверы, звёздочки и настройки переезжают одним кодом.
 - [Кнопка в быстрых настройках](../phone/phone-extras.ru.md). Одно нажатие включает и выключает VPN.
 - [Android TV и Google TV](../phone/other-devices.ru.md#android-tv). То же приложение, с пультом.
 - [Поделиться с близким](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html). Приложение передаётся с телефона на телефон даже без интернета.

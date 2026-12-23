@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discreet_title">Gözə dəyməyən tətbiq</string>
+    <string name="discreet_lead">Əsas ekrandakı adı və nişanı dəyişin, səhifələri telefon kilidi ilə bağlayın və ya bütün saxlanmış məlumatları silin.</string>
+    <string name="discreet_icon_section">Əsas ekran nişanı və adı</string>
+    <string name="discreet_app_default">Workbench VPN</string>
+    <string name="discreet_app_calc">Kalkulyator</string>
+    <string name="discreet_app_notes">Qeydlər</string>
+    <string name="discreet_app_weather">Hava</string>
+    <string name="discreet_app_clock">Saat</string>
+    <string name="discreet_limits_note">Android bəzi şeyləri dəyişməz saxlayır: Android ayarlarındakı əsl ad, qoşulma zamanı vəziyyət sətrində VPN nişanı və sistemin tələb etdiyi bildiriş.</string>
+    <string name="discreet_tile_widget_note">Başqa nişanla bildiriş neytral görünür və kilid ekranında gizlənir. Sürətli ayarlar düyməsi və əsas ekran düyməsi də neytral qalır, istəsəniz onları ekrandan silə bilərsiniz.</string>
+    <string name="discreet_switch_failed">Əsas ekran nişanını indi dəyişmək mümkün olmadı.</string>
+    <string name="discreet_lock_section">Tətbiq kilidi</string>
+    <string name="discreet_lock_title">Açmaq üçün telefon kilidini soruş</string>
+    <string name="discreet_lock_hint">Barmaq izi, üz, PIN və ya naxış</string>
+    <string name="discreet_lock_short">Kilidlidir</string>
+    <string name="discreet_no_screen_lock">Əvvəlcə Android ayarlarında PIN, naxış və ya parol təyin edin.</string>
+    <string name="discreet_lock_enable_ask">Tətbiq kilidini yandırmağı təsdiqləyin</string>
+    <string name="discreet_lock_disable_ask">Tətbiq kilidini söndürməyi təsdiqləyin</string>
+    <string name="discreet_delay_section">Tətbiqdən çıxandan sonra yenidən soruş</string>
+    <string name="discreet_delay_now">Dərhal</string>
+    <string name="discreet_delay_1m">1 dəqiqədən sonra</string>
+    <string name="discreet_delay_5m">5 dəqiqədən sonra</string>
+    <string name="discreet_lock_note">Kilidli olsa da bağlantı, sürətli ayarlar düyməsi və bildiriş düymələri işləyir. Səhifələr son tətbiqlər siyahısında görünmür.</string>
+    <string name="discreet_locked_title">Kilidlidir</string>
+    <string name="discreet_locked_hint">Davam etmək üçün telefon kilidini təsdiqləyin.</string>
+    <string name="discreet_unlock">Kilidi aç</string>
+    <string name="discreet_erase_section">Məlumatları sil</string>
+    <string name="discreet_erase_hint">Bu telefondakı bütün saxlanmış bağlantıları, ayarları, siyahıları və qeydləri silin, sonra tətbiqi quraşdırıldıqdan sonrakı vəziyyətdə bağlayın.</string>
+    <string name="discreet_erase_button">Hər şeyi sil</string>
+    <string name="discreet_erase_ask">Bu telefondakı bütün saxlanmış bağlantılar, ayarlar, siyahılar və qeydlər silinsin, tətbiq bağlansın? Bu əməliyyatı geri qaytarmaq olmaz.</string>
+    <string name="discreet_erase_yes">Sil</string>
+    <string name="discreet_channel">Arxa fonda işləmə</string>
+    <string name="discreet_note_on">Aktivdir</string>
+    <string name="discreet_note_wait">İşləyir</string>
+    <string name="discreet_note_check">Vəziyyəti yoxla</string>
+    <string name="discreet_note_off">Dayanıb</string>
+    <string name="discreet_state_off">Sönülü</string>
+    <string name="discreet_state_on">Yandırılıb</string>
+    <string name="discreet_state_paused">Fasilədə</string>
+    <string name="discreet_act_start">Başlat</string>
+    <string name="discreet_act_stop">Dayandır</string>
+    <string name="discreet_act_next">Dəyiş</string>
+    <string name="discreet_update_title">Yeniləmə var</string>
+    <string name="discreet_update_note">Yeniləməyə baxmaq üçün tətbiqi açın.</string>
+</resources>

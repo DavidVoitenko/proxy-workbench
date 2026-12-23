@@ -114,10 +114,13 @@ function renderAttemptInspector(row) {
       const label = group.length ? t('details.passedRatio', {passed:fmt(successful), total:fmt(group.length)})
         : t(row.aborted === true ? 'targetHealth.skipped_rows' : 'targetHealth.missing_rows');
       const tone = !group.length ? 'subtle' : successful === group.length ? 'pass-all' : successful ? 'pass-part' : 'pass-none';
+      const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+        ? pwbServiceSign.html(target.url || target.name, target.name, 'sm')
+        : `<span class="target-num-badge">${index+1}</span>`;
       return `<section class="target-detail-section">
         <div class="target-detail-header">
           <div class="target-title-group">
-            <span class="target-num-badge">${index+1}</span>
+            ${svcSign}
             <div class="target-title-texts">
               <h3 class="target-name">${esc(target.name || t('details.targetService', {number:index+1}))}</h3>
               <span class="target-url">${esc(target.url || '')}</span>

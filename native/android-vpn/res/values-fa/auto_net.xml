@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">روشن‌شدن در Wi-Fi ناآشنا</string>
+    <string name="autonet_row_hint">اتصال خودکار خارج از شبکه‌های خانه</string>
+    <string name="autonet_lead">در هر شبکهٔ Wi-Fi که به‌عنوان شبکهٔ خانه نشانه‌گذاری نکرده‌اید، VPN خودکار با آخرین کشور، محافظت و سایت‌های انتخابی وصل می‌شود.</string>
+    <string name="autonet_on">روشن</string>
+    <string name="autonet_off">خاموش</string>
+    <string name="autonet_wifi_hint">در شبکه‌های Wi-Fi که به‌عنوان شبکهٔ خانه نشانه‌گذاری نکرده‌اید روشن می‌شود</string>
+    <string name="autonet_mobile">روشن‌شدن در شبکهٔ تلفن همراه</string>
+    <string name="autonet_mobile_hint">هنگام استفاده از اینترنت تلفن همراه خودکار وصل می‌شود</string>
+    <string name="autonet_now_section">شبکهٔ کنونی</string>
+    <string name="autonet_now_strange">اکنون: شبکهٔ ناآشنا</string>
+    <string name="autonet_now_home">اکنون: شبکهٔ خانه</string>
+    <string name="autonet_now_mobile">اکنون: شبکهٔ تلفن همراه</string>
+    <string name="autonet_now_portal">اکنون: Wi-Fi در انتظار ورود</string>
+    <string name="autonet_now_vpn">اکنون: VPN دیگری روشن است</string>
+    <string name="autonet_now_other">اکنون: شبکهٔ کابلی یا دیگر</string>
+    <string name="autonet_now_none">اکنون: بدون Wi-Fi</string>
+    <string name="autonet_mark_home">این شبکه خانه است</string>
+    <string name="autonet_forget_this">فراموش کردن این شبکه</string>
+    <string name="autonet_router_note">شبکه‌ها با نشانی‌های مسیریاب شناخته می‌شوند، بدون دسترسی به مکان یا نام Wi-Fi. کافه‌ای با تنظیمات همانند مسیریاب ممکن است خانه به نظر برسد. برای استثنا نداشتن، VPN همیشه‌روشن زیر را فعال کنید. اگر مسیریاب را عوض کردید، دوباره «این شبکه خانه است» را بزنید.</string>
+    <string name="autonet_home_section">در شبکهٔ خانه</string>
+    <string name="autonet_home_nothing">کاری نکن</string>
+    <string name="autonet_home_turn_off">اگر خودکار روشن شد، خاموشش کن</string>
+    <string name="autonet_home_note">VPNی که دستی روشن کرده‌اید روشن می‌ماند. VPNی که دستی خاموش کرده‌اید تا عوض‌شدن شبکه خاموش می‌ماند.</string>
+    <string name="autonet_homes_section">شبکه‌های خانهٔ به‌یادسپرده‌شده</string>
+    <string name="autonet_homes_empty">هنوز شبکهٔ خانه‌ای ذخیره نشده است.</string>
+    <string name="autonet_home_item">شبکهٔ خانه %1$s</string>
+    <string name="autonet_home_added">%1$s ذخیره شد</string>
+    <string name="autonet_home_added_now">%1$s ذخیره شد · اکنون</string>
+    <string name="autonet_forget_item">فراموش کردن %1$s</string>
+    <string name="autonet_bg_section">هنگام بسته‌بودن برنامه</string>
+    <string name="autonet_always_on_active">VPN همیشه‌روشن در Android فعال است، پس Android، VPN را در همهٔ شبکه‌ها روشن نگه می‌دارد.</string>
+    <string name="autonet_always_on">VPN همیشه‌روشن در Android</string>
+    <string name="autonet_always_on_hint">اگر می‌خواهید VPN در همهٔ شبکه‌ها روشن باشد، مطمئن‌تر است</string>
+    <string name="autonet_battery">اجازهٔ فعالیت بدون محدودیت باتری</string>
+    <string name="autonet_battery_hint">به Android اجازه می‌دهد VPN را در پس‌زمینه، در Android 12 و جدیدتر، اجرا کند</string>
+    <string name="autonet_silent">اجازهٔ اعلان‌ها</string>
+    <string name="autonet_silent_hint">اگر Android جلوی اجرای پس‌زمینه را بگیرد، دکمهٔ اتصال لازم است</string>
+    <string name="autonet_bg_note">اگر Android جلوی اجرای پس‌زمینه را بگیرد، اعلانی با یک دکمهٔ اتصال نشان داده می‌شود. Wi-Fi دارای صفحهٔ ورود تا وقتی وارد شوید منتظر می‌ماند.</string>
+    <string name="autonet_channel">VPN خودکار شبکه</string>
+    <string name="autonet_note_title_wifi">شبکهٔ Wi-Fi ناآشنا</string>
+    <string name="autonet_note_title_mobile">شبکهٔ تلفن همراه</string>
+    <string name="autonet_note_blocked">Android جلوی اجرای VPN در پس‌زمینه را گرفت. برای روشن‌کردن، اتصال را بزنید.</string>
+    <string name="autonet_note_open">برای روشن‌کردن VPN در این شبکه، اتصال را بزنید.</string>
+</resources>

@@ -32,27 +32,44 @@ order: 2
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="Trang Quốc gia: Nhanh nhất và danh sách, các thanh cho biết tốc độ phản hồi của từng quốc gia" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="Trang Máy chủ hoặc proxy của tôi có nút Kiểm tra và kết nối" width="260"></p>
 
 - **Quốc gia khác.** Chạm **Quốc gia** ở dưới cùng rồi chọn quốc gia. Ban đầu ứng dụng chọn **Nhanh nhất**. [Tìm hiểu thêm](choose-country.vi.md)
+- **Mục đích.** Chạm **Dùng cho: mọi việc** bên dưới quốc gia trên màn hình chính rồi chọn **Mọi việc**, **Video** (ưu tiên tốc độ tải xuống cao và máy chủ ổn định), **Cuộc gọi** (hỗ trợ UDP, độ trễ thấp và ổn định), **Trò chơi** (độ trễ thấp nhất và UDP) hoặc **AI** (dùng lại các dịch vụ trong **Dành cho dịch vụ AI**). Một lượt kiểm tra ngắn so sánh các máy chủ tiềm năng hàng đầu; mỗi video tải xuống tối đa 1 MB và tự bỏ qua khi dùng dữ liệu di động cho đến khi bạn chạm để tiếp tục. Ứng dụng ghi nhớ lựa chọn và giữ nguyên khi thay máy chủ, không làm giảm mức bảo vệ hay đổi quốc gia. Nếu không có máy chủ phù hợp, ứng dụng vẫn kết nối như thường lệ và báo cho bạn biết.
 - **Máy chủ này có tốt không.** Chạm **Tốc độ và địa chỉ**, sau đó chạm **Kiểm tra**. [Ý nghĩa các mục](check-connection.md)
 - **Trang web nào mở được qua máy chủ này.** Chạm **Tốc độ và địa chỉ**, sau đó chạm **Trang web nào mở được**. Ứng dụng kiểm tra YouTube, Telegram, Instagram, các dịch vụ AI và những dịch vụ khác. Chạm dịch vụ nào không mở được để ứng dụng tìm máy chủ có thể mở dịch vụ đó.
+- **Bảo vệ.** Chạm **Thêm**, sau đó chạm **Bảo vệ**. Chọn **Tiêu chuẩn** (một máy chủ), **Kín** (một máy chủ có Cloudflare WARP ở phía sau, để chủ máy chủ không thấy các trang bạn mở và Cloudflare không thấy địa chỉ của bạn) hoặc **Hai lớp** (hai máy chủ ở hai quốc gia). [Tìm hiểu thêm](../vpn/double-protection.md)
 - **Mạng chỉ mở các trang được phép.** Chạm **Thêm**, sau đó chạm **Mạng bị hạn chế**. Ứng dụng cho biết mạng hiện tại có bị giới hạn như vậy không và danh sách máy chủ dự phòng đã sẵn sàng chưa. [Tìm hiểu thêm](allowed-sites-only.vi.md)
+- **Chia sẻ VPN với TV hoặc máy chơi game.** Chạm **Thêm**, sau đó chạm **Chia sẻ VPN** để chia sẻ VPN của điện thoại qua Wi-Fi hoặc điểm phát sóng với PlayStation, Switch hoặc TV có mục cài đặt proxy. [Tìm hiểu thêm](tv-console-router.md)
 - **Loại trừ ngân hàng.** Chạm **Thêm**, sau đó chạm **Ứng dụng nào dùng VPN** rồi tắt VPN cho ứng dụng ngân hàng trong danh sách.
 - **Trò chơi và cuộc gọi.** Chạm **Thêm**, sau đó chạm **Trò chơi và cuộc gọi**. Bạn sẽ thấy thời gian phản hồi của máy chủ cho cuộc gọi và trò chơi, có thể tìm máy chủ có độ trễ thấp hơn và chỉ cho trò chơi đã chọn dùng VPN. VPN hiếm khi giảm ping, nhưng có ích khi trò chơi hoặc máy chủ của trò chơi bị chặn.
-- **Proxy của bạn.** Chạm **Thêm**, sau đó chạm **Máy chủ của tôi**. Dán dòng thông tin do người bán gửi rồi chạm **Kiểm tra và kết nối**. [Tìm hiểu thêm](own-proxy.md)
+- **Proxy của bạn.** Chạm **Thêm**, sau đó chạm **Máy chủ hoặc proxy của tôi**. Dán dòng thông tin do người bán gửi rồi chạm **Kiểm tra và kết nối**. [Tìm hiểu thêm](own-proxy.md)
 - **ChatGPT và các dịch vụ AI khác.** Chạm **Thêm**, sau đó chạm **Dành cho dịch vụ AI**. Chọn dịch vụ cần dùng để ứng dụng tìm máy chủ mà các dịch vụ đó chấp nhận. [Tìm hiểu thêm](ai-services.md)
 - **Tự bật.** Chạm **Thêm**, sau đó chạm **Tự bật**. Trang này hướng dẫn hai bước trong phần cài đặt Android.
+- **Tự bật khi dùng Wi-Fi lạ.** Trong **Thêm → Tự bật → Tự bật khi dùng Wi-Fi lạ** (mặc định tắt), VPN tự kết nối trên mọi mạng Wi-Fi chưa được đánh dấu **Đây là mạng ở nhà**, dùng quốc gia, mức bảo vệ và các trang web bạn đã chọn lần gần nhất. Mạng di động có công tắc riêng. Mạng được nhận diện mà không cần quyền vị trí hoặc tên Wi-Fi, vì vậy hãy đánh dấu lại **Đây là mạng ở nhà** nếu bạn đổi bộ định tuyến. VPN bị bạn tắt thủ công sẽ giữ trạng thái tắt cho đến khi mạng thay đổi; Wi-Fi có trang đăng nhập sẽ chờ bạn đăng nhập. Khi ứng dụng đóng, VPN luôn bật của Android đáng tin cậy hơn; nếu không bị giới hạn pin, ứng dụng cũng có thể chạy nền, còn nếu Android chặn thì sẽ hiện thông báo có một nút **Kết nối**.
 - **Tạm dừng và tự tắt.** Khi đã kết nối, chạm **Tạm dừng** để tắt VPN trong 5 phút, 15 phút hoặc 1 giờ rồi tự bật lại, hoặc chọn **Tắt sau 1 giờ**.
 - **Nút trong thông báo.** Khi đã kết nối, thông báo có các nút **Ngắt kết nối**, **Máy chủ khác** và **Tạm dừng** (15 phút).
 - **Tiện ích trên màn hình chính.** Thêm nút 2x1 bằng cách vào **Thêm → Tự bật → Thêm nút vào màn hình chính** để xem trạng thái và bật hoặc tắt VPN.
 - **Quốc gia gần đây.** Trên trang chính, chạm một trong ba lá cờ quốc gia gần đây nhất để kết nối với quốc gia đó. Nhấn giữ lá cờ để xóa.
 - **Chia sẻ ứng dụng với người ở gần.** Chạm **Thêm**, sau đó chạm **Chia sẻ ứng dụng**. Điện thoại kia cần có Internet để mở mã. Nếu không có Internet, hãy dùng **Chia sẻ qua Wi-Fi** hoặc **Gửi dưới dạng tệp**.
-- **Luôn ẩn địa chỉ.** Chạm **Thêm**, sau đó chạm **Trang web nào dùng VPN** rồi bật **Luôn ẩn địa chỉ của tôi**. Khi đó, trang web chỉ mở qua máy chủ. Nếu Android tự đóng ứng dụng, trang web sẽ lại thấy địa chỉ của bạn. Bật **Chặn kết nối khi không có VPN** trong phần cài đặt VPN của Android để ngăn việc đó.
-- **Cập nhật phiên bản mới.** Ứng dụng tự cập nhật. Đôi khi Android yêu cầu bạn xác nhận. Mọi tùy chọn liên quan nằm trong **Thêm → Cập nhật**.
+- **Chuyển sang điện thoại khác.** Chạm **Thêm**, sau đó chạm **Chuyển sang điện thoại khác** (hoặc chạm **Tôi đã có ứng dụng này** ở trang đầu khi cài mới). Xem hướng dẫn bên dưới.
+- **Luôn ẩn địa chỉ.** Chạm **Thêm → Dành cho người có kinh nghiệm → Trang web nào dùng VPN**, rồi bật **Luôn ẩn địa chỉ của tôi**. Khi đó, trang web chỉ mở qua máy chủ. Nếu Android tự đóng ứng dụng, trang web sẽ lại thấy địa chỉ của bạn. Bật **Chặn kết nối khi không có VPN** trong phần cài đặt VPN của Android để ngăn việc đó.
+- **Mọi thứ ổn chứ.** Chạm **Thêm → Trợ giúp → Mọi thứ ổn chứ** để kiểm tra điện thoại, mạng và ứng dụng chỉ bằng một lần chạm rồi sao chép báo cáo riêng tư. [Tìm hiểu thêm](it-does-not-work.vi.md#mọi-thứ-ổn-chứ)
+- **Cập nhật phiên bản mới.** Ứng dụng tự cập nhật. Đôi khi Android yêu cầu bạn xác nhận. Mọi tùy chọn liên quan nằm trong **Thêm → Dành cho người có kinh nghiệm → Cập nhật** (và **Thêm → Cập nhật** khi có bản cập nhật).
 - **Proxy miễn phí cho ứng dụng khác.** Chạm **Thêm**, sau đó chạm **Proxy miễn phí**. [Tìm hiểu thêm](find-free-proxies.md#on-an-android-phone)
-- **Ngôn ngữ.** Ứng dụng có 18 ngôn ngữ và dùng ngôn ngữ của điện thoại. **Thêm → Ngôn ngữ** chỉ đổi ngôn ngữ trong ứng dụng.
+- **Ứng dụng kín đáo.** Trong **Thêm → Ứng dụng kín đáo**, bạn có thể chọn biểu tượng và tên trung tính trên màn hình chính (Máy tính, Ghi chú, Thời tiết hoặc Đồng hồ), bật khóa bằng mã PIN, hình vẽ, vân tay hoặc khuôn mặt của điện thoại, hoặc chạm **Xóa tất cả** để xóa dữ liệu đã lưu và đóng ứng dụng. Android vẫn hiển thị tên thật trong phần cài đặt Android, biểu tượng VPN trên thanh trạng thái khi đang kết nối và thông báo hệ thống bắt buộc của Android.
+- **Ngôn ngữ.** Ứng dụng có 24 ngôn ngữ và dùng ngôn ngữ của điện thoại. **Thêm → Ngôn ngữ và giao diện** chỉ đổi ngôn ngữ trong ứng dụng.
 
 **Sau khi cài đặt.** Tắt lại quyền ở bước 2: trong phần cài đặt điện thoại, tìm “ứng dụng không rõ nguồn gốc”, chọn trình duyệt rồi tắt quyền cài đặt.
 
-**Ứng dụng có thể làm gì.** Camera: chỉ dùng để quét mã và Android sẽ hỏi trước. Cài ứng dụng: chỉ cài bản cập nhật của chính ứng dụng. Ứng dụng không yêu cầu quyền truy cập danh bạ, vị trí, tệp hay tin nhắn.
+**Ứng dụng có thể làm gì.** Camera: chỉ dùng để quét mã và Android sẽ hỏi trước. Khóa điện thoại: chỉ dùng khi bạn bật khóa ứng dụng. Cài ứng dụng: chỉ cài bản cập nhật của chính ứng dụng. Ứng dụng không yêu cầu quyền truy cập danh bạ, vị trí, tệp hay tin nhắn.
+
+## Chuyển sang điện thoại khác
+
+Chỉ với một bước, bạn có thể chuyển máy chủ riêng cùng tên, quốc gia và mức bảo vệ đã chọn, máy chủ đã đánh dấu sao hoặc ẩn, quy tắc ứng dụng và trang web, lịch đổi máy chủ, ngôn ngữ và giao diện. Danh sách công khai, kết quả kiểm tra, nhật ký và đăng ký thiết bị (kể cả Cloudflare) vẫn ở điện thoại cũ.
+
+1. Trên điện thoại cũ, mở **Thêm → Chuyển sang điện thoại khác** (cũng có trong **Thêm → Trợ giúp**), chạm **Gửi từ điện thoại này**, rồi chọn **Mã trên màn hình**, **Tệp** hoặc **Qua Wi-Fi khi không có mạng**. Ứng dụng tạo một cụm từ dùng một lần và chỉ hiển thị cụm từ đó một lần.
+2. Trên điện thoại mới, chạm **Tôi đã có ứng dụng này** ở trang đầu (hoặc mở **Thêm → Chuyển sang điện thoại khác → Chuyển sang điện thoại này**), rồi quét mã hoặc mở tệp và nhập cụm từ.
+3. Đọc nội dung sẽ được chuyển, rồi chọn **Thay thế mọi thứ trên điện thoại này** hoặc **Thêm vào nội dung hiện có**. Sau khi chuyển, VPN không tự kết nối.
+
+Không bao giờ gửi tệp cùng với cụm từ. Ứng dụng cũ trên điện thoại sẽ từ chối mã chuyển mới hơn một cách lịch sự. Bạn cũng có thể mở cùng tệp `.pwopen` trong chương trình máy tính: chương trình nhập các máy chủ riêng và bỏ qua cài đặt điện thoại mà không báo lỗi.
 
 ## Nếu không hoạt động
 

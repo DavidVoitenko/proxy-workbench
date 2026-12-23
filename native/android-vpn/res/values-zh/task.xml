@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">用途</string>
+    <string name="task_lead">选择当前最重要的用途。应用会挑选合适的服务器。</string>
+    <string name="task_home_any">用途：全部</string>
+    <string name="task_any">全部</string>
+    <string name="task_any_hint">可打开受限网站的最快服务器</string>
+    <string name="task_video">视频</string>
+    <string name="task_video_hint">优先选择下载速度更快、连接更稳定的服务器</string>
+    <string name="task_calls">通话</string>
+    <string name="task_calls_hint">支持 UDP，延迟低且稳定</string>
+    <string name="task_games">游戏</string>
+    <string name="task_games_hint">延迟最低且支持 UDP 的服务器</string>
+    <string name="task_ai">人工智能</string>
+    <string name="task_ai_hint">能连接您所选人工智能服务的服务器</string>
+    <string name="task_for_video">看视频</string>
+    <string name="task_for_calls">打电话</string>
+    <string name="task_for_games">玩游戏</string>
+    <string name="task_for_ai">用人工智能</string>
+    <string name="task_fallback">没有适合此用途的服务器，已照常连接</string>
+    <string name="task_searching">正在查找适合此用途的服务器</string>
+    <string name="task_ai_pick">选择需要连接的人工智能服务</string>
+    <string name="task_metered_note">使用移动网络时，只有点按后才会检查速度。</string>
+</resources>

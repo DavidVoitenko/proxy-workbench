@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">用途</string>
+    <string name="task_lead">今重視することを選ぶと、アプリが合うサーバーを選びます。</string>
+    <string name="task_home_any">用途：すべて</string>
+    <string name="task_any">すべて</string>
+    <string name="task_any_hint">ブロックされたサイトを開ける最速のサーバー</string>
+    <string name="task_video">動画</string>
+    <string name="task_video_hint">ダウンロードが速く、安定したサーバーを優先</string>
+    <string name="task_calls">通話</string>
+    <string name="task_calls_hint">UDP通信に対応し、遅延が小さく安定</string>
+    <string name="task_games">ゲーム</string>
+    <string name="task_games_hint">遅延が最小で、UDP通信もサーバー経由</string>
+    <string name="task_ai">人工知能</string>
+    <string name="task_ai_hint">選んだ人工知能サービスが利用できるサーバー</string>
+    <string name="task_for_video">動画向け</string>
+    <string name="task_for_calls">通話向け</string>
+    <string name="task_for_games">ゲーム向け</string>
+    <string name="task_for_ai">人工知能向け</string>
+    <string name="task_fallback">この用途に合うサーバーが見つからないため、通常どおり接続しました</string>
+    <string name="task_searching">この用途に合うサーバーを検索中</string>
+    <string name="task_ai_pick">利用する人工知能サービスを選択</string>
+    <string name="task_metered_note">モバイルデータ通信では、速度確認はタップしたときだけ行います。</string>
+</resources>

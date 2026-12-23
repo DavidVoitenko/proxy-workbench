@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">VPNni televizorga ulashish</string>
-    <string name="beside_lead">Telefoningizdagi VPNni shu Wi-Fi yoki telefon ulanish nuqtasiga ulangan televizor, PlayStation, Switch yoki planshetda ishlating.</string>
+    <string name="beside_title">VPNni ulashish</string>
+    <string name="beside_lead">Bu telefondagi VPNdan shu Wi-Fi yoki telefon ulanish nuqtasiga ulangan televizor, o‘yin pristavkasi, boshqa telefon, planshet yoki kompyuterda foydalaning.</string>
     <string name="beside_android_tv">Android TV yoki TV qurilmasi</string>
     <string name="beside_android_tv_hint">Yaxshisi, ilovani televizorning o‘ziga o‘rnating</string>
     <string name="beside_need_vpn">VPN hali ulanmagan. Ulashish uchun avval VPNga ulaning.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Ulashishni yoqish</string>
     <string name="beside_turn_off">Ulashishni o‘chirish</string>
     <string name="beside_starting">Ulashish yoqilmoqda…</string>
+    <string name="beside_qr_hint">Boshqa qurilmaning kamerasini shu yerga qarating</string>
+    <string name="beside_qr_desc">VPNni sozlash uchun QR-kod</string>
     <string name="beside_address">Manzil</string>
     <string name="beside_port">Port</string>
     <string name="beside_copy_hint">Nusxalash uchun bosing</string>
-    <string name="beside_steps_title">Televizor, TV qurilmasi yoki planshetda</string>
+    <string name="beside_steps_title">Kamerasiz qurilmada</string>
     <string name="beside_step_one">Tarmoq sozlamalarini oching va o‘sha Wi-Fi yoki ulanish nuqtasiga ulaning.</string>
     <string name="beside_step_two">Proksini qo‘lda sozlang.</string>
     <string name="beside_step_three">Yuqorida ko‘rsatilgan manzil va portni kiriting. Foydalanuvchi nomi va parolni bo‘sh qoldiring.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">Bu seansda hali hech bir qurilmaga ruxsat berilmadi.</string>
     <string name="beside_disconnect">Uzish</string>
     <string name="beside_honest_title">VPN orqali nimalar o‘tadi</string>
-    <string name="beside_honest_text">Do‘kon, video va yuklamalar telefon orqali o‘tadi. Onlayn o‘yinlar va qurilma proksisini ishlatmaydigan ilovalar esa VPNsiz ulanadi. Ruxsat faqat shu seans davomida amal qiladi.</string>
-    <string name="beside_honest_off">Ulashishni to‘xtatgach, internet ishlashi uchun televizor yoki TV qurilmasidagi proksini o‘chiring.</string>
+    <string name="beside_honest_text">Brauzer, video va yuklamalar shu telefon orqali o‘tadi. Aksariyat onlayn o‘yinlar va proksidan foydalanmaydigan ilovalar bu yo‘ldan o‘tmaydi. Qurilmalarga faqat shu seans davomida ruxsat beriladi.</string>
+    <string name="beside_honest_off">Ulashish to‘xtaganda, internet yana ishlashi uchun boshqa qurilmadagi proksini o‘chiring.</string>
     <string name="beside_note_on">Ulashish %1$s:%2$s</string>
     <string name="beside_note_ask">Yangi qurilma %1$s</string>
     <string name="beside_short_off">O‘chiq</string>

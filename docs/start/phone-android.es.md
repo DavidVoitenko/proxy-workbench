@@ -29,30 +29,47 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 ## Qué más puede hacer la aplicación
 
-<p><img src="../assets/screenshots/open/android-countries.webp" alt="La página Países: El más rápido y la lista; las barras indican la velocidad de respuesta de cada país" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La página Mi servidor o proxy con el botón Comprobar y conectar" width="260"></p>
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="La página Países: El más rápido y la lista; las barras indican la velocidad de respuesta de cada país" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La página Mi servidor o proxy con el botón Compruebe y conecte" width="260"></p>
 
-- **Elegir otro país.** Pulse **Países** abajo y elija uno. Al principio está seleccionado **El más rápido**.
+- **Elegir otro país.** Pulse **Países** abajo y elija uno. Al principio está seleccionado **El más rápido**. [Más información](choose-country.es.md)
+- **Para qué.** Pulse **Para qué: todo** debajo del país en la página principal y elija **Todo**, **Vídeo** (primero, mayor velocidad de descarga y servidores más duraderos), **Llamadas** (permite UDP, con una latencia baja y uniforme), **Juegos** (la latencia más baja y UDP) o **IA** (vuelve a usar los servicios de **Para servicios de IA**). Una prueba breve compara los mejores candidatos; cada descarga de vídeo ocupa como máximo 1 MB y se omite automáticamente con datos móviles hasta que la inicie tocando. La aplicación recuerda su elección y la mantiene al cambiar de servidor, sin reducir la protección ni cambiar de país. Si no hay ninguno adecuado, conecta como siempre y se lo indica.
 - **¿Es bueno este servidor?** Pulse **Velocidad y dirección** y luego **Comprobar**. [Qué significan las palabras](check-connection.es.md)
 - **Qué se abre con este servidor.** Pulse **Velocidad y dirección** y luego **Qué se abre**. La aplicación comprueba YouTube, Telegram, Instagram, servicios de IA y otros. Pulse uno de los que no se abran para buscar un servidor que sí lo abra.
+- **Protección.** Pulse **Más** y luego **Protección**. Elija **Estándar** (un servidor), **Sellada** (un servidor con Cloudflare WARP detrás, para que el dueño del servidor no vea los sitios que visita y Cloudflare no vea su dirección) o **Doble** (dos servidores en dos países). [Más información](../vpn/double-protection.md)
 - **Redes donde solo se abren los sitios permitidos.** Pulse **Más** y luego **Redes restringidas**. Verá si está en una de estas redes y si la reserva de servidores está lista. [Más información](allowed-sites-only.es.md)
+- **Compartir con un televisor o una consola.** Pulse **Más** y luego **Compartir la VPN** para compartir la VPN del teléfono por Wi-Fi o por su punto de acceso con una PlayStation, una Switch o un televisor con un menú de proxy. [Más información](tv-console-router.es.md)
 - **Dejar el banco fuera.** Pulse **Más** y después **Aplicaciones que usan la VPN**; desactive el banco en la lista.
 - **Juegos y llamadas.** Pulse **Más** y luego **Juegos y llamadas**. Verá el tiempo de respuesta del servidor para llamadas y juegos, podrá buscar un servidor con menos demora y hacer que solo un juego elegido use la VPN. Una VPN rara vez reduce la latencia; ayuda cuando un juego o sus servidores están bloqueados.
-- **Su propio proxy.** Pulse **Más** y después **Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Comprobar y conectar**. [Más información](own-proxy.es.md)
+- **Su propio proxy.** Pulse **Más** y después **Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Compruebe y conecte**. [Más información](own-proxy.es.md)
 - **ChatGPT y otros servicios de IA.** Pulse **Más** y después **Para servicios de IA**. Elija los que necesita; la aplicación busca un servidor que los acepte. [Más información](ai-services.es.md)
-- **Activar la conexión automática.** Pulse **Más** y después **Activar automáticamente**. La página muestra dos pasos en los ajustes de Android.
+- **Activar la conexión automáticamente.** Pulse **Más** y después **Activar automáticamente**. La página muestra dos pasos en los ajustes de Android.
+- **Activar la conexión en una red Wi-Fi ajena.** En **Más → Activar automáticamente → Activar en redes Wi-Fi ajenas** (desactivado de forma predeterminada), la VPN se conecta sola en todas las redes Wi-Fi que no estén marcadas como **Esta es mi red de casa**, usando el último país, la última protección y los últimos sitios elegidos. Las redes móviles tienen su propio interruptor. Las redes se reconocen sin permiso de ubicación ni nombres de Wi-Fi, así que vuelva a marcar **Esta es mi red de casa** si cambia de router. Si desactiva la VPN manualmente, permanecerá desactivada hasta que cambie de red. Una red Wi-Fi con una página de inicio de sesión espera hasta que inicie sesión. Con la aplicación cerrada, la VPN siempre activa de Android es más fiable; si no hay límites de batería, también puede iniciarse en segundo plano. Si Android lo impide, aparece una notificación con un único botón **Conectar**.
 - **Pausar y desactivar automáticamente.** Mientras esté conectado, pulse **Pausa** para desactivar la VPN durante 5 minutos, 15 minutos o 1 hora y volver a activarla automáticamente, o elija **Desactivar en una hora**.
 - **Botones en la notificación.** Mientras esté conectado, la notificación incluye **Desconectar**, **Otro servidor** y **Pausa** (15 minutos).
 - **Botón en la pantalla de inicio.** Añada el botón 2x1 desde **Más → Activar automáticamente → Añadir botón a la pantalla de inicio** para ver el estado y activar o desactivar la VPN.
 - **Países recientes.** En la página principal, pulse una de las banderas de los tres últimos países para conectarse allí. Manténgala pulsada para quitarla.
 - **Compartir la aplicación con alguien cercano.** Pulse **Más** y después **Compartir la aplicación**. El otro teléfono necesita internet para usar el código. Sin internet, use **Compartir por Wi-Fi** o **Enviar como archivo**.
-- **Ocultar siempre su dirección.** Pulse **Más** y después **Sitios que usan la VPN**, y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. Para evitarlo, active **Bloquear conexiones sin VPN** en los ajustes de VPN de Android.
-- **Obtener nuevas versiones.** La aplicación se actualiza sola. A veces Android le pide confirmación. Encontrará todo lo relacionado en **Más → Actualización**.
+- **Pasar a otro teléfono.** Pulse **Más** y luego **Pasar a otro teléfono** (o **Ya tengo esta aplicación** en la primera página de una instalación nueva). Consulte la sección siguiente.
+- **Ocultar siempre su dirección.** Pulse **Más → Para usuarios con experiencia → Sitios que usan la VPN** y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. **Bloquear conexiones sin VPN** en los ajustes de VPN de Android lo impide.
+- **¿Todo está bien?** Pulse **Más → Ayuda → ¿Todo está bien?** para comprobar el teléfono, la red y la aplicación con un solo toque y copiar un informe privado. [Más información](it-does-not-work.es.md#todo-está-bien)
+- **Obtener nuevas versiones.** La aplicación se actualiza sola. A veces Android le pide confirmación. Encontrará todo lo relacionado en **Más → Para usuarios con experiencia → Actualización** (y en **Más → Actualización** cuando haya una actualización lista).
 - **Proxies gratis para otra aplicación.** Pulse **Más** y después **Proxies gratis**. [Más información](find-free-proxies.es.md#en-un-teléfono-android)
-- **Su idioma.** La aplicación está en 24 idiomas y sigue el del teléfono. **Más → Idioma** solo cambia el de la aplicación.
+- **Una aplicación discreta.** En **Más → Una aplicación discreta** puede elegir un icono y un nombre neutros para la pantalla de inicio (Calculadora, Notas, Tiempo o Reloj), activar un bloqueo con el PIN, patrón, huella o cara del teléfono, o pulsar **Borrar todo** para eliminar los datos guardados y cerrar la aplicación. Android seguirá mostrando el nombre real en sus ajustes, el icono de VPN en la barra de estado mientras esté conectada y el aviso del sistema que Android exige.
+- **Su idioma.** La aplicación está en 24 idiomas y sigue el del teléfono. **Más → Idioma y tema** solo cambia el de la aplicación.
 
 **Después de instalarla.** Quite el permiso del paso 2: en los ajustes del teléfono, busque «aplicaciones desconocidas», elija su navegador y desactívelo.
 
-**Qué puede hacer la aplicación.** Cámara: solo para escanear un código, y Android pregunta antes. Instalar aplicaciones: solo sus propias actualizaciones. No pide acceso a contactos, ubicación, archivos ni mensajes.
+**Qué puede hacer la aplicación.** Cámara: solo para escanear un código, y Android pregunta antes. Bloqueo del teléfono: solo cuando activa el bloqueo de la aplicación. Instalar aplicaciones: solo sus propias actualizaciones. No pide acceso a contactos, ubicación, archivos ni mensajes.
+
+## Pasar a otro teléfono
+
+En un solo paso puede transferir sus servidores con sus nombres, el país elegido y el nivel de protección, los servidores marcados y ocultos, las reglas de aplicaciones y sitios, la rotación, el idioma y el tema. Las listas públicas, los resultados de comprobaciones, los registros y los registros de dispositivos (incluido Cloudflare) se quedan en el teléfono antiguo.
+
+1. En el teléfono antiguo, abra **Más → Pasar a otro teléfono** (también está en **Más → Ayuda**), pulse **Enviar desde este teléfono** y elija **Código en pantalla**, **Archivo** o **Por Wi-Fi sin internet**. La aplicación genera una frase de un solo uso y solo la muestra una vez.
+2. En el teléfono nuevo, pulse **Ya tengo esta aplicación** en la primera página (o abra **Más → Pasar a otro teléfono → Pasar a este teléfono**); después, escanee el código o abra el archivo e introduzca la frase.
+3. Lea qué se transferirá y elija **Sustituir todo en este teléfono** o **Añadir a lo que ya hay**. La conexión no se activa sola después de la transferencia.
+
+No envíe nunca el archivo junto con su frase. Una versión antigua de la aplicación del teléfono rechaza con un aviso los códigos de transferencia más recientes. También puede abrir el mismo archivo `.pwopen` en el programa del ordenador: importa sus propios servidores y omite los ajustes del teléfono sin mostrar ningún error.
 
 ## Si no ha funcionado
 
@@ -65,8 +82,8 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 ## Para usuarios con experiencia
 
-- **Change the address by itself.** En **Más → Para usuarios con experiencia → Change the address by itself**, elija cada 10, 30 o 60 minutos. La aplicación busca otro servidor mientras mantiene la conexión y solo cambia si funciona.
+- **Cambiar la dirección automáticamente.** En **Más → Para usuarios con experiencia → Cambiar la dirección automáticamente**, elija cada 10, 30 o 60 minutos. La aplicación busca otro servidor mientras mantiene la conexión y solo cambia si funciona.
 - **Su propio servidor.** El campo de **Más → Mi servidor o proxy** también admite enlaces, por ejemplo `vless://…`. [Su propio servidor](i-have-a-key.es.md)
-- **Sus servidores del ordenador.** En el ordenador, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**; elija **Android** y enfoque el código con la cámara: así se instala la aplicación. Pulse **La aplicación está instalada**. Escanee el siguiente código, el de sus servidores, desde la propia aplicación: **Más → Mi servidor o proxy → Escanear un código QR**.
+- **Sus servidores del ordenador.** En el ordenador, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, un televisor, una consola o un router**; elija **Android** y enfoque el código con la cámara: así se instala la aplicación. Pulse **La aplicación está instalada**. Escanee el siguiente código, el de sus servidores, desde la propia aplicación: **Más → Mi servidor o proxy → Escanear un código QR**.
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -250,7 +250,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 
 ### On a phone
 
-- **Android** has its own app, Workbench VPN, with the same button. [Guide](../start/phone-android.md)
+- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console and a computer](../start/tv-console-router.md) by a QR code, turns it on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
 - **iPhone:** press **Connect a phone** on the computer. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
 
 ### With other people

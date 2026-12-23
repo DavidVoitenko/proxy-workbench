@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s گھنٹے</string>
     <string name="polish_connect_again">دوبارہ کنیکٹ کریں</string>
     <string name="polish_connect_there">وہاں دوبارہ کنیکٹ کریں</string>
+    <string name="polish_shield_one_for">روزمرہ کی ویب سائٹس کے لیے تیز ترین</string>
+    <string name="polish_shield_sealed_for">ویب سائٹس سرور کے مالک سے چھپاتا ہے</string>
+    <string name="polish_shield_two_for">دو ملک، Cloudflare کے بغیر</string>
+    <string name="polish_ai_pick_first">اوپر کم از کم ایک سروس چنیں</string>
+    <string name="polish_beside_short">براؤزر، ویڈیو اور ڈاؤن لوڈ فون کے VPN سے گزرتے ہیں</string>
+    <string name="polish_pool_short">ڈیسک ٹاپ ایپ سے .pwb یا .txt فائل درآمد کریں</string>
+    <string name="polish_loading_next">چند سیکنڈ میں یہاں ملک دکھائی دیں گے</string>
+    <string name="polish_health_next">فون، نیٹ ورک، VPN اور اپ ڈیٹس جانچتا ہے، کچھ نہیں بھیجتا</string>
+    <string name="polish_must_next">ہر سطر میں ایک ویب سائٹ، پھر ایپ سب کے لیے سرور ڈھونڈتی ہے</string>
 </resources>

@@ -184,7 +184,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 - [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris dari penjual, lalu tekan **Periksa dan hubungkan**.
 - [Jika server berhenti berfungsi](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, aplikasi beralih ke server berikutnya yang berfungsi. Jika Anda mengizinkan server gratis, aplikasi dapat memakai salah satunya.
 - [Seluruh komputer atau browser](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
-- [Konsol gim, TV, atau router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Ponsel atau komputer memberikan alamat kepada PlayStation, Switch, atau TV. Komputer menyiapkan file untuk router.
+- [Konsol gim, TV, atau router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Ponsel atau komputer membantu menghubungkan PlayStation, Switch, Apple TV, Samsung, LG, atau Xbox. Komputer menyiapkan file untuk router.
 - [Situs yang menggunakan VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.
 - [Aplikasi tanpa VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Pilih file aplikasinya: cara ini tidak berlaku untuk Snap, Flatpak, dan AppImage. Di Mac dengan macOS 27, tentukan situs yang dikecualikan.
 - [Blokir iklan dan pelacak](../vpn/internet-connection.md)<sup>EN</sup>. Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.
@@ -215,27 +215,32 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [Tombol yang sama di ponsel](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 18 bahasa.
-- [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis.
+- [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.
 - [Periksa koneksi](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Kecepatan, kebersihan alamat, dan kebocoran.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [Situs yang bisa dibuka](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.
 - [Layanan AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Aplikasi mencari server yang diterima ChatGPT, Claude, Gemini, dan layanan lainnya.
 - [Proxy gratis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
 - [Aplikasi yang menggunakan VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.
 - [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Tempelkan baris dari penjual atau pindai kode.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [Perlindungan ekstra](../vpn/double-protection.md)<sup>EN</sup>. Server terhubung melalui Cloudflare WARP. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.
 - [Perlindungan ganda](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
 - [Situs tidak terbuka?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html) Ponsel akan mencari penyebabnya sendiri.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.id.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [Periksa apakah semuanya beres](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.id.html). Sekali tekan, aplikasi memeriksa ponsel, jaringan, dan aplikasi, menunjukkan apa yang perlu diperbaiki lebih dulu, lalu menyalin laporan tanpa data pribadi.
+- [Jaringan tertutup](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Aplikasi mengetahui saat jaringan hanya membuka situs yang disetujui dan menyimpan hingga 100 server sebagai cadangan untuk hari itu.
 - [Situs yang harus terbuka](../phone/phone-extras.md)<sup>EN</sup>. Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.
 - [Blokir iklan dan pelacak](../phone/phone-extras.md)<sup>EN</sup>. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
-- [Panggilan dan gim](../phone/phone-extras.md)<sup>EN</sup>. Setelah terhubung, aplikasi memberi tahu apakah panggilan dan gim dapat berfungsi lewat server ini.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [Gim dan panggilan](../phone/phone-extras.md)<sup>EN</sup>. Aplikasi memeriksa waktu respons server untuk panggilan dan gim, mencari server yang lebih cepat, dan hanya mengarahkan gim pilihan Anda lewat VPN.
+- [Pilih sesuai kebutuhan](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Video, panggilan, gim, atau layanan AI: aplikasi memeriksa beberapa server dan memilih yang sesuai.
+- [Bagikan VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. TV, konsol gim, komputer, atau ponsel lain dapat memindai kode QR di layar dan melihat panduan untuk perangkatnya.
+- [Jeda dan kontrol cepat](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Jeda selama 5, 15, atau 60 menit, matikan otomatis setelah satu jam, gunakan tombol di notifikasi atau widget layar utama.
+- [Ganti alamat sesuai jadwal](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi beralih ke server lain yang berfungsi setiap 10, 30, atau 60 menit tanpa memutus koneksi.
+- [Otomatis di Wi-Fi yang tidak dikenal](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). VPN menyala saat tersambung ke jaringan yang tidak dikenal dan, jika Anda mau, mati saat di rumah.
+- [Aplikasi yang tidak mencolok](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Ganti ikon dan nama, kunci dengan sidik jari atau kode ponsel, dan gunakan tombol “Hapus semua”.
+- [Pindah ke ponsel lain](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Server sendiri, favorit, dan setelan ikut berpindah dengan satu kode.
 - [Tombol di setelan cepat](../phone/phone-extras.md)<sup>EN</sup>. Ketuk sekali untuk menyalakan atau mematikan VPN.
 - [Android TV dan Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Aplikasi yang sama, dengan kendali jarak jauh.
 - [Bagikan kepada orang di dekat Anda](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.
@@ -263,7 +268,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 <summary><b>Jaringan yang hanya membuka situs yang disetujui</b> · <b>2</b></summary>
 
 - [Periksa](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Cari tahu apakah jaringan Anda termasuk jenis ini. Saat ini aplikasi mengetahui situs yang disetujui di tiga negara. Panduan menjelaskan cara memeriksanya sendiri.
-- [Cadangan](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Selagi jaringan masih terbuka, aplikasi menyimpan hingga 200 server yang aktif untuk digunakan saat tidak ada yang dapat diunduh.
+- [Cadangan](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.id.html). Selagi jaringan masih terbuka, aplikasi menyimpan server yang aktif untuk digunakan nanti, hingga 200 di komputer dan 100 di ponsel.
 
 Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringan seperti ini. Hasilnya bergantung pada operator dan wilayah, serta dapat berubah setiap hari.
 

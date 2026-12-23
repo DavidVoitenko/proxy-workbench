@@ -13,7 +13,7 @@ order: 15.5
 
 Serwer nieznajomego nadaje się do stron i filmów. Nie używaj go do haseł, banku, pracy ani dokumentów.
 
-Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy za nich ręczyć. Aplikacja pobiera adresy z publicznych list w internecie. Nie wiadomo, dlaczego ktoś udostępnił swój serwer wszystkim. Może się nawet zdarzyć, że proxy jest otwarte przez pomyłkę.
+Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy za nich ręczyć. Aplikacja pobiera ich adresy z publicznych list w internecie. Nie wiadomo, dlaczego ktoś udostępnił swój serwer wszystkim. Może się nawet zdarzyć, że proxy jest otwarte przez pomyłkę.
 
 ## Kto co widzi
 
@@ -21,8 +21,8 @@ Darmowymi serwerami i proxy zarządzają nieznajomi. Nie znamy ich i nie możemy
 | --- | --- | --- | --- |
 | **Bezpłatny serwer** | Jego właściciel, czyli nieznajomy. Widzi też Twój adres. | Strony i filmy bez logowania | Hasła, bank, praca, dokumenty, torrenty |
 | **Darmowe proxy** | Właściciel, czyli nieznajomy, który widzi też Twój adres. Również operator internetu: połączenie z proxy zwykle nie jest szyfrowane. | Publiczne strony i sprawdzanie, jak strona wygląda w innym kraju | Hasła, bank, praca, dokumenty, torrenty |
-| **Płatne proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również operator internetu. | Wszystko, czemu ufasz na tyle, by powierzyć to sprzedawcy | Bank i dokumenty, chyba że ufasz sprzedawcy |
-| [**Własny serwer**](own-server.pl.md) | Firma hostingowa widzi, dokąd trafiają dane z serwera, i zwykle wie, kto płaci. Nie ma tam nieznajomych. | Konta, poczta i codzienne sprawy. Bank może zablokować adres serwera. | Udostępnianie go nieznajomym: ich działania będą wyglądać tak, jakby to Ty je wykonał |
+| **Płatne proxy lub VPN** | Sprzedawca. Widzi też Twój adres i zazwyczaj wie, kto zapłacił. Przy proxy bez szyfrowania widzi go również operator internetu. | Wszystko, czemu ufasz na tyle, by powierzyć to sprzedawcy | Bank i dokumenty, chyba że masz pewność, że sprzedawca jest godny zaufania |
+| [**Własny serwer**](own-server.pl.md) | Firma hostingowa widzi, dokąd trafiają dane z serwera, i zwykle wie, kto płaci. Nie ma tam nieznajomych. | Konta, poczta i codzienne sprawy. Bank może odmówić połączenia z adresu serwera. | Udostępnianie go nieznajomym: ich działania będą wyglądać tak, jakby to Ty je wykonał |
 | **Bez serwera** | Jak zwykle, operator internetu. | Wszystko w zwykłym internecie, również bank | Ukrywanie adresu: strony go widzą |
 
 Klucz udostępniony wszystkim na czacie lub kanale też daje darmowy serwer: zarządza nim nieznajomy. Aplikacja nie odróżni takiego klucza od własnego i traktuje go jak Twój.
@@ -36,15 +36,15 @@ Dlaczego torrenty się nie nadają: każda osoba udostępniająca ten sam plik w
 - **Szyfrowanie stron: `https://`.** Właściciel serwera widzi nazwę strony, ale nie treść, którą czytasz lub wpisujesz. Stronę oznaczoną przez przeglądarkę jako „Niezabezpieczona” można odczytać i zmienić. Jeśli przeglądarka ostrzega o certyfikacie, zamknij stronę.
 - **Sprawdzanie certyfikatów.** Przed połączeniem aplikacja otwiera przez serwer prawdziwą stronę i sprawdza jej certyfikat. Nie korzysta z serwera, który go podmienia.
 - **Strony bez szyfrowania.** Aplikacja nie przepuszcza przez znalezione darmowe serwery i proxy zwykłych stron `http://`: właściciel mógłby je czytać i zmieniać. Na telefonie możesz na to zezwolić do czasu rozłączenia: **Więcej → Dla zaawansowanych → Co jest teraz chronione**. Strony otwierają się przez klucz dodany samodzielnie.
-- **Dwa serwery.** Połączenie może przechodzić kolejno przez dwa serwery. Pierwszy widzi Twój adres, ale nie strony; drugi widzi strony, ale nie Twój adres. Działa to wolniej. Nie pomaga, jeśli oba serwery należą do jednej osoby albo drugi jest proxy bez szyfrowania.
+- **Dwa serwery.** Połączenie może przechodzić kolejno przez dwa serwery. Pierwszy widzi Twój adres, ale nie strony; drugi widzi strony, ale nie Twój adres. Działa to wolniej. Nie pomaga, jeśli oba serwery należą do jednej osoby albo drugi jest proxy bez szyfrowania. Na Androidzie na stronie **Więcej → Ochrona** jest też opcja **Szczelna**: serwer z Cloudflare WARP za nim. Dzięki temu właściciel serwera nie widzi otwieranych przez Ciebie stron, a Cloudflare nie widzi Twojego adresu. [Więcej informacji](../vpn/double-protection.md)
 
 ## Czego aplikacja nie potrafi
 
-- Sprawdzić, kto zarządza darmowym serwerem i co zapisuje. Test pokazuje, że serwer działa, ale nie potwierdza, że można mu ufać.
+- Ustalić, kto prowadzi darmowy serwer ani co zapisuje. Sprawdzenie potwierdza, że serwer działa, ale nie że można mu ufać.
 - Sprawdzić każdej strony. Serwer może podrobić stronę, której nie sprawdzono. Wtedy ostrzeże Cię tylko przeglądarka.
-- Nadzorować proxy skopiowanego do innego programu. Te testy tam nie działają.
+- Nadzorować proxy skopiowanego do innego programu. Te sprawdzenia tam nie działają.
 - Ukryć Cię przed stroną, na której się zalogujesz.
-- Ochronić przed wirusem w pliku ani fałszywą stroną.
+- Ochronić Cię przed wirusem w pliku lub fałszywą stroną.
 - Ukryć przed operatorem internetu, że używasz VPN.
 
 ## Jeśli już coś wpiszesz przez serwer nieznajomego
@@ -59,15 +59,23 @@ Jeśli adres strony był prawidłowy, a przeglądarka nie oznaczyła jej jako �
 
 ## Za co odpowiadasz
 
-- **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź te, które obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji.
+- **Prawo.** Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź, jakie obowiązują u Ciebie. Odpowiadasz za sposób korzystania z aplikacji.
 - **Serwery innych osób.** Nie przeprowadzaj przez nie ataków, nie rozsyłaj spamu, nie włamuj się i nie pobieraj ogromnych plików. Korzystają z nich też inni.
 - **Brak gwarancji.** Aplikacja jest darmowa i nie ma gwarancji, zgodnie z licencjami: [na komputer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) i [na Androida](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ta strona nie jest poradą prawną.
 
 ## Gdzie znaleźć tę stronę w aplikacji
 
 - **Na komputerze:** **Internet → Wszystkie sposoby i ustawienia → Czy to bezpieczne?** Ten sam odnośnik jest w pytaniu przed darmowymi serwerami i pod listą proxy.
-- **Na telefonie z Androidem:** **Więcej → Pomoc → Czy to bezpieczne?**
+- **Na telefonie z Androidem:** **Więcej → Pomoc → Jak bezpieczne to jest?**
+
+## Jeśli VPN w telefonie naraża Cię na niebezpieczeństwo
+
+Na Androidzie otwórz **Więcej → Aplikacja, która się nie wyróżnia**:
+
+- **Ikona i nazwa na ekranie głównym.** Wybierz Kalkulator, Notatki, Pogodę lub Zegar na ekran główny i Android TV. Powiadomienia staną się neutralne i będą ukryte na ekranie blokady. Przycisk szybkich ustawień i widżet na ekranie głównym również pozostaną neutralne albo możesz je usunąć. Android nadal pokazuje prawdziwą nazwę w ustawieniach Androida, ikonę VPN na pasku stanu podczas połączenia oraz wymagane przez system powiadomienie.
+- **Blokada aplikacji.** Wymagaj odcisku palca, rozpoznania twarzy, PIN-u lub wzoru przy otwieraniu aplikacji, od razu albo po 1 lub 5 minutach działania w tle. Strony nigdy nie pojawiają się na liście ostatnich aplikacji. Połączenie, przycisk szybkich ustawień i przyciski powiadomień nadal działają, więc zawsze możesz wyłączyć połączenie.
+- **Usuń wszystko.** Po jednym potwierdzeniu usuwa z telefonu wszystkie zapisane połączenia, ustawienia, listy i raporty, a następnie zamyka aplikację tak jak po instalacji.
 
 Nie chcesz korzystać z serwerów nieznajomych? Wybierz [proxy lub VPN od zaufanej osoby](i-have-a-key.pl.md) albo skonfiguruj [własny serwer](own-server.pl.md). Informacje o adresach, z którymi łączy się sama aplikacja, znajdziesz w dokumencie [Prywatność](../privacy.md).
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo napisz do [projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

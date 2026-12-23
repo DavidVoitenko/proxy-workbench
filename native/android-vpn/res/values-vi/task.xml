@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Mục đích</string>
+    <string name="task_lead">Chọn điều bạn cần lúc này. Ứng dụng sẽ chọn máy chủ phù hợp.</string>
+    <string name="task_home_any">Dùng cho: mọi việc</string>
+    <string name="task_any">Mọi việc</string>
+    <string name="task_any_hint">Máy chủ nhanh nhất mở được trang web bị chặn</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Ưu tiên tốc độ tải xuống cao và máy chủ ổn định</string>
+    <string name="task_calls">Cuộc gọi</string>
+    <string name="task_calls_hint">Hỗ trợ UDP, độ trễ thấp và ổn định</string>
+    <string name="task_games">Trò chơi</string>
+    <string name="task_games_hint">Độ trễ thấp nhất, hỗ trợ UDP qua máy chủ</string>
+    <string name="task_ai">AI</string>
+    <string name="task_ai_hint">Máy chủ được các dịch vụ AI bạn chọn chấp nhận</string>
+    <string name="task_for_video">Dùng cho video</string>
+    <string name="task_for_calls">Dùng cho cuộc gọi</string>
+    <string name="task_for_games">Dùng cho trò chơi</string>
+    <string name="task_for_ai">Dùng cho AI</string>
+    <string name="task_fallback">Không có máy chủ phù hợp, đã kết nối như thường lệ</string>
+    <string name="task_searching">Đang tìm máy chủ phù hợp</string>
+    <string name="task_ai_pick">Chọn dịch vụ AI cần truy cập</string>
+    <string name="task_metered_note">Khi dùng dữ liệu di động, chỉ kiểm tra tốc độ khi bạn chạm.</string>
+</resources>

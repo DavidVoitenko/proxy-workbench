@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Ne için</string>
+    <string name="task_lead">Şu an neyin önemli olduğunu seçin. Uygulama uygun bir sunucu seçer.</string>
+    <string name="task_home_any">Ne için: her şey</string>
+    <string name="task_any">Her şey</string>
+    <string name="task_any_hint">Engelli siteleri açan en hızlı sunucu</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Öncelik yüksek indirme hızı ve kararlı sunucular</string>
+    <string name="task_calls">Aramalar</string>
+    <string name="task_calls_hint">UDP bağlantısı, düşük ve dengeli gecikme</string>
+    <string name="task_games">Oyunlar</string>
+    <string name="task_games_hint">En düşük gecikme ve sunucu üzerinden UDP</string>
+    <string name="task_ai">Yapay zekâ</string>
+    <string name="task_ai_hint">Seçtiğiniz yapay zekâ servislerinin kabul ettiği sunucu</string>
+    <string name="task_for_video">Video için</string>
+    <string name="task_for_calls">Aramalar için</string>
+    <string name="task_for_games">Oyunlar için</string>
+    <string name="task_for_ai">Yapay zekâ için</string>
+    <string name="task_fallback">Bu görev için uygun sunucu bulunamadı, normal şekilde bağlanıldı</string>
+    <string name="task_searching">Bu görev için sunucu aranıyor</string>
+    <string name="task_ai_pick">Hangi yapay zekâ servislerine erişilmesi gerektiğini seçin</string>
+    <string name="task_metered_note">Mobil veride hız testi yalnızca dokunduğunuzda çalışır.</string>
+</resources>

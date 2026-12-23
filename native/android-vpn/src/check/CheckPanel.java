@@ -24,6 +24,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.IntConsumer;
+import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.servers.Vault;
@@ -119,6 +120,7 @@ public final class CheckPanel {
             window.setOnDismissListener(d -> { if (current == this) stop(); });
             window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             window.show();
+            if (activity instanceof MainActivity) ((MainActivity) activity).shown(window);
             cancel = window.getButton(AlertDialog.BUTTON_NEGATIVE);
             prepareButton(cancel);
             cancel.setOnClickListener(v -> { if (current == this) stop(); });

@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s saat</string>
     <string name="polish_connect_again">Yenidən qoşul</string>
     <string name="polish_connect_there">Oraya yenidən qoşul</string>
+    <string name="polish_shield_one_for">Gündəlik saytlar üçün ən sürətli</string>
+    <string name="polish_shield_sealed_for">Saytları server sahibindən gizlədir</string>
+    <string name="polish_shield_two_for">İki ölkə, Cloudflare olmadan</string>
+    <string name="polish_ai_pick_first">Yuxarıdan ən azı bir xidmət seçin</string>
+    <string name="polish_beside_short">Brauzer, video və yükləmələr telefonun VPN-indən keçir</string>
+    <string name="polish_pool_short">Masaüstü tətbiqindən .pwb və ya .txt faylı açın</string>
+    <string name="polish_loading_next">Ölkələr bir neçə saniyəyə burada görünəcək</string>
+    <string name="polish_health_next">Telefonu, şəbəkəni, VPN-i və yeniləmələri yoxlayır, heç nə göndərmir</string>
+    <string name="polish_must_next">Hər sətirdə bir sayt yazın, sonra tətbiq hamısı üçün server tapacaq</string>
 </resources>

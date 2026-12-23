@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">In fremdem Wi-Fi einschalten</string>
+    <string name="autonet_row_hint">Verbindet sich außerhalb heimischer Netze automatisch</string>
+    <string name="autonet_lead">In jedem Wi-Fi, das Sie nicht als Zuhause markiert haben, verbindet sich das VPN automatisch mit Ihrem zuletzt gewählten Land, Schutz und Websites.</string>
+    <string name="autonet_on">An</string>
+    <string name="autonet_off">Aus</string>
+    <string name="autonet_wifi_hint">Schaltet sich in Wi-Fi-Netzen ein, die nicht als Zuhause markiert sind</string>
+    <string name="autonet_mobile">In Mobilfunknetzen einschalten</string>
+    <string name="autonet_mobile_hint">Verbindet sich bei mobiler Datenverbindung automatisch</string>
+    <string name="autonet_now_section">Aktuelles Netz</string>
+    <string name="autonet_now_strange">Jetzt: fremdes Netz</string>
+    <string name="autonet_now_home">Jetzt: Heimnetz</string>
+    <string name="autonet_now_mobile">Jetzt: Mobilfunknetz</string>
+    <string name="autonet_now_portal">Jetzt: Wi-Fi wartet auf Anmeldung</string>
+    <string name="autonet_now_vpn">Jetzt: Ein anderes VPN ist eingeschaltet</string>
+    <string name="autonet_now_other">Jetzt: Kabelnetz oder anderes Netz</string>
+    <string name="autonet_now_none">Jetzt: Kein Wi-Fi</string>
+    <string name="autonet_mark_home">Das ist mein Zuhause</string>
+    <string name="autonet_forget_this">Dieses Netz vergessen</string>
+    <string name="autonet_router_note">Netze werden anhand der Routeradressen erkannt, ohne Standortzugriff oder Wi-Fi-Namen. Ein Café mit denselben Routereinstellungen kann wie Ihr Zuhause wirken. Wenn Sie Ausnahmen vermeiden möchten, schalten Sie unten das durchgehend aktive VPN ein. Wenn Sie den Router wechseln, tippen Sie erneut auf „Das ist mein Zuhause“.</string>
+    <string name="autonet_home_section">Im Heimnetz</string>
+    <string name="autonet_home_nothing">Nichts tun</string>
+    <string name="autonet_home_turn_off">Ausschalten, wenn es sich selbst eingeschaltet hat</string>
+    <string name="autonet_home_note">Ein manuell eingeschaltetes VPN bleibt an. Ein manuell ausgeschaltetes VPN bleibt aus, bis sich das Netz ändert.</string>
+    <string name="autonet_homes_section">Gespeicherte Heimnetze</string>
+    <string name="autonet_homes_empty">Noch keine Heimnetze gespeichert.</string>
+    <string name="autonet_home_item">Heimnetz %1$s</string>
+    <string name="autonet_home_added">%1$s gespeichert</string>
+    <string name="autonet_home_added_now">%1$s gespeichert · jetzt</string>
+    <string name="autonet_forget_item">%1$s vergessen</string>
+    <string name="autonet_bg_section">Während die App geschlossen ist</string>
+    <string name="autonet_always_on_active">In Android ist „Durchgehend aktives VPN“ eingeschaltet. Daher hält Android das VPN überall eingeschaltet.</string>
+    <string name="autonet_always_on">Durchgehend aktives VPN in Android</string>
+    <string name="autonet_always_on_hint">Zuverlässiger, wenn das VPN in jedem Netz eingeschaltet sein soll</string>
+    <string name="autonet_battery">Ohne Akkuoptimierung zulassen</string>
+    <string name="autonet_battery_hint">Ermöglicht Android 12 und neuer, das VPN im Hintergrund zu starten</string>
+    <string name="autonet_silent">Benachrichtigungen zulassen</string>
+    <string name="autonet_silent_hint">Für die Schaltfläche „Verbinden“ nötig, wenn Android den Start im Hintergrund blockiert</string>
+    <string name="autonet_bg_note">Wenn Android den Start im Hintergrund blockiert, erscheint eine Benachrichtigung mit der Schaltfläche „Verbinden“. Bei einem Wi-Fi mit Anmeldeseite wartet das VPN, bis Sie sich angemeldet haben.</string>
+    <string name="autonet_channel">VPN bei Netzwechsel</string>
+    <string name="autonet_note_title_wifi">Fremdes Wi-Fi-Netz</string>
+    <string name="autonet_note_title_mobile">Mobilfunknetz</string>
+    <string name="autonet_note_blocked">Android hat den Start des VPN im Hintergrund blockiert. Tippen Sie auf „Verbinden“, um es einzuschalten.</string>
+    <string name="autonet_note_open">Tippen Sie auf „Verbinden“, um das VPN in diesem Netz einzuschalten.</string>
+</resources>

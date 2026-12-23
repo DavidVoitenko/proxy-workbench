@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Do czego</string>
+    <string name="task_lead">Wybierz, co jest teraz ważne. Aplikacja dobierze odpowiedni serwer.</string>
+    <string name="task_home_any">Do czego: wszystko</string>
+    <string name="task_any">Wszystko</string>
+    <string name="task_any_hint">Najszybszy serwer otwierający zablokowane strony</string>
+    <string name="task_video">Wideo</string>
+    <string name="task_video_hint">Najpierw większa szybkość pobierania i stabilne serwery</string>
+    <string name="task_calls">Rozmowy</string>
+    <string name="task_calls_hint">UDP działa, a opóźnienie jest małe i stabilne</string>
+    <string name="task_games">Gry</string>
+    <string name="task_games_hint">Najmniejsze opóźnienie i UDP przez serwer</string>
+    <string name="task_ai">AI</string>
+    <string name="task_ai_hint">Serwer akceptowany przez wybrane usługi AI</string>
+    <string name="task_for_video">Do wideo</string>
+    <string name="task_for_calls">Do rozmów</string>
+    <string name="task_for_games">Do gier</string>
+    <string name="task_for_ai">Do AI</string>
+    <string name="task_fallback">Nie znaleziono serwera do tego zadania, połączono jak zwykle</string>
+    <string name="task_searching">Szukanie serwera do tego zadania</string>
+    <string name="task_ai_pick">Wybierz usługi AI, które mają działać</string>
+    <string name="task_metered_note">Przy danych komórkowych test szybkości działa tylko po dotknięciu.</string>
+</resources>

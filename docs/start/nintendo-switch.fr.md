@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Nintendo Switch et Switch 2 avec un VPN"
-description: "Saisissez l’adresse et le port fournis par un téléphone Android ou un ordinateur dans les réglages réseau de la Switch."
+description: "Saisissez l’adresse et le port fournis par un téléphone Android ou un ordinateur dans les paramètres réseau de la Switch."
 entrance: open
 order: 18.2
 ---
@@ -11,37 +11,45 @@ order: 18.2
 
 [English](nintendo-switch.md)
 
-Vous ne pouvez pas installer d’application VPN sur une Nintendo Switch ou une Switch 2, mais leurs réglages réseau permettent de configurer un proxy manuellement. Utilisez un téléphone Android ou un ordinateur connecté au même réseau.
+Vous ne pouvez pas installer d’application VPN sur une Nintendo Switch ou une Switch 2, mais leurs paramètres réseau permettent de configurer un proxy manuellement. Le proxy est une adresse de votre téléphone ou de votre ordinateur qui fait passer le trafic web de la console par le VPN.
 
-**Le bouton qu’il vous faut : Partager le VPN avec un téléviseur** (Android)
+**Ce qu’il vous faut :** une Nintendo Switch ou une Switch 2, et un téléphone Android ou un ordinateur connecté au même Wi-Fi domestique ou au point d’accès du téléphone, ou relié au même routeur par câble. Un Wi-Fi invité sépare les appareils et ne fonctionnera pas.
+
+**Le bouton qu’il vous faut : Partager le VPN** (Android)
 
 ## Depuis un téléphone Android
 
-1. Connectez **Workbench VPN** sur le téléphone via un serveur. Le mode direct ne permet pas le partage. [Android](phone-android.fr.md).
-2. Ouvrez **Plus → Partager le VPN avec un téléviseur** et appuyez sur **Activer le partage**. L’écran affiche une adresse et un port.
+1. Connectez **Workbench VPN** sur le téléphone via un serveur. Le mode de contournement direct ne permet pas le partage. Pour installer l’application : [Android](phone-android.fr.md).
+2. Ouvrez **Plus → Partager le VPN** et appuyez sur **Activer le partage**. Gardez cette page ouverte : l’**Adresse** et le **Port** se trouvent juste sous les étapes (le port est généralement `8899`).
 3. Connectez la Switch ou la Switch 2 au même Wi-Fi, au point d’accès du téléphone ou au même routeur avec un câble LAN.
-4. Ouvrez les réglages du proxy : Menu HOME → Paramètres de la console → Internet → Paramètres Internet. Sélectionnez votre réseau enregistré, choisissez Modifier les paramètres, puis activez Paramètres proxy. Si le nom d’un réglage diffère légèrement après une mise à jour de la Switch ou de la Switch 2, ouvrez les réglages du réseau enregistré et cherchez Proxy.
-5. Saisissez l’adresse du téléphone dans Serveur et le port dans Port. Laissez Authentification automatique sur Désactivée. Choisissez Enregistrer, puis **OK**.
-6. Connectez-vous au réseau ou lancez le test de connexion. Le téléphone vous demande si l’appareil est à vous : appuyez sur **Oui**. Relancez le test sur la console.
+4. Ouvrez les paramètres du proxy : Menu HOME → Paramètres de la console → Internet → Paramètres Internet. Sous Réseaux enregistrés, sélectionnez votre réseau enregistré, choisissez Modifier les paramètres, faites défiler jusqu’à Paramètres proxy et activez-le. Si le nom d’un réglage diffère légèrement entre les versions de la Switch et de la Switch 2, ouvrez les paramètres du réseau enregistré et cherchez Proxy.
+5. Saisissez l’adresse du téléphone dans Serveur et le port dans Port. Laissez Authentification automatique sur Désactivée (laissez vides les champs du nom d’utilisateur et du mot de passe). Sélectionnez Enregistrer, puis **OK**.
+6. Connectez-vous au réseau ou lancez Tester la connexion. Le téléphone vous demande si l’appareil est à vous : appuyez sur **Oui**. Relancez Tester la connexion sur la console.
+
+**Comment vérifier que cela fonctionne :** Tester la connexion réussit, l’adresse de la console apparaît sous **Appareils autorisés** sur le téléphone, et Nintendo eShop ou une vidéo s’ouvre dans le pays du VPN.
 
 ## Depuis un ordinateur
 
 1. Ouvrez Proxy Workbench sur l’ordinateur et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
-2. Appuyez sur **Téléphone et autres appareils**, puis sur **Télé et console**, **Console ou télé avec réglage de proxy** et **Afficher l’adresse et le port**.
-3. Saisissez cette adresse et ce port sur la Switch ou la Switch 2, dans Paramètres proxy, puis enregistrez.
-4. Lancez le test de connexion sur la console. Appuyez sur **Oui, autoriser** sur l’ordinateur, puis relancez le test.
+2. Appuyez sur **Téléphone et autres appareils**, puis sur **Télé et console**, **Console ou télé avec réglage de proxy** et **Afficher l’adresse et le port**. L’**Adresse** et le **Port** apparaissent sur cette page (le port est généralement `8888`, `8080` ou `3128`). Sur un Wi-Fi public sans mot de passe, l’application vous demande d’abord votre accord, car d’autres personnes utilisent ce réseau.
+3. Saisissez cette adresse et ce port sur la Switch ou la Switch 2, dans Paramètres proxy. Laissez Authentification automatique désactivée, puis sélectionnez Enregistrer et **OK**.
+4. Lancez Tester la connexion sur la console. Appuyez sur **Oui, autoriser** sur l’ordinateur, puis relancez Tester la connexion.
+
+**Comment vérifier que cela fonctionne :** l’ordinateur affiche **La connexion passe par cet ordinateur.** à côté de l’adresse de la console, et le test de connexion réussit.
 
 ## Ce qui passe par le VPN et comment rétablir la connexion
 
-- Nintendo eShop, les mises à jour, les téléchargements et les vidéos passent par le VPN.
-- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour les faire passer par le VPN, il faut un routeur avec [votre propre serveur](i-have-a-key.fr.md). Voir [télé, console ou routeur](tv-console-router.fr.md).
-- L’autorisation sur le téléphone ne dure que le temps de la session. Si le VPN ou le Wi-Fi se coupe, le partage s’arrête automatiquement.
-- Quand le partage s’arrête ou que l’ordinateur est éteint, la console n’a plus Internet. Réglez Paramètres proxy sur Désactivé et enregistrez.
+- Nintendo eShop, les mises à jour, les téléchargements et les vidéos passent par le VPN (TCP uniquement).
+- Les jeux en ligne utilisent surtout UDP et contournent le proxy. Pour jouer en ligne, il faut un routeur avec [votre propre serveur](i-have-a-key.fr.md). Voir [une télé, une console ou un routeur](tv-console-router.fr.md).
+- Sur le téléphone Android, l’autorisation ne dure que le temps de la session. Si le VPN ou le Wi-Fi se coupe, le partage s’arrête automatiquement. Appuyez sur **Déconnecter** à côté de l’appareil ou sur **Arrêter le partage** pour y mettre fin.
+- Sur l’ordinateur, l’accès reste enregistré sur le même réseau domestique après un redémarrage (jusqu’à 8 appareils à la fois). Appuyez sur **Retirer** à côté de l’appareil ou sur **Désactiver pour tous** pour y mettre fin.
+- Quand le partage s’arrête ou que l’ordinateur est éteint, la console n’a plus Internet. Désactivez Paramètres proxy et sélectionnez Enregistrer.
 
-## Si ça n’a pas marché
+## Si cela ne fonctionne pas
 
-- **Le téléphone ou l’ordinateur ne vous demande rien.** La console doit être sur le même réseau domestique. Un réseau invité sépare les appareils. Autorisez les connexions entrantes si l’ordinateur vous le demande.
-- **Ça a fonctionné, puis ça s’est arrêté.** Le routeur a peut-être attribué une nouvelle adresse au téléphone ou à l’ordinateur, ou le partage du téléphone s’est arrêté. Vérifiez l’adresse et saisissez-la de nouveau.
-- **eShop s’ouvre, mais pas les jeux en ligne.** Le trafic de jeu en UDP contourne le proxy. Il faut un routeur pour jouer en ligne via le VPN.
+- **Le téléphone ou l’ordinateur ne vous demande rien.** La console doit être sur le même réseau domestique, pas sur un Wi-Fi invité. Autorisez les connexions entrantes si le pare-feu de l’ordinateur vous le demande.
+- **Cela a fonctionné, puis s’est arrêté.** Le routeur a peut-être attribué une nouvelle adresse au téléphone ou à l’ordinateur, ou le partage du téléphone s’est arrêté. Vérifiez l’écran et saisissez l’adresse et le port actuels.
+- **eShop s’ouvre, mais pas les jeux en ligne.** Le trafic de jeu en UDP contourne le proxy. Pour jouer en ligne, il faut un routeur avec votre propre serveur.
+- **La console n’a plus Internet après l’arrêt du partage.** Désactivez Paramètres proxy sur la Switch ou la Switch 2 et enregistrez.
 
 Un problème ? Demandez à une IA ou [écrivez au projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

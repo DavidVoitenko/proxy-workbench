@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">낯선 Wi-Fi에서 켜기</string>
+    <string name="autonet_row_hint">집 네트워크가 아니면 자동으로 연결해요</string>
+    <string name="autonet_lead">집으로 표시하지 않은 Wi-Fi에서는 마지막으로 선택한 국가, 보호 설정과 사이트를 사용해 VPN이 자동으로 연결돼요.</string>
+    <string name="autonet_on">켜짐</string>
+    <string name="autonet_off">꺼짐</string>
+    <string name="autonet_wifi_hint">집으로 표시하지 않은 Wi-Fi에서 켜져요</string>
+    <string name="autonet_mobile">모바일 네트워크에서 켜기</string>
+    <string name="autonet_mobile_hint">모바일 데이터를 사용하면 자동으로 연결돼요</string>
+    <string name="autonet_now_section">현재 네트워크</string>
+    <string name="autonet_now_strange">현재: 낯선 네트워크</string>
+    <string name="autonet_now_home">현재: 집 네트워크</string>
+    <string name="autonet_now_mobile">현재: 모바일 네트워크</string>
+    <string name="autonet_now_portal">현재: 로그인해야 하는 Wi-Fi</string>
+    <string name="autonet_now_vpn">현재: 다른 VPN이 켜져 있음</string>
+    <string name="autonet_now_other">현재: 유선 또는 기타 네트워크</string>
+    <string name="autonet_now_none">현재: Wi-Fi 없음</string>
+    <string name="autonet_mark_home">집으로 표시</string>
+    <string name="autonet_forget_this">이 네트워크 삭제</string>
+    <string name="autonet_router_note">네트워크 이름이나 위치 정보 권한 없이 라우터 주소로 네트워크를 구분해요. 라우터 설정이 같은 카페는 집으로 인식될 수 있어요. 예외 없이 모든 네트워크에서 VPN을 사용하려면 아래의 항상 사용 설정 VPN을 켜세요. 라우터를 바꾸면 다시 ‘집으로 표시’를 누르세요.</string>
+    <string name="autonet_home_section">집 네트워크에서</string>
+    <string name="autonet_home_nothing">아무것도 하지 않기</string>
+    <string name="autonet_home_turn_off">자동으로 켜졌다면 끄기</string>
+    <string name="autonet_home_note">직접 켠 VPN은 계속 켜져 있어요. 직접 끈 VPN은 네트워크가 바뀔 때까지 꺼진 상태로 유지돼요.</string>
+    <string name="autonet_homes_section">저장된 집 네트워크</string>
+    <string name="autonet_homes_empty">저장된 집 네트워크가 아직 없어요.</string>
+    <string name="autonet_home_item">집 네트워크 %1$s</string>
+    <string name="autonet_home_added">저장됨: %1$s</string>
+    <string name="autonet_home_added_now">저장됨: %1$s · 현재</string>
+    <string name="autonet_forget_item">%1$s 삭제</string>
+    <string name="autonet_bg_section">앱이 닫혀 있을 때</string>
+    <string name="autonet_always_on_active">Android에서 ‘항상 사용 설정 VPN’이 켜져 있어 모든 네트워크에서 VPN이 계속 켜져 있어요.</string>
+    <string name="autonet_always_on">Android의 항상 사용 설정 VPN</string>
+    <string name="autonet_always_on_hint">모든 네트워크에서 VPN을 사용하려면 이 방법이 더 안정적이에요</string>
+    <string name="autonet_battery">배터리 제한 없이 허용</string>
+    <string name="autonet_battery_hint">Android 12 이상에서 VPN이 백그라운드로 시작되도록 허용해요</string>
+    <string name="autonet_silent">알림 허용</string>
+    <string name="autonet_silent_hint">Android가 백그라운드 시작을 막을 때 연결 버튼을 표시하려면 필요해요</string>
+    <string name="autonet_bg_note">Android가 백그라운드 시작을 막으면 연결 버튼 하나가 있는 알림이 표시돼요. 로그인 페이지가 있는 Wi-Fi에서는 로그인할 때까지 기다려요.</string>
+    <string name="autonet_channel">네트워크 자동 VPN</string>
+    <string name="autonet_note_title_wifi">낯선 Wi-Fi 네트워크</string>
+    <string name="autonet_note_title_mobile">모바일 네트워크</string>
+    <string name="autonet_note_blocked">Android가 백그라운드에서 VPN을 시작하지 못하게 했어요. 켜려면 연결을 누르세요.</string>
+    <string name="autonet_note_open">이 네트워크에서 VPN을 켜려면 연결을 누르세요.</string>
+</resources>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">တီဗီနှင့် VPN မျှဝေရန်</string>
-    <string name="beside_lead">ဤဖုန်း၏ VPN ကို တူညီသော Wi-Fi ကွန်ရက်ရှိ တီဗီ၊ PlayStation၊ Switch သို့မဟုတ် တက်ဘလက်တွင် သုံးပါ။ ဖုန်းဟော့စပေါ့မှလည်း သုံးနိုင်သည်။</string>
+    <string name="beside_title">VPN မျှဝေရန်</string>
+    <string name="beside_lead">ဤဖုန်း၏ VPN ကို တူညီသော Wi-Fi သို့မဟုတ် ဖုန်းဟော့စပေါ့မှတစ်ဆင့် တီဗီ၊ ဂိမ်းစက်၊ အခြားဖုန်း၊ တက်ဘလက် သို့မဟုတ် ကွန်ပျူတာတွင် သုံးပါ။</string>
     <string name="beside_android_tv">Android TV သို့မဟုတ် တီဗီချိတ်ဆက်စက်</string>
     <string name="beside_android_tv_hint">ပိုကောင်းတာက ဤအက်ပ်ကို တီဗီမှာ တိုက်ရိုက်ထည့်ပါ</string>
     <string name="beside_need_vpn">VPN မချိတ်ဆက်ရသေးပါ။ မျှဝေရန် အရင်ချိတ်ဆက်ပါ။</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">မျှဝေမှု ဖွင့်ရန်</string>
     <string name="beside_turn_off">မျှဝေမှု ပိတ်ရန်</string>
     <string name="beside_starting">မျှဝေမှု စတင်နေသည်…</string>
+    <string name="beside_qr_hint">အခြားစက်၏ ကင်မရာကို ဤနေရာသို့ ဦးတည်ပါ</string>
+    <string name="beside_qr_desc">VPN စနစ်ထည့်သွင်းရန် QR ကုဒ်</string>
     <string name="beside_address">လိပ်စာ</string>
     <string name="beside_port">ပို့တ်</string>
     <string name="beside_copy_hint">ကူးယူရန် နှိပ်ပါ</string>
-    <string name="beside_steps_title">တီဗီ၊ ဂိမ်းစက် သို့မဟုတ် တက်ဘလက်တွင်</string>
+    <string name="beside_steps_title">ကင်မရာမပါသော စက်တွင်</string>
     <string name="beside_step_one">ကွန်ရက်ဆက်တင်များကို ဖွင့်ပြီး တူညီသော Wi-Fi သို့မဟုတ် ဟော့စပေါ့ကို ချိတ်ဆက်ပါ။</string>
     <string name="beside_step_two">ပရောက်စီကို ကိုယ်တိုင်သတ်မှတ်ပါ။</string>
     <string name="beside_step_three">အပေါ်တွင်ပြထားသော လိပ်စာနှင့် ပို့တ်ကို ရိုက်ထည့်ပါ။ အကောင့်အမည်နှင့် စကားဝှက်ကို ဗလာထားပါ။</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">ဤစက်ရှင်တွင် ခွင့်ပြုထားသော စက်မရှိသေးပါ။</string>
     <string name="beside_disconnect">ချိတ်ဆက်မှုဖြုတ်ရန်</string>
     <string name="beside_honest_title">VPN မှတစ်ဆင့် သွားသည်များ</string>
-    <string name="beside_honest_text">စတိုး၊ ဗီဒီယိုနှင့် ဒေါင်းလုဒ်များသည် ဤဖုန်းမှတစ်ဆင့် သွားသည်။ အွန်လိုင်းဂိမ်းများနှင့် စက်၏ပရောက်စီကို မသုံးသောအက်ပ်များက VPN ကို ကျော်သွားသည်။ စက်များကို ဤစက်ရှင်အတွင်းသာ ခွင့်ပြုထားသည်။</string>
-    <string name="beside_honest_off">မျှဝေမှုရပ်သွားလျှင် အင်တာနက်ပြန်ရရန် တီဗီ သို့မဟုတ် ဂိမ်းစက်တွင် ပရောက်စီကို ပိတ်ပါ။</string>
+    <string name="beside_honest_text">ဘရောက်ဇာ၊ ဗီဒီယိုနှင့် ဒေါင်းလုဒ်များသည် ဤဖုန်းမှတစ်ဆင့် သွားသည်။ အွန်လိုင်းဂိမ်းအများစုနှင့် ပရောက်စီကို လျစ်လျူရှုသော အက်ပ်များက ၎င်းကို ကျော်သွားသည်။ စက်များကို ဤစက်ရှင်အတွက်သာ ခွင့်ပြုထားသည်။</string>
+    <string name="beside_honest_off">မျှဝေမှုရပ်သွားလျှင် အင်တာနက်ပြန်ရရန် အခြားစက်တွင် ပရောက်စီကို ပိတ်ပါ။</string>
     <string name="beside_note_on">မျှဝေနေသည် %1$s:%2$s</string>
     <string name="beside_note_ask">စက်အသစ် %1$s</string>
     <string name="beside_short_off">ပိတ်</string>

@@ -688,7 +688,7 @@ func TestBesidePageByDeviceAndLang(t *testing.T) {
 		{"tv_ps5_en", "Mozilla/5.0 (PlayStation; PlayStation 5/9.00)", "en", "", "Proxy Server", true, "Configure Proxy"},
 		{"tv_switch_ru", "Mozilla/5.0 (Nintendo Switch; WifiWebAuthApplet)", "ru", "", "Прокси-сервер", true, "Сетевой прокси"},
 		{"tv_smart_en", "Mozilla/5.0 (SMART-TV; LINUX; Tizen 7.0)", "en", "", "Proxy Server", true, "Network Proxy"},
-		{"other_q_ru", "CustomBrowser/1.0", "fr;q=0.9,ru;q=0.8,en;q=0.3", "", "настройку прокси", true, "Configure Proxy"},
+		{"other_q_ru", "CustomBrowser/1.0", "sv;q=0.9,ru;q=0.8,en;q=0.3", "", "настройку прокси", true, "Configure Proxy"},
 		{"override_en", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)", "ru-RU", "?lang=en&device=tv", "Proxy Server", true, "Настройка прокси"},
 	}
 

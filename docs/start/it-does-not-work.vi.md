@@ -45,10 +45,10 @@ Chụp ảnh phần này ngay bây giờ: khi không có Internet, bạn sẽ kh
 
 ## Mọi thứ ổn chứ
 
-Trong ứng dụng trên điện thoại, mở **Thêm**, rồi **Trợ giúp** và chạm vào dòng đầu tiên **Mọi thứ ổn chứ**. Dòng này cũng xuất hiện sau khi kết nối thất bại, trong mục **Cách khác**.
+Trong ứng dụng Android, mở **Thêm**, rồi **Trợ giúp** và chạm vào dòng đầu tiên **Mọi thứ ổn chứ**. Dòng này cũng xuất hiện sau khi kết nối thất bại, trong mục **Cách khác**.
 
 1. Chạm **Kiểm tra**.
-2. Ứng dụng lần lượt kiểm tra Internet, đồng hồ, loại mạng, VPN khác, quyền VPN, danh sách máy chủ, máy chủ dự phòng, việc khởi động bộ máy, kết nối hiện tại, quy tắc pin, thông báo, dung lượng trống, phiên bản mới và lỗi gần nhất.
+2. Ứng dụng lần lượt kiểm tra Internet, đồng hồ, loại mạng, VPN khác, quyền VPN, danh sách máy chủ, dữ liệu dự phòng, việc khởi động bộ kết nối, kết nối hiện tại, quy tắc pin, thông báo, dung lượng trống, phiên bản mới và lỗi gần nhất.
 3. Mỗi dòng hiển thị trạng thái và một nút nếu ứng dụng có thể giúp. Ở cuối có một câu ngắn cho biết nên làm gì trước.
 4. Nếu muốn viết cho dự án, chạm **Sao chép báo cáo**. Nội dung không có địa chỉ, tên mạng, trang web hay ứng dụng.
 
@@ -66,6 +66,6 @@ Ai cũng có thể đọc nội dung đó, vì vậy đừng bao giờ đăng li
 
 - **Hệ thống không cho mở ứng dụng.** Xem [cách mở ứng dụng an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Có quá ít proxy.** Xem [Tìm proxy miễn phí đang hoạt động](find-free-proxies.md).
-- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.md#if-it-did-not-work) hoặc [iPhone](phone-iphone.md#if-it-did-not-work).
+- **Ứng dụng trên điện thoại không hoạt động.** Xem [Android](phone-android.vi.md#nếu-không-hoạt-động) hoặc [iPhone](phone-iphone.md#if-it-did-not-work).
 
 Có gì đó không hoạt động? Hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).

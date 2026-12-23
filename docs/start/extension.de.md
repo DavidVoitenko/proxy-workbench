@@ -70,8 +70,8 @@ Solange die Erweiterung nicht in den Erweiterungs-Stores veröffentlicht ist, ve
 
 ## Wenn es nicht funktioniert
 
-- **„Kein funktionierender Proxy gefunden.“** Die Erweiterung hat bis zu 12 Adressen geprüft und den Proxy ausgeschaltet. Wählen Sie ein anderes Land, klicken Sie auf **Liste aktualisieren** oder versuchen Sie es später erneut.
-- **„Proxy-Liste konnte nicht geladen werden.“** Dieses Netzwerk blockiert GitHub und seine Spiegelserver. Verwenden Sie **Mein Proxy** oder **Lokales Gateway**.
+- **Kein funktionierender Proxy gefunden.** Die Erweiterung hat bis zu 12 Adressen geprüft und den Proxy ausgeschaltet. Wählen Sie ein anderes Land, klicken Sie auf **Liste aktualisieren** oder versuchen Sie es später erneut.
+- **Die Proxy-Liste von GitHub oder den Spiegelservern konnte nicht geladen werden.** Dieses Netzwerk blockiert GitHub und seine Spiegelserver. Verwenden Sie **Mein Proxy** oder **Lokales Gateway**.
 - **Ein Proxy fällt während der Nutzung aus.** Bei kostenlosen Proxys versucht die Erweiterung den nächsten Kandidaten und aktualisiert das Symbol (`...` während der Suche, `ON` bei Verbindung, `X` bei einem Fehler). Ihr eigener Proxy und das lokale Gateway wechseln nie zu einem fremden Server.
 - **Ihre Bank oder eine lokale Website funktioniert nicht.** Fügen Sie ihre Domain unter **Proxy umgehen** hinzu und klicken Sie auf **Speichern**.
 - **Ihr eigener Proxy mit Passwort funktioniert nicht.** Prüfen Sie Benutzername und Passwort und klicken Sie auf **Proxy-Anmeldung erlauben**.

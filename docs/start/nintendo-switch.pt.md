@@ -11,37 +11,45 @@ order: 18.2
 
 [English](nintendo-switch.md)
 
-Não dá para instalar um app de VPN no Nintendo Switch ou Switch 2, mas as configurações de rede permitem configurar um proxy manualmente. Use um celular Android ou computador na mesma rede.
+Não dá para instalar um app de VPN no Nintendo Switch ou Switch 2, mas as configurações de rede permitem configurar um proxy manualmente. Um proxy é um endereço do seu celular ou computador que envia o tráfego da internet do console pela VPN.
 
-**O botão que você precisa: Compartilhar VPN com a TV** (Android)
+**O que você precisa:** um Nintendo Switch ou Switch 2 e um celular Android ou computador na mesma rede Wi-Fi doméstica ou no ponto de acesso do celular, ou conectado por cabo ao mesmo roteador. Uma rede Wi-Fi para convidados separa os aparelhos e não funciona.
+
+**O botão que você precisa: Compartilhar VPN** (Android)
 
 ## Com um celular Android
 
-1. Conecte o **Workbench VPN** no celular por um servidor. O modo sem servidor não permite compartilhar. Veja como instalar o app: [Android](phone-android.pt.md).
-2. Abra **Mais → Compartilhar VPN com a TV** e toque em **Ativar**. A tela mostra um endereço e uma porta.
-3. Conecte o Switch ou Switch 2 à mesma rede Wi-Fi, ao ponto de acesso do celular ou ao mesmo roteador com um cabo de rede.
-4. Abra as configurações de proxy: Menu HOME → Configurações do console → Internet → Configurações de internet. Selecione sua rede salva, escolha Alterar configurações e ative Configurações de proxy. Se o nome de uma opção mudar um pouco após uma atualização do Switch ou Switch 2, abra as configurações da rede salva e procure as configurações de proxy.
-5. Digite o endereço do celular em Servidor e a porta em Porta. Deixe Autenticação automática desativada. Escolha Salvar e depois **OK**.
-6. Conecte-se à rede ou inicie o teste de conexão. No celular, quando aparecer a pergunta se o aparelho é seu, toque em **Sim, permitir**. Repita o teste no console.
+1. Conecte o **Workbench VPN** no celular por um servidor. O modo direto, sem servidor, não pode ser compartilhado. Veja como instalar o app: [Android](phone-android.pt.md).
+2. Abra **Mais → Compartilhar VPN** e toque em **Ativar**. Deixe esta tela aberta: os campos **Endereço** e **Porta** ficam logo abaixo das etapas (a porta geralmente é `8899`).
+3. Conecte o Switch ou Switch 2 à mesma rede Wi-Fi, ao ponto de acesso do celular ou por cabo de rede ao mesmo roteador.
+4. Abra as configurações de proxy: Menu HOME → Configuração do console → Internet → Configurações de internet. Em Redes registradas, selecione sua rede salva, escolha Alterar configurações, role até Configurações de proxy e mude para Ativado. Se o nome de uma opção variar um pouco entre as atualizações do sistema do Switch e do Switch 2, abra as configurações da rede salva e procure Proxy.
+5. Digite o endereço do celular em Servidor e a porta em Porta. Deixe Autenticação automática desativada (os campos de usuário e senha devem ficar vazios). Selecione Salvar e depois **OK**.
+6. Conecte-se à rede ou inicie o teste de conexão. O celular perguntará se o aparelho é seu: toque em **Sim, permitir**. Faça o teste de conexão no console mais uma vez.
+
+**Como confirmar que está funcionando:** o teste de conexão é concluído, o endereço do console aparece em **Aparelhos autorizados** no celular e a Nintendo eShop ou um vídeo abre no país da VPN.
 
 ## Com um computador
 
 1. Abra o Proxy Workbench no computador e escolha **Internet** à esquerda. Ainda não tem o app? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
-2. Pressione **Celular e outros dispositivos**, depois **TV e console**, **Console ou TV com configuração de proxy** e **Mostrar endereço e porta**.
-3. Digite esse endereço e essa porta no Switch ou Switch 2, em Configurações de proxy, e salve.
-4. Faça o teste de conexão no console. No computador, pressione **Sim, permitir** e repita o teste.
+2. Pressione **Celular e outros dispositivos**, depois **TV e console**, **Console ou TV com configuração de proxy** e **Mostrar endereço e porta**. Os campos **Endereço** e **Porta** aparecem nessa página (geralmente a porta é `8888`, `8080` ou `3128`). Em uma rede Wi-Fi pública sem senha, o app pergunta antes, pois outras pessoas usam a rede.
+3. Digite esse endereço e essa porta no Switch ou Switch 2, em Configurações de proxy. Deixe Autenticação automática desativada e selecione Salvar e depois **OK**.
+4. Faça o teste de conexão no console. Pressione **Sim, permitir** no computador e repita o teste de conexão.
+
+**Como confirmar que está funcionando:** o computador mostra **Está funcionando pelo computador.** ao lado do endereço do console, e o teste de conexão é concluído.
 
 ## O que passa pela VPN e como voltar
 
-- A Nintendo eShop, as atualizações, os downloads e os vídeos passam pela VPN.
-- Os jogos online usam principalmente UDP e passam fora do proxy. Para isso, você precisa de um roteador com [seu próprio servidor](i-have-a-key.pt.md). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
-- A autorização no celular vale só para a sessão atual. Se a VPN ou o Wi-Fi cair, o compartilhamento para automaticamente.
-- Quando o compartilhamento parar ou o computador desligar, o console ficará sem internet. Desative Configurações de proxy e salve.
+- A Nintendo eShop, as atualizações, os downloads e os vídeos passam pela VPN (somente TCP).
+- Os jogos online usam principalmente UDP e passam fora do proxy. Para jogar online, você precisa de um roteador com [seu próprio servidor](i-have-a-key.pt.md). Veja [TV, videogame ou roteador](tv-console-router.pt.md).
+- No celular Android, a autorização vale só para esta sessão. Se a VPN ou o Wi-Fi cair, o compartilhamento para automaticamente. Toque em **Desconectar** ao lado do aparelho ou em **Desativar** para encerrar.
+- No computador, o acesso continua salvo na mesma rede doméstica depois de reiniciar (até 8 aparelhos ao mesmo tempo). Use **Remover** ao lado do aparelho ou **Desativar para todos** para encerrar.
+- Quando o compartilhamento parar ou o computador estiver desligado, o console ficará sem internet. Desative Configurações de proxy e selecione Salvar.
 
 ## Se não funcionou
 
-- **O celular ou computador não pergunta nada.** O console precisa estar na mesma rede doméstica. Uma rede para convidados separa os aparelhos. Permita conexões de entrada se o computador perguntar.
-- **Funcionou, mas parou.** O roteador pode ter dado outro endereço ao celular ou computador, ou o compartilhamento no celular pode ter parado. Confira o endereço e digite-o de novo.
-- **A eShop abre, mas o jogo online não.** O tráfego de jogos por UDP passa fora do proxy. Para jogar online, você precisa de um roteador.
+- **O celular ou computador não pergunta nada.** O console precisa estar na mesma rede doméstica, não em uma rede Wi-Fi para convidados. Permita conexões de entrada se o firewall do computador perguntar.
+- **Funcionou, mas parou.** O roteador pode ter dado outro endereço ao celular ou computador, ou o compartilhamento no celular pode ter parado. Confira a tela novamente e digite o endereço e a porta atuais.
+- **A eShop abre, mas o jogo online não.** O tráfego de jogos por UDP passa fora do proxy. Para jogar online, você precisa de um roteador com seu próprio servidor.
+- **Sem internet depois de desativar o compartilhamento.** Desative Configurações de proxy no Switch ou Switch 2 e salve.
 
 Algo não funcionou? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

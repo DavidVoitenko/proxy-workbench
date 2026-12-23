@@ -38,7 +38,7 @@ STATIC = CHECKSUMS | {
 }
 # Python belongs to the package or to one of its folders, never to its resources.
 SOURCE = re.compile(r'proxy_workbench/(?:(?!(?:data|demo|gallery|tray|ui)/)(?:[a-z][a-z0-9_]*/){0,3}[A-Za-z_]\w*\.py|'
-                    r'ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.webp)')
+                    r'ui/(?:i18n/)?[\w-]+\.(?:html|css|js)|ui/art/[\w-]+\.(?:webp|svg))')
 
 
 def bundle_name(name):

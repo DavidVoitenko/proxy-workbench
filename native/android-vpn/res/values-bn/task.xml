@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">কীসের জন্য</string>
+    <string name="task_lead">এখন যা দরকার বাছুন। অ্যাপটি মানানসই সার্ভার বেছে নেবে।</string>
+    <string name="task_home_any">কীসের জন্য: সবকিছু</string>
+    <string name="task_any">সবকিছু</string>
+    <string name="task_any_hint">আটকে থাকা সাইট খোলে এমন দ্রুততম সার্ভার</string>
+    <string name="task_video">ভিডিও</string>
+    <string name="task_video_hint">ডাউনলোডের গতি বেশি, স্থিতিশীল সার্ভার আগে</string>
+    <string name="task_calls">কল</string>
+    <string name="task_calls_hint">UDP চলে, বিলম্ব কম ও সমান</string>
+    <string name="task_games">গেম</string>
+    <string name="task_games_hint">সবচেয়ে কম বিলম্ব, সার্ভারের মাধ্যমে UDP</string>
+    <string name="task_ai">এআই</string>
+    <string name="task_ai_hint">আপনার বাছা এআই সেবাগুলো যে সার্ভার গ্রহণ করে</string>
+    <string name="task_for_video">ভিডিওর জন্য</string>
+    <string name="task_for_calls">কলের জন্য</string>
+    <string name="task_for_games">গেমের জন্য</string>
+    <string name="task_for_ai">এআইয়ের জন্য</string>
+    <string name="task_fallback">এই কাজের উপযোগী সার্ভার মেলেনি, স্বাভাবিকভাবে সংযোগ করা হয়েছে</string>
+    <string name="task_searching">এই কাজের জন্য সার্ভার খোঁজা হচ্ছে</string>
+    <string name="task_ai_pick">কোন এআই সেবাগুলো খুলতে হবে বাছুন</string>
+    <string name="task_metered_note">মোবাইল ডেটায় গতি পরীক্ষা শুধু চাপলে চলে।</string>
+</resources>

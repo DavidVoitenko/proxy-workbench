@@ -253,7 +253,9 @@ type pilot struct {
 	proof   time.Time    // the last proof that the way is whole
 	pause   time.Duration
 	busy    bool      // apps exchange bytes just now
+	stuck   bool      // a connection stands still where filters stop foreign servers
 	vain    time.Time // when a silence turned out to be none
+	vains   int       // how many times in a row
 	now     report
 	checked time.Time
 	heard   time.Time // the last bytes that came back to an app, the best proof of all
@@ -275,16 +277,20 @@ type pilot struct {
 	called  int
 	rings   chan rung
 	// The looks at certificates through a stranger's server, see guard.go.
-	looking bool
-	proved  int // the node of the last look, else -1
-	due     time.Time
-	loaded  int64 // bytes that had come before it
-	mute    int   // looks in a row in which none of the sites has answered
-	proofs  chan finding
-	leave   bool                  // the node in use is closed since a moment ago
-	plain   [3]int32              // as the parent knows it
-	carrier atomic.Int32          // node exposed to shared local devices, -1 when unavailable
-	test    func(sample bool) int // one request through the node in use
+	looking    bool
+	proved     int // the node of the last look, else -1
+	due        time.Time
+	loaded     int64 // bytes that had come before it
+	mute       int   // looks in a row in which none of the sites has answered
+	proofs     chan finding
+	leave      bool        // the node in use is closed since a moment ago
+	taskMissed bool        // no server fit the requested task during spare selection
+	fit        map[int]int // the places of the servers that fit the task, from 1; nil until they are measured
+	fits       chan map[int]int
+	learnt     time.Time
+	plain      [3]int32              // as the parent knows it
+	carrier    atomic.Int32          // node exposed to shared local devices, -1 when unavailable
+	test       func(sample bool) int // one request through the node in use
 }
 
 func (p *pilot) syncCarrier() {
@@ -319,7 +325,7 @@ func lockedWriter(w io.Writer) io.Writer {
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: lockedWriter(conn), members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string]tally{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
-		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
+		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1), fits: make(chan map[int]int, 1)}
 	p.carrier.Store(-1)
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
@@ -350,6 +356,7 @@ func (p *pilot) send() bool {
 	if p.now.Calls = 0; p.chosen >= 0 && p.called == p.chosen {
 		p.now.Calls = p.call
 	}
+	p.now.TaskMissed = p.taskMissed
 	if p.plain = ward.Load().counted(); p.plain != [3]int32{} {
 		p.now.Plain = &[3]int32{p.plain[0], p.plain[1], p.plain[2]}
 	}
@@ -457,7 +464,7 @@ func (p *pilot) check() bool {
 	if rest == nil {
 		p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	}
-	for _, at := range p.ranked() {
+	for _, at := range p.rankForTask(p.ranked()) {
 		p.use(at)
 		if real := p.test(false); real > 0 {
 			p.report(real)
@@ -673,7 +680,7 @@ func (p *pilot) sample() {
 			break
 		}
 		p.cut[at] = true
-		if next := p.ranked(); len(next) > 0 && next[0] != at {
+		if next := p.rankForTask(p.ranked()); len(next) > 0 && next[0] != at {
 			p.use(next[0])
 			if p.test(false) == 0 {
 				p.use(at)
@@ -694,6 +701,7 @@ func (p *pilot) stalled() bool {
 		clear(p.seen)
 	}
 	seen, up, down, now := p.seen, int64(0), int64(0), time.Now()
+	p.stuck = false
 	through := autoGroup
 	if p.group == nil {
 		through = openDirect
@@ -708,8 +716,12 @@ func (p *pilot) stalled() bool {
 			if f.down > before.down && f.down >= whole64 {
 				p.short, p.carried = p.short[:0], now // this way carries more than the first kilobytes
 			}
-			if !f.told && f.short() && now.Sub(f.moved) >= 3*glanceBusy {
-				f.told, p.short = true, append(p.short, now)
+			if !f.told && f.short() {
+				if now.Sub(f.moved) >= 3*glanceBusy {
+					f.told, p.short = true, append(p.short, now)
+				} else {
+					p.stuck = true // the next looks will tell
+				}
 			}
 			seen[c.ID()] = f
 			up, down = up+f.up-before.up, down+f.down-before.down
@@ -730,12 +742,20 @@ func (p *pilot) stalled() bool {
 		p.quiet++
 	}
 	// A long upload is silent as well, so after a good answer the next question waits.
-	silent := now.Sub(p.vain) > 2*glance && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
+	silent := now.Sub(p.vain) > p.rest() && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
-	if hanging.Load() >= 2 && now.Sub(p.vain) > 2*glance {
-		silent = true
+	if down > 0 {
+		p.vains = 0
+	} else if hanging.Load() >= 2 && now.Sub(p.vain) > p.rest() {
+		silent = true // while others get bytes it is only the site that does not answer
 	}
 	return silent || p.group != nil && p.group.failed.Load() >= 2 && now.Sub(p.checked) > 3*glance
+}
+
+// rest is the time after a silence that was none, until the next one is looked at. An app that asks a dead site for hours
+// must not cost a question through every server each time.
+func (p *pilot) rest() time.Duration {
+	return min(2*glance<<min(max(p.vains-1, 0), 5), 5*time.Minute)
 }
 
 // tally is what one connection of an app has carried.
@@ -917,6 +937,9 @@ func (p *pilot) fly(names *ordered) {
 		}
 		if quiet && p.chosen == before {
 			p.vain = time.Now()
+			p.vains++
+		} else if p.chosen != before {
+			p.vains = 0
 		}
 		if moved || p.chosen != before {
 			p.sample()
@@ -970,15 +993,26 @@ func (p *pilot) wait() (asked bool) {
 	step := glance
 	if asleep.Load() {
 		step = glanceAsleep
-	} else if p.busy || p.quiet > 0 || len(p.short) > 0 {
+	} else if p.busy || p.quiet > 0 || p.stuck || len(p.short) > 0 {
 		step = min(glance, glanceBusy)
 	}
+	p.learnTask()
+	began := time.Now()
 	timer := time.NewTimer(step)
 	defer timer.Stop()
+	select { // whoever has come since the last look has been counted there
+	case <-stirred:
+	default:
+	}
 	for {
 		select {
 		case <-nudge:
 			return true
+		case <-stirred: // apps begin after a rest, so the next look is due soon
+			if step > glanceBusy && !asleep.Load() {
+				step = glanceBusy
+				timer.Reset(max(0, step-time.Since(began)))
+			}
 		case <-screenWake:
 			return false
 		case <-hung:
@@ -989,6 +1023,8 @@ func (p *pilot) wait() (asked bool) {
 			}
 		case row := <-p.rings:
 			p.picked(row)
+		case fit := <-p.fits:
+			p.fitted(fit)
 		case found := <-p.proofs:
 			if p.learn(found); p.leave {
 				return false // nothing goes through that node any more, so the next one is due now

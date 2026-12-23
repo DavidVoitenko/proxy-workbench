@@ -32,6 +32,12 @@ class PolishTexts(unittest.TestCase):
         self.en = load_polish('values')
         self.ru = load_polish('values-ru')
 
+    def test_the_word_on_the_big_button_never_breaks(self):
+        """On a small connected screen the button is small, and "Отключить" stood there in two pieces."""
+        lens = (PHONE / 'src/ui/ConnectView.java').read_text('utf-8')
+        measure = lens[lens.index('void onMeasure('):]
+        self.assertLess(measure.index('fit(max);'), measure.index('words.measure('))
+
     def test_both_files_have_identical_clean_polish_keys(self):
         self.assertEqual(set(self.en), set(self.ru))
         self.assertEqual(len(self.en), 24)

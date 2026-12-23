@@ -194,7 +194,7 @@ Linux · `sha256sum 'FILE'`
 - [البروكسي الخاص بك](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. ألصق السطر الذي أرسله البائع واضغط <b>تحقق واتصل</b>.
 - [عند تعطل خادم](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>، ينتقل التطبيق إلى الخادم التالي الذي يعمل. وإذا سمحت بالخوادم المجانية، فقد يكون أحدها.
 - [الكمبيوتر كله أو المتصفح](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. يجعل مفتاح واحد كل التطبيقات تستخدم VPN. ومن دونه، يعمل VPN للمتصفح ومعظم التطبيقات.
-- [جهاز ألعاب أو تلفاز أو موجّه](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. يزوّد الهاتف أو الكمبيوتر جهاز PlayStation أو Switch أو التلفاز بعنوان. ويحفظ الكمبيوتر ملفًا للموجّه.
+- [جهاز ألعاب أو تلفاز أو موجّه](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. يساعد الهاتف أو الكمبيوتر PlayStation وSwitch وApple TV وSamsung وLG وXbox، ويُعدّ الكمبيوتر ملفًا للموجّه.
 - [المواقع التي تستخدم VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. كل المواقع، أو المواقع في قائمتك فقط، أو كلها باستثنائها، مثل موقع البنك.
 - [تطبيقات خارج VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. اختر ملف التطبيق نفسه: لا تعمل هذه الطريقة مع Snap وFlatpak وAppImage. على Mac مع macOS 27، حدّد المواقع بدلًا من ذلك.
 - [حظر الإعلانات وأدوات التتبع](../vpn/internet-connection.md)<sup>EN</sup>. الميزة متوقفة في البداية. قد تبقى الإعلانات داخل الفيديوهات.
@@ -225,27 +225,32 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [الزر نفسه على الهاتف](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 18 لغة.
-- [البلدان](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html). البلد الأسرع أو أي بلد من القوائم المجانية.
+- [البلدان](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html). اختر أسرع بلد أو أي بلد، ورتّب البلدان، مع ما يصل إلى 20 خادمًا يعمل في كل بلد.
 - [تحقق من الاتصال](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. السرعة ونظافة العنوان والتسريبات.
-- [What opens](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Checks YouTube, Telegram, Instagram, AI services and more, and finds a server that opens what fails.
+- [ما الذي يفتح](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). يفحص YouTube وTelegram وInstagram وخدمات الذكاء الاصطناعي وغيرها، ويبحث عن خادم يفتح ما تعذّر فتحه.
 - [خدمات الذكاء الاصطناعي](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. يبحث التطبيق عن خادم تقبله ChatGPT وClaude وGemini وغيرها.
 - [بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. ما يصل إلى 30 بروكسيًا يعمل الآن، حسب البلد. انسخها أو اتصل بأحدها.
 - [التطبيقات التي تستخدم VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). كلها باستثناء ما تختاره، مثل تطبيق البنك، أو التطبيقات التي تختارها فقط.
 - [البروكسي الخاص بك](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). ألصق السطر الذي أرسله البائع أو امسح رمزًا.
-- [Sealed protection](../vpn/double-protection.md)<sup>EN</sup>. A server with Cloudflare WARP behind it: the server owner does not see your sites, and Cloudflare does not see your address.
+- [حماية مغلقة](../vpn/double-protection.md)<sup>EN</sup>. خادم يمر عبر Cloudflare WARP: لا يرى مالك الخادم المواقع التي تزورها، ولا ترى Cloudflare عنوانك.
 - [حماية مضاعفة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). خادمان في بلدين: يعرف الأول هويتك ولا يعرف المواقع، والعكس صحيح بالنسبة للثاني.
 - [الحماية من خوادم الغرباء](../vpn/strangers-servers.md)<sup>EN</sup>. أثناء الاتصال، يواصل التطبيق التحقق من شهادات المواقع المعروفة ويفصل أي خادم يزوّرها.
 - [هل تعذّر فتح موقع؟](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) يعثر الهاتف على السبب بنفسه.
-- [Is everything all right](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ar.html). One tap checks the phone, network and app, shows what to fix first and copies a private report.
-- [Closed networks](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). Sees when only approved sites open and keeps a reserve of up to 100 servers for that day.
+- [هل كل شيء على ما يرام](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ar.html). يفحص الهاتف والشبكة والتطبيق بلمسة واحدة، ويوضح ما ينبغي إصلاحه أولًا، وينسخ تقريرًا بلا بيانات شخصية.
+- [الشبكات المغلقة](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). يكتشف متى لا تفتح إلا المواقع المسموح بها، ويحتفظ باحتياط يصل إلى 100 خادم لذلك اليوم.
 - [مواقع يجب أن تفتح](../phone/phone-extras.md)<sup>EN</sup>. حدّد ما يصل إلى أربعة، ولن يستخدم التطبيق إلا خادمًا يفتحها كلها.
 - [حظر الإعلانات وأدوات التتبع](../phone/phone-extras.md)<sup>EN</sup>. تأتي القائمة مع التطبيق. قد تبقى الإعلانات داخل الفيديوهات.
-- [المكالمات والألعاب](../phone/phone-extras.md)<sup>EN</sup>. بعد الاتصال، يخبرك التطبيق إن كانت تعمل عبر هذا الخادم.
-- [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
-- [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [الألعاب والمكالمات](../phone/phone-extras.md)<sup>EN</sup>. يفحص زمن استجابة الخادم للمكالمات والألعاب، ويبحث عن خادم أسرع، ويوجّه لعبة تختارها وحدها عبر VPN.
+- [اختر حسب المهمة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). فيديو أو مكالمات أو ألعاب أو ذكاء اصطناعي: يفحص التطبيق عدة خوادم ويختار الأنسب.
+- [شارك VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. يمسح التلفاز أو جهاز الألعاب أو الكمبيوتر أو هاتف آخر رمز QR على الشاشة، فتظهر له خطوات الإعداد.
+- [الإيقاف المؤقت والتحكم السريع](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). أوقفه مؤقتًا 5 أو 15 أو 60 دقيقة، أو أوقفه تلقائيًا بعد ساعة. استخدم أزرار الإشعار وأداة الشاشة الرئيسية.
+- [عنوان جديد في أوقات محددة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). ينتقل إلى خادم آخر يعمل كل 10 أو 30 أو 60 دقيقة من دون قطع الاتصال.
+- [يعمل تلقائيًا على Wi-Fi غير مألوف](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). يتصل VPN بالشبكات غير المعروفة ويفصل عنها في المنزل، إذا رغبت.
+- [تطبيق لا يلفت الانتباه](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). غيّر الأيقونة والاسم، واقفل التطبيق ببصمة الهاتف أو رمزه، مع خيار «محو كل شيء».
+- [النقل إلى هاتف آخر](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). انقل خوادمك ونجومك وإعداداتك برمز واحد.
 - [زر في الإعدادات السريعة](../phone/phone-extras.md)<sup>EN</sup>. لمسة واحدة لتشغيل VPN أو إيقافه.
 - [Android TV وGoogle TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد.
 - [شارك التطبيق مع شخص قريب](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. انقله من هاتف إلى آخر حتى من دون إنترنت.
@@ -273,7 +278,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>شبكات لا تفتح إلا المواقع المسموح بها</b> · <b>2</b></summary>
 
 - [تحقق](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). اعرف ما إذا كانت شبكتك من هذا النوع. يعرف التطبيق حاليًا المواقع المسموح بها في ثلاثة بلدان. يشرح الدليل طريقة التحقق يدويًا.
-- [خادم احتياطي](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). بينما لا تزال الشبكة مفتوحة، يحفظ التطبيق ما يصل إلى 200 خادم يعمل لاستخدامها في اليوم الذي يتعذّر فيه تنزيل أي شيء.
+- [الاحتياط](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). ما دامت الشبكة مفتوحة، يحفظ التطبيق الخوادم المتاحة لاستخدامها لاحقًا، حتى 200 على الكمبيوتر و100 على الهاتف.
 
 لا يمكن لأحد أن يضمن طريقة للخروج من مثل هذه الشبكة. يتوقف ذلك على المشغّل والمنطقة، ويتغير من يوم إلى آخر.
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">VPNをテレビで使う</string>
-    <string name="beside_lead">同じWi-Fiまたはスマホのテザリングで、このスマホのVPNをテレビ、PlayStation、Switch、タブレットで使えます。</string>
+    <string name="beside_title">VPN をほかの端末で使う</string>
+    <string name="beside_lead">同じ Wi-Fi またはスマホのテザリングで、このスマホの VPN をテレビ、ゲーム機、別のスマホ、タブレット、パソコンで使えます。</string>
     <string name="beside_android_tv">Android TVまたはテレビ端末</string>
     <string name="beside_android_tv_hint">おすすめ：テレビにこのアプリをインストール</string>
     <string name="beside_need_vpn">VPNはまだ接続されていません。共有するには先に接続してください。</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">共有をオン</string>
     <string name="beside_turn_off">共有をオフ</string>
     <string name="beside_starting">共有を開始中…</string>
+    <string name="beside_qr_hint">ほかの端末のカメラをここに向けてください</string>
+    <string name="beside_qr_desc">VPN 設定用 QR コード</string>
     <string name="beside_address">アドレス</string>
     <string name="beside_port">ポート</string>
     <string name="beside_copy_hint">タップしてコピー</string>
-    <string name="beside_steps_title">テレビ、ゲーム機、タブレットで</string>
+    <string name="beside_steps_title">カメラのない端末で</string>
     <string name="beside_step_one">ネットワーク設定を開き、同じWi-Fiまたはテザリングに接続します。</string>
     <string name="beside_step_two">プロキシを手動に設定します。</string>
     <string name="beside_step_three">上に表示されたアドレスとポートを入力します。ログイン名とパスワードは空欄にします。</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">このセッションで許可した端末はまだありません。</string>
     <string name="beside_disconnect">切断</string>
     <string name="beside_honest_title">VPNを通る通信</string>
-    <string name="beside_honest_text">ストア、動画、ダウンロードはこのスマホを経由します。オンラインゲームや端末のプロキシを使わないアプリは経由しません。端末の許可はこのセッション中のみ有効です。</string>
-    <string name="beside_honest_off">共有を止めたら、テレビやゲーム機のプロキシをオフにすると再びインターネットに接続できます。</string>
+    <string name="beside_honest_text">ブラウザー、動画、ダウンロードはこのスマホを経由します。ほとんどのオンラインゲームと、プロキシを使わないアプリは経由しません。端末の許可はこのセッション中のみ有効です。</string>
+    <string name="beside_honest_off">共有を停止したら、ほかの端末でプロキシをオフにすると、再びインターネットを使えます。</string>
     <string name="beside_note_on">共有中 %1$s:%2$s</string>
     <string name="beside_note_ask">新しい端末 %1$s</string>
     <string name="beside_short_off">オフ</string>

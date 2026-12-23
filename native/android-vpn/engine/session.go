@@ -463,6 +463,8 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			delete(proxies, at)
 		}
 	}
+	keepForTask := r.Task != "" && !r.isSealed() && !(r.Task == "video" && r.TaskMetered)
+	keptProxies := map[int]C.Proxy{}
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
 			if r.isSealed() {
@@ -472,8 +474,12 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			earlier := rows
 			rows = append(rows, test(list, want, func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) })...)
 		}
-		for _, proxy := range list {
-			proxy.Close()
+		for at, proxy := range list {
+			if keepForTask {
+				keptProxies[at] = proxy
+			} else {
+				proxy.Close()
+			}
 		}
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
@@ -487,7 +493,36 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	slices.SortStableFunc(best, func(a, b tested) int {
 		return cmp.Or(worth(a)-worth(b), b.delay-a.delay) // of two that are worth the same, the slower one proves itself
 	})
-	if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 && len(best) > 1 {
+	var taskKbps, taskUdp, taskSpread map[int]int
+	taskMissed := false
+	var taskFit map[int]int
+	if keepForTask && len(best) > 0 {
+		candidateIDs := make([]int, len(best))
+		for i, row := range best {
+			candidateIDs[i] = row.at
+		}
+		rankedIDs, kbpsMap, udpMap, spreadMap, matched := r.evaluateTask(context.Background(), keptProxies, candidateIDs, func(at int) bool {
+			return nodeUnverified(nodes[at])
+		})
+		taskKbps, taskUdp, taskSpread = kbpsMap, udpMap, spreadMap
+		taskMissed = !matched
+		if taskKbps != nil || taskUdp != nil {
+			taskFit = r.ranks(rankedIDs, taskKbps, taskUdp, taskSpread)
+		}
+		byAt := make(map[int]tested, len(best))
+		for _, row := range best {
+			byAt[row.at] = row
+		}
+		reordered := make([]tested, 0, len(rankedIDs))
+		for _, at := range rankedIDs {
+			reordered = append(reordered, byAt[at])
+		}
+		best = reordered
+	}
+	for _, proxy := range keptProxies {
+		proxy.Close()
+	}
+	if r.Seed != 0 && !r.Calls && r.Task == "" && len(r.Strangers) > 0 && len(best) > 1 {
 		keyOf := func(at int) string {
 			if at >= 0 && at < len(r.Nodes) {
 				return nodeSpreadKey(r.Nodes[at], at)
@@ -521,6 +556,18 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		first = best[0].at
 	}
 	last := view(first, rows)
+	if len(taskKbps) > 0 {
+		last.Kbps = pairList(taskKbps)
+	}
+	if len(taskUdp) > 0 {
+		last.Udp = pairList(taskUdp)
+	}
+	if len(taskSpread) > 0 {
+		last.Spread = spreadList(taskSpread)
+	}
+	if taskMissed {
+		last.TaskMissed = true
+	}
 	if last.send(conn) != nil {
 		return
 	}
@@ -556,7 +603,11 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	if err != nil || !r.begin(cfg, names, sites) {
 		return
 	}
-	r.pilot(conn, cfg, rows, view).fly(names)
+	watch := r.pilot(conn, cfg, rows, view)
+	if taskFit != nil {
+		watch.fit, watch.taskMissed, watch.learnt = taskFit, taskMissed, time.Now()
+	}
+	watch.fly(names)
 }
 
 func order[T any](list map[int]T) (keys []int) {

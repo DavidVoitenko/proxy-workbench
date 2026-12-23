@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">Udostępnij VPN telewizorowi</string>
-    <string name="beside_lead">Korzystaj z VPN telefonu na telewizorze, PlayStation, Switchu lub tablecie w tej samej sieci Wi-Fi albo przez hotspot telefonu.</string>
+    <string name="beside_title">Udostępnij VPN</string>
+    <string name="beside_lead">Korzystaj z VPN telefonu na telewizorze, konsoli, innym telefonie, tablecie lub komputerze w tej samej sieci Wi-Fi albo przez punkcie dostępu telefonu.</string>
     <string name="beside_android_tv">Android TV lub przystawka</string>
     <string name="beside_android_tv_hint">Lepiej zainstalować aplikację na telewizorze</string>
     <string name="beside_need_vpn">VPN nie jest połączony. Najpierw połącz się, aby go udostępnić.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Włącz udostępnianie</string>
     <string name="beside_turn_off">Wyłącz udostępnianie</string>
     <string name="beside_starting">Uruchamianie udostępniania…</string>
+    <string name="beside_qr_hint">Skieruj tu aparat drugiego urządzenia</string>
+    <string name="beside_qr_desc">Kod QR do konfiguracji VPN</string>
     <string name="beside_address">Adres</string>
     <string name="beside_port">Port</string>
     <string name="beside_copy_hint">Dotknij, aby skopiować</string>
-    <string name="beside_steps_title">Na telewizorze, konsoli lub tablecie</string>
+    <string name="beside_steps_title">Na urządzeniu bez aparatu</string>
     <string name="beside_step_one">Otwórz ustawienia sieci i połącz się z tą samą siecią Wi-Fi lub hotspotem.</string>
     <string name="beside_step_two">Ustaw ręczną konfigurację serwera proxy.</string>
     <string name="beside_step_three">Wpisz widoczny wyżej adres i port. Nie wpisuj loginu ani hasła.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">W tej sesji nie ma jeszcze dozwolonych urządzeń.</string>
     <string name="beside_disconnect">Rozłącz</string>
     <string name="beside_honest_title">Co przechodzi przez VPN</string>
-    <string name="beside_honest_text">Sklep, filmy i pobierane pliki przechodzą przez ten telefon. Gry online i aplikacje ignorujące serwer proxy urządzenia omijają go. Dozwolone urządzenia działają tylko podczas tej sesji.</string>
-    <string name="beside_honest_off">Po wyłączeniu udostępniania wyłącz serwer proxy na telewizorze lub konsoli, aby znów mieć internet.</string>
+    <string name="beside_honest_text">Przeglądarka, filmy i pobierane pliki przechodzą przez ten telefon. Większość gier online i aplikacji ignorujących serwer proxy go omija. Urządzenia są dozwolone tylko podczas tej sesji.</string>
+    <string name="beside_honest_off">Po zakończeniu udostępniania wyłącz serwer proxy na drugim urządzeniu, aby znów miało dostęp do internetu.</string>
     <string name="beside_note_on">Udostępnianie %1$s:%2$s</string>
     <string name="beside_note_ask">Nowe urządzenie %1$s</string>
     <string name="beside_short_off">Wył.</string>

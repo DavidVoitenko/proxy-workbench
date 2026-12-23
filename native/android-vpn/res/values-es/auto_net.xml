@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Activar en redes Wi-Fi ajenas</string>
+    <string name="autonet_row_hint">Se conecta sola fuera de las redes de casa</string>
+    <string name="autonet_lead">En cualquier red Wi-Fi que no hayas marcado como de casa, la VPN se conecta con el último país, la última protección y los últimos sitios que elegiste.</string>
+    <string name="autonet_on">Activada</string>
+    <string name="autonet_off">Desactivada</string>
+    <string name="autonet_wifi_hint">Se activa en redes Wi-Fi no marcadas como de casa</string>
+    <string name="autonet_mobile">Activar en redes móviles</string>
+    <string name="autonet_mobile_hint">Se conecta sola al usar datos móviles</string>
+    <string name="autonet_now_section">Red actual</string>
+    <string name="autonet_now_strange">Ahora: red ajena</string>
+    <string name="autonet_now_home">Ahora: red de casa</string>
+    <string name="autonet_now_mobile">Ahora: red móvil</string>
+    <string name="autonet_now_portal">Ahora: Wi-Fi pendiente de iniciar sesión</string>
+    <string name="autonet_now_vpn">Ahora: hay otra VPN activada</string>
+    <string name="autonet_now_other">Ahora: red cableada u otra red</string>
+    <string name="autonet_now_none">Ahora: sin Wi-Fi</string>
+    <string name="autonet_mark_home">Esta es mi red de casa</string>
+    <string name="autonet_forget_this">Olvidar esta red</string>
+    <string name="autonet_router_note">Las redes se reconocen por las direcciones del router, sin permiso de ubicación ni nombres de redes Wi-Fi. Una cafetería con la misma configuración del router puede parecer de casa. Para evitar excepciones, usa la VPN siempre activada que aparece abajo. Si cambias de router, vuelve a tocar «Esta es mi red de casa».</string>
+    <string name="autonet_home_section">En una red de casa</string>
+    <string name="autonet_home_nothing">No hacer nada</string>
+    <string name="autonet_home_turn_off">Desactivar si se activó sola</string>
+    <string name="autonet_home_note">La VPN que activas a mano permanece activada. La que desactivas a mano permanece desactivada hasta que cambie la red.</string>
+    <string name="autonet_homes_section">Redes de casa guardadas</string>
+    <string name="autonet_homes_empty">Aún no has guardado ninguna red de casa.</string>
+    <string name="autonet_home_item">Red de casa %1$s</string>
+    <string name="autonet_home_added">Guardada %1$s</string>
+    <string name="autonet_home_added_now">Guardada %1$s · ahora</string>
+    <string name="autonet_forget_item">Olvidar %1$s</string>
+    <string name="autonet_bg_section">Con la aplicación cerrada</string>
+    <string name="autonet_always_on_active">La VPN siempre activada está habilitada en Android, así que Android mantiene la VPN activa en todas partes.</string>
+    <string name="autonet_always_on">VPN siempre activada en Android</string>
+    <string name="autonet_always_on_hint">Más fiable si quieres la VPN activa en todas las redes</string>
+    <string name="autonet_battery">Permitir sin restricciones de batería</string>
+    <string name="autonet_battery_hint">Permite que Android inicie la VPN en segundo plano en Android 12 y versiones posteriores</string>
+    <string name="autonet_silent">Permitir notificaciones</string>
+    <string name="autonet_silent_hint">Necesario para el botón «Conectar» si Android bloquea el inicio en segundo plano</string>
+    <string name="autonet_bg_note">Si Android bloquea el inicio en segundo plano, aparece una notificación con un botón «Conectar». Una red Wi-Fi con página de inicio de sesión espera hasta que inicies sesión.</string>
+    <string name="autonet_channel">VPN automática por red</string>
+    <string name="autonet_note_title_wifi">Red Wi-Fi ajena</string>
+    <string name="autonet_note_title_mobile">Red móvil</string>
+    <string name="autonet_note_blocked">Android bloqueó el inicio de la VPN en segundo plano. Toca «Conectar» para activarla.</string>
+    <string name="autonet_note_open">Toca «Conectar» para activar la VPN en esta red.</string>
+</resources>

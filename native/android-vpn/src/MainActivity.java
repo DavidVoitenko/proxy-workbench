@@ -493,6 +493,20 @@ public final class MainActivity extends Activity {
         if (window != null) window.dismiss();
     }
 
+    private final java.util.List<AlertDialog> windows = new java.util.ArrayList<>();
+
+    /** Whoever opens a window by itself names it here. */
+    public void shown(AlertDialog window) {
+        windows.removeIf(earlier -> !earlier.isShowing());
+        windows.add(window);
+    }
+
+    /** The lock covers the pages, and a question above them would still show what it is about. */
+    void closeWindows() {
+        for (AlertDialog window : new java.util.ArrayList<>(windows)) if (window.isShowing()) window.cancel();
+        windows.clear();
+    }
+
     public AlertDialog window(AlertDialog.Builder builder) {
         dismissPreview();
         AlertDialog window = builder.create();
@@ -500,6 +514,7 @@ public final class MainActivity extends Activity {
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
         window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.show();
+        shown(window);
         for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = window.getButton(which);
             if (button != null) button.setFilterTouchesWhenObscured(true);

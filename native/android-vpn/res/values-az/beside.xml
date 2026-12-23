@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="beside_title">VPN-i televizorla paylaş</string>
-    <string name="beside_lead">Bu telefonun VPN-indən eyni Wi-Fi şəbəkəsindəki və ya telefonunuzun qaynar nöqtəsinə qoşulan televizorda, PlayStation-da, Switch-də və ya planşetdə istifadə edin.</string>
+    <string name="beside_title">VPN-i paylaş</string>
+    <string name="beside_lead">Bu telefonun VPN-indən eyni Wi-Fi-də və ya telefonunuzun giriş nöqtəsində televizorda, oyun konsolunda, başqa telefonda, planşetdə və ya kompüterdə istifadə edin.</string>
     <string name="beside_android_tv">Android TV və ya TV qutusu</string>
     <string name="beside_android_tv_hint">Daha yaxşısı: bu tətbiqi birbaşa televizora quraşdırın</string>
     <string name="beside_need_vpn">VPN hələ qoşulmayıb. Paylaşmaq üçün əvvəlcə qoşulun.</string>
@@ -14,10 +14,12 @@
     <string name="beside_turn_on">Paylaşımı yandırın</string>
     <string name="beside_turn_off">Paylaşımı söndürün</string>
     <string name="beside_starting">Paylaşım başladılır…</string>
+    <string name="beside_qr_hint">Başqa cihazın kamerasını bura tutun</string>
+    <string name="beside_qr_desc">VPN quraşdırmaq üçün QR kodu</string>
     <string name="beside_address">Ünvan</string>
     <string name="beside_port">Port</string>
     <string name="beside_copy_hint">Kopyalamaq üçün toxunun</string>
-    <string name="beside_steps_title">Televizorda, konsolda və ya planşetdə</string>
+    <string name="beside_steps_title">Kamerasız cihazda</string>
     <string name="beside_step_one">Şəbəkə ayarlarını açın və eyni Wi-Fi-a və ya qaynar nöqtəyə qoşulun.</string>
     <string name="beside_step_two">Proxy-ni əl ilə qurun.</string>
     <string name="beside_step_three">Yuxarıda göstərilən ünvanı və portu daxil edin. İstifadəçi adı və parolu boş saxlayın.</string>
@@ -28,8 +30,8 @@
     <string name="beside_allowed_empty">Bu sessiyada hələ icazə verilən cihaz yoxdur.</string>
     <string name="beside_disconnect">Bağlantını kəsin</string>
     <string name="beside_honest_title">VPN-dən keçənlər</string>
-    <string name="beside_honest_text">Mağaza, video və yükləmələr bu telefondan keçir. Onlayn oyunlar və cihaz proxy-sinə məhəl qoymayan tətbiqlər VPN-dən yan keçir. Cihazlara icazə yalnız bu sessiya ərzində verilir.</string>
-    <string name="beside_honest_off">Paylaşımı dayandıranda internetin yenidən işləməsi üçün televizorda və ya konsolda proxy-ni söndürün.</string>
+    <string name="beside_honest_text">Brauzer, video və yükləmələr bu telefondan keçir. Proksi ayarını nəzərə almayan əksər onlayn oyun və tətbiqlər bu telefondan keçmir. Cihazlara yalnız bu sessiya ərzində icazə verilir.</string>
+    <string name="beside_honest_off">Paylaşım dayananda internetin yenidən işləməsi üçün başqa cihazda proksini söndürün.</string>
     <string name="beside_note_on">Paylaşım %1$s:%2$s</string>
     <string name="beside_note_ask">Yeni cihaz %1$s</string>
     <string name="beside_short_off">Sönüb</string>

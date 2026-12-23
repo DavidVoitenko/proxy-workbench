@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">용도</string>
+    <string name="task_lead">지금 중요한 용도를 선택하세요. 앱이 맞는 서버를 골라요.</string>
+    <string name="task_home_any">용도: 모두</string>
+    <string name="task_any">모두</string>
+    <string name="task_any_hint">차단된 사이트가 열리는 가장 빠른 서버</string>
+    <string name="task_video">동영상</string>
+    <string name="task_video_hint">다운로드 속도와 안정성을 우선하는 서버</string>
+    <string name="task_calls">통화</string>
+    <string name="task_calls_hint">UDP 통과, 낮고 일정한 지연</string>
+    <string name="task_games">게임</string>
+    <string name="task_games_hint">가장 낮은 지연과 서버를 통한 UDP</string>
+    <string name="task_ai">AI</string>
+    <string name="task_ai_hint">선택한 AI 서비스에서 허용하는 서버</string>
+    <string name="task_for_video">동영상용</string>
+    <string name="task_for_calls">통화용</string>
+    <string name="task_for_games">게임용</string>
+    <string name="task_for_ai">AI용</string>
+    <string name="task_fallback">맞는 서버가 없어 평소처럼 연결했어요</string>
+    <string name="task_searching">이 용도에 맞는 서버 찾는 중</string>
+    <string name="task_ai_pick">사용할 AI 서비스 선택</string>
+    <string name="task_metered_note">모바일 데이터에서는 눌렀을 때만 속도를 확인해요.</string>
+</resources>

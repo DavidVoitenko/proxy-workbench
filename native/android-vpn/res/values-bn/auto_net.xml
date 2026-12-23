@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">অচেনা Wi-Fi-তে চালু করুন</string>
+    <string name="autonet_row_hint">বাড়ির নেটওয়ার্কের বাইরে নিজে থেকে সংযোগ হয়</string>
+    <string name="autonet_lead">আপনি বাড়ি হিসেবে চিহ্নিত করেননি এমন যেকোনো Wi-Fi-তে VPN আপনার সর্বশেষ দেশ, সুরক্ষা ও সাইটের পছন্দ নিয়ে নিজে থেকে সংযোগ হয়।</string>
+    <string name="autonet_on">চালু</string>
+    <string name="autonet_off">বন্ধ</string>
+    <string name="autonet_wifi_hint">বাড়ি হিসেবে চিহ্নিত নয় এমন Wi-Fi নেটওয়ার্কে চালু হয়</string>
+    <string name="autonet_mobile">মোবাইল নেটওয়ার্কে চালু করুন</string>
+    <string name="autonet_mobile_hint">মোবাইল ডেটা ব্যবহারের সময় নিজে থেকে সংযোগ হয়</string>
+    <string name="autonet_now_section">বর্তমান নেটওয়ার্ক</string>
+    <string name="autonet_now_strange">এখন: অচেনা নেটওয়ার্ক</string>
+    <string name="autonet_now_home">এখন: বাড়ির নেটওয়ার্ক</string>
+    <string name="autonet_now_mobile">এখন: মোবাইল নেটওয়ার্ক</string>
+    <string name="autonet_now_portal">এখন: Wi-Fi-তে সাইন ইন করতে হবে</string>
+    <string name="autonet_now_vpn">এখন: অন্য VPN চালু আছে</string>
+    <string name="autonet_now_other">এখন: তারযুক্ত বা অন্য নেটওয়ার্ক</string>
+    <string name="autonet_now_none">এখন: Wi-Fi নেই</string>
+    <string name="autonet_mark_home">এটি বাড়ি</string>
+    <string name="autonet_forget_this">এই নেটওয়ার্ক ভুলে যান</string>
+    <string name="autonet_router_note">অবস্থানের অনুমতি বা Wi-Fi-এর নাম ছাড়াই রাউটারের ঠিকানা দিয়ে নেটওয়ার্ক চেনা হয়। একই রাউটার সেটিংসের ক্যাফেকে বাড়ি মনে হতে পারে। কোনো ব্যতিক্রম না চাইলে নিচে সব সময় চালু VPN ব্যবহার করুন। রাউটার বদলালে আবার “এটি বাড়ি” চাপুন।</string>
+    <string name="autonet_home_section">বাড়ির নেটওয়ার্কে</string>
+    <string name="autonet_home_nothing">কিছু করবেন না</string>
+    <string name="autonet_home_turn_off">নিজে থেকে চালু হলে বন্ধ করুন</string>
+    <string name="autonet_home_note">হাতে চালু করা VPN চালুই থাকে। হাতে বন্ধ করা VPN নেটওয়ার্ক না বদলানো পর্যন্ত বন্ধই থাকে।</string>
+    <string name="autonet_homes_section">মনে রাখা বাড়ির নেটওয়ার্ক</string>
+    <string name="autonet_homes_empty">এখনো কোনো বাড়ির নেটওয়ার্ক সংরক্ষিত নেই।</string>
+    <string name="autonet_home_item">বাড়ির নেটওয়ার্ক %1$s</string>
+    <string name="autonet_home_added">সংরক্ষিত: %1$s</string>
+    <string name="autonet_home_added_now">সংরক্ষিত: %1$s · এখন</string>
+    <string name="autonet_forget_item">%1$s ভুলে যান</string>
+    <string name="autonet_bg_section">অ্যাপ বন্ধ থাকলে</string>
+    <string name="autonet_always_on_active">Android-এ সব সময় চালু VPN চালু আছে, তাই Android সব নেটওয়ার্কেই VPN চালু রাখে।</string>
+    <string name="autonet_always_on">Android-এ সব সময় চালু VPN</string>
+    <string name="autonet_always_on_hint">সব নেটওয়ার্কে VPN চালু রাখতে চাইলে এটি বেশি নির্ভরযোগ্য</string>
+    <string name="autonet_battery">ব্যাটারির সীমা ছাড়া অনুমতি দিন</string>
+    <string name="autonet_battery_hint">Android 12 বা নতুন সংস্করণে Android-কে ব্যাকগ্রাউন্ডে VPN চালু করতে দেয়</string>
+    <string name="autonet_silent">বিজ্ঞপ্তির অনুমতি দিন</string>
+    <string name="autonet_silent_hint">Android ব্যাকগ্রাউন্ডে চালু হতে বাধা দিলে সংযোগ করুন বোতামের জন্য দরকার</string>
+    <string name="autonet_bg_note">Android ব্যাকগ্রাউন্ডে চালু হতে বাধা দিলে সংযোগ করুন বোতামসহ একটি বিজ্ঞপ্তি দেখা যায়। সাইন ইন পৃষ্ঠা থাকা Wi-Fi-তে সাইন ইন না করা পর্যন্ত অপেক্ষা করে।</string>
+    <string name="autonet_channel">নেটওয়ার্কে স্বয়ংক্রিয় VPN</string>
+    <string name="autonet_note_title_wifi">অচেনা Wi-Fi নেটওয়ার্ক</string>
+    <string name="autonet_note_title_mobile">মোবাইল নেটওয়ার্ক</string>
+    <string name="autonet_note_blocked">Android ব্যাকগ্রাউন্ডে VPN চালু হতে বাধা দিয়েছে। চালু করতে সংযোগ করুন চাপুন।</string>
+    <string name="autonet_note_open">এই নেটওয়ার্কে VPN চালু করতে সংযোগ করুন চাপুন।</string>
+</resources>

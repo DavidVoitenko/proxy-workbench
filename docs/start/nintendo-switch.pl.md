@@ -11,37 +11,45 @@ order: 18.2
 
 [English](nintendo-switch.md)
 
-Na Nintendo Switch ani Switch 2 nie można zainstalować aplikacji VPN, ale w ustawieniach sieci można ręcznie ustawić serwer proxy. Użyj telefonu Android albo komputera w tej samej sieci.
+Na Nintendo Switch ani Switch 2 nie można zainstalować aplikacji VPN, ale w ustawieniach sieci można ręcznie ustawić serwer proxy. Serwer proxy to adres telefonu lub komputera, który przesyła ruch internetowy konsoli przez VPN.
 
-**Potrzebny przycisk: Udostępnij VPN telewizorowi** (Android)
+**Potrzebne urządzenia:** Nintendo Switch lub Switch 2 oraz telefon z Androidem albo komputer w tej samej domowej sieci Wi-Fi lub połączony z hotspotem telefonu (ewentualnie podłączony przewodowo do tego samego routera). Sieć Wi-Fi dla gości oddziela urządzenia i nie będzie działać.
 
-## Z telefonu Android
+**Potrzebny przycisk: Udostępnij VPN** (Android)
+
+## Z telefonu z Androidem
 
 1. Połącz **Workbench VPN** na telefonie przez serwer. Udostępnianie nie działa w trybie bezpośrednim, bez serwera. Jak zainstalować aplikację: [Android](phone-android.pl.md).
-2. Otwórz **Więcej → Udostępnij VPN telewizorowi** i naciśnij **Włącz udostępnianie**. Na ekranie pojawią się adres i port.
+2. Otwórz **Więcej → Udostępnij VPN** i naciśnij **Włącz udostępnianie**. Nie zamykaj tej strony: tuż pod instrukcjami są **Adres** i **Port** (port to zwykle `8899`).
 3. Połącz Switch lub Switch 2 z tą samą siecią Wi-Fi, z hotspotem telefonu albo kablem LAN z tym samym routerem.
-4. Otwórz ustawienia serwera proxy: Menu HOME → Ustawienia konsoli → Internet → Ustawienia internetu. Wybierz zapisaną sieć, naciśnij Zmień ustawienia i włącz Ustawienia proxy. Jeśli nazwa opcji różni się po aktualizacji systemu Switch lub Switch 2, otwórz ustawienia zapisanej sieci i poszukaj serwera proxy.
-5. Wpisz adres z telefonu w polu Serwer, a port w polu Port. Pozostaw opcję Automatyczne uwierzytelnianie wyłączoną. Wybierz Zapisz, a potem **OK**.
-6. Połącz się z siecią albo uruchom test połączenia. Telefon zapyta, czy urządzenie należy do Ciebie: naciśnij **Tak**. Ponownie uruchom test na konsoli.
+4. Otwórz ustawienia serwera proxy: Menu HOME → Ustawienia konsoli → Internet → Ustawienia internetu. W sekcji Zarejestrowane sieci wybierz zapisaną sieć, wybierz Zmień ustawienia, przewiń do Ustawienia proxy i przełącz je na Wł. Jeśli nazwa opcji różni się nieco między aktualizacjami systemu Switch i Switch 2, otwórz ustawienia zapisanej sieci i poszukaj opcji Proxy.
+5. Wpisz adres telefonu w polu Serwer, a port w polu Port. Pozostaw Automatyczne uwierzytelnianie wyłączone (nie wpisuj loginu ani hasła). Wybierz Zapisz, a potem **OK**.
+6. Połącz się z siecią albo uruchom Test połączenia. Telefon zapyta, czy urządzenie należy do Ciebie: naciśnij **Tak**. Ponownie uruchom Test połączenia na konsoli.
+
+**Jak sprawdzić, czy działa:** Test połączenia kończy się powodzeniem, adres konsoli pojawia się na telefonie w sekcji **Dozwolone urządzenia**, a Nintendo eShop lub film otwiera się w kraju serwera VPN.
 
 ## Z komputera
 
 1. Otwórz Proxy Workbench na komputerze i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
-2. Naciśnij **Telefon i inne urządzenia**, potem **Telewizor i konsola**, **Konsola lub telewizor z ustawieniem proxy** i **Pokaż adres i port**.
-3. Wpisz ten adres i port na Switchu lub Switch 2 w Ustawieniach proxy i zapisz.
-4. Uruchom test połączenia na konsoli. Na komputerze naciśnij **Tak, zezwól**, a potem ponownie uruchom test.
+2. Naciśnij **Telefon i inne urządzenia**, potem **Telewizor i konsola**, **Konsola lub telewizor z ustawieniem proxy** i **Pokaż adres i port**. Na tej stronie pojawią się **Adres** i **Port** (zwykle port `8888`, `8080` lub `3128`). W publicznej sieci Wi-Fi bez hasła aplikacja najpierw zapyta, bo korzystają z niej też obce osoby.
+3. Wpisz ten adres i port na Switchu lub Switch 2 w Ustawieniach proxy, pozostaw Automatyczne uwierzytelnianie wyłączone i wybierz Zapisz, a potem **OK**.
+4. Uruchom Test połączenia na konsoli. Na komputerze naciśnij **Tak, zezwól**, a potem ponownie uruchom Test połączenia.
+
+**Jak sprawdzić, czy działa:** obok adresu konsoli na komputerze pojawia się komunikat **Działa przez ten komputer.**, a Test połączenia kończy się powodzeniem.
 
 ## Co przechodzi przez VPN i jak wrócić do poprzednich ustawień
 
-- Nintendo eShop, aktualizacje, pobierane pliki i filmy korzystają z VPN.
-- Gry online przeważnie używają UDP i omijają serwer proxy. Do nich potrzebny jest router z [własnym serwerem](i-have-a-key.pl.md). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
-- Zgoda na telefonie obowiązuje tylko w bieżącej sesji. Jeśli VPN lub Wi-Fi przestanie działać, udostępnianie wyłączy się automatycznie.
-- Gdy udostępnianie zostanie wyłączone albo komputer będzie wyłączony, konsola straci internet. Wyłącz Ustawienia proxy i zapisz.
+- Nintendo eShop, aktualizacje, pobieranie i filmy przechodzą przez VPN (tylko TCP).
+- Gry online przeważnie używają UDP i omijają serwer proxy. Do gier online potrzebny jest router z [własnym serwerem](i-have-a-key.pl.md). Zobacz [telewizor, konsola albo router](tv-console-router.pl.md).
+- Na telefonie z Androidem zgoda obowiązuje tylko w tej sesji. Jeśli VPN lub Wi-Fi przestanie działać, udostępnianie wyłączy się automatycznie. Naciśnij **Rozłącz** obok urządzenia albo **Wyłącz udostępnianie**, aby zakończyć udostępnianie.
+- Na komputerze dostęp pozostaje zapisany po ponownym uruchomieniu, jeśli komputer jest w tej samej sieci domowej (jednocześnie może korzystać do 8 urządzeń). Naciśnij **Usuń** obok urządzenia albo **Wyłącz dla wszystkich**, aby zakończyć udostępnianie.
+- Gdy udostępnianie zostanie wyłączone albo komputer będzie wyłączony, konsola nie ma internetu. Wyłącz Ustawienia proxy i wybierz Zapisz.
 
 ## Jeśli się nie udało
 
-- **Telefon ani komputer o nic nie pyta.** Konsola musi być w tej samej sieci domowej. Sieć dla gości oddziela urządzenia. Zezwól na połączenia przychodzące, jeśli komputer o to zapyta.
-- **Działało, ale przestało.** Router mógł przydzielić telefonowi albo komputerowi nowy adres lub udostępnianie na telefonie się zatrzymało. Sprawdź adres i wpisz go ponownie.
-- **eShop się otwiera, ale gra online nie działa.** Ruch z gry przez UDP omija serwer proxy. Do gry online potrzebny jest router.
+- **Telefon ani komputer o nic nie pyta.** Konsola musi być w tej samej sieci domowej, a nie w sieci Wi-Fi dla gości. Zezwól na połączenia przychodzące, jeśli zapyta o nie zapora komputera.
+- **Działało, ale przestało.** Router mógł przydzielić telefonowi albo komputerowi nowy adres lub udostępnianie z telefonu mogło się zatrzymać. Sprawdź ekran i wpisz aktualny adres oraz port.
+- **eShop się otwiera, ale gra online nie działa.** Ruch z gry przez UDP omija serwer proxy. Do gier online potrzebny jest router z własnym serwerem.
+- **Po wyłączeniu udostępniania nie ma internetu.** Wyłącz Ustawienia proxy na Switchu lub Switch 2 i zapisz zmiany.
 
-Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Coś nie działa? Zapytaj AI albo [napisz do projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

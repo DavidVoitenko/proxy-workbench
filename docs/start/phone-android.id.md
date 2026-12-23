@@ -32,27 +32,44 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="Halaman Negara: Tercepat dan daftar, bilah menunjukkan seberapa cepat setiap negara merespons" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="Halaman Server atau proxy saya dengan tombol Periksa dan hubungkan" width="260"></p>
 
 - **Negara lain.** Ketuk **Negara** di bagian bawah, lalu pilih. Saat pertama dibuka, pilihan yang digunakan adalah **Tercepat**. [Info selengkapnya](choose-country.id.md)
+- **Untuk apa.** Ketuk **Untuk apa: semua** di bawah negara pada halaman utama, lalu pilih **Semua**, **Video** (utamakan kecepatan unduh dan server yang lebih awet), **Panggilan** (mendukung UDP, dengan jeda singkat dan stabil), **Permainan** (jeda sesingkat mungkin dan UDP) atau **AI** (menggunakan layanan yang dipilih di **Untuk layanan AI**). Pemeriksaan singkat membandingkan kandidat teratas; unduhan video paling besar 1 MB dan otomatis dilewati pada data seluler sampai Anda mengetuknya. Pilihan Anda diingat dan tetap digunakan saat aplikasi mengganti server, tanpa mengurangi perlindungan atau mengubah negara. Jika tidak ada yang cocok, aplikasi tetap terhubung seperti biasa dan memberi tahu Anda.
 - **Apakah server ini bagus?** Ketuk **Kecepatan dan alamat**, lalu **Periksa**. [Arti istilahnya](check-connection.md)
-- **Situs yang bisa dibuka melalui server ini.** Ketuk **Kecepatan dan alamat**, lalu **Situs yang terbuka**. Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya. Ketuk situs yang tidak bisa dibuka, lalu aplikasi akan mencari server yang bisa membukanya.
+- **Situs yang bisa dibuka melalui server ini.** Ketuk **Kecepatan dan alamat**, lalu **Situs yang terbuka**. Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya. Ketuk salah satu yang tidak bisa dibuka, lalu aplikasi akan mencari server yang bisa membukanya.
+- **Perlindungan.** Ketuk **Lainnya**, lalu **Perlindungan**. Pilih **Standar** (satu server), **Tertutup** (server dengan Cloudflare WARP di belakangnya, sehingga pemilik server tidak melihat situs yang Anda buka dan Cloudflare tidak melihat alamat Anda) atau **Ganda** (dua server di dua negara). [Info selengkapnya](../vpn/double-protection.md)
 - **Jaringan yang hanya membuka situs yang disetujui.** Ketuk **Lainnya**, lalu **Jaringan tertutup**. Anda dapat melihat apakah jaringan ini termasuk jenis tersebut dan apakah cadangan server sudah siap. [Info selengkapnya](allowed-sites-only.id.md)
+- **Bagikan ke TV atau konsol.** Ketuk **Lainnya**, lalu **Bagikan VPN** untuk membagikan VPN ponsel melalui Wi-Fi atau hotspot ke PlayStation, Switch, atau TV yang memiliki menu proxy. [Info selengkapnya](tv-console-router.md)
 - **Biarkan aplikasi bank terhubung langsung.** Ketuk **Lainnya**, lalu **Aplikasi yang menggunakan VPN**, kemudian nonaktifkan VPN untuk aplikasi bank di daftar.
-- **Permainan dan panggilan.** Ketuk **Lainnya**, lalu **Permainan dan panggilan**. Anda dapat melihat waktu respons server untuk panggilan dan permainan, mencari server dengan jeda lebih singkat, serta mengizinkan hanya permainan tertentu menggunakan VPN. VPN jarang mengurangi latensi, tetapi membantu saat permainan atau servernya diblokir.
+- **Permainan dan panggilan.** Ketuk **Lainnya**, lalu **Permainan dan panggilan**. Anda dapat melihat waktu respons server untuk panggilan dan permainan, mencari server dengan jeda lebih singkat, serta mengizinkan hanya permainan tertentu menggunakan VPN. VPN jarang mengurangi ping, tetapi membantu saat permainan atau servernya diblokir.
 - **Proxy sendiri.** Ketuk **Lainnya**, lalu **Server atau proxy saya**. Tempel baris dari penjual, lalu ketuk **Periksa dan hubungkan**. [Info selengkapnya](own-proxy.md)
 - **ChatGPT dan layanan AI lainnya.** Ketuk **Lainnya**, lalu **Untuk layanan AI**. Pilih layanan yang Anda perlukan, lalu aplikasi akan mencari server yang dapat membukanya. [Info selengkapnya](ai-services.md)
 - **Aktif otomatis.** Ketuk **Lainnya**, lalu **Aktifkan otomatis**. Halaman ini menunjukkan dua langkah di setelan Android.
+- **Aktif di Wi-Fi asing.** Di **Lainnya → Aktifkan otomatis → Aktifkan di Wi-Fi asing** (nonaktif secara bawaan), VPN terhubung otomatis di setiap Wi-Fi yang tidak ditandai sebagai **Ini jaringan rumah**, dengan negara, perlindungan, dan situs terakhir yang dipilih. Jaringan seluler memiliki sakelarnya sendiri. Jaringan dikenali tanpa izin lokasi atau nama Wi-Fi, jadi tandai lagi **Ini jaringan rumah** jika router diganti. VPN yang dimatikan secara manual tetap mati sampai jaringan berubah, dan Wi-Fi dengan halaman masuk menunggu sampai Anda masuk. Saat aplikasi ditutup, VPN selalu aktif Android lebih andal; tanpa batasan baterai, aplikasi juga dapat dimulai di latar belakang. Jika Android mencegahnya, notifikasi dengan satu tombol **Hubungkan** akan muncul.
 - **Jeda dan matikan otomatis.** Saat terhubung, ketuk **Jeda** untuk mematikan VPN selama 5 menit, 15 menit, atau 1 jam lalu mengaktifkannya kembali secara otomatis. Anda juga dapat memilih **Matikan dalam satu jam**.
 - **Tombol di notifikasi.** Saat terhubung, notifikasi memiliki tombol **Putuskan**, **Server lain**, dan **Jeda** (15 menit).
 - **Tombol di layar utama.** Tambahkan tombol 2x1 melalui **Lainnya → Aktifkan otomatis → Tambahkan tombol ke layar utama** untuk melihat status dan mengaktifkan atau mematikan VPN.
 - **Negara terbaru.** Di halaman utama, ketuk salah satu dari tiga bendera negara terakhir untuk terhubung ke sana. Tekan lama untuk menghapusnya.
 - **Bagikan aplikasi kepada orang di dekat Anda.** Ketuk **Lainnya**, lalu **Bagikan aplikasi**. Ponsel penerima perlu internet untuk membuka kode. Tanpa internet, gunakan **Bagikan melalui Wi-Fi** atau **Kirim sebagai file**.
-- **Selalu sembunyikan alamat.** Ketuk **Lainnya**, lalu **Situs mana yang menggunakan VPN**, kemudian aktifkan **Selalu sembunyikan alamat saya**. Setelah itu, situs hanya terbuka melalui server. Jika Android menutup aplikasi sendiri, situs dapat melihat alamat Anda lagi. **Blokir koneksi tanpa VPN** di setelan VPN Android mencegahnya.
-- **Dapatkan versi baru.** Aplikasi memperbarui dirinya sendiri. Terkadang Android meminta konfirmasi. Semua pengaturannya ada di **Lainnya → Perbarui**.
+- **Pindah ke ponsel lain.** Ketuk **Lainnya**, lalu **Pindah ke ponsel lain** (atau **Aplikasi ini sudah ada** di halaman pertama setelah memasang aplikasi di ponsel baru). Lihat di bawah.
+- **Selalu sembunyikan alamat.** Ketuk **Lainnya → Untuk pengguna berpengalaman → Situs mana yang menggunakan VPN**, lalu aktifkan **Selalu sembunyikan alamat saya**. Setelah itu, situs hanya terbuka melalui server. Jika Android menutup aplikasi sendiri, situs dapat melihat alamat Anda lagi. **Blokir koneksi tanpa VPN** di setelan VPN Android mencegahnya.
+- **Apakah semuanya baik-baik saja.** Ketuk **Lainnya → Bantuan → Apakah semuanya baik-baik saja** untuk memeriksa ponsel, jaringan, dan aplikasi dengan sekali ketuk, lalu menyalin laporan pribadi. [Info selengkapnya](it-does-not-work.id.md#apakah-semuanya-baik-baik-saja)
+- **Dapatkan versi baru.** Aplikasi memperbarui dirinya sendiri. Terkadang Android meminta konfirmasi. Semua pengaturannya ada di **Lainnya → Untuk pengguna berpengalaman → Perbarui** (dan **Lainnya → Perbarui** saat pembaruan tersedia).
 - **Proxy gratis untuk aplikasi lain.** Ketuk **Lainnya**, lalu **Proxy gratis**. [Info selengkapnya](find-free-proxies.md#on-an-android-phone)
-- **Bahasa Anda.** Aplikasi mendukung 18 bahasa dan mengikuti bahasa ponsel. **Lainnya → Bahasa** hanya mengubah bahasa aplikasi.
+- **Aplikasi yang tidak mencolok.** Di **Lainnya → Aplikasi yang tidak mencolok**, Anda dapat memilih ikon dan nama netral di layar utama (Kalkulator, Catatan, Cuaca, atau Jam), mengaktifkan kunci dengan PIN, pola, sidik jari, atau wajah, atau mengetuk **Hapus semua** untuk menghapus data tersimpan dan menutup aplikasi. Android tetap menampilkan nama asli di setelan Android, ikon VPN di bilah status saat terhubung, dan notifikasi sistem yang diwajibkan.
+- **Bahasa Anda.** Aplikasi mendukung 24 bahasa dan mengikuti bahasa ponsel. **Lainnya → Bahasa dan tema** hanya mengubah bahasa aplikasi.
 
 **Setelah instalasi.** Cabut izin dari langkah 2: di setelan ponsel, cari “aplikasi tidak dikenal”, pilih peramban Anda, lalu nonaktifkan izinnya.
 
-**Yang dapat dilakukan aplikasi.** Kamera: hanya untuk memindai kode, dan Android akan meminta izin terlebih dahulu. Menginstal aplikasi: hanya untuk pembaruannya sendiri. Aplikasi tidak meminta akses ke kontak, lokasi, file, atau pesan.
+**Yang dapat dilakukan aplikasi.** Kamera: hanya untuk memindai kode, dan Android akan meminta izin terlebih dahulu. Kunci ponsel: hanya saat Anda mengaktifkan kunci aplikasi. Menginstal aplikasi: hanya untuk pembaruannya sendiri. Aplikasi tidak meminta akses ke kontak, lokasi, file, atau pesan.
+
+## Pindah ke ponsel lain
+
+Dalam satu langkah, Anda dapat memindahkan server sendiri beserta namanya, negara dan tingkat perlindungan pilihan, server berbintang dan tersembunyi, aturan aplikasi dan situs, penggantian server otomatis, bahasa, dan tema. Daftar publik, hasil pemeriksaan, catatan, dan pendaftaran perangkat (termasuk Cloudflare) tetap di ponsel lama.
+
+1. Di ponsel lama, buka **Lainnya → Pindah ke ponsel lain** (juga ada di **Lainnya → Bantuan**), ketuk **Kirim dari ponsel ini**, lalu pilih **Kode di layar**, **File**, atau **Melalui Wi-Fi tanpa internet**. Aplikasi membuat frasa sekali pakai dan hanya menampilkannya sekali.
+2. Di ponsel baru, ketuk **Aplikasi ini sudah ada** di halaman pertama (atau buka **Lainnya → Pindah ke ponsel lain → Pindahkan ke ponsel ini**), lalu pindai kode atau buka file dan masukkan frasa tersebut.
+3. Baca apa yang akan diterima, lalu pilih **Ganti semua isi ponsel ini** atau **Tambahkan ke yang ada**. Tidak ada yang tersambung sendiri setelah dipindahkan.
+
+Jangan pernah mengirim file bersama frasanya. Aplikasi ponsel versi lama akan menolak kode pemindahan yang lebih baru dengan sopan. File `.pwopen` yang sama juga dapat dibuka di program komputer: server sendiri akan diimpor dan setelan ponsel tidak disertakan tanpa menimbulkan kesalahan.
 
 ## Jika tidak berhasil
 
@@ -65,7 +82,7 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 
 ## Untuk pengguna berpengalaman
 
-- **Ganti alamat secara otomatis.** Di **Lainnya → Untuk pengguna berpengalaman → Ganti alamat secara otomatis**, pilih setiap 10, 30, atau 60 menit. Aplikasi mencari server lain sambil tetap terhubung dan hanya berpindah jika server itu berfungsi.
+- **Ganti alamat otomatis.** Di **Lainnya → Untuk pengguna berpengalaman → Ganti alamat otomatis**, pilih setiap 10, 30, atau 60 menit. Aplikasi mencari server lain sambil tetap terhubung dan hanya berpindah jika server itu berfungsi.
 - **Server sendiri.** Kolom di **Lainnya → Server atau proxy saya** juga menerima tautannya, misalnya `vless://…`. [Server sendiri](i-have-a-key.md)
 - **Server Anda dari komputer.** Di komputer, tekan **Semua cara dan setelan**, lalu **Hubungkan ponsel, TV, konsol, atau router**, pilih **Android**, dan arahkan kamera ke kode agar aplikasi dikirimkan. Tekan **Aplikasi sudah terinstal**. Pindai kode berikutnya, yang berisi server Anda, langsung di aplikasi: **Lainnya → Server atau proxy saya → Pindai kode QR**.
 

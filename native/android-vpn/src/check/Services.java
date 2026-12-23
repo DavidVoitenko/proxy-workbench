@@ -110,7 +110,7 @@ public final class Services {
         return rule;
     }
 
-    Set<String> ids() { return Collections.unmodifiableSet(rules.keySet()); }
+    public Set<String> ids() { return Collections.unmodifiableSet(rules.keySet()); }
 
     /** The known ones among these, in the order of the catalog. */
     Set<String> known(Collection<String> ids) {

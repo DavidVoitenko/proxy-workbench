@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">မသိသော Wi-Fi တွင် ဖွင့်ရန်</string>
+    <string name="autonet_row_hint">အိမ်ကွန်ရက်ပြင်ပတွင် အလိုအလျောက် ချိတ်ဆက်သည်</string>
+    <string name="autonet_lead">အိမ်ဟု မမှတ်ထားသော Wi-Fi မည်သည့်ကွန်ရက်တွင်မဆို နောက်ဆုံးရွေးထားသည့် နိုင်ငံ၊ ကာကွယ်မှုနှင့် ဝဘ်ဆိုက်များဖြင့် VPN အလိုအလျောက် ချိတ်ဆက်သည်။</string>
+    <string name="autonet_on">ဖွင့်</string>
+    <string name="autonet_off">ပိတ်</string>
+    <string name="autonet_wifi_hint">အိမ်ဟု မမှတ်ထားသော Wi-Fi ကွန်ရက်များတွင် ဖွင့်သည်</string>
+    <string name="autonet_mobile">မိုဘိုင်းကွန်ရက်တွင် ဖွင့်ရန်</string>
+    <string name="autonet_mobile_hint">မိုဘိုင်းဒေတာသုံးသည့်အခါ အလိုအလျောက် ချိတ်ဆက်သည်</string>
+    <string name="autonet_now_section">လက်ရှိကွန်ရက်</string>
+    <string name="autonet_now_strange">ယခု: မသိသောကွန်ရက်</string>
+    <string name="autonet_now_home">ယခု: အိမ်ကွန်ရက်</string>
+    <string name="autonet_now_mobile">ယခု: မိုဘိုင်းကွန်ရက်</string>
+    <string name="autonet_now_portal">ယခု: ဝင်ရန်စောင့်နေသော Wi-Fi</string>
+    <string name="autonet_now_vpn">ယခု: အခြား VPN ဖွင့်ထားသည်</string>
+    <string name="autonet_now_other">ယခု: ကြိုးတပ် သို့မဟုတ် အခြားကွန်ရက်</string>
+    <string name="autonet_now_none">ယခု: Wi-Fi မရှိပါ</string>
+    <string name="autonet_mark_home">ဤနေရာသည် အိမ်ဖြစ်သည်</string>
+    <string name="autonet_forget_this">ဤကွန်ရက်ကို မမှတ်မိတော့ရန်</string>
+    <string name="autonet_router_note">ကွန်ရက်များကို တည်နေရာခွင့်ပြုချက် သို့မဟုတ် Wi-Fi အမည်များမသုံးဘဲ ရောက်တာလိပ်စာများဖြင့် ခွဲခြားသည်။ ရောက်တာဆက်တင်တူသော ကော်ဖီဆိုင်ကို အိမ်ဟု မှားယူနိုင်သည်။ ခြွင်းချက်မရှိလိုပါက အောက်ပါ အမြဲဖွင့်ထားသော VPN ကို သုံးပါ။ ရောက်တာပြောင်းလျှင် “ဤနေရာသည် အိမ်ဖြစ်သည်” ကို ထပ်နှိပ်ပါ။</string>
+    <string name="autonet_home_section">အိမ်ကွန်ရက်တွင်</string>
+    <string name="autonet_home_nothing">ဘာမှမလုပ်ပါ</string>
+    <string name="autonet_home_turn_off">အလိုအလျောက်ဖွင့်ထားလျှင် ပိတ်ရန်</string>
+    <string name="autonet_home_note">ကိုယ်တိုင်ဖွင့်ထားသော VPN သည် ဆက်ဖွင့်နေမည်။ ကိုယ်တိုင်ပိတ်ထားသော VPN သည် ကွန်ရက်မပြောင်းမချင်း ပိတ်နေမည်။</string>
+    <string name="autonet_homes_section">မှတ်ထားသော အိမ်ကွန်ရက်များ</string>
+    <string name="autonet_homes_empty">အိမ်ကွန်ရက် မသိမ်းရသေးပါ။</string>
+    <string name="autonet_home_item">အိမ်ကွန်ရက် %1$s</string>
+    <string name="autonet_home_added">သိမ်းပြီး: %1$s</string>
+    <string name="autonet_home_added_now">သိမ်းပြီး: %1$s · ယခု</string>
+    <string name="autonet_forget_item">%1$s ကို မမှတ်မိတော့ရန်</string>
+    <string name="autonet_bg_section">အက်ပ်ပိတ်ထားချိန်</string>
+    <string name="autonet_always_on_active">Android တွင် အမြဲဖွင့်ထားသော VPN ကို ဖွင့်ထားသဖြင့် Android က ကွန်ရက်အားလုံးတွင် VPN ကို ဖွင့်ထားသည်။</string>
+    <string name="autonet_always_on">Android ရှိ အမြဲဖွင့်ထားသော VPN</string>
+    <string name="autonet_always_on_hint">ကွန်ရက်တိုင်းတွင် VPN ဖွင့်လိုပါက ပိုယုံကြည်စိတ်ချရသည်</string>
+    <string name="autonet_battery">ဘက်ထရီကန့်သတ်ချက်မရှိဘဲ ခွင့်ပြုရန်</string>
+    <string name="autonet_battery_hint">Android 12 နှင့်အထက်တွင် VPN ကို နောက်ခံ၌ စတင်နိုင်စေသည်</string>
+    <string name="autonet_silent">အကြောင်းကြားချက်များ ခွင့်ပြုရန်</string>
+    <string name="autonet_silent_hint">Android က နောက်ခံစတင်မှုကို တားလျှင် ချိတ်ဆက်ရန်ခလုတ်အတွက် လိုအပ်သည်</string>
+    <string name="autonet_bg_note">Android က နောက်ခံစတင်မှုကို တားလျှင် ချိတ်ဆက်ရန် ခလုတ်တစ်ခုပါသော အကြောင်းကြားချက် ပေါ်လာမည်။ ဝင်ရန်စာမျက်နှာရှိသော Wi-Fi သည် သင်ဝင်မချင်း စောင့်နေမည်။</string>
+    <string name="autonet_channel">ကွန်ရက်တွင် အလိုအလျောက် VPN</string>
+    <string name="autonet_note_title_wifi">မသိသော Wi-Fi ကွန်ရက်</string>
+    <string name="autonet_note_title_mobile">မိုဘိုင်းကွန်ရက်</string>
+    <string name="autonet_note_blocked">Android က VPN ကို နောက်ခံတွင် စတင်ခြင်းကို တားထားသည်။ ဖွင့်ရန် ချိတ်ဆက်ရန် ကိုနှိပ်ပါ။</string>
+    <string name="autonet_note_open">ဤကွန်ရက်တွင် VPN ဖွင့်ရန် ချိတ်ဆက်ရန် ကိုနှိပ်ပါ။</string>
+</resources>

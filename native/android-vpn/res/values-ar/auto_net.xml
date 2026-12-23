@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">تشغيل VPN على شبكة Wi-Fi غير مألوفة</string>
+    <string name="autonet_row_hint">يتصل تلقائيًا خارج الشبكات المنزلية</string>
+    <string name="autonet_lead">يتصل VPN تلقائيًا بأي شبكة Wi-Fi لم تعيّنها منزلية، باستخدام آخر بلد وحماية ومواقع اخترتها.</string>
+    <string name="autonet_on">تشغيل</string>
+    <string name="autonet_off">إيقاف</string>
+    <string name="autonet_wifi_hint">يعمل على شبكات Wi-Fi غير المعيّنة منزلية</string>
+    <string name="autonet_mobile">التشغيل على بيانات الهاتف</string>
+    <string name="autonet_mobile_hint">يتصل تلقائيًا عند استخدام بيانات الهاتف</string>
+    <string name="autonet_now_section">الشبكة الحالية</string>
+    <string name="autonet_now_strange">الآن: شبكة غير مألوفة</string>
+    <string name="autonet_now_home">الآن: الشبكة المنزلية</string>
+    <string name="autonet_now_mobile">الآن: بيانات الهاتف</string>
+    <string name="autonet_now_portal">الآن: Wi-Fi بانتظار تسجيل الدخول</string>
+    <string name="autonet_now_vpn">الآن: VPN آخر مفعّل</string>
+    <string name="autonet_now_other">الآن: شبكة سلكية أو أخرى</string>
+    <string name="autonet_now_none">الآن: لا توجد شبكة Wi-Fi</string>
+    <string name="autonet_mark_home">هذا منزلي</string>
+    <string name="autonet_forget_this">نسيان هذه الشبكة</string>
+    <string name="autonet_router_note">تُعرَف الشبكات من عناوين الموجّه، من دون إذن الموقع أو أسماء Wi-Fi. قد تبدو شبكة مقهى بإعدادات الموجّه نفسها كأنها منزلية. لتجنب الاستثناءات، استخدم VPN دائم التشغيل أدناه. إذا غيّرت الموجّه، اضغط «هذا منزلي» مجددًا.</string>
+    <string name="autonet_home_section">في الشبكة المنزلية</string>
+    <string name="autonet_home_nothing">لا تفعل شيئًا</string>
+    <string name="autonet_home_turn_off">إيقافه إذا شُغّل تلقائيًا</string>
+    <string name="autonet_home_note">يبقى VPN الذي شغّلته يدويًا مفعّلًا. ويبقى VPN الذي أوقفته يدويًا متوقفًا حتى تتغير الشبكة.</string>
+    <string name="autonet_homes_section">الشبكات المنزلية المحفوظة</string>
+    <string name="autonet_homes_empty">لم تُحفظ أي شبكة منزلية بعد.</string>
+    <string name="autonet_home_item">الشبكة المنزلية %1$s</string>
+    <string name="autonet_home_added">تم حفظ %1$s</string>
+    <string name="autonet_home_added_now">تم حفظ %1$s · الآن</string>
+    <string name="autonet_forget_item">نسيان %1$s</string>
+    <string name="autonet_bg_section">عند إغلاق التطبيق</string>
+    <string name="autonet_always_on_active">VPN دائم التشغيل مفعّل في Android، لذا يُبقيه Android متصلًا في كل الشبكات.</string>
+    <string name="autonet_always_on">VPN دائم التشغيل في Android</string>
+    <string name="autonet_always_on_hint">أوثق إذا أردت VPN مفعّلًا في كل الشبكات</string>
+    <string name="autonet_battery">السماح بالاستخدام دون قيود البطارية</string>
+    <string name="autonet_battery_hint">يسمح لـ Android بتشغيل VPN في الخلفية على Android 12 والإصدارات الأحدث</string>
+    <string name="autonet_silent">السماح بالإشعارات</string>
+    <string name="autonet_silent_hint">تلزم لزر «اتصال» إذا منع Android التشغيل في الخلفية</string>
+    <string name="autonet_bg_note">إذا منع Android التشغيل في الخلفية، يظهر إشعار بزر «اتصال» واحد. وتنتظر شبكة Wi-Fi التي تتطلب تسجيل الدخول حتى تسجّل الدخول.</string>
+    <string name="autonet_channel">VPN تلقائي للشبكة</string>
+    <string name="autonet_note_title_wifi">شبكة Wi-Fi غير مألوفة</string>
+    <string name="autonet_note_title_mobile">شبكة بيانات الهاتف</string>
+    <string name="autonet_note_blocked">منع Android تشغيل VPN في الخلفية. اضغط «اتصال» لتشغيله.</string>
+    <string name="autonet_note_open">اضغط «اتصال» لتشغيل VPN على هذه الشبكة.</string>
+</resources>
