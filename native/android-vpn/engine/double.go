@@ -506,11 +506,19 @@ func (s *search) place(h *half, dial dialing) bool {
 	return true
 }
 
+func doubleConcurrency(light bool) (firsts, per int) {
+	if light {
+		return 2, 4
+	}
+	return maxFirst, perFirst
+}
+
 // carry tests second servers through one first server until there are enough pairs or this one leads nowhere.
 func (s *search) carry(first *half) {
 	var lanes sync.WaitGroup
 	var vain atomic.Int32
-	for range perFirst {
+	_, per := doubleConcurrency(s.Light)
+	for range per {
 		lanes.Go(func() {
 			for s.ctx.Err() == nil && vain.Load() < fruitless {
 				second := s.next(first)
@@ -774,9 +782,10 @@ func (r openRequest) seek(conn io.Writer) {
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	var enough <-chan time.Time
-	idle, running, waiting := make(chan struct{}, maxFirst+1), 0, []*half{}
+	firsts, _ := doubleConcurrency(r.Light)
+	idle, running, waiting := make(chan struct{}, firsts+1), 0, []*half{}
 	begin := func() {
-		for running < maxFirst && len(waiting) > 0 {
+		for running < firsts && len(waiting) > 0 {
 			h := waiting[0]
 			waiting = waiting[1:]
 			running++

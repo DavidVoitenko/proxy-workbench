@@ -205,9 +205,14 @@ public final class HomeScreen extends Screen {
         if (animate) {
             // By day the ribbons stay until the sky has covered them.
             if (!sky || night != null) app.sky(sky);
-            aurora.animate().alpha(alpha).setDuration(on ? 520 : 220).setInterpolator(Ui.EASE).withEndAction(() -> { if (app.top() == this) app.sky(sky); }).start();
+            if (alpha > 0) aurora.setVisibility(View.VISIBLE);
+            aurora.animate().alpha(alpha).setDuration(on ? 520 : 220).setInterpolator(Ui.EASE).withEndAction(() -> {
+                if (alpha == 0) aurora.setVisibility(View.GONE);
+                if (app.top() == this) app.sky(sky);
+            }).start();
         } else if (changed || !active || !Ui.motion() || !aurora.hasTransientState()) {
             aurora.setAlpha(alpha);
+            aurora.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
             app.sky(sky);
         }
         timer.setVisibility(on && !pool && now.since > 0 ? View.VISIBLE : View.GONE);

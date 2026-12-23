@@ -135,6 +135,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(root);
+        getWindow().setBackgroundDrawable(null); // root paints the opaque backdrop; avoid a full-screen overdraw layer
         load();
         stack.add(new HomeScreen());
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
@@ -216,6 +217,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         TunnelService.changed = onChanged;
+        TunnelService.syncRotate();
         TunnelService.look();
         ReserveKeeper.consider(this);
         Known.preload(this);

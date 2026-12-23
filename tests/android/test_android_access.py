@@ -183,7 +183,7 @@ class AccessibilityContrast(unittest.TestCase):
         self.assertGreaterEqual(_ratio(dark_radio, 0xFF14221F), 3.0)
         self.assertGreaterEqual(_ratio(light_radio, 0xFFFFFFFF), 3.0)
 
-        fold_light = float(re.search(r'fold = down < 0.*?\(dark \? \.34f : (\.[0-9]+)f\)', parts).group(1))
+        fold_light = float(re.search(r'foldScale = dark \? \.34f : (\.[0-9]+)f', parts).group(1))
         ribbon_bg = _blend(0xFFF3FAF6, 0xFF74E6BA, fold_light)
         self.assertGreaterEqual(_ratio(0xFF047552, ribbon_bg), 4.5)
         self.assertGreaterEqual(_ratio(0xFF49605C, ribbon_bg), 4.5)

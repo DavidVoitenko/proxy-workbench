@@ -1292,7 +1292,10 @@ public final class Parts {
         private android.graphics.Bitmap light;
         private Shader spark, shore;
         private int from, to;
-        private boolean plain;
+        private boolean plain, dirty;
+        private float[] firstCurve, secondCurve;
+        private float wideCached, hCached;
+        private boolean lowCached;
 
         public Backdrop(Ui ui) {
             dark = ui.dark;
@@ -1358,29 +1361,72 @@ public final class Parts {
             shore = new LinearGradient(0, 0, w * .78f, 0, new int[]{with(0x40, bright), with(dark ? 0x8C : 0x99, bright), with(dark ? 0x59 : 0x73, bright), with(0, bright)}, new float[]{0, .35f, .7f, 1}, clamp);
 
             place.set(b);
-            invalidateSelf();
+            firstCurve = first;
+            secondCurve = second;
+            wideCached = wide;
+            hCached = h;
+            lowCached = low;
             String form = b.width() + " " + b.height() + " " + from + " " + to;
             light = drawn.get(form);
-            if (light != null) return;
+            dirty = light == null;
+            invalidateSelf();
+        }
+
+        private void renderBitmap() {
+            Rect b = getBounds();
+            if (b.isEmpty() || firstCurve == null) return;
+            String form = b.width() + " " + b.height() + " " + from + " " + to;
+            light = drawn.get(form);
+            if (light != null) {
+                dirty = false;
+                return;
+            }
+            float w = b.width();
             int columns = Math.max(1, Math.round(w / COARSE)), rows = Math.max(1, Math.round(b.height() / (float) COARSE));
             float shift = to > from ? from / (float) COARSE : 0;
             int[] points = new int[columns * rows];
-            float[] over = heights(first, columns), under = heights(second, columns);
-            float ground = unit / COARSE, far = wide / COARSE;
-            float r0 = dark ? 8 : 243, g0 = dark ? 12 : 250, b0 = dark ? 18 : 246, r1 = dark ? 18 : 116, g1 = dark ? 186 : 230, b1 = dark ? 132 : 186;
-            java.util.Random grain = new java.util.Random(7);
-            for (int line = 0; line < rows; line++) for (int x = 0; x < columns; x++) {
-                float y = line - shift, haze = fade(1 - (float) Math.hypot(columns * .98f - x, y - 96 * ground) / (far * .95f)) * (dark ? .2f : .34f);
-                float down = y - over[x], up = y - under[x];
-                float fold = down < 0 ? 0 : fade(down / 2) * (float) Math.exp(-down / (34 * ground)) * fade((x - columns + far * .38f) / (far * .3f)) * (dark ? .34f : .42f);
-                float tide = low || up < 0 ? 0 : fade(up / 2) * (float) Math.exp(-up / (38 * ground)) * fade((columns * .78f - x) / (columns * .4f)) * (dark ? .24f : .38f);
-                float all = Math.min(1, haze + fold + tide), dust = grain.nextFloat() - .5f; // without it large even areas show steps
-                points[line * columns + x] = 0xFF000000 | Math.max(0, Math.min(255, Math.round(r0 + (r1 - r0) * all + dust))) << 16
-                    | Math.max(0, Math.min(255, Math.round(g0 + (g1 - g0) * all + dust))) << 8 | Math.max(0, Math.min(255, Math.round(b0 + (b1 - b0) * all + dust)));
+            float[] over = heights(firstCurve, columns), under = heights(secondCurve, columns);
+            float ground = unit / COARSE, far = wideCached / COARSE;
+            float cx = columns * .98f, cy = 96 * ground, rad = far * .95f, radSq = rad * rad, invRad = 1f / rad;
+            float invFoldY = 1f / (34 * ground), invTideY = 1f / (38 * ground);
+            float maxDown = 240 * ground, maxUp = 266 * ground;
+            float hazeScale = dark ? .2f : .34f, foldScale = dark ? .34f : .42f, tideScale = dark ? .24f : .38f;
+            float[] foldX = new float[columns], tideX = new float[columns];
+            for (int x = 0; x < columns; x++) {
+                foldX[x] = fade((x - columns + far * .38f) / (far * .3f)) * foldScale;
+                tideX[x] = lowCached ? 0 : fade((columns * .78f - x) / (columns * .4f)) * tideScale;
+            }
+            float r0 = dark ? 8 : 243, g0 = dark ? 12 : 250, b0 = dark ? 18 : 246;
+            float dr = (dark ? 18 : 116) - r0, dg = (dark ? 186 : 230) - g0, db = (dark ? 132 : 186) - b0;
+            int seed = 7;
+            for (int line = 0; line < rows; line++) {
+                float y = line - shift, dy = y - cy, dySq = dy * dy;
+                int rowOff = line * columns;
+                for (int x = 0; x < columns; x++) {
+                    float haze = 0;
+                    if (dySq < radSq) {
+                        float dx = cx - x, dSq = dx * dx + dySq;
+                        if (dSq < radSq) haze = fade(1 - (float) Math.sqrt(dSq) * invRad) * hazeScale;
+                    }
+                    float fx = foldX[x], tx = tideX[x];
+                    float down = y - over[x], up = y - under[x];
+                    float fold = fx == 0 || down < 0 || down > maxDown ? 0 : fade(down * .5f) * (float) Math.exp(-down * invFoldY) * fx;
+                    float tide = tx == 0 || up < 0 || up > maxUp ? 0 : fade(up * .5f) * (float) Math.exp(-up * invTideY) * tx;
+                    float all = haze + fold + tide;
+                    if (all > 1f) all = 1f;
+                    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+                    float dust = ((seed & 0xFFFF) * (1f / 65536f)) - .5f; // without it large even areas show steps
+                    int r = Math.round(r0 + dr * all + dust);
+                    int g = Math.round(g0 + dg * all + dust);
+                    int bl = Math.round(b0 + db * all + dust);
+                    points[rowOff + x] = 0xFF000000 | (r < 0 ? 0 : r > 255 ? 255 : r) << 16
+                        | (g < 0 ? 0 : g > 255 ? 255 : g) << 8 | (bl < 0 ? 0 : bl > 255 ? 255 : bl);
+                }
             }
             light = android.graphics.Bitmap.createBitmap(points, columns, rows, android.graphics.Bitmap.Config.ARGB_8888);
             if (drawn.size() > 2) drawn.remove(drawn.keySet().iterator().next());
             drawn.put(form, light);
+            dirty = false;
         }
 
         private void edge(Canvas canvas, Path path, Shader shader) {
@@ -1397,7 +1443,13 @@ public final class Parts {
         @Override public void draw(Canvas canvas) {
             brush.setShader(null);
             brush.setStyle(Paint.Style.FILL);
-            if (plain || light == null) {
+            if (plain) {
+                brush.setColor(ground);
+                canvas.drawRect(getBounds(), brush);
+                return;
+            }
+            if (dirty || light == null) renderBitmap();
+            if (light == null) {
                 brush.setColor(ground);
                 canvas.drawRect(getBounds(), brush);
                 return;
@@ -1486,6 +1538,8 @@ public final class Parts {
         private final boolean[][] code;
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path ink = new Path();
+        private Path settled;
+        private int settledSide;
         private final float[] radii = new float[8];
         private final float unit;
         private ValueAnimator grow;
@@ -1536,26 +1590,34 @@ public final class Parts {
             brush.setColor(0xFFFFFFFF);
             canvas.drawRoundRect(0, 0, side, side, 20 * unit, 20 * unit, brush);
             brush.setColor(0xFF062A20);
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-                if (!code[y][x] || finder(y, x)) continue;
-                float wait = (float) Math.hypot(y - middle, x - middle) / far * .52f, size = EASE.getInterpolation(Math.max(0, Math.min(1, (grown - wait) / .475f)));
-                if (size <= 0) continue;
-                float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m, half = m / 2 * size * (grown < 1 ? .92f : 1), r = size < 1 ? half : m * .34f;
-                // A point grows together with its neighbours, so a reader sees whole lines.
-                boolean left = dark(y, x - 1) && !finder(y, x - 1), right = dark(y, x + 1) && !finder(y, x + 1);
-                boolean up = dark(y - 1, x) && !finder(y - 1, x), down = dark(y + 1, x) && !finder(y + 1, x);
-                if (grown < 1) {
-                    canvas.drawRoundRect(cx - half, cy - half, cx + half, cy + half, r, r, brush);
-                    continue;
+            if (grown >= 1f) {
+                int key = Math.round(side);
+                if (settled == null || settledSide != key) {
+                    settled = new Path();
+                    settledSide = key;
+                    float half = m * .5f, r = m * .34f;
+                    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                        if (!code[y][x] || finder(y, x)) continue;
+                        float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m;
+                        boolean left = dark(y, x - 1) && !finder(y, x - 1), right = dark(y, x + 1) && !finder(y, x + 1);
+                        boolean up = dark(y - 1, x) && !finder(y - 1, x), down = dark(y + 1, x) && !finder(y + 1, x);
+                        float a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
+                        radii[0] = radii[1] = a;
+                        radii[2] = radii[3] = b;
+                        radii[4] = radii[5] = c;
+                        radii[6] = radii[7] = d;
+                        settled.addRoundRect(cx - half - (left ? .8f : 0), cy - half - (up ? .8f : 0), cx + half + (right ? .8f : 0), cy + half + (down ? .8f : 0), radii, Path.Direction.CW);
+                    }
                 }
-                float a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
-                radii[0] = radii[1] = a;
-                radii[2] = radii[3] = b;
-                radii[4] = radii[5] = c;
-                radii[6] = radii[7] = d;
-                ink.rewind();
-                ink.addRoundRect(cx - half - (left ? .8f : 0), cy - half - (up ? .8f : 0), cx + half + (right ? .8f : 0), cy + half + (down ? .8f : 0), radii, Path.Direction.CW);
-                canvas.drawPath(ink, brush);
+                canvas.drawPath(settled, brush);
+            } else {
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                    if (!code[y][x] || finder(y, x)) continue;
+                    float wait = (float) Math.hypot(y - middle, x - middle) / far * .52f, size = EASE.getInterpolation(Math.max(0, Math.min(1, (grown - wait) / .475f)));
+                    if (size <= 0) continue;
+                    float cx = from + (x + .5f) * m, cy = from + (y + .5f) * m, half = m / 2 * size * .92f, r = size < 1 ? half : m * .34f;
+                    canvas.drawRoundRect(cx - half, cy - half, cx + half, cy + half, r, r, brush);
+                }
             }
             eye(canvas, from, from, m);
             eye(canvas, from + (n - 7) * m, from, m);
@@ -1745,9 +1807,9 @@ public final class Parts {
             spin.start();
         }
 
-        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(getWindowVisibility() == VISIBLE); }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(isShown() && getWindowVisibility() == VISIBLE); }
         @Override protected void onDetachedFromWindow() { run(false); super.onDetachedFromWindow(); }
-        @Override protected void onWindowVisibilityChanged(int visibility) { super.onWindowVisibilityChanged(visibility); run(visibility == VISIBLE); }
+        @Override public void onVisibilityAggregated(boolean isVisible) { super.onVisibilityAggregated(isVisible); run(isVisible); }
 
         @Override protected void onDraw(Canvas canvas) {
             float c = getWidth() / 2f, r = c - 12 * unit;

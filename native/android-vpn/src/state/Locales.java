@@ -20,6 +20,9 @@ public final class Locales {
     // These languages have no translation yet, and Russian is understood there more often than English.
     private static final List<String> RUSSIAN = Arrays.asList("be", "ky", "tg", "tk", "hy", "mo");
 
+    private static volatile String loadedKey;
+    private static volatile Map<String, String> loadedTexts;
+
     private Locales() { }
 
     /** A code from CODES, or null for the language of the phone. */
@@ -29,6 +32,7 @@ public final class Locales {
     }
 
     public static void choose(Context context, String code) {
+        loadedKey = null;
         context.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putString("language", code).apply();
     }
 
@@ -54,9 +58,15 @@ public final class Locales {
 
     /** Loads the texts for the screen and for the notification. */
     public static void load(Context context) {
-        Resources resources = wrap(context).getResources();
+        String code = current(context);
+        int uiMode = Theme.mode(context);
         String owner = context.getPackageName();
+        String key = code + ":" + uiMode + ":" + owner;
+        if (key.equals(loadedKey) && loadedTexts != null) return;
+        Resources resources = wrap(context).getResources();
         Map<String, String> known = new ConcurrentHashMap<>();
+        loadedKey = key;
+        loadedTexts = known;
         Lang.use(name -> {
             String text = known.get(name);
             if (text != null) return text;

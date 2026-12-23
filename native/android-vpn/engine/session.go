@@ -54,6 +54,16 @@ type pace struct {
 // patient suits a line on which one greeting takes seconds. Many at once would choke it.
 func patient() pace { return pace{4, 4, 12 * nodeTimeout / 5} }
 
+func surveyPace(slow, light bool, limit time.Duration) pace {
+	if slow {
+		return pace{patient().lanes, patient().most, limit}
+	}
+	if light {
+		return pace{8, 12, limit}
+	}
+	return pace{parallel, 2 * parallel, limit}
+}
+
 func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -307,10 +317,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}()
 	}
 	nodes, proxies, refused := r.prepare(only)
-	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, pace{parallel, 2 * parallel, nodeTimeout}
-	if r.Slow {
-		speed.lanes, speed.most = patient().lanes, patient().most
-	}
+	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, surveyPace(r.Slow, r.Light, nodeTimeout)
 	if fd == checkOnly && r.Whole {
 		for at, proxy := range proxies {
 			cuts[at] = new(atomic.Bool)

@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -209,7 +210,8 @@ type flow struct {
 
 	hold     sync.Mutex // guards the two fields below, never held during I/O
 	conn     net.Conn
-	deadline time.Time // set by the relay, not by a waiting step
+	deadline time.Time   // set by the relay, not by a waiting step
+	relaying atomic.Bool // true once f.state == relaying; conn is immutable afterwards
 }
 
 const (
@@ -224,7 +226,14 @@ func (f *flow) current() net.Conn {
 	return f.conn
 }
 
+func (f *flow) Upstream() any           { return f.current() }
+func (f *flow) ReaderReplaceable() bool { return f.relaying.Load() }
+func (f *flow) WriterReplaceable() bool { return f.relaying.Load() }
+
 func (f *flow) Write(b []byte) (int, error) {
+	if f.relaying.Load() {
+		return f.conn.Write(b)
+	}
 	f.mu.Lock()
 	switch f.state {
 	case collecting:
@@ -306,6 +315,9 @@ func (f *flow) limit() {
 }
 
 func (f *flow) Read(b []byte) (int, error) {
+	if f.relaying.Load() {
+		return f.conn.Read(b)
+	}
 	for {
 		conn := f.current()
 		n, err := conn.Read(b)
@@ -321,6 +333,7 @@ func (f *flow) Read(b []byte) (int, error) {
 			f.proven(f.at)
 			f.state, f.flight = relaying, nil
 			f.limit()
+			f.relaying.Store(true)
 			f.mu.Unlock()
 			return n, err
 		}

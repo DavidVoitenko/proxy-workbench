@@ -985,10 +985,20 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void peek() {
         if (!search.detour() || search.running()) return;
         long now = SystemClock.elapsedRealtime();
-        if (awake == 0 || context.getSystemService(PowerManager.class).isInteractive()) awake = now;
+        boolean interactive = context.getSystemService(PowerManager.class).isInteractive();
+        if (awake == 0 || interactive) awake = now;
+        if (!interactive && now - awake > ASLEEP_MS) return;
         Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
-        if (looking != null || network == null || now - awake > ASLEEP_MS || !TunnelService.health.good()) watchLimits(PEEK_MS);
+        if (looking != null || network == null || !TunnelService.health.good()) watchLimits(PEEK_MS);
         else ask(network, this::peeked);
+    }
+
+    /** Resumes limit checks once the screen wakes up. */
+    public static void screenOn() {
+        RUN.main.post(() -> {
+            RUN.awake = SystemClock.elapsedRealtime();
+            if (RUN.search.detour() && !RUN.search.running() && RUN.looking == null) RUN.watchLimits(PEEK_MS);
+        });
     }
 
     private void peeked(Boolean active) {
@@ -1745,12 +1755,13 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (ownsSession && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0) task.through(state.nodes.get(state.index()), state.hide);
         new Thread(() -> {
             java.util.List<OpenNodes.Node> found = Known.proven(context, code);
+            int portion = ReserveKeeper.metered(context) ? SMALL : Known.PORTION;
             if (step < 0) found.removeIf(node -> !node.key.equals(only));
             else if (step == 0) found.removeIf(node -> skip.contains(node.key));
             else if (step == 2) {
-                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen, false, true);
+                found = Known.there(context, code, portion, node -> skip.contains(node.key), seen, false, true);
                 // Every one has had its turn, so the first ones get another.
-                if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
+                if (found.isEmpty()) found = Known.there(context, code, portion, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
             } else {
                 if (Known.knownCount(context, code) < Known.FEW_COUNTRY) {
                     main.post(() -> {
@@ -1768,7 +1779,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     });
                     Known.gather(context, task, () -> downloading == task && strangers(context));
                 }
-                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen, true, false);
+                found = Known.there(context, code, portion, node -> skip.contains(node.key), seen, true, false);
             }
             OpenNodes some = OpenNodes.strangers(found);
             main.post(() -> {

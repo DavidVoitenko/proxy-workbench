@@ -56,12 +56,24 @@ public final class Flags extends View {
     private static final String VERTICAL = " PE FR IT BE RO IE NG ML CI GN TD ";
     private static final String SPECIAL = " FI SE DK NO IS CH US JP GB CA CN CZ BR TR IN ES PT GR GE IL AE SG VN KR AU NZ MX TW HK BD PK PH AR CL AZ KZ ZA MY ";
     private static Rect sample;     // where a flag lies in the pictures of this phone, at a text size of 100
-    private final String code;
+    private static final Paint GLYPH_PAINT = new Paint();
+    private static final java.util.concurrent.ConcurrentHashMap<String, Boolean> KNOWN = new java.util.concurrent.ConcurrentHashMap<>();
+    private final String code, emoji;
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Shader light = new RadialGradient(42,35,65,new int[]{0x1CFFFFFF,0x00FFFFFF,0x31000000},null,Shader.TileMode.CLAMP);
 
-    private static boolean known(String code) { return code!=null && code.matches("[A-Z]{2}") && (drawn(code) || new Paint().hasGlyph(letters(code))); }
+    private static boolean known(String code) {
+        if (code == null || !code.matches("[A-Z]{2}")) return false;
+        if (drawn(code)) return true;
+        Boolean cached = KNOWN.get(code);
+        if (cached != null) return cached;
+        boolean ok;
+        synchronized (GLYPH_PAINT) { ok = GLYPH_PAINT.hasGlyph(letters(code)); }
+        if (KNOWN.size() > 256) KNOWN.clear();
+        KNOWN.put(code, ok);
+        return ok;
+    }
 
     /** Without a place of its own, for a picture. Null where neither the app nor the fonts have one. */
     static View view(Ui ui,String code) { return known(code) ? new Flags(ui,code) : null; }
@@ -85,6 +97,7 @@ public final class Flags extends View {
     private Flags(Ui ui,String code) {
         super(ui.activity);
         this.code=code;
+        this.emoji=drawn(code) ? null : letters(code);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v,Outline outline) { outline.setOval(0,0,v.getWidth(),v.getHeight()); }
@@ -95,9 +108,6 @@ public final class Flags extends View {
 
     @Override protected void onDraw(Canvas c) {
         c.scale(getWidth()/100f,getHeight()/100f);
-        path.rewind();
-        path.addCircle(50,50,50,Path.Direction.CW);
-        c.clipPath(path);
         pen.setShader(null);
         pen.setStyle(Paint.Style.FILL);
         int[] bands=BANDS.get(code);
@@ -121,7 +131,7 @@ public final class Flags extends View {
 
     /** The picture of a flag is wide and often waves, so its middle has to fill the circle. */
     private void picture(Canvas c) {
-        String text=letters(code);
+        String text=emoji != null ? emoji : letters(code);
         pen.setColor(K);
         pen.setTextSize(100);
         if (sample==null) sample=measure(text);
