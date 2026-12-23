@@ -803,8 +803,18 @@ class Shield:
             # Strangers come and go with the lists, so one that is only missing there has not been removed.
             return (node.key not in own if node.source == 'personal' else node.key in removed or entries.get(node.key) is False
                     ) or service_rules.avoided(service, '', seen.country, settings)
-        return [ident for ident in settings.get('pairs') or () if (pair := self.pair(ident)) is not None and (
-            gone(pair.first) or gone(pair.second))]
+
+        def ends(pair):
+            # A pair that nobody knows any more cannot be shown to be the person's own.
+            return withdrawn if pair is None else gone(pair.first) or gone(pair.second)
+        return [ident for ident in settings.get('pairs') or () if ends(self.pair(ident))]
+
+    def agreed(self, idents):
+        """Those of these pairs that may go on without a consent to servers of strangers: the person's own."""
+        from .connection import is_warp
+        pairs = {ident: self.pair(ident) for ident in idents}
+        return [ident for ident, pair in pairs.items() if pair is not None and pair.first.node.source == 'personal' and (
+            is_warp(pair.second.node) or pair.second.node.source == 'personal')]
 
     def send_away(self, ident):
         self._away[ident.partition(':')[2]] = time.monotonic() + AWAY

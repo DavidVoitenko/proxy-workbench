@@ -747,7 +747,10 @@ class LevelTests(Levels):
         self.assertEqual(len(before['pairs']), 2)
         self.ok('save_options', allow_public=False)
         until(lambda: self.view()['phase'] == 'blocked')
+        begun = len(self.sessions)
         self.service.loop.run(connection.without(first, before, ()))    # It has waited for its turn with the old settings.
+        self.assertEqual(connection.settings['pairs'], [], 'not even until the next look')
+        self.assertFalse([node for session in self.sessions[begun:] for node in session.nodes if node.source == 'public'])
         until(lambda: not connection.settings['pairs'] and self.view()['phase'] == 'blocked')
 
     def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):

@@ -206,6 +206,7 @@ class Flapping(Case):
         with mock.patch.object(diagnose, 'whitelist', flaps):
             until(lambda: next(answers, None) is None)
             time.sleep(1)
+            until(lambda: self.view()['way'])       # A search that is still under way has none yet.
             self.assertEqual((self.view()['way'], self.ok('state')['auto']['network']), ('public', 'limited'))
 
     def test_a_key_that_works_under_limits_is_left_alone(self):
