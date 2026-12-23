@@ -1234,6 +1234,22 @@ class SecondAccountAndConsentTests(auto_base.Case):
         self.assertFalse(p1.exists())
         self.assertFalse(p2.exists())
 
+    def test_an_account_file_that_windows_holds_for_a_moment_is_deleted_too(self):
+        paths = warp.account_paths(self.service.folder)
+        for account, path in zip((self.account1, self.account2), paths):
+            warp.save(account, path)
+        held, unlink = [2], Path.unlink
+
+        def busy(path, missing_ok=False):
+            if held[0]:
+                held[0] -= 1
+                raise PermissionError(13, 'used by another program')
+            return unlink(path, missing_ok=missing_ok)
+
+        with mock.patch.object(Path, 'unlink', busy):
+            self.assertEqual(warp.delete_accounts(self.service.folder), 2)
+        self.assertFalse(any(path.exists() for path in paths))
+
 
 if __name__ == '__main__':
     unittest.main()
