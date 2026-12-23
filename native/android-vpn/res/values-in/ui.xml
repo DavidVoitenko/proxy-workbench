@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Mencari server</string>
+    <string name="ui_step_site">Membuka situs</string>
+    <string name="ui_step_ready">Siap</string>
+    <string name="ui_today">Kini</string>
+    <string name="ui_traffic_quiet">Tenang</string>
+    <string name="ui_traffic_idle">Kecepatan muncul saat halaman dimuat</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">Cara lain</string>
+    <string name="ui_other_ways_hide">Tutup cara lain</string>
+</resources>
