@@ -2,14 +2,14 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="shows_address">サイトにあなたの本当のアドレスが見えます。それでも確認しますか？</string>
-    <string name="site_server_opens">このサーバー経由で開けます</string>
-    <string name="site_server_refuses">サイトがこのサーバーのアドレスを受け付けません</string>
+    <string name="site_server_opens">このサーバー経由で開きます</string>
+    <string name="site_server_refuses">このサーバーのアドレスは受け付けられません</string>
     <string name="site_find">このサイトを開けるサーバーを探す</string>
     <string name="site_direct">サーバーなしで確認</string>
-    <string name="site_direct_opens">サーバーなしでも開けます</string>
-    <string name="trouble_site_silent">試したどのサーバーでも、このサイトは開けませんでした。家庭用アドレスの自分のプロキシが役立つことがよくあります。</string>
-    <string name="note_closed">サーバーが応答しないため、通信を止めています</string>
-    <string name="note_closed_more">アプリは引き続き探します。サーバーなしではサイトにアドレスが見えます。</string>
-    <string name="note_closed_search">アプリは引き続き探します。</string>
+    <string name="site_direct_opens">サーバーなしでも開きます</string>
+    <string name="trouble_site_silent">試したどのサーバー経由でも、このサイトは開きませんでした。自宅のアドレスを使う自分のプロキシが役立つことがあります。</string>
+    <string name="note_closed">サーバーが応答しません。インターネットに接続できません</string>
+    <string name="note_closed_more">アプリは引き続き検索します。サーバーがないと、サイトにあなたのアドレスが見えます。</string>
+    <string name="note_closed_search">アプリは引き続き検索します。</string>
     <string name="note_open">サーバーなしで開く</string>
 </resources>

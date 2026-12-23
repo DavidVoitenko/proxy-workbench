@@ -101,7 +101,7 @@
     <string name="field_empty">Trước tiên, hãy điền vào trường này.</string>
     <string name="friend_step_install">Bạn của bạn cài Proxy Workbench trên máy tính</string>
     <string name="friend_step_send">Họ gửi lời mời cho bạn: liên kết hoặc mã</string>
-    <string name="friend_step_share">Trên đó, họ chọn “Phone and other people” → “Help someone close”</string>
+    <string name="friend_step_share">Ở đó, chọn “Phone and other people” → “Help someone close”</string>
     <string name="give_app_share">Gửi ứng dụng</string>
     <string name="give_closed">Trang đã đóng.</string>
     <string name="give_codes">Hiện mã máy chủ</string>
@@ -217,7 +217,7 @@
     <string name="support_title">Trợ giúp</string>
     <string name="trouble_no_network">Không có mạng. Hãy bật Wi-Fi hoặc dữ liệu di động.</string>
     <string name="trouble_no_internet">Mạng đã kết nối nhưng Internet không phản hồi.</string>
-    <string name="trouble_sign_in">Mạng này yêu cầu bạn đăng nhập trên trang của mạng trước. Sau đó ứng dụng tự bắt đầu tìm.</string>
+    <string name="trouble_sign_in">Mạng này yêu cầu bạn đăng nhập trên trang riêng trước. Sau đó, ứng dụng sẽ tự bắt đầu tìm.</string>
     <string name="trouble_only_approved">Hiện mạng này chỉ mở các trang được phép.</string>
     <string name="trouble_country_silent">Hiện không có máy chủ nào ở quốc gia này phản hồi.</string>
     <string name="trouble_servers_silent">Hiện không có máy chủ nào phản hồi.</string>
@@ -255,9 +255,9 @@
     <string name="license">Phần mềm miễn phí theo GPL-3.0. Lõi: Mihomo 1.19.35.</string>
     <string name="minutes">%1$s phút</string>
     <string name="more">Thêm</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Kiểm tra</string>
+    <string name="more_connection">Kết nối</string>
+    <string name="more_phone">Điện thoại</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Tiếp</string>
     <string name="next_code">Mã tiếp theo</string>
@@ -510,7 +510,7 @@
     <string name="update_badge">mới</string>
     <string name="update_check">Kiểm tra phiên bản mới</string>
     <string name="update_checking">Đang tìm phiên bản mới…</string>
-    <string name="update_data">Tự tải qua Wi-Fi. Khi dùng dữ liệu di động, hãy chạm để tải.</string>
+    <string name="update_data">Qua Wi-Fi, ứng dụng tự tải xuống. Nếu dùng dữ liệu di động, hãy chạm để tải.</string>
     <string name="update_download">Tải xuống</string>
     <string name="update_found">Có phiên bản mới: %1$s.</string>
     <string name="update_gone">Tệp đã bị xóa. Hãy tải lại.</string>

@@ -217,7 +217,7 @@
     <string name="support_title">Aide</string>
     <string name="trouble_no_network">Pas de réseau. Activez le Wi-Fi ou les données mobiles.</string>
     <string name="trouble_no_internet">Le réseau est là, mais internet ne répond pas.</string>
-    <string name="trouble_sign_in">Ce réseau demande de vous connecter d’abord sur sa propre page. Ensuite, la recherche démarre toute seule.</string>
+    <string name="trouble_sign_in">Ce réseau vous demande d’abord de vous connecter sur sa propre page. La recherche reprendra automatiquement.</string>
     <string name="trouble_only_approved">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant.</string>
     <string name="trouble_country_silent">Aucun serveur de ce pays ne répond pour l’instant.</string>
     <string name="trouble_servers_silent">Aucun serveur ne répond pour l’instant.</string>
@@ -229,7 +229,7 @@
     <string name="trouble_damaged">Les serveurs enregistrés sont illisibles.</string>
     <string name="trouble_unknown">Connexion impossible.</string>
     <string name="help_retry">Réessayer</string>
-    <string name="help_sign_in">Se connecter au réseau</string>
+    <string name="help_sign_in">Connectez-vous</string>
     <string name="help_other_network">Choisir un autre réseau</string>
     <string name="help_fastest">Prendre le pays le plus rapide</string>
     <string name="help_ask_friend">Demander à un proche de partager</string>
@@ -255,9 +255,9 @@
     <string name="license">Logiciel libre sous licence GPL-3.0. Noyau : Mihomo 1.19.35.</string>
     <string name="minutes">%1$s min</string>
     <string name="more">Plus</string>
-    <string name="more_check">Check</string>
-    <string name="more_connection">Connection</string>
-    <string name="more_phone">Phone</string>
+    <string name="more_check">Vérifier</string>
+    <string name="more_connection">Connexion</string>
+    <string name="more_phone">Téléphone</string>
     <string name="ms">%1$s ms</string>
     <string name="next">Suivant</string>
     <string name="next_code">Code suivant</string>
