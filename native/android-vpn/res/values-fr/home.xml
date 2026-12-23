@@ -7,7 +7,7 @@
     <string name="face_free">Gratuit. Sans inscription ni réglages.</string>
     <string name="face_tap">Un seul geste</string>
     <string name="face_auto">Choix automatique du serveur</string>
-    <string name="face_switch">Change de serveur tout seul si l’un tombe</string>
+    <string name="face_switch">Change automatiquement de serveur si l’un tombe</string>
     <string name="face_start">Commencer</string>
     <string name="face_off">VPN désactivé</string>
     <string name="face_fastest">Le plus rapide</string>
@@ -15,7 +15,7 @@
     <string name="face_home_connecting">Recherche du serveur</string>
     <string name="face_progress">%1$s sur %2$s</string>
     <string name="face_way_title">Serveurs gratuits</string>
-    <string name="face_risk">D’autres personnes les partagent. Pour les sites et les vidéos, ça va. Évitez les mots de passe et la banque.</string>
+    <string name="face_risk">D’autres personnes gèrent ces serveurs. Vous pouvez les utiliser pour les sites et les vidéos. Évitez les mots de passe et les opérations bancaires.</string>
     <string name="face_way_fast">Compris, se connecter</string>
     <string name="face_way_own">Sans serveurs tiers</string>
     <string name="face_download">Réception</string>

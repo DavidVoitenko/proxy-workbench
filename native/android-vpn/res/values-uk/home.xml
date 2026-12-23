@@ -5,7 +5,7 @@
     <string name="face_countries">Країни</string>
     <string name="face_welcome">Відкриває заблоковані сайти</string>
     <string name="face_free">Безплатно. Без реєстрації й налаштувань.</string>
-    <string name="face_tap">Одна кнопка</string>
+    <string name="face_tap">Одне натискання</string>
     <string name="face_auto">Сервер знайдеться сам</string>
     <string name="face_switch">Сам змінює сервер, якщо той зник</string>
     <string name="face_start">Почати</string>
@@ -15,14 +15,14 @@
     <string name="face_home_connecting">Шукаємо сервер</string>
     <string name="face_progress">%1$s із %2$s</string>
     <string name="face_way_title">Безплатні сервери</string>
-    <string name="face_risk">Їх відкрили інші люди. Сайти й відео дивитися можна. Паролі та банк краще без них.</string>
+    <string name="face_risk">Цими серверами керують інші люди. Користуйтеся ними для сайтів і відео. Не вводьте паролі й не користуйтеся банківськими застосунками через них.</string>
     <string name="face_way_fast">Зрозуміло, підключити</string>
     <string name="face_way_own">Без чужих серверів</string>
     <string name="face_download">Отримання</string>
-    <string name="face_upload">Надсилання</string>
+    <string name="face_upload">Вивантаження</string>
     <string name="face_exit">Для сайтів ваше місце перебування — %1$s</string>
     <string name="face_home_weak">Зв’язок ослаб, підключаємося знову</string>
-    <string name="face_home_stopped">Поки не вдалося</string>
+    <string name="face_home_stopped">Поки що не вдалося підключитися</string>
     <string name="face_home_own">Свої сервери</string>
     <string name="face_cut">Мережа перериває довгі завантаження.</string>
     <string name="face_find">Знайти країну</string>

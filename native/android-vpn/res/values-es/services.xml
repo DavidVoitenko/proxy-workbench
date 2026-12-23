@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">funciona</string>
-    <string name="service_human">pide demostrar que eres una persona</string>
+    <string name="service_human">le pide que demuestre que es una persona</string>
     <string name="service_country">no disponible en el país de esta dirección</string>
     <string name="service_refused">rechaza esta dirección</string>
     <string name="service_silent">no responde</string>

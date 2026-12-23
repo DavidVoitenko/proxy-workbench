@@ -43,7 +43,7 @@
     <string name="auto_title">自动开启</string>
     <string name="back">返回</string>
     <string name="best_auto_hint">应用会自动选用可用的服务器</string>
-    <string name="bypass_hint">可以立即免费打开部分被屏蔽的网站。并非在每个网络都有效，也不会隐藏您：网站会看到您自己的地址。</string>
+    <string name="bypass_hint">可以立即免费打开部分被屏蔽的网站。并非在每个网络都有效，也不会隐藏您的地址：网站仍会看到您的真实地址。</string>
     <string name="bypass_on">不用服务器开启</string>
     <string name="bypass_test">不用服务器检查网站</string>
     <string name="bypass_worked">已检查：该网站不用服务器即可打开。</string>
@@ -218,12 +218,12 @@
     <string name="trouble_no_network">没有网络。请打开 Wi-Fi 或移动数据。</string>
     <string name="trouble_no_internet">有网络，但互联网没有响应。</string>
     <string name="trouble_sign_in">此网络要求您先在其页面登录。之后会自动开始查找。</string>
-    <string name="trouble_only_approved">此网络目前只能打开获准的网站。</string>
+    <string name="trouble_only_approved">此网络目前只能打开获准的网站。使用移动数据时，切换一次飞行模式可能有帮助。</string>
     <string name="trouble_country_silent">该国家/地区目前没有服务器响应。</string>
     <string name="trouble_servers_silent">目前没有服务器响应。</string>
     <string name="trouble_blocked">互联网可用，但此网络阻止了我们尝试的所有方法。</string>
     <string name="trouble_other_vpn">另一个 VPN 已开启。请先将其关闭。</string>
-    <string name="trouble_not_allowed">Android 需要你的许可才能连接。</string>
+    <string name="trouble_not_allowed">Android 需要您的许可才能连接。</string>
     <string name="trouble_ended">连接已被关闭。</string>
     <string name="trouble_no_space">无法保存。请检查可用空间。</string>
     <string name="trouble_damaged">无法读取已保存的服务器。</string>
@@ -597,8 +597,8 @@
     <string name="home_closed">目前网络连接已暂停，以免网站看到您的地址。</string>
     <string name="home_public">正在检查他人的服务器</string>
     <string name="home_progress">正在检查服务器，已检查 %1$s 个，共 %2$s 个</string>
-    <string name="address_hidden">你的地址已隐藏</string>
-    <string name="address_visible">网站可以看到你的地址</string>
+    <string name="address_hidden">您的地址已隐藏</string>
+    <string name="address_visible">网站可以看到您的地址</string>
     <string name="without_server">不使用服务器</string>
     <string name="best_auto">自动选择最佳服务器</string>
     <string name="way_risk">请勿输入密码或打开银行应用</string>

@@ -43,7 +43,7 @@
     <string name="auto_title">Aktifkan otomatis</string>
     <string name="back">Kembali</string>
     <string name="best_auto_hint">Aplikasi memilih opsi yang berfungsi</string>
-    <string name="bypass_hint">Bisa langsung membuka beberapa situs yang diblokir, gratis. Tidak berfungsi di semua jaringan dan tidak menyembunyikan Anda: situs tetap melihat alamat Anda.</string>
+    <string name="bypass_hint">Bisa langsung membuka beberapa situs yang diblokir, gratis. Tidak berfungsi di semua jaringan dan tidak menyembunyikan alamat Anda: situs tetap melihat alamat Anda.</string>
     <string name="bypass_on">Aktifkan tanpa server</string>
     <string name="bypass_test">Periksa situs tanpa server</string>
     <string name="bypass_worked">Diperiksa: situs ini terbuka tanpa server.</string>
@@ -172,7 +172,7 @@
     <string name="own_line">Tempel baris dari penjual</string>
     <string name="own_paste">Tempel tautan</string>
     <string name="own_yours">Server Anda</string>
-    <string name="public_short">Server milik orang lain. Cocok untuk membuka situs dan menonton video, tetapi sebaiknya jangan gunakan untuk kata sandi atau perbankan.</string>
+    <string name="public_short">Server milik orang lain. Cocok untuk membuka situs dan menonton video, tetapi sebaiknya jangan gunakan untuk memasukkan kata sandi atau melakukan transaksi perbankan.</string>
     <string name="review_add">Tambahkan dan hubungkan</string>
     <string name="review_checking">Memeriksa apakah berfungsi…</string>
     <string name="review_silent">Tidak merespons saat ini</string>
@@ -534,7 +534,7 @@
     <string name="usb_check_server">Periksa data seluler dan server.</string>
     <string name="usb_confirm">Konfirmasi dan mulai</string>
     <string name="usb_confirm_again">Konfirmasi sesi baru</string>
-    <string name="usb_cost">Operator mungkin menghitung lebih banyak lalu lintas dan mengenakan biaya. Proxy berhenti saat Anda keluar dari aplikasi atau kehilangan jaringan.</string>
+    <string name="usb_cost">Operator mungkin menghitung penggunaan data lebih besar dan mengenakan biaya tambahan. Proxy berhenti saat Anda keluar dari aplikasi atau kehilangan jaringan.</string>
     <string name="usb_domain">Domain tanpa https://</string>
     <string name="usb_expired">Waktu habis</string>
     <string name="usb_forward">Untuk penerusan manual, ganti SERIAL dengan nomor seri perangkat USB</string>

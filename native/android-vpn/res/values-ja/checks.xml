@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="shows_address">サイトにあなたの本当のアドレスが見えます。それでも確認しますか？</string>
+    <string name="shows_address">サイトにあなたの実際のアドレスが見えます。それでも確認しますか？</string>
     <string name="site_server_opens">このサーバー経由で開きます</string>
     <string name="site_server_refuses">このサーバーのアドレスは受け付けられません</string>
     <string name="site_find">このサイトを開けるサーバーを探す</string>

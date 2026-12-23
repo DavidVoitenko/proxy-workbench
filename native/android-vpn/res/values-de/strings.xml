@@ -218,7 +218,7 @@
     <string name="trouble_no_network">Kein Netz. Schalten Sie WLAN oder mobile Daten ein.</string>
     <string name="trouble_no_internet">Das Netz ist da, aber das Internet antwortet nicht.</string>
     <string name="trouble_sign_in">Dieses Netzwerk möchte, dass Sie sich zuerst auf seiner eigenen Seite anmelden. Danach beginnt die Suche automatisch.</string>
-    <string name="trouble_only_approved">In diesem Netz öffnen sich gerade nur erlaubte Seiten.</string>
+    <string name="trouble_only_approved">In diesem Netz öffnen sich gerade nur erlaubte Seiten. Bei mobilen Daten kann es helfen, den Flugmodus einmal ein- und auszuschalten.</string>
     <string name="trouble_country_silent">Kein Server in diesem Land antwortet gerade.</string>
     <string name="trouble_servers_silent">Gerade antwortet kein Server.</string>
     <string name="trouble_blocked">Das Internet geht, aber dieses Netz sperrt alles, was wir versucht haben.</string>
@@ -262,7 +262,7 @@
     <string name="next">Weiter</string>
     <string name="next_code">Nächster Code</string>
     <string name="no_file_app">Auf diesem Handy gibt es keine App zum Öffnen von Dateien.</string>
-    <string name="note_apps_stale">Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie und wählen Sie neu.</string>
+    <string name="note_apps_stale">Die App-Auswahl ist veraltet. Der Tunnel ist angehalten. Trennen Sie die Verbindung und wählen Sie die Apps erneut aus.</string>
     <string name="note_blocked">Der Datenverkehr ist gesperrt.</string>
     <string name="note_blocked_dns">Der Datenverkehr ist gesperrt, bis DNS geprüft ist.</string>
     <string name="note_blocked_manual">Der Datenverkehr ist gesperrt, bis Sie selbst verbinden.</string>
@@ -332,7 +332,7 @@
     <string name="pool_dns">Ihr DNS · öffentliche IPv4</string>
     <string name="pool_dns_failed">DNS nicht bestätigt</string>
     <string name="pool_dns_invalid">Geben Sie eine öffentliche IPv4 ohne Port ein</string>
-    <string name="pool_dns_note">DNS wird beim Verbinden und alle 15 Minuten über TCP durch den gewählten Server geprüft. Die automatische Wiederherstellung versucht es nach 15 Minuten oder bei Rückkehr des Netzes erneut. Ein manueller Wechsel macht einen Versuch. Bis zum Erfolg ist der Verkehr gesperrt.</string>
+    <string name="pool_dns_note">DNS wird beim Verbinden und alle 15 Minuten über TCP durch den gewählten Server geprüft. Die automatische Wiederherstellung versucht es nach 15 Minuten oder bei Rückkehr des Netzes erneut. Bei einem manuellen Wechsel wird ein Versuch unternommen. Bis zum Erfolg ist der Verkehr gesperrt.</string>
     <string name="pool_dns_works">DNS funktioniert</string>
     <string name="pool_edit_first">Zum ersten Server in der Auswahl machen</string>
     <string name="pool_edit_remove">Samt Passwort aus dem Pool auf diesem Handy entfernen</string>
@@ -344,7 +344,7 @@
     <string name="pool_import_help">Speichern Sie in Proxy Workbench auf einem Computer eine verschlüsselte .pwb-Datei und übertragen Sie sie auf das Handy. Tippen Sie auf „Datei öffnen“, geben Sie die Phrase ein, prüfen Sie die Server und tragen Sie Ihren öffentlichen IPv4-DNS ein. Der Import geht ohne Internet.</string>
     <string name="pool_limits">Eine PWB- oder TXT-Datei enthält 1 bis 8 eigene Trojan/TLS-Server. Trennen Sie, bevor Sie Pool, Netzmodus oder Reserve ändern.</string>
     <string name="pool_loaded">Server im Pool: %1$s. Wählen Sie einen, prüfen Sie bei Bedarf den Pool ohne VPN und tippen Sie auf „Verbinden“.</string>
-    <string name="pool_mobile_only">Nur mobile Daten, bis Sie trennen. In WLANs und anderen Netzen sind die Apps unter dem VPN gesperrt und gehen nie direkt hinaus. Werden mobile Daten zum Hauptnetz, prüft das VPN DNS und macht weiter. Es können Kosten entstehen.</string>
+    <string name="pool_mobile_only">Nur mobile Daten, bis Sie die Verbindung trennen. In WLANs und anderen Netzen sind die vom VPN erfassten Apps gesperrt und greifen nie direkt auf das Internet zu. Sobald mobile Daten zum Hauptnetz werden, prüft das VPN DNS und macht weiter. Es können Kosten entstehen.</string>
     <string name="pool_mode_any">Das Hauptnetz des Handys.</string>
     <string name="pool_mode_backup">Reserveserver sind erlaubt.</string>
     <string name="pool_mode_mobile">Nur mobile Daten.</string>
@@ -392,7 +392,7 @@
     <string name="pool_switch_title">Server prüfen, ohne zu trennen</string>
     <string name="pool_switch_to">Gewählt: Nr. %1$s</string>
     <string name="pool_title">Eigener Serverpool</string>
-    <string name="pool_traffic">Standardmäßig laufen IPv4 und IPv6 aller anderen Apps über das VPN. Nach dem Trennen läuft der Verkehr wie gewohnt.</string>
+    <string name="pool_traffic">Standardmäßig laufen IPv4 und IPv6 aller anderen Apps über das VPN. Nach dem Trennen der Verbindung läuft der Verkehr wie gewohnt.</string>
     <string name="pool_unlock">Entsperren</string>
     <string name="pool_unlocked">Die geschützte Datei ist entsperrt.</string>
     <string name="pool_unreadable">Der gespeicherte Pool ist nicht lesbar. Tippen Sie auf „Pool löschen“ und öffnen Sie die Datei erneut.</string>
@@ -455,7 +455,7 @@
     <string name="review_known">Diesen haben Sie schon.</string>
     <string name="review_more">Und %1$s weitere</string>
     <string name="review_one">Server gefunden</string>
-    <string name="review_owner">Der Besitzer eines Servers sieht, welche Seiten Sie öffnen. Nehmen Sie Server von Menschen, denen Sie vertrauen.</string>
+    <string name="review_owner">Der Betreiber eines Servers sieht, welche Websites Sie öffnen. Nutzen Sie Server von Personen, denen Sie vertrauen.</string>
     <string name="review_skipped">Nicht erkannt oder nicht unterstützt: %1$s.</string>
     <string name="review_subscription">Die Server von %1$s ersetzen die bisherige Liste. Ihre selbst hinzugefügten bleiben.</string>
     <string name="review_title">Server gefunden: %1$s</string>
@@ -476,7 +476,7 @@
     <string name="scan_broken">Die Kamera hat sich nicht geöffnet. Schließen Sie andere Apps, die sie verwenden, oder wählen Sie ein Bild mit dem Code.</string>
     <string name="scan_hint">Richten Sie die Kamera auf den QR-Code.</string>
     <string name="scan_left">Es fehlen noch: %1$s.</string>
-    <string name="scan_nothing">Im Bild wurde kein QR-Code gefunden. Wählen Sie ein schärferes.</string>
+    <string name="scan_nothing">Im Bild wurde kein QR-Code gefunden. Wählen Sie ein schärferes Bild.</string>
     <string name="scan_other">Dieser Code gehört zu einem anderen Satz. Zeigen Sie die Codes eines Satzes.</string>
     <string name="scan_permission">Die Kamera arbeitet nur auf dieser Seite. Bilder werden nicht gespeichert.</string>
     <string name="scan_picture">Bild mit dem Code wählen</string>
@@ -492,7 +492,7 @@
     <string name="subscription_ask">Serverliste von %1$s laden? Diese Seite sieht dann Ihre IP-Adresse.</string>
     <string name="subscription_done">Die Liste ist aktuell. Server: %1$s.</string>
     <string name="subscription_load">Laden</string>
-    <string name="subscription_loading">Server werden geladen von %1$s…</string>
+    <string name="subscription_loading">Server werden von %1$s geladen…</string>
     <string name="subscription_refresh">Abo aktualisieren</string>
     <string name="subscription_title">Serverliste</string>
     <string name="take_answer">Das ist eine Antwort für den Computer. Fügen Sie sie dort ein, wo die Aufgabe erstellt wurde.</string>
@@ -534,14 +534,14 @@
     <string name="usb_check_server">Prüfen Sie mobile Daten und Server.</string>
     <string name="usb_confirm">Bestätigen und starten</string>
     <string name="usb_confirm_again">Neue Sitzung bestätigen</string>
-    <string name="usb_cost">Der Anbieter zählt vielleicht mehr Datenvolumen und berechnet es. Der Proxy stoppt, wenn Sie die App verlassen oder das Netz ausfällt.</string>
+    <string name="usb_cost">Ihr Mobilfunkanbieter kann mehr Datenvolumen berechnen und dafür Gebühren verlangen. Der Proxy stoppt, wenn Sie die App verlassen oder die Verbindung zum Netz verlieren.</string>
     <string name="usb_domain">Domain ohne https://</string>
     <string name="usb_expired">Die Zeit ist um</string>
     <string name="usb_forward">Setzen Sie für eine manuelle Weiterleitung die USB-Seriennummer anstelle von SERIAL ein</string>
     <string name="usb_forward_remove">Entfernen Sie nach dem Stoppen den Port am Computer</string>
     <string name="usb_hidden">Passwort verborgen</string>
     <string name="usb_hint">Für Ihren eigenen HTTPS-Dienst, bei ausgeschaltetem VPN</string>
-    <string name="usb_intro">Verbinden Sie Ihr eigenes Handy per Kabel mit einem vertrauenswürdigen Computer mit ADB. Erlauben Sie das Debugging nur diesem. Hauptnetz muss das Mobilfunknetz ohne VPN sein. Leere Felder bedeuten 8 MiB und 5 Minuten.</string>
+    <string name="usb_intro">Verbinden Sie Ihr eigenes Handy per Kabel mit einem vertrauenswürdigen Computer mit ADB. Erlauben Sie das Debugging nur diesem Computer. Das Hauptnetz muss das Mobilfunknetz sein, ohne VPN. Leere Felder bedeuten 8 MiB und 5 Minuten.</string>
     <string name="usb_limit">Limit, KiB (1–8192)</string>
     <string name="usb_limits_full">Bis zu 8 MiB in 5 Minuten für jede bestätigte Sitzung.</string>
     <string name="usb_limits_own">Bis zu %1$s KiB in %2$s s. Eine erneute Bestätigung behält Restvolumen und ursprüngliche Frist.</string>

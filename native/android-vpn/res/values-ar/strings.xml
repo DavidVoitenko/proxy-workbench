@@ -12,7 +12,7 @@
     <string name="advice_dns_tunnel">لا يكاد شيء يمر هنا. اطلب ممن أعطاك الخادم نسخة «نفق DNS». إنها بطيئة لكنها قد تعمل.</string>
     <string name="advice_encrypted_dns">يجد التطبيق عنوان الموقع الحقيقي عبر قناة محمية.</string>
     <string name="advice_turn_relay">قد تنجح المكالمات هنا. اطلب ممن أعطاك الخادم نسخة عبر خادم مكالمات (TURN).</string>
-    <string name="advice_use_node">يساعدك خادم خارج الشبكة على تجاوز الحجب.</string>
+    <string name="advice_use_node">يساعدك خادم في الخارج على تجاوز الحجب.</string>
     <string name="advice_use_reality">استخدم خادمًا يبدو للشبكة كموقع عادي.</string>
     <string name="advice_use_tcp_node">تحجب هذه الشبكة بعض أنواع الخوادم. جرّب نوعًا آخر.</string>
     <string name="advice_wait_retry_after">طلب الموقع الانتظار. حاول لاحقًا.</string>
@@ -210,7 +210,7 @@
     <string name="site_still">هذا الخادم لا يفتح الموقع</string>
     <string name="site_still_more">جرّب بلدًا آخر</string>
     <string name="site_through">افتح عبر Workbench</string>
-    <string name="site_title">هل لا يفتح الموقع؟</string>
+    <string name="site_title">هل تعذّر فتح الموقع؟</string>
     <string name="site_unknown">السبب غير واضح</string>
     <string name="site_visit">افتح الموقع</string>
     <string name="site_wait">يطلب الموقع الانتظار</string>
@@ -218,7 +218,7 @@
     <string name="trouble_no_network">لا توجد شبكة. شغّل Wi-Fi أو بيانات الهاتف.</string>
     <string name="trouble_no_internet">الشبكة تعمل، لكن لا يوجد رد من الإنترنت.</string>
     <string name="trouble_sign_in">تطلب هذه الشبكة تسجيل الدخول أولًا عبر صفحتها. يبدأ البحث تلقائيًا بعد ذلك.</string>
-    <string name="trouble_only_approved">لا تفتح الآن على هذه الشبكة إلا المواقع المسموح بها.</string>
+    <string name="trouble_only_approved">لا تفتح الآن على هذه الشبكة إلا المواقع المسموح بها. عند استخدام بيانات الهاتف، قد يساعد تفعيل وضع الطيران ثم إيقافه مرة واحدة.</string>
     <string name="trouble_country_silent">لا يستجيب أي خادم في هذا البلد الآن.</string>
     <string name="trouble_servers_silent">لا يستجيب أي خادم الآن.</string>
     <string name="trouble_blocked">الإنترنت يعمل، لكن هذه الشبكة تحجب كل ما جربناه.</string>
@@ -289,7 +289,7 @@
     <string name="note_wait_mobile">متوقف مؤقتًا حتى عودة بيانات الهاتف.</string>
     <string name="note_wait_network">بانتظار الشبكة.</string>
     <string name="other_address">استخدم عنوانًا آخر</string>
-    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا من المتصفح لتثبيت التطبيقات. يلزم هاتف ARM64 يعمل بنظام Android 10 أو أحدث.</string>
+    <string name="page_app">نزّل التطبيق وافتح الملف. سيطلب Android إذنًا لتثبيت التطبيقات عبر المتصفح. يلزم هاتف ARM64 يعمل بنظام Android 10 أو أحدث.</string>
     <string name="page_app_button">التطبيق</string>
     <string name="page_keys">نزّل ملف الخوادم. افتحه في التطبيق وأدخل كلمة المرور التي يخبرك بها مالك الهاتف.</string>
     <string name="page_keys_button">الخوادم</string>

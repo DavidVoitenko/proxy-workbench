@@ -29,7 +29,7 @@
     <string name="apk_other">Une autre application. On ne sait pas qui l’a faite.</string>
     <string name="apk_stranger">Elle se fait passer pour cette application, mais quelqu’un d’autre l’a signée. Ne l’installez pas.</string>
     <string name="apps_direct">Sans VPN, directement</string>
-    <string name="apps_lead">Les banques et les applications publiques refusent souvent les VPN. Désactivez-les ici.</string>
+    <string name="apps_lead">Les banques et les applications des administrations refusent souvent de fonctionner via un VPN. Désactivez-les ici.</string>
     <string name="apps_limit">Vous pouvez choisir jusqu’à %1$s applications.</string>
     <string name="apps_loading">Préparation de la liste des applications…</string>
     <string name="apps_none">Cette application n’existe pas ici.</string>
@@ -157,7 +157,7 @@
     <string name="keys_not_used">Aucun serveur n’est utilisé : les sites s’ouvrent directement.</string>
     <string name="keys_only">Seul ce serveur est utilisé : %1$s.</string>
     <string name="keys_remove_ask">Supprimer des serveurs : %1$s ? C’est irréversible.</string>
-    <string name="keys_remove_dead">Supprimer celles qui ne fonctionnent pas (%1$s)</string>
+    <string name="keys_remove_dead">Supprimer ceux qui ne fonctionnent pas (%1$s)</string>
     <string name="keys_show_more">Afficher plus</string>
     <string name="keys_test">Vérifier mes serveurs</string>
     <string name="keys_unreadable">Les serveurs enregistrés sont illisibles</string>
@@ -229,7 +229,7 @@
     <string name="trouble_damaged">Les serveurs enregistrés sont illisibles.</string>
     <string name="trouble_unknown">Connexion impossible.</string>
     <string name="help_retry">Réessayer</string>
-    <string name="help_sign_in">Connectez-vous</string>
+    <string name="help_sign_in">Se connecter</string>
     <string name="help_other_network">Choisir un autre réseau</string>
     <string name="help_fastest">Prendre le pays le plus rapide</string>
     <string name="help_ask_friend">Demander à un proche de partager</string>
@@ -301,7 +301,7 @@
     <string name="pool_active">Serveur actif : nº %1$s</string>
     <string name="pool_apps_inside">Le reste du trafic passe comme d’habitude. Seules ces applications utilisent le VPN</string>
     <string name="pool_apps_outside">Sans VPN</string>
-    <string name="pool_backup">Si la vérification du DNS échoue, essayer dans l’ordre les autres serveurs de ce groupe</string>
+    <string name="pool_backup">Si la vérification DNS échoue, essayez les autres serveurs de ce groupe dans l’ordre</string>
     <string name="pool_cancel_switch">Annuler le changement</string>
     <string name="pool_change">Modifier le groupe</string>
     <string name="pool_change_note">Le VPN reste désactivé. Vous choisirez de nouveau la réserve, le mode réseau et les applications.</string>
@@ -367,7 +367,7 @@
     <string name="pool_phrase_length">Saisissez de 16 à 128 caractères</string>
     <string name="pool_phrase_wrong">Phrase incorrecte ou fichier abîmé</string>
     <string name="pool_protected">Groupe protégé</string>
-    <string name="pool_proven">Le DNS a été confirmé sans VPN pendant cette session. La connexion le vérifiera par le tunnel.</string>
+    <string name="pool_proven">Le DNS a été confirmé sans VPN pendant cette session. À la connexion, il sera vérifié par le tunnel.</string>
     <string name="pool_queued">En attente</string>
     <string name="pool_reading">Lecture du fichier…</string>
     <string name="pool_reconnect">Reconnecter et vérifier</string>
@@ -441,7 +441,7 @@
     <string name="report_hint">Un court texte sans adresses ni noms aide les autres. Rien ne part sans vous.</string>
     <string name="report_home">À la maison</string>
     <string name="report_mobile">Mobile</string>
-    <string name="report_narrow">Avec la région, moins de personnes peuvent en être l’auteur.</string>
+    <string name="report_narrow">Avec la région, moins de personnes pourraient en être les auteurs.</string>
     <string name="report_need_operator">Choisissez d’abord l’opérateur.</string>
     <string name="report_network">Type d’internet</string>
     <string name="report_no_region">Ne pas indiquer</string>
@@ -462,7 +462,7 @@
     <string name="review_unverified">Serveurs qui ne prouvent pas à qui ils appartiennent : %1$s. Un inconnu pourrait se faire passer pour l’un d’eux.</string>
     <string name="route_server">Par %1$s</string>
     <string name="routes_all">Tous les sites</string>
-    <string name="routes_all_hint">Les sites voient le serveur, pas vous</string>
+    <string name="routes_all_hint">Les sites voient l’adresse du serveur, pas la vôtre</string>
     <string name="routes_alone">Les sites s’ouvrent sans serveur, donc tous voient votre adresse.</string>
     <string name="routes_blocked">Seulement les sites bloqués</string>
     <string name="routes_blocked_hint">Les autres s’ouvrent plus vite, mais voient votre adresse</string>
@@ -594,13 +594,13 @@
     <string name="why_whitelist_only">Sur ce réseau, seuls les sites autorisés s’ouvrent pour l’instant. Les serveurs ordinaires peuvent ne pas marcher.</string>
     <string name="home_change">Changer de serveur</string>
     <string name="home_alone">Essai sans serveur</string>
-    <string name="home_closed">Internet reste bloqué pour le moment, afin que les sites ne voient pas votre adresse.</string>
+    <string name="home_closed">L’accès à Internet reste bloqué pour le moment, afin que les sites ne voient pas votre adresse.</string>
     <string name="home_public">Vérification des serveurs d’autres personnes</string>
     <string name="home_progress">Vérification des serveurs, %1$s sur %2$s</string>
     <string name="address_hidden">Votre adresse est masquée</string>
     <string name="address_visible">Les sites voient votre adresse</string>
     <string name="without_server">Sans serveur</string>
-    <string name="best_auto">Choisir le meilleur serveur</string>
+    <string name="best_auto">Meilleur serveur disponible</string>
     <string name="way_risk">Ne saisissez aucun mot de passe et n’ouvrez pas votre appli bancaire</string>
     <string name="settings">Réglages</string>
     <string name="menu_sites">Sites utilisant le VPN</string>

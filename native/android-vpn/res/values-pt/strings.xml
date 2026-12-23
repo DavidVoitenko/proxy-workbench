@@ -164,7 +164,7 @@
     <string name="keys_unreadable_more">Exclua e adicione de novo.</string>
     <string name="language">Idioma</string>
     <string name="language_code">pt</string>
-    <string name="menu_public_hint">Grátis, abertos por desconhecidos</string>
+    <string name="menu_public_hint">Grátis, operados por desconhecidos</string>
     <string name="more_apps">Aplicativos que usam a VPN</string>
     <string name="own_all">Todos os servidores</string>
     <string name="own_check">Verificar e conectar</string>
@@ -218,7 +218,7 @@
     <string name="trouble_no_network">Sem rede. Ative o Wi-Fi ou os dados móveis.</string>
     <string name="trouble_no_internet">Há rede, mas a internet não responde.</string>
     <string name="trouble_sign_in">Esta rede pede que você entre primeiro na página dela. Depois, a busca começa sozinha.</string>
-    <string name="trouble_only_approved">Nesta rede, agora só abrem sites autorizados.</string>
+    <string name="trouble_only_approved">Nesta rede, agora só abrem sites autorizados. Se estiver usando dados móveis, pode ajudar ativar e desativar o modo avião uma vez.</string>
     <string name="trouble_country_silent">Nenhum servidor deste país responde agora.</string>
     <string name="trouble_servers_silent">Nenhum servidor responde agora.</string>
     <string name="trouble_blocked">A internet funciona, mas esta rede bloqueia tudo o que tentamos.</string>
@@ -437,11 +437,11 @@
     <string name="report_choose">Escolha…</string>
     <string name="report_country">País</string>
     <string name="report_exact">Isto é tudo o que pode sair do celular, letra por letra:</string>
-    <string name="report_github">O GitHub é um site público. Ele recebe o texto assim que a página abre. Todos vão vê-lo ao lado do nome da sua conta, e cópias ficam mesmo depois de excluir.</string>
+    <string name="report_github">O GitHub é um site público. Ele recebe o texto assim que a página abre. Todos vão vê-lo ao lado do nome da sua conta, e cópias continuam existindo mesmo depois que você excluir a publicação.</string>
     <string name="report_hint">Um texto curto, sem endereços nem nomes, ajuda os outros. Nada é enviado sem você.</string>
     <string name="report_home">De casa</string>
     <string name="report_mobile">Móvel</string>
-    <string name="report_narrow">Com a região, menos pessoas podem ser o autor.</string>
+    <string name="report_narrow">Com a região, menos pessoas poderiam ter escrito isso.</string>
     <string name="report_need_operator">Escolha primeiro a operadora.</string>
     <string name="report_network">Tipo de internet</string>
     <string name="report_no_region">Não informar</string>
@@ -456,7 +456,7 @@
     <string name="review_more">E mais %1$s</string>
     <string name="review_one">Servidor encontrado</string>
     <string name="review_owner">O dono de um servidor vê quais sites você abre. Use servidores de pessoas de confiança.</string>
-    <string name="review_skipped">Não reconhecidas ou sem suporte: %1$s.</string>
+    <string name="review_skipped">Não reconhecidos ou sem suporte: %1$s.</string>
     <string name="review_subscription">Os servidores de %1$s substituem a lista anterior. Os que você adicionou ficam.</string>
     <string name="review_title">Servidores encontrados: %1$s</string>
     <string name="review_unverified">Servidores que não provam de quem são: %1$s. Um estranho pode se passar por um deles.</string>
@@ -480,7 +480,7 @@
     <string name="scan_other">Este código é de outro conjunto. Mostre os códigos de um só conjunto.</string>
     <string name="scan_permission">A câmera funciona só nesta página. Nenhuma imagem é salva.</string>
     <string name="scan_picture">Escolher uma imagem com o código</string>
-    <string name="scan_refused">A câmera não está permitida. Permita nas configurações do Android ou escolha uma imagem com o código.</string>
+    <string name="scan_refused">O acesso à câmera não foi permitido. Permita-o nas configurações do Android ou escolha uma imagem com o código.</string>
     <string name="scan_series">Códigos lidos: %1$s de %2$s.</string>
     <string name="scan_settings">Abrir as configurações</string>
     <string name="scan_view">Imagem da câmera</string>
@@ -563,7 +563,7 @@
     <string name="usb_usage">Enviados %1$s bytes\nRecebidos %2$s bytes\nRestam %3$s bytes · %4$s s</string>
     <string name="usb_waiting">Aguardando o Android confirmar os dados móveis…</string>
     <string name="vpn_no_window">O Android não mostrou a janela de permissão: talvez outra VPN esteja sempre ativa</string>
-    <string name="vpn_not_started">A VPN não iniciou. Tente de novo. Se não ajudar, reinicie o celular.</string>
+    <string name="vpn_not_started">A VPN não foi iniciada. Tente de novo. Se não funcionar, reinicie o celular.</string>
     <string name="vpn_permission">O Android pedirá permissão para ativar a VPN</string>
     <string name="vpn_refused">O Android não recebeu a permissão para a VPN. Toque no botão de novo e aceite na janela do Android.</string>
     <string name="wait_time">O site pediu para esperar: %1$s.</string>

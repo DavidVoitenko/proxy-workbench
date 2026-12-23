@@ -114,7 +114,7 @@
     <string name="give_password">Parolayı dosya veya kodlarla birlikte değil, yüz yüze söyleyin.</string>
     <string name="give_place">Kod %1$s / %2$s</string>
     <string name="give_sealing">Sunucular parolayla korunuyor…</string>
-    <string name="give_served">İndirilen dosya: %1$s. Sayfa %2$s dk sonra kapanır.</string>
+    <string name="give_served">İndirilen dosya sayısı: %1$s. Sayfa %2$s dk sonra kapanır.</string>
     <string name="give_stop">Paylaşmayı durdur</string>
     <string name="health_all_closed">O zamana kadar siteler açılmaz.</string>
     <string name="health_allowed_only">Burada yalnızca bazı siteler açılıyor</string>
@@ -139,7 +139,7 @@
     <string name="home_no_keys">Dokunun, uygulama bağlanmanın yolunu bulsun</string>
     <string name="interrupted">Uygulamadan çıktığınız için işlem durdu. Yeniden başlatın.</string>
     <string name="invite_paste">Daveti yapıştır</string>
-    <string name="key_chosen">Sunucu seçildi. “Bağlan” düğmesine dokunun.</string>
+    <string name="key_chosen">Sunucu seçildi. “Bağlanın” düğmesine dokunun.</string>
     <string name="key_cut">indirmeler kesiliyor</string>
     <string name="key_dead">yanıt vermiyor</string>
     <string name="key_delete_ask">“%1$s” sunucusu silinsin mi? Bu geri alınamaz.</string>
@@ -172,7 +172,7 @@
     <string name="own_line">Satıcıdan aldığınız satırı yapıştırın</string>
     <string name="own_paste">Bağlantıyı yapıştır</string>
     <string name="own_yours">Kendi sunucularınız</string>
-    <string name="public_short">Yabancı birinin sunucusu. Site ve video için uygun, parola ve banka için kullanmayın.</string>
+    <string name="public_short">Tanımadığınız birinin sunucusu. Siteler ve videolar için uygun; parola girmek veya bankacılık işlemleri yapmak için kullanmayın.</string>
     <string name="review_add">Ekle ve bağlan</string>
     <string name="review_checking">Çalışıyor mu, kontrol ediliyor…</string>
     <string name="review_silent">Şu an yanıt vermiyor</string>
@@ -246,7 +246,7 @@
     <string name="error_socks4">Bu SOCKS4, burada çalışmaz. Satıcıdan SOCKS5 veya HTTP isteyin.</string>
     <string name="error_telegram">Bu proxy yalnızca Telegram içinde çalışır. Bağlantıyı orada açın.</string>
     <string name="error_brackets">IPv6 adresini köşeli paranteze alın: [2001:db8::1]:1080.</string>
-    <string name="proxy_open">Proxy şifrelemez: sağlayıcınız hangi siteleri açtığınızı görmeye devam eder</string>
+    <string name="proxy_open">Proxy bağlantınızı şifrelemez; internet sağlayıcınız hangi siteleri açtığınızı görmeye devam eder.</string>
     <string name="rate_mbit">%1$s Mbit/s</string>
     <string name="language_phone">Telefondaki gibi</string>
     <string name="theme">Tema</string>
@@ -322,7 +322,7 @@
     <string name="pool_checking">Denetleniyor…</string>
     <string name="pool_choice_stale">Seçim güncel değil. Sunucuyu ve uygulamaları yeniden denetleyin.</string>
     <string name="pool_choose">Seç</string>
-    <string name="pool_choose_number">No. %1$s seç</string>
+    <string name="pool_choose_number">No. %1$s seçin</string>
     <string name="pool_confirm">Onaylıyorum</string>
     <string name="pool_connection">Sunucu ve bağlantı</string>
     <string name="pool_delete">Havuzu sil</string>
@@ -341,9 +341,9 @@
     <string name="pool_first">En üste taşı</string>
     <string name="pool_hint">En çok sekiz kendi Trojan sunucunuz</string>
     <string name="pool_import">Havuz içe aktar</string>
-    <string name="pool_import_help">Bilgisayardaki Proxy Workbench’te şifreli bir .pwb dosyası kaydedip telefona aktarın. “Dosya aç” düğmesine dokunun, ifadeyi girin, sunucuları denetleyin ve genel IPv4 DNS adresinizi yazın. İçe aktarma internetsiz çalışır.</string>
+    <string name="pool_import_help">Bilgisayardaki Proxy Workbench’te şifreli bir .pwb dosyası kaydedip telefona aktarın. “Dosyayı açın” düğmesine dokunun, ifadeyi girin, sunucuları denetleyin ve genel IPv4 DNS adresinizi yazın. İçe aktarma internetsiz çalışır.</string>
     <string name="pool_limits">Bir PWB veya TXT dosyası size ait 1–8 Trojan/TLS sunucusu içerir. Havuzu, ağ kipini veya yedeği değiştirmeden önce bağlantıyı kesin.</string>
-    <string name="pool_loaded">Havuzdaki sunucu: %1$s. Birini seçin, isterseniz havuzu VPN olmadan denetleyin ve “Bağlan” düğmesine dokunun.</string>
+    <string name="pool_loaded">Havuzdaki sunucu: %1$s. Birini seçin, isterseniz havuzu VPN olmadan denetleyin ve “Bağlanın” düğmesine dokunun.</string>
     <string name="pool_mobile_only">Bağlantıyı kesene kadar yalnızca mobil veri. Wi-Fi ve diğer ağlarda VPN kapsamındaki uygulamalar engellenir, asla doğrudan çıkmaz. Mobil veri ana ağ olunca VPN DNS’i denetleyip devam eder. Ücret yansıyabilir.</string>
     <string name="pool_mode_any">Telefonun ana ağı.</string>
     <string name="pool_mode_backup">Yedek sunuculara izin var.</string>
@@ -373,7 +373,7 @@
     <string name="pool_reconnect">Yeniden bağlan ve denetle</string>
     <string name="pool_remove">Sunucuyu çıkar</string>
     <string name="pool_replace">Havuzu değiştir</string>
-    <string name="pool_retry_number">No. %1$s yeniden dene</string>
+    <string name="pool_retry_number">No. %1$s için yeniden deneyin</string>
     <string name="pool_review">Sunucuları denetleyin</string>
     <string name="pool_saved">Sunucu havuzu</string>
     <string name="pool_saved_first">Havuz kaydedildi. İlk sunucu seçildi</string>
@@ -388,14 +388,14 @@
     <string name="pool_switch">Sunucu değiştir</string>
     <string name="pool_switch_from">Şu an: No. %1$s</string>
     <string name="pool_switch_note">Geçerli bağlantılar kapanır. DNS denetlenene kadar trafik engelli kalır. Hata veya iptalden sonra yeniden siz seçersiniz, otomatik deneme olmaz.</string>
-    <string name="pool_switch_number">No. %1$s sunucusuna geç</string>
+    <string name="pool_switch_number">No. %1$s numaralı sunucuya geçin</string>
     <string name="pool_switch_title">Bağlantıyı kesmeden sunucu denetle</string>
     <string name="pool_switch_to">Seçilen: No. %1$s</string>
     <string name="pool_title">Kendi sunucu havuzunuz</string>
     <string name="pool_traffic">Varsayılan olarak diğer tüm uygulamaların IPv4 ve IPv6 trafiği VPN’den geçer. Bağlantıyı kesince trafik her zamanki gibi akar.</string>
     <string name="pool_unlock">Kilidi aç</string>
     <string name="pool_unlocked">Korumalı dosyanın kilidi açıldı.</string>
-    <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu sil” düğmesine dokunup dosyayı yeniden açın.</string>
+    <string name="pool_unreadable">Kayıtlı havuz okunamıyor. “Havuzu silin” düğmesine dokunup dosyayı yeniden açın.</string>
     <string name="public_risk">Bu sunucuları tanımadığınız kişiler işletir. Sahibi hangi siteleri açtığınızı görür ve korumasız sayfaları okuyabilir. Bunlar üzerinden parola girmeyin ve bankanızı açmayın.</string>
     <string name="quic">Videolar daha erken başlayabilir ama sunucusuz siteler daha zor açılır</string>
     <string name="receive_add">Sunuculara bak ve ekle</string>
@@ -548,7 +548,7 @@
     <string name="usb_login">Kullanıcı adı %1$s</string>
     <string name="usb_network_lost">Mobil veri değişti veya kullanılamıyor.</string>
     <string name="usb_no_answer">Android 10 saniye içinde mobil veriyi doğrulamadı.</string>
-    <string name="usb_not_started">Vekil başlatılamadı</string>
+    <string name="usb_not_started">Proxy başlatılamadı</string>
     <string name="usb_owner">Bunun benim telefonum ve benim HTTPS hizmetim olduğunu onaylıyorum</string>
     <string name="usb_password">Bu oturumun parolası</string>
     <string name="usb_phone_port">Bilgisayarda denetim için telefonun bağlantı noktası</string>
@@ -556,10 +556,10 @@
     <string name="usb_reminder">Bilgisayardaki elle yapılan ADB yönlendirmesini kaldırın. Mobil veri dönünce yeni oturumu onaylayın. Parola değişir.</string>
     <string name="usb_review">Hedefi denetleyin</string>
     <string name="usb_stop">Durdur</string>
-    <string name="usb_stopped">Vekil durdu</string>
+    <string name="usb_stopped">Proxy durdu</string>
     <string name="usb_time">Süre, sn (1–300)</string>
     <string name="usb_title">USB üzerinden mobil vekil</string>
-    <string name="usb_traffic_end">Vekil trafik sınırında durdu</string>
+    <string name="usb_traffic_end">Proxy trafik sınırına ulaştığında durdu</string>
     <string name="usb_usage">Gönderilen %1$s bayt\nAlınan %2$s bayt\nKalan %3$s bayt · %4$s sn</string>
     <string name="usb_waiting">Android’in mobil veriyi doğrulaması bekleniyor…</string>
     <string name="vpn_no_window">Android izin penceresini göstermedi: başka bir VPN her zaman açık olabilir</string>
@@ -600,7 +600,7 @@
     <string name="address_hidden">Adresiniz gizli</string>
     <string name="address_visible">Siteler adresinizi görüyor</string>
     <string name="without_server">Sunucusuz</string>
-    <string name="best_auto">En iyisini otomatik seç</string>
+    <string name="best_auto">En iyi kullanılabilir sunucu</string>
     <string name="way_risk">Parola girmeyin ve banka uygulamasını açmayın</string>
     <string name="settings">Ayarlar</string>
     <string name="menu_sites">VPN kullanan siteler</string>

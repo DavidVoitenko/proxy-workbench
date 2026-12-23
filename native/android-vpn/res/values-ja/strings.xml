@@ -218,7 +218,7 @@
     <string name="trouble_no_network">ネットワークがありません。Wi-Fi かモバイルデータをオンにしてください。</string>
     <string name="trouble_no_internet">ネットワークはありますが、インターネットが応答しません。</string>
     <string name="trouble_sign_in">このネットワークでは、まず専用ページでログインする必要があります。ログインすると、自動で検索が始まります。</string>
-    <string name="trouble_only_approved">このネットワークでは今、許可されたサイトしか開けません。</string>
+    <string name="trouble_only_approved">このネットワークでは今、許可されたサイトしか開けません。モバイルデータ通信の場合は、機内モードを一度オンにしてからオフにすると改善することがあります。</string>
     <string name="trouble_country_silent">この国のサーバーは今どれも応答しません。</string>
     <string name="trouble_servers_silent">今はどのサーバーも応答しません。</string>
     <string name="trouble_blocked">インターネットは使えますが、試した方法はすべてこのネットワークにブロックされました。</string>
@@ -534,7 +534,7 @@
     <string name="usb_check_server">モバイルデータとサーバーを確認してください。</string>
     <string name="usb_confirm">確認して開始</string>
     <string name="usb_confirm_again">新しいセッションを確認</string>
-    <string name="usb_cost">通信会社の計測ではより多くなり、料金がかかることがあります。アプリを離れるかネットワークが切れるとプロキシは止まります。</string>
+    <string name="usb_cost">通信事業者が実際より多くの通信量を計上し、料金を請求する場合があります。アプリを離れるかネットワークが切れると、プロキシは停止します。</string>
     <string name="usb_domain">https:// なしのドメイン</string>
     <string name="usb_expired">時間切れです</string>
     <string name="usb_forward">手動で転送するには、SERIAL を USB のシリアル番号に置き換えます</string>

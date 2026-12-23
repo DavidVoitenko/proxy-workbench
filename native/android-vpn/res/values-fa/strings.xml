@@ -38,7 +38,7 @@
     <string name="apps_search">پیدا کردن برنامه</string>
     <string name="auto_lead">VPN حتی بعد از راه‌اندازی دوباره گوشی، خودکار وصل می‌شود.</string>
     <string name="auto_open">باز کردن تنظیمات Android</string>
-    <string name="auto_step_gear">روی چرخ‌دنده کنار Workbench بزنید</string>
+    <string name="auto_step_gear">روی چرخ‌دنده کنار Workbench VPN بزنید</string>
     <string name="auto_step_switch">«VPN همیشه‌روشن» را فعال کنید</string>
     <string name="auto_title">اتصال خودکار</string>
     <string name="back">بازگشت</string>
@@ -105,7 +105,7 @@
     <string name="give_app_share">فرستادن برنامه</string>
     <string name="give_closed">صفحه بسته شد.</string>
     <string name="give_codes">نمایش کدهای سرورها</string>
-    <string name="give_codes_hint">در گوشی دیگر «بیشتر» → «پروکسی من» را باز کنید و دکمه اسکن را بزنید.</string>
+    <string name="give_codes_hint">در گوشی دیگر «بیشتر» → «پروکسی من» را باز کنید و دکمهٔ اسکن را بزنید.</string>
     <string name="give_hotspot">تنظیمات شبکه</string>
     <string name="give_keys_hint">آن‌ها از همان سروری استفاده می‌کنند که شما استفاده می‌کنید.</string>
     <string name="give_no_network">Wi-Fi یا نقطه اتصال را روشن کنید تا گوشی دیگر بتواند به این گوشی وصل شود.</string>
@@ -130,7 +130,7 @@
     <string name="health_no_network">شبکه‌ای نیست</string>
     <string name="health_off">وصل نیست</string>
     <string name="health_ordinary_open">سایت‌های معمولی مستقیم باز می‌شوند و آدرس شما را می‌بینند؛ سایت‌های مسدودشده باز نمی‌شوند.</string>
-    <string name="health_searching">اتصال ضعیف است؛ اتصال دوباره…</string>
+    <string name="health_searching">اتصال ضعیف است؛ در حال اتصال دوباره…</string>
     <string name="health_starting">در حال بررسی باز شدن سایت‌ها…</string>
     <string name="health_stopped">VPN قطع شده است</string>
     <string name="health_stopped_more">دوباره وصل شوید.</string>
@@ -169,7 +169,7 @@
     <string name="own_all">همه سرورها</string>
     <string name="own_check">بررسی و اتصال</string>
     <string name="own_lead">سرور ندارید؟ لازم نیست؛ برنامه خودش سرورهای رایگان پیدا می‌کند.</string>
-    <string name="own_line">رشته‌ای را که فروشنده داده بچسبانید</string>
+    <string name="own_line">خطی را که فروشنده داده است وارد کنید</string>
     <string name="own_paste">چسباندن پیوند</string>
     <string name="own_yours">سرورهای خودتان</string>
     <string name="public_short">سرور دیگران است. برای سایت و ویدیو مناسب است؛ برای رمز و کار بانکی بهتر است استفاده نکنید.</string>
@@ -178,7 +178,7 @@
     <string name="review_silent">فعلاً پاسخ نمی‌دهد</string>
     <string name="review_works">کار می‌کند</string>
     <string name="review_works_of">کار می‌کنند: %1$s از %2$s</string>
-    <string name="routes_hide">همیشه آدرسم را پنهان کن</string>
+    <string name="routes_hide">همیشه آدرسم را پنهان کنید</string>
     <string name="routes_hide_hint">بدون سرور سالم هیچ سایتی باز نمی‌شود</string>
     <string name="share_app">اشتراک‌گذاری برنامه</string>
     <string name="share_app_hint">برای گوشی‌های دارای Android 10 یا جدیدتر</string>
@@ -231,7 +231,7 @@
     <string name="help_retry">تلاش دوباره</string>
     <string name="help_sign_in">وارد شوید</string>
     <string name="help_other_network">انتخاب شبکه دیگر</string>
-    <string name="help_fastest">انتخاب سریع‌ترین سرور</string>
+    <string name="help_fastest">سریع‌ترین کشور را انتخاب کنید</string>
     <string name="help_ask_friend">از یکی از نزدیکانتان بخواهید به اشتراک بگذارد</string>
     <string name="help_own_server">پروکسی من</string>
     <string name="help_allow_others">استفاده از سرورهای عمومی</string>
@@ -610,7 +610,7 @@
     <string name="menu_update">به‌روزرسانی</string>
     <string name="tile_paste">چسباندن</string>
     <string name="servers">سرورها</string>
-    <string name="home_weak_more">اتصال دوباره</string>
+    <string name="home_weak_more">در حال اتصال دوباره</string>
     <string name="home_reserve">در حال بررسی سرورهای پشتیبان</string>
     <string name="home_reserve_progress">در حال بررسی سرورهای پشتیبان، %1$s از %2$s</string>
     <string name="home_turn_off">خاموش کردن VPN</string>

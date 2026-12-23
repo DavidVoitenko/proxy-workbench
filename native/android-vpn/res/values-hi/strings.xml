@@ -29,7 +29,7 @@
     <string name="apk_other">यह कोई दूसरा ऐप है। पता नहीं इसे किसने बनाया।</string>
     <string name="apk_stranger">यह ऐप जैसा दिखता है, पर सिग्नेचर किसी और का है। इंस्टॉल न करें।</string>
     <string name="apps_direct">VPN के बिना, सीधे</string>
-    <string name="apps_lead">बैंक और सरकारी ऐप अक्सर VPN पर नहीं चलते। इन्हें यहाँ बंद करें।</string>
+    <string name="apps_lead">बैंक और सरकारी ऐप अक्सर VPN से नहीं चलते। इन्हें यहाँ VPN से बाहर रखें।</string>
     <string name="apps_limit">आप %1$s ऐप तक चुन सकते हैं।</string>
     <string name="apps_loading">ऐप की सूची बना रहे हैं…</string>
     <string name="apps_none">ऐसा कोई ऐप नहीं।</string>
@@ -43,7 +43,7 @@
     <string name="auto_title">अपने आप चालू करें</string>
     <string name="back">वापस</string>
     <string name="best_auto_hint">ऐप जो काम करे, वही चुनता है</string>
-    <string name="bypass_hint">कुछ ब्लॉक साइटें बिना पैसे और सर्वर के खुल सकती हैं। हर नेटवर्क पर काम नहीं करता और आपका पता नहीं छिपाता। साइटों को आपका पता दिखता है।</string>
+    <string name="bypass_hint">कुछ ब्लॉक की गई साइटें तुरंत और मुफ़्त में खुल सकती हैं। यह हर नेटवर्क पर काम नहीं करता और आपका पता नहीं छिपाता: साइटों को आपका पता दिखता है।</string>
     <string name="bypass_on">बिना सर्वर चालू करें</string>
     <string name="bypass_test">बिना सर्वर साइटें जाँचें</string>
     <string name="bypass_worked">जाँच पूरी: यह साइट बिना सर्वर के खुल गई।</string>
@@ -396,7 +396,7 @@
     <string name="pool_unlock">अनलॉक करें</string>
     <string name="pool_unlocked">सुरक्षित फ़ाइल अनलॉक हो गई।</string>
     <string name="pool_unreadable">सेव किया हुआ पूल पढ़ा नहीं जा सकता। “पूल हटाएँ” दबाकर फ़ाइल फिर खोलें।</string>
-    <string name="public_risk">ये सर्वर अनजान लोग चलाते हैं। उन्हें दिखता है कि आप कौन-सी साइट खोलते हैं, और वे बिना सुरक्षा वाले पेज पढ़ सकते हैं। इनके ज़रिए पासवर्ड न डालें और बैंकिंग ऐप न खोलें।</string>
+    <string name="public_risk">ये सर्वर अनजान लोग चलाते हैं। उन्हें दिखता है कि आप कौन-सी साइट खोलते हैं, और वे बिना सुरक्षा वाले पेज पढ़ सकते हैं। इनके ज़रिए पासवर्ड न डालें और बैंकिंग न करें।</string>
     <string name="quic">वीडियो जल्दी शुरू हो सकता है, लेकिन बिना सर्वर साइट कम खुलेंगी</string>
     <string name="receive_add">सर्वर देखें और जोड़ें</string>
     <string name="receive_check">फ़ाइल जाँचें</string>
@@ -603,7 +603,7 @@
     <string name="best_auto">अपने आप सबसे अच्छा सर्वर</string>
     <string name="way_risk">पासवर्ड न डालें और बैंकिंग ऐप न खोलें</string>
     <string name="settings">सेटिंग</string>
-    <string name="menu_sites">कौन-सी साइट VPN से चले</string>
+    <string name="menu_sites">कौन-सी साइटें VPN से चलें</string>
     <string name="menu_public">दूसरे लोगों के सर्वर</string>
     <string name="allow_public">अनुमति दें</string>
     <string name="menu_report">बताएँ कि यहाँ क्या चलता है</string>
