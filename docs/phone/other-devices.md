@@ -9,8 +9,8 @@ Open **Internet → Phone and other devices** on the computer and choose what yo
 | Android phone | Scan the code and install the app | No |
 | iPhone | Three ways. Without an app, over this Wi‑Fi | Without an app: yes |
 | PlayStation, Nintendo Switch, a TV with a proxy setting | [Enter the address and the port](#console) | Yes |
-| Android TV, Google TV | [Install our app](#android-tv) | No |
-| Another TV, Xbox | [A cable, the whole screen or a router](#no-proxy) | Yes, or a router |
+| Android TV, Google TV, Fire TV | [Install our app](#android-tv) | No |
+| Apple TV, Samsung, LG, Xbox | [A hotspot, a cable, mirroring or a router](#no-proxy) | Yes, or a router |
 | Everything at home | [Give the router a file](#router) | No |
 
 <a id="console"></a>
@@ -54,11 +54,12 @@ The TV needs Android 10 or newer. Download the app on the computer, put it on a 
 
 <a id="no-proxy"></a>
 
-## Another TV or an Xbox
+## Another TV, Apple TV or an Xbox
 
 - Connect the computer to the TV with an HDMI cable and open the video on the computer.
-- The cast button inside a video does not help. The TV loads the video itself, past the VPN. Mirror the whole screen instead. Some paid services forbid that.
-- An Xbox has no proxy setting. Only a router helps it.
+- The cast or AirPlay button inside a video does not help. The TV loads the video itself, past the VPN. Mirror the whole screen instead. Some paid services forbid that.
+- Consumer Apple TV (tvOS), Samsung (Tizen) and LG (webOS) have no manual proxy menu. Use a router, whole-screen mirroring or an HDMI cable.
+- An Xbox has no proxy setting. Use a Windows hotspot, an Ethernet cable with internet connection sharing, or a router. See [Xbox](../start/xbox.md).
 
 <a id="router"></a>
 

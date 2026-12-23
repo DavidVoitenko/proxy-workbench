@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">पता अपने आप बदलें</string>
+    <string name="rotate_lead">कनेक्ट रहने पर ऐप पास का दूसरा सर्वर ढूँढता है और उसके काम करने पर ही बदलता है।</string>
+    <string name="rotate_off">बंद</string>
+    <string name="rotate_every">हर %1$s मिनट</string>
+    <string name="rotate_next">%1$s मिनट में नया पता</string>
+    <string name="rotate_note">आपका चुना देश, सेवाएँ, साइटें और दोहरी सुरक्षा बनी रहती हैं। सर्वर न मिले तो कनेक्शन चालू रहेगा और 5 मिनट बाद फिर कोशिश होगी।</string>
+    <string name="rotate_waits_tv">टीवी से VPN साझा करते समय रुका रहता है, ताकि टीवी का कनेक्शन न टूटे।</string>
+    <string name="rotate_waits_own">आपका खुद चुना सर्वर नहीं बदलता।</string>
+    <string name="rotate_waits_pause">VPN रुका होने पर बंद रहता है।</string>
+</resources>

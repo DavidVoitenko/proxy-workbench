@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Жабық желілер</string>
+    <string name="closed_lead">Кейбір желілерде кей уақытта тек рұқсат етілген сайттар ашылады. Ондайда ештеңе жүктеп алу мүмкін емес, сондықтан серверлер телефонда алдын ала болуы керек.</string>
+    <string name="closed_net_ordinary">Қалыпты желі</string>
+    <string name="closed_net_approved">Мұнда тек рұқсат етілген сайттар ашылады</string>
+    <string name="closed_net_offline">Интернет жоқ</string>
+    <string name="closed_net_unknown">Бұл желіде әлі тексерілмеді</string>
+    <string name="closed_short_approved">Тек рұқсат етілген сайттар</string>
+    <string name="closed_short_offline">Интернет жоқ</string>
+    <string name="closed_short_ordinary_ready">Қалыпты, қор дайын</string>
+    <string name="closed_short_ordinary_empty">Қалыпты, қор жоқ</string>
+    <string name="closed_short_ready">Қор дайын</string>
+    <string name="closed_short_empty">Қор әлі жоқ</string>
+    <string name="closed_short_preparing">Қор дайындалуда</string>
+    <string name="closed_net_section">Осы желі</string>
+    <string name="closed_check_now">Қазір тексеру</string>
+    <string name="closed_reserve_section">Сервер қоры</string>
+    <string name="closed_reserve_ready">Қор дайын: %1$s</string>
+    <string name="closed_reserve_ready_at">Қор дайын: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Қор әлі жоқ</string>
+    <string name="closed_servers_one">%1$s сервер</string>
+    <string name="closed_servers_few">%1$s сервер</string>
+    <string name="closed_servers_many">%1$s сервер</string>
+    <string name="closed_updated_today">бүгін %1$s жаңартылды</string>
+    <string name="closed_updated_yesterday">кеше %1$s жаңартылды</string>
+    <string name="closed_updated_on">%1$s жаңартылды</string>
+    <string name="closed_reserve_honest">Қор қосылу мүмкіндігін арттырады, бірақ кепілдік бермейді.</string>
+    <string name="closed_mobile_data">Мобильді интернетте бұған 1 МБ-тан аз жұмсалады.</string>
+    <string name="closed_get_ready">Дайындау</string>
+    <string name="closed_progress_lists">Сервер тізімдері жүктелуде…</string>
+    <string name="closed_progress_starting">Серверлер тексерілуде…</string>
+    <string name="closed_progress_testing">Серверлер тексерілуде: %1$s / %2$s</string>
+    <string name="closed_two_servers">Қатарынан екі сервер қосулы кезде қолжетімсіз.</string>
+    <string name="closed_prepare_empty">Бұл желіде сервер тізімдерін жүктеу мүмкін болмады. Қалыпты желіде көріңіз.</string>
+    <string name="closed_prepare_none">Тексерілген серверлердің ешқайсысы қазір жауап бермеді. Кейінірек не басқа желіде көріңіз.</string>
+    <string name="closed_help_section">Тағы не көмектеседі</string>
+    <string name="closed_help_entry">Жабық желілерге арналған өз серверіңіз</string>
+    <string name="closed_help_entry_hint">Жеке сервердің бар-жоғын желіден тексеру</string>
+    <string name="closed_help_give">Қолданбаны интернетсіз беру</string>
+    <string name="closed_help_give_hint">Файл ретінде жіберіңіз не Wi-Fi арқылы бөлісіңіз</string>
+</resources>

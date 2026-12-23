@@ -44,7 +44,7 @@ type probe struct {
 type refusal struct{ Marker, Code string }
 
 const (
-	maxNeeds = 16
+	maxNeeds = 24
 	asking   = 4                                                        // nodes that are asked at the same time
 	banned   = "has banned the country or region your ip address is in" // error 1009 of Cloudflare
 )
@@ -328,22 +328,96 @@ func (r openRequest) serves(ask counter) bool {
 
 // meet tests the nodes and opens the wanted sites and services through everyone that answers, the fast ones first. The
 // parent takes the first node that serves them all and ends this process then.
-func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report) {
+func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report, udp func(int) int) {
 	var mu sync.Mutex
 	var rows []tested
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
+	doTask := r.Task != "" && !(r.Task == "video" && r.TaskMetered)
+	var taskOnce sync.Once
+	var taskCtx context.Context
+	var taskCancel context.CancelFunc
+	taskClaimed := 0
+	kbpsMap := map[int]int{}
+	udpMap := map[int]int{}
+	spreadMap := map[int]int{}
+	lossMap := map[int]int{}
+	lossLookup := callLoss(proxies)
 	tell := func() {
 		now := view(-1, rows)
 		now.Passed, now.Asked = passed, asked
+		if len(kbpsMap) > 0 {
+			now.Kbps = pairList(kbpsMap)
+		}
+		if len(udpMap) > 0 {
+			now.Udp = pairList(udpMap)
+		}
+		if len(spreadMap) > 0 {
+			now.Spread = spreadList(spreadMap)
+		}
+		if len(lossMap) > 0 {
+			now.Loss = lossList(lossMap)
+		}
 		_ = now.send(conn)
 	}
 	next := func() (at int, last bool) {
 		mu.Lock()
 		defer mu.Unlock()
-		best := tested{at: -1}
+		best, rank := tested{at: -1}, 0
+		if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 {
+			minOwn, minStrange := 0, 0
+			for _, row := range rows {
+				if row.delay <= 0 || begun[row.at] {
+					continue
+				}
+				if slices.Contains(r.Strangers, row.at) {
+					if minStrange == 0 || row.delay < minStrange {
+						minStrange = row.delay
+					}
+				} else if minOwn == 0 || row.delay < minOwn {
+					minOwn = row.delay
+				}
+			}
+			if minOwn > 0 {
+				for _, row := range rows {
+					if row.delay <= 0 || begun[row.at] || slices.Contains(r.Strangers, row.at) {
+						continue
+					}
+					if best.at < 0 || row.delay < rank {
+						best, rank = row, row.delay
+					}
+				}
+			} else if minStrange > 0 {
+				limit := goodLimit(minStrange)
+				var bestHash uint64
+				for _, row := range rows {
+					if row.delay <= 0 || begun[row.at] || row.delay > limit || !slices.Contains(r.Strangers, row.at) {
+						continue
+					}
+					h := mix64(r.Seed, nodeSpreadKey(r.Nodes[row.at], row.at))
+					if best.at < 0 || h < bestHash || (h == bestHash && row.at < best.at) {
+						best, bestHash = row, h
+					}
+				}
+			}
+			begun[best.at] = true
+			return best.at, over && best.at < 0
+		}
 		for _, row := range rows {
-			if row.delay > 0 && !begun[row.at] && (best.at < 0 || row.delay < best.delay) {
-				best = row
+			if row.delay <= 0 || begun[row.at] {
+				continue
+			}
+			score := row.delay
+			if r.Calls {
+				score = udp(row.at)
+				if score <= 0 {
+					continue
+				}
+				if l := lossLookup(row.at); l > 0 {
+					score += lossScorePenalty(l)
+				}
+			}
+			if best.at < 0 || score < rank {
+				best, rank = row, score
 			}
 		}
 		begun[best.at] = true
@@ -364,9 +438,42 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 				}
 				dial := via(C.ProxyAdapter(proxies[at]))
 				work := (!r.Hide || r.harmless(at, seen(dial), mine())) && r.serves(consult(dial))
+				measureNow := false
+				if work && doTask {
+					mu.Lock()
+					if taskClaimed < taskCandidates {
+						taskClaimed++
+						measureNow = true
+						taskOnce.Do(func() {
+							taskCtx, taskCancel = context.WithTimeout(context.Background(), taskBudget)
+						})
+					}
+					mu.Unlock()
+				}
+				var mKbps, mUdp, mSpread, mLoss int
+				if measureNow {
+					if r.Task == "video" {
+						mKbps = measureTaskVideo(taskCtx, dial)
+					} else {
+						mUdp, mSpread, mLoss = measureTaskUDP(taskCtx, proxies[at], stunServers)
+					}
+				}
 				mu.Lock()
 				if asked++; work {
 					passed = append(passed, at)
+					if measureNow {
+						if r.Task == "video" && mKbps > 0 {
+							kbpsMap[at] = mKbps
+						} else if r.Task != "video" {
+							udpMap[at] = mUdp
+							if mUdp > 0 {
+								spreadMap[at] = mSpread
+								if mLoss >= 0 {
+									lossMap[at] = mLoss
+								}
+							}
+						}
+					}
 				}
 				tell()
 				mu.Unlock()
@@ -383,6 +490,9 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	rows, over = done, true
 	mu.Unlock()
 	group.Wait()
+	if taskCancel != nil {
+		taskCancel()
+	}
 	for _, proxy := range proxies {
 		proxy.Close()
 	}

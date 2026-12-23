@@ -26,11 +26,12 @@ from __future__ import annotations
 import asyncio
 import base64
 from contextlib import suppress
-from dataclasses import dataclass
-from functools import lru_cache
+from dataclasses import dataclass, replace
+from functools import lru_cache, partial
 import hashlib
 import hmac
 import ipaddress
+import json
 import re
 import secrets
 import threading
@@ -38,15 +39,16 @@ import time
 from urllib.parse import urlsplit
 
 from proxy_workbench.network import pace
-from ..ways import cdn
-from ..connection import controller
+from ..ways import cdn, warp
+from ..connection import controller, pins
 from . import countries as service_countries, rules as service_rules, sites as service_sites
 from ..nodes.model import SECRETS, UnblockError
-from ..nodes.profile import carries_udp, encrypted, is_local, needs_udp
+from ..nodes.profile import carries_udp, encrypted, is_local, needs_udp, proven
 from .jobs import action, blocking, job
 
 
-LEVELS = ('one', 'two', 'tor')
+SEALED = 'sealed'
+LEVELS = ('one', SEALED, 'two', 'tor')
 #: Pairs in one session: the one in use and those that take over.
 PAIRS = 4
 #: Seconds for the first servers and for everything, and the first servers that are enough.
@@ -66,9 +68,11 @@ CARD = 0, 1, 3
 #: Seconds after a start until the spare pairs must have answered.
 SETTLED = 30.0
 #: Nothing of the chosen level works now, which another network or another minute can change.
-LATER = ('no_pair', 'no_first_server', 'tor_failed', 'tor_bootstrap_timeout')
+LATER = ('no_pair', 'no_first_server', 'tor_failed', 'tor_bootstrap_timeout',
+         'warp_no_endpoint', 'warp_unreachable', 'warp_unavailable')
 #: What the person can do something about. Every other trouble of a search is "nothing of that level now", with its reason.
-_TOLD = (*LATER, 'public_nodes_need_consent', 'own_not_encrypted', 'second_server_seen', 'tor_missing')
+_TOLD = (*LATER, 'public_nodes_need_consent', 'own_not_encrypted', 'second_server_seen', 'tor_missing',
+         'terms_required', 'warp_rejected', 'warp_rate_limited')
 #: A busy computer did not start the core in time, or its port is not free yet. That says nothing about the servers.
 _SLOW = ('core_timeout', 'listener_unverified', 'core_start_failed', 'controller_unavailable', 'port_unavailable')
 _TAG = re.compile(r'(?:@|t\.me/)([A-Za-z0-9_]{4,32})')
@@ -228,6 +232,7 @@ class Seen:
     address: str | None = None          # What sites see behind it. Private, never shown.
     country: str | None = None
     sites: tuple = ()
+    warp: bool = False
 
     @property
     def ok(self):
@@ -282,7 +287,8 @@ class _Look(controller._Scan):
         def paced(user):
             first = self.via.get(named[user].key) or named[user]
             return pace.through_core(lambda: work(user), first.server, controller._how, self.stopped)
-        controller.measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found)
+        controller.measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found,
+                           serial_key=lambda user: controller._wg_key(named[user]))
 
     def _open(self, user, node, delay, port, password):
         async def ask():
@@ -294,9 +300,9 @@ class _Look(controller._Scan):
             found = await self.address(f'http://{user}:{password}@{controller.LOOPBACK}:{port}')
             if found is None:                   # Without it nobody knows where the way comes out.
                 return Seen(node, delay, 'address_unknown')
-            return Seen(node, delay, None, str(found), found.country, tuple(opened))
+            return Seen(node, delay, None, str(found), found.country, tuple(opened), getattr(found, 'warp', False))
         seen = asyncio.run(ask())
-        return seen if not seen.ok else Seen(node, delay, self.judge(seen), seen.address, seen.country, seen.sites)
+        return seen if not seen.ok else Seen(node, delay, self.judge(seen), seen.address, seen.country, seen.sites, seen.warp)
 
 
 @dataclass(frozen=True)
@@ -311,9 +317,11 @@ class Pair:
 
     def public(self):
         """For the page: the measured countries, and whose servers these are. No address and no name of a stranger."""
+        from .connection import is_warp
         return dict(id=self.ident, latency_ms=self.second.delay, met=self.met, **{
-            name: dict(country=seen.country, own=seen.node.source == 'personal',
-                       name=seen.node.name if seen.node.source == 'personal' else None)
+            name: dict(country=seen.country, own=seen.node.source == 'personal' and not is_warp(seen.node),
+                       name=seen.node.name if seen.node.source == 'personal' and not is_warp(seen.node) else None,
+                       **({'warp': True} if name == 'exit' and is_warp(seen.node) else {}))
             for name, seen in (('entry', self.first), ('exit', self.second))})
 
 
@@ -424,6 +432,208 @@ class Search:
         return None
 
 
+def _rank_key(seen):
+    return (seen.delay or 0) + (0 if proven(seen.node) else controller.UNVERIFIED_PENALTY_MS), not proven(seen.node), seen.delay or 0
+
+
+def register_through_servers(service, cores, first_nodes, dns, stopped, *, remove_old=None, path=None):
+    """Register (or replace) a WARP account strictly through `first_nodes` in a temporary core. Blocks.
+
+    Never connects directly to Cloudflare.
+    """
+    # Every name of a server is looked up here first. A core of its own would follow it into the home network as well.
+    known = {node.key for node in pins.look(list(first_nodes)[:24])}
+    candidates = [node for node in first_nodes if node.key in known][:4]
+    if not candidates:
+        raise UnblockError('no_first_server')
+    core = controller.Core(cores)
+    target_path = service.folder / 'warp.json' if path is None else path
+    try:
+        password = secrets.token_urlsafe(24)
+        users, rows = [], []
+        for idx, node in enumerate(candidates):
+            user = f'reg{idx}'
+            users.append((user, node))
+            rows.append(controller.with_own_dns(node.outbound(user)))
+        auth = [f'{user}:{password}' for user, _ in users]
+        rules = [f'IN-USER,{user},{user}' for user, _ in users] + ['MATCH,REJECT']
+        config = dict(
+            controller._idle(core.controller.port, core.secret),
+            **{'mixed-port': 0, 'proxies': rows, 'authentication': auth, 'rules': rules, 'hosts': pins.table(candidates)},
+        )
+        if dns:
+            config['dns'] = dns
+        core.controller.load(json.dumps(config).encode('utf-8'))
+        port = controller._free_port()
+        core.listen(port)
+        last_error = None
+        for user, _node in users:
+            if stopped():
+                raise UnblockError('cancelled')
+            proxy = f'http://{user}:{password}@{controller.LOOPBACK}:{port}'
+            fetch = partial(warp.http_fetch, proxy=proxy, timeout=10.0)
+            try:
+                async def _do():
+                    if remove_old is not None:
+                        await warp.remove(remove_old, fetch=fetch)
+                    account = await warp.register(fetch, accept_terms=True)
+                    return replace(account, via_server=True)
+                account = asyncio.run(_do())
+                warp.save(account, target_path)
+                return account
+            except UnblockError as exc:
+                last_error = exc
+                if exc.code in ('terms_required', 'warp_rate_limited', 'warp_rejected'):
+                    raise
+        raise last_error or UnblockError('warp_unreachable')
+    finally:
+        core.close()
+
+
+async def register_through_any(service, stopped, *, remove_old=None):
+    """Find a working UDP-capable first server and register (or replace) WARP strictly through it."""
+    from .connection import is_warp
+    own = [node for node in own_servers(service) if carries_udp(node) and not is_warp(node)]
+    consent = service.options()['allow_public']
+    strangers = [] if not consent else [
+        node for node in service_rules.allowed(service, service.usable(True, only='public', country=''), service.options())
+        if carries_udp(node) and not is_warp(node) and literal(node.server) is not None
+    ]
+    pool = sorted(own, key=lambda n: (not proven(n),)) + sorted(strangers, key=lambda n: (not proven(n),))
+    if not pool:
+        raise UnblockError('public_nodes_need_consent' if not consent else 'no_first_server')
+    if not service.core()['installed']:
+        raise UnblockError('core_missing')
+    def work():
+        with controller.Cores(service.data) as cores:
+            return register_through_servers(service, cores, pool, None, stopped, remove_old=remove_old)
+    return await blocking(work)
+
+
+class SealedSearch(Search):
+    """Search for (UDP first server -> Cloudflare WARP) pairs.
+
+    WARP exits near the first server (Anycast), so the two may share a country. The first server
+    may never be in Cloudflare's ranges, and WARP must answer with `warp=on` and a different IP.
+    """
+
+    def _first(self, seen):
+        wanted_entry = self.settings['entry_country']
+        if seen.country is None:
+            return 'address_unknown'
+        if seen.address == self.own_address:
+            return 'address_visible'
+        if ('company', 'cloudflare') in of_address(seen.address, self.asn):
+            return 'one_owner'
+        if wanted_entry not in ('', seen.country) or self.unwanted(seen.country):
+            return 'other_country'
+        return None
+
+    def _second(self, first, seen):
+        if not seen.warp:
+            return 'address_visible'
+        if seen.address in (first.address, first.node.server, self.own_address):
+            return 'address_visible' if seen.address == self.own_address else 'one_owner'
+        if of_address(seen.address, self.asn) & (of_address(first.address, self.asn) | self.signs(first.node)):
+            return 'one_owner'
+        if seen.country is None or self.unwanted(seen.country) or (
+                self.settings['country'] and seen.country != self.settings['country']):
+            return 'other_country'
+        return None
+
+    def run(self, firsts, *, account=None, register_through=None, want=PAIRS):
+        service, end = self.service, time.monotonic() + WHOLE
+        url = service.extra.get('test_url') or controller.TEST_URL
+        options = dict(url=url, dns=self.dns, network=service.sites.network)
+
+        def late(until):
+            return lambda: self.stopped() or time.monotonic() > until
+
+        with controller.Cores(service.data) as cores:
+            self.shield.tell('first', 0, len(firsts))
+            look = _Look(cores, via={}, sites=(), judge=self._first, address=self.address,
+                         timeout=5.0, want=FIRSTS, parallel=24, seconds=FIRST,
+                         cancelled=late(end), on_result=self.shield.step, **options)
+            try:
+                for start in range(0, len(firsts), PART):
+                    if look.stopped():
+                        break
+                    look.run(firsts[start:start + PART])
+            finally:
+                self.shield.met.ask(list(look.spoken.values()))
+            ready = sorted((row for row in look.results.values() if row.ok), key=_rank_key)
+            if not ready:
+                raise UnblockError('cancelled' if self.stopped() else 'no_first_server')
+            if account is None:
+                if register_through is None:
+                    raise UnblockError('terms_required')
+                account = register_through(cores, ready)
+            endpoints = [ep for ep in warp.candidates(account, limit=min(32, max(12, len(ready) * 4)), ipv6=False)
+                         if literal(ep.host) is not None]
+            if not endpoints:
+                raise UnblockError('warp_no_endpoint')
+            self.shield.tell('second', 0, len(ready))
+            winner, failed_firsts = None, set()
+            warp_address = partial(self.address, allow_warp=True)
+            for port_offset in (0, 1):
+                if winner is not None or late(end)():
+                    break
+                pending = [row for row in ready if row.node.key not in failed_firsts]
+                if not pending:
+                    break
+                batch, via = [], {}
+                for idx, first in enumerate(pending[:PART]):
+                    base_ep = endpoints[idx % len(endpoints)]
+                    alt_port = warp.PORTS[(port_offset + idx) % len(warp.PORTS)] if port_offset else base_ep.port
+                    ep = warp.Endpoint(base_ep.host, alt_port)
+                    # Make each (host, port) distinct across the batch so profile._paired accepts all pairs.
+                    if any(item.server == ep.host and item.port == ep.port for item in batch):
+                        continue
+                    node = warp.sealed_node(account, ep, first.node, name=f'WARP {port_offset * PART + idx}')
+                    via[node.key] = first
+                    batch.append(node)
+                if not batch:
+                    continue
+                look = _Look(
+                    cores,
+                    via={key: row.node for key, row in via.items()},
+                    sites=self.service.sites.ours(self.settings),
+                    address=warp_address,
+                    judge=lambda row: self._second(via[row.node.key], row),
+                    timeout=8.0,
+                    want=1,
+                    parallel=1,
+                    cancelled=late(end),
+                    on_result=self.shield.step,
+                    **options,
+                )
+                look.run(batch)
+                for key, row in look.results.items():
+                    first_row = via[key]
+                    if row.ok and winner is None:
+                        winner = Pair(first_row, row, False)
+                    elif not row.ok:
+                        failed_firsts.add(first_row.node.key)
+        if self.stopped():
+            raise UnblockError('cancelled')
+        if winner is None:
+            raise UnblockError('no_pair')
+        pairs = [winner]
+        used_endpoints = {(winner.second.node.server, winner.second.node.port)}
+        spares = [row for row in ready if row.node.key != winner.first.node.key and row.node.key not in failed_firsts]
+        ep_pool = [warp.Endpoint(ep.host, p) for p in warp.PORTS for ep in endpoints]
+        for idx, first_row in enumerate(spares):
+            if len(pairs) >= want:
+                break
+            chosen_ep = next((ep for ep in ep_pool if (ep.host, ep.port) not in used_endpoints), None)
+            if chosen_ep is None:
+                break
+            used_endpoints.add((chosen_ep.host, chosen_ep.port))
+            spare_node = warp.sealed_node(account, chosen_ep, first_row.node, name=f'WARP spare {idx}')
+            pairs.append(Pair(first_row, Seen(spare_node, code='not_checked'), False))
+        return pairs
+
+
 # What the service keeps -----------------------------------------------------------
 
 class Shield:
@@ -437,6 +647,48 @@ class Shield:
         self.met = Met(service.folder / 'met.json')
         self.proved = None                      # The pair that has kept its promises in use. Only that one is called so.
         self._epoch = 0
+        self._warp_cache = (None, None)
+
+    def _warp_accounts(self):
+        paths = warp.account_paths(self._service.folder)
+        stamps = []
+        for path in paths:
+            try:
+                info = path.stat()
+                stamps.append((path, info.st_mtime_ns, info.st_size))
+            except OSError:
+                stamps.append((path, None, None))
+        stamp = tuple(stamps)
+        if self._warp_cache[0] != stamp:
+            self._warp_cache = stamp, tuple(account for _, account in warp.load_accounts(self._service.folder))
+        return self._warp_cache[1]
+
+    def _warp_account(self):
+        accounts = self._warp_accounts()
+        return accounts[0] if accounts else None
+
+    def running_warp_key(self):
+        """Private key of the currently running WARP/sealed tunnel, or None."""
+        from .connection import is_warp
+        connection = self._service.connection
+        session = connection.session
+        if session is None or connection.holding:
+            return None
+        state = session.state()
+        if state.get('state') == 'off':
+            return None
+        if (pair := self.current()) is not None and is_warp(pair.second.node):
+            return pair.second.node.options.get('private-key')
+        if (cur := state.get('current')) is not None:
+            with suppress(UnblockError):
+                node = self._service.find(cur['id'])
+                if is_warp(node):
+                    return node.options.get('private-key')
+        if connection.settings.get('only') == SEALED:
+            for ident in connection.settings.get('pairs') or ():
+                if (pair := self.pair(ident)) is not None and is_warp(pair.second.node):
+                    return pair.second.node.options.get('private-key')
+        return None
 
     def asn(self):
         """The offline list of providers, when it is on this computer."""
@@ -516,29 +768,53 @@ class Shield:
         return pair.ident, self._epoch, self._service.network()
 
     def ready(self):
-        """The pairs of the session whose second server answered at its last test, without the present one."""
+        """The pairs of the session ready to take over, without the present one."""
         connection = self._service.connection
-        good = {ident for ident, row in connection.health().items() if row['code'] is None}
+        health = connection.health()
+        sealed = connection.settings.get('only') == SEALED
         now = self.current()
-        return [ident for ident in connection.settings.get('pairs') or ()
-                if ident.partition(':')[2] in good and (now is None or ident != now.ident)]
+        result = []
+        for ident in connection.settings.get('pairs') or ():
+            if now is not None and ident == now.ident:
+                continue
+            row = health.get(ident.partition(':')[2])
+            if (row is None and sealed) or (row is not None and row['code'] is None):
+                result.append(ident)
+        return result
 
     def taken_apart(self):
         """The pairs of the session with a server that the person has removed, switched off or no longer wants."""
+        from .connection import is_warp
         service, settings = self._service, self._service.connection.settings
         entries = {entry.node.key: entry.enabled for entry, _ in service.entries()}
         removed, own = service.store.unwanted(), {node.key for node in own_servers(service)}
         withdrawn = not settings.get('once') and not service.options()['allow_public']
+        warp_gone = not settings.get('once') and not service.options()['use_warp']
+        keys = {account.private_key for account in self._warp_accounts()}
 
         def gone(seen):
             node = seen.node
+            if is_warp(node):
+                if warp_gone or not keys or node.options.get('private-key') not in keys:
+                    return True
+                return seen.country is not None and service_rules.avoided(service, '', seen.country, settings)
             if withdrawn and node.source != 'personal':
                 return True                     # The person has taken back the yes to servers of strangers.
             # Strangers come and go with the lists, so one that is only missing there has not been removed.
             return (node.key not in own if node.source == 'personal' else node.key in removed or entries.get(node.key) is False
                     ) or service_rules.avoided(service, '', seen.country, settings)
-        return [ident for ident in settings.get('pairs') or () if (pair := self.pair(ident)) is not None and (
-            gone(pair.first) or gone(pair.second))]
+
+        def ends(pair):
+            # A pair that nobody knows any more cannot be shown to be the person's own.
+            return withdrawn if pair is None else gone(pair.first) or gone(pair.second)
+        return [ident for ident in settings.get('pairs') or () if ends(self.pair(ident))]
+
+    def agreed(self, idents):
+        """Those of these pairs that may go on without a consent to servers of strangers: the person's own."""
+        from .connection import is_warp
+        pairs = {ident: self.pair(ident) for ident in idents}
+        return [ident for ident, pair in pairs.items() if pair is not None and pair.first.node.source == 'personal' and (
+            is_warp(pair.second.node) or pair.second.node.source == 'personal')]
 
     def send_away(self, ident):
         self._away[ident.partition(':')[2]] = time.monotonic() + AWAY
@@ -595,16 +871,21 @@ class Shield:
         pair = None
         if view['phase'] == 'connected' and view['way'] not in (None, 'without_server'):
             # Nobody has compared the servers of a chain by hand or looked at the way through them, so it is no pair.
-            now = ('chain' if settings['chain'] else 'two' if settings.get('pairs') else
+            only = settings.get('only')
+            now = ('chain' if settings['chain'] else 'sealed' if only == 'sealed' else 'two' if settings.get('pairs') else
                    'tor' if (view['current'] or {}).get('tool') == 'tor' else 'one')
             pair = self.current() if settings.get('pairs') else None
-            if now == 'two' and (pair is None or self.proof(pair) != self.proved):
+            if now in ('two', 'sealed') and (pair is None or self.proof(pair) != self.proved):
                 now = pair = None               # Not yet proved in use, so nothing is claimed.
+        accounts = self._warp_accounts()
         return dict(level=options['shield'], now=now, pair=pair and pair.public(),
                     proving=bool(settings.get('pairs')) and view['phase'] == 'connected' and pair is None,
                     walled=service.auto.walled(), spare=len(self.ready()) if pair else 0, stage=self.stage, done=self.done, total=self.total,
                     entry_country=options['entry_country'], own_place=options['own_place'],
-                    own=len(own_servers(service)), tor=service.tor_available())
+                    own=len(own_servers(service)), tor=service.tor_available(),
+                    warp=dict(consent=bool(options['use_warp']), registered=bool(accounts),
+                              via_server=all(account.via_server for account in accounts) if accounts else None,
+                              direct=any(not account.via_server for account in accounts)))
 
 
 def own_servers(service):
@@ -683,13 +964,104 @@ class Double:
             return self._through(pairs)
         raise errors[-1] if errors else UnblockError('no_pair')
 
+    async def _step_sealed(self, *, exclude_first=None):
+        from .connection import is_warp
+        service, settings, shield = self._service, self._settings, self._service.shield
+        if self.walled():
+            raise UnblockError('no_pair')
+        if settings.get('use_warp') is not True:
+            raise UnblockError('terms_required')
+        own = [node for node in service_rules.allowed(service, own_servers(service), settings)
+               if carries_udp(node) and not is_warp(node) and node.key != exclude_first]
+        if not self._consent and not own:
+            raise UnblockError('public_nodes_need_consent')
+        if self._consent:
+            self._prepare(['public'])
+            lists = self._ready.get('public')
+            if await blocking(self._few) and lists is not None and not await self._first(lists):
+                await self._packed()
+            if await blocking(self._few):
+                try:
+                    await self._wait('public', 30)
+                except UnblockError:
+                    if not service.usable(True, only='public', country=''):
+                        raise
+        await self._component()
+        if (task := self._ready.get('direct')) is not None:
+            with suppress(Exception):
+                await asyncio.shield(task)
+        generation = self._generation
+        firsts = await blocking(self._roles_sealed, own, exclude_first)
+        if not firsts:
+            raise UnblockError('no_first_server')
+        running_key = shield.running_warp_key()
+        account, target_path = await blocking(partial(warp.pick_account, service.folder, exclude_key=running_key))
+        dns = await blocking(self._names, firsts)
+        stopped = lambda: generation != self._generation or self.walled()
+        search = SealedSearch(
+            shield, settings, dns=dns, stopped=stopped, address=self._see(),
+            own_address=str(self._direct[1]) if self._direct else None,
+        )
+        def reg_through(cores, ready):
+            return register_through_servers(service, cores, [row.node for row in ready], dns, stopped, path=target_path)
+        def run():
+            if self.walled():
+                raise UnblockError('no_pair')
+            return search.run(firsts, account=account, register_through=reg_through)
+        try:
+            pairs = await self._patiently(lambda: blocking(run))
+        finally:
+            shield.tell(None)
+        shield.keep(pairs)
+        return dict(only='sealed', pairs=[pair.ident for pair in pairs], strategy='fallback',
+                    allow_public=any(pair.first.node.source != 'personal' for pair in pairs))
+
+    def _roles_sealed(self, own, exclude_first=None):
+        from .connection import is_warp
+        service, settings, shield = self._service, self._settings, self._service.shield
+        service_countries._database(service, True)
+        checks = {entry.node.key: entry.check for entry, _ in service.entries()}
+        wanted, near = settings['country'], settings['entry_country']
+        asn = shield.asn()
+
+        def place(node):
+            return service_countries.of(service, node)
+
+        def order(node):
+            check = checks.get(node.key)
+            delay = check['delay'] or 0 if check and check['ok'] else 9999
+            return (check is not None and not check['ok'], check is None,
+                    0 if proven(node) else 1, delay + (0 if proven(node) else controller.UNVERIFIED_PENALTY_MS))
+
+        def ok_first(node):
+            if node.key == exclude_first or not carries_udp(node) or is_warp(node) or shield.away(node):
+                return False
+            if ('company', 'cloudflare') in of_address(node.server, asn):
+                return False
+            if near and place(node) not in (near, None):
+                return False
+            if not near and wanted and node.source != 'personal' and place(node) not in (wanted, None):
+                return False
+            return True
+
+        pool = list(own)
+        if self._consent:
+            strangers = [node for node in service_rules.allowed(service, service.usable(True, only='public', country=''), settings)
+                         if literal(node.server) is not None and ok_first(node)]
+            pool += sorted(strangers, key=order)
+            if self.limits:
+                reserve = [node for node in service_rules.allowed(service, service.reserve.nodes(packed=True), settings)
+                           if literal(node.server) is not None and ok_first(node)]
+                pool += [node for node in reserve if node.key not in {n.key for n in pool}]
+        return [node for node in pool if ok_first(node) or node in own][:5 * PART]
+
     def walled(self):
         """Whether no search for a pair can work here: the connection of the whole computer is closed, and the kill switch
         lets only the core of the administrator out. Not even one that is tied to the real network card gets past it.
         """
         connection, settings = self._service.connection, self._settings
         session = connection.session
-        return (session is not None and bool(settings) and settings.get('shield') == 'two' and connection.captured()
+        return (session is not None and bool(settings) and settings.get('shield') in ('two', 'sealed') and connection.captured()
                 and session.state()['state'] != 'on')
 
     async def _patiently(self, work):
@@ -704,7 +1076,7 @@ class Double:
 
     def _vainly(self, code):
         """Why a search at this level has found nothing: (code, reason)."""
-        known = code if code in _TOLD else 'no_pair' if self._settings['shield'] == 'two' else 'tor_failed'
+        known = code if code in _TOLD else 'no_pair' if self._settings['shield'] in ('two', 'sealed') else 'tor_failed'
         return known, None if known == code else code
 
     def _few(self):
@@ -817,11 +1189,13 @@ class Double:
 
     async def _proved(self):
         """Raises unless the running connection is what a pair promises. Asked in use, not in a test."""
+        from .connection import is_warp
         connection, shield = self._service.connection, self._service.shield
         pair = shield.current()
         if pair is None:
             raise UnblockError('no_working_node')
         proof = shield.proof(pair)
+        sealed = is_warp(pair.second.node)
         if any((await self._service.sites.live(
                 self._service.sites.ours(self._settings), connection.session.port, connection.door)).values()):
             raise UnblockError('sites_not_open')
@@ -831,10 +1205,17 @@ class Double:
             raise UnblockError('no_working_node')
         if hidden is False or self._address is None:
             raise UnblockError('address_visible', ident)
+        if sealed and not getattr(self._address, 'warp', False):
+            raise UnblockError('address_visible', ident)
         asn = shield.asn()
         if of_address(self._address, asn) & (of_address(pair.first.address, asn) | signs(pair.first.node, asn)):
             raise UnblockError('address_visible', ident)
-        if self._country != pair.second.country or self._country in (None, pair.first.country) or (
+        if sealed:
+            wanted = self._settings['country']
+            if self._country is None or (wanted and self._country != wanted) or (
+                    service_rules.avoided(self._service, '', self._country, self._settings)):
+                raise UnblockError('other_country', ident)
+        elif self._country != pair.second.country or self._country in (None, pair.first.country) or (
                 service_rules.avoided(self._service, '', self._country, self._settings)):
             raise UnblockError('other_country', ident)
         apart = await self._separate()
@@ -842,25 +1223,33 @@ class Double:
             raise UnblockError('no_working_node' if apart is None else 'second_server_seen', ident)
         if (now := shield.current()) is None or shield.proof(now) != proof:
             raise UnblockError('no_working_node', ident)        # Another one took over during the questions.
+        if sealed:
+            cur_view = connection.view().get('current')
+            delay = pair.second.delay if pair.second.delay is not None else (cur_view and cur_view.get('latency_ms'))
+            updated = replace(pair, second=replace(
+                pair.second, delay=delay, code=None, address=str(self._address),
+                country=self._country, warp=bool(getattr(self._address, 'warp', False)),
+            ))
+            shield.keep([updated])
         shield.proved = proof
         await connection.let_in()
         if connection.captured():
             try:
-                await self._through_the_card(ident)
+                await self._through_the_card(ident, sealed=sealed, first_address=pair.first.address)
             except UnblockError:
                 shield.proved = None
                 connection.look()
                 raise
 
-    async def _through_the_card(self, ident):
+    async def _through_the_card(self, ident, *, sealed=False, first_address=None):
         """The whole computer: a question without any proxy settings has to come out at the second server as well."""
         found = None
         for pause in CARD:                      # The network card of the core may have appeared a moment ago.
             await asyncio.sleep(pause)
-            if (found := await self._see()()) is not None:
+            if (found := await (self._see()(allow_warp=True) if sealed else self._see()())) is not None:
                 break
         own = self._direct[1] if self._direct and self._direct[0] == self._service.network() else None
-        if found is not None and found == own:
+        if found is not None and (found == own or sealed and (not getattr(found, 'warp', False) or found == first_address)):
             raise UnblockError('address_visible', ident)
         # A server may leave through several addresses, but not in several countries.
         if found is None or found != self._address and (own is None or getattr(found, 'country', None) != self._country):
@@ -871,6 +1260,7 @@ class Double:
         the next one is asked. When none is left, nothing goes out until a search has found others.
         """
         shield, connection = self._service.shield, self._service.connection
+        kind = 'sealed' if connection.settings.get('only') == 'sealed' else 'double'
         while (not shield.unproved() and shield.current() or await connection.prove()) and (pair := shield.current()) is not None:
             try:
                 try:
@@ -888,10 +1278,10 @@ class Double:
                 self._service.event(exc.code)
                 await connection.without(pair.second.node.key[:16])
             else:
-                self.way, self._again, self._dead, self._failures = 'double', 0.0, 0.0, 0
+                self.way, self._again, self._dead, self._failures = kind, 0.0, 0.0, 0
                 self.code = connection.code = connection.reason = None
                 return
-        await self._search('double')
+        await self._search(kind)
 
     async def take_apart(self, pairs):
         """The person has taken a server of these pairs out of the list. They end at once, and the others go on."""
@@ -902,7 +1292,9 @@ class Double:
         if not connection.settings.get('once') and not self._service.options()['allow_public']:
             self._consent = False
             self._base, self._settings = ({**settings, 'allow_public': False} for settings in (self._base, self._settings))
-        if connection.settings.get('only') == 'double' and not connection.settings['pairs'] and not self.running:
+        if not connection.settings.get('once') and not self._service.options()['use_warp']:
+            self._base, self._settings = ({**settings, 'use_warp': False} for settings in (self._base, self._settings))
+        if connection.settings.get('only') in ('double', 'sealed') and not connection.settings['pairs'] and not self.running:
             self.lost()                         # Closed until there is another pair, and the search for it begins now.
 
     async def _separate(self):
@@ -937,7 +1329,7 @@ class Double:
 
     def _spare_wanted(self, now):
         """Whether the last pair is in use, so that others have to be found while it still works."""
-        if self.way != 'double' or self._service.shield.ready():
+        if self.way not in ('double', 'sealed') or self._service.shield.ready():
             return False
         if not self._refill:                    # The others have not been asked yet when the first one has answered.
             self._refill = now + SETTLED
@@ -953,15 +1345,18 @@ class Double:
         if now is None:
             return
         try:
-            found = await self._step_double()
+            found = await (self._step_sealed(exclude_first=now.first.node.key) if self.way == 'sealed' else self._step_double())
         except UnblockError:
             return
         finally:
             for task in self._ready.values():
                 task.cancel()
             self._ready = {}
-        others = [ident for ident in found['pairs'] if ident.partition(':')[2] != now.ident.partition(':')[2]
-                  and not mixed([now, shield.pair(ident)], shield.asn())]
+        if self.way == SEALED:
+            others = [ident for ident in found['pairs'] if ident.partition(':')[0] != now.ident.partition(':')[0]]
+        else:
+            others = [ident for ident in found['pairs'] if ident.partition(':')[2] != now.ident.partition(':')[2]
+                      and not mixed([now, shield.pair(ident)], shield.asn())]
         if not others or connection.settings is not before or not connection.steady():
             return
         connection.begin({**before, 'pairs': [now.ident, *others][:PAIRS],
@@ -970,6 +1365,7 @@ class Double:
     async def other_pair(self):
         """The person wants other servers. A ready pair takes over at once, otherwise a search does."""
         shield, connection = self._service.shield, self._service.connection
+        kind = 'sealed' if self.way == 'sealed' else 'double'
         now, ready = shield.current(), shield.ready()
         if now is not None:
             shield.send_away(now.ident)
@@ -987,7 +1383,7 @@ class Double:
                 connection.code = None
         way, held = self.way, connection.steady()
         try:
-            await self._search('double')
+            await self._search(kind)
         except BaseException:
             self.way = way if held else None    # Given up by the person, and the present pair goes on.
             raise
@@ -1000,7 +1396,7 @@ class Double:
 @job('shield.other', key='auto')
 async def other(service, job):
     """"Another pair": two other servers, found and proved before the traffic goes there."""
-    if service.auto.way != 'double':
+    if service.auto.way not in ('double', 'sealed'):
         raise UnblockError('not_running')
     async with service.auto._gate:
         await service.auto.other_pair()

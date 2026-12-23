@@ -14,11 +14,14 @@ import org.proxyworkbench.vpn.ui.Theme;
 
 /** The language of the app: the one of the phone, or the one that the person chose here. */
 public final class Locales {
-    /** The languages of the desktop app, in its order, and six more that only the phone has. English is res/values. "in" is Indonesian. */
+    /** The languages of the desktop app, in its order, and twelve more that only the phone has. English is res/values. "in" is Indonesian. */
     public static final List<String> CODES = Arrays.asList("en", "ru", "de", "es", "fr", "it", "ja", "pl", "pt", "tr", "uk", "zh",
-        "ar", "fa", "hi", "in", "ko", "vi");
+        "ar", "fa", "hi", "in", "ko", "vi", "ur", "bn", "uz", "kk", "az", "my");
     // These languages have no translation yet, and Russian is understood there more often than English.
-    private static final List<String> RUSSIAN = Arrays.asList("be", "kk", "ky", "uz", "tg", "tk", "hy", "az", "mo");
+    private static final List<String> RUSSIAN = Arrays.asList("be", "ky", "tg", "tk", "hy", "mo");
+
+    private static volatile String loadedKey;
+    private static volatile Map<String, String> loadedTexts;
 
     private Locales() { }
 
@@ -29,6 +32,7 @@ public final class Locales {
     }
 
     public static void choose(Context context, String code) {
+        loadedKey = null;
         context.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putString("language", code).apply();
     }
 
@@ -54,9 +58,15 @@ public final class Locales {
 
     /** Loads the texts for the screen and for the notification. */
     public static void load(Context context) {
-        Resources resources = wrap(context).getResources();
+        String code = current(context);
+        int uiMode = Theme.mode(context);
         String owner = context.getPackageName();
+        String key = code + ":" + uiMode + ":" + owner;
+        if (key.equals(loadedKey) && loadedTexts != null) return;
+        Resources resources = wrap(context).getResources();
         Map<String, String> known = new ConcurrentHashMap<>();
+        loadedKey = key;
+        loadedTexts = known;
         Lang.use(name -> {
             String text = known.get(name);
             if (text != null) return text;

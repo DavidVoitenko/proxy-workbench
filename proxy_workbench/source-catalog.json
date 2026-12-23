@@ -1,10 +1,139 @@
 {
   "schema_version": 1,
   "catalog_id": "proxy-workbench.sources",
-  "revision": 2026122202,
-  "published_at": "2026-12-22T19:30:00Z",
+  "revision": 2026122301,
+  "published_at": "2026-12-23T12:00:00Z",
   "minimum_app_version": "2.3.0",
   "sources": [
+    {
+      "id": "proxy-workbench-fresh",
+      "name": "Proxy Workbench pre-checked proxies",
+      "publisher": {
+        "id": "proxy-workbench",
+        "name": "Proxy Workbench"
+      },
+      "family_id": "current:github:DavidVoitenko/proxy-workbench",
+      "category": "txt-list",
+      "homepage": "https://github.com/DavidVoitenko/proxy-workbench",
+      "documentation_url": "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/vpn/server-lists.md",
+      "terms_url": "",
+      "data_urls": [
+        "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt"
+      ],
+      "fallback_urls": [
+        "https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt"
+      ],
+      "endpoints": [
+        {
+          "id": "primary",
+          "url": "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+          "role": "primary",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-0",
+          "url": "https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+          "role": "fallback",
+          "relation": "own_feed"
+        },
+        {
+          "id": "fallback-1",
+          "url": "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt",
+          "role": "fallback",
+          "relation": "own_feed"
+        }
+      ],
+      "protocols": [
+        "http",
+        "socks5"
+      ],
+      "protocol_hints": [
+        "http",
+        "socks5"
+      ],
+      "formats": [
+        "txt"
+      ],
+      "adapter": {
+        "kind": "line",
+        "profile": "auto-v1",
+        "config": {
+          "legacy_kind": "auto"
+        },
+        "legacy_kind": "auto"
+      },
+      "access": {
+        "kind": "fully_public_free",
+        "account_required": false,
+        "quota_text": "No source-specific numeric quota; updated every 3 hours on the servers branch."
+      },
+      "access_note": "Pre-checked third-party HTTP and SOCKS5 proxies published every 3 hours on the servers branch. Still checked on your own device before use.",
+      "account_required": false,
+      "quota_text": "No source-specific numeric quota; updated every 3 hours on the servers branch.",
+      "update_claim": "Updated every 3 hours by GitHub Actions; still third-party public proxies.",
+      "license_status": "Aggregates public third-party lists from this catalog; still checked locally before use.",
+      "metadata_fields": [],
+      "sets": [
+        "quick",
+        "all-supported",
+        "protocol:http",
+        "protocol:socks5"
+      ],
+      "enabled_by_default": true,
+      "load_settings": {},
+      "priority": "high",
+      "priority_reason": "Читается первым: предварительно проверенные HTTP и SOCKS5 прокси из этого каталога (обновляется каждые 3 часа; всё равно перепроверяется на устройстве).",
+      "relation_to_current": "already_used",
+      "research_refs": [
+        "proxy-workbench-fresh"
+      ],
+      "legacy_specs": [
+        "auto https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt"
+      ],
+      "payload_role": "proxy_list",
+      "rights": {
+        "terms_url": "",
+        "code_license": "unknown",
+        "data_license": "unknown",
+        "checked_at": null,
+        "attribution": ""
+      },
+      "rights_approved": false,
+      "rights_status": "unknown",
+      "evidence": {
+        "found_in_docs": {
+          "state": "supported",
+          "checked_at": "2026-12-23T12:00:00Z",
+          "refs": [
+            "proxy-workbench-fresh"
+          ]
+        },
+        "url_reachable": {
+          "state": "not_run",
+          "checked_at": null
+        },
+        "format_confirmed": {
+          "state": "confirmed",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        "data_looks_refreshable": {
+          "state": "validator_present",
+          "checked_at": "2026-12-23T12:00:00Z"
+        },
+        "proxy_liveness": {
+          "state": "not_run",
+          "checked_at": null
+        }
+      },
+      "limits": {},
+      "maturity": "unknown",
+      "catalog_state": "listed",
+      "tags": [],
+      "collection_allowed": true,
+      "checked_at": "2026-12-23T12:00:00Z",
+      "verification_level": "documented"
+    },
     {
       "id": "cur-01",
       "name": "MuRongPIG Proxy-Master",
@@ -18465,8 +18594,9 @@
       "id": "quick",
       "name": "Базовый быстрый",
       "kind": "system",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
+        "proxy-workbench-fresh",
         "new-031",
         "new-055",
         "new-111",
@@ -18487,8 +18617,9 @@
       "id": "all-supported",
       "name": "Все поддерживаемые",
       "kind": "system",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
+        "proxy-workbench-fresh",
         "new-031",
         "new-055",
         "new-111",
@@ -18608,7 +18739,7 @@
       "id": "extended",
       "name": "Расширенный",
       "kind": "system",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
         "cur-03",
         "cur-06",
@@ -18692,7 +18823,7 @@
       "id": "experimental",
       "name": "Читаются последними",
       "kind": "system",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
         "new-024",
         "cur-42",
@@ -18733,8 +18864,9 @@
       "id": "protocol:http",
       "name": "HTTP",
       "kind": "protocol",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
+        "proxy-workbench-fresh",
         "cur-01",
         "cur-02",
         "cur-03",
@@ -18827,7 +18959,7 @@
       "id": "protocol:https",
       "name": "HTTPS",
       "kind": "protocol",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
         "cur-06",
         "cur-08",
@@ -18877,7 +19009,7 @@
       "id": "protocol:socks4",
       "name": "SOCKS4",
       "kind": "protocol",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
         "cur-47",
         "cur-48",
@@ -18928,8 +19060,9 @@
       "id": "protocol:socks5",
       "name": "SOCKS5",
       "kind": "protocol",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [
+        "proxy-workbench-fresh",
         "cur-41",
         "cur-42",
         "cur-43",
@@ -18985,7 +19118,7 @@
       "id": "custom",
       "name": "Пользовательские",
       "kind": "custom",
-      "catalog_revision": 2026122202,
+      "catalog_revision": 2026122301,
       "members": [],
       "auto_add_new": false
     }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">ဉာဏ်ရည်တု ဝန်ဆောင်မှုများ</string>
+    <string name="ai_few">လိုအပ်တာတွေကိုပဲ ရွေးပါ။ များလေလေ အားလုံးသုံးနိုင်မယ့် ဆာဗာတစ်ခု ရှာရခက်လေလေပါ။</string>
+    <string name="ai_from">သင့်လိပ်စာမှ</string>
+    <string name="ai_through">ချိတ်ဆက်မှုမှတစ်ဆင့်</string>
+    <string name="ai_seek">ဆာဗာရှာပြီး ချိတ်ဆက်ရန်</string>
+    <string name="ai_move">သူတို့အတွက် ဆာဗာရှာရန်</string>
+    <string name="ai_ready">သင်ရွေးထားတာအားလုံး အလုပ်လုပ်နေသည်</string>
+    <string name="ai_free">ဤဝန်ဆောင်မှုများက အခမဲ့လိပ်စာများကို မကြာခဏ ပိတ်သည်။ ကိုယ်ပိုင်ပရောက်စီက ပိုယုံကြည်ရသည်။</string>
+    <string name="ai_account">ထောက်ပံ့ထားသောနိုင်ငံမှ လိပ်စာဖြစ်သော်လည်း ဝန်ဆောင်မှုစည်းကမ်း မပြောင်းပါ။ သင့်အကောင့်ကို ကန့်သတ်နိုင်သည်။</string>
+    <string name="ai_means">“အလုပ်လုပ်သည်” ဆိုသည်မှာ ဝန်ဆောင်မှုက ဤလိပ်စာဖြင့် ဝင်ခွင့်ပေးသည်ဟု ဆိုလိုသည်။ အက်ပ်က သင့်အကောင့်ထဲ ဝင်မည်မဟုတ်ပါ။</string>
+    <string name="ai_asking">ဝန်ဆောင်မှုများကို မေးနေသည်…</string>
+</resources>

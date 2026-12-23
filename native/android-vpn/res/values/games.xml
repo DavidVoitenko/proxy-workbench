@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Games and calls</string>
+    <string name="games_off">Not connected yet.</string>
+    <string name="games_connecting">Connecting…</string>
+    <string name="games_no_server">Connected without a server. Games go out directly.</string>
+    <string name="games_only_blocked">Only blocked sites use the VPN now, so games may go directly.</string>
+    <string name="games_measuring">Measuring server response…</string>
+    <string name="games_udp_good">Good for games · %1$s ms</string>
+    <string name="games_udp_calls">Fine for calls · %1$s ms</string>
+    <string name="games_udp_slow">A delay is felt · %1$s ms</string>
+    <string name="games_udp_none">Calls and games may not work here</string>
+    <string name="games_find">Find a server for games</string>
+    <string name="games_searching">Comparing servers by response time…</string>
+    <string name="games_searching_count">Compared %1$s of %2$s servers…</string>
+    <string name="games_none_better">No better server found</string>
+    <string name="games_two_servers">Not available while two servers in a row are turned on.</string>
+    <string name="games_apps_section">Only the game uses the VPN</string>
+    <string name="games_apps_changed">App choice changed: now only the ticked apps use the VPN.</string>
+    <string name="games_apps_restored">Previous app choice is back.</string>
+    <string name="games_apps_all_again">All apps use the VPN again.</string>
+    <string name="games_no_installed">No games found on this phone. You can choose any app below.</string>
+    <string name="games_all_apps">All apps</string>
+    <string name="games_honest_section">Good to know</string>
+    <string name="games_honest_ping">A VPN seldom lowers ping. It helps when a game or its servers are blocked.</string>
+    <string name="games_honest_own">Free servers change often. For long play, an own server is steadier.</string>
+    <string name="games_own_hint">Steadier for long play</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">Bepul server</string>
+    <string name="home_bank">Bankni VPNsiz ochish</string>
+    <string name="home_hotspot">Internetni ulashyapsiz. Bu qurilmalar VPNdan tashqarida ishlaydi.</string>
+    <string name="home_partly">Manzilingiz hamma ilovada yashirilmaydi</string>
+    <string name="key_claimed">Server nomidan olingan mamlakat</string>
+    <string name="key_use_stranger">Javob bermasa, ilova boshqa serverni tanlaydi.</string>
+    <string name="why_cast">Uzatish tugmasi yordam bermaydi: televizor videoni VPNdan tashqarida o‘zi yuklaydi. Buning o‘rniga telefon ekranini to‘liq ko‘rsating.</string>
+    <string name="routes_home">VPN yoqilganida ham uydagi printer, televizor va boshqa qurilmalar ishlayveradi.</string>
+    <string name="routes_home_locked">Android VPNsiz ulanishlarni to‘sgani uchun bunday qurilmalarni hozir topib bo‘lmasligi mumkin.</string>
+    <string name="home_sees">Saytlar ko‘radi: %1$s</string>
+    <string name="safe_address_unknown">Manzilingizni saytlar ko‘radigan manzil bilan solishtirib bo‘lmadi, shuning uchun yashirilgani aniq emas</string>
+    <string name="trouble_unproven">Server javob beryapti, ammo manzilingizni yashirishi aniq emas. “Manzilimni doim yashirish” yoqilgan, shu sabab hammasi yopiq qoladi.</string>
+    <string name="home_proving">Manzilingiz yashirilgani tekshirilmoqda</string>
+    <string name="health_unproven">Manzilingiz yashirilgani aniq emas</string>
+    <string name="health_visible">Bu server saytlariga o‘z manzilingizni ko‘rsatadi</string>
+    <string name="trouble_unproven_own">Manzillarni solishtirib bo‘lmadi. Bu o‘z serveringiz. Agar server uyingizda bo‘lsa, saytlar manzilingizni ko‘radi. Ulanasizmi?</string>
+    <string name="trouble_visible">Bu server bilan saytlar o‘z manzilingizni ko‘radi. “Manzilimni doim yashirish” yoqilgan, shu sabab hammasi yopiq qoladi.</string>
+    <string name="help_trust">Ulanish</string>
+    <string name="help_wait">Kutish</string>
+    <string name="safe_address_pair">Ikkita server ishlatilganda manzillar solishtirilmaydi, shunda hech kim ikkala tomondagi ma’lumotni birga bilib olmaydi</string>
+</resources>

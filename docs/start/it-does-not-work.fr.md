@@ -21,10 +21,10 @@ Choisissez **Internet** à gauche et regardez la grande ligne. Elle indique ce q
 | --- | --- |
 | **Non connecté** | Appuyez sur le gros bouton rond. |
 | **Recherche d’un serveur** depuis plus de trois minutes | Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus. |
-| **Vous êtes connecté** ou **Activé, sans serveur**, mais un site reste inaccessible | Rechargez la page. Toujours inaccessible ? Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md). |
+| **Connecté** ou **Activé, sans serveur**, mais un site reste inaccessible | Rechargez la page. Toujours inaccessible ? Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md). |
 | **Connexion faible** | Attendez une minute. L’application choisit un autre serveur. |
 | **Pas encore** | Appuyez sur **Réessayer**, puis essayez un autre Wi-Fi ou le partage de connexion d’un téléphone. |
-| **Pas d’internet** | Vérifiez le Wi-Fi ou le câble. L’application ne peut pas aider sans connexion internet. |
+| **Pas d’Internet** | Vérifiez le Wi-Fi ou le câble. L’application ne peut pas aider sans connexion Internet. |
 
 ## Votre proxy ne répond pas
 
@@ -36,16 +36,27 @@ Choisissez **Internet** à gauche et regardez la grande ligne. Elle indique ce q
 
 ## Internet ne marche plus du tout
 
-Prenez une photo de cette partie maintenant : sans internet, vous ne pourrez plus la consulter.
+Prenez une photo de cette partie maintenant : sans Internet, vous ne pourrez plus la consulter.
 
-1. Lancez Proxy Workbench et choisissez **Internet**. L’application indique que les réglages réseau de l’ordinateur ne sont pas rétablis ? Appuyez sur **Détails**, puis **Rétablir les réglages**. Si le gros bouton indique **Se déconnecter**, appuyez dessus.
+1. Lancez Proxy Workbench et choisissez **Internet**. L’application indique que les réglages réseau de l’ordinateur ne sont pas rétablis ? Appuyez sur **Détails**, puis sur **Rétablir les réglages**. Si le gros bouton indique **Se déconnecter**, appuyez dessus.
 2. L’application ne démarre pas ? Désactivez le proxy à la main.
-   - **Windows :** ouvrez **Réglages → Réseau et Internet → Proxy**. Sous **Configuration manuelle du proxy**, désactivez **Utiliser un serveur proxy**. Sous Windows 11, appuyez d’abord sur le bouton voisin et terminez par **Enregistrer**.
+   - **Windows :** ouvrez **Paramètres → Réseau et Internet → Proxy**. Sous **Configuration manuelle du proxy**, désactivez **Utiliser un serveur proxy**. Sous Windows 11, appuyez d’abord sur le bouton voisin et terminez par **Enregistrer**.
    - **Mac :** ouvrez **Réglages Système → Réseau**, choisissez votre connexion, puis **Détails → Proxys**. Désactivez **Proxy web (HTTP)** et **Proxy web sécurisé (HTTPS)**, puis appuyez sur **OK**.
+
+## Tout va bien ?
+
+Dans l’application Android, ouvrez **Plus**, puis **Aide**, et touchez la première ligne **Tout va bien ?**. Cette même ligne apparaît aussi après l’échec d’une connexion sous **Autres**.
+
+1. Touchez **Vérifier**.
+2. Dans l’ordre, l’application vérifie Internet, l’heure, le type de réseau, la présence d’un autre VPN, l’autorisation VPN, les listes de serveurs, la réserve, le démarrage du moteur, la connexion actuelle, les règles de batterie, les notifications, l’espace libre, la disponibilité d’une version plus récente et le dernier plantage.
+3. Chaque ligne affiche un état et, lorsque l’application peut aider, un bouton. En bas, une courte phrase indique quoi faire en premier.
+4. Si vous souhaitez écrire au projet, touchez **Copier le rapport**. Le texte ne contient aucune adresse, aucun nom de réseau, de site ou d’application.
+
+Lorsque vous masquez votre adresse ou utilisez la protection double, la vérification directe du réseau est ignorée, sauf si vous l’autorisez.
 
 ## Demander de l’aide
 
-1. Activez le **Mode avancé**, ouvrez **Fonctionnement** et appuyez sur **Signaler un problème**.
+1. Activez le **Avancé**, ouvrez **Fonctionnement** et appuyez sur **Signaler un problème**.
 2. Décrivez ce que vous avez fait et appuyez sur **Copier le rapport**.
 3. Publiez-le dans les [discussions du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions). Vous pouvez écrire dans la langue de votre choix. Un compte GitHub gratuit est nécessaire ; le site est en anglais.
 

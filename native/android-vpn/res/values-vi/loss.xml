@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">tốt</string>
+    <string name="loss_fair">trung bình</string>
+    <string name="loss_poor">kém</string>
+    <string name="loss_line">Gói tin bị mất: %1$s · %2$s</string>
+    <string name="loss_measuring">Đang kiểm tra gói tin bị mất…</string>
+</resources>

@@ -13,6 +13,8 @@ order: 20
 
 Proxy, isteklerinizi ileten başka birinin bilgisayarıdır. Site sizin adresiniz yerine o bilgisayarın adresini görür. Açık listelerde binlerce ücretsiz proxy bulunur ama çoğu çalışmaz. Uygulama yeterli sayıda çalışan proxy bulana kadar dener.
 
+Önce uygulama, GitHub'da üç saatte bir denetlenen HTTP ve SOCKS5 proxy'lerinin listesini okur. Liste yoksa diğer açık listelere geçer. Her proxy yine aynı izin ve uyarılarla kendi cihazınızda denetlenir.
+
 > **Engelli siteler açılsın mı istiyorsunuz?** Bunun yerine [tek düğmeye basın](connect.tr.md); daha kolay ve hızlıdır.
 
 Bu işlem bilgisayarda ve [Android telefonda](#android-telefonda) yapılabilir.

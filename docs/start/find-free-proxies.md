@@ -13,6 +13,8 @@ order: 20
 
 A proxy is somebody else’s computer that passes your requests on. The site then sees its address instead of yours. Open lists hold thousands of free proxies, and most of them are dead. The app tests them until it has enough that work.
 
+First, the app reads a list of HTTP and SOCKS5 proxies checked on GitHub every three hours, then falls back to the other open lists if it is missing. Every proxy is still checked on your own device with the same consent and warnings.
+
 > **You just want blocked sites to open?** Then [press one button](connect.md) instead: that is easier and faster.
 
 This works on a computer and [on an Android phone](#on-an-android-phone).

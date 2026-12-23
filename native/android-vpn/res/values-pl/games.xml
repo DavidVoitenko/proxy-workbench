@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Gry i rozmowy</string>
+    <string name="games_off">Nie połączono.</string>
+    <string name="games_connecting">Łączenie…</string>
+    <string name="games_no_server">Połączono bez serwera. Gry łączą się bezpośrednio.</string>
+    <string name="games_only_blocked">VPN obsługuje teraz tylko zablokowane strony, więc gry mogą łączyć się bezpośrednio.</string>
+    <string name="games_measuring">Mierzenie czasu odpowiedzi serwera…</string>
+    <string name="games_udp_good">Dobrze do gier · %1$s ms</string>
+    <string name="games_udp_calls">Dobrze do rozmów · %1$s ms</string>
+    <string name="games_udp_slow">Opóźnienie jest odczuwalne · %1$s ms</string>
+    <string name="games_udp_none">Rozmowy i gry mogą tu nie działać</string>
+    <string name="games_find">Znajdź serwer do gier</string>
+    <string name="games_searching">Porównywanie czasu odpowiedzi serwerów…</string>
+    <string name="games_searching_count">Porównano %1$s z %2$s serwerów…</string>
+    <string name="games_none_better">Nie znaleziono lepszego serwera</string>
+    <string name="games_two_servers">Niedostępne, gdy dwa serwery z rzędu są włączone.</string>
+    <string name="games_apps_section">VPN tylko dla gry</string>
+    <string name="games_apps_changed">Zmieniono wybór aplikacji: teraz z VPN korzystają tylko zaznaczone.</string>
+    <string name="games_apps_restored">Przywrócono poprzedni wybór aplikacji.</string>
+    <string name="games_apps_all_again">Wszystkie aplikacje znów korzystają z VPN.</string>
+    <string name="games_no_installed">Nie znaleziono gier na tym telefonie. Możesz wybrać dowolną aplikację poniżej.</string>
+    <string name="games_all_apps">Wszystkie aplikacje</string>
+    <string name="games_honest_section">Warto wiedzieć</string>
+    <string name="games_honest_ping">VPN rzadko zmniejsza ping. Pomaga, gdy gra lub jej serwery są zablokowane.</string>
+    <string name="games_honest_own">Darmowe serwery często się zmieniają. Do dłuższej gry stabilniejszy jest własny serwer.</string>
+    <string name="games_own_hint">Stabilniej podczas długiej gry</string>
+</resources>

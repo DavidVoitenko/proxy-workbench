@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Tự đổi địa chỉ</string>
+    <string name="rotate_lead">Khi đang kết nối, ứng dụng tìm máy chủ khác ở gần và chỉ chuyển sang khi máy chủ đó hoạt động.</string>
+    <string name="rotate_off">Tắt</string>
+    <string name="rotate_every">Mỗi %1$s phút</string>
+    <string name="rotate_next">Địa chỉ mới sau %1$s phút</string>
+    <string name="rotate_note">Giữ nguyên quốc gia, dịch vụ, trang web và bảo vệ hai lớp đã chọn. Nếu không tìm thấy máy chủ, kết nối vẫn giữ nguyên và ứng dụng sẽ thử lại sau 5 phút.</string>
+    <string name="rotate_waits_tv">Tạm dừng khi chia sẻ VPN với TV để TV không mất kết nối.</string>
+    <string name="rotate_waits_own">Không đổi máy chủ riêng bạn tự chọn.</string>
+    <string name="rotate_waits_pause">Dừng khi VPN tạm dừng.</string>
+</resources>

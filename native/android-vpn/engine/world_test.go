@@ -18,9 +18,12 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -143,6 +146,27 @@ func TestOtherAddressOfTheResolver(t *testing.T) {
 	names := &ordered{Resolver: &twins{&quiet{}, &quiet{}}, second: good, gate: new(gate)}
 	if ips, err := names.LookupIPv4(context.Background(), "a.example"); err != nil || ips[0].String() != "192.0.2.1" || time.Since(began) > secureTime+time.Second {
 		t.Fatal("the resolver of the network had no turn", err, time.Since(began))
+	}
+}
+
+// A question with half a second in all says nothing about the resolver. The servers after it are still asked for in secret.
+func TestAHurriedQuestionCondemnsNoResolver(t *testing.T) {
+	names := &ordered{Resolver: &quiet{}, second: fixed{"a.example": "192.0.2.1"}, gate: new(gate)}
+	hurried, cancel := context.WithTimeout(context.Background(), 450*time.Millisecond)
+	defer cancel()
+	if ips, err := names.LookupIPv4(hurried, "a.example"); err != nil || len(ips) != 1 || names.down.Load() {
+		t.Fatal(ips, err, names.down.Load())
+	}
+	patient, end := context.WithTimeout(context.Background(), 1700*time.Millisecond)
+	defer end()
+	if _, err := names.LookupIPv4(patient, "a.example"); err != nil || !names.down.Load() {
+		t.Fatal("a silent resolver holds up every question", err)
+	}
+	names = &ordered{Resolver: &failing{}, second: names.second, gate: new(gate)} // one that refuses has answered in time
+	again, stop := context.WithTimeout(context.Background(), 450*time.Millisecond)
+	defer stop()
+	if _, err := names.LookupIPv4(again, "a.example"); err != nil || !names.down.Load() {
+		t.Fatal(err, names.down.Load())
 	}
 }
 
@@ -418,6 +442,117 @@ func TestListsThroughServer(t *testing.T) {
 	}
 }
 
+func TestListsBackoffAndConditionalGet(t *testing.T) {
+	swap(t, &nextMirror, 100*time.Millisecond)
+	swap(t, &backoffBase, 10*time.Second)
+	var busyHits, mirrorHits atomic.Int32
+	_, busy := host(t, func(w http.ResponseWriter, r *http.Request) {
+		busyHits.Add(1)
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	var sawETag, sawMod atomic.Bool
+	_, good := host(t, func(w http.ResponseWriter, r *http.Request) {
+		mirrorHits.Add(1)
+		if r.Header.Get("If-None-Match") == `"v1"` {
+			sawETag.Store(true)
+			if r.Header.Get("If-Modified-Since") == "Wed, 23 Dec 2026 12:00:00 GMT" {
+				sawMod.Store(true)
+			}
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.Header().Set("ETag", `"v1"`)
+		w.Header().Set("Last-Modified", "Wed, 23 Dec 2026 12:00:00 GMT")
+		io.WriteString(w, "trojan://x@one.example:443\n")
+	})
+
+	// First call hits busy (429), backs it off, and falls over to good mirror.
+	// Second call sharing the same hosts table skips busy entirely.
+	h := newHosts()
+	task := &gatherTask{
+		Lists: [][]string{{busy + "/1", good + "/1"}},
+		Limit: 1 << 20,
+		Wait:  5,
+	}
+	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}}
+	direct := func() dialing { return via(bypass) }
+	body1, whole1, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/1", good + "/1"}, direct, nil, false)
+	if !whole1 || len(body1) == 0 || !h.cooling(busy+"/1") || h.cooling(good+"/1") {
+		t.Fatalf("first race failed: whole=%v len=%d busyCool=%v goodCool=%v", whole1, len(body1), h.cooling(busy+"/1"), h.cooling(good+"/1"))
+	}
+	body2, whole2, _, _, _ := task.raceMeta(context.Background(), h, []string{busy + "/2", good + "/2"}, direct, nil, false)
+	if !whole2 || len(body2) == 0 || busyHits.Load() != 1 || mirrorHits.Load() != 2 {
+		t.Fatalf("expected backoff to skip repeated 429 hits: busy=%d mirror=%d whole=%v", busyHits.Load(), mirrorHits.Load(), whole2)
+	}
+
+	// Second gather sends If-None-Match / If-Modified-Since and receives NotModified frame with size 0.
+	condTask := &gatherTask{
+		Lists:      [][]string{{good + "/1"}},
+		Limit:      1 << 20,
+		Wait:       5,
+		Validators: map[string]validator{good + "/1": {ETag: `"v1"`, Modified: "Wed, 23 Dec 2026 12:00:00 GMT"}},
+	}
+	near, far := net.Pipe()
+	go func() {
+		defer far.Close()
+		far.Write(frame('R', condTask.run(openRequest{Pick: -1}, far)))
+	}()
+	var gotNotModified bool
+	for {
+		var head [5]byte
+		if _, err := io.ReadFull(near, head[:]); err != nil {
+			t.Fatal(err)
+		}
+		body := make([]byte, binary.BigEndian.Uint32(head[1:]))
+		io.ReadFull(near, body)
+		if head[0] == 'L' {
+			var info arrived
+			json.Unmarshal(body, &info)
+			gotNotModified = info.NotModified && info.Size == 0
+		} else if head[0] == 'R' {
+			break
+		}
+	}
+	if !gotNotModified || !sawETag.Load() || !sawMod.Load() {
+		t.Fatalf("conditional GET failed: notMod=%v etag=%v mod=%v", gotNotModified, sawETag.Load(), sawMod.Load())
+	}
+}
+
+// A list that the network has cut must not be called the present one, or its host says "not modified" and the rest never comes.
+func TestACutListKeepsNoMark(t *testing.T) {
+	_, cut := host(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("ETag", `"one"`)
+		w.Header().Set("Content-Length", "100000")
+		io.WriteString(w, strings.Repeat("trojan://x@one.example:443\n", 100))
+	})
+	task := &gatherTask{Lists: [][]string{{cut + "/1"}}, Limit: 1 << 20, Wait: 3}
+	near, far := net.Pipe()
+	go func() {
+		defer far.Close()
+		far.Write(frame('R', task.run(openRequest{Pick: -1}, far)))
+	}()
+	for {
+		var head [5]byte
+		if _, err := io.ReadFull(near, head[:]); err != nil {
+			t.Fatal(err)
+		}
+		body := make([]byte, binary.BigEndian.Uint32(head[1:]))
+		io.ReadFull(near, body)
+		if head[0] == 'R' {
+			t.Fatal("the piece did not come")
+		} else if head[0] == 'L' {
+			var info arrived
+			json.Unmarshal(body, &info)
+			if info.Whole || info.Size == 0 || info.ETag != "" || info.Modified != "" {
+				t.Fatalf("%+v", info)
+			}
+			go io.Copy(io.Discard, near)
+			return
+		}
+	}
+}
+
 // ---- Servers that answer and then stop ----
 
 func checked(t *testing.T, r openRequest) (reports []report, result byte) {
@@ -503,6 +638,7 @@ func TestCheckIsPatientOnSlowLine(t *testing.T) {
 
 // The computer that builds the app asks which servers of the lists answer.
 func TestSeedsOfRelease(t *testing.T) {
+	swap(t, &seedLoopback, true)
 	origin(t)
 	swap(t, &nodeTimeout, 2*time.Second)
 	list, roads := lines(t, 3)
@@ -517,6 +653,39 @@ func TestSeedsOfRelease(t *testing.T) {
 		t.Fatal(out.String())
 	}
 	if aliveNodes(strings.NewReader("{"), &out, time.Second) == nil {
+		t.Fatal("accepted")
+	}
+}
+
+// The workflow checks which servers open a page and which country sites see behind them.
+func TestPlacedOfFresh(t *testing.T) {
+	swap(t, &seedLoopback, true)
+	origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	tracer(t, true, "loc=DE\nwarp=off")
+	list, roads := lines(t, 3)
+	roads[1].mode.Store(closed)
+	body, _ := json.Marshal(append(list, map[string]any{"type": "future"}))
+	var out strings.Builder
+	if err := placedNodes(strings.NewReader(string(body)), &out, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var rows []placedResult
+	if json.Unmarshal([]byte(out.String()), &rows) != nil || len(rows) != 2 || rows[0].At+rows[1].At != 2 ||
+		rows[0].Delay <= 0 || rows[1].Delay <= 0 || rows[0].Country != "DE" || rows[1].Country != "DE" {
+		t.Fatal(out.String())
+	}
+	tracer(t, true, "loc=DE\nwarp=plus")
+	single, _ := json.Marshal(list[:1])
+	out.Reset()
+	if err := placedNodes(strings.NewReader(string(single)), &out, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	rows = nil
+	if json.Unmarshal([]byte(out.String()), &rows) != nil || len(rows) != 1 || rows[0].Delay <= 0 || rows[0].Country != "" {
+		t.Fatal(out.String())
+	}
+	if placedNodes(strings.NewReader("{"), &out, time.Second) == nil {
 		t.Fatal("accepted")
 	}
 }
@@ -574,5 +743,138 @@ func TestFormOfTheLastTimeGoesFirst(t *testing.T) {
 		if order := p.direct.turns("new.example"); order[0] != want || len(order) != len(serverless) {
 			t.Error("a form is missing", order)
 		}
+	}
+}
+
+var defaultTwinDNS = twinDNS // before TestMain clears twinDNS for loopback tests
+
+func TestIndependentFallbackDoH(t *testing.T) {
+	if !slices.Contains(defaultTwinDNS, "https://94.140.14.140/dns-query") || !slices.Contains(defaultTwinDNS, "https://94.140.14.141/dns-query") {
+		t.Fatalf("twinDNS missing independent fallback endpoints: %v", defaultTwinDNS)
+	}
+	fallback := dnsServer(t)
+	primary := &failing{}
+	clearDNS := &failing{}
+	names := &ordered{Resolver: &twins{primary, client([]string{fallback.URL + "/dns-query"}, "https", "")}, second: clearDNS, gate: new(gate)}
+	ips, err := names.LookupIPv4(context.Background(), "a.example")
+	if err != nil || len(ips) != 1 || ips[0].String() != "192.0.2.7" || clearDNS.count.Load() != 0 {
+		t.Fatalf("expected fallback DoH without calling second: ips=%v err=%v clear=%d", ips, err, clearDNS.count.Load())
+	}
+}
+
+func TestListsFailoverAcrossManyMirrors(t *testing.T) {
+	swap(t, &nextMirror, 100*time.Millisecond)
+	swap(t, &nodeTurn, 400*time.Millisecond)
+	swap(t, &silence, 400*time.Millisecond)
+	swap(t, &backoffBase, 10*time.Second)
+	body := strings.Repeat("trojan://x@one.example:443\n", 1500)
+	l1, m1 := mirror(t, body)
+	l1.mode.Store(mute)
+	l2, m2 := mirror(t, body)
+	l2.mode.Store(closed)
+	_, m3 := host(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	_, m4 := mirror(t, body) // /none returns 404
+	l5, m5 := mirror(t, body)
+	l5.mode.Store(mute)
+	_, m6 := mirror(t, body)
+	list := gather(t, &gatherTask{
+		Lists: [][]string{{m1 + "/a", m2 + "/b", m3 + "/c", m4 + "/none", m5 + "/e", m6 + "/f"}},
+		Limit: 1 << 20,
+		Wait:  10,
+	})
+	if len(list) != 1 || !list[0].Whole || list[0].text != body {
+		t.Fatalf("failed to reach 6th mirror: %s", tell(list))
+	}
+}
+
+type sinkholeNet struct {
+	silentNetwork
+	addr string
+}
+
+func (s sinkholeNet) systemDNS(name string) answers {
+	if name == "github.com" {
+		return answers{"ok", []string{"140.82.121.3"}}
+	}
+	return answers{"ok", []string{s.addr}}
+}
+func (s sinkholeNet) visit(_ string, _ int, name string, _ manner) visit {
+	if name == "github.com" {
+		return visit{TCP: "ok", TLS: "ok"}
+	}
+	return visit{TCP: "timeout"}
+}
+
+func TestPoisonedDNSSinkholes(t *testing.T) {
+	for _, addr := range []string{"0.0.0.0", "::", "127.0.0.1", "::1", "127.0.0.2", "d0::11"} {
+		report := newInquiry(sinkholeNet{addr: addr}).diagnose("example.org", 443, "")
+		if report.Code != "dns_poisoned" {
+			t.Errorf("sinkhole %s: got %s, want dns_poisoned", addr, report.Code)
+		}
+	}
+	priv := newInquiry(sinkholeNet{addr: "10.0.0.5"}).diagnose("example.org", 443, "")
+	if priv.Code != "unknown" {
+		t.Errorf("private 10.0.0.5: got %s, want unknown", priv.Code)
+	}
+}
+
+type stubProxy struct {
+	C.Proxy
+	kind C.AdapterType
+	wait time.Duration
+	ok   bool
+}
+
+func (s stubProxy) Type() C.AdapterType { return s.kind }
+func (s stubProxy) Close() error        { return nil }
+func (s stubProxy) URLTest(ctx context.Context, _ string, _ utils.IntRanges[uint16]) (uint16, error) {
+	if s.ok {
+		return 15, nil
+	}
+	select {
+	case <-time.After(s.wait):
+		return 0, errors.New("timeout")
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+}
+
+func TestSurveyCutsWaitOnSilentUDP(t *testing.T) {
+	proxies := map[int]C.Proxy{
+		0: stubProxy{kind: C.Trojan, ok: true},
+		1: stubProxy{kind: C.Vless, ok: true},
+	}
+	// First 8 UDP probes fail quickly so udpFailed >= 4 before any slow UDP probe starts.
+	for i := 2; i < 10; i++ {
+		proxies[i] = stubProxy{kind: C.Hysteria2, wait: 40 * time.Millisecond}
+	}
+	for i := 10; i < 14; i++ {
+		kind := C.Hysteria2
+		if i%2 == 0 {
+			kind = C.WireGuard
+		}
+		proxies[i] = stubProxy{kind: kind, wait: 10 * time.Second}
+	}
+	began := time.Now()
+	rows := surveyed(context.Background(), pace{lanes: 4, most: 4, limit: 3 * time.Second}, proxies,
+		func(int) string { return testURL }, 0, func([]tested) {})
+	elapsed := time.Since(began)
+	if len(rows) != len(proxies) {
+		t.Fatalf("got %d rows, want %d", len(rows), len(proxies))
+	}
+	// With limit=3s, capped UDP tests after 4 failures + 2 TCP successes take ~1s instead of 3s.
+	if elapsed >= 2200*time.Millisecond {
+		t.Fatalf("silent UDP wave was not sped up: elapsed=%v", elapsed)
+	}
+	alive := 0
+	for _, r := range rows {
+		if r.delay > 0 {
+			alive++
+		}
+	}
+	if alive != 2 {
+		t.Fatalf("got %d alive, want 2", alive)
 	}
 }

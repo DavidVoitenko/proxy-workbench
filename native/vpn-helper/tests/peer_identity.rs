@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Real kernel peer identity through `Gate::new`. No mock peer check here.
 //! Sockets are a `socketpair` and one filesystem socket in a private 0700
 //! directory. Long Cargo target paths use a short local socket directory.

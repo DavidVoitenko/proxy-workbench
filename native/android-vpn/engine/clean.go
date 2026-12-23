@@ -192,6 +192,10 @@ func onList(answer *dns.Msg) string {
 
 // reputation finds out what sites are told about the exit of a connection. No address is in the answer.
 func reputation(ctx context.Context, dial dialing) map[string]any {
+	return reputationFor(ctx, dial, false)
+}
+
+func reputationFor(ctx context.Context, dial dialing, allowWarp bool) map[string]any {
 	ctx, cancel := context.WithTimeout(ctx, cleanTime)
 	defer cancel()
 	client := siteClient(dial, cleanWait)
@@ -203,8 +207,8 @@ func reputation(ctx context.Context, dial dialing) map[string]any {
 	var group sync.WaitGroup
 	var place *exit
 	group.Go(func() {
-		if place = seen(dial); place == nil && ctx.Err() == nil {
-			place = seen(dial)
+		if place = seenTrace(dial, traceURL, allowWarp); place == nil && ctx.Err() == nil {
+			place = seenTrace(dial, traceURL, allowWarp)
 		}
 	})
 	group.Go(func() { fetchJSON(ctx, client, torURL, &tor) })
@@ -309,18 +313,19 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 	var near []*exit
 	var mine, theirs []netip.Addr
 	var group sync.WaitGroup
+	allowWarp := r.isSealed()
 	group.Go(func() {
-		if far = seenAt(app, traceURL); far == nil && ctx.Err() == nil {
-			far = seenAt(app, traceURL)
+		if far = seenTrace(app, traceURL, allowWarp); far == nil && ctx.Err() == nil {
+			far = seenTrace(app, traceURL, allowWarp)
 		}
 	})
-	// Behind a pair that ends at a stranger nobody is asked from here as well: he would know both ends.
-	silent := r.Double != nil && len(r.Double.Own) == 0
+	// Behind a pair that ends at a stranger or Cloudflare nobody is asked from here as well: he would know both ends.
+	silent := r.Double != nil && (allowWarp || len(r.Double.Own) == 0)
 	if !silent {
 		group.Go(func() { near = myself("", r.Double == nil) })
 		group.Go(func() { near6 = seenAt(past, traceURL6) })
 	}
-	group.Go(func() { far6 = seenAt(app, traceURL6) })
+	group.Go(func() { far6 = seenTrace(app, traceURL6, allowWarp) })
 	group.Go(func() { theirs = whoAsked(ctx, resolver.ServeMsg) })
 	group.Go(func() {
 		if local := r.local(); !silent && len(local) > 0 {

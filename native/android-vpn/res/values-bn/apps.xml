@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">বাছাগুলো ছাড়া সব</string>
+    <string name="apps_only">শুধু বাছাগুলো</string>
+    <string name="apps_only_hint">অন্য অ্যাপগুলো সরাসরি ইন্টারনেটে যায়, তাই সাইটগুলো আপনার ঠিকানা দেখতে পায়।</string>
+    <string name="apps_only_none">অন্তত একটি অ্যাপ বাছুন।</string>
+    <string name="apps_reconnect_now">এখনই আবার সংযোগ করুন</string>
+    <string name="apps_locked">VPN ছাড়া অ্যাপগুলোর ইন্টারনেট Android এখন বন্ধ করে দেয়।</string>
+    <string name="apps_gap">কয়েক সেকেন্ডের জন্য সাইটগুলো আপনার ঠিকানা দেখতে পাবে।</string>
+</resources>

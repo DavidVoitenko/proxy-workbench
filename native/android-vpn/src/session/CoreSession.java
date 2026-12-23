@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.session;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -28,7 +29,10 @@ import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
+import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.search.Shield;
+import org.proxyworkbench.vpn.search.Task;
+import org.proxyworkbench.vpn.search.TaskStore;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Where;
 import org.proxyworkbench.vpn.servers.OpenNodes;
@@ -62,6 +66,7 @@ public final class CoreSession implements Runnable {
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
     private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
+    private volatile Consumer<String> besideListener; // gets local-network sharing events ('L')
 
     public CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
@@ -135,6 +140,9 @@ public final class CoreSession implements Runnable {
 
     public void cancel() {
         cancelled = true;
+        examined = null;
+        besideListener = null;
+        main.removeCallbacksAndMessages(null);
         core.kill();
     }
 
@@ -142,6 +150,20 @@ public final class CoreSession implements Runnable {
     public synchronized void look() {
         try { if (control != null && !cancelled) control.write('C'); }
         catch (IOException ended) { core.kill(); } // a core we can no longer control must not carry traffic
+    }
+
+    /** Tells the running core whether the screen is awake ('Z') or off ('z'). */
+    public synchronized void screen(boolean awake) {
+        try { if (control != null && !cancelled) control.write(awake ? 'Z' : 'z'); }
+        catch (IOException ended) { core.kill(); }
+    }
+
+    /** True on low-RAM phones, weak CPU counts, or metered mobile data. */
+    public static boolean light(Context context) {
+        ActivityManager am = context.getSystemService(ActivityManager.class);
+        return (am != null && am.isLowRamDevice())
+            || Runtime.getRuntime().availableProcessors() <= 4
+            || ReserveKeeper.metered(context);
     }
 
     /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
@@ -156,6 +178,17 @@ public final class CoreSession implements Runnable {
         byte[] body = ("{\"ID\":" + id + ",\"Kind\":\"" + kind + "\"}").getBytes(StandardCharsets.UTF_8);
         byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
         examined = answer;
+        try { control.write(whole); }
+        catch (IOException ended) { control = null; }
+        return control != null;
+    }
+
+    /** Sends a local-network sharing command, engine/beside.go. Events arrive on main. False when nothing works. */
+    public synchronized boolean beside(String json, Consumer<String> events) {
+        if (control == null || cancelled || json == null) return false;
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+        byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'L').putInt(body.length).put(body).array();
+        if (events != null) besideListener = events;
         try { control.write(whole); }
         catch (IOException ended) { control = null; }
         return control != null;
@@ -198,12 +231,21 @@ public final class CoreSession implements Runnable {
 
     /** What only the phone knows: the place of tor, the first bytes that opened sites in this network the last time, or what the servers have to open. */
     private Map<String, Object> more() {
-        if (descriptor == null) return open.tor() ? Tor.task(context) : wanted;
-        Map<String, Object> more = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
+        Map<String, Object> base = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
+        if (AutoRun.strangers(context)) base.put("Seed", Known.seed(context));
+        if (Safety.checkedOnly(context)) base.put("CheckedOnly", true);
+        if (descriptor == null) return base;
+        Task.Kind task = TaskStore.get(context);
+        if (!task.wire().isEmpty()) {
+            base.put("Task", task.wire());
+            if (ReserveKeeper.metered(context)) base.put("TaskMetered", true);
+        }
+        if (Shield.sealed(context)) base.put("Sealed", true);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
-        if (form > 0) more.put("Form", (long) form);
-        if (open.hide && !open.tor()) sure(more);
-        return more;
+        if (form > 0) base.put("Form", (long) form);
+        if (open.hide && !open.tor()) sure(base);
+        if (light(context)) base.put("Light", true);
+        return base;
     }
 
     /** Servers of the person that may be used in this network without a comparison. */
@@ -292,6 +334,11 @@ public final class CoreSession implements Runnable {
                     main.post(() -> { if (!cancelled && examined != null) examined.accept(answer); });
                     continue;
                 }
+                if (tag == 'L' && open != null) {
+                    String event = frame(channel);
+                    main.post(() -> { if (!cancelled && besideListener != null) besideListener.accept(event); });
+                    continue;
+                }
                 if (tag == '!') {
                     result = Pool.Check.FAILED;
                     break;
@@ -312,6 +359,8 @@ public final class CoreSession implements Runnable {
         } catch (Exception ignored) {
             // No config, exceptions containing URIs, or native output in logcat.
         } finally {
+            examined = null;
+            besideListener = null;
             control(null);
             if (!core.end()) cancelled = true;
         }

@@ -3,12 +3,15 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"net"
 	"testing"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/common/utils"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -111,5 +114,70 @@ func TestSessionTellsAboutCalls(t *testing.T) {
 	}
 	if len(asked) != 0 {
 		t.Fatal("asked past the node")
+	}
+}
+
+type udpTestProxy struct {
+	C.Proxy
+	delay uint16
+	err   error
+}
+
+func (p udpTestProxy) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	return p.delay, p.err
+}
+
+func TestCallTimesWrapper(t *testing.T) {
+	swap(t, &stunTime, 150*time.Millisecond)
+	direct := adapter.NewProxy(outbound.NewDirect())
+	swap(t, &stunServers, []string{stun(t, success)})
+	proxies := map[int]C.Proxy{
+		0: udpTestProxy{Proxy: direct, delay: 25},
+		1: udpTestProxy{Proxy: connectionsOnly{direct}, delay: 25},
+		2: udpTestProxy{Proxy: direct, err: errors.New("offline")},
+	}
+	udp := callTimes(proxies)
+	for at := range proxies {
+		_, _ = proxies[at].URLTest(context.Background(), "", nil)
+	}
+	if delay := udp(0); delay <= 0 {
+		t.Errorf("working UDP proxy: %d", delay)
+	}
+	if delay := udp(1); delay != noCalls {
+		t.Errorf("connections-only proxy: %d", delay)
+	}
+	if delay := udp(2); delay != 0 {
+		t.Errorf("failing proxy should not be probed: %d", delay)
+	}
+	swap(t, &stunServers, []string{})
+	if empty := callTimes(map[int]C.Proxy{0: direct}); empty(0) != 0 {
+		t.Errorf("empty stunServers: %d", empty(0))
+	}
+}
+
+func TestCheckMeasuresCalls(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	swap(t, &stunTime, 150*time.Millisecond)
+	swap(t, &stunServers, []string{stun(t, success)})
+	list, roads := lines(t, 2)
+	list[0]["udp"] = false
+	roads[1].mode.Store(mute)
+	reports, result := checked(t, openRequest{Nodes: list, Pick: -1, Calls: true})
+	last := reports[len(reports)-1]
+	foundZero, foundOne := false, false
+	for _, row := range last.Udp {
+		if row[0] == 0 && row[1] == noCalls {
+			foundZero = true
+		}
+		if row[0] == 1 {
+			foundOne = true
+		}
+	}
+	if result != '+' || !foundZero || foundOne {
+		t.Fatal(string(result), last.Udp, reports)
+	}
+	if reports, _ = checked(t, openRequest{Nodes: list[:1], Pick: -1}); len(reports[len(reports)-1].Udp) != 0 {
+		t.Fatal("measured UDP without asking", reports)
 	}
 }

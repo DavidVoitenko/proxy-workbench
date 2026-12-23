@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">क्या खुलता है</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT और दूसरे</string>
+    <string name="opens_lead">ऐप सीधे साइटें खोलता है। साइन इन, कॉल और वीडियो अलग तरह से काम कर सकते हैं।</string>
+    <string name="opens_tip">कुछ नहीं खुल रहा? उस पर टैप करें। ऐप ऐसा सर्वर ढूँढेगा जिससे वह खुल जाए।</string>
+    <string name="opens_start">जाँचें क्या खुलता है</string>
+    <string name="opens_find">क्या %1$s खोलने वाला सर्वर ढूँढें? मिलने तक मौजूदा कनेक्शन चालू रहेगा।</string>
+    <string name="opens_find_yes">ढूँढें</string>
+</resources>

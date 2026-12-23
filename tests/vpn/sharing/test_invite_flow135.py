@@ -1,8 +1,10 @@
 """The real owner routes and HTTPS recipient, using only two disposable loopback listeners."""
 import base64
+from contextlib import suppress
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 import socket
 import ssl
@@ -26,9 +28,12 @@ class LoopbackSettings:
     host = '127.0.0.1'
 
     def __init__(self, path):
-        with socket.socket() as sock:
-            sock.bind((self.host, 0))
-            self.port = sock.getsockname()[1]
+        # Below the ports that systems hand out by themselves. One of those could go to a neighbouring test before the server starts.
+        for port in random.sample(range(20000, 32000), 50):
+            with socket.socket() as sock, suppress(OSError):
+                sock.bind((self.host, port))
+                self.port = port
+                break
         self.origin = f'https://{self.host}:{self.port}'
         cert, key, self.client = certs._material(path, self.host)
         self.server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

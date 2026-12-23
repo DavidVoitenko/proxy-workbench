@@ -526,10 +526,14 @@ def page(host):
 def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
     """A stranger's server carries the computer. A page without encryption ends at the application, and the end of the
     server opens nothing."""
-    from proxy_workbench.unblock.connection import plain_gate, runtime
+    from unittest.mock import patch
+    from proxy_workbench.unblock.connection import pins, plain_gate, runtime
     from proxy_workbench.unblock.nodes.model import Node
     stranger, gate = Node.build(rows[0].options, rows[0].name, 'public'), plain_gate.Gate()
-    with beside(gate) as port, session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found:
+    # The app never takes a stranger's server that stands on this very computer. The one of this check does.
+    require(pins.look([stranger]) == [], 'local_stranger_accepted')
+    with (patch.object(pins, '_literals_ok', lambda node: True), beside(gate) as port,
+          session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found):
         begin(found, [stranger], allow_public=True, plain_port=port)
         reply(SERVICE, exit_, root, stranger.name)
         refused = len(exit_.refused)
@@ -538,7 +542,9 @@ def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
             require(answer.startswith(b'HTTP/1.1 403 ') and f'https://{host}/private'.encode() in answer,
                     'page_not_stopped', f'{host} {answer[:200]}')
         require([*gate.pages] == [SERVICE, TARGET], 'page_not_noted', str([*gate.pages]))
-        require(exit_.refused[refused:] == [], 'stranger_has_seen_a_page', str(exit_.refused[refused:]))
+        # The system asks for names of its own at any moment, and those questions travel encrypted. Only a page counts.
+        seen = [target for target in exit_.refused[refused:] if target.endswith(':80') or target.startswith((SERVICE, TARGET))]
+        require(seen == [], 'stranger_has_seen_a_page', str(exit_.refused[refused:]))
         server.stop()
         wait(lambda: found.state()['state'] == 'no_node', 'dead_server_not_noticed', 40)
         require(not reaches_outside(), 'leak_without_the_stranger')

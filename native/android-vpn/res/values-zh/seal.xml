@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">封闭</string>
+    <string name="seal_hint">免费服务器及其背后的 Cloudflare 网络。服务器所有者看不到您访问了哪些网站，Cloudflare 看不到您的地址。</string>
+    <string name="seal_kind">封闭</string>
+    <string name="seal_finding">正在查找封闭路径</string>
+    <string name="seal_route">%1$s → Cloudflare（%2$s）</string>
+    <string name="seal_route_unknown">封闭路径已连接，出口国家/地区尚未确认。</string>
+    <string name="seal_other">另一台入口服务器</string>
+    <string name="seal_who_title">谁能看到什么</string>
+    <string name="seal_who_one">服务器能看到您的地址和您访问的网站。网站看到的是服务器。</string>
+    <string name="seal_who_sealed">第一台服务器能看到您的地址，但看不到您访问的网站。Cloudflare 能看到网站和第一台服务器，但看不到您的地址。网站看到的是 Cloudflare。</string>
+    <string name="seal_who_two">第一台服务器能看到您的地址，但看不到您访问的网站。第二台服务器能看到网站和第一台服务器，但看不到您的地址。网站看到的是第二台服务器。</string>
+    <string name="seal_limits">速度比只连接一台服务器慢，因为流量要经过两台服务器。Cloudflare 是一家能看到您访问网站的公司。有些网站会拒绝 WARP 地址，或要求更多验证。您的网络服务提供商仍能看到您在使用 VPN。登录账户后，网站就知道是您。</string>
+    <string name="seal_exit_note">Cloudflare 会选择靠近第一台服务器的出口。主页显示的国家/地区就是网站看到的国家/地区。</string>
+    <string name="seal_need_others">免费服务器由他人运营。使用封闭保护时，第一台服务器能看到您的地址，其后的 Cloudflare 能看到您访问的网站。</string>
+    <string name="seal_warp_consent">使用封闭保护前，请先接受 Cloudflare 条款。设备将通过服务器注册，以免 Cloudflare 看到您的地址。</string>
+    <string name="seal_direct_reg">您之前直接注册了 WARP，因此 Cloudflare 将注册信息与您的地址关联起来。请删除注册信息，再通过服务器重新注册。</string>
+    <string name="seal_reregister">通过服务器重新注册</string>
+    <string name="seal_reregistered">已通过服务器完成新注册。</string>
+    <string name="seal_reregister_fail">暂时无法通过服务器注册，请稍后重试。</string>
+    <string name="seal_all_sites">使用封闭保护时，所有网站都会通过 VPN 连接。若只想让被屏蔽的网站通过 VPN，请先选择标准防护。</string>
+    <string name="seal_only_sealed">封闭保护只能通过一台后接 Cloudflare 的服务器使用。请先选择标准防护。</string>
+    <string name="seal_games">开启封闭保护时无法使用。</string>
+    <string name="seal_no_pair">目前找不到封闭路径。要通过一台服务器连接吗？</string>
+    <string name="seal_no_pair_closed">目前找不到封闭路径。您选择了始终隐藏地址，因此不会改用保护较弱的方式。</string>
+    <string name="seal_id_checked">到服务器的线路已加密，且服务器身份已验证</string>
+    <string name="seal_id_checked_hint">现实协议、经过验证的传输层安全协议、线卫协议或采用现代加密算法的影梭协议。</string>
+    <string name="seal_id_unchecked">已加密，但服务器身份未经验证</string>
+    <string name="seal_id_unchecked_hint">传输途中可能有人提供其他证书。应用会自动优先选择身份已验证的服务器。</string>
+    <string name="seal_guard_line">第一台服务器看不到您访问的网站</string>
+    <string name="seal_guard_line_hint">流量通过 Cloudflare WARP 传输，因此第一台服务器无法读取或更改网页。</string>
+    <string name="seal_checked_only">仅使用身份已验证的服务器</string>
+    <string name="seal_checked_only_hint">可用服务器较少</string>
+    <string name="seal_page">保护</string>
+    <string name="seal_page_hint">谁能看到您访问了哪些网站</string>
+    <string name="seal_risk">向服务器所有者隐藏您访问的网站</string>
+    <string name="seal_risk_hint">“封闭”保护会经由服务器后方的 Cloudflare 转发。</string>
+</resources>

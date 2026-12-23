@@ -1,4 +1,4 @@
-const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","text https://marcosbl.com/lab/proxies/","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","json-records https://justfreeproxies.com/socks5-proxy-list.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://api.openproxylist.xyz/http.txt","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","text https://www.sslproxies.org/","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://api.proxynova.com/proxylist","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","json-records https://raw.githubusercontent.com/relayglass/free-proxy-list/main/all.json","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt","https://raw.githubusercontent.com/casals-ar/proxy-list/main/http","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","fields https://www.kaggle.com/api/v1/datasets/download/charles1995/free-public-proxies-2026/proxies.csv","auto https://gitlab.com/dp0148475/ProxyList2/-/raw/main/all.txt","auto https://gitlab.com/selfinvestwarehouse/PROXY-List/-/raw/master/http.txt","json-records https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/json/proxies.json","https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","socks5 https://codeberg.org/SirHowitzer/howitzer-socks5-proxies/raw/branch/main/data.txt","https://gitlab.com/dp0148475/ProxyList4/-/raw/main/all.txt","auto https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","text https://free-proxy-list.net/","text https://www.us-proxy.org/","html-table https://advanced.name/freeproxy?country=us","html-table https://www.kuaidaili.com/free/inha/1/","text https://free-proxy-list.net/en/us-proxy.html","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc"],"source_selection":{"schema_version":1,"catalog_revision":2026122202,"selected_ids":["new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"],"download_disabled_ids":[],"sets":[{"id":"default","members":["new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
+const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all data is made up.","ru":"Это демонстрация: настоящего подключения нет, а данные вымышлены.","uk":"Це демонстрація: справжнього підключення немає, а дані вигадані.","pl":"To wersja pokazowa: nie ma prawdziwego połączenia, a dane są zmyślone.","de":"Das ist eine Demo: Es gibt keine echte Verbindung, und die Daten sind erfunden.","fr":"Ceci est une démo : il n’y a pas de vraie connexion et les données sont inventées.","es":"Esto es una demostración: no hay conexión real y los datos son inventados.","pt":"Isto é uma demonstração: não há conexão real e os dados são inventados.","it":"Questa è una demo: non c’è una vera connessione e i dati sono inventati.","tr":"Bu bir demo: gerçek bir bağlantı yok, veriler de uydurma.","ja":"これはデモです。実際の接続はなく、データは架空のものです。","zh":"这是演示：没有真实连接，数据均为虚构。"},"download":{"de":"Herunterladen","en":"Download","es":"Descargar","fr":"Télécharger","it":"Scarica","ja":"ダウンロード","pl":"Pobierz","pt":"Baixar","ru":"Скачать","tr":"İndir","uk":"Завантажити","zh":"下载"},"places":["GB","FR","IT","ES","SE","CH","CA","KR","SG","AU","IN","ZA"],"releases":"https://github.com/DavidVoitenko/proxy-workbench/releases/latest","codes":{"app":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 45 45' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h45v45h-45z'/><path fill='#000' d='M4,4h7v1h-7zM12,4h1v1h-1zM15,4h1v1h-1zM19,4h1v1h-1zM21,4h1v1h-1zM23,4h5v1h-5zM29,4h2v1h-2zM34,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM12,5h2v1h-2zM19,5h1v1h-1zM22,5h2v1h-2zM25,5h4v1h-4zM30,5h1v1h-1zM32,5h1v1h-1zM34,5h1v1h-1zM40,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h2v1h-2zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h2v1h-2zM25,6h3v1h-3zM29,6h2v1h-2zM34,6h1v1h-1zM36,6h3v1h-3zM40,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM13,7h1v1h-1zM15,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM29,7h1v1h-1zM31,7h2v1h-2zM34,7h1v1h-1zM36,7h3v1h-3zM40,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM16,8h1v1h-1zM19,8h2v1h-2zM23,8h1v1h-1zM25,8h1v1h-1zM27,8h1v1h-1zM29,8h2v1h-2zM32,8h1v1h-1zM34,8h1v1h-1zM36,8h3v1h-3zM40,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM14,9h1v1h-1zM16,9h2v1h-2zM19,9h2v1h-2zM24,9h1v1h-1zM26,9h3v1h-3zM30,9h1v1h-1zM32,9h1v1h-1zM34,9h1v1h-1zM40,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM32,10h1v1h-1zM34,10h7v1h-7zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h2v1h-2zM26,11h1v1h-1zM29,11h4v1h-4zM4,12h1v1h-1zM7,12h7v1h-7zM16,12h1v1h-1zM25,12h2v1h-2zM30,12h1v1h-1zM32,12h2v1h-2zM36,12h1v1h-1zM38,12h3v1h-3zM4,13h2v1h-2zM9,13h1v1h-1zM11,13h1v1h-1zM17,13h2v1h-2zM20,13h1v1h-1zM22,13h1v1h-1zM25,13h1v1h-1zM28,13h5v1h-5zM35,13h5v1h-5zM4,14h4v1h-4zM10,14h2v1h-2zM14,14h1v1h-1zM16,14h1v1h-1zM19,14h2v1h-2zM22,14h3v1h-3zM26,14h2v1h-2zM29,14h1v1h-1zM31,14h2v1h-2zM34,14h3v1h-3zM40,14h1v1h-1zM4,15h1v1h-1zM9,15h1v1h-1zM12,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM20,15h5v1h-5zM27,15h2v1h-2zM30,15h3v1h-3zM35,15h1v1h-1zM37,15h4v1h-4zM5,16h1v1h-1zM7,16h5v1h-5zM14,16h1v1h-1zM19,16h1v1h-1zM24,16h1v1h-1zM27,16h2v1h-2zM31,16h2v1h-2zM34,16h2v1h-2zM37,16h1v1h-1zM40,16h1v1h-1zM4,17h2v1h-2zM8,17h1v1h-1zM11,17h2v1h-2zM14,17h1v1h-1zM16,17h2v1h-2zM19,17h2v1h-2zM22,17h1v1h-1zM24,17h2v1h-2zM27,17h1v1h-1zM29,17h3v1h-3zM36,17h2v1h-2zM4,18h2v1h-2zM8,18h4v1h-4zM19,18h1v1h-1zM22,18h3v1h-3zM29,18h1v1h-1zM31,18h3v1h-3zM36,18h5v1h-5zM6,19h1v1h-1zM8,19h1v1h-1zM11,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM19,19h1v1h-1zM23,19h1v1h-1zM25,19h2v1h-2zM28,19h1v1h-1zM31,19h2v1h-2zM34,19h2v1h-2zM37,19h2v1h-2zM5,20h2v1h-2zM8,20h3v1h-3zM13,20h1v1h-1zM16,20h2v1h-2zM21,20h3v1h-3zM25,20h2v1h-2zM28,20h2v1h-2zM31,20h2v1h-2zM34,20h1v1h-1zM38,20h3v1h-3zM5,21h3v1h-3zM11,21h1v1h-1zM13,21h1v1h-1zM16,21h1v1h-1zM18,21h1v1h-1zM25,21h3v1h-3zM29,21h3v1h-3zM33,21h1v1h-1zM35,21h1v1h-1zM37,21h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM12,22h1v1h-1zM15,22h4v1h-4zM20,22h1v1h-1zM23,22h1v1h-1zM25,22h2v1h-2zM28,22h2v1h-2zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM37,22h1v1h-1zM40,22h1v1h-1zM5,23h1v1h-1zM8,23h1v1h-1zM12,23h1v1h-1zM14,23h2v1h-2zM18,23h3v1h-3zM23,23h2v1h-2zM26,23h2v1h-2zM29,23h1v1h-1zM32,23h6v1h-6zM40,23h1v1h-1zM5,24h1v1h-1zM10,24h2v1h-2zM13,24h3v1h-3zM17,24h1v1h-1zM20,24h2v1h-2zM23,24h1v1h-1zM27,24h2v1h-2zM31,24h7v1h-7zM4,25h1v1h-1zM6,25h4v1h-4zM11,25h2v1h-2zM16,25h1v1h-1zM19,25h1v1h-1zM21,25h1v1h-1zM23,25h1v1h-1zM27,25h1v1h-1zM30,25h2v1h-2zM33,25h1v1h-1zM36,25h1v1h-1zM38,25h1v1h-1zM5,26h1v1h-1zM8,26h1v1h-1zM10,26h1v1h-1zM12,26h2v1h-2zM15,26h1v1h-1zM17,26h1v1h-1zM19,26h2v1h-2zM25,26h1v1h-1zM27,26h2v1h-2zM31,26h2v1h-2zM34,26h2v1h-2zM37,26h1v1h-1zM40,26h1v1h-1zM4,27h2v1h-2zM11,27h3v1h-3zM16,27h1v1h-1zM19,27h1v1h-1zM22,27h2v1h-2zM34,27h5v1h-5zM4,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM14,28h1v1h-1zM18,28h2v1h-2zM21,28h1v1h-1zM24,28h5v1h-5zM31,28h2v1h-2zM34,28h1v1h-1zM39,28h1v1h-1zM4,29h1v1h-1zM6,29h1v1h-1zM8,29h1v1h-1zM12,29h2v1h-2zM15,29h2v1h-2zM18,29h1v1h-1zM21,29h3v1h-3zM26,29h1v1h-1zM28,29h1v1h-1zM30,29h3v1h-3zM36,29h1v1h-1zM4,30h2v1h-2zM8,30h1v1h-1zM10,30h2v1h-2zM14,30h2v1h-2zM17,30h3v1h-3zM22,30h1v1h-1zM25,30h1v1h-1zM28,30h1v1h-1zM30,30h2v1h-2zM33,30h2v1h-2zM36,30h1v1h-1zM39,30h2v1h-2zM4,31h1v1h-1zM7,31h1v1h-1zM12,31h3v1h-3zM16,31h1v1h-1zM20,31h1v1h-1zM22,31h2v1h-2zM26,31h1v1h-1zM31,31h2v1h-2zM34,31h2v1h-2zM37,31h2v1h-2zM40,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM10,32h4v1h-4zM15,32h6v1h-6zM23,32h2v1h-2zM26,32h2v1h-2zM31,32h10v1h-10zM12,33h8v1h-8zM21,33h1v1h-1zM23,33h4v1h-4zM31,33h2v1h-2zM36,33h1v1h-1zM38,33h2v1h-2zM4,34h7v1h-7zM12,34h1v1h-1zM14,34h1v1h-1zM17,34h3v1h-3zM21,34h4v1h-4zM27,34h1v1h-1zM29,34h1v1h-1zM32,34h1v1h-1zM34,34h1v1h-1zM36,34h1v1h-1zM40,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM12,35h1v1h-1zM15,35h1v1h-1zM20,35h1v1h-1zM25,35h1v1h-1zM28,35h2v1h-2zM31,35h2v1h-2zM36,35h1v1h-1zM4,36h1v1h-1zM6,36h3v1h-3zM10,36h1v1h-1zM12,36h2v1h-2zM15,36h4v1h-4zM20,36h1v1h-1zM22,36h1v1h-1zM24,36h2v1h-2zM30,36h7v1h-7zM40,36h1v1h-1zM4,37h1v1h-1zM6,37h3v1h-3zM10,37h1v1h-1zM12,37h1v1h-1zM14,37h5v1h-5zM21,37h1v1h-1zM24,37h1v1h-1zM26,37h2v1h-2zM32,37h3v1h-3zM40,37h1v1h-1zM4,38h1v1h-1zM6,38h3v1h-3zM10,38h1v1h-1zM13,38h1v1h-1zM15,38h3v1h-3zM21,38h2v1h-2zM25,38h3v1h-3zM31,38h3v1h-3zM36,38h2v1h-2zM40,38h1v1h-1zM4,39h1v1h-1zM10,39h1v1h-1zM15,39h5v1h-5zM21,39h1v1h-1zM28,39h1v1h-1zM31,39h1v1h-1zM33,39h2v1h-2zM36,39h1v1h-1zM38,39h3v1h-3zM4,40h7v1h-7zM12,40h1v1h-1zM14,40h3v1h-3zM18,40h1v1h-1zM20,40h1v1h-1zM22,40h3v1h-3zM27,40h2v1h-2zM32,40h1v1h-1zM34,40h2v1h-2zM37,40h1v1h-1zM40,40h1v1h-1z'/></svg>","example":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 33 33' class='qr-svg' shape-rendering='crispEdges'><path fill='#fff' d='M0,0h33v33h-33z'/><path fill='#000' d='M4,4h7v1h-7zM13,4h2v1h-2zM18,4h1v1h-1zM20,4h1v1h-1zM22,4h7v1h-7zM4,5h1v1h-1zM10,5h1v1h-1zM15,5h1v1h-1zM17,5h1v1h-1zM19,5h2v1h-2zM22,5h1v1h-1zM28,5h1v1h-1zM4,6h1v1h-1zM6,6h3v1h-3zM10,6h1v1h-1zM12,6h1v1h-1zM16,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM24,6h3v1h-3zM28,6h1v1h-1zM4,7h1v1h-1zM6,7h3v1h-3zM10,7h1v1h-1zM12,7h7v1h-7zM22,7h1v1h-1zM24,7h3v1h-3zM28,7h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM12,8h2v1h-2zM20,8h1v1h-1zM22,8h1v1h-1zM24,8h3v1h-3zM28,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM17,9h3v1h-3zM22,9h1v1h-1zM28,9h1v1h-1zM4,10h7v1h-7zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h7v1h-7zM12,11h1v1h-1zM14,11h1v1h-1zM18,11h1v1h-1zM20,11h1v1h-1zM4,12h1v1h-1zM6,12h5v1h-5zM16,12h2v1h-2zM22,12h5v1h-5zM4,13h1v1h-1zM13,13h1v1h-1zM15,13h1v1h-1zM17,13h1v1h-1zM21,13h1v1h-1zM23,13h1v1h-1zM27,13h1v1h-1zM5,14h1v1h-1zM8,14h3v1h-3zM14,14h2v1h-2zM17,14h4v1h-4zM23,14h1v1h-1zM25,14h1v1h-1zM27,14h2v1h-2zM7,15h2v1h-2zM11,15h1v1h-1zM18,15h3v1h-3zM22,15h2v1h-2zM28,15h1v1h-1zM4,16h1v1h-1zM7,16h2v1h-2zM10,16h1v1h-1zM13,16h1v1h-1zM19,16h1v1h-1zM21,16h2v1h-2zM24,16h1v1h-1zM26,16h3v1h-3zM4,17h1v1h-1zM6,17h2v1h-2zM9,17h1v1h-1zM12,17h1v1h-1zM16,17h2v1h-2zM20,17h1v1h-1zM23,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM4,18h1v1h-1zM6,18h3v1h-3zM10,18h1v1h-1zM12,18h2v1h-2zM17,18h3v1h-3zM22,18h4v1h-4zM27,18h2v1h-2zM4,19h1v1h-1zM8,19h2v1h-2zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h2v1h-2zM19,19h6v1h-6zM28,19h1v1h-1zM4,20h1v1h-1zM6,20h6v1h-6zM13,20h1v1h-1zM16,20h1v1h-1zM18,20h1v1h-1zM20,20h5v1h-5zM26,20h1v1h-1zM12,21h3v1h-3zM19,21h2v1h-2zM24,21h2v1h-2zM4,22h7v1h-7zM14,22h3v1h-3zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM26,22h3v1h-3zM4,23h1v1h-1zM10,23h1v1h-1zM12,23h1v1h-1zM15,23h1v1h-1zM18,23h1v1h-1zM20,23h1v1h-1zM24,23h2v1h-2zM28,23h1v1h-1zM4,24h1v1h-1zM6,24h3v1h-3zM10,24h1v1h-1zM12,24h4v1h-4zM19,24h6v1h-6zM26,24h3v1h-3zM4,25h1v1h-1zM6,25h3v1h-3zM10,25h1v1h-1zM12,25h1v1h-1zM14,25h1v1h-1zM16,25h4v1h-4zM21,25h2v1h-2zM24,25h5v1h-5zM4,26h1v1h-1zM6,26h3v1h-3zM10,26h1v1h-1zM12,26h2v1h-2zM17,26h3v1h-3zM25,26h2v1h-2zM28,26h1v1h-1zM4,27h1v1h-1zM10,27h1v1h-1zM13,27h2v1h-2zM16,27h2v1h-2zM20,27h2v1h-2zM23,27h3v1h-3zM28,27h1v1h-1zM4,28h7v1h-7zM12,28h1v1h-1zM16,28h1v1h-1zM18,28h1v1h-1zM21,28h8v1h-8z'/></svg>"},"settings":{"settings_version":3,"targets":[{"name":"example.com","url":"https://example.com/","statuses":[200],"contains":"Example Domain","headers":{},"method":"GET"}],"sources":["auto https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt","text https://raw.githubusercontent.com/watchttvv/free-proxy-list/main/proxy.txt","json-records https://raw.githubusercontent.com/mauricegift/free-proxies/master/files/proxies.json","json-records https://myproxychecker.com/free-proxy-list/socks5/export.json","json-records https://myproxychecker.com/free-proxy-list/http/export.json","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/http.txt","https://raw.githubusercontent.com/themiralay/Proxy-List-World/master/data.txt","text https://marcosbl.com/lab/proxies/","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt","auto https://raw.githubusercontent.com/bond2bill/free-proxies/main/proxies.txt","json-records https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/proxies.json","json-records https://justfreeproxies.com/socks5-proxy-list.json","https://raw.githubusercontent.com/iddono13/proxy-list/main/live.txt","https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt","auto https://raw.githubusercontent.com/stormsia/proxy-list/main/working_proxies.txt","auto https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt","fields https://raw.githubusercontent.com/MrMarble/proxy-list/main/all.csv","json-records https://publicvpnlist.com/proxies/export.php?format=json","json-records https://raw.githubusercontent.com/MuhammadUsamaMX/Free-Proxy-Hunter/main/proxies/all.json","https://raw.githubusercontent.com/ShadowwwGod/free-proxy-list/main/proxies/http.txt","json-records https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_pretty.json","https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt","https://raw.githubusercontent.com/Ciara-12/PROXY-free/refs/heads/main/http.txt","json-records https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/json/all.json","https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt","socks4 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks4.txt","https://raw.githubusercontent.com/gproxynet/free-proxy-list/main/http.txt","https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt","https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt","json-records https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/main/proxies/all/data.json","socks4 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks4.txt","https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all","socks4 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks4&proxy_format=ipport&format=text","socks4 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks4/data.txt","https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=5000","https://api.openproxylist.xyz/http.txt","json-records https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/main/proxies/all/data.json","https://proxyspace.pro/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/http/data.txt","https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt","socks5 https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text","json-records https://raw.githubusercontent.com/dinoz0rg/proxy-list/main/checked_proxies/http.json","https://raw.githubusercontent.com/relayglass/free-proxy-list/main/protocol/https/https.txt","https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt","auto https://raw.githubusercontent.com/VMHeaven/VMHeaven.io-Free-Proxy-List/main/allproxy.txt","https://cdn.jsdelivr.net/gh/proxyscrape/free-proxy-list@main/proxies/protocols/https/data.txt","https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt","json-records https://raw.githubusercontent.com/proxio-io/proxy-list/main/all.json","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt","https://raw.githubusercontent.com/Vann-Dev/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/proxies.txt","json-records https://huggingface.co/datasets/litportnet/free-proxy-observations/resolve/main/all.json","json-records https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.json","json-records https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/proxies_dump.json","https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt","socks5 https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt","socks5 https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/socks5.txt","json-records https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/ALL/all.json","https://raw.githubusercontent.com/iplocate/free-proxy-list/main/protocols/http.txt","http-fields https://raw.githubusercontent.com/zloi-user/hideip.me/main/https.txt","https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/http.txt","https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt","https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt","https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt","text https://www.sslproxies.org/","html-table https://www.proxynova.com/proxy-server-list/","html-table https://www.freeproxy.world/","https://raw.githubusercontent.com/SoliSpirit/proxy-list/main/Countries/http/Afghanistan.txt","https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/main/Country/AE/http.txt","https://codeberg.org/dbarker/public-proxy-list/raw/branch/main/proxies.txt","https://gitea.com/vvon/openproxylist/raw/branch/main/HTTPS_RAW.txt","auto https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt","html-table https://list.proxylistplus.com/","html-table https://proxy-list.org/","https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt","json-records https://api.proxynova.com/proxylist","json-records https://raw.githubusercontent.com/Simatwa/free-proxies/main/files/metadata.json","json-records https://raw.githubusercontent.com/litportnet/free-proxy-list/live/proxies/countries/us/all.json","socks5 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt","json-records https://raw.githubusercontent.com/relayglass/free-proxy-list/main/all.json","https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt","https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt","https://raw.githubusercontent.com/casals-ar/proxy-list/main/http","https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt","socks5 https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt","socks4 https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt","fields https://www.kaggle.com/api/v1/datasets/download/charles1995/free-public-proxies-2026/proxies.csv","auto https://gitlab.com/dp0148475/ProxyList2/-/raw/main/all.txt","auto https://gitlab.com/selfinvestwarehouse/PROXY-List/-/raw/master/http.txt","json-records https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/json/proxies.json","https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt","https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt","https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt","https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt","https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/https/data.txt","geonode https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http%2Chttps%2Csocks4%2Csocks5","socks5 https://codeberg.org/SirHowitzer/howitzer-socks5-proxies/raw/branch/main/data.txt","https://gitlab.com/dp0148475/ProxyList4/-/raw/main/all.txt","auto https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt","socks5 https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/protocols/socks5/data.txt","text https://free-proxy-list.net/","text https://www.us-proxy.org/","html-table https://advanced.name/freeproxy?country=us","html-table https://www.kuaidaili.com/free/inha/1/","text https://free-proxy-list.net/en/us-proxy.html","https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt","https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt","https://raw.githubusercontent.com/wiki/gfpcom/free-proxy-list/lists/http.txt","page-json https://roundproxies.com/api/get-free-proxies/?limit=50&page=1&sort_by=lastChecked&sort_type=desc"],"source_selection":{"schema_version":1,"catalog_revision":2026122301,"selected_ids":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"],"download_disabled_ids":[],"sets":[{"id":"default","members":["proxy-workbench-fresh","new-031","new-055","new-111","new-112","cur-32","new-023","new-110","cur-06","new-103","new-086","new-109","new-101","cur-22","new-102","new-104","new-107","new-108","new-114","new-105","new-077","cur-24","new-041","new-048","new-044","cur-50","cur-37","cur-36","cur-39","new-008","cur-48","cur-04","cur-34","cur-51","cur-49","cur-30","new-060","new-075","cur-02","cur-23","cur-11","cur-14","cur-40","cur-46","new-079","cur-10","new-061","new-022","cur-09","cur-15","cur-19","new-009","cur-03","cur-13","cur-31","new-025","new-074","new-080","cur-20","cur-44","cur-45","new-032","cur-07","cur-08","cur-12","cur-27","cur-28","cur-35","cur-53","new-011","new-016","new-029","new-033","new-034","new-040","new-042","new-051","new-052","new-054","new-057","new-085","new-024","cur-42","new-076","cur-16","cur-01","cur-17","cur-21","cur-41","cur-47","new-026","new-038","new-039","new-081","cur-05","cur-25","cur-26","cur-29","cur-33","cur-55","new-035","new-036","new-056","cur-43","cur-52","cur-54","new-010","new-066","new-067","cur-18","cur-38","new-043","new-063"]}],"specs":{},"custom_sources":[]},"use_sources":true,"proxies":"","attempts":3,"timeout":8,"workers":128,"rate":100,"max_bytes":1048576,"source_timeout":60,"min_success":0.6666666666666666,"top":0,"sort":"recommended","request_profile":"workbench","denylist":"","reputation":{"local_enabled":true,"dnsbl_enabled":false,"dnsbl_zones":[],"timeout":2.5,"strict":false},"anonymity":{"judge_url":""},"min_anonymity":"any","connect_timeout":4,"fail_fast":true,"protocol":"all","max_latency":0,"countries":"","want":0,"detect_protocols":false,"watch":0,"prefilter":512,"exclude_hosting":false,"speedtest":{"url":"","max_bytes":5000000},"collection":""},"ai":{"all":"ai","services":[{"id":"chatgpt","name":"ChatGPT","site":"chatgpt.com","source":"https://help.openai.com/en/articles/7947663-chatgpt-supported-countries","terms":{"ru":"OpenAI пишет, что за доступ из страны вне её списка аккаунт могут заблокировать.","en":"OpenAI says that access from a country outside its list may get an account blocked."}},{"id":"claude","name":"Claude","site":"claude.ai","source":"https://www.anthropic.com/legal/supported-regions","terms":{"ru":"Anthropic разрешает пользоваться Claude только в странах из своего списка.","en":"Anthropic allows the use of Claude only in the countries on its list."}},{"id":"gemini","name":"Gemini","site":"gemini.google.com","source":"https://support.google.com/gemini/answer/13575153","terms":null},{"id":"copilot","name":"Copilot","site":"copilot.microsoft.com","source":"https://support.microsoft.com/en-us/microsoft-copilot/supported-regions-and-languages-in-microsoft-copilot","terms":null},{"id":"grok","name":"Grok","site":"grok.com","source":null,"terms":null},{"id":"perplexity","name":"Perplexity","site":"www.perplexity.ai","source":"https://www.perplexity.ai/hub/legal/terms-of-service","terms":null},{"id":"deepseek","name":"DeepSeek","site":"chat.deepseek.com","source":null,"terms":null},{"id":"midjourney","name":"Midjourney","site":"www.midjourney.com","source":null,"terms":null},{"id":"mistral","name":"Mistral","site":"chat.mistral.ai","source":"https://legal.mistral.ai/terms/row-consumer-terms","terms":null}],"notes":[{"id":"address","ru":"Приложение старается держать один адрес: при его смене такие сервисы завершают сеанс или просят войти снова.","en":"The app tries to keep one address: when it changes, such services end the session or ask you to sign in again."},{"id":"terms","ru":"Адрес в поддерживаемой стране не меняет условий сервиса: он может ограничить аккаунт.","en":"An address in a supported country does not change the terms of the service: it may limit an account."},{"id":"free","ru":"Бесплатные адреса эти сервисы часто блокируют. Свой ключ или сервер надёжнее.","en":"These services often block free addresses. A key or a server of your own is more reliable."}]},"catalog":{"revision":0,"published_at":null,"total":0,"sets":[],"access_groups":[],"facets":{},"supports":{},"sources":[]}};
 'use strict';
 // The demo shows the real pages of the app. This file stands in for the program behind them:
 // it answers every request of the pages from memory, with invented data, and nothing leaves the browser.
@@ -48,7 +48,7 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
     tools: {desync: {running: false, port: null, strategy: null}, telegram: {running: false, port: null}, sharing: {running: false, guests: 0, used: 0},
       tor: {available: false, running: false, progress: 0}},
     options: {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [], system_proxy: true, kill_switch: false, allow_public: false,
-      use_desync: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
+      use_desync: false, use_warp: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
     shield: null
   };
   const session = view.session, options = view.options, finish = new Map();
@@ -89,11 +89,13 @@ const DEMO = {"note":{"en":"This is a demo: there is no real connection, and all
   /** The protection: what was chosen, and what is on now. Two servers never stand in the same country. */
   function shield() {
     const on = session.phase === 'connected' && session.current, exit = on && session.current.country;
-    const now = !on ? null : options.shield === 'two' ? 'two' : 'one';
+    const active = !on ? null : options.shield === 'sealed' ? 'sealed' : options.shield === 'two' ? 'two' : 'one';
     const entry = options.entry_country && options.entry_country !== exit ? options.entry_country : PLACES.find(item => item.country !== exit && item.country !== 'DE').country;
-    return {level: options.shield, now, pair: now === 'two' ? {id: 'pair', latency_ms: session.current.latency_ms, met: false,
-      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: null}} : null, proving: false, walled: false,
-      spare: now === 'two' ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false};
+    const isPaired = active === 'two' || active === 'sealed';
+    return {level: options.shield, now: active, pair: isPaired ? {id: active === 'sealed' ? 'pair:warp' : 'pair', latency_ms: session.current.latency_ms, met: false,
+      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: active === 'sealed' ? 'WARP' : null, warp: active === 'sealed'}} : null, proving: false, walled: false,
+      spare: isPaired ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false,
+      warp: {consent: Boolean(options.use_warp), registered: Boolean(options.use_warp), via_server: Boolean(options.use_warp), direct: false}};
   }
 
   /** Three stages in about five seconds: the network, the servers with a count, the sites. */
@@ -2238,7 +2240,8 @@ function renderResultRows(rowsContainer, data, page, start) {
     const flag = getCountryFlag(row.country);
 
     const telegram = telegramResultLink(rawProxy);
-    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" target="_blank" rel="noopener">TG</a>` : '';
+    const tgSign = typeof pwbServiceSign === 'object' ? pwbServiceSign.html('telegram', 'Telegram', 'xs') : 'TG';
+    const tgBtn = telegram ? `<a href="${esc(telegram)}" class="button chip row-tg-btn" title="Telegram" aria-label="Telegram" target="_blank" rel="noopener">${tgSign}</a>` : '';
 
     const boltSvg = typeof pwIcon === 'function' ? pwIcon('bolt', 13) : '!';
     const starSvg = typeof pwIcon === 'function' ? pwIcon('star', 13) : '★';
@@ -2680,8 +2683,10 @@ function fillTargetPresetChips(chipsContainer) {
     btn.dataset.presetName = preset.name;
     const iconName = TARGET_ICONS[preset.name] || 'globe';
     const plusSvg = typeof pwIcon === 'function' ? pwIcon('plus', 12) : '+';
-    const svcSvg = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
-    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSvg}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
+    const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.url) || pwbServiceSign.id(preset.name))
+      ? pwbServiceSign.html(preset.url || preset.name, preset.name, 'xs')
+      : (typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '');
+    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSign}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
     btn.onclick = (e) => {
       e.preventDefault();
       togglePresetTarget(preset);
@@ -2763,8 +2768,13 @@ function serviceVerificationBadge(preset) {
 function serviceRowHtml(preset) {
   const on = serviceCatalogState.selected.includes(preset.id);
   const probes = (preset.probes || []).length;
+  const firstUrl = preset.probes && preset.probes[0] ? preset.probes[0].url : '';
+  const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.id) || pwbServiceSign.id(firstUrl) || pwbServiceSign.id(preset.title_en || preset.title_ru))
+    ? pwbServiceSign.html(preset.id || firstUrl, preset.title_en || preset.title_ru, 'sm')
+    : '';
   return `<label class="svc-row${on ? ' selected' : ''}">
     <input type="checkbox" class="svc-check" data-svc-check="${esc(preset.id)}" ${on ? 'checked' : ''}>
+    ${sign}
     <span class="svc-row-main">
       <strong>${esc(serviceText(preset, 'title'))}</strong>
       <span class="catalog-id">${esc(preset.id)} v${fmt(preset.version)}</span>
@@ -3198,6 +3208,11 @@ function transportCell(runtime) {
   return parts.join(' ');
 }
 
+function safeCatalogUrl(value) {
+  const text = String(value || '').trim();
+  return /^https?:\/\/[^\s\\]+$/i.test(text) ? text : '';
+}
+
 async function loadCatalogDetail(sourceId) {
   catalogDetailId = sourceId;
   const node = $('catalog-detail');
@@ -3206,6 +3221,7 @@ async function loadCatalogDetail(sourceId) {
   try {
     const row = await api('/api/source-catalog/' + encodeURIComponent(sourceId));
     const runtime = row.runtime || {};
+    const termsHref = safeCatalogUrl(row.terms_url);
     const evidence = Object.entries(row.evidence || {}).map(([key, value]) =>
       `<tr><td>${esc(key)}</td><td>${esc(value.state || '—')}</td><td>${esc(value.checked_at || '—')}</td></tr>`).join('');
     const history = (row.history || []).map(item => `<tr>
@@ -3225,7 +3241,7 @@ async function loadCatalogDetail(sourceId) {
           <h3 data-i18n="cat.rights">Terms and data license</h3>
           <p class="hint">${esc(t('cat.checkedOn'))}: ${esc((row.rights || {}).checked_at || row.checked_at || '—')}</p>
           <p class="hint">data_license: ${esc((row.rights || {}).data_license || 'unknown')} · code_license: ${esc((row.rights || {}).code_license || 'unknown')}</p>
-          ${row.terms_url ? `<a class="catalog-terms" href="${esc(row.terms_url)}" target="_blank" rel="noopener">${esc(t('cat.termsLink'))}</a>` : ''}
+          ${termsHref ? `<a class="catalog-terms" href="${esc(termsHref)}" target="_blank" rel="noopener noreferrer">${esc(t('cat.termsLink'))}</a>` : ''}
         </div>
         <div>
           <h3 data-i18n="cat.cache">Stored data</h3>
@@ -3496,7 +3512,7 @@ async function openScopeDialog() {
 'use strict';
 
 const $ = id => document.getElementById(id);
-const PRODUCT_VERSION = '4.0.0';
+const PRODUCT_VERSION = '4.1.0';
 const LANG_KEY = 'proxy-workbench-lang';
 let settings;
 let state = {};
@@ -5938,7 +5954,7 @@ const messages = {
     'workspace.clients.checkForAnotherMiddlewareThatChanges': "Check for another middleware that changes the proxy. Do not log request headers.",
     'workspace.github.about': "About the project",
     'workspace.github.what': "A free VPN with one button and free proxies in one app.",
-    'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, MIT licence.",
+    'workspace.github.who': "Made by {owner} together with people on GitHub. Open source, AGPL-3.0 licence.",
     'workspace.github.version': "Version {version}",
     'workspace.github.news': "What is new",
     'workspace.github.star': "Give it a star",
@@ -6031,7 +6047,7 @@ const messages = {
     'workspace.licences.title': "Licenses",
     'workspace.licences.hint': "What you may do with the app and whose work is inside",
     'workspace.licences.open': "Show licenses",
-    'workspace.licences.own': "The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the license stays with each copy.",
+    'workspace.licences.own': "The app itself is under the AGPL-3.0 license. You may use, copy and change it free of charge, at work too. If you pass on a changed version or let others use it over a network, you must give them the source under the same license.",
     'workspace.licences.warranty': "There is no warranty: the app comes as it is, and its authors are not liable for damage.",
     'workspace.licences.core': "Mihomo {version} keeps the connection. It is a separate program of other authors under the GPL-3.0.",
     'workspace.licences.coreSource': "Its source code",
@@ -6353,7 +6369,7 @@ const messages = {
     'workspace.own.turnNext': "Next change at {time}. Servers in turn: {count}.",
     'workspace.own.turnLater': "It starts after you connect.",
     'workspace.own.why.one_server': "There is nothing to change to: one more working server of yours is needed.",
-    'workspace.own.why.shield': "With double protection or Tor the address does not change by the clock.",
+    'workspace.own.why.shield': "With sealed protection, double protection or Tor the address does not change by the clock.",
     'workspace.own.why.constant': "One constant server is chosen, so the address stays.",
     'workspace.own.why.chain': "Double protection is on, so the address does not change.",
     'workspace.own.why.without_server': "Sites open without a server now, so there is no address to change.",
@@ -6515,7 +6531,7 @@ const messages = {
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
     'workspace.unblock.programs.chain': "The list waits: double protection is on.",
-    'workspace.unblock.programs.shield': "The list waits: double protection or Tor is chosen.",
+    'workspace.unblock.programs.shield': "The list waits: sealed protection, double protection or Tor is chosen.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.ads.title': "Block ads and trackers",
@@ -7898,6 +7914,10 @@ const messages = {
     'workspace.unblock.calls.blocked': "Games and calls: they do not get through",
     'workspace.unblock.calls.passOff': "Games and calls: they work once you turn on “Entire computer”",
     'workspace.unblock.calls.pass': "Games and calls: they work",
+    'loss.good': "good",
+    'loss.fair': "fair",
+    'loss.poor': "poor",
+    'loss.line': "Lost packets: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "After the restart only the browser is protected. The system will ask for a password",
     'workspace.unblock.home.devicePast': "Calls in the browser and some programs still go past it. The system will ask for a password",
     'workspace.unblock.home.addressUnknown': "Could not find out whether sites see your address",
@@ -7971,7 +7991,7 @@ const messages = {
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
     'workspace.unblock.shield.title': "Protection",
-    'workspace.unblock.shield.way': "Protection: usual or double",
+    'workspace.unblock.shield.way': "Protection: usual, sealed or double",
     'workspace.unblock.shield.line.one': "Protection: usual",
     'workspace.unblock.shield.line.two': "Protection: double",
     'workspace.unblock.shield.line.tor': "Protection: through Tor",
@@ -7979,6 +7999,41 @@ const messages = {
     'workspace.unblock.shield.now.two': "Double protection",
     'workspace.unblock.shield.now.tor': "Protection through Tor",
     'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
+    'workspace.unblock.seal.title': "Sealed",
+    'seal.new': "New",
+    'seal.discover': "Sealed protection: hide sites from the server",
+    'seal.checkHint': "Hide which sites you open from this server: turn on Sealed protection",
+    'workspace.unblock.seal.text': "A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.",
+    'workspace.unblock.seal.kind': "Sealed",
+    'workspace.unblock.seal.line': "Protection: sealed",
+    'workspace.unblock.seal.now': "Sealed protection",
+    'workspace.unblock.seal.autoWay': "Server and Cloudflare WARP",
+    'workspace.unblock.seal.route': "Sealed protection: {entry} → {exit} (Cloudflare)",
+    'workspace.unblock.seal.less': "Less than sealed protection right now",
+    'workspace.unblock.seal.proving': "Checking the server and Cloudflare…",
+    'workspace.unblock.seal.spare': "Spare servers: {count}.",
+    'workspace.unblock.seal.noSpare': "No spare server yet.",
+    'workspace.unblock.seal.other': "Another first server",
+    'workspace.unblock.seal.noneLeft': "There is no other working first server right now. The present one stays.",
+    'workspace.unblock.seal.needTerms': "Sealed protection uses Cloudflare WARP. Read and accept the terms of Cloudflare first.",
+    'workspace.unblock.seal.openWarp': "Open Cloudflare terms",
+    'workspace.unblock.seal.viaServerHint': "Your device key for Cloudflare is registered through the server, so Cloudflare does not see your address.",
+    'workspace.unblock.seal.acceptAndUse': "Accept and use sealed protection",
+    'workspace.unblock.seal.directWarn': "An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.",
+    'workspace.unblock.seal.reregister': "Replace key through a server",
+    'workspace.unblock.seal.reregistered': "Done. The old key was deleted and a new key was registered through a server.",
+    'workspace.unblock.seal.consent': "Sealed protection needs a server with UDP before Cloudflare. Allow free servers or add your own.",
+    'workspace.unblock.seal.none': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again, or choose one server.",
+    'workspace.unblock.seal.noneKept': "No sealed protection yet: a working UDP server and Cloudflare path were not found. Try again.",
+    'workspace.unblock.seal.closed': "The sealed path stopped, so traffic is closed. The app is looking for another first server.",
+    'workspace.unblock.seal.closedWhole': "The sealed path stopped, so traffic is closed. To search again, press Disconnect, then Connect. In between sites see your address.",
+    'workspace.unblock.seal.limits': "Cloudflare is one company and sees the sites you open, without your address. Some sites refuse WARP addresses or ask more checks. Your provider still sees that you use a VPN. It is slower than one server.",
+    'workspace.unblock.seal.way.label': "Way to the server",
+    'workspace.unblock.seal.way.checked': "The way to the server is encrypted and its identity is checked",
+    'workspace.unblock.seal.way.unverified': "Encrypted, but the identity of the server is not checked",
+    'workspace.unblock.seal.way.plain': "The way to the server is not encrypted",
+    'workspace.unblock.seal.checkedOnly.title': "Only with a checked identity",
+    'workspace.unblock.seal.checkedOnly.text': "Skip servers whose identity cannot be checked. Fewer servers may be available.",
     'workspace.unblock.shield.less.one': "Only one server so far, not what you chose",
     'workspace.unblock.shield.less.two': "Still two servers, not what you chose",
     'workspace.unblock.shield.less.tor': "Still through Tor, not what you chose",
@@ -8046,6 +8101,8 @@ const messages = {
     'workspace.unblock.countries.unchecked': "Servers: {count}, not checked yet",
     'workspace.unblock.countries.working': "{speed} · working: {working}",
     'workspace.unblock.countries.reading': "Reading the server lists. This takes a few seconds.",
+    'workspace.unblock.countries.hidden': "Without a connection the lists are not read by themselves, because their sites would see your address.",
+    'workspace.unblock.countries.readNow': "Read lists",
     'workspace.unblock.countries.ask': "How many servers each country has is shown after you allow free servers.",
     'workspace.unblock.countries.nameless': "{count} more servers name no country. We try them too.",
     'workspace.unblock.countries.servers': "Servers: {country}",
@@ -8060,6 +8117,65 @@ const messages = {
     'workspace.unblock.countries.changed': "Now you use another server.",
     'workspace.unblock.countries.noOther': "No other working server was found now. The present one is still on.",
     'workspace.unblock.countries.works': "A server works there · {speed}",
+    'workspace.unblock.places.now.reading': "Reading the lists of servers",
+    'workspace.unblock.places.now.checking': "Checking servers: {done} of {total}",
+    'workspace.unblock.places.now.checkingPlain': "Checking servers",
+    'workspace.unblock.places.now.checkingCountry': "Checking servers of {country}: {done} of {total}",
+    'workspace.unblock.places.now.checkingCountryPlain': "Checking servers of {country}",
+    'workspace.unblock.places.now.checkingRest': "Asking servers that name no country ({country}): {done} of {total}",
+    'workspace.unblock.places.now.checkingRestPlain': "Asking servers that name no country ({country})",
+    'workspace.unblock.places.now.opening': "Opening a site through the server",
+    'workspace.unblock.places.now.foundOpening': "A server was found. Opening a site through it",
+    'workspace.unblock.places.now.reserve': "Preparing the reserve",
+    'workspace.unblock.places.now.reserveCount': "Preparing the reserve: {done} of {total}",
+    'workspace.unblock.places.now.moreBusy': "Looking for more ({country}): {done} of {total}. Your connection stays on.",
+    'workspace.unblock.places.now.moreStart': "Looking for more servers ({country}). Your connection stays on.",
+    'workspace.unblock.places.step.reading': "Reading the lists of servers",
+    'workspace.unblock.places.step.named': "Checking servers of {country}",
+    'workspace.unblock.places.step.rest': "Asking servers that name no country",
+    'workspace.unblock.places.step.widened': "No server that names this country works right now.",
+    'workspace.unblock.places.step.noneNamed': "none worked",
+    'workspace.unblock.places.updating': "The lists are being updated, more countries will come. Now: {count}",
+    'workspace.unblock.places.updated': "Lists updated at {time} · countries: {count}",
+    'workspace.unblock.places.counts': "working {checked} · in the lists {listed}",
+    'workspace.unblock.places.listed': "In the lists: {count}",
+    'workspace.unblock.places.order.label': "Order of countries",
+    'workspace.unblock.places.order.speed': "Fastest first",
+    'workspace.unblock.places.order.name': "By name",
+    'workspace.unblock.places.order.many': "Most servers",
+    'workspace.unblock.places.order.region': "By region",
+    'workspace.unblock.places.region.europe': "Europe",
+    'workspace.unblock.places.region.asia': "Asia",
+    'workspace.unblock.places.region.america': "America",
+    'workspace.unblock.places.region.oceania': "Australia and Oceania",
+    'workspace.unblock.places.region.africa': "Africa",
+    'workspace.unblock.places.found': "Servers found: {count}",
+    'workspace.unblock.places.openCountry': "Servers of {country}",
+    'workspace.unblock.places.more': "Find more servers here",
+    'workspace.unblock.places.moreDone': "Found more servers: {count}.",
+    'workspace.unblock.places.moreNone': "No more working servers were found here now.",
+    'workspace.unblock.places.noServersYet': "No servers have been checked here yet. Choose this country to look for one.",
+    'workspace.unblock.places.connectCountry': "Connect through {country}",
+    'workspace.unblock.places.showAll': "Show all servers: {count}",
+    'workspace.unblock.places.checkedNow': "checked just now",
+    'workspace.unblock.places.agoMin': "checked {count} min ago",
+    'workspace.unblock.places.agoHour': "checked {count} h ago",
+    'workspace.unblock.places.agoDay': "checked {count} d ago",
+    'workspace.unblock.places.ban': "Never use it again",
+    'workspace.unblock.places.banAsk': "This server will not be tried any more. You can take that back at the end of the page Countries.",
+    'workspace.unblock.places.pardon': "Allow the servers you turned away: {count}",
+    'workspace.unblock.places.pardoned': "The turned-away servers may be tried again.",
+    'workspace.unblock.places.how.title': "How this works",
+    'workspace.unblock.places.how.from': "Where the servers come from",
+    'workspace.unblock.places.how.fromText': "We have no servers of our own. People post free ones in open lists on the internet, and the app reads these lists.",
+    'workspace.unblock.places.how.grow': "Why more countries come",
+    'workspace.unblock.places.how.growText': "Some servers come with the app. The large lists are downloaded after the first start and then every few hours, so countries appear by and by.",
+    'workspace.unblock.places.how.check': "What a check is",
+    'workspace.unblock.places.how.checkText': "The app opens a page through the server and looks which country sites see. A server that is silent or stands elsewhere is left out.",
+    'workspace.unblock.places.how.numbers': "What the numbers mean",
+    'workspace.unblock.places.how.numbersText': "First the app asks servers that name the country. When none of them works, it asks others that name no country, up to 300 at a time. So the number is not how many servers the country has.",
+    'workspace.unblock.places.how.empty': "Why a country can be empty",
+    'workspace.unblock.places.how.emptyText': "Free servers come and go every hour, and in some countries nobody posts any. Try a country near by, or this one again later.",
     'workspace.unblock.speed.w.fast': "fast",
     'workspace.unblock.speed.w.normal': "good",
     'workspace.unblock.speed.w.slow': "slow",
@@ -10750,7 +10866,7 @@ const messages = {
     'workspace.clients.checkForAnotherMiddlewareThatChanges': "Проверьте, не меняет ли прокси другой обработчик. Не записывайте заголовки запросов в журнал.",
     'workspace.github.about': "О проекте",
     'workspace.github.what': "Бесплатный VPN одной кнопкой и бесплатные прокси в одной программе.",
-    'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия MIT.",
+    'workspace.github.who': "Делает {owner} вместе с людьми с GitHub. Код открыт, лицензия AGPL-3.0.",
     'workspace.github.version': "Версия {version}",
     'workspace.github.news': "Что нового",
     'workspace.github.star': "Поставить звезду",
@@ -10843,7 +10959,7 @@ const messages = {
     'workspace.licences.title': "Лицензии",
     'workspace.licences.hint': "Что можно делать с программой и чей труд внутри",
     'workspace.licences.open': "Показать лицензии",
-    'workspace.licences.own': "Сама программа — под лицензией MIT. Её можно бесплатно использовать, копировать и менять, в том числе на работе. Условие одно: текст лицензии остаётся при каждой копии.",
+    'workspace.licences.own': "Сама программа под лицензией AGPL-3.0. Её можно бесплатно использовать, копировать и менять, в том числе на работе. Если вы передаёте изменённую версию или даёте доступ к ней по сети, нужно дать исходный код под той же лицензией.",
     'workspace.licences.warranty': "Гарантий нет: программа даётся как есть, за ущерб её авторы не отвечают.",
     'workspace.licences.core': "Соединение держит Mihomo {version}. Это отдельная программа других авторов под лицензией GPL-3.0.",
     'workspace.licences.coreSource': "Её исходный код",
@@ -11165,7 +11281,7 @@ const messages = {
     'workspace.own.turnNext': "Следующая смена в {time}. Серверов по кругу: {count}.",
     'workspace.own.turnLater': "Начнётся, когда вы подключитесь.",
     'workspace.own.why.one_server': "Менять не на что: нужен ещё один ваш рабочий сервер.",
-    'workspace.own.why.shield': "При двойной защите и через Tor адрес по времени не меняется.",
+    'workspace.own.why.shield': "При закрытой, двойной защите и через Tor адрес по времени не меняется.",
     'workspace.own.why.constant': "Выбран один постоянный сервер, поэтому адрес не меняется.",
     'workspace.own.why.chain': "Включена двойная защита, поэтому адрес не меняется.",
     'workspace.own.why.without_server': "Сайты сейчас открываются без сервера, менять нечего.",
@@ -11327,7 +11443,7 @@ const messages = {
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
     'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
-    'workspace.unblock.programs.shield': "Список пока не действует: выбрана двойная защита или Tor.",
+    'workspace.unblock.programs.shield': "Список пока не действует: выбрана закрытая защита, двойная защита или Tor.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.ads.title': "Блокировать рекламу и слежку",
@@ -12710,6 +12826,10 @@ const messages = {
     'workspace.unblock.calls.blocked': "Игры и звонки: не проходят",
     'workspace.unblock.calls.passOff': "Игры и звонки: пройдут, если включить «Весь компьютер»",
     'workspace.unblock.calls.pass': "Игры и звонки: проходят",
+    'loss.good': "хорошо",
+    'loss.fair': "терпимо",
+    'loss.poor': "плохо",
+    'loss.line': "Потери пакетов: {pct}% · {word}",
     'workspace.unblock.home.devicePartly': "После включения компьютера защищён только браузер. Система спросит пароль",
     'workspace.unblock.home.devicePast': "Звонки в браузере и часть программ идут мимо. Система спросит пароль",
     'workspace.unblock.home.addressUnknown': "Не удалось узнать, видят ли сайты ваш адрес",
@@ -12783,7 +12903,7 @@ const messages = {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Защита: обычная или двойная",
+    'workspace.unblock.shield.way': "Защита: обычная, закрытая или двойная",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
@@ -12791,6 +12911,41 @@ const messages = {
     'workspace.unblock.shield.now.two': "Двойная защита",
     'workspace.unblock.shield.now.tor': "Защита через Tor",
     'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
+    'workspace.unblock.seal.title': "Закрытая",
+    'seal.new': "Новое",
+    'seal.discover': "Закрытая защита: скрыть сайты от сервера",
+    'seal.checkHint': "Скрыть открываемые сайты от этого сервера: включите закрытую защиту",
+    'workspace.unblock.seal.text': "Бесплатный сервер и за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес.",
+    'workspace.unblock.seal.kind': "Закрытая",
+    'workspace.unblock.seal.line': "Защита: закрытая",
+    'workspace.unblock.seal.now': "Закрытая защита",
+    'workspace.unblock.seal.autoWay': "Сервер и Cloudflare WARP",
+    'workspace.unblock.seal.route': "Закрытая защита: {entry} → {exit} (Cloudflare)",
+    'workspace.unblock.seal.less': "Сейчас защита слабее закрытой",
+    'workspace.unblock.seal.proving': "Проверяем сервер и Cloudflare…",
+    'workspace.unblock.seal.spare': "Серверов в запасе: {count}.",
+    'workspace.unblock.seal.noSpare': "Запасного сервера пока нет.",
+    'workspace.unblock.seal.other': "Другой первый сервер",
+    'workspace.unblock.seal.noneLeft': "Другого рабочего первого сервера сейчас нет. Остался прежний.",
+    'workspace.unblock.seal.needTerms': "Для закрытой защиты используется Cloudflare WARP. Сначала прочитайте и примите условия Cloudflare.",
+    'workspace.unblock.seal.openWarp': "Открыть условия Cloudflare",
+    'workspace.unblock.seal.viaServerHint': "Ключ устройства для Cloudflare регистрируется через сервер, поэтому Cloudflare не видит ваш адрес.",
+    'workspace.unblock.seal.acceptAndUse': "Принять и включить закрытую защиту",
+    'workspace.unblock.seal.directWarn': "Прежний ключ Cloudflare был зарегистрирован напрямую с этого компьютера, поэтому Cloudflare видел его вместе с вашим адресом. Замените его через сервер, чтобы получить новый ключ.",
+    'workspace.unblock.seal.reregister': "Заменить ключ через сервер",
+    'workspace.unblock.seal.reregistered': "Готово. Старый ключ удалён, а новый зарегистрирован через сервер.",
+    'workspace.unblock.seal.consent': "Для закрытой защиты нужен сервер с UDP перед Cloudflare. Разрешите бесплатные серверы или добавьте свой.",
+    'workspace.unblock.seal.none': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз или выберите один сервер.",
+    'workspace.unblock.seal.noneKept': "Пока закрытой защиты нет: не нашёлся рабочий сервер с UDP и выходом через Cloudflare. Попробуйте ещё раз.",
+    'workspace.unblock.seal.closed': "Закрытый путь прервался, поэтому трафик остановлен. Приложение ищет другой первый сервер.",
+    'workspace.unblock.seal.closedWhole': "Закрытый путь прервался, поэтому трафик остановлен. Чтобы искать снова, нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.seal.limits': "Cloudflare это одна компания, и она видит открываемые сайты, но без вашего адреса. Некоторые сайты не пускают адреса WARP или чаще просят проверки. Провайдер всё равно видит, что используется VPN. Работает медленнее, чем через один сервер.",
+    'workspace.unblock.seal.way.label': "Путь до сервера",
+    'workspace.unblock.seal.way.checked': "Путь до сервера зашифрован, и его подлинность проверяется",
+    'workspace.unblock.seal.way.unverified': "Зашифровано, но подлинность сервера не проверяется",
+    'workspace.unblock.seal.way.plain': "Путь до сервера не зашифрован",
+    'workspace.unblock.seal.checkedOnly.title': "Только с проверкой сервера",
+    'workspace.unblock.seal.checkedOnly.text': "Не брать серверы, подлинность которых нельзя проверить. Серверов станет меньше.",
     'workspace.unblock.shield.less.one': "Пока работает один сервер, а не то, что выбрано",
     'workspace.unblock.shield.less.two': "Пока работают два сервера, а не то, что выбрано",
     'workspace.unblock.shield.less.tor': "Пока работает Tor, а не то, что выбрано",
@@ -12858,6 +13013,8 @@ const messages = {
     'workspace.unblock.countries.unchecked': "Серверов: {count}, ещё не проверены",
     'workspace.unblock.countries.working': "{speed} · работают: {working}",
     'workspace.unblock.countries.reading': "Читаем списки серверов. Это несколько секунд.",
+    'workspace.unblock.countries.hidden': "Без подключения списки сами не читаются: сайты со списками увидят ваш адрес.",
+    'workspace.unblock.countries.readNow': "Прочитать списки",
     'workspace.unblock.countries.ask': "Сколько серверов в каждой стране, будет видно, когда вы разрешите бесплатные серверы.",
     'workspace.unblock.countries.nameless': "Ещё {count} серверов не называют страну. Их тоже пробуем.",
     'workspace.unblock.countries.servers': "Серверы: {country}",
@@ -12872,6 +13029,65 @@ const messages = {
     'workspace.unblock.countries.changed': "Теперь вы подключены через другой сервер.",
     'workspace.unblock.countries.noOther': "Другого рабочего сервера сейчас не нашлось. Прежний остался.",
     'workspace.unblock.countries.works': "Есть рабочий сервер · {speed}",
+    'workspace.unblock.places.now.reading': "Читаем списки серверов",
+    'workspace.unblock.places.now.checking': "Проверяем серверы: {done} из {total}",
+    'workspace.unblock.places.now.checkingPlain': "Проверяем серверы",
+    'workspace.unblock.places.now.checkingCountry': "Проверяем серверы ({country}): {done} из {total}",
+    'workspace.unblock.places.now.checkingCountryPlain': "Проверяем серверы ({country})",
+    'workspace.unblock.places.now.checkingRest': "Проверяем серверы без указанной страны ({country}): {done} из {total}",
+    'workspace.unblock.places.now.checkingRestPlain': "Проверяем серверы без указанной страны ({country})",
+    'workspace.unblock.places.now.opening': "Открываем сайт через сервер",
+    'workspace.unblock.places.now.foundOpening': "Сервер нашёлся. Открываем через него сайт",
+    'workspace.unblock.places.now.reserve': "Готовим запас серверов",
+    'workspace.unblock.places.now.reserveCount': "Готовим запас серверов: {done} из {total}",
+    'workspace.unblock.places.now.moreBusy': "Ищем ещё ({country}): {done} из {total}. Подключение не прервётся.",
+    'workspace.unblock.places.now.moreStart': "Ищем ещё серверы ({country}). Подключение не прервётся.",
+    'workspace.unblock.places.step.reading': "Читаем списки серверов",
+    'workspace.unblock.places.step.named': "Проверяем серверы этой страны ({country})",
+    'workspace.unblock.places.step.rest': "Проверяем серверы без указанной страны",
+    'workspace.unblock.places.step.widened': "Серверы, у которых указана эта страна, сейчас не работают.",
+    'workspace.unblock.places.step.noneNamed': "не сработали",
+    'workspace.unblock.places.updating': "Списки обновляются, стран станет больше. Сейчас: {count}",
+    'workspace.unblock.places.updated': "Списки обновлены: {time} · стран: {count}",
+    'workspace.unblock.places.counts': "рабочих {checked} · в списках {listed}",
+    'workspace.unblock.places.listed': "В списках: {count}",
+    'workspace.unblock.places.order.label': "Порядок стран",
+    'workspace.unblock.places.order.speed': "Быстрые",
+    'workspace.unblock.places.order.name': "По алфавиту",
+    'workspace.unblock.places.order.many': "Больше серверов",
+    'workspace.unblock.places.order.region': "По частям света",
+    'workspace.unblock.places.region.europe': "Европа",
+    'workspace.unblock.places.region.asia': "Азия",
+    'workspace.unblock.places.region.america': "Америка",
+    'workspace.unblock.places.region.oceania': "Австралия и Океания",
+    'workspace.unblock.places.region.africa': "Африка",
+    'workspace.unblock.places.found': "Найдено серверов: {count}",
+    'workspace.unblock.places.openCountry': "Серверы: {country}",
+    'workspace.unblock.places.more': "Найти здесь ещё серверы",
+    'workspace.unblock.places.moreDone': "Найдено ещё серверов: {count}.",
+    'workspace.unblock.places.moreNone': "Новых рабочих серверов здесь сейчас не нашлось.",
+    'workspace.unblock.places.noServersYet': "Здесь ещё нет проверенных серверов. Выберите эту страну, чтобы поискать рабочий сервер.",
+    'workspace.unblock.places.connectCountry': "Подключиться: {country}",
+    'workspace.unblock.places.showAll': "Показать все серверы: {count}",
+    'workspace.unblock.places.checkedNow': "проверен только что",
+    'workspace.unblock.places.agoMin': "проверен {count} мин назад",
+    'workspace.unblock.places.agoHour': "проверен {count} ч назад",
+    'workspace.unblock.places.agoDay': "проверен {count} д назад",
+    'workspace.unblock.places.ban': "Больше не использовать",
+    'workspace.unblock.places.banAsk': "Приложение больше не будет пробовать этот сервер. Вернуть его можно в конце страницы «Страны».",
+    'workspace.unblock.places.pardon': "Вернуть отключённые серверы: {count}",
+    'workspace.unblock.places.pardoned': "Отключённые серверы снова можно пробовать.",
+    'workspace.unblock.places.how.title': "Как это работает",
+    'workspace.unblock.places.how.from': "Откуда серверы",
+    'workspace.unblock.places.how.fromText': "Своих серверов у нас нет. Бесплатные выкладывают разные люди в открытых списках в интернете, а приложение эти списки читает.",
+    'workspace.unblock.places.how.grow': "Почему стран становится больше",
+    'workspace.unblock.places.how.growText': "Часть серверов приходит вместе с приложением. Большие списки скачиваются после первого запуска, потом раз в несколько часов, поэтому страны появляются постепенно.",
+    'workspace.unblock.places.how.check': "Как проверяется сервер",
+    'workspace.unblock.places.how.checkText': "Приложение открывает через него страницу и смотрит, какую страну видят сайты. Если сервер молчит или стоит в другой стране, он не подходит.",
+    'workspace.unblock.places.how.numbers': "Что значат числа",
+    'workspace.unblock.places.how.numbersText': "Сначала проверяются серверы, у которых указана эта страна. Если ни один не работает, приложение проверяет другие, без указанной страны, до 300 за раз. Поэтому число не означает, сколько серверов в стране.",
+    'workspace.unblock.places.how.empty': "Почему в стране может быть пусто",
+    'workspace.unblock.places.how.emptyText': "Бесплатные серверы появляются и пропадают каждый час, а в некоторых странах их никто не выкладывает. Попробуйте соседнюю страну или зайдите сюда позже.",
     'workspace.unblock.speed.w.fast': "быстро",
     'workspace.unblock.speed.w.normal': "нормально",
     'workspace.unblock.speed.w.slow': "медленно",
@@ -16703,10 +16919,135 @@ function getCountryFlag(code) {
   return `<span class="flag-round${known ? '' : ' is-globe'}" aria-hidden="true">${known ? drawFlag(code.toUpperCase()).outerHTML : pwIcon('globe', 16)}</span>`;
 }
 
+'use strict';
+// Real service signs from /art/services.svg (generated by packaging/icon/services.py).
+// Matches canonical IDs, hostnames, aliases and names just like Android ServiceFace.java.
+// Unknown sites get a deterministic letter tile with data-tone="0..7" (zero inline styles, CSP-safe).
+
+(() => {
+  const MAP = new Map([
+    ['youtube', 'youtube'], ['youtube.com', 'youtube'], ['youtu.be', 'youtube'], ['music.youtube.com', 'youtube'],
+    ['instagram', 'instagram'], ['instagram.com', 'instagram'],
+    ['x', 'x'], ['x.com', 'x'], ['twitter', 'x'], ['twitter.com', 'x'],
+    ['tiktok', 'tiktok'], ['tiktok.com', 'tiktok'],
+    ['facebook', 'facebook'], ['facebook.com', 'facebook'], ['fb.com', 'facebook'], ['fb', 'facebook'],
+    ['telegram', 'telegram'], ['telegram.org', 'telegram'], ['t.me', 'telegram'], ['web.telegram.org', 'telegram'],
+    ['whatsapp', 'whatsapp'], ['whatsapp.com', 'whatsapp'], ['wa.me', 'whatsapp'], ['web.whatsapp.com', 'whatsapp'],
+    ['discord', 'discord'], ['discord.com', 'discord'], ['discord.gg', 'discord'],
+    ['chatgpt', 'chatgpt'], ['chatgpt.com', 'chatgpt'], ['openai', 'chatgpt'], ['openai.com', 'chatgpt'], ['openai api', 'chatgpt'], ['api.openai.com', 'chatgpt'],
+    ['claude', 'claude'], ['claude.ai', 'claude'], ['anthropic', 'claude'], ['anthropic.com', 'claude'],
+    ['gemini', 'gemini'], ['gemini.google.com', 'gemini'],
+    ['copilot', 'copilot'], ['copilot.microsoft.com', 'copilot'],
+    ['grok', 'grok'], ['grok.com', 'grok'],
+    ['perplexity', 'perplexity'], ['perplexity.ai', 'perplexity'],
+    ['deepseek', 'deepseek'], ['deepseek.com', 'deepseek'], ['chat.deepseek.com', 'deepseek'],
+    ['midjourney', 'midjourney'], ['midjourney.com', 'midjourney'],
+    ['mistral', 'mistral'], ['mistral.ai', 'mistral'], ['chat.mistral.ai', 'mistral'],
+  ]);
+
+  const PREFIX_KEYS = [
+    ['youtube', 'youtube'], ['instagram', 'instagram'], ['tiktok', 'tiktok'], ['facebook', 'facebook'],
+    ['telegram', 'telegram'], ['whatsapp', 'whatsapp'], ['discord', 'discord'],
+    ['chatgpt', 'chatgpt'], ['openai', 'chatgpt'], ['claude', 'claude'], ['gemini', 'gemini'],
+    ['copilot', 'copilot'], ['grok', 'grok'], ['perplexity', 'perplexity'], ['deepseek', 'deepseek'],
+    ['midjourney', 'midjourney'], ['mistral', 'mistral'],
+  ];
+
+  function normalize(input) {
+    let value = String(input || '').trim().toLowerCase();
+    const scheme = value.indexOf('://');
+    if (scheme >= 0) value = value.slice(scheme + 3);
+    const slash = value.indexOf('/');
+    if (slash >= 0) value = value.slice(0, slash);
+    const query = value.indexOf('?');
+    if (query >= 0) value = value.slice(0, query);
+    const hash = value.indexOf('#');
+    if (hash >= 0) value = value.slice(0, hash);
+    while (value.startsWith('www.') || value.startsWith('m.') || value.startsWith('web.')) {
+      value = value.startsWith('m.') ? value.slice(2) : value.slice(4);
+    }
+    return value.replace(/:\d+$/, '').trim();
+  }
+
+  function id(value) {
+    if (value == null) return null;
+    const raw = String(value).trim().toLowerCase();
+    if (!raw) return null;
+    const direct = MAP.get(raw);
+    if (direct) return direct;
+    const norm = normalize(raw);
+    if (MAP.has(norm)) return MAP.get(norm);
+    for (const [host, svc] of MAP) {
+      if (host.includes('.') && norm.endsWith('.' + host)) return svc;
+    }
+    // Check preset / catalog IDs like "service.youtube", "tg-web", "openai-api", "YouTube page + speed"
+    const cleaned = raw.replace(/^service[._-]/, '');
+    if (MAP.has(cleaned)) return MAP.get(cleaned);
+    for (const [token, svc] of PREFIX_KEYS) {
+      if (new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`).test(raw)) return svc;
+    }
+    if (/(^|[._-])(yt)([._-]|$)/.test(raw)) return 'youtube';
+    if (/(^|[._-])(tg)([._-]|$)/.test(raw)) return 'telegram';
+    return null;
+  }
+
+  function fallbackMeta(value, labelText) {
+    const source = normalize(value || labelText || '') || String(labelText || value || '');
+    let glyph = '?';
+    for (let i = 0; i < source.length; i++) {
+      const ch = source[i];
+      if (/[\p{L}\p{N}]/u.test(ch)) {
+        glyph = ch.toUpperCase();
+        break;
+      }
+    }
+    let hash = 0;
+    for (let i = 0; i < source.length; i++) hash = (hash * 31 + source.charCodeAt(i)) | 0;
+    return {glyph, tone: (hash & 0x7fffffff) % 8};
+  }
+
+  function escapeAttr(text) {
+    return String(text || '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  }
+
+  function html(value, labelText, size = '') {
+    const found = id(value) || (labelText ? id(labelText) : null);
+    const cls = size ? ` pw-svc-${size}` : '';
+    if (found) {
+      return `<span class="pw-svc-mark${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-${found}"></use></svg></span>`;
+    }
+    const {glyph, tone} = fallbackMeta(value, labelText);
+    return `<span class="pw-svc-mark pw-svc-letter${cls}" data-tone="${tone}" data-glyph="${escapeAttr(glyph)}" aria-hidden="true"></span>`;
+  }
+
+  function node(value, labelText, size = '') {
+    const found = id(value) || (labelText ? id(labelText) : null);
+    const span = document.createElement('span');
+    span.className = 'pw-svc-mark' + (size ? ` pw-svc-${size}` : '');
+    span.setAttribute('aria-hidden', 'true');
+    if (found) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      use.setAttribute('href', `art/services.svg#svc-${found}`);
+      svg.append(use);
+      span.append(svg);
+    } else {
+      const {glyph, tone} = fallbackMeta(value, labelText);
+      span.classList.add('pw-svc-letter');
+      span.dataset.tone = String(tone);
+      span.dataset.glyph = glyph;
+    }
+    return span;
+  }
+
+  globalThis.pwbServiceSign = {id, node, html};
+})();
+
 // The page "Protection" of the Internet tab: how much one stranger may learn. unblock.js brings its
 // state and its commands, this file draws the choice, the pair and the way through the servers.
 
-const SHIELD_LEVELS = ['one', 'two', 'tor'];
+const SHIELD_LEVELS = ['one', 'sealed', 'two', 'tor'];
 
 /** The way from this computer to a site: one glass sphere for each server, with a flag where the country is measured. */
 function drawShieldRoute(box, stops) {
@@ -16718,10 +17059,17 @@ function drawShieldRoute(box, stops) {
     icon.append(flagShape('path', {d: path}));
     return icon;
   };
-  const spheres = stops.map(code => {
+  const spheres = stops.map(stop => {
+    const code = typeof stop === 'string' ? stop : stop?.code || '';
+    const isWarp = typeof stop === 'object' && stop?.warp === true;
     const sphere = document.createElement('span');
-    sphere.className = 'ob-sphere';
+    sphere.className = 'ob-sphere' + (isWarp ? ' ob-sphere-warp' : '');
     if (code) sphere.append(drawFlag(code));
+    else if (isWarp) {
+      const icon = flagShape('svg', {viewBox: '0 0 24 24', class: 'ob-sphere-cloud', 'aria-hidden': 'true'});
+      icon.append(flagShape('path', {d: 'M7 18h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 6.8 9.2 3.5 3.5 0 0 0 7 18z'}));
+      sphere.append(icon);
+    }
     return sphere;
   });
   const line = document.createElement('span');
@@ -16740,10 +17088,12 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
   /** The pair in use. Both countries are measured, or the service does not call it a pair. */
   const pair = () => {
-    const found = shield()?.now === 'two' ? shield().pair : null;
+    const now = shield()?.now;
+    const found = now === 'two' || now === 'sealed' ? shield().pair : null;
     return found && country(found.entry) && country(found.exit) ? found : null;
   };
-  const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout']
+  const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout',
+    'terms_required', 'warp_no_endpoint', 'warp_unreachable', 'warp_unavailable', 'warp_rejected', 'warp_rate_limited']
     .includes(state()?.auto?.code) && !state()?.auto?.running;
   /** This level turns "stay offline" on by itself, so a closed connection always needs its way out in sight. */
   const closed = () => running() && state()?.session?.phase === 'blocked';
@@ -16757,6 +17107,13 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
       try { await act('save_options', {shield: next}); } finally { wanted = null; }
     }).then(() => {
       if (level() !== next) return;
+      if (next === 'sealed') {
+        // Cloudflare terms must be accepted on the WARP page first, never ticked by itself.
+        if (options().use_warp !== true) return open('warp');
+        if (!options().allow_public && (shield().own || 0) < 1) return strangers();
+        if (running() || busy()) return search();
+        return;
+      }
       // Two servers of strangers need the same yes as one.
       if (next === 'two' && !options().allow_public && (shield().own || 0) < 2) return strangers();
       if (running() || busy()) return search();
@@ -16766,11 +17123,11 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     open('');
     try { await reply.done; } catch (error) {
       if (error?.code !== 'no_pair') throw error;
-      notice('guard', {key: 'shield.noneLeft'});
+      notice('guard', {key: level() === 'sealed' ? 'seal.noneLeft' : 'shield.noneLeft'});
     }
   }));
   function change(values) {
-    return work('guard', () => act('save_options', values)).then(() => { if (running() && level() === 'two') return search(); });
+    return work('guard', () => act('save_options', values)).then(() => { if (running() && ['two', 'sealed'].includes(level())) return search(); });
   }
   async function load() {
     if (places || !known()) return;
@@ -16788,19 +17145,31 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     line.hidden = !known() || searching || !less && !proving && level() === 'one' && now !== 'chain';
     if (known()) {
       line.classList.toggle('ob-open', Boolean(less));
-      write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
-        label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level())));
+      const text = proving ? label(level() === 'sealed' ? 'seal.proving' : 'shield.proving')
+        : on && now === 'chain' ? label('shield.now.chain')
+        : less ? label(level() === 'sealed' ? 'seal.less' : now === 'sealed' ? 'seal.now' : 'shield.less.' + now)
+        : found ? label(now === 'sealed' ? 'seal.route' : 'shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))})
+        : on && now === 'sealed' ? label('seal.now')
+        : !(on && now) && level() === 'sealed' ? label('seal.line')
+        : label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level()));
+      write(el('level-text'), text);
     }
     el('route').hidden = !found;
     line.classList.toggle('ob-glass', Boolean(found));
-    if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
+    if (found) drawShieldRoute(el('route'), now === 'sealed' ? [country(found.entry), {code: country(found.exit), warp: true}] : [country(found.entry), country(found.exit)]);
     // One server is never taken in silence. Whoever always hides his address is not even asked.
-    el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
-    const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
+    const code = state()?.auto?.code;
+    el('level-one').hidden = !lacking() || searching || on || options().hide_address === true || code === 'terms_required';
+    const why = level() === 'sealed' && code === 'terms_required' ? 'seal.needTerms'
+      : level() === 'sealed' && code === 'public_nodes_need_consent' ? 'seal.consent'
+      : level() === 'two' && code === 'public_nodes_need_consent' ? 'shield.consent'
+      : !lacking() ? ''
+      : level() === 'tor' ? 'shield.noTor'
+      : level() === 'sealed' ? (running() ? shield().walled === true ? 'seal.closedWhole' : 'seal.closed' : options().hide_address === true ? 'seal.noneKept' : 'seal.none')
       // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
-      running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
-    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
-      proving, told: found?.met === true ? label('shield.met') : ''};
+      : running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole' || why === 'seal.closedWhole',
+      proving, told: found?.met === true && now !== 'sealed' ? label('shield.met') : ''};
   }
 
   function fill(select, chosen, taken, behind = false) {
@@ -16817,7 +17186,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
   function render() {
     for (const part of ['guard-levels', 'guard-route']) el(part).hidden = !known();       // An older service has no levels.
     if (!known()) return;
-    const chosen = wanted || level(), found = pair(), now = shield();
+    const chosen = wanted || level(), found = pair(), now = shield(), warpState = now.warp || {};
     for (const item of SHIELD_LEVELS) {
       const card = el('guard-' + item);
       card.setAttribute('aria-checked', String(item === chosen));
@@ -16826,18 +17195,26 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     el('guard-tor').disabled = now.tor !== true && chosen !== 'tor';
     write(el('guard-tor-text'), label(now.tor === true ? 'shield.tor.text' : 'shield.tor.missing'));
     el('guard-tor-open').hidden = now.tor === true;
-    drawShieldRoute(el('guard-route'), found && chosen === 'two' ? [country(found.entry), country(found.exit)] : chosen === 'one' ? [''] : chosen === 'two' ? ['', ''] : ['', '', '']);
-    el('guard-pair').hidden = chosen !== 'two';
+    drawShieldRoute(el('guard-route'), found && chosen === 'two' ? [country(found.entry), country(found.exit)]
+      : found && chosen === 'sealed' ? [country(found.entry), {code: country(found.exit), warp: true}]
+      : chosen === 'one' ? [''] : chosen === 'sealed' ? ['', {code: '', warp: true}] : chosen === 'two' ? ['', ''] : ['', '', '']);
+    el('guard-seal').hidden = chosen !== 'sealed';
+    el('guard-seal-terms').hidden = chosen !== 'sealed' || options().use_warp === true;
+    el('guard-seal-direct').hidden = chosen !== 'sealed' || warpState.direct !== true;
+    el('guard-pair').hidden = chosen !== 'two' && chosen !== 'sealed';
+    write(el('guard-other'), label(chosen === 'sealed' ? 'seal.other' : 'shield.other'));
     el('guard-now').hidden = !found;
     if (found) {
-      write(el('guard-now-text'), label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
-      write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : found.exit.own ? label('shield.ownIsLast') : '',
-        found.met === true ? label('shield.met') : '', label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
+      const isSealed = now.now === 'sealed';
+      write(el('guard-now-text'), label(isSealed ? 'seal.route' : 'shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
+      write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : !isSealed && found.exit.own ? label('shield.ownIsLast') : '',
+        !isSealed && found.met === true ? label('shield.met') : '',
+        label(now.spare > 0 ? (isSealed ? 'seal.spare' : 'shield.spare') : (isSealed ? 'seal.noSpare' : 'shield.noSpare'), {count: now.spare})].filter(Boolean).join(' '));
     }
-    fill(el('guard-entry'), now.entry_country, options().country);
-    fill(el('guard-exit'), options().country, now.entry_country, true);
-    el('guard-own').hidden = !(now.own > 0);
-    el('guard-own-note').hidden = !(now.own > 0) || now.own_place === 'exit';
+    fill(el('guard-entry'), now.entry_country, chosen === 'sealed' ? '' : options().country);
+    fill(el('guard-exit'), options().country, chosen === 'sealed' ? '' : now.entry_country, chosen !== 'sealed');
+    el('guard-own').hidden = chosen === 'sealed' || !(now.own > 0);
+    el('guard-own-note').hidden = chosen === 'sealed' || !(now.own > 0) || now.own_place === 'exit';
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }
 
@@ -16855,6 +17232,11 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     cards[(at + step + cards.length) % cards.length].focus();
   });
   el('guard-other').addEventListener('click', another);
+  el('guard-seal-rereg').addEventListener('click', () => work('guard', async () => {
+    const reply = await act('warp.reregister', {accept_terms: true});
+    if (reply?.done) await reply.done;
+    notice('guard', {key: 'seal.reregistered', tone: 'good'});
+  }));
   el('guard-entry').addEventListener('change', event => change({entry_country: event.target.value}));
   el('guard-exit').addEventListener('change', event => change({country: event.target.value}));
   el('guard-own-place').addEventListener('change', event => change({own_place: event.target.value}));
@@ -17592,18 +17974,18 @@ function addTarget(target={}) {
     cleanUrl = cleanUrl.replace(/^http:\/\//i, '');
   }
 
-  const sName = (target.name || '').toLowerCase();
-  let sIconName = 'globe';
-  if (sName.includes('youtube')) sIconName = 'play';
-  else if (sName.includes('telegram')) sIconName = 'send';
-  else if (sName.includes('google')) sIconName = 'search';
-  else if (sName.includes('discord')) sIconName = 'chat';
-  else if (sName.includes('github')) sIconName = 'gitBranch';
-  else if (sName.includes('cloudflare')) sIconName = 'cloud';
-  else if (sName.includes('instagram')) sIconName = 'camera';
-  else if (sName.includes('wiki')) sIconName = 'book';
-  else if (sName.includes('openai')) sIconName = 'cpu';
-  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  let sIcon = '';
+  if (typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))) {
+    sIcon = pwbServiceSign.html(target.url || target.name, target.name, 'sm');
+  } else {
+    const sName = (target.name || '').toLowerCase();
+    let sIconName = 'globe';
+    if (sName.includes('google')) sIconName = 'search';
+    else if (sName.includes('github')) sIconName = 'gitBranch';
+    else if (sName.includes('cloudflare')) sIconName = 'cloud';
+    else if (sName.includes('wiki')) sIconName = 'book';
+    sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  }
 
   node.innerHTML = `
     <div class="target-main-row">
@@ -17984,7 +18366,8 @@ function drawToolReturn(panel) {
 
 // What the bar told to press goes away with its panel.
 document.addEventListener('close', event => {
-  if (!event.target.contains($('tool-return'))) return;
+  // Whoever is quick closes the panel before the bar has moved into it.
+  if (!event.target.contains($('tool-return')) && !event.target.contains(toolVisit?.find() || null)) return;
   if (toolVisit) toolVisit.hint = '';
   drawToolReturn();
 }, true);
@@ -21406,10 +21789,13 @@ function renderAttemptInspector(row) {
       const label = group.length ? t('details.passedRatio', {passed:fmt(successful), total:fmt(group.length)})
         : t(row.aborted === true ? 'targetHealth.skipped_rows' : 'targetHealth.missing_rows');
       const tone = !group.length ? 'subtle' : successful === group.length ? 'pass-all' : successful ? 'pass-part' : 'pass-none';
+      const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+        ? pwbServiceSign.html(target.url || target.name, target.name, 'sm')
+        : `<span class="target-num-badge">${index+1}</span>`;
       return `<section class="target-detail-section">
         <div class="target-detail-header">
           <div class="target-title-group">
-            <span class="target-num-badge">${index+1}</span>
+            ${svcSign}
             <div class="target-title-texts">
               <h3 class="target-name">${esc(target.name || t('details.targetService', {number:index+1}))}</h3>
               <span class="target-url">${esc(target.url || '')}</span>
@@ -24078,7 +24464,10 @@ function renderMatrix(data) {
   const head = targets.map((target, i) => {
     const {passed, count} = totals[i];
     const label = count ? t('details.passedRatio', {passed: fmt(passed), total: fmt(count)}) : '—';
-    return `<th scope="col" title="${esc(target.url)}">${esc(target.name || target.url)}<br>${esc(label)}</th>`;
+    const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))
+      ? pwbServiceSign.html(target.url || target.name, target.name, 'xs') + ' '
+      : '';
+    return `<th scope="col" title="${esc(target.url)}"><span class="matrix-target-head">${sign}<span>${esc(target.name || target.url)}</span></span><br>${esc(label)}</th>`;
   }).join('');
   body.innerHTML = `<table class="matrix-table" aria-label="${esc(t('results.matrix'))}"><thead>
     <tr><th scope="col">${esc(t('col.proxy'))}</th>${head}<th scope="col">${esc(t('col.success'))}</th></tr>
@@ -25406,8 +25795,14 @@ function catalogReason(code, text) {
   return code && t(key) !== key ? t(key) : text || '';
 }
 
+function safeCatalogUrl(value) {
+  const text = String(value || '').trim();
+  return /^https?:\/\/[^\s\\]+$/i.test(text) ? text : '';
+}
+
 function catalogRowHtml(row) {
   const runtime = row.runtime || {};
+  const termsHref = safeCatalogUrl(row.terms_url);
   const stateLabel = t(`cat.state.${row.state}`);
   const stateClass = ['failed', 'quarantined'].includes(row.state) ? 'fail'
     : ['stale'].includes(row.state) ? 'warn'
@@ -25436,7 +25831,7 @@ function catalogRowHtml(row) {
       <div title="${esc(t('cat.termsLink'))}">${esc(t(`cat.group.${row.access_group}`))}</div>
       <div class="text-muted">${esc(row.access)}</div>
       ${row.checked_at ? `<div class="text-muted">${esc(row.checked_at.slice(0, 10))}</div>` : ''}
-      ${row.terms_url ? `<a class="catalog-terms" href="${esc(row.terms_url)}" target="_blank" rel="noopener">${esc(t('cat.termsLink'))}</a>` : ''}
+      ${termsHref ? `<a class="catalog-terms" href="${esc(termsHref)}" target="_blank" rel="noopener noreferrer">${esc(t('cat.termsLink'))}</a>` : ''}
     </div>
     <div class="catalog-cell catalog-cell-state">
       <span class="badge status-badge ${stateClass}" title="${esc(accessNote || '')}">${esc(stateLabel)}</span>
@@ -28135,6 +28530,7 @@ function setupDiagnosticsListeners() {
 // the rows calls `pwbGuardRows(box)`. Names of sites and servers reach the page only as text.
 (() => {
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
+  const sealLabel = (key, values) => uiLabel('unblock.seal.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
   const boxes = new Map();                  // Place -> 'now', 'rows' or both.
@@ -28210,13 +28606,19 @@ function setupDiagnosticsListeners() {
     }
     for (const name of Object.keys(answers)) {
       const row = seen[name];
-      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row) continue;
-      const kind = !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
+      const quality = name === 'server' ? (row?.quality || state.guard?.server_quality || state.session?.current?.identity || '') : '';
+      if (name === 'plain' && !state.guard?.guards || name === 'server' && !row && !quality) continue;
+      const kind = name === 'server' && row?.ok === false ? 'no'
+        : name === 'server' && quality ? (quality === 'checked' ? 'yes' : 'no')
+        : !row || row.ok === null ? 'unknown' : row.ok ? 'yes' : 'no';
       // Traffic without encryption is refused by a rule. Until that was tried, nothing is promised.
       const key = name === 'plain' && !row ? 'plain.wait' : answers[name][kind];
+      const textValue = name === 'server' && row?.ok === false ? label('server.no')
+        : name === 'server' && ['checked', 'unverified', 'plain'].includes(quality) ? sealLabel('way.' + quality)
+        : label(key);
       const item = make('li'), text = make('span');
       item.dataset.kind = kind;
-      text.append(make('b', '', label(key)));
+      text.append(make('b', '', textValue));
       if (row) text.append(make('small', '', [row.sites?.length && quoted(row.sites.join(', ')), label('at', {time: time(row.at)})].filter(Boolean).join(' · ')));
       item.append(mark(kind), text);
       list.append(item);
@@ -28227,9 +28629,9 @@ function setupDiagnosticsListeners() {
 
   // ---- One row for each protection ------------------------------------------------
 
-  function row(name, {values, more = [], toggle, says = name + '.text'} = {}) {
+  function row(name, {values, more = [], toggle, says = name + '.text', heading, body} = {}) {
     const item = make('section', 'pw-guard-row'), text = make('div');
-    const title = make('b', '', label(name + '.title')), about = make('p', '', label(says, values));
+    const title = make('b', '', heading ?? label(name + '.title')), about = make('p', '', body ?? label(says, values));
     text.append(title, about, ...more);
     item.append(text);
     if (toggle) {
@@ -28277,6 +28679,8 @@ function setupDiagnosticsListeners() {
     }
     found.push(stopped());
     found.push(row('forged', {more: [guard.forged && small('forged.count', {count: guard.forged}), small('forged.limit')].filter(Boolean)}));
+    found.push(row('checkedOnly', {heading: sealLabel('checkedOnly.title'), body: sealLabel('checkedOnly.text'),
+      toggle: {on: options.checked_only === true, run: () => send('save_options', {checked_only: options.checked_only !== true})}}));
     found.push(row('own', {toggle: {on: !guard.helpers, run: () => send('guard.save', {helpers: !guard.helpers})}}));
     return found;
   }
@@ -28347,7 +28751,7 @@ function setupDiagnosticsListeners() {
     const {session = {}, options = {}, guard, capabilities} = state;
     // Only a change is drawn. A poll must not take the focus or speak to a screen reader again.
     const key = JSON.stringify([lang, busy, failed, dismissed, guard, capabilities, session.phase, session.code, session.way, session.device,
-      session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
+      session.sites, session.running, session.current?.identity, options.device, options.kill_switch, options.checked_only, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
     for (const [box, part] of boxes) {
@@ -28684,8 +29088,8 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   function layout() {
     const mode = desiredMode();
     if (mode === activeMode && (places.size || mode === 'advanced')) return;
+    if (mode === 'narrow' || activeMode === 'narrow') closeLangMenu();      // It moves only there. Elsewhere it may be open by now.
     activeMode = mode;
-    closeLangMenu();
     for (const dialog of [menu, filters]) if (dialog?.open) dialog.close();
     restoreAll();
 
@@ -28938,8 +29342,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const countryCodes = $('quick-countries'), countrySelect = $('shell-country-select');
   function showCountries() {
     const value = countryCodes.value.trim().toUpperCase();
-    if (countrySelect.dataset.lang !== lang) {
-      countrySelect.dataset.lang = lang;
+    // The words of a language can come after the page. Then the list is made once more.
+    const known = lang + ' ' + t('shell.anyCountry');
+    if (countrySelect.dataset.lang !== known) {
+      countrySelect.dataset.lang = known;
       const rows = COUNTRIES_LIST.map(c => [getCountryName(c.code), c.code]).sort((a, b) => a[0].localeCompare(b[0], lang));
       countrySelect.replaceChildren(new Option(t('shell.anyCountry'), ''), ...rows.map(([name, code]) => new Option(name, code)));
     }
@@ -34014,6 +34420,7 @@ if ($('gh-problem')) {
   }
   document.addEventListener('visibilitychange', pauseMotion);
   document.addEventListener('pwb:tab', pauseMotion);
+  queueMicrotask(pauseMotion);
 
   /* Offscreen animation pauser (used for repeating shimmers / spinners) */
   function observeOffscreen(el) {
@@ -34463,19 +34870,21 @@ if ($('gh-problem')) {
     function currentSeconds() { return running ? baseSeconds + (Date.now() - startedAt) / 1000 : baseSeconds; }
     function scheduleNext() {
       clearTick();
-      if (!running || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!running || !present()) return;
       const sec = currentSeconds();
       roller.set(Math.floor(sec));
       const wait = 1000 - ((sec * 1000) % 1000) + 12;
       timeoutId = setTimeout(scheduleNext, wait);
     }
-    const unVis = onVisibilityChange((hidden) => { if (hidden) clearTick(); else if (running) scheduleNext(); });
+    const unVis = onVisibilityChange((hidden) => { if (hidden || !present()) clearTick(); else if (running) scheduleNext(); });
+    const onTab = () => { if (!present()) clearTick(); else if (running) scheduleNext(); };
+    document.addEventListener('pwb:tab', onTab);
     if (opts.autoStart) start();
     function start() { if (running) return; running = true; startedAt = Date.now(); scheduleNext(); }
     function pause() { if (!running) return; baseSeconds = currentSeconds(); running = false; clearTick(); }
     function reset(sec = 0) { baseSeconds = sec; startedAt = Date.now(); roller.set(Math.floor(sec)); if (running) scheduleNext(); }
     return { start, pause, reset, isRunning: () => running, getSeconds: () => Math.floor(currentSeconds()),
-      destroy() { clearTick(); unVis(); roller.destroy(); } };
+      destroy() { clearTick(); unVis(); document.removeEventListener('pwb:tab', onTab); roller.destroy(); } };
   }
 
   // Parse backend share.qr_svg into exact module grid for center-outward QR assembly
@@ -34511,7 +34920,9 @@ if ($('gh-problem')) {
   const DUR_NODE_SKIP_FADE = 420; // ms: skipped node fade out
   const DUR_CHOSEN_SPIRAL = 420;  // ms: chosen node spiral into lens
 
-  const STEADY_FRAME_MS = 34; // <= 30 fps (~29.4 fps) during steady states
+  const STEADY_FRAME_MS = 125; // ~8 fps during brief resting transitions
+  const SEARCH_FRAME_MS = 100; // ~10 fps while actively searching
+  const REST_MS = 4000; // halt rAF completely after 4 s of rest
 
   const SPRING_MASS = 1.0;
   const SPRING_K = 420.0;
@@ -34714,10 +35125,10 @@ if ($('gh-problem')) {
         ambientB: [16, 185, 129, 0.04],
         shadow: [12, 48, 38, 0.16],
         dome0: [255, 255, 255, 1],    // frosted sea-glass highlight
-        dome1: [224, 238, 233, 1],    // cool paper-jade mid
-        dome2: [184, 212, 203, 1],    // deeper glass cavity
-        dome3: [152, 214, 192, 1],    // soft emerald exit refraction
-        caustic: [16, 185, 129, 0.34],
+        dome1: [243, 248, 248, 1],    // white porcelain
+        dome2: [208, 224, 225, 1],    // its shade
+        dome3: [200, 230, 222, 1],    // a breath of emerald at the lower edge
+        caustic: [16, 185, 129, 0.20],
         causticCore: [255, 255, 255, 0.56],
         innerWall: [20, 68, 56, 0.16],
         innerRimTop: [255, 255, 255, 0.88],
@@ -35086,6 +35497,7 @@ if ($('gh-problem')) {
       this._rafId = 0;
       this._lastTs = 0;
       this._lastDrawTs = 0;
+      this._idleSince = 0;
 
       // Visibility & reduced motion
       this._docVisible = document.visibilityState !== 'hidden';
@@ -35141,6 +35553,7 @@ if ($('gh-problem')) {
       // Bind handlers
       this._onResize = this._handleResize.bind(this);
       this._onVisibility = this._handleVisibility.bind(this);
+      this._onTab = this._handleVisibility.bind(this);
       this._onReducedChange = this._handleReducedChange.bind(this);
       this._onPointerEnter = this._handlePointerEnter.bind(this);
       this._onPointerMove = this._handlePointerMove.bind(this);
@@ -35170,6 +35583,7 @@ if ($('gh-problem')) {
         this._io.observe(button);
       }
       document.addEventListener('visibilitychange', this._onVisibility);
+      document.addEventListener('pwb:tab', this._onTab);
       if (this._reducedMq) {
         if (this._reducedMq.addEventListener) {
           this._reducedMq.addEventListener('change', this._onReducedChange);
@@ -35206,6 +35620,7 @@ if ($('gh-problem')) {
       const prevLit = Math.max(prevConn, this._weights.trouble.value * 0.65);
 
       this._stateName = next;
+      this._idleSince = 0;
       this._host.setAttribute('data-state', next);
 
       const instant = this._reduced;
@@ -35329,6 +35744,7 @@ if ($('gh-problem')) {
     ways(list) {
       if (this._destroyed || !Array.isArray(list)) return this;
       this._hasCustomWays = true;
+      this._idleSince = 0;
 
       // Remove ambient default nodes smoothly
       for (const [id, node] of this._nodes) {
@@ -35469,6 +35885,7 @@ if ($('gh-problem')) {
 
     progress(value) {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       const instant = this._reduced;
       if (value === null || value === undefined || Number.isNaN(Number(value))) {
         this._progressTarget = null;
@@ -35490,6 +35907,7 @@ if ($('gh-problem')) {
 
     press(point) {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       this._isPressed = true;
       this._scaleTarget = SPRING_PRESSED_SCALE;
 
@@ -35532,6 +35950,7 @@ if ($('gh-problem')) {
 
     release() {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       this._isPressed = false;
       this._scaleTarget = 1.0;
       if (this._reduced) {
@@ -35549,6 +35968,7 @@ if ($('gh-problem')) {
       if (this._destroyed || (next !== 'dark' && next !== 'light')) return this;
       if (this._themeName === next) return this;
       this._themeName = next;
+      this._idleSince = 0;
       this._host.setAttribute('data-theme', next);
       const instant = this._reduced;
       this._themeMix.toTarget(next === 'light' ? 1 : 0, DUR_MEDIUM, instant);
@@ -35569,6 +35989,7 @@ if ($('gh-problem')) {
     setVisible(visible) {
       this._hostVisible = Boolean(visible);
       if (this._hostVisible) {
+        this._idleSince = 0;
         this._resizeCanvas();
         this._render();
       }
@@ -35593,6 +36014,7 @@ if ($('gh-problem')) {
         this._io = null;
       }
       document.removeEventListener('visibilitychange', this._onVisibility);
+      document.removeEventListener('pwb:tab', this._onTab);
       if (this._reducedMq) {
         if (this._reducedMq.removeEventListener) {
           this._reducedMq.removeEventListener('change', this._onReducedChange);
@@ -35691,6 +36113,7 @@ if ($('gh-problem')) {
 
     _handleResize() {
       if (this._destroyed) return;
+      this._idleSince = 0;
       this._resizeCanvas();
       this._render();
     }
@@ -35709,12 +36132,13 @@ if ($('gh-problem')) {
     }
 
     _handleVisibility() {
-      this._docVisible = document.visibilityState !== 'hidden';
+      this._docVisible = document.visibilityState !== 'hidden' && present();
       if (!this._docVisible && this._rafId) {
         cancelAnimationFrame(this._rafId);
         this._rafId = 0;
         this._lastTs = 0;
       } else if (this._docVisible) {
+        this._idleSince = 0;
         this._lastTs = 0;
         this._syncLoop();
       }
@@ -35731,6 +36155,7 @@ if ($('gh-problem')) {
 
     _handlePointerEnter(e) {
       if (this._destroyed) return;
+      this._idleSince = 0;
       const pt = this._pointFromEvent(e);
       this._hoverTargetX = clamp(pt.x, -1, 1);
       this._hoverTargetY = clamp(pt.y, -1, 1);
@@ -35745,6 +36170,7 @@ if ($('gh-problem')) {
 
     _handlePointerMove(e) {
       if (this._destroyed) return;
+      this._idleSince = 0;
       const pt = this._pointFromEvent(e);
       this._hoverTargetX = clamp(pt.x, -1, 1);
       this._hoverTargetY = clamp(pt.y, -1, 1);
@@ -35757,6 +36183,7 @@ if ($('gh-problem')) {
 
     _handlePointerLeave() {
       if (this._destroyed) return;
+      this._idleSince = 0;
       this._hoverAlpha.toTarget(0, DUR_MEDIUM, this._reduced);
       if (this._isPressed) {
         this.release();
@@ -35822,7 +36249,7 @@ if ($('gh-problem')) {
     /* Animation Loop & Frame Rate Budget                                       */
     /* ------------------------------------------------------------------------ */
 
-    _hasActiveTransient() {
+    _hasFastTransient() {
       if (this._themeMix.active) return true;
       for (const s of VALID_STATES) {
         if (this._weights[s].active) return true;
@@ -35840,9 +36267,11 @@ if ($('gh-problem')) {
         return true;
       }
       if (this._progressValue.active || this._progressAlpha.active) return true;
-      if (this._stateName === 'searching') return true;
-      if (this._nodes.size > 0) return true;
       return false;
+    }
+
+    _hasActiveTransient() {
+      return this._hasFastTransient() || this._stateName === 'searching' || this._nodes.size > 0;
     }
 
     _syncLoop() {
@@ -35863,10 +36292,27 @@ if ($('gh-problem')) {
       this._rafId = 0;
       if (this._destroyed || !this._docVisible || !this._hostVisible || !this._inView || this._reduced) return;
 
-      const highFps = this._hasActiveTransient();
-      if (!highFps && this._lastDrawTs > 0 && ts - this._lastDrawTs < STEADY_FRAME_MS) {
-        this._rafId = requestAnimationFrame(this._tick);
-        return;
+      const fast = this._hasFastTransient();
+      const searching = this._stateName === 'searching' || this._nodes.size > 0;
+      if (fast) {
+        this._idleSince = 0;
+      } else if (searching) {
+        this._idleSince = 0;
+        if (this._lastDrawTs > 0 && ts - this._lastDrawTs < SEARCH_FRAME_MS) {
+          this._rafId = requestAnimationFrame(this._tick);
+          return;
+        }
+      } else {
+        if (this._idleSince === 0) this._idleSince = ts;
+        if (ts - this._idleSince >= REST_MS) {
+          this._render();
+          this._lastTs = 0;
+          return;
+        }
+        if (this._lastDrawTs > 0 && ts - this._lastDrawTs < STEADY_FRAME_MS) {
+          this._rafId = requestAnimationFrame(this._tick);
+          return;
+        }
       }
 
       const rawDt = this._lastTs > 0 ? ts - this._lastTs : 16.67;
@@ -36882,7 +37328,10 @@ if ($('gh-problem')) {
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    sheets.get('country').parent = 'countries';
+    sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
+    sheets.get('how').parent = 'countries';
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
       act: async (...request) => {
@@ -36904,7 +37353,8 @@ if ($('gh-problem')) {
   // form contents, belong in the address.
   function goTo(id, ways = inWays, replace = false, focus) {
     const url = new URL(location.href);
-    const path = [ways && 'ways', id].filter(Boolean).join('/');
+    const extra = id === 'country' && /^[A-Z]{2}$/.test(activeCountry) ? activeCountry : '';
+    const path = [ways && 'ways', id, extra].filter(Boolean).join('/');
     if (path) url.searchParams.set('ob', path);
     else url.searchParams.delete('ob');
     if (url.href !== location.href) {
@@ -36923,8 +37373,18 @@ if ($('gh-problem')) {
     if (!homeReady || currentTab !== 'unblock') return;
     if (consent.open && sheet !== 'safe') closeConsent();      // The question waits below the page about safety.
     const path = new URL(location.href).searchParams.get('ob') || '';
-    const [first, second] = path.split('/');
-    const ways = first === 'ways', id = ways ? second : first;
+    const parts = path.split('/');
+    const ways = parts[0] === 'ways', id = ways ? parts[1] : parts[0], extra = ways ? parts[2] : parts[1];
+    if (id === 'country') {
+      if (/^[A-Z]{2}$/.test(extra || '')) {
+        activeCountry = extra;
+        displayPlace('country', ways);
+        if (!places) loadCountries();
+        loadCountryServers(extra);
+        return;
+      }
+      activeCountry = '';
+    }
     displayPlace(sheets.has(id) ? id : '', ways);
   }
   function displayPlace(id, ways, focus) {
@@ -36933,11 +37393,25 @@ if ($('gh-problem')) {
       exitMotion = null;
     }
     if (id === 'mine-proxy') id = 'more-keys';
+    if (id === 'country' && !activeCountry) {
+      id = 'countries';
+      if (!places) loadCountries();
+    }
     const previous = sheet, switched = inWays !== ways;
     if (previous && previous !== id && previous !== 'connection') el(previous).open = false;
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
+    if (((previous === 'country' && moreArea === 'country') || (previous === 'countries' && moreArea === 'countries')) &&
+        previous !== id && (moreJobId || morePending)) {
+      const stopId = moreJobId;
+      moreRun += 1;
+      morePending = false;
+      moreJobId = null;
+      moreCountry = '';
+      moreArea = '';
+      if (stopId) act('cancel', {job: stopId}).catch(() => {});
+    }
     inWays = ways;
     sheet = id;
     el('ways').hidden = !ways;
@@ -36972,6 +37446,8 @@ if ($('gh-problem')) {
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
     if (id === 'avoid') renderAvoid();
+    if (id === 'country') renderCountrySheet();
+    if (id === 'how') renderHow();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -37013,8 +37489,14 @@ if ($('gh-problem')) {
       event.preventDefault();
     }
     const id = link.dataset.obOpen;
+    if (id === 'guard' && consent.open) closeConsent();
     if (sheets.has(id)) goTo(id);
     else goTo('', id === 'ways');
+  });
+  el('shield').addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    goTo('guard');
   });
   el('close').addEventListener('click', closePanel);
   el('back').addEventListener('click', () => {
@@ -37090,10 +37572,11 @@ if ($('gh-problem')) {
     } else if (flowSeen?.since === since) return;
     flowSeen = {up, down, since, at: now};
   }
-  let flowStarted = 0, flowTask = null;
+  let flowStarted = 0, flowLastPaint = 0, flowTask = null, flowShownAt = -1;
+  const FLOW_GLIDE_MS = 900, FLOW_STEP_MS = 150;
   const rate = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
   function drawFlow() {
-    const slide = isReducedMotion() ? 1 : clamp((performance.now() - flowStarted) / POLL_MS, 0, 1);
+    const slide = isReducedMotion() ? 1 : clamp((performance.now() - flowStarted) / FLOW_GLIDE_MS, 0, 1);
     const accent = getComputedStyle(page).getPropertyValue('--pw-accent').trim() || '#34d399';
     for (const name of ['down', 'up']) {
       const canvas = el('graph-' + name), width = canvas.clientWidth, height = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -37122,10 +37605,20 @@ if ($('gh-problem')) {
   function renderFlow(on) {
     const show = on && session().sites !== 'direct' && Number.isFinite(session().down);
     el('flow').hidden = !show;
-    if (!show) { flowTask?.(); flowTask = null; return; }
+    if (!show) { flowTask?.(); flowTask = null; flowShownAt = -1; return; }
     for (const name of ['down', 'up']) write(el('flow-' + name), rate(flowRows[name].at(-1) || 0));
-    if (isReducedMotion()) return drawFlow();
-    flowTask ??= scheduleTask(() => { drawFlow(); return true; });
+    if (isReducedMotion() || !present()) { flowTask?.(); flowTask = null; return drawFlow(); }
+    if (flowShownAt === flowStarted) return;
+    flowShownAt = flowStarted;
+    flowLastPaint = 0;
+    flowTask?.();
+    drawFlow();
+    flowLastPaint = performance.now();
+    flowTask = scheduleTask((_, now) => {
+      if (now - flowStarted >= FLOW_GLIDE_MS) { drawFlow(); flowTask = null; return false; }
+      if (now - flowLastPaint >= FLOW_STEP_MS) { drawFlow(); flowLastPaint = now; }
+      return true;
+    });
   }
 
   // ---- Pictures. One is loaded only when its state is shown --------------------
@@ -37144,16 +37637,18 @@ if ($('gh-problem')) {
 
   let deviceAsked = null;
   let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
+  // Night stands behind the button in the dark theme and a morning in the light one. The glass takes its light from there.
+  const lensTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   function syncLens() {
     if (!homeReady) return;
     const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled') && !el('hero').hidden;
     if (!lens) {
       if (!visible) return;
-      // The scene behind the button is a night in both themes, so the glass is always the dark one.
-      lens = new Lens(el('connect'), {theme: 'dark', state: lensMode});
+      lens = new Lens(el('connect'), {theme: lensTheme(), state: lensMode});
     }
     lens.setVisible(visible);
     if (!visible) return;
+    lens.theme(lensTheme());
     const rows = list(auto().steps);
     const showWays = lensMode === 'searching' || (lensMode === 'connected' && lens.state() === 'searching');
     const ways = showWays ? rows.map(({way, state}) => ({id: way, state})) : [];
@@ -37182,19 +37677,164 @@ if ($('gh-problem')) {
   // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
   const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
     word.length < 3 || word === word.toUpperCase() ? word : word.replace(/ая$/, 'ую').replace(/(?<=[^у])я$/, 'ю').replace(/а$/, 'у')).join('');
-  /** Three steps that everybody understands. The exact ways are in the details. */
+  let nowState = null, nowPending = false, nowToken = 0;
+  let searchSticky = {active: false, country: '', done: 0, total: 0, widened: false, step: ''};
+  function updateSearchSticky() {
+    if (!auto().running) {
+      searchSticky = {active: false, country: '', done: 0, total: 0, widened: false, step: ''};
+      return;
+    }
+    const country = searchCountry();
+    const trying = list(auto().steps).find(row => row.state === 'trying');
+    const widened = Boolean(nowState?.widened || trying?.stage === 'rest');
+    if (!searchSticky.active || searchSticky.country !== country) {
+      searchSticky = {active: true, country, done: 0, total: 0, widened: false, step: ''};
+    }
+    if (widened && !searchSticky.widened) {
+      searchSticky.widened = true;
+      searchSticky.done = 0;
+      searchSticky.total = 0;
+    }
+    const liveTotal = Number(nowState?.total) > 0 ? Number(nowState.total) : Number(trying?.total) > 0 && !trying?.stage ? Number(trying.total) : 0;
+    const liveDone = Number(nowState?.total) > 0 ? Number(nowState.done || 0) : Number(trying?.total) > 0 && !trying?.stage ? Number(trying.done || 0) : 0;
+    if (liveTotal > 0) {
+      searchSticky.total = liveTotal;
+      searchSticky.done = Math.min(liveDone, liveTotal);
+    }
+    if (nowState?.step) searchSticky.step = nowState.step;
+  }
+  function whatIsHappeningNow() {
+    const runningJobs = jobs().filter(item => item.state === 'running');
+    const readJob = runningJobs.find(item => item.action === 'countries.read');
+    if (readingLists || readJob || (auto().running && nowState?.reading)) return label('places.now.reading');
+    const moreJob = runningJobs.find(item => item.action === 'countries.more');
+    const liveMore = nowState?.more || (moreJob && moreCountry ? {country: moreCountry, done: moreJob.done || 0, total: moreJob.total || 0} : null);
+    if (liveMore && liveMore.country) {
+      const name = countryName(liveMore.country);
+      return Number(liveMore.total) > 0 ? label('places.now.moreBusy', {country: name, done: Math.min(Number(liveMore.done) || 0, Number(liveMore.total)), total: Number(liveMore.total)}) :
+        label('places.now.moreStart', {country: name});
+    }
+    if (auto().running) {
+      const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying');
+      const chosen = rows.some(row => row.state === 'chosen');
+      const country = searchCountry();
+      if (chosen || nowState?.step === 'opening') return label(country ? 'places.now.foundOpening' : 'places.now.opening');
+      const loading = !packedCore() && (auto().installing || !view?.core?.installed);
+      if (loading) {
+        const job = runningJobs.findLast(item => ['auto.start', 'core.install'].includes(item.action) && Number(item.total) > 0);
+        return job ? label('step.component') + ' · ' + label('progress', {done: size(job.done || 0), total: size(job.total)}) : label('step.component');
+      }
+      if (trying && ['tor', 'warp'].includes(trying.way)) {
+        const key = trying.way === 'tor' ? (trying.stage === 'download' ? 'step.torLoad' : 'step.tor') : 'step.warp';
+        return label(key);
+      }
+      const checking = Boolean((trying && ['public', 'own', 'proxies', 'reserve'].includes(trying.way)) || searchSticky.total > 0 || ['named', 'rest'].includes(nowState?.step));
+      if (checking) {
+        const hasCount = searchSticky.total > 0;
+        if (country) {
+          const name = countryName(country);
+          if (searchSticky.widened) return hasCount ? label('places.now.checkingRest', {country: name, done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingRestPlain', {country: name});
+          return hasCount ? label('places.now.checkingCountry', {country: name, done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingCountryPlain', {country: name});
+        }
+        return hasCount ? label('places.now.checking', {done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingPlain');
+      }
+      return label('step.network');
+    }
+    if (session().phase === 'checking' || runningJobs.some(item => ['sites.check', 'recheck'].includes(item.action))) return label('places.now.opening');
+    const reserveJob = runningJobs.find(item => item.action === 'reserve.refresh');
+    if (reserveJob || nowState?.reserve) {
+      return Number(reserveJob?.total) > 0 ? label('places.now.reserveCount', {done: Math.min(Number(reserveJob.done) || 0, Number(reserveJob.total)), total: Number(reserveJob.total)}) : label('places.now.reserve');
+    }
+    return '';
+  }
+  const hasMoreJob = () => morePending || moreJobId !== null || jobs().some(item => item.action === 'countries.more' && item.state === 'running');
+  function nowIsBusy() {
+    const reserveRunning = jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running');
+    const countryBusy = (sheet === 'countries' || sheet === 'country') && (auto().running || readingLists || hasMoreJob() || reserveRunning);
+    return Boolean((auto().running && Boolean(searchCountry())) || hasMoreJob() || countryBusy);
+  }
+  function renderNowLines() {
+    if (view && !auto().running && !readingLists && !hasMoreJob() && !jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running')) {
+      nowState = null;
+      nowToken += 1;
+    }
+    const text = view ? whatIsHappeningNow() : '';
+    const progressShown = Boolean(el('progress') && !el('progress').hidden);
+    for (const id of ['now', 'countries-now', 'country-now-line']) {
+      const box = el(id);
+      if (!box) continue;
+      if (id === 'now' && progressShown) {
+        write(box, '');
+        box.hidden = true;
+        continue;
+      }
+      write(box, text);
+      box.hidden = !text;
+    }
+  }
+  async function pollNow() {
+    if (nowPending || !view || !present()) return;
+    if (!nowIsBusy()) {
+      nowState = null;
+      nowToken += 1;
+      return;
+    }
+    const token = ++nowToken;
+    nowPending = true;
+    try {
+      const reply = await api('/api/unblock', {action: 'countries.now'}, {timeoutMs: 8000});
+      if (reply?.ok === true && token === nowToken && nowIsBusy()) {
+        nowState = reply;
+        updateSearchSticky();
+        renderNowLines();
+        if (auto().running) renderSteps(true);
+      }
+    } catch { /* quiet snapshot */ } finally {
+      nowPending = false;
+    }
+  }
+  /** Steps that everybody understands. The exact ways are in the details. */
   function searchSteps() {
-    const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen');
+    updateSearchSticky();
+    const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen') || nowState?.step === 'opening';
     const ended = row => ['failed', 'skipped', 'chosen'].includes(row.state);
     const servers = rows.some(row => ['public', 'proxies', 'reserve'].includes(row.way) && row.state === 'failed');
     const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
-    const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
     const far = serving === 'active' && {tor: trying?.stage === 'download' ? 'step.torLoad' : 'step.tor', warp: 'step.warp'}[trying?.way];
-    const count = !counted ? '' : trying.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
-      trying.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
+    const stickyCount = searchSticky.total > 0 ? {done: searchSticky.done, total: searchSticky.total} : null;
+    const rawCount = trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    const counted = serving === 'active' ? (trying?.stage ? rawCount : (stickyCount || rawCount)) : null;
+    const count = !counted ? '' : trying?.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
+      trying?.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
+    const country = searchCountry();
+    const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
+    const share = ways.length ? (over + (counted ? counted.done / counted.total : 0)) / ways.length : 0;
+    const ring = chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share);
+    if (country && !far) {
+      const reading = Boolean(readingLists || nowState?.reading);
+      const widened = searchSticky.widened;
+      const name = countryName(country);
+      const items = [{id: 'network', status: network, label: label('step.network')}];
+      if (loading) {
+        const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
+        items.push({id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null, statusText: partText(job)});
+      }
+      if (reading) items.push({id: 'reading', status: 'active', label: label('places.step.reading')});
+      const namedStatus = loading || reading ? 'waiting' : widened ? 'failed' : serving;
+      items.push({id: 'named', status: namedStatus, label: label('places.step.named', {country: name}),
+        statusText: widened ? label('places.step.noneNamed') : namedStatus === 'active' && counted ? count : '',
+        progress: namedStatus === 'active' && counted ? counted.done / counted.total : null});
+      if (widened) {
+        items.push({id: 'rest', status: loading || reading ? 'waiting' : serving, label: label('places.step.rest'),
+          statusText: serving === 'active' && counted ? count : '',
+          progress: serving === 'active' && counted ? counted.done / counted.total : null});
+      }
+      items.push({id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')});
+      return {items, ring};
+    }
     const items = [{id: 'network', status: network, label: label('step.network')},
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(['first', 'second'].includes(trying?.stage) ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
@@ -37203,10 +37843,7 @@ if ($('gh-problem')) {
       items.splice(1, 0, {id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null,
         statusText: partText(job)});
     }
-    // The ring never runs back: each way that has ended counts as a whole one.
-    const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
-    const share = ways.length ? (over + (counted ? counted.done / counted.total : 0)) / ways.length : 0;
-    return {items, ring: chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share)};
+    return {items, ring};
   }
   let friendly, friendlyOrder = '';
   const partText = job => Number(job?.total) > 0 ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize();
@@ -37258,9 +37895,22 @@ if ($('gh-problem')) {
     const key = !on ? '' : looking ? 'calls.looking' : callsNone && found === 'blocked' ? 'calls.none' :
       found === 'blocked' ? whole ? 'calls.blocked' : view?.capabilities?.device ? 'calls.blockedOff' : '' : whole ? ['pass', 'checking'].includes(found) ? 'calls.' + found : '' : found === 'pass' && view?.capabilities?.device ? 'calls.passOff' : '';
     el('calls').hidden = !key;
-    write(el('calls-state'), key ? label(key) : '');
+    const loss = truth().calls_loss;
+    const hasLoss = (key === 'calls.pass' || key === 'calls.passOff') && loss && Number.isFinite(loss.loss_pct);
+    let text = key ? label(key) : '';
+    let poorLoss = false;
+    if (hasLoss) {
+      const pct = Math.max(0, Math.min(100, Math.round(loss.loss_pct)));
+      const level = pct <= 1 ? 'good' : pct <= 5 ? 'fair' : 'poor';
+      poorLoss = level === 'poor';
+      const extra = [];
+      if (Number.isFinite(loss.delay_ms) && loss.delay_ms > 0) extra.push(speed(loss.delay_ms));
+      extra.push(t('loss.line', {pct: new Intl.NumberFormat(lang).format(pct), word: t('loss.' + level)}));
+      text += ' · ' + extra.join(' · ');
+    }
+    write(el('calls-state'), text);
     // Who has chosen one constant server keeps it.
-    el('calls-other').hidden = !['calls.blocked', 'calls.blockedOff'].includes(key) || nodes().length < 2 || session().strategy === 'manual';
+    el('calls-other').hidden = !(['calls.blocked', 'calls.blockedOff'].includes(key) || (poorLoss && ['calls.pass', 'calls.passOff'].includes(key))) || nodes().length < 2 || session().strategy === 'manual';
   }
 
   function updateHome(phase, title, busy, on, stranger, current, nowText, full) {
@@ -37294,7 +37944,7 @@ if ($('gh-problem')) {
     const available = !el('whole').hidden || !el('all-sites').hidden || !el('more-proxies').hidden;
     const row = current && nodes().find(item => item.id === current.id);
     // Of a pair both countries are measured, or the service does not call it one. Sites see the second.
-    const code = view?.shield?.now === 'two' && view.shield.pair ? view.shield.pair.exit?.country || '' : row?.country_checked === true ? countryOf(row) : '';
+    const code = ['two', 'sealed'].includes(view?.shield?.now) && view.shield.pair ? view.shield.pair.exit?.country || '' : row?.country_checked === true ? countryOf(row) : '';
     const name = !current ? '' : code ? countryName(code) : stranger ? label('home.freeServer') : quoted(routeName(current));
     const nothingClosed = title === 'bypass' && list(auto().steps).some(item => item.state === 'chosen' && item.code === 'already_open');
     const looked = auto().country?.country === wantedCountry() ? auto().country : null;
@@ -37306,7 +37956,7 @@ if ($('gh-problem')) {
     else if (problem && !searching && shield.note && !networkWants()) text = shield.note;
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
       sealed() ? sealedText() : exposed ? nowText : message ? '' : full;
-    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), searchCountry() && searchSticky.widened && label('places.step.widened'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
@@ -37352,6 +38002,7 @@ if ($('gh-problem')) {
     }
     renderFlow(on);
     el('check-open').hidden = !window.pwbCheck || !on || searching || reconnecting || problem;
+    el('check-guard').hidden = !(Boolean(view?.shield) && on && view?.shield?.level === 'one' && stranger);
     write(el('check-last'), window.pwbCheck?.summary(lineBridge) || '');
     // The browser can go past a connection that hides the address: another program has changed the settings of the system.
     const past = on && session().sites === 'direct', seen = !on ? null : past ? false : addressHidden();
@@ -37402,7 +38053,7 @@ if ($('gh-problem')) {
     el('again').dataset.clock = clock ? 'yes' : '';
     el('open-anyway').hidden = !pictured || !running() || unrestored;
     write(el('open-anyway'), label(session().sites === 'closed' ? 'home.openAnyway' : 'disconnect'));
-    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
+    write(el('again'), clock ? label('home.clockOpen') : unrestored ? label('recoverRun') : guard?.level() === 'sealed' && auto().code === 'terms_required' ? label('seal.openWarp') : strangersOff() ? label('home.allowFree') : label(looked?.more && auto().code === 'nothing_worked' ? 'countries.searchMore' : 'home.again') + (pictured && downloadSize() ? ' · ' + label('plusDownload', {size: downloadSize()}) : ''));
     const devOk = on && (view?.capabilities?.device === true || session().device === true) && !bypassing() && !busy;
     el('device-row').hidden = !devOk;
     if (devOk) {
@@ -37760,9 +38411,10 @@ if ($('gh-problem')) {
     if (show && el('must-checks').dataset.signature !== signature) {
       el('must-checks').dataset.signature = signature;
       el('must-checks').replaceChildren(...checks.map(({site, ok, code}) => {
-        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', '', String(site));
+        const line = node('li', ok ? 'ob-done' : ok === false ? 'ob-failed' : ''), name = node('span', 'ob-site-name', String(site));
         name.dir = 'ltr';
-        line.append(name, node('span', 'hint', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(site, site, 'sm'));
+        line.append(name, node('span', 'ob-site-status', label(ok ? 'must.ok' : ok === false ? siteReasons[code] || 'must.failed' : 'must.wait')));
         return line;
       }));
     }
@@ -37994,8 +38646,8 @@ if ($('gh-problem')) {
   /** Only a newer service can look for a way. A key of the person, or a list of sites from before, needs no search.
       Servers of strangers are no key: most of those from yesterday are gone, and the search begins with the last good one. */
   const findsWay = () => Boolean(view && 'auto' in view) && !options().chain.length && !enabledKeys().some(item => item.source !== 'public') && !withoutServer();
-  const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double'};
-  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', quic_blocked: 'closed',
+  const autoWays = {own: 'own', without_server: 'bare', public: 'public', warp: 'warp', proxies: 'proxies', reserve: 'reserve', tor: 'tor', double: 'double', sealed: 'sealed'};
+  const autoReasons = {no_nodes: 'nokeys', sites_not_open: 'sites', address_visible: 'visible', address_unknown: 'unknown', kill_switch_needs_server: 'killSwitch', device_needs_server: 'device', not_needed: 'needless', whitelist_only: 'closed', tor_missing: 'absent', reserve_empty: 'none', tor_not_allowed: 'needsYes', warp_not_allowed: 'needsYes', terms_required: 'needsYes', quic_blocked: 'closed',
     warp_no_endpoint: 'silent', warp_unreachable: 'silent', warp_unavailable: 'silent', warp_rejected: 'refused', download_failed: 'silent',
     no_free_proxies: 'none', consent_required: 'consent', auth: 'refused', timeout: 'silent', no_working_node: 'silent', tor_failed: 'silent',
     tor_bootstrap_timeout: 'silent', public_sources_unavailable: 'silent', no_sources: 'silent', check_failed: 'silent', offline: 'silent', no_pair: 'none', no_first_server: 'silent', public_nodes_need_consent: 'consent'};
@@ -38045,6 +38697,7 @@ if ($('gh-problem')) {
   let onlyMore = false, withWarp = false;
   /** One question about everything that belongs to others. `more`: free servers are allowed already, only the rest is asked. */
   function askStrangers(more = false, warp = false) {
+    if (guard?.level() === 'sealed' && options().use_warp !== true) return goTo('warp', false, true);
     if (panel.open) goTo('', false, true);
     onlyMore = more === true;
     withWarp = warp === true;                // It has terms of its own, so it is not part of the first question.
@@ -38101,6 +38754,7 @@ if ($('gh-problem')) {
     write(el('find-tor'), torSize ? label('more.tor', {size: size(torSize)}) : label('more.torHere'));
     // WARP shows the sites another address, but Cloudflare knows the real one. It is no way to hide.
     el('find-warp').closest('label').hidden = el('find-more').querySelector('a').hidden = hiding || !withWarp;
+    el('find-guard').hidden = !(Boolean(view?.shield) && !onlyMore && !hiding);
     write(el('hide-address'), label(addressOpen() ? 'home.findServer' : 'auto.hide'));
     el('hide-address').hidden = !(session().phase === 'connected' && addressHidden() === false && !flow && !looking && el('find').hidden);
     // One thing at a time: the question, or the result of the last search with its next step, or the first choice.
@@ -38118,7 +38772,7 @@ if ($('gh-problem')) {
       const status = {chosen: 'done', trying: 'active', failed: 'failed', skipped: 'skipped'}[state] || 'waiting';
       const progress = state === 'trying' && total > 0 ? Math.min(done || 0, total) : null;
       return {
-        id: way, status, label: label('auto.w.' + (autoWays[way] || 'other')),
+        id: way, status, label: way === 'sealed' ? label('seal.autoWay') : label('auto.w.' + (autoWays[way] || 'other')),
         prefix: progress !== null && !stage ? label('auto.s.trying') + ' ' : '',
         statusText: state === 'trying' && stage ? stageText({stage, done, total}) : progress !== null ? label('progress', {done: progress, total}) :
           label(reason ? 'auto.r.' + reason : 'auto.s.' + (status === 'waiting' ? 'waiting' : state)),
@@ -38244,13 +38898,14 @@ if ($('gh-problem')) {
       .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : '');
     if (!homeReady) write(el('note'), fullNote);
     // The same small sign everywhere: whose server this is. A way without a server has none.
-    const kind = !on ? '' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
+    const kind = !on ? '' : session().way === 'sealed' || view?.shield?.now === 'sealed' ? 'sealed' : ['chain', 'double'].includes(session().way) || view?.shield?.now === 'two' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
     el('public-mark').hidden = !kind;
     if (kind) {
       // Amber says that a stranger is part of it, also of a pair.
-      const pair = kind === 'double' && view?.shield?.now === 'two' ? view.shield.pair : null;
-      el('public-mark').className = 'badge ' + (pair && !(pair.entry?.own && pair.exit?.own) ? kindTone.free : kindTone[kind]);
-      write(el('public-mark'), label('kind.' + kind));
+      const pair = (kind === 'double' && view?.shield?.now === 'two') || (kind === 'sealed' && view?.shield?.now === 'sealed') ? view.shield.pair : null;
+      const ownOnly = kind === 'sealed' ? Boolean(pair?.entry?.own) : Boolean(pair && pair.entry?.own && pair.exit?.own);
+      el('public-mark').className = 'badge ' + (pair && !ownOnly ? kindTone.free : kind === 'sealed' ? kindTone.own : kindTone[kind]);
+      write(el('public-mark'), label(kind === 'sealed' ? 'seal.kind' : 'kind.' + kind));
     }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
@@ -38274,6 +38929,10 @@ if ($('gh-problem')) {
     el('more-proxies').hidden = !low;
 
     el('facts').hidden = !running();
+    const identity = running() ? (current?.identity || view?.guard?.server_quality || '') : '';
+    const wayText = ['checked', 'unverified', 'plain'].includes(identity) ? label('seal.way.' + identity) : '';
+    write(el('connection-way'), wayText);
+    el('connection-way').hidden = !wayText;
     if (running()) {
       const row = nodes().find(item => item.id === current?.id);
       write(el('traffic'), label('traffic', {down: size(live.down), up: size(live.up),
@@ -38281,6 +38940,11 @@ if ($('gh-problem')) {
       facts(el('facts-list'), [['address', address], ['server', row && row.server + ':' + row.port],
         ['kind', row?.kind], ['transport', row?.transport], ['security', protection(row)], ['sni', row?.sni],
         ['version', view.core?.version]]);
+      if (wayText) {
+        const dd = node('dd', '', wayText);
+        dd.dir = 'auto';
+        el('facts-list').append(node('dt', '', label('seal.way.label')), dd);
+      }
     }
     // The page of the project without a version shows another program, so the link leads to the source of this very one.
     if (/^[\w.-]+$/.test(view?.core?.version || '')) el('core-source').href = 'https://github.com/MetaCubeX/mihomo/tree/' + view.core.version;
@@ -38316,7 +38980,7 @@ if ($('gh-problem')) {
   // ---- Jobs in progress. Drawn from the state, so a reload keeps them ----------
 
   const jobKeys = {'core.install': 'install', 'auto.start': 'install', subscribe: 'subscribe', refresh: 'subscribe', test: 'test', diagnose: 'why',
-    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
+    'whitelist.check': 'why', 'desync.find': 'desync', 'public.collect': 'public', 'warp.register': 'wait', 'warp.reregister': 'wait', 'cdn.scan': 'scan', 'tor.install': 'tor',
     'server.install': 'server', 'server.remove': 'server', 'server.status': 'server', 'server.preview': 'server', 'server.host_key': 'server', 'entry.act': 'wait', 'entry.answer_task': 'wait', 'handoff.download': 'download',
     'proxies.find': 'wait', 'proxies.use': 'test', 'proxies.detect': 'test', 'proxies.check': 'test', 'share.find': 'test', 'address.change': 'wait', 'modem.change': 'wait', 'cloud.rotate': 'wait', 'cloud.recover': 'wait'};
   const slots = [...page.querySelectorAll('[data-ob-job]')].map(box => {
@@ -38346,26 +39010,89 @@ if ($('gh-problem')) {
 
   // ---- Countries --------------------------------------------------------------
 
-  let places = null, servers = null, readingLists = false;
-  async function loadCountries() {
-    await look('countries', async () => { places = await task('countries'); });
+  const COUNTRY_ORDERS = ['speed', 'name', 'many', 'region'];
+  const REGION_LIST = ['europe', 'asia', 'america', 'oceania', 'africa'];
+  const REGION_SETS = {
+    europe: new Set('AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK'.split(' ')),
+    asia: new Set('AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE'.split(' ')),
+    america: new Set('AG AI AR AW BB BL BM BO BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI'.split(' ')),
+    oceania: new Set('AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS'.split(' ')),
+  };
+  const regionOf = code => REGION_LIST.find(name => REGION_SETS[name]?.has(code)) || 'africa';
+  let places = null, servers = null, readingLists = false, countryOrder = 'speed', allHere = false;
+  let activeCountry = '', countryServers = null, moreJobId = null, moreCountry = '', moreArea = '', morePending = false, moreRun = 0;
+  async function readCountryLists(interactive = false) {
+    if (readingLists) return;
+    readingLists = true;
+    renderNowLines();
     renderCountries();
+    const run = async (fields = {}) => {
+      const reply = await act('countries.read', fields);
+      return reply.job ? follow(reply.job) : reply;
+    };
+    try {
+      let reply;
+      try {
+        reply = await run();
+      } catch (error) {
+        if (!interactive || error?.code !== 'shows_address') throw error;
+        if (!mayShow({})) throw fault('cancelled');
+        reply = await run({agree: true});
+      }
+      places = reply;
+      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
+    } catch (error) {
+      if (interactive && error?.code !== 'cancelled') report('countries', error);
+    } finally {
+      readingLists = false;
+      renderNowLines();
+      renderCountries();
+      if (sheet === 'country') renderCountrySheet();
+    }
+  }
+  async function loadCountries() {
+    await look('countries', async () => {
+      places = await task('countries');
+      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
+    });
+    renderCountries();
+    if (sheet === 'country') renderCountrySheet();
     loadServers();
     // The numbers come from the public lists. They are read again only when the last reading is old.
     if (!places?.due || readingLists) return;
-    readingLists = true;
-    renderCountries();
-    // Without the lists the page still has every country, so a failure here is no news.
-    // A search may run meanwhile. Its button has to cancel the search and not this reading.
-    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => { places = reply; }, () => {});
-    readingLists = false;
-    renderCountries();
+    await readCountryLists(false);
   }
   /** The servers of the country that is on now or chosen, with what was measured. */
   async function loadServers() {
     const country = wantedCountry() || (session().phase === 'connected' ? countryOf(session().current) : '');
     servers = country ? await task('countries.servers', {country}).catch(() => null) : null;
     renderCountries();
+  }
+  async function loadCountryServers(code = activeCountry) {
+    if (!code) return;
+    countryServers = await task('countries.servers', {country: code}).catch(() => null);
+    if (sheet === 'country' && activeCountry === code) renderCountrySheet();
+  }
+  function openCountry(code) {
+    activeCountry = code;
+    countryServers = servers?.country === code ? servers : null;
+    notice('country');
+    goTo('country');
+    loadCountryServers(code);
+  }
+  function checkedAgo(at) {
+    if (!Number.isFinite(at) || at <= 0) return '';
+    const minutes = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
+    if (minutes < 1) return label('places.checkedNow');
+    if (minutes < 60) return label('places.agoMin', {count: amount(minutes)});
+    if (minutes < 48 * 60) return label('places.agoHour', {count: amount(Math.floor(minutes / 60))});
+    return label('places.agoDay', {count: amount(Math.floor(minutes / 1440))});
+  }
+  function formatReadTime(at) {
+    if (!Number.isFinite(at) || at <= 0) return '';
+    const date = new Date(at * 1000), now = new Date();
+    const sameDay = date.toDateString() === now.toDateString();
+    return new Intl.DateTimeFormat(lang, sameDay ? {hour: '2-digit', minute: '2-digit'} : {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(date);
   }
   const englishNames = new Intl.DisplayNames(['en'], {type: 'region'}), plainText = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang).trim();
   /** By the name on this page, by the English one or by the two letters. */
@@ -38389,12 +39116,34 @@ if ($('gh-problem')) {
     line.addEventListener('click', run);
     return line;
   }
-  /** One checked server. The star is a button of its own beside the row, so that neither hides the other. */
-  function serverRow(item, number) {
-    const box = node('div', 'ob-server'), star = node('button', 'ob-star'), current = session().current?.id === item.id;
-    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms)].filter(Boolean).join(' · ') : label('countries.unproven', {speed: speedWord(item.latency_ms)}) : label(item.ok === null ? 'countries.new' : 'countries.silent');
-    const line = placeRow({code: servers.country, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
-      run: () => current ? goTo('', false, true) : work('countries', async () => { goTo('', false, true); await useKey(item.id); })});
+  function countryRow(item) {
+    const row = placeRow(item);
+    if (!item.open) return row;
+    const box = node('div', 'ob-country-row'), open = node('button', 'ob-country-open');
+    open.type = 'button';
+    open.title = label('places.openCountry', {country: item.title});
+    open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
+    const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+    icon.append(elSvg('path', {d: 'm9 6 6 6-6 6'}));
+    open.append(icon);
+    open.addEventListener('click', item.open);
+    box.append(row, open);
+    return box;
+  }
+  /** One checked server. The star and ban are buttons beside the row, so none hides another. */
+  function serverRow(item, number, countryCode = servers?.country || '') {
+    const hasBan = !item.own;
+    const box = node('div', 'ob-server' + (hasBan ? ' ob-has-ban' : '')), star = node('button', 'ob-star'), current = session().current?.id === item.id;
+    const when = item.ok ? checkedAgo(item.at) : '';
+    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms), when].filter(Boolean).join(' · ') : [label('countries.unproven', {speed: speedWord(item.latency_ms)}), speed(item.latency_ms), when].filter(Boolean).join(' · ') : label(item.ok === null ? 'countries.new' : 'countries.silent');
+    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+      run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => {
+        if (item.extra) {
+          await act('countries.pick', {id: item.id});
+          if (running()) goTo('', false, true);
+          else if (await connect({strategy: 'manual'})) showState();
+        } else if (await useKey(item.id)) goTo('', false, true);
+      })});
     star.type = 'button';
     star.title = label('countries.star');
     star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
@@ -38402,19 +39151,124 @@ if ($('gh-problem')) {
     const mark = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
     mark.append(elSvg('path', {d: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'}));
     star.append(mark);
-    star.addEventListener('click', () => work('countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(loadServers));
+    star.addEventListener('click', () => work(sheet === 'country' ? 'country' : 'countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(() => { loadServers(); if (sheet === 'country') loadCountryServers(countryCode); }));
     box.append(line, star);
+    if (hasBan) {
+      const ban = node('button', 'ob-ban');
+      ban.type = 'button';
+      ban.title = label('places.ban');
+      ban.setAttribute('aria-label', label('places.ban') + ': ' + label('countries.server', {number}));
+      const glyph = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      glyph.append(elSvg('circle', {cx: 12, cy: 12, r: 9}), elSvg('path', {d: 'm5.6 5.6 12.8 12.8'}));
+      ban.append(glyph);
+      ban.addEventListener('click', async () => {
+        if (!window.confirm(label('places.banAsk'))) return;
+        const area = sheet === 'country' ? 'country' : 'countries';
+        await work(area, async () => {
+          await act('countries.ban', {id: item.id});
+        });
+        await loadCountries();
+        if (sheet === 'country') await loadCountryServers(countryCode);
+      });
+      box.append(ban);
+    }
     return box;
+  }
+  async function findMoreHere(code, area = 'country') {
+    if (!code || morePending || moreJobId) return;
+    const run = ++moreRun;
+    morePending = true;
+    moreCountry = code;
+    moreArea = area;
+    notice(area);
+    renderNowLines();
+    if (area === 'country') renderCountrySheet();
+    else renderCountries();
+    try {
+      const reply = await act('countries.more', {country: code});
+      if (reply.job) {
+        if (moreRun !== run) {
+          act('cancel', {job: reply.job}).catch(() => {});
+          return;
+        }
+        moreJobId = reply.job;
+        morePending = false;
+        renderNowLines();
+        if (area === 'country') renderCountrySheet();
+        else renderCountries();
+        const done = await follow(reply.job);
+        if (moreRun !== run) return;
+        const found = Number(done?.found) || 0;
+        notice(area, found ? {key: 'places.moreDone', values: {count: amount(found)}, tone: 'good'} : {key: 'places.moreNone'});
+      }
+    } catch (error) {
+      if (moreRun === run && error?.code !== 'cancelled') report(area, error);
+    } finally {
+      if (moreRun === run) {
+        morePending = false;
+        moreJobId = null;
+        moreCountry = '';
+        moreArea = '';
+        renderNowLines();
+        await loadServers();
+        if (sheet === 'country' && activeCountry === code) await loadCountryServers(code);
+      }
+    }
+  }
+  function countrySubtitle(item) {
+    if (item.working) {
+      const count = label('places.counts', {checked: amount(item.working), listed: amount(item.count || item.working)});
+      return [speedWord(item.latency_ms), count].filter(Boolean).join(' · ');
+    }
+    if (item.count) return label('places.listed', {count: amount(item.count)});
+    return label('countries.search');
+  }
+  function renderCountryOrders() {
+    const box = el('country-orders');
+    const show = Boolean(places && (list(places.countries).length || list(places.usual).length));
+    box.hidden = !show;
+    if (!show) return;
+    box.setAttribute('aria-label', label('places.order.label'));
+    const signature = lang + ':' + countryOrder;
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.replaceChildren(...COUNTRY_ORDERS.map(order => {
+      const chip = node('button', 'ob-sort-chip', label('places.order.' + order));
+      chip.type = 'button';
+      chip.dataset.order = order;
+      chip.setAttribute('aria-pressed', String(order === countryOrder));
+      chip.addEventListener('click', () => {
+        if (countryOrder === order) return;
+        countryOrder = order;
+        renderCountries();
+        act('countries.order', {order}).catch(() => {});
+      });
+      return chip;
+    }));
   }
   function renderCountries() {
     const wanted = wantedCountry(), typed = plainText(el('country-find').value), fits = title => !typed || plainText(title).includes(typed);
     const busy = working.has('main') || Boolean(flow);
     el('country-fastest').setAttribute('aria-pressed', String(!wanted));
+    const allowPublic = options().allow_public;
+    const totalCountries = list(places?.countries).length;
+    const meta = el('countries-meta');
+    if (allowPublic && (readingLists || places?.reading)) {
+      write(meta, label('places.updating', {count: amount(totalCountries)}));
+      meta.hidden = false;
+    } else if (allowPublic && Number.isFinite(places?.read_at) && places.read_at > 0) {
+      write(meta, label('places.updated', {time: formatReadTime(places.read_at), count: amount(totalCountries)}));
+      meta.hidden = false;
+    } else {
+      write(meta, '');
+      meta.hidden = true;
+    }
+    renderCountryOrders();
     const groups = [], own = ownKeys();
     const block = (key, rows) => { if (rows.length) groups.push(...(key ? [node('h3', '', label(key))] : []), lines(rows)); };
     const lines = rows => {
       const box = node('div', 'ob-lines');
-      box.append(...rows.map(placeRow));
+      box.append(...rows.map(countryRow));
       return box;
     };
     // Servers of the person come first and are named as the person knows them.
@@ -38428,27 +39282,124 @@ if ($('gh-problem')) {
         }
       })})));
     if (servers?.servers?.length && !typed) {
-      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
-      box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
-      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions ob-countries-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
+      // The countries are what this panel is for: a long list of servers must not push them out of sight.
+      const few = allHere ? servers.servers : servers.servers.filter((item, at) => at < 3 || item.id === session().current?.id);
+      box.append(...few.map(item => serverRow(item, servers.servers.indexOf(item) + 1, servers.country)));
+      if (few.length < servers.servers.length) foot.append(button(() => label('places.showAll', {count: amount(servers.servers.length)}), () => { allHere = true; renderCountries(); }, 'ob-quiet'));
+      const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
+      const stopMoreId = (moreJobId && moreCountry === servers.country ? moreJobId : null) || runningMore?.id || null;
+      if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer, 'ob-quiet'));
+      if (stopMoreId || (morePending && moreCountry === servers.country)) foot.append(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountries(); renderNowLines(); } }, 'ob-quiet'));
+      else if (servers.can_more) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
     }
-    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
-    // An own server that nobody has looked at yet does not make its country a checked one.
-    const checked = rows.filter(item => item.working), others = rows.filter(item => !item.working);
-    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.latency_ms, chosen: wanted === item.country,
-      small: label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}), run: () => chooseCountry(item.country, item.own > 0)})));
-    // All others by name: nobody looks for his country by the number of its servers.
-    const rest = [...others.map(item => ({code: item.country, title: item.title, own: item.own > 0, small: label('countries.unchecked', {count: amount(item.count)})})),
-      ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, item.own === true)})));
-    if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
+    const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
+    const usualRows = list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null}));
+    const toRow = item => ({code: item.code, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.code,
+      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null});
+    const allMerged = [...rows, ...usualRows];
+    if (countryOrder === 'name') {
+      allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
+      block(own.length ? 'countries.all' : '', allMerged.map(toRow));
+    } else if (countryOrder === 'many') {
+      allMerged.sort((a, b) => (b.count || 0) - (a.count || 0) || (b.working || 0) - (a.working || 0) || a.title.localeCompare(b.title, lang));
+      block(own.length ? 'countries.all' : '', allMerged.map(toRow));
+    } else if (countryOrder === 'region') {
+      for (const region of REGION_LIST) {
+        const part = allMerged.filter(item => regionOf(item.code) === region)
+          .sort((a, b) => (Boolean(b.working) - Boolean(a.working)) || ((a.latency_ms ?? 1e9) - (b.latency_ms ?? 1e9)) || a.title.localeCompare(b.title, lang));
+        block('places.region.' + region, part.map(toRow));
+      }
+    } else {
+      // An own server that nobody has looked at yet does not make its country a checked one.
+      const checked = rows.filter(item => item.working).sort((a, b) => (a.latency_ms ?? 1e9) - (b.latency_ms ?? 1e9) || (b.working || 0) - (a.working || 0) || a.title.localeCompare(b.title, lang));
+      const others = [...rows.filter(item => !item.working), ...usualRows].sort((a, b) => a.title.localeCompare(b.title, lang));
+      block('countries.checked', checked.map(toRow));
+      block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
+    }
+    if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    const hintBox = el('country-hint'), hintSig = JSON.stringify([lang, readingLists, Boolean(places), allowPublic, Boolean(places?.read_asks)]);
+    if (hintBox.dataset.signature !== hintSig) {
+      hintBox.dataset.signature = hintSig;
+      if (readingLists) write(hintBox, label('countries.reading'));
+      else if (places && !allowPublic) write(hintBox, label('countries.ask'));
+      else if (places?.read_asks) hintBox.replaceChildren(label('countries.hidden'), ' ', button('countries.readNow', () => readCountryLists(true), 'ob-link'));
+      else write(hintBox, '');
+    }
     if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
-    const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
+    const bannedCount = Number(places?.banned) || 0;
+    const footChildren = [];
+    if (bannedCount > 0) {
+      footChildren.push(button(() => label('places.pardon', {count: amount(bannedCount)}), () => work('countries', async () => {
+        await act('countries.pardon');
+        notice('countries', {key: 'places.pardoned', tone: 'good'});
+        await loadCountries();
+      }), 'ob-quiet'));
+    }
+    const howBtn = button('places.how.title', () => goTo('how'), 'ob-quiet');
+    footChildren.push(howBtn);
+    const footSig = JSON.stringify([lang, bannedCount]);
+    if (el('countries-foot').dataset.signature !== footSig) {
+      el('countries-foot').dataset.signature = footSig;
+      el('countries-foot').replaceChildren(...footChildren);
+    }
+    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId, morePending, jobs().some(item => item.action === 'countries.more' && item.state === 'running')]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
+  }
+  function renderCountrySheet() {
+    if (!activeCountry) return;
+    const name = countryName(activeCountry);
+    write(el('country-sheet-title'), name);
+    if (sheet === 'country') write(el('panel-title'), name);
+    const summary = list(places?.countries).find(item => item.country === activeCountry);
+    const data = countryServers?.country === activeCountry ? countryServers : null;
+    // The page is asked for again every two seconds. It is built anew only when something in it has changed, or the button under a finger would go.
+    const now = [lang, activeCountry, summary, data, session().phase, session().current, moreJobId, moreCountry, morePending, [...working],
+      jobs().find(item => item.action === 'countries.more' && item.state === 'running')?.id, Math.floor(Date.now() / 60000)];
+    const signature = JSON.stringify(now), place = el('country-servers');
+    if (place.dataset.signature === signature) return;
+    place.dataset.signature = signature;
+    const head = el('country-head'), flag = node('span', 'ob-flag'), text = node('div', 'ob-country-head-text');
+    putFlag(flag, activeCountry);
+    const sub = summary ? countrySubtitle(summary) : data?.known ? label('places.listed', {count: amount(data.known)}) : label('countries.search');
+    text.append(node('b', '', name), node('small', '', sub));
+    head.replaceChildren(flag, text);
+    const actions = [];
+    const here = session().phase === 'connected' && countryOf(session().current) === activeCountry;
+    if (here && session().current?.source === 'public') actions.push(button('home.tryAnother', otherServer, 'ob-quiet'));
+    else if (!here) actions.push(button(() => label('places.connectCountry', {country: name}), () => chooseCountry(activeCountry, Boolean(summary?.own > 0)), 'ob-go'));
+    const runningMore = jobs().find(item => item.action === 'countries.more' && item.state === 'running');
+    const stopMoreId = (moreJobId && moreCountry === activeCountry ? moreJobId : null) || runningMore?.id || null;
+    if (stopMoreId || (morePending && moreCountry === activeCountry)) actions.push(button(() => t('common.cancel'), () => { if (stopMoreId) act('cancel', {job: stopMoreId}).catch(() => {}); else { moreRun += 1; morePending = false; moreCountry = ''; moreArea = ''; renderCountrySheet(); renderNowLines(); } }, 'ob-quiet'));
+    else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
+    el('country-actions').replaceChildren(...actions);
+    const listBox = el('country-servers'), rows = list(data?.servers);
+    if (rows.length) {
+      const box = node('div', 'ob-lines');
+      box.append(...rows.map((item, at) => serverRow(item, at + 1, activeCountry)));
+      listBox.replaceChildren(node('h3', '', label('places.found', {count: amount(rows.length)})), box);
+    } else if (data) {
+      listBox.replaceChildren(node('p', 'hint', label('places.noServersYet')));
+    } else {
+      listBox.replaceChildren();
+    }
+  }
+  function renderHow() {
+    const box = el('how-body');
+    if (box.dataset.signature === lang) return;
+    box.dataset.signature = lang;
+    const parts = ['from', 'grow', 'check', 'numbers', 'empty'].map(part => {
+      const sec = node('section', 'ob-how-part');
+      sec.append(node('h3', '', label('places.how.' + part)), node('p', '', label('places.how.' + part + 'Text')));
+      return sec;
+    });
+    const safeBtn = node('button', 'ob-quiet', label('safe.title'));
+    safeBtn.type = 'button';
+    safeBtn.dataset.obOpen = 'safe';
+    box.replaceChildren(...parts, safeBtn);
   }
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
@@ -38516,14 +39467,17 @@ if ($('gh-problem')) {
     if (el('ai-list').dataset.signature === signature) return;
     el('ai-list').dataset.signature = signature;
     el('ai-list').replaceChildren(...rows.map(item => {
-      const pick = node('button', 'ob-pick', item.name);
+      const pick = node('button', 'ob-pick');
       pick.type = 'button';
+      pick.dataset.serviceId = item.id;
       pick.setAttribute('aria-pressed', String(aiChosen.has(item.id)));
+      if (typeof pwbServiceSign === 'object') pick.append(pwbServiceSign.node(item.id, item.name, 'sm'));
+      pick.append(node('span', 'ob-pick-label', item.name));
       pick.addEventListener('click', () => {
         if (!aiChosen.delete(item.id)) aiChosen.add(item.id);
         aiResult = null;
         renderAi();
-        [...el('ai-list').children].find(other => other.textContent === item.name)?.focus({preventScroll: true});
+        [...el('ai-list').children].find(other => other.dataset.serviceId === item.id)?.focus({preventScroll: true});
       });
       return pick;
     }));
@@ -38533,8 +39487,9 @@ if ($('gh-problem')) {
     el('ai-result').replaceChildren(...(aiResult ? [node('li', 'ob-title', label(aiResult.through ? 'ai.through' : 'ai.from', {country: place || label('ai.somewhere')})),
       ...list(aiResult.checks).map(({site, ok, code, service}) => {
         const known = rows.find(item => item.id === service || item.site === site), soft = ['human', 'wait', 'down', 'unclear'].includes(aiCodes[code]);
-        const line = node('li', ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed');
-        line.append(node('span', '', known?.name || site), node('span', 'hint', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
+        const line = node('li', 'ob-ai-row ' + (ok ? 'ob-done' : soft ? 'ob-maybe' : 'ob-failed'));
+        if (typeof pwbServiceSign === 'object') line.append(pwbServiceSign.node(service || site, known?.name || site, 'sm'));
+        line.append(node('span', 'ob-ai-name', known?.name || site), node('span', 'ob-ai-status', label('ai.c.' + (ok ? 'works' : aiCodes[code] || 'silent'))));
         if (code === 'site_country' && /^https:/.test(known?.source || '')) {
           const link = node('a', '', label('ai.source'));
           link.href = known.source;
@@ -39292,6 +40247,14 @@ if ($('gh-problem')) {
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;
     toolNotice('tor', Boolean(ready), {key: 'tor.on', tone: 'good'});
+    const warpState = view?.shield?.warp || {};
+    const sealedLevel = (guard?.level() || view?.shield?.level || view?.options?.shield) === 'sealed';
+    el('warp-sealed-hint').hidden = !(sealedLevel || options().hide_address === true);
+    el('warp-direct').hidden = warpState.direct !== true;
+    const sealNeedsTerms = sealedLevel && options().use_warp !== true;
+    el('warp-accept').hidden = !sealNeedsTerms;
+    el('warp-accept').disabled = !el('warp-agree').checked;
+    el('warp-run').disabled = !el('warp-agree').checked;
     el('public-remove').hidden = !nodes().some(item => item.source === 'public');
     el('help-stop').hidden = !sharing.running;
     el('help-form').hidden = Boolean(sharing.running);
@@ -40699,6 +41662,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderMust();
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
+    if (sheet === 'country') renderCountrySheet();
+    if (sheet === 'how') renderHow();
+    renderNowLines();
+    pollNow();
     if (sheet === 'ai') renderAi();
     if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
@@ -40720,7 +41687,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }
@@ -40790,7 +41757,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   el('hide').addEventListener('change', showKill);
   el('kill').addEventListener('change', () => { el('kill').dataset.own = el('kill').checked ? 'yes' : ''; });
-  click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
+  click('again', () => el('again').dataset.clock ? openClock() : view?.recovery || view?.dns_recovery ? recover() : guard?.level() === 'sealed' && auto().code === 'terms_required' ? goTo('warp', false, true) : findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
     if (inWays) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
     deviceAsked = session().device !== true;
@@ -40943,7 +41910,25 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   click('tor-get', () => work('tor', () => task('tor.install')));
   click('tor-stop', () => work('tor', () => act('tor.stop')));
-  el('warp-agree').addEventListener('change', () => { el('warp-run').disabled = !el('warp-agree').checked; });
+  el('warp-agree').addEventListener('change', () => {
+    const agreed = el('warp-agree').checked;
+    el('warp-run').disabled = !agreed;
+    el('warp-accept').disabled = !agreed;
+  });
+  click('warp-accept', () => work('warp', async () => {
+    if (!el('warp-agree').checked) return;
+    await act('save_options', {use_warp: true});
+    if (!options().allow_public && (view?.shield?.own || 0) < 1) {
+      hiding = false;
+      return askStrangers();
+    }
+    goTo('', false, true);
+    return startAnew(() => findWay(options().allow_public));
+  }));
+  click('warp-rereg', () => work('warp', async () => {
+    await task('warp.reregister', {accept_terms: true});
+    notice('warp', {key: 'seal.reregistered', tone: 'good', buttons: [connectButton()]});
+  }));
   click('warp-run', () => work('warp', async () => {
     await task('warp.register', {accept_terms: true});
     notice('warp', {key: 'keyReady', tone: 'good', buttons: [connectButton()]});

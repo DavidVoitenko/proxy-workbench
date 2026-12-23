@@ -18,6 +18,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 ## 1. I want sites to open
 
 - **On this computer:** [press one button](connect.md).
+- **In the browser only, without installing:** [browser extension](extension.md).
 - **On an Android phone:** [the same button on the phone](phone-android.md).
 - **On an iPhone:** [three ways](phone-iphone.md).
 - **Through a proxy I bought:** [connect through my own proxy](own-proxy.md).
@@ -25,9 +26,11 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **Telegram:** [bring the messages back](telegram.md).
 - **For every program, or only for some sites:** [choose what goes through the VPN](whole-computer.md).
 - **Only one program, or every program but one:** [one program through the VPN](one-program.md).
-- **A TV, a console or the whole home:** [bring the VPN there](tv-console-router.md).
+- **A TV, a console or the whole home:** [bring the VPN there](tv-console-router.md) ([PlayStation](playstation.md), [Nintendo Switch](nintendo-switch.md), [Xbox](xbox.md), [Android TV and other TVs](android-tv.md)).
 - **A certain country:** [choose a country](choose-country.md).
 - **Is this server any good?** [Check the speed and the address](check-connection.md).
+- **Is it safe?** [Who sees what](is-it-safe.md).
+- **Live list of checked servers:** [servers working now with a map](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## 2. I need proxies, not a VPN
 
@@ -57,6 +60,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 You do not need any of this to begin.
 
 - **Connect to a server of your own with a link such as `vless://…`:** [your own server](i-have-a-key.md).
+- **What to rent for a safe VPN of your own:** [prices and sellers](buy-own-vpn.md).
 - **Rent a server and let the app set it up:** [a new server](own-server.md).
 - **Let somebody go online through your computer:** [share your internet](help-relatives.md).
 - **A network where only approved sites open:** [your own entry server](own-entry-server.md).

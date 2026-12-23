@@ -227,10 +227,13 @@ class LadderTests(Case):
         self.refusing('www.wikipedia.org', direct=None)         # It looks at the address of the server.
         self.assertEqual(self.start(allow_public=True)['code'], 'nothing_worked')
         self.assertEqual({looked for looked in self.looks}, {blocked_sites.SITES})
-        self.refusing('www.wikipedia.org', opens={'Public 3'})
+        from proxy_workbench.unblock.nodes import spread
+        seed = self.service.spread_seed()
+        third = sorted(self.lists, key=lambda node: spread.hash_key(seed, node.key))[2].name
+        self.refusing('www.wikipedia.org', opens={third})
         self.service.sites.clear()
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
-        self.assertEqual(self.view()['current']['name'], 'Public 3')
+        self.assertEqual(self.view()['current']['name'], third)
 
     def test_a_site_of_the_person_stays_required_and_is_named_as_the_reason(self):
         self.refusing('picky.test')
@@ -946,7 +949,8 @@ class ReserveTests(Case):
             options = self.service.connection.options(self.service.options())
             for in_order in (True, False):
                 self.real_look(sites, nodes, ('a.test',), options, lambda: False, 3, in_order=in_order)
-        self.assertEqual((seen[0][:2], seen[1][:2]), (['N0', 'N1'], ['N39', 'N38']))
+        expected = [row.node.name for row in controller.rank(rows, seed=self.service.spread_seed())]
+        self.assertEqual((seen[0][:2], seen[1]), (['N0', 'N1'], expected))
 
     def test_the_known_sources_exist(self):
         rows = {item.id: item for item in public_nodes.catalog()}

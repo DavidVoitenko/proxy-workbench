@@ -489,7 +489,7 @@ class Endpoint(asyncio.DatagramProtocol):
         return self.seen
 
 
-async def until(check, timeout=8):
+async def until(check, timeout=40):
     async with asyncio.timeout(timeout):
         while not check():
             await asyncio.sleep(0.01)

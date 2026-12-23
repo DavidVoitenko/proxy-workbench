@@ -47,7 +47,8 @@ public final class Sheet extends FrameLayout {
         page.setClickable(true);
         page.setFocusable(false);
         page.setFilterTouchesWhenObscured(true);
-        page.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(28));
+        int edge = ui.edge();
+        page.setPadding(edge, 0, edge, ui.dp(24));
         FrameLayout handle = new FrameLayout(app);
         View stripe = new View(app);
         stripe.setBackground(ui.box(ui.muted(), 0, 3));
@@ -61,7 +62,7 @@ public final class Sheet extends FrameLayout {
     /** The height of the bar below the last button. */
     public void foot(int bar) {
         View page = scroll.getChildAt(0);
-        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(28) + bar);
+        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(24) + bar);
     }
 
     private boolean drag(View view, MotionEvent event) {
@@ -102,15 +103,15 @@ public final class Sheet extends FrameLayout {
         if (Ui.motion()) scroll.animate().translationY(0).setInterpolator(t -> {
             double time = t * .4;
             return (float)(1 - Math.exp(-16*time)*(Math.cos(9.165*time)+1.746*Math.sin(9.165*time)));
-        }).setDuration(400).start();
+        }).setDuration(210).start();
         else scroll.setTranslationY(0);
     }
 
     public void present() {
         if (!Ui.motion()) return;
         setAlpha(0);
-        animate().alpha(1).setDuration(220).setInterpolator(Ui.EASE).start();
+        animate().alpha(1).setDuration(180).setInterpolator(Ui.EASE).start();
         scroll.setTranslationY(ui.dp(96));
-        scroll.animate().translationY(0).setInterpolator(Ui.EASE).setDuration(400).start();
+        scroll.animate().translationY(0).setInterpolator(Ui.EASE).setDuration(210).start();
     }
 }

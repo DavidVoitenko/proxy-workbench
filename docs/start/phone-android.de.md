@@ -32,34 +32,58 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="Die Seite Länder: Schnellster Server und die Liste; Balken zeigen, wie schnell jedes Land antwortet" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="Die Seite Eigener Server oder Proxy mit dem Knopf Prüfen und verbinden" width="260"></p>
 
 - **Ein anderes Land.** Tippen Sie unten auf **Länder** und wählen Sie eines aus. Anfangs ist **Schnellster Server** ausgewählt. [Mehr dazu](choose-country.de.md)
-- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus.
+- **Wofür.** Tippen Sie auf der Startseite unter dem Land auf **Wofür: alles** und wählen Sie **Alles**, **Videos** (zuerst höhere Downloadgeschwindigkeit und stabile Server), **Anrufe** (UDP funktioniert, geringe und gleichmäßige Verzögerung), **Spiele** (geringste Verzögerung und UDP) oder **KI** (nutzt die Dienste aus **Für KI-Dienste** erneut). Eine kurze Prüfung vergleicht die besten Kandidaten. Video-Downloads sind höchstens 1 MB groß und werden bei mobilen Daten automatisch übersprungen, bis Sie darauf tippen. Ihre Auswahl wird gespeichert und beibehalten, wenn die App einen Server ersetzt, ohne den Schutz zu schwächen oder das Land zu ändern. Wenn nichts passt, verbindet sie sich wie gewohnt und teilt Ihnen das mit.
 - **Ist dieser Server gut?** Tippen Sie auf **Geschwindigkeit und Adresse**, dann auf **Prüfen**. [Was die Begriffe bedeuten](check-connection.de.md)
-- **Ihr eigener Proxy.** Tippen Sie auf **Mehr**, dann auf **Eigener Server oder Proxy**. Fügen Sie die Zeile des Anbieters ein und tippen Sie auf **Prüfen und verbinden**. [Mehr dazu](own-proxy.de.md).
+- **Was sich über diesen Server öffnen lässt.** Tippen Sie auf **Geschwindigkeit und Adresse**, dann auf **Was sich öffnen lässt**. Die App prüft YouTube, Telegram, Instagram, KI-Dienste und weitere. Tippen Sie auf einen Dienst, der nicht geöffnet wurde. Die App sucht dann einen Server, über den er sich öffnen lässt.
+- **Schutz.** Tippen Sie auf **Mehr**, dann auf **Schutz**. Wählen Sie **Standard** (ein Server), **Abgeschirmt** (ein Server mit Cloudflare WARP dahinter, damit der Serverbetreiber Ihre Websites nicht sieht und Cloudflare Ihre Adresse nicht sieht) oder **Double** (zwei Server in zwei Ländern). [Mehr dazu](../vpn/double-protection.md)
+- **Netze, in denen nur erlaubte Seiten geöffnet werden.** Tippen Sie auf **Mehr**, dann auf **Gesperrte Netze**. Dort sehen Sie, ob Sie sich in einem solchen Netz befinden und ob die Serverreserve bereit ist. [Mehr dazu](allowed-sites-only.de.md)
+- **Mit einem Fernseher oder einer Konsole teilen.** Tippen Sie auf **Mehr**, dann auf **VPN teilen**, um das VPN des Handys über WLAN oder den Hotspot mit einer PlayStation, Switch oder einem Fernseher mit Proxy-Menü zu teilen. [Mehr dazu](tv-console-router.de.md)
+- **Die Bank vom VPN ausnehmen.** Tippen Sie auf **Mehr**, dann auf **Apps über VPN** und schalten Sie die Bank in der Liste aus.
+- **Spiele und Anrufe.** Tippen Sie auf **Mehr**, dann auf **Spiele und Anrufe**. Dort sehen Sie die Antwortzeit des Servers für Anrufe und Spiele, können nach einem Server mit kürzerer Verzögerung suchen und nur einem ausgewählten Spiel die VPN-Nutzung erlauben. Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.
+- **Ihr eigener Proxy.** Tippen Sie auf **Mehr**, dann auf **Eigener Server oder Proxy**. Fügen Sie die Zeile des Anbieters ein und tippen Sie auf **Prüfen und verbinden**. [Mehr dazu](own-proxy.de.md)
 - **ChatGPT und andere KI-Dienste.** Tippen Sie auf **Mehr**, dann auf **Für KI-Dienste**. Wählen Sie die gewünschten Dienste aus. Die App sucht einen Server, über den Sie sie erreichen können. [Mehr dazu](ai-services.de.md)
 - **Automatisch einschalten.** Tippen Sie auf **Mehr**, dann auf **Automatisch einschalten**. Die Seite zeigt zwei Schritte in den Android-Einstellungen.
+- **In einem fremden Wi-Fi einschalten.** Unter **Mehr → Automatisch einschalten → In fremdem Wi-Fi einschalten** (standardmäßig ausgeschaltet) verbindet sich das VPN in jedem Wi-Fi automatisch, das nicht als **Das ist mein Zuhause** markiert ist. Es verwendet Ihr zuletzt gewähltes Land, Ihren Schutz und Ihre Websites. Für Mobilfunknetze gibt es einen eigenen Schalter. Netze werden ohne Standortberechtigung und Wi-Fi-Namen erkannt. Markieren Sie **Das ist mein Zuhause** daher erneut, wenn Sie den Router wechseln. Ein manuell ausgeschaltetes VPN bleibt aus, bis sich das Netz ändert. Bei einem Wi-Fi mit Anmeldeseite wartet es, bis Sie sich angemeldet haben. Wenn die App geschlossen ist, ist das durchgehend aktive VPN von Android zuverlässiger. Ohne Akkuoptimierung kann die App auch im Hintergrund starten. Blockiert Android das, erscheint eine Benachrichtigung mit einer Schaltfläche **Verbinden**.
+- **Pausieren und automatisch ausschalten.** Tippen Sie bei bestehender Verbindung auf **Pause**, um das VPN für 5 Minuten, 15 Minuten oder 1 Stunde auszuschalten und danach automatisch wieder einzuschalten. Oder wählen Sie **In einer Stunde ausschalten**.
+- **Schaltflächen in der Benachrichtigung.** Bei bestehender Verbindung enthält die Benachrichtigung **Trennen**, **Anderer Server** und **Pause** (15 Minuten).
+- **Widget auf dem Startbildschirm.** Fügen Sie die 2×1-Schaltfläche über **Mehr → Automatisch einschalten → Schaltfläche auf dem Startbildschirm ablegen** hinzu. Damit sehen Sie den Status und können das VPN ein- oder ausschalten.
+- **Zuletzt verwendete Länder.** Tippen Sie auf der Startseite auf eine der drei zuletzt verwendeten Länderflaggen, um sich damit zu verbinden. Halten Sie sie gedrückt, um sie zu entfernen.
 - **Die App an jemanden in Ihrer Nähe weitergeben.** Tippen Sie auf **Mehr**, dann auf **App teilen**. Das andere Handy braucht dafür Internet. Ohne Internet wählen Sie **Über WLAN teilen** oder **Als Datei senden**.
-- **Immer Ihre Adresse verbergen.** Tippen Sie auf **Mehr**, dann auf **Seiten über VPN**, und schalten Sie **Meine Adresse immer verbergen** ein. Websites öffnen sich dann nur über einen Server. Schließt Android die App selbst, sehen Websites Ihre Adresse wieder. Dagegen hilft **Verbindungen ohne VPN blockieren** in den VPN-Einstellungen von Android.
-- **Neue Versionen bekommen.** Die App aktualisiert sich selbst. Manchmal bittet Android Sie um Bestätigung. Alles dazu finden Sie unter **Mehr** → **Aktualisierung**.
+- **Auf ein anderes Handy übertragen.** Tippen Sie auf **Mehr**, dann auf **Auf ein anderes Handy übertragen** (oder auf **Diese App ist schon installiert** auf der ersten Seite einer neuen Installation). Siehe unten.
+- **Immer Ihre Adresse verbergen.** Tippen Sie auf **Mehr → Für Fortgeschrittene → Seiten über VPN** und schalten Sie **Meine Adresse immer verbergen** ein. Websites öffnen sich dann nur über einen Server. Schließt Android die App selbst, sehen Websites Ihre Adresse wieder. Dagegen hilft **Verbindungen ohne VPN blockieren** in den VPN-Einstellungen von Android.
+- **Ist alles in Ordnung?** Tippen Sie auf **Mehr → Hilfe → Ist alles in Ordnung?**, um Handy, Netz und App mit einem Tippen zu prüfen und einen privaten Bericht zu kopieren. [Mehr dazu](it-does-not-work.de.md#ist-alles-in-ordnung)
+- **Neue Versionen bekommen.** Die App aktualisiert sich selbst. Manchmal bittet Android Sie um Bestätigung. Alles dazu finden Sie unter **Mehr → Für Fortgeschrittene → Aktualisierung** (und **Mehr → Aktualisierung**, wenn eine Aktualisierung bereitsteht).
 - **Kostenlose Proxys für eine andere App.** Tippen Sie auf **Mehr**, dann auf **Kostenlose Proxys**. [Mehr dazu](find-free-proxies.de.md#auf-einem-android-handy)
-- **Ihre Sprache.** Die App spricht 18 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr** → **Sprache** ändern Sie nur die App.
+- **Eine unauffällige App.** Unter **Mehr → Eine unauffällige App** können Sie ein neutrales Symbol und einen Namen auf dem Startbildschirm wählen (Rechner, Notizen, Wetter oder Uhr), eine Sperre mit der PIN, dem Muster, Fingerabdruck oder Gesicht Ihres Handys einschalten oder auf **Alles löschen** tippen, um gespeicherte Daten zu löschen und die App zu schließen. In den Android-Einstellungen bleibt der echte Name sichtbar, während einer Verbindung das VPN-Symbol in der Statusleiste und außerdem der Systemhinweis, den Android verlangt.
+- **Ihre Sprache.** Die App spricht 24 Sprachen und richtet sich nach der Sprache des Handys. Unter **Mehr → Sprache und Design** ändern Sie nur die App.
 
 **Nach der Installation.** Entziehen Sie die Berechtigung aus Schritt 2 wieder: Suchen Sie in den Einstellungen des Handys nach „Unbekannte Apps“, wählen Sie Ihren Browser aus und schalten Sie sie aus.
 
-**Was die App darf.** Kamera: nur zum Scannen eines Codes, Android fragt vorher. Apps installieren: nur eigene Aktualisierungen. Die App fragt nicht nach Kontakten, Standort, Dateien oder Nachrichten.
+**Was die App darf.** Kamera: nur zum Scannen eines Codes, Android fragt vorher. Telefonsperre: nur, wenn Sie die App-Sperre einschalten. Apps installieren: nur eigene Aktualisierungen. Die App fragt nicht nach Kontakten, Standort, Dateien oder Nachrichten.
+
+## Auf ein anderes Handy übertragen
+
+Mit einem Schritt übertragen Sie Ihre eigenen Server samt Namen, das gewählte Land und die Schutzstufe, favorisierte und ausgeblendete Server, App- und Seitenregeln, den automatischen Serverwechsel, Sprache und Design. Öffentliche Listen, Prüfergebnisse, Protokolle und Geräteregistrierungen (einschließlich Cloudflare) bleiben auf dem alten Handy.
+
+1. Öffnen Sie auf dem alten Handy **Mehr → Auf ein anderes Handy übertragen** (auch unter **Mehr → Hilfe**), tippen Sie auf **Von diesem Handy senden** und wählen Sie **Code auf dem Bildschirm**, **Datei** oder **Über Wi-Fi ohne Internet**. Die App erzeugt eine einmalige Passphrase und zeigt sie nur einmal an.
+2. Tippen Sie auf dem neuen Handy auf der ersten Seite auf **Diese App ist schon installiert** (oder öffnen Sie **Mehr → Auf ein anderes Handy übertragen → Auf dieses Handy übertragen**), scannen Sie dann den Code oder öffnen Sie die Datei und geben Sie die Passphrase ein.
+3. Lesen Sie, was übertragen wird, und wählen Sie **Alles auf diesem Handy ersetzen** oder **Zu den vorhandenen hinzufügen**. Nach der Übertragung wird keine Verbindung automatisch hergestellt.
+
+Senden Sie die Datei niemals zusammen mit ihrer Passphrase. Eine ältere App auf dem Handy lehnt neuere Übertragungscodes freundlich ab. Dieselbe `.pwopen`-Datei lässt sich auch im Computerprogramm öffnen. Dabei werden Ihre eigenen Server importiert, die Handy-Einstellungen ausgelassen und kein Fehler angezeigt.
 
 ## Wenn es nicht funktioniert
 
 - **Das Handy warnt vor der Datei.** „Unbekannter Entwickler“ ist bei Apps außerhalb des App Stores normal. Nennt das Handy einen Virus oder eine schädliche App, brechen Sie ab und schalten Sie den Schutz nicht aus.
 - **Die Datei lässt sich nicht installieren.** Suchen Sie in den Einstellungen unter **Über das Telefon** nach der Android-Version. Sie brauchen Android 10 oder neuer.
-- **„Verbindung noch nicht möglich“.** Tippen Sie auf **Erneut versuchen**. Gibt es den Knopf **Anderes Netz wählen**, versuchen Sie es damit.
+- **„Verbindung noch nicht möglich“.** Tippen Sie auf **Erneut versuchen**. Gibt es die Schaltfläche **Anderes Netz wählen**, versuchen Sie es damit.
 - **Eine Website lässt sich nicht öffnen.** Tippen Sie auf **Mehr** und dann auf **Eine Seite öffnet sich nicht?** Geben Sie die Adresse ein.
 - **Ein anderes VPN ist eingeschaltet.** Android erlaubt nur eines. Schalten Sie das andere aus.
 - **Nur wenige Websites funktionieren, zum Beispiel Banken.** Lesen Sie [Nur erlaubte Websites öffnen](allowed-sites-only.de.md).
 
-
 ## Für Fortgeschrittene
 
-- **Ihr eigener Server.** In das Feld unter **Mehr** → **Eigener Server oder Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md).
-- **Server vom Computer übernehmen.** Drücken Sie am Computer **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr** → **Eigener Server oder Proxy** → **QR-Code scannen**.
+- **Adresse automatisch wechseln.** Wählen Sie unter **Mehr → Für Fortgeschrittene → Adresse automatisch wechseln** einen Abstand von 10, 30 oder 60 Minuten. Die App sucht während der Verbindung nach einem anderen Server und wechselt nur, wenn er funktioniert.
+- **Ihr eigener Server.** In das Feld unter **Mehr → Eigener Server oder Proxy** können Sie auch Serverlinks wie `vless://…` einfügen. [Ihr eigener Server](i-have-a-key.de.md)
+- **Server vom Computer übernehmen.** Drücken Sie am Computer **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden**, wählen Sie **Android** und richten Sie die Kamera auf den Code. Damit wird die App übertragen. Drücken Sie **Die App ist installiert**. Scannen Sie den nächsten Code mit Ihren Servern in der App unter **Mehr → Eigener Server oder Proxy → QR-Code scannen**.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

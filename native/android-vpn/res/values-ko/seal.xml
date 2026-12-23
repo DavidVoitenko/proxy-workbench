@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">봉인</string>
+    <string name="seal_hint">무료 서버 뒤에 Cloudflare 네트워크가 연결돼요. 서버 운영자는 내가 여는 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.</string>
+    <string name="seal_kind">봉인</string>
+    <string name="seal_finding">봉인 경로 찾는 중</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">봉인 경로가 작동해요. 출구 국가는 아직 확인되지 않았어요.</string>
+    <string name="seal_other">다른 첫 번째 서버</string>
+    <string name="seal_who_title">누가 무엇을 볼까요?</string>
+    <string name="seal_who_one">서버는 내 주소와 내가 여는 사이트를 볼 수 있어요. 사이트에는 서버가 보여요.</string>
+    <string name="seal_who_sealed">첫 번째 서버는 내 주소를 볼 수 있지만 사이트는 볼 수 없어요. Cloudflare는 사이트와 첫 번째 서버를 볼 수 있지만 내 주소는 볼 수 없어요. 사이트에는 Cloudflare가 보여요.</string>
+    <string name="seal_who_two">첫 번째 서버는 내 주소를 볼 수 있지만 사이트는 볼 수 없어요. 두 번째 서버는 사이트와 첫 번째 서버를 볼 수 있지만 내 주소는 볼 수 없어요. 사이트에는 두 번째 서버가 보여요.</string>
+    <string name="seal_limits">서버 하나만 쓸 때보다 느려요. 트래픽이 두 서버를 거치기 때문이에요. Cloudflare는 내가 여는 사이트를 볼 수 있어요. 일부 사이트는 WARP 주소를 거부하거나 추가 확인을 요청해요. 인터넷 제공업체는 VPN 사용 여부를 계속 볼 수 있어요. 계정에 로그인하면 사이트에서 나를 알 수 있어요.</string>
+    <string name="seal_exit_note">Cloudflare는 첫 번째 서버와 가까운 출구를 선택해요. 첫 화면에 표시된 국가는 사이트에서 보이는 국가예요.</string>
+    <string name="seal_need_others">무료 서버는 다른 사람이 운영해요. 봉인 보호에서는 첫 번째 서버가 내 주소를 보고, 그 뒤의 Cloudflare 네트워크가 사이트를 봐요.</string>
+    <string name="seal_warp_consent">봉인 보호를 사용하려면 먼저 Cloudflare 약관에 동의하세요. Cloudflare가 내 주소를 보지 않도록 서버를 통해 기기를 등록해요.</string>
+    <string name="seal_direct_reg">이전에 WARP에 직접 등록해 Cloudflare가 등록 정보와 내 주소를 함께 봤어요. 등록을 삭제한 뒤 서버를 통해 다시 등록하세요.</string>
+    <string name="seal_reregister">서버를 통해 다시 등록</string>
+    <string name="seal_reregistered">서버를 통해 새로 등록했어요.</string>
+    <string name="seal_reregister_fail">지금은 서버를 통해 등록할 수 없어요. 나중에 다시 시도하세요.</string>
+    <string name="seal_all_sites">봉인 보호에서는 모든 사이트가 VPN을 거쳐요. 차단된 사이트만 연결하려면 먼저 기본 보호를 선택하세요.</string>
+    <string name="seal_only_sealed">봉인 보호는 Cloudflare가 연결된 서버만 사용해요. 먼저 기본 보호를 선택하세요.</string>
+    <string name="seal_games">봉인 보호를 켜면 사용할 수 없어요.</string>
+    <string name="seal_no_pair">지금은 봉인 경로를 찾지 못했어요. 서버 하나로 연결할까요?</string>
+    <string name="seal_no_pair_closed">지금은 봉인 경로를 찾지 못했어요. 주소를 항상 숨기도록 설정해 서버 하나로 연결하지 않아요.</string>
+    <string name="seal_id_checked">서버까지 암호화되고 신원도 확인돼요</string>
+    <string name="seal_id_checked_hint">Reality, 확인된 TLS, WireGuard 또는 최신 암호화를 사용하는 Shadowsocks예요.</string>
+    <string name="seal_id_unchecked">암호화되지만 서버 신원은 확인되지 않아요</string>
+    <string name="seal_id_unchecked_hint">중간에서 누군가 다른 인증서를 제시할 수 있어요. 앱은 신원을 확인한 서버를 자동으로 우선 사용해요.</string>
+    <string name="seal_guard_line">첫 번째 서버는 사이트를 볼 수 없어요</string>
+    <string name="seal_guard_line_hint">트래픽이 Cloudflare WARP를 거치므로 첫 번째 서버는 페이지를 읽거나 바꿀 수 없어요.</string>
+    <string name="seal_checked_only">신원을 확인한 서버만</string>
+    <string name="seal_checked_only_hint">사용 가능한 서버가 적어요</string>
+    <string name="seal_page">보호</string>
+    <string name="seal_page_hint">내가 여는 사이트를 누가 볼 수 있는지</string>
+    <string name="seal_risk">서버 운영자에게 사이트를 숨겨요</string>
+    <string name="seal_risk_hint">‘봉인’ 보호는 서버 뒤에 있는 Cloudflare를 거쳐요</string>
+</resources>

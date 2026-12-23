@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">اے آئی سروسز کے لیے</string>
+    <string name="ai_few">صرف وہی منتخب کریں جن کی ضرورت ہے۔ جتنی زیادہ ہوں گی، سب کے لیے ایک سرور ڈھونڈنا اتنا مشکل ہوگا۔</string>
+    <string name="ai_from">آپ کے پتے سے</string>
+    <string name="ai_through">کنکشن کے ذریعے</string>
+    <string name="ai_seek">سرور تلاش کریں اور کنیکٹ کریں</string>
+    <string name="ai_move">ان کے لیے سرور تلاش کریں</string>
+    <string name="ai_ready">آپ کی منتخب کردہ سب سروسز چل رہی ہیں</string>
+    <string name="ai_free">یہ سروسز اکثر مفت پتوں کو روک دیتی ہیں۔ آپ کی اپنی پراکسی زیادہ قابل اعتماد ہے۔</string>
+    <string name="ai_account">سپورٹ کیے جانے والے ملک کا پتہ سروس کی شرائط نہیں بدلتا۔ سروس آپ کا اکاؤنٹ محدود کر سکتی ہے۔</string>
+    <string name="ai_means">“کام کرتا ہے” کا مطلب ہے کہ سروس اس پتے سے آنے دیتی ہے۔ ایپ آپ کے اکاؤنٹ میں داخل نہیں ہوتی۔</string>
+    <string name="ai_asking">سروسز سے پوچھ رہے ہیں…</string>
+</resources>

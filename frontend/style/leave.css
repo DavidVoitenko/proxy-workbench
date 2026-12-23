@@ -19,7 +19,7 @@
 .ob-is-done .ob-mark::before { content: "✓"; }
 .ob-is-waiting .ob-mark, .ob-is-failed .ob-mark { border-color: var(--pw-amber); color: var(--pw-amber); }
 .ob-is-waiting .ob-mark::before, .ob-is-failed .ob-mark::before { content: "!"; }
-.ob-is-working .ob-mark { border-color: var(--pw-accent) transparent var(--pw-accent) var(--pw-accent); animation: ob-back-turn 900ms linear infinite; }
+.ob-is-working .ob-mark { border-color: var(--pw-accent) transparent var(--pw-accent) var(--pw-accent); animation: ob-back-turn 1200ms steps(8, end) infinite; }
 @keyframes ob-back-turn { to { transform: rotate(1turn); } }
 #ob-undo-end:empty, #ob-undo-app[hidden] { display: none; }
 #ob-undo-app { display: flex; flex-direction: column; gap: 10px; }
@@ -40,3 +40,5 @@
 #page-unblock .ob-bye h3 { margin: 6px 0 0 !important; font-size: 17px !important; font-weight: 640; }
 .ob-bye > div { display: flex; flex-direction: column; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .ob-is-working .ob-mark { animation: none; } }
+[data-reduced-motion="true"] .ob-is-working .ob-mark { animation: none; }
+#page-unblock[data-ob-paused] .ob-is-working .ob-mark { animation-play-state: paused; }

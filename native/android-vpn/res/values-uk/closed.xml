@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Закриті мережі</string>
+    <string name="closed_lead">У деяких мережах і в певний час відкриваються лише дозволені сайти. Тоді нічого не вдасться завантажити, тож сервери мають бути на телефоні заздалегідь.</string>
+    <string name="closed_net_ordinary">Звичайна мережа</string>
+    <string name="closed_net_approved">Тут відкриваються лише дозволені сайти</string>
+    <string name="closed_net_offline">Немає інтернету</string>
+    <string name="closed_net_unknown">Цю мережу ще не перевіряли</string>
+    <string name="closed_short_approved">Лише дозволені сайти</string>
+    <string name="closed_short_offline">Немає інтернету</string>
+    <string name="closed_short_ordinary_ready">Звичайна, резерв готовий</string>
+    <string name="closed_short_ordinary_empty">Звичайна, без резерву</string>
+    <string name="closed_short_ready">Резерв готовий</string>
+    <string name="closed_short_empty">Резерву ще немає</string>
+    <string name="closed_short_preparing">Готуємо резерв</string>
+    <string name="closed_net_section">Ця мережа</string>
+    <string name="closed_check_now">Перевірити</string>
+    <string name="closed_reserve_section">Резерв серверів</string>
+    <string name="closed_reserve_ready">Резерв готовий: %1$s</string>
+    <string name="closed_reserve_ready_at">Резерв готовий: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Резерву ще немає</string>
+    <string name="closed_servers_one">%1$s сервер</string>
+    <string name="closed_servers_few">%1$s сервери</string>
+    <string name="closed_servers_many">%1$s серверів</string>
+    <string name="closed_updated_today">оновлено сьогодні о %1$s</string>
+    <string name="closed_updated_yesterday">оновлено вчора о %1$s</string>
+    <string name="closed_updated_on">оновлено %1$s</string>
+    <string name="closed_reserve_honest">Резерв підвищує шанси підключитися, але нічого не гарантує.</string>
+    <string name="closed_mobile_data">У мобільній мережі це потребує менш ніж 1 МБ.</string>
+    <string name="closed_get_ready">Підготувати</string>
+    <string name="closed_progress_lists">Завантажуємо списки серверів…</string>
+    <string name="closed_progress_starting">Перевіряємо сервери…</string>
+    <string name="closed_progress_testing">Перевіряємо сервери: %1$s із %2$s</string>
+    <string name="closed_two_servers">Недоступно, поки ввімкнено два сервери поспіль.</string>
+    <string name="closed_prepare_empty">Не вдалося завантажити списки серверів у цій мережі. Спробуйте у звичайній мережі.</string>
+    <string name="closed_prepare_none">Жоден із перевірених серверів зараз не відповідає. Спробуйте пізніше або в іншій мережі.</string>
+    <string name="closed_help_section">Що ще допоможе</string>
+    <string name="closed_help_entry">Власний сервер для закритих мереж</string>
+    <string name="closed_help_entry_hint">Перевірити мережу на сумісність із власним сервером</string>
+    <string name="closed_help_give">Передати застосунок без інтернету</string>
+    <string name="closed_help_give_hint">Надіслати файлом або поділитися через Wi-Fi</string>
+</resources>

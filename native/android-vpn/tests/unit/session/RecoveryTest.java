@@ -621,7 +621,20 @@ public final class RecoveryTest extends Recovery<String> {
         expect(vpn.worker == null && vpn.timer == null);
     }
 
+    private static void captivePortalValidated() {
+        RecoveryTest vpn = new RecoveryTest(1, false);
+        vpn.hurried = true;
+        vpn.available("wifi");
+        vpn.capabilities("wifi", true, false, false);
+        vpn.blocked("wifi", false);
+        Pool.Selection session = vpn.worker;
+        vpn.checked(session);
+        vpn.capabilities("wifi", true, true, false);
+        expect(vpn.worker == session && vpn.phase() == Phase.WORKS && vpn.looks == 1);
+    }
+
     public static void main(String[] args) throws Exception {
+        captivePortalValidated();
         leavingHome();
         newKeys();
         sameNetwork();

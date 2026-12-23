@@ -28,20 +28,16 @@ public final class AddScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (app.store == null) {
             app.readable();
-            p.art(page, "server", 190);
             p.danger(page, t("keys_delete_all"), () -> app.confirm(t("keys_delete_all_ask"), t("delete"), () -> KeysScreen.clear(app)));
-            p.calm();
             return;
         }
         OpenNodes state = app.state();
         List<OpenNodes.Node> own = KeysScreen.own(state);
-        android.widget.ImageView picture = p.art(page, "server", own.isEmpty() ? p.narrow() ? 176 : 214 : 130);
-        if (own.isEmpty()) Parts.fit(page, picture, p.dp(90)); // the button at the end must be in sight
         if (own.isEmpty()) {
-            p.lead(page, t("own_lead"), true);
+            p.lead(page, t("own_lead"), false);
         } else {
             LinearLayout mine = p.group(page);
             for (OpenNodes.Node node : own.subList(0, Math.min(SHOWN, own.size())))
@@ -66,7 +62,6 @@ public final class AddScreen extends Screen {
             }
         }, "scan", t("add_scan"), () -> app.open(new ScanScreen(null)));
         p.quiet(page, t("pool_open_file"), () -> app.pick("*/*"));
-        if (own.isEmpty()) p.calm();
     }
 
     /** Whatever was copied. The next page says what it is before anything is saved. */

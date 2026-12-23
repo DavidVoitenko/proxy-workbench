@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.session;
+
+import java.util.Arrays;
+import java.util.Collections;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.state.Texts;
+
+/** Pure JVM checks for local-network VPN sharing state, validation and EN/RU texts. */
+public final class BesideTest {
+    private static void ok(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private static void same(Object actual, Object expected) {
+        if (!String.valueOf(expected).equals(String.valueOf(actual))) {
+            throw new AssertionError("Expected " + expected + "\nReceived " + actual);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        // RFC 1918 IPv4 validation.
+        for (String good : new String[]{"192.168.1.23", "192.168.43.1", "10.0.0.2", "172.16.0.1", "172.31.255.254"}) {
+            ok(Beside.isPrivateIpv4(good), "expected private IPv4: " + good);
+        }
+        for (String bad : new String[]{"", "0.0.0.0", "127.0.0.1", "169.254.1.1", "100.64.0.1", "172.15.0.1",
+                "172.32.0.1", "8.8.8.8", "192.168.1.256", "192.168.01.1", "::1", "fe80::1", "192.168.1"}) {
+            ok(!Beside.isPrivateIpv4(bad), "expected rejected IP: " + bad);
+        }
+
+        // Interface filtering.
+        ok(Beside.isHotspotInterface("ap0"), "ap0 hotspot");
+        ok(Beside.isHotspotInterface("swlan0"), "swlan0 hotspot");
+        ok(Beside.isHotspotInterface("softap0"), "softap0 hotspot");
+        ok(!Beside.isHotspotInterface("wlan0"), "wlan0 not hotspot");
+        ok(Beside.isLocalInterface("wlan0"), "wlan0 local");
+        ok(!Beside.isLocalInterface("tun0"), "tun0 excluded");
+        ok(!Beside.isLocalInterface("rmnet0"), "rmnet0 excluded");
+        ok(!Beside.isLocalInterface("ccmni1"), "ccmni1 excluded");
+        ok(!Beside.isLocalInterface("lo"), "lo excluded");
+        ok(Beside.stillAvailable("192.168.1.10", Arrays.asList("192.168.1.10", "10.0.0.2")), "still available");
+        ok(!Beside.stillAvailable("192.168.1.10", Collections.singletonList("10.0.0.2")), "no longer available");
+
+        // canShare requires open session with a connected server, never serverless or off.
+        ok(!Beside.canShare(false, Health.OFF, false), "off cannot share");
+        ok(!Beside.canShare(true, Health.OFF, false), "disconnected cannot share");
+        ok(!Beside.canShare(true, Health.OFF, true), "serverless cannot share");
+
+        // State machine and 16-item asking cap.
+        Beside state = new Beside();
+        same(state.snapshot().phase, Beside.Phase.OFF);
+        ok(state.begin("0.0.0.0", 8899) == null, "refuse 0.0.0.0");
+        same(state.snapshot().error, Beside.CODE_INVALID_HOST);
+
+        String startCmd = state.begin("192.168.1.10", 0);
+        ok(startCmd != null && startCmd.contains("\"action\":\"start\"") && startCmd.contains("\"port\":8899"), startCmd);
+        same(state.snapshot().phase, Beside.Phase.STARTING);
+
+        // Ask ignored while not ON.
+        ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.23\"}"), "ask ignored before ON");
+
+        ok(state.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}"), "started event");
+        same(state.snapshot().phase, Beside.Phase.ON);
+        same(state.snapshot().port, 8899);
+
+        // Cap at 16 distinct unknown devices (host 192.168.1.10 itself is always excluded).
+        for (int i = 1; i <= 20; i++) {
+            boolean accepted = state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.2." + i + "\"}");
+            same(accepted, i <= Beside.MAX_ASKING);
+        }
+        same(state.snapshot().asking.size(), Beside.MAX_ASKING);
+        ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.2.1\"}"), "duplicate ask rejected");
+
+        // Invalid peer IP ignored.
+        state.deny("192.168.2.2");
+        ok(!state.onEvent("{\"kind\":\"ask\",\"address\":\"8.8.8.8\"}"), "public IP ask rejected");
+
+        // Allow moves device from asking to allowed.
+        String allowCmd = state.allowCommand("192.168.2.1");
+        ok(allowCmd != null && allowCmd.contains("\"action\":\"allow\""), allowCmd);
+        ok(state.snapshot().allowed.contains("192.168.2.1"), "allowed contains device");
+        ok(!state.snapshot().asking.contains("192.168.2.1"), "asking removed device");
+
+        // Revoke removes allowed device.
+        String revokeCmd = state.revokeCommand("192.168.2.1");
+        ok(revokeCmd != null && revokeCmd.contains("\"action\":\"revoke\""), revokeCmd);
+        ok(!state.snapshot().allowed.contains("192.168.2.1"), "revoked removed device");
+
+        // Stopped clears everything (per session only).
+        ok(state.onEvent("{\"kind\":\"stopped\",\"code\":\"ended\"}"), "stopped event");
+        same(state.snapshot().phase, Beside.Phase.OFF);
+        ok(state.snapshot().allowed.isEmpty() && state.snapshot().asking.isEmpty(), "cleared after stop");
+
+        // Error sets error code and resets phase.
+        state.begin("192.168.1.10", 8899);
+        ok(state.onEvent("{\"kind\":\"error\",\"code\":\"no_carrier\"}"), "error event");
+        same(state.snapshot().phase, Beside.Phase.OFF);
+        same(state.snapshot().error, Beside.CODE_NO_CARRIER);
+
+        // Russian texts.
+        Texts.use("ru");
+        state.begin("192.168.1.10", 8899);
+        same(Beside.moreSummary(state.snapshot()), "Запуск…");
+        state.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899}");
+        same(Beside.statusNote(state.snapshot()), "Раздача 192.168.1.10:8899");
+        same(Beside.moreSummary(state.snapshot()), "Вкл · 192.168.1.10:8899");
+        state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.23\"}");
+        same(Beside.askText("192.168.1.23"), "Новое устройство 192.168.1.23. Это ваше?");
+        same(Beside.statusNote(state.snapshot()), "Новое устройство 192.168.1.23");
+        same(Beside.errorText(Beside.CODE_NO_CARRIER), "Сначала подключитесь через сервер.");
+        state.stopCommand();
+        same(Beside.moreSummary(state.snapshot()), "Выкл");
+
+        // English texts.
+        Texts.use("en");
+        state.begin("192.168.1.10", 8899);
+        same(Beside.moreSummary(state.snapshot()), "Starting…");
+        state.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899}");
+        same(Beside.statusNote(state.snapshot()), "Sharing 192.168.1.10:8899");
+        same(Beside.moreSummary(state.snapshot()), "On · 192.168.1.10:8899");
+        state.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.23\"}");
+        same(Beside.askText("192.168.1.23"), "New device 192.168.1.23. Is it yours?");
+        same(Beside.statusNote(state.snapshot()), "New device 192.168.1.23");
+        same(Beside.errorText(Beside.CODE_NO_CARRIER), "Connect through a server first.");
+        state.stopCommand();
+        same(Beside.moreSummary(state.snapshot()), "Off");
+
+        // keepSharing stays true during brief server switches, never for off/bypass/alone.
+        OpenNodes oneServer = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@one.example:443"));
+        Health connectedHealth = Health.of(oneServer, Recovery.Phase.WORKS,
+            new OpenNodes.Report("{\"now\":0,\"rows\":[[0,10]],\"real\":10}"), Health.OFF, 1);
+        Health searchingHealth = Health.of(oneServer, Recovery.Phase.CHECKING, null, connectedHealth, 2);
+        Health startingHealth = Health.of(oneServer, Recovery.Phase.WAITING, null, Health.OFF, 1);
+        Health bypassHealth = Health.of(OpenNodes.EMPTY, Recovery.Phase.WORKS,
+            new OpenNodes.Report("{\"now\":-1,\"real\":10,\"sites\":[[0,10]]}"), Health.OFF, 1);
+        ok(Beside.keepSharing(true, searchingHealth, false), "keep sharing while searching");
+        ok(Beside.keepSharing(true, startingHealth, false), "keep sharing while starting");
+        ok(!Beside.keepSharing(true, Health.OFF, false), "do not keep sharing when off");
+        ok(!Beside.keepSharing(true, bypassHealth, false), "do not keep sharing on bypass");
+        ok(!Beside.keepSharing(true, connectedHealth, true), "do not keep sharing when alone");
+
+        // suspendForSwitch preserves host, port and allowed list across a core restart.
+        Beside switching = new Beside();
+        switching.begin("192.168.1.10", 8899);
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        switching.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.23\"}");
+        switching.allowCommand("192.168.1.23");
+        switching.suspendForSwitch();
+        same(switching.snapshot().phase, Beside.Phase.OFF);
+        String resumeCmd = switching.resumeCommand(Collections.singletonList("192.168.1.10"));
+        ok(resumeCmd != null && resumeCmd.contains("\"action\":\"start\"")
+            && resumeCmd.contains("\"host\":\"192.168.1.10\"")
+            && resumeCmd.contains("\"port\":8899")
+            && resumeCmd.contains("\"allowed\":[\"192.168.1.23\"]"), "resume command: " + resumeCmd);
+        same(switching.snapshot().phase, Beside.Phase.STARTING);
+
+        // Changing Wi-Fi discards pending resume.
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[\"192.168.1.23\"]}");
+        switching.suspendForSwitch();
+        ok(switching.resumeCommand(Collections.singletonList("10.0.0.2")) == null, "wifi change clears resume");
+        ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "resume cleared after wifi change");
+
+        // Disconnecting clears pending resume.
+        switching.begin("192.168.1.10", 8899);
+        switching.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        switching.suspendForSwitch();
+        switching.reset("");
+        ok(switching.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "reset clears resume");
+
+        // Cap allowed devices at MAX_ALLOWED.
+        Beside capped = new Beside();
+        capped.begin("192.168.1.10", 8899);
+        capped.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        for (int i = 1; i <= Beside.MAX_ALLOWED + 5; i++) {
+            String cmd = capped.allowCommand("10.0.0." + i);
+            same(cmd != null, i <= Beside.MAX_ALLOWED);
+        }
+        same(capped.snapshot().allowed.size(), Beside.MAX_ALLOWED);
+
+        // Self-peer (phone's own IP) is refused in both ask events and allowCommand.
+        Beside self = new Beside();
+        self.begin("192.168.1.10", 8899);
+        self.onEvent("{\"kind\":\"started\",\"host\":\"192.168.1.10\",\"port\":8899,\"allowed\":[]}");
+        ok(!self.onEvent("{\"kind\":\"ask\",\"address\":\"192.168.1.10\"}"), "self ask rejected");
+        ok(self.allowCommand("192.168.1.10") == null, "self allow rejected");
+
+        // dropSuspendedIfUnavailable clears pending resume once host IP disappears.
+        self.suspendForSwitch();
+        ok(self.hasPendingResume(), "pending resume recorded");
+        ok(!self.dropSuspendedIfUnavailable(Collections.singletonList("192.168.1.10")), "kept while IP present");
+        ok(self.hasPendingResume(), "still pending");
+        ok(self.dropSuspendedIfUnavailable(Collections.singletonList("10.0.0.5")), "dropped when IP gone");
+        ok(!self.hasPendingResume(), "pending cleared");
+        ok(self.resumeCommand(Collections.singletonList("192.168.1.10")) == null, "will not resume after drop");
+
+        System.out.println("Beside OK");
+    }
+}

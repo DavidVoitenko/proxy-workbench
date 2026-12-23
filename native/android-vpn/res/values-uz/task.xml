@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Nima uchun</string>
+    <string name="task_lead">Hozir siz uchun nima muhimligini tanlang. Ilova mos serverni tanlaydi.</string>
+    <string name="task_home_any">Nima uchun: hammasi</string>
+    <string name="task_any">Hammasi</string>
+    <string name="task_any_hint">Bloklangan saytlarni ochadigan eng tez server</string>
+    <string name="task_video">Video</string>
+    <string name="task_video_hint">Avval yuklab olish tezligi yuqori va barqaror serverlar</string>
+    <string name="task_calls">Qo‘ng‘iroqlar</string>
+    <string name="task_calls_hint">UDP o‘tadi, kechikish kichik va bir tekis</string>
+    <string name="task_games">O‘yinlar</string>
+    <string name="task_games_hint">Eng kam kechikish va UDP server orqali</string>
+    <string name="task_ai">Sun’iy intellekt</string>
+    <string name="task_ai_hint">Siz tanlagan sun’iy intellekt xizmatlariga mos server</string>
+    <string name="task_for_video">Video uchun</string>
+    <string name="task_for_calls">Qo‘ng‘iroqlar uchun</string>
+    <string name="task_for_games">O‘yinlar uchun</string>
+    <string name="task_for_ai">Sun’iy intellekt uchun</string>
+    <string name="task_fallback">Mos server topilmadi, odatdagidek ulanildi</string>
+    <string name="task_searching">Bu vazifa uchun server qidirilmoqda</string>
+    <string name="task_ai_pick">Qaysi sun’iy intellekt xizmatlari ochilishini tanlang</string>
+    <string name="task_metered_note">Mobil internetda tezlik faqat bosganingizda tekshiriladi.</string>
+</resources>

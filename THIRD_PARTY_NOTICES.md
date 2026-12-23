@@ -1,6 +1,6 @@
 # Parts of other authors
 
-Proxy Workbench itself is under the [MIT License](LICENSE). The [Android app](native/android-vpn) as a whole is under the [GPL-3.0](native/android-vpn/LICENSE), because Mihomo is built into it.
+Proxy Workbench itself is under the [AGPL-3.0-only license](LICENSE) ([earlier versions and copyright](COPYRIGHT.md)). The [Android app](native/android-vpn) as a whole is under the [GPL-3.0](native/android-vpn/LICENSE), because Mihomo is built into it.
 
 **The exact list belongs to each package.** The build writes it from what is really inside, with every license text, and stops when a license is unknown:
 
@@ -9,10 +9,12 @@ Proxy Workbench itself is under the [MIT License](LICENSE). The [Android app](na
 | Windows, macOS, Linux AppImage | In the app: **How it works → Licenses**. The AppImage also has the file `usr/share/licenses/proxy-workbench/THIRD_PARTY_NOTICES.txt` |
 | Android | In the app: **More → Help → Licenses**, and `assets/THIRD_PARTY_NOTICES.txt` in the APK |
 | Python package | It brings no libraries. Each installed one keeps its license in its `*.dist-info` folder |
-| Container | The libraries keep theirs in the same way, the programs of Debian in `/usr/share/doc/*/copyright`. The label `MIT` of the image names only our program |
+| Container | The libraries keep theirs in the same way, the programs of Debian in `/usr/share/doc/*/copyright`. The label `AGPL-3.0-only` of the image names only our program |
 | Source archive | The texts that the builds use are in [packaging/licences](packaging/licences) |
 
 [What you may do, where the source code is, and which license your contribution gets](docs/program/licences.md).
+
+The signs of services such as YouTube or ChatGPT are drawn after Simple Icons (CC0-1.0) and LobeHub Icons (MIT): [service-icons.txt](packaging/licences/service-icons.txt). They belong to their owners.
 
 The lists of servers and networks inside every package come from other people, under the MIT and the BSD-3-Clause license. Their owners stand in [seed_servers.json](proxy_workbench/unblock/seed_servers.json) and [whitelist_data.json](proxy_workbench/unblock/whitelist_data.json), and the app shows them with the terms. The networks of hosting companies in the second file come from [IPtoASN](https://iptoasn.com), which is in the public domain.
 

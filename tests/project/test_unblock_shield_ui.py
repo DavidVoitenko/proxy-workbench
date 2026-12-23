@@ -20,9 +20,10 @@ class ShieldTests(base.Desktop):
         state = self.stub.state
         state['auto'] = dict(asked=True, running=False, steps=[], code=None)
         state['core'].update(installed=True)
-        state['options'] = dict(dict(country='', must_open=[], device=False, allow_public=True, shield=level), **(options or {}))
-        state['shield'] = dict(dict(level=level, now=now, pair=PAIR if now == 'two' else None, spare=2 if now == 'two' else 0, proving=False,
-                                    stage=None, done=0, total=0, entry_country='', own_place='', own=0, tor=False), **changes)
+        state['options'] = dict(dict(country='', must_open=[], device=False, allow_public=True, shield=level, use_warp=False, checked_only=False), **(options or {}))
+        state['shield'] = dict(dict(level=level, now=now, pair=PAIR if now in ('two', 'sealed') else None, spare=2 if now in ('two', 'sealed') else 0, proving=False,
+                                    stage=None, done=0, total=0, entry_country='', own_place='', own=0, tor=False,
+                                    warp=dict(consent=bool(state['options'].get('use_warp')), registered=False, via_server=False, direct=False)), **changes)
         self.stub.replies['shield.places'] = dict(ok=True, places=PLACES)
 
         def save(body):
@@ -30,22 +31,24 @@ class ShieldTests(base.Desktop):
             for name in ('entry_country', 'own_place'):
                 state['shield'][name] = body.get(name, state['shield'][name])
             state['shield']['level'] = body.get('shield', state['shield']['level'])
+            if 'use_warp' in body:
+                state['shield']['warp']['consent'] = bool(body['use_warp'])
             return dict(ok=True)
         self.stub.replies['save_options'] = save
 
         def start(body):
             def done():
                 self.connect(state['shield']['level'])
-            return self.stub.job('auto.start', done, dict(way='double'))
+            return self.stub.job('auto.start', done, dict(way='sealed' if state['shield']['level'] == 'sealed' else 'double'))
         self.stub.replies['auto.start'] = start
         if now:
             self.connect(now)
 
     def connect(self, now):
         self.stub.connected()
-        self.stub.state['session'].update(way='double' if now == 'two' else 'public', mode='all', sites='connection', address_hidden=True, since=1,
-                                          current=dict(id='p', name='Free VIP', latency_ms=240, source='public', tool=None, country='JP'))
-        self.stub.state['shield'].update(now=now, pair=PAIR if now == 'two' else None, spare=2 if now == 'two' else 0)
+        self.stub.state['session'].update(way='sealed' if now == 'sealed' else 'double' if now == 'two' else 'public', mode='all', sites='connection', address_hidden=True, since=1,
+                                          current=dict(id='p', name='Free VIP', latency_ms=240, source='public', tool=None, country='JP', identity='checked'))
+        self.stub.state['shield'].update(now=now, pair=PAIR if now in ('two', 'sealed') else None, spare=2 if now in ('two', 'sealed') else 0)
 
     def guard(self):
         line = self.page.locator('#ob-level')
@@ -64,8 +67,9 @@ class ShieldTests(base.Desktop):
         expect(self.page.locator('#ob-home-ways')).to_be_visible()
         expect(self.page.locator('#ob-level')).to_be_hidden()    # Nothing out of the ordinary, so nothing is said.
         area = self.guard()
-        expect(area.get_by_role('radio')).to_have_count(3)
+        expect(area.get_by_role('radio')).to_have_count(4)
         expect(area.locator('#ob-guard-one')).to_have_attribute('aria-checked', 'true')
+        expect(area.locator('#ob-guard-sealed')).to_have_attribute('aria-checked', 'false')
         expect(area.locator('#ob-guard-tor')).to_be_disabled()
         expect(area.locator('#ob-guard-pair')).to_be_hidden()
         area.locator('#ob-guard-two').click()
@@ -232,6 +236,114 @@ class ShieldTests(base.Desktop):
         self.page.locator('#ob-again').click()
         expect(self.page.locator('#ob-find')).to_be_visible()
         self.assertNotIn('auto.start', self.stub.actions())
+
+    def test_sealed_requires_terms_consent_never_auto_ticked(self):
+        from playwright.sync_api import expect
+        self.shielded('one', 'one', options=dict(use_warp=False))
+        self.open()
+        area = self.guard()
+        area.locator('#ob-guard-sealed').click()
+        expect(self.page.locator('#ob-warp')).to_be_visible()
+        expect(self.page.locator('#ob-warp-agree')).not_to_be_checked()
+        expect(self.page.locator('#ob-warp-accept')).to_be_visible()
+        expect(self.page.locator('#ob-warp-accept')).to_be_disabled()
+        expect(self.page.locator('#ob-warp-sealed-hint')).to_be_visible()
+        self.assertEqual(self.last('save_options'), dict(action='save_options', shield='sealed'))
+        self.assertNotIn('auto.start', self.stub.actions())
+        self.page.locator('#ob-warp-agree').check()
+        expect(self.page.locator('#ob-warp-accept')).to_be_enabled()
+        self.page.locator('#ob-warp-accept').click()
+        expect(self.page.locator('#ob-level')).to_have_text('Sealed protection: Poland → Japan (Cloudflare)', timeout=15000)
+        self.assertTrue(self.stub.state['options']['use_warp'])
+
+    def test_sealed_direct_key_warns_and_offers_reregister(self):
+        from playwright.sync_api import expect
+        self.shielded('sealed', 'sealed', options=dict(use_warp=True),
+                      warp=dict(consent=True, registered=True, via_server=False, direct=True))
+        self.stub.replies['warp.reregister'] = lambda body: self.stub.job('warp.reregister', lambda: self.stub.state['shield'].update(
+            warp=dict(consent=True, registered=True, via_server=True, direct=False)), dict(registered=True))
+        self.open()
+        area = self.guard()
+        expect(area.locator('#ob-guard-seal-direct')).to_be_visible()
+        expect(area.locator('#ob-guard-seal-limits')).to_be_visible()
+        area.locator('#ob-guard-seal-rereg').click()
+        expect(self.page.locator('#ob-guard-message')).to_contain_text('new key was registered through a server', timeout=15000)
+        expect(area.locator('#ob-guard-seal-direct')).to_be_hidden()
+        self.assertIn('warp.reregister', self.stub.actions())
+
+    def test_sealed_connected_route_spare_and_other_server(self):
+        from playwright.sync_api import expect
+        sealed_pair = dict(id='a:warp', latency_ms=210, entry=dict(country='PL', own=False, name=None), exit=dict(country='JP', own=False, name='WARP', warp=True))
+        self.shielded('sealed', 'sealed', options=dict(use_warp=True), pair=sealed_pair, spare=1)
+        self.stub.state['shield']['pair'] = sealed_pair
+        self.stub.state['shield']['spare'] = 1
+        self.stub.replies['shield.other'] = lambda body: self.stub.job('shield.other', lambda: None, None, 'no_pair')
+        self.open()
+        expect(self.page.locator('#ob-level')).to_have_text('Sealed protection: Poland → Japan (Cloudflare)')
+        expect(self.page.locator('#ob-route .ob-sphere-warp')).to_have_count(1)
+        expect(self.page.locator('#ob-public-mark')).to_have_text('Sealed')
+        expect(self.page.locator('#ob-public-mark')).to_have_class('badge warn')
+        expect(self.page.locator('#ob-address-state')).to_have_text('Sites see Japan, not you')
+        area = self.guard()
+        expect(area.locator('#ob-guard-now-text')).to_have_text('Sealed protection: Poland → Japan (Cloudflare)')
+        expect(area.locator('#ob-guard-spare')).to_have_text('Spare servers: 1.')
+        expect(area.locator('#ob-guard-other')).to_have_text('Another first server')
+        area.locator('#ob-guard-other').click()
+        expect(self.page.locator('#ob-guard-message')).to_contain_text('There is no other working first server right now')
+        self.assertIn('shield.other', self.stub.actions())
+
+    def test_sealed_failure_has_no_fallback_and_respects_hide_address(self):
+        from playwright.sync_api import expect
+        self.shielded('sealed', options=dict(use_warp=True, hide_address=False))
+        self.stub.state['auto'].update(code='no_pair', steps=[dict(way='sealed', state='failed', code='no_pair')])
+        self.stub.state['session'].update(code='no_pair')
+        self.open()
+        expect(self.page.locator('#ob-note')).to_contain_text('No sealed protection yet')
+        expect(self.page.locator('#ob-level-one')).to_be_visible()
+        self.shielded('sealed', options=dict(use_warp=True, hide_address=True))
+        self.stub.state['auto'].update(code='no_pair', steps=[dict(way='sealed', state='failed', code='no_pair')])
+        self.stub.state['session'].update(running=False, phase='stopped', code='no_pair', current=None)
+        self.page.reload()
+        expect(self.page.locator('#ob-note')).to_contain_text('No sealed protection yet')
+        expect(self.page.locator('#ob-level-one')).to_be_hidden()
+
+    def test_server_identity_row_and_checked_only_switch(self):
+        from playwright.sync_api import expect
+        self.shielded('one', 'one')
+        self.stub.state['guard'] = dict(seen=dict(server=dict(ok=True, at=1, quality='checked')), server_quality='checked', guards=False, helpers=True, forged=0)
+        self.open()
+        self.page.locator('#ob-home-ways').click()
+        self.page.locator('#ob-ways [data-ob-open=connection]').click()
+        self.until("document.querySelector('#ob-panel').open")
+        expect(self.page.locator('#ob-connection-way')).to_be_visible()
+        expect(self.page.locator('#ob-connection-way')).to_have_text('The way to the server is encrypted and its identity is checked')
+        self.page.keyboard.press('Escape')
+        self.until("!document.querySelector('#ob-panel').open")
+        self.page.locator('#ob-ways [data-ob-open=guard]').click()
+        self.until("document.querySelector('#ob-panel').open")
+        area = self.page.locator('#ob-guard')
+        expect(area.locator('#ob-guard-rows')).to_contain_text('The way to the server is encrypted and its identity is checked')
+        self.stub.state['session']['current']['identity'] = 'unverified'
+        self.stub.state['guard'] = dict(seen=dict(server=dict(ok=True, at=1, quality='unverified')), server_quality='unverified', guards=False, helpers=True, forged=0)
+        self.page.keyboard.press('Escape')
+        self.until("!document.querySelector('#ob-panel').open")
+        self.page.reload()
+        self.page.locator('#ob-ways [data-ob-open=connection]').click()
+        self.until("document.querySelector('#ob-panel').open")
+        expect(self.page.locator('#ob-connection-way')).to_be_visible()
+        expect(self.page.locator('#ob-connection-way')).to_have_text('Encrypted, but the identity of the server is not checked')
+        self.page.keyboard.press('Escape')
+        self.until("!document.querySelector('#ob-panel').open")
+        self.page.locator('#ob-ways [data-ob-open=guard]').click()
+        self.until("document.querySelector('#ob-panel').open")
+        area = self.page.locator('#ob-guard')
+        expect(area.locator('#ob-guard-rows')).to_contain_text('Encrypted, but the identity of the server is not checked')
+        area.locator('#ob-guard-all > summary').click()
+        switch = area.locator('[data-guard="checkedOnly"]')
+        expect(switch).to_have_attribute('aria-checked', 'false')
+        switch.click()
+        expect(switch).to_have_attribute('aria-checked', 'true')
+        self.assertEqual(self.last('save_options'), dict(action='save_options', checked_only=True))
 
     @unittest.skipUnless(PICTURES, 'PROXY_WORKBENCH_TEST_PICTURES names a folder')
     def test_pictures(self):

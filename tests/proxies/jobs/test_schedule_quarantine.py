@@ -40,7 +40,7 @@ class ScheduleQuarantine(unittest.TestCase):
         self.enterContext(patch.object(scheduler, 'read_system_signal', scheduler.PowerSignal.unknown))
         self.workbench = self.enterContext(proxytool.Workbench(self.home))
         self.conn = self.workbench.conn
-        self.config = dict(config(), attempts=1, request_profile_digest='network-a')
+        self.config = dict(config(), attempts=1, timeout=5, request_profile_digest='network-a')  # a busy machine needs more than 0.3 s
         store_profile(self.conn, PROFILE, self.config)
         (self.home / 'last-profile.txt').write_text(PROFILE, encoding='utf-8')
         self.clock = scheduler.Scheduler(self.workbench.schedules(), power_reader=scheduler.PowerSignal.unknown)

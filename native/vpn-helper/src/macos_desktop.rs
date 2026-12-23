@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Optional pairing of the separate system helper and a reviewed Desktop build.
 #![forbid(unsafe_code)]
 use super::*;
@@ -7,7 +7,7 @@ use std::os::unix::fs::OpenOptionsExt;
 
 // The Python handoff test compares the entire requirement with the one used
 // by desktop_updates_macos, including both signed version fields.
-const VERSION: &str = "4.0.0";
+const VERSION: &str = "4.1.0";
 const FILE: &str = "desktop.approved";
 
 pub(super) fn team_valid(team: &str) -> bool {

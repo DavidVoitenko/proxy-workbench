@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">知らない Wi-Fi で VPN をオン</string>
+    <string name="autonet_row_hint">自宅以外のネットワークで自動接続</string>
+    <string name="autonet_lead">自宅として登録していない Wi-Fi では、前回選んだ国、保護、サイト設定で VPN に自動接続します。</string>
+    <string name="autonet_on">オン</string>
+    <string name="autonet_off">オフ</string>
+    <string name="autonet_wifi_hint">自宅として登録していない Wi-Fi でオン</string>
+    <string name="autonet_mobile">モバイルネットワークでオン</string>
+    <string name="autonet_mobile_hint">モバイルデータ通信中に自動接続</string>
+    <string name="autonet_now_section">現在のネットワーク</string>
+    <string name="autonet_now_strange">現在：自宅以外のネットワーク</string>
+    <string name="autonet_now_home">現在：自宅のネットワーク</string>
+    <string name="autonet_now_mobile">現在：モバイルネットワーク</string>
+    <string name="autonet_now_portal">現在：ログイン待ちの Wi-Fi</string>
+    <string name="autonet_now_vpn">現在：別の VPN がオン</string>
+    <string name="autonet_now_other">現在：有線またはその他のネットワーク</string>
+    <string name="autonet_now_none">現在：Wi-Fi なし</string>
+    <string name="autonet_mark_home">ここは自宅</string>
+    <string name="autonet_forget_this">このネットワークを削除</string>
+    <string name="autonet_router_note">ネットワークは位置情報や Wi-Fi 名を使わず、ルーターのアドレスで識別します。同じ設定のルーターを使うカフェが自宅と認識されることがあります。どのネットワークでも例外なく VPN を使うには、下の常時接続 VPN をオンにしてください。ルーターを交換したら、もう一度「ここは自宅」をタップしてください。</string>
+    <string name="autonet_home_section">自宅のネットワークで</string>
+    <string name="autonet_home_nothing">何もしない</string>
+    <string name="autonet_home_turn_off">自動でオンになった場合はオフにする</string>
+    <string name="autonet_home_note">手動でオンにした VPN はオンのままです。手動でオフにした VPN は、ネットワークが変わるまでオフのままです。</string>
+    <string name="autonet_homes_section">登録済みの自宅ネットワーク</string>
+    <string name="autonet_homes_empty">自宅のネットワークはまだ登録されていません。</string>
+    <string name="autonet_home_item">自宅のネットワーク %1$s</string>
+    <string name="autonet_home_added">%1$s を保存しました</string>
+    <string name="autonet_home_added_now">%1$s を保存しました · 現在</string>
+    <string name="autonet_forget_item">%1$s を削除</string>
+    <string name="autonet_bg_section">アプリを閉じている間</string>
+    <string name="autonet_always_on_active">Android で常時接続 VPN がオンのため、すべてのネットワークで VPN がオンになります。</string>
+    <string name="autonet_always_on">Android の常時接続 VPN</string>
+    <string name="autonet_always_on_hint">すべてのネットワークで VPN を使う場合に、より確実です</string>
+    <string name="autonet_battery">バッテリー使用量を制限しない</string>
+    <string name="autonet_battery_hint">Android 12 以降で VPN をバックグラウンドから起動できるようにします</string>
+    <string name="autonet_silent">通知を許可</string>
+    <string name="autonet_silent_hint">Android がバックグラウンドでの起動をブロックしたとき、接続ボタンに必要です</string>
+    <string name="autonet_bg_note">Android がバックグラウンドでの起動をブロックすると、「接続」ボタンだけの通知が表示されます。ログインページがある Wi-Fi では、ログインするまで接続を待ちます。</string>
+    <string name="autonet_channel">ネットワークで VPN を自動接続</string>
+    <string name="autonet_note_title_wifi">知らない Wi-Fi ネットワーク</string>
+    <string name="autonet_note_title_mobile">モバイルネットワーク</string>
+    <string name="autonet_note_blocked">Android がバックグラウンドでの VPN 起動をブロックしました。「接続」をタップしてオンにしてください。</string>
+    <string name="autonet_note_open">このネットワークで VPN をオンにするには、「接続」をタップしてください。</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">Жоба туралы</string>
+    <string name="project_lead">Бір батырмасы бар тегін VPN және тегін проксилер. Бастапқы коды ашық. GitHub-сіз де бәрі жұмыс істейді.</string>
+    <string name="project_open">Тіркелгі қажет емес</string>
+    <string name="project_account">GitHub тіркелгісімен</string>
+    <string name="project_tell">Досыңызға айту</string>
+    <string name="project_report">Қолданба толтырады, сіз жібересіз</string>
+    <string name="project_versions">Жаңа нұсқалар</string>
+    <string name="project_code">Бастапқы код</string>
+    <string name="project_star">Жұлдызша қою</string>
+    <string name="project_star_hint">Бұл қолданбаны басқаларға табуға көмектеседі</string>
+    <string name="project_vote">Идеялар мен дауыс</string>
+    <string name="project_vote_hint">Идея ұсыныңыз немесе басқа идеяны қолдаңыз</string>
+    <string name="project_words">Аударманы жақсарту</string>
+    <string name="project_words_hint">Бір сөйлемнің өзі жеткілікті</string>
+    <string name="project_list">Тізім жіберу</string>
+    <string name="project_list_hint">Ашық проксилер не серверлер</string>
+    <string name="project_bug">Мәселені хабарлау</string>
+    <string name="project_public">GitHub-та не істесеңіз де, тіркелгі атыңыздың жанында бәріне көрінеді.</string>
+    <string name="project_safer">Еліңізде бұл қауіпті болса, досыңызға ғана айтыңыз.</string>
+    <string name="project_message">Proxy Workbench: бір батырмасы бар тегін VPN және тегін проксилер бір қолданбада. Windows, Mac, Linux және Android жүйелеріне арналған, бастапқы коды ашық. Жүктеп алу: %1$s</string>
+    <string name="project_send">Сілтемені жіберу</string>
+    <string name="project_closed">GitHub ашылмай ма?</string>
+    <string name="project_closed_hint">Қолданбаны интернетсіз беріңіз</string>
+    <string name="project_source">Жаңа нұсқалар мен бастапқы код GitHub-та</string>
+    <string name="invite_text">Пайдасы тиді ме? GitHub-та жұлдызша қойыңыз: басқалар осылай табады</string>
+    <string name="invite_public">Жұлдызшалар көпшілікке көрінеді. Тіркелгіңіз жоқ па? Досыңызға айтыңыз.</string>
+    <string name="invite_later">Қазір емес</string>
+    <string name="give_title">Қолданбаны беру</string>
+    <string name="give_hint">Bluetooth не Wi-Fi арқылы файл ретінде. Интернет қажет емес.</string>
+    <string name="crash_github">GitHub-та хабарлау</string>
+    <string name="report_form">GitHub-тағы қысқа сауалнама</string>
+    <string name="report_form_hint">Бірнеше таңдау, жазудың қажеті жоқ</string>
+</resources>

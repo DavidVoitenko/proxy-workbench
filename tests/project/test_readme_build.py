@@ -120,9 +120,15 @@ class ReadmeBuild(unittest.TestCase):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
                 self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
                 for picture in pictures:
-                    if not picture.startswith((BUILD['BADGES'] + '/', AVATARS)):
+                    if not picture.startswith((BUILD['BADGES'] + '/', BUILD['LIVE_BADGES'], AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
+                self.assertEqual(sum(picture.startswith(BUILD['LIVE_BADGES']) for picture in pictures), 3)
+                expected_page = 'servers.ru.html' if code == 'ru' else 'servers.html'
+                self.assertIn(expected_page, text)
+                self.assertIn('https://github.com/DavidVoitenko/proxy-workbench/tree/servers', text)
+                self.assertIn(BUILD['LIVE_RAW'] + 'fresh.txt', text)
+                self.assertIn(BUILD['LIVE_RAW'] + 'proxies.txt', text)
 
     def test_the_table_of_functions_names_a_place_for_each(self):
         self.assertEqual(set(COMMON['can']), {key.partition('.')[2] for key in ENGLISH if key.startswith('can.')} - {'title', 'computer', 'phone'})
@@ -180,8 +186,58 @@ class ReadmeBuild(unittest.TestCase):
         self.assertEqual(BUILD['outdated']({'en': english, 'ru': {'a': 'Один'}, 'de': {'a': 'Eins', 'b': 'Zwei'}}, sources), {'de': ['b']})
 
     def test_bold_words_of_a_language_without_spaces_are_html(self):
-        text = BUILD['render']('ja', {'intro.vpn': '**無料（VPN）。**続き'}, ENGLISH, COMMON)
-        self.assertIn('<b>無料（VPN）。</b>続き', text)
+        cases = (
+            ('ja', '**無料（VPN）。**続き', '<b>無料（VPN）。</b>続き'),
+            ('zh-CN', '**免费（VPN）。**继续', '<b>免费（VPN）。</b>继续'),
+            ('ko', '**Mac(Apple 칩)**은 선택', '<b>Mac(Apple 칩)</b>은 선택'),
+            ('fa', '**واژه (VPN)**\u200cها', '<b>واژه (VPN)</b>\u200cها'),
+            ('ar', '**اتصال (VPN)**وفتح', '<b>اتصال (VPN)</b>وفتح'),
+            ('hi', '**कनेक्ट।**आगे', '<b>कनेक्ट।</b>आगे'),
+        )
+        for code, source, expected in cases:
+            with self.subTest(language=code):
+                text = BUILD['render'](code, {'intro.vpn': source}, ENGLISH, COMMON)
+                self.assertIn(expected, text)
+
+    def test_every_common_language_has_its_source_and_readme(self):
+        codes = [item['code'] for item in COMMON['languages']]
+        self.assertEqual(set(codes), set(TEXTS))
+        for code in codes:
+            with self.subTest(language=code):
+                self.assertTrue((ROOT / 'packaging/readme' / f'{code}.yml').is_file())
+                self.assertTrue((ROOT / BUILD['readme_name'](code)).is_file())
+
+    def test_rtl_readmes_use_one_rtl_block_and_keep_code_and_files_ltr(self):
+        front = json.loads((ROOT / BUILD['SITE']).read_text(encoding='utf-8'))
+        rtl_codes = [item['code'] for item in COMMON['languages'] if item.get('dir') == 'rtl']
+        self.assertTrue({'fa', 'ar'} <= set(rtl_codes))
+        for code in rtl_codes:
+            with self.subTest(language=code):
+                text = (ROOT / BUILD['readme_name'](code)).read_text(encoding='utf-8')
+                self.assertEqual(text.count('<div dir="rtl">'), 1)
+                self.assertIn('<div dir="rtl">\n\n<div align="center">', text)
+                self.assertTrue(text.endswith('\n\n</div>\n'))
+                self.assertIn('<div align="center">', text)
+                self.assertIn('<p align="center">', text)
+                # Commands, code blocks, mermaid drawing, and download table stay LTR with blank lines around Markdown.
+                dl_start = text.index('<a id="download"></a>')
+                for marker, start in (
+                    ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", 0),
+                    ('```sh', 0),
+                    ('```mermaid', 0),
+                    ('windows-x64-setup.exe', dl_start),
+                ):
+                    pos = text.index(marker, start)
+                    before = text[:pos]
+                    last_ltr = before.rfind('<div dir="ltr">\n\n')
+                    last_close = before.rfind('\n\n</div>')
+                    self.assertGreater(last_ltr, last_close, f'{code}: {marker} is not wrapped in <div dir="ltr">')
+                # Every **...** from own strings is converted to HTML <b>...</b>.
+                self.assertNotRegex(text, r'\*\*[^*]+\*\*')
+                # Missing docs/start pages lead to English with <sup>EN</sup> in both README and front.json.
+                if not (ROOT / f'docs/start/connect.{code}.md').is_file():
+                    self.assertIn('start/connect.html)<sup>EN</sup>', text)
+                    self.assertIn('start/connect.html)<sup>EN</sup>', front['texts'][code]['guides.open'])
 
     @unittest.skipUnless(os.environ.get('PROXY_WORKBENCH_TEST_CHROME') == '1', 'Chrome tests are opt-in')
     def test_tables_fit_the_page_of_a_phone(self):

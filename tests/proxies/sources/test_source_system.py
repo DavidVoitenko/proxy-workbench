@@ -45,7 +45,7 @@ class CatalogTests(unittest.TestCase):
     def test_corrected_catalog_is_versioned_and_legacy_aliases_survive(self):
         catalog = source_catalog.load_bundled()
         self.assertEqual(catalog['schema_version'], 1)
-        self.assertEqual(len(catalog['sources']), 162)
+        self.assertEqual(len(catalog['sources']), 163)
         self.assertGreaterEqual(catalog['revision'], 2026092502)
         self.assertEqual(len(catalog['sources'][0]['legacy_specs']), 1)
         aliases = source_catalog.legacy_aliases(catalog)
@@ -843,8 +843,8 @@ class CatalogSetsTest(unittest.TestCase):
         self.assertEqual(tuple(self.sets['quick']['members']), source_catalog.DEFAULT_QUICK)
         self.assertEqual(tuple(self.sets['experimental']['members']), source_catalog.DEFAULT_LAST)
         order = self.sets['all-supported']['members']
-        self.assertEqual((len(order), tuple(order[:13]), tuple(order[-32:])),
-                         (112, source_catalog.DEFAULT_QUICK, source_catalog.DEFAULT_LAST))
+        self.assertEqual((len(order), tuple(order[:14]), tuple(order[-32:])),
+                         (113, source_catalog.DEFAULT_QUICK, source_catalog.DEFAULT_LAST))
 
     def test_source_sets_field_agrees_with_set_definitions(self):
         for member, source in self.sources.items():

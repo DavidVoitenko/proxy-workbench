@@ -46,6 +46,8 @@ public final class Model extends Moment {
 
     private static Rate rate = new Rate();
     private static Runnable meter;
+    private static String countriesKey;
+    private static List<Countries.Country> countriesCache = java.util.Collections.emptyList();
 
     private Model() { }
 
@@ -103,9 +105,20 @@ public final class Model extends Moment {
     }
 
     private static void connect(MainActivity app) {
+        dismissSummary();
         app.say("", Ui.IDLE);
         Shield.again();
         AutoRun.start(app, others(app));
+    }
+
+    /** In-memory summary of the most recently ended connection, shown once on the main page. */
+    public static SessionSummary.Summary lastSummary() { return TunnelService.sessionSummary.current(); }
+
+    public static void dismissSummary() { TunnelService.sessionSummary.clear(); }
+
+    public static String summaryKey() {
+        SessionSummary.Summary s = lastSummary();
+        return s == null ? "" : s.country + ":" + s.durationMs + ":" + s.bytes;
     }
 
     /** A button of a failure. */
@@ -193,7 +206,20 @@ public final class Model extends Moment {
     // ---- Countries ----
 
     /** Own countries first, then the checked ones by speed, then every other one that a list names. Empty while nothing is known: see loading(). */
-    public static List<Countries.Country> countries(MainActivity app) { return Countries.list(servers(app), Known.claimed(app, others(app)), country(app)); }
+    public static List<Countries.Country> countries(MainActivity app) {
+        boolean others = others(app);
+        String chosen = country(app);
+        Countries.Order order = order(app);
+        OpenNodes state = app.state();
+        int storeHash = app.store == null ? 0 : java.util.Arrays.hashCode(app.store.identity());
+        String key = Known.version() + ":" + state.nodes.size() + ":" + state.picked + ":" + chosen + ":"
+            + others + ":" + order.name() + ":" + Lang.t("language_code") + ":" + storeHash;
+        if (key.equals(countriesKey)) return countriesCache;
+        List<Countries.Country> built = Countries.list(servers(app), Known.claimed(app, others), chosen, order);
+        countriesKey = key;
+        countriesCache = built;
+        return built;
+    }
 
     /** The page of one country at this moment. */
     public static Countries.Place place(MainActivity app, String code) {
@@ -211,9 +237,31 @@ public final class Model extends Moment {
             java.util.Map<String, Integer> working = Known.finds().working(time);
             for (String other : Finds.near(code, working.keySet(), 3)) near.add(new Countries.Country(other, 1, 0, false, working.get(other), false));
         }
-        return new Countries.Place(stage, AutoRun.progress().done(), AutoRun.progress().total(), AutoRun.asked(code), TunnelService.health.good() && !there,
+        return new Countries.Place(stage, AutoRun.counted(), AutoRun.all(), AutoRun.asked(code), TunnelService.health.good() && !there,
             now.hidden, ended == Trouble.Reason.COUNTRY_SILENT, there ? picked : null, others(app) ? Known.finds().in(code, time) : java.util.Collections.emptyList(), near,
-            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null);
+            rest ? ended : null, rest && ended != null && now.state == State.FAILED ? Countries.help(now.help) : null, looks && AutoRun.widened(), AutoRun.extra(code), !looks && AutoRun.more(app, code));
+    }
+
+    /** Asks further servers of a country beside the connection, which stays where it is. */
+    public static void more(MainActivity app, String code) { AutoRun.extend(app, code); }
+
+    /** The page with these servers is closed. */
+    public static void enough() { AutoRun.enough(); }
+
+    /** Every test costs a little, so on mobile data nothing begins without a tap. */
+    public static boolean metered(MainActivity app) { return org.proxyworkbench.vpn.search.ReserveKeeper.metered(app); }
+
+    /** When the lists of servers were read, or 0. */
+    public static long listed() { return Known.read(); }
+
+    public static Countries.Order order(MainActivity app) {
+        String saved = app.getSharedPreferences("screen", android.content.Context.MODE_PRIVATE).getString("countries", "");
+        for (Countries.Order order : Countries.Order.values()) if (order.name().equals(saved)) return order;
+        return Countries.Order.SPEED;
+    }
+
+    public static void order(MainActivity app, Countries.Order order) {
+        app.getSharedPreferences("screen", android.content.Context.MODE_PRIVATE).edit().putString("countries", order.name()).apply();
     }
 
     /** The connection leads to this country already, and from now on the person wants it. */
@@ -232,6 +280,7 @@ public final class Model extends Moment {
         }
         boolean own = false;
         for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
+        dismissSummary();
         app.say("", Ui.IDLE);
         if (own || others(app)) AutoRun.hunt(app, code, server, other);
         else app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {
@@ -291,6 +340,10 @@ public final class Model extends Moment {
 
     /** Why the search has ended, with the names of the sites when it was only about them. */
     public static String why(MainActivity app, Trouble.Reason reason) {
+        if (Shield.sealed(app)) {
+            if (reason == Trouble.Reason.NO_PAIR) return Lang.t("seal_no_pair");
+            if (reason == Trouble.Reason.NO_PAIR_CLOSED) return Lang.t("seal_no_pair_closed");
+        }
         List<String> sites = mustOpen(app);
         return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
     }
@@ -348,6 +401,10 @@ public final class Model extends Moment {
             app.say(Lang.t("guard_all_sites"), Ui.WAIT);
             return false;
         }
+        if (!all && Shield.level(app) == Shield.Level.SEALED) {
+            app.say(Lang.t("seal_all_sites"), Ui.WAIT);
+            return false;
+        }
         return app.save(app.state().rules(all, app.state().quic));
     }
 
@@ -377,4 +434,17 @@ public final class Model extends Moment {
 
     /** The person's own servers, for the page "own server". */
     public static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }
+
+    // ---- Games and calls ----
+
+    public static void findForGames(MainActivity app) {
+        app.say("", Ui.IDLE);
+        AutoRun.forGames(app);
+    }
+
+    public static boolean findingForGames() { return AutoRun.gamesRunning(); }
+
+    public static boolean gamesMissed() { return AutoRun.gamesMissed(); }
+
+    public static int gamesSampled() { return AutoRun.gamesSampled(); }
 }

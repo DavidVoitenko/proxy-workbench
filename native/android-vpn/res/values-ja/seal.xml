@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">秘匿</string>
+    <string name="seal_hint">無料サーバーの先にCloudflareのネットワークを経由します。サーバーの所有者には開いたサイトが分からず、Cloudflareにはあなたのアドレスが分かりません。</string>
+    <string name="seal_kind">秘匿</string>
+    <string name="seal_finding">秘匿経路を検索中</string>
+    <string name="seal_route">%1$s → Cloudflare（%2$s）</string>
+    <string name="seal_route_unknown">秘匿経路は動作しています。出口の国はまだ確認できていません。</string>
+    <string name="seal_other">別の1台目</string>
+    <string name="seal_who_title">誰に何が見えるか</string>
+    <string name="seal_who_one">サーバーにはあなたのアドレスと開いたサイトが分かります。サイトにはサーバーが表示されます。</string>
+    <string name="seal_who_sealed">1台目のサーバーにはあなたのアドレスが分かりますが、サイトは分かりません。Cloudflareにはサイトと1台目のサーバーが分かりますが、あなたのアドレスは分かりません。サイトにはCloudflareが表示されます。</string>
+    <string name="seal_who_two">1台目のサーバーにはあなたのアドレスが分かりますが、サイトは分かりません。2台目のサーバーにはサイトと1台目のサーバーが分かりますが、あなたのアドレスは分かりません。サイトには2台目のサーバーが表示されます。</string>
+    <string name="seal_limits">1台だけの場合より遅くなります。通信が2台を経由するためです。Cloudflareは開いたサイトを把握する1社です。WARPのアドレスを拒否したり、追加確認を求めたりするサイトもあります。プロバイダーにはVPNの使用が分かります。アカウントにログインすると、サイトにはあなたが分かります。</string>
+    <string name="seal_exit_note">Cloudflareは1台目のサーバーに近い場所を出口に選びます。ホーム画面に表示される国が、サイトに見える国です。</string>
+    <string name="seal_need_others">無料サーバーは他人が運営しています。秘匿保護では、1台目のサーバーにはあなたのアドレスが分かり、その先のCloudflareにはサイトが分かります。</string>
+    <string name="seal_warp_consent">秘匿保護を使うには、先にCloudflareの利用規約に同意してください。Cloudflareにあなたのアドレスが分からないよう、サーバー経由で端末を登録します。</string>
+    <string name="seal_direct_reg">以前のWARP登録は直接行われたため、Cloudflareにはあなたのアドレスと登録情報が伝わっています。登録を削除し、サーバー経由でやり直してください。</string>
+    <string name="seal_reregister">サーバー経由で登録し直す</string>
+    <string name="seal_reregistered">サーバー経由で新しい登録を作成しました。</string>
+    <string name="seal_reregister_fail">現在、サーバー経由で登録できません。後でもう一度お試しください。</string>
+    <string name="seal_all_sites">秘匿保護ではすべてのサイトがVPNを経由します。ブロックされたサイトだけを経由させるには、先に標準を選んでください。</string>
+    <string name="seal_only_sealed">秘匿保護ではCloudflareの先にサーバーがある経路だけを使います。先に標準を選んでください。</string>
+    <string name="seal_games">秘匿保護がオンの間は使えません。</string>
+    <string name="seal_no_pair">現在、秘匿経路が見つかりません。サーバー1台で接続しますか？</string>
+    <string name="seal_no_pair_closed">現在、秘匿経路が見つかりません。アドレスを常に隠す設定のため、保護を弱めて接続することはありません。</string>
+    <string name="seal_id_checked">サーバーまでの経路は暗号化され、サーバーの身元も確認されます</string>
+    <string name="seal_id_checked_hint">Reality、確認済みTLS、WireGuard、またはShadowsocksの最新暗号方式。</string>
+    <string name="seal_id_unchecked">暗号化されていますが、サーバーの身元は確認されません</string>
+    <string name="seal_id_unchecked_hint">途中で別の証明書を提示される可能性があります。アプリは確認済みのサーバーを自動で優先します。</string>
+    <string name="seal_guard_line">1台目のサーバーにはサイトが分かりません</string>
+    <string name="seal_guard_line_hint">通信はCloudflare WARPを経由するため、1台目のサーバーにはページの内容を読んだり変更したりできません。</string>
+    <string name="seal_checked_only">身元を確認できるサーバーのみ</string>
+    <string name="seal_checked_only_hint">利用できるサーバーが減ります</string>
+    <string name="seal_page">保護</string>
+    <string name="seal_page_hint">開いたサイトを誰が見られるか</string>
+    <string name="seal_risk">サイトをサーバーの所有者から隠す</string>
+    <string name="seal_risk_hint">「秘匿」保護では、サーバーの先にあるCloudflareを経由します</string>
+</resources>

@@ -13,6 +13,7 @@ import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.servers.LocalPage;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
@@ -28,6 +29,12 @@ public final class UpdateScreen extends Screen {
     private TextView words;
     private String shown;           // the state of AutoUpdate that this page has drawn, or null while it works
     private boolean atOnce;         // the notice has asked already
+    private final java.util.function.Consumer<Boolean> onAnswer = good -> {
+        busy = null;
+        if (app == null || app.top() != this) return;
+        redraw();
+        if (!good) other();
+    };
 
     public UpdateScreen() { this(false); }
     public UpdateScreen(boolean atOnce) { this.atOnce = atOnce; }
@@ -36,33 +43,30 @@ public final class UpdateScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         shown = null;
         if (busy != null) {
             words = p.busy(page, t(busy), busy.equals("update_installing") ? null : () -> {
                 leave();
                 redraw();
             });
-            p.calm();
             return;
         }
         String ready = AutoUpdate.ready(app), known = AutoUpdate.known(app);
         shown = ready + " " + known;
         Parts.Field[] mirror = new Parts.Field[1];
         if (ready != null) {
-            p.art(page, "open", 170);
-            p.headline(page, t("update_new_ready"), 24);
-            if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), true);
+            p.headline(page, t("update_new_ready"), 22);
+            if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), false);
             p.main(page, t("update_install", ready), this::install);
         } else {
-            p.emblem(page, "update", known != null ? Parts.GREEN : Parts.AMBER);
-            p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 24);
-            p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), true);
-            if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) download(); });
-            else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
+            p.headline(page, known != null ? t("update_found", known) : t("update_now", app.version()), 22);
+            p.lead(page, !AutoUpdate.on(app) ? t("update_hint_off") : known != null ? t("update_data") : t("update_hint"), false);
+            if (known != null) p.main(page, t("update_download"), () -> { if (remember(mirror[0].text())) agreed(this::download); });
+            else p.main(page, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         }
         LinearLayout row = p.tall(p.bare(page, null));
-        p.tile(row, "swap", Parts.GREEN, 44);
+        p.tile(row, "swap", Parts.GREEN, p.large() ? 36 : Parts.TILE);
         p.text(row, t("update_auto"), t("update_auto_hint"));
         p.toggle(row, AutoUpdate.on(app), on -> {
             AutoUpdate.on(app, on);
@@ -73,8 +77,7 @@ public final class UpdateScreen extends Screen {
         p.note(more, t("update_mirror"));
         mirror[0] = p.new Field(more, "link", t("update_mirror"), "https://…", false);
         mirror[0].edit.setText(AutoUpdate.mirror(app));
-        if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) check(); });
-        p.calm();
+        if (known != null) p.second(more, t("update_check"), () -> { if (remember(mirror[0].text())) agreed(this::check); });
         // Android 11 and older always show a question of their own, so the tap on the notice leads straight to it.
         if (atOnce && ready != null && android.os.Build.VERSION.SDK_INT < 31) page.post(this::install);
         atOnce = false;
@@ -88,10 +91,20 @@ public final class UpdateScreen extends Screen {
     /** leave() has ended the work, and Android does not always answer when its window is just closed. */
     @Override public void resumed() { if (busy == null && shown == null) redraw(); }
 
+    @Override public void paused() {
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
+        super.paused();
+    }
+
     @Override public void leave() {
         busy = null;
-        AutoUpdate.answer = null;
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
         super.leave();
+    }
+
+    @Override public void closed() {
+        if (AutoUpdate.answer == onAnswer) AutoUpdate.answer = null;
+        super.closed();
     }
 
     private boolean remember(String other) {
@@ -102,6 +115,12 @@ public final class UpdateScreen extends Screen {
         }
         app.getSharedPreferences("screen", Context.MODE_PRIVATE).edit().putString("mirror", other).apply();
         return true;
+    }
+
+    /** Without a connection the other side sees this phone. Who never wants that is asked first, as before the other checks. */
+    private void agreed(Runnable look) {
+        if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(t("shows_address"), t("check"), look);
+        else look.run();
     }
 
     private void check() {
@@ -166,12 +185,7 @@ public final class UpdateScreen extends Screen {
                 else broken(code);
             }
         });
-        AutoUpdate.answer = good -> {
-            busy = null;
-            if (app.top() != this) return;
-            redraw();
-            if (!good) other();
-        };
+        AutoUpdate.answer = onAnswer;
         busy = "update_installing";
         redraw();
     }

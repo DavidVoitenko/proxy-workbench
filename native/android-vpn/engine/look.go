@@ -62,7 +62,7 @@ func (r lookRequest) open() openRequest {
 	if len(r.Nodes) != 1 || r.Nodes[0][before] == nil {
 		return request
 	}
-	request.Double = &quest{}
+	request.Double = &quest{Sealed: r.Nodes[0]["type"] == "wireguard"}
 	if r.Own {
 		request.Double.Own = []int{0}
 	}

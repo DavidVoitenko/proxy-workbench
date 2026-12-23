@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">বিনামূল্যের সার্ভার</string>
+    <string name="home_bank">VPN ছাড়া ব্যাংক</string>
+    <string name="home_hotspot">আপনি ইন্টারনেট শেয়ার করছেন। ওই ডিভাইসগুলো VPN ব্যবহার করছে না।</string>
+    <string name="home_partly">সব অ্যাপে আপনার ঠিকানা লুকানো নেই</string>
+    <string name="key_claimed">সার্ভারের নাম থেকে নেওয়া দেশ</string>
+    <string name="key_use_stranger">এটি সাড়া দেওয়া বন্ধ করলে অ্যাপ অন্য সার্ভার নেবে।</string>
+    <string name="why_cast">কাস্ট বোতামে কাজ হবে না: টিভি নিজেই VPN ছাড়া ভিডিও আনে। এর বদলে ফোনের পুরো পর্দা দেখান।</string>
+    <string name="routes_home">VPN চালু থাকলেও বাড়ির প্রিন্টার, টিভি ও অন্য ডিভাইস কাজ করে।</string>
+    <string name="routes_home_locked">এখন এসব ডিভাইস খুঁজে নাও পাওয়া যেতে পারে, কারণ Android VPN ছাড়া সংযোগ আটকে দেয়।</string>
+    <string name="home_sees">সাইটগুলো দেখে: %1$s</string>
+    <string name="safe_address_unknown">সাইটগুলো যে ঠিকানা দেখে, তার সঙ্গে আপনার ঠিকানা মেলানো যায়নি। তাই ঠিকানা লুকানো আছে কি না নিশ্চিত নয়</string>
+    <string name="trouble_unproven">একটি সার্ভার সাড়া দিচ্ছে, তবে এটি আপনার ঠিকানা লুকায় কি না নিশ্চিত নয়। “সব সময় আমার ঠিকানা লুকান” চালু, তাই সবকিছু বন্ধ আছে।</string>
+    <string name="home_proving">আপনার ঠিকানা লুকানো আছে কি না পরীক্ষা হচ্ছে</string>
+    <string name="health_unproven">আপনার ঠিকানা লুকানো আছে কি না নিশ্চিত নয়</string>
+    <string name="health_visible">এই সার্ভার ব্যবহার করলে সাইটগুলো আপনার নিজের ঠিকানা দেখবে</string>
+    <string name="trouble_unproven_own">ঠিকানাগুলো মেলানো যায়নি। এটি আপনার সার্ভার। এটি বাড়িতে থাকলে সাইটগুলো আপনার ঠিকানা দেখবে। সংযোগ করবেন?</string>
+    <string name="trouble_visible">এই সার্ভার ব্যবহার করলে সাইটগুলো আপনার নিজের ঠিকানা দেখবে। “সব সময় আমার ঠিকানা লুকান” চালু, তাই সবকিছু বন্ধ আছে।</string>
+    <string name="help_trust">সংযোগ করুন</string>
+    <string name="help_wait">অপেক্ষা করুন</string>
+    <string name="safe_address_pair">দুটি সার্ভার থাকলে ঠিকানা মেলানো হয় না, যাতে দুই দিকের তথ্য কারও কাছে না যায়</string>
+</resources>

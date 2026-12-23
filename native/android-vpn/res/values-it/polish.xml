@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Verifica in corso</string>
+    <string name="polish_opens_summary">%1$s su %2$s si aprono</string>
+    <string name="polish_was_place_vol">Paese: %1$s · durata: %2$s · dati: %3$s</string>
+    <string name="polish_was_place">Paese: %1$s · durata: %2$s</string>
+    <string name="polish_was_vol">Durata: %1$s · dati: %2$s</string>
+    <string name="polish_was">Connesso per %1$s</string>
+    <string name="polish_under_min">meno di un minuto</string>
+    <string name="polish_min_one">%1$s minuto</string>
+    <string name="polish_min_few">%1$s minuti</string>
+    <string name="polish_min_many">%1$s minuti</string>
+    <string name="polish_hour_one">%1$s ora</string>
+    <string name="polish_hour_few">%1$s ore</string>
+    <string name="polish_hour_many">%1$s ore</string>
+    <string name="polish_connect_again">Riconnetti</string>
+    <string name="polish_connect_there">Riconnettiti lì</string>
+    <string name="polish_shield_one_for">Più veloce per i siti di tutti i giorni</string>
+    <string name="polish_shield_sealed_for">Nasconde i siti al proprietario del server</string>
+    <string name="polish_shield_two_for">Due paesi, senza Cloudflare</string>
+    <string name="polish_ai_pick_first">Scegli almeno un servizio qui sopra</string>
+    <string name="polish_beside_short">Navigazione web, video e download passano dalla VPN del telefono</string>
+    <string name="polish_pool_short">Importa un file .pwb o .txt dall’applicazione per computer</string>
+    <string name="polish_loading_next">I paesi appariranno qui tra pochi secondi</string>
+    <string name="polish_health_next">Controlla telefono, rete, VPN e aggiornamenti senza inviare nulla</string>
+    <string name="polish_must_next">Un sito per riga, poi l’app trova un server che li apre tutti</string>
+</resources>

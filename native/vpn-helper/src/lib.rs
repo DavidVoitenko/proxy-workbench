@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Unix command admission, local profile lifecycle and a separate macOS launchd entry.
 //!
 //! Peer identity comes from the `vpn-helper-peer` seam (`peer/`), which holds

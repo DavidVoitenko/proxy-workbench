@@ -18,16 +18,19 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 ## 1. Quero abrir sites
 
 - **Neste computador:** [conectar com um botão](connect.pt.md).
+- **Só no navegador, sem instalar:** [extensão do navegador](extension.pt.md).
 - **Em um celular Android:** [o mesmo botão no celular](phone-android.pt.md).
 - **No iPhone:** [três maneiras](phone-iphone.pt.md).
+- **Por um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).
 - **Telegram:** [voltar a receber mensagens](telegram.pt.md).
 - **Em todos os programas ou só em alguns sites:** [escolher o que passa pela VPN](whole-computer.pt.md).
 - **Só um programa, ou todos menos um:** [um programa pela VPN](one-program.pt.md).
-- **Um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
-- **Uma TV, um console ou a casa toda:** [levar a VPN para lá](tv-console-router.pt.md).
+- **Uma TV, um console ou a casa toda:** [levar a VPN para lá](tv-console-router.pt.md) ([PlayStation](playstation.pt.md), [Nintendo Switch](nintendo-switch.pt.md), [Xbox](xbox.pt.md), [Android TV e outras TVs](android-tv.pt.md)).
 - **Um país específico:** [escolher um país](choose-country.pt.md).
 - **Este servidor é bom?** [Verificar a velocidade e o endereço](check-connection.pt.md).
+- **É seguro?** [Quem vê o quê](is-it-safe.pt.md).
+- **Lista ao vivo de servidores verificados:** [servidores funcionando agora com um mapa](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## 2. Preciso de proxies, não de VPN
 
@@ -57,6 +60,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 Você não precisa de nada disso para começar.
 
 - **Conectar a um servidor próprio com um link como `vless://…`:** [seu próprio servidor](i-have-a-key.pt.md).
+- **O que alugar para ter uma VPN própria segura:** [preços e vendedores](buy-own-vpn.pt.md).
 - **Alugar um servidor e deixar o aplicativo configurá-lo:** [um servidor novo](own-server.pt.md).
 - **Deixar alguém acessar a internet pelo seu computador:** [compartilhar sua internet](help-relatives.pt.md).
 - **Uma rede onde só abrem sites permitidos:** [seu próprio servidor de entrada](own-entry-server.pt.md).

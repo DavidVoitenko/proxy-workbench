@@ -37,11 +37,15 @@ class Service(unittest.TestCase):
         session = (PHONE / 'src/session/CoreSession.java').read_text('utf-8')
         self.assertIn('own && Where.trusts(context, node.key)', session)
         policy = (PHONE / 'engine/policy.go').read_text('utf-8')
-        for start in ('func (r relay) DialContext(', 'func (r relay) ListenPacketContext('):
+        for start in ('func (r relay) follow(', 'func (r relay) ListenPacketContext('):
             body = policy[policy.index(start):]
             body = body[:body.index('\n}\n')]
             self.assertLess(body.index('v.passes(r.current()'), body.index('ward.Load().'))
             self.assertIn('!v.through(conn.Chains()', body)
+        dial = policy[policy.index('func (r relay) DialContext('):]
+        dial = dial[:dial.index('\n}\n')]
+        self.assertIn('r.follow(ctx, target)', dial)
+        self.assertNotIn('ward.Load()', dial)  # no way past the check
         way = (PHONE / 'src/search/AutoWay.java').read_text('utf-8')
         self.assertIn('void hold() { held = true; }', way)
         run = (PHONE / 'src/search/AutoRun.java').read_text('utf-8')
@@ -475,6 +479,94 @@ class Service(unittest.TestCase):
     def test_another_app_cannot_enter_the_task(self):
         activity = ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').find('activity')
         self.assertEqual(activity.get(NS + 'taskAffinity'), '')
+
+    def test_known_sample_handles_all_filtered_strangers(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        sample = known[known.index('private static OpenNodes sample('):known.index('// ---- What was learned')]
+        self.assertIn('strange = OpenNodes.strangers(all)', sample)
+        self.assertIn('strange.nodes.isEmpty()', sample)
+        self.assertNotIn('OpenNodes.parse(OpenNodes.strangers(all).export())', sample)
+
+    def test_network_capabilities_checked_once_without_npe(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        ready = known[known.index('private static void ready('):known.index('private static void test(')]
+        self.assertNotIn('networks.getNetworkCapabilities(network).hasCapability(', ready)
+        self.assertLess(ready.index('CoreSession.eligible(caps, false)'), ready.index('caps.hasCapability('))
+        keeper = (PHONE / 'src/search/ReserveKeeper.java').read_text(encoding='utf-8')
+        consider = keeper[keeper.index('public static void consider('):keeper.index('static void stop()')]
+        self.assertIn('CoreSession.eligible(caps, false)', consider)
+        self.assertNotIn('CoreSession.current(networks, network, false)', consider)
+
+    def test_another_server_avoids_current_and_reserve_respects_bans(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        use = run[run.index('@Override public void use(Way way)'):run.index('private OpenNodes untried(')]
+        self.assertIn('pinnedByHand(context, state) && !bare.contains(state.picked) && !state.picked.equals(avoid)', use)
+        hunt = run[run.index('public static void hunt('):run.index('public static String reading()')]
+        self.assertIn('TunnelService.lastKey()', hunt)
+        there = run[run.index('private OpenNodes there(OpenNodes list)'):run.index('private void finishRotate(')]
+        self.assertIn('Known.welcome(context,', there)
+        pairs = run[run.index('private void pairs('):run.index('private void seek(')]
+        self.assertIn('Known.welcome(context,', pairs)
+
+    def test_search_checks_active_network_and_foreign_vpn_after_core_exit(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        helper = run[run.index('private boolean lostNetwork('):run.index('private void trial(')]
+        self.assertIn('CoreSession.current(networks, before, false)', helper)
+        self.assertIn('"vpn".equals(Look.link(context)) ? "vpn_is_on" : "no_network"', helper)
+        trial = run[run.index('private void trial('):run.index('private void warping(')]
+        self.assertIn('lostNetwork(network,', trial)
+        tor = run[run.index('private void tor('):run.index('private Runnable settleFor')]
+        self.assertIn('lostNetwork(network,', tor)
+        seek = run[run.index('private void seek('):run.index('private void check(OpenNodes list,')]
+        self.assertIn('lostNetwork(network,', seek)
+        check = run[run.index('private void check(OpenNodes list,'):run.index('private void take(')]
+        self.assertIn('lostNetwork(network,', check)
+
+    def test_known_streams_atlas_merges_without_json_and_batches_seen(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        gather = known[known.index('static boolean gather('):known.index('/** For the page Countries:')]
+        self.assertNotIn('List<String> texts', gather)
+        self.assertIn('maker.add(text);', gather)
+        merge = known[known.index('static OpenNodes merge('):known.index('/** "Delete all keys"')]
+        self.assertNotIn('OpenNodes.parse(second.export())', merge)
+        sample = known[known.index('private static OpenNodes sample('):known.index('// ---- What was learned')]
+        self.assertNotIn('OpenNodes.parse(OpenNodes.strangers(all).export())', sample)
+        shown = known[known.index('void look(OpenNodes.Report report)'):known.index('void end()')]
+        self.assertNotIn('found(context, node, place, row.getValue());', shown)
+        self.assertIn('seen(context, batch);', shown)
+        cleared = known[known.index('public static void cleared('):known.index('// ---- For the page Countries')]
+        self.assertIn('named.clear();', cleared)
+
+    def body(self, file, begin):
+        source = (PHONE / 'src' / file).read_text(encoding='utf-8')
+        return source[source.index(begin):].split('\n    }\n', 1)[0]
+
+    def test_a_start_without_the_window_is_watched(self):
+        """Always-on VPN and the button of a notice after "Disconnect" or a pause: a dead server is replaced all the same."""
+        resume = self.body('search/AutoRun.java', 'public static void resume(Application owner')
+        self.assertLess(resume.index('mode = "watch";'), resume.index('if (mode == null && !elsewhere && !refused) return;'))
+        # Without an answer to the question about strangers the watch would switch the VPN off.
+        self.assertIn('!state.tor() && !(AutoWay.strange(AutoWay.of(state)) && asks(owner, state))', resume)
+
+    def test_a_question_about_a_silent_half_of_a_pair_ends_nothing_and_lasts_one_round(self):
+        self.assertIn('return mute ? Way.OWN : AutoWay.of(saved.state);', self.body('search/AutoRun.java', '@Override public Way session()'))
+        for begin in ('@Override public void look()', '@Override public Way back()'):
+            self.assertIn('mute = false;', self.body('search/AutoRun.java', begin))
+
+    def test_the_page_of_updates_asks_who_never_wants_to_be_seen(self):
+        page = (PHONE / 'src/screens/settings/UpdateScreen.java').read_text(encoding='utf-8')
+        self.assertEqual((page.count('agreed(this::check)'), page.count('agreed(this::download)')), (2, 1))
+        self.assertNotRegex(page, r'\) (check|download)\(\); \}\)')
+        self.assertIn('if (Shield.unseen(app) && !TunnelService.openSession()) app.confirm(', self.body('screens/settings/UpdateScreen.java', 'private void agreed('))
+
+    def test_a_long_sleep_and_another_network_are_noticed(self):
+        service = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
+        woken = service[service.index('Intent.ACTION_SCREEN_ON.equals(action)'):service.index('AutoRun.screenOn();')]
+        self.assertIn('SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();', woken)       # The clock that goes on in a sleep.
+        self.assertIn('RUN.schedule();', self.body('search/AutoRun.java', 'public static void screenOn()'))
+        lost = self.body('search/AutoRun.java', 'private boolean lostNetwork(')
+        self.assertLess(lost.index('search.elsewhere();'), lost.index('retry.accept(next);'))
+        self.assertIn('fresh.nodes.isEmpty() && lostNetwork(before, next -> download(first))', self.body('search/AutoRun.java', 'private void download(boolean first)'))
 
 
 if __name__ == '__main__':

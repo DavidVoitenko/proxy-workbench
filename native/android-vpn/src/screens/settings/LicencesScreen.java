@@ -32,7 +32,7 @@ public final class LicencesScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), part == null && !ours, true);
+        p.head(title(), false, true);
         try {
             if (all == null) all = new Licences(asset(Licences.FILE));
             if (ours) text(p, asset("LICENSE"));
@@ -52,7 +52,7 @@ public final class LicencesScreen extends Screen {
     }
 
     private void list(Parts p) {
-        p.lead(page, t("licences_own"), true);
+        p.lead(page, t("licences_own"), false);
         LinearLayout own = p.group(page);
         p.row(own, "code", Parts.BLUE, t("licences_source"), "", "", () -> visit(CODE + "/tree/v" + app.version() + "/native/android-vpn"));
         p.row(own, "file", Parts.GREEN, t("licences_text"), "", "", () -> {
@@ -64,17 +64,17 @@ public final class LicencesScreen extends Screen {
         p.note(page, t("licences_core"));
         LinearLayout box = p.group(page);
         for (Licences.Part one : all.parts) {
-            LinearLayout row = new LinearLayout(app);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(p.dp(16), p.dp(11), p.dp(16), p.dp(11));
-            row.setMinimumHeight(p.dp(56));
-            TextView name = p.words(row, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
+            LinearLayout row = p.bare(box, () -> app.open(new LicencesScreen(all, one)));
+            LinearLayout text = new LinearLayout(app);
+            text.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams place = Ui.share();
+            row.addView(text, place);
+            TextView name = p.words(text, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
             name.setTextDirection(View.TEXT_DIRECTION_LTR);
-            TextView more = p.words(row, one.version.equals("-") ? one.licence : one.licence + " · " + one.version, 14, 400, ui.muted());
+            TextView more = p.words(text, one.version.equals("-") ? one.licence : one.licence + " · " + one.version, 14, 400, ui.muted());
             more.setTextDirection(View.TEXT_DIRECTION_LTR);
             more.setPadding(0, p.dp(3), 0, 0);
-            p.press(row, 18, () -> app.open(new LicencesScreen(all, one)));
-            box.addView(row, Ui.wide(0));
+            p.arrow(row);
         }
     }
 

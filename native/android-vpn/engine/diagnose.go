@@ -40,8 +40,8 @@ var (
 	answeredWords = []string{"ok", "untrusted", "expired", "mismatch", "alert"}
 	confidences   = []string{"low", "medium", "high"}
 	fakeRanges    = prefixes("198.18.0.0/15 fc00::/18 fdfe:dcba::/32")
-	// The substitute Iranian networks give for a blocked name: OONI, fingerprints_dns.csv.
-	sinkholes = strings.Fields("10.10.34.34 10.10.34.35 10.10.34.36 d0::11")
+	// Known DNS substitutes and non-routable sinkholes: OONI fingerprints_dns.csv and RFC loopback/unspecified.
+	sinkholes = strings.Fields("10.10.34.34 10.10.34.35 10.10.34.36 d0::11 0.0.0.0 :: 127.0.0.1 ::1 127.0.0.2")
 	// Python's ipaddress.is_global.
 	closedRanges = prefixes(`0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24
 192.0.2.0/24 192.168.0.0/16 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 240.0.0.0/4 ::/127 64:ff9b:1::/48 100::/64

@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
@@ -43,7 +44,7 @@ public final class KeysScreen extends Screen {
             return;
         }
         if (state.nodes.isEmpty()) {
-            p.art(page, "server", 172);
+            Parts.fit(page, p.art(page, "server", 156), p.dp(88));
             p.lead(page, t("own_lead"), true);
             p.main(page, t("help_own_server"), () -> app.replace(new AddScreen()));
             p.calm();
@@ -105,7 +106,7 @@ public final class KeysScreen extends Screen {
     private void remove(List<String> keys) {
         OpenNodes next = app.state();
         for (String key : keys) next = Pairs.forget(next, key);
-        if (app.save(next)) redraw();
+        if (app.save(next)) redrawHere();
     }
 
     /** Deletes the file and the key of Android Keystore that protects it. */
@@ -152,35 +153,45 @@ public final class KeysScreen extends Screen {
     static LinearLayout server(Parts p, LinearLayout list, OpenNodes state, OpenNodes.Node node, Runnable action) {
         LinearLayout row = p.bare(list, action);
         boolean picked = node.key.equals(state.picked);
-        if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
-        p.flag(row, Flag.code(node.name), p.narrow() ? 40 : 46);
+        if (picked && list.getTag() == p.page) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
+        row.setSelected(picked);
+        p.flag(row, Flag.code(node.name), p.large() ? 36 : Parts.TILE);
         String status = speed(node); // the flag says the country
         double measured = Checkup.rate(p.app, node.key); // of the page "check the connection", through this very server
         if (measured > 0) status = (status.isEmpty() ? "" : status + " · ") + SpeedTest.text(measured);
         Kind kind = Kind.of(state, node);
         LinearLayout words = p.text(row, Lang.quoted(Flag.plain(node.name)), kind.text());
         boolean lit = picked && list.getTag() == p.page; // no second colour on the bright glass
-        ((TextView) words.getChildAt(1)).setText(lit ? kind.before(p.dark, status).toString() : kind.before(p.dark, status));
-        row.setContentDescription(Lang.join(Flag.plain(node.name), Lang.join(kind.text() + ".", status(node))));
+        ((TextView) words.getChildAt(1)).setText(Ui.tidy(lit ? kind.before(p.dark, status).toString() : kind.before(p.dark, status)));
+        String countryCode = Flag.code(node.name);
+        String spoken = countryCode == null ? status : status.isEmpty() ? Countries.name(countryCode) : Countries.name(countryCode) + " · " + status;
+        row.setContentDescription(Lang.join(Flag.plain(node.name), Lang.join(kind.text() + ".", spoken)));
         if (picked) {
             View mark = new View(p.app);
             boolean bright = list.getTag() == p.page;
             if (bright) p.bright(words);
             mark.setBackground(new Parts.Mark(p, bright));
-            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(p.dp(24), p.dp(24));
-            place.setMarginEnd(p.dp(6));
+            LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
+            place.setMarginStart(p.dp(12));
             row.addView(mark, place);
         }
         p.arrow(row);
         return row;
     }
 
+    private static OpenNodes indexedTested;
+    private static OpenNodes.Report indexedKeys;
+    private static Map<String, Integer> indexedDelays;
+
     /** Time of the last check of a server, or null. 0 and below: it does not work. */
     public static Integer delay(String key) {
         if (TestScreen.keys == null || TestScreen.tested == null) return null;
-        for (int i = 0; i < TestScreen.tested.nodes.size(); i++)
-            if (TestScreen.tested.nodes.get(i).key.equals(key)) return TestScreen.keys.delays.get(i);
-        return null;
+        if (indexedTested != TestScreen.tested || indexedKeys != TestScreen.keys || indexedDelays == null) {
+            indexedDelays = OpenNodes.delayIndex(TestScreen.tested.nodes, TestScreen.keys.delays);
+            indexedTested = TestScreen.tested;
+            indexedKeys = TestScreen.keys;
+        }
+        return indexedDelays.get(key);
     }
 
     private static List<String> dead(OpenNodes state) {

@@ -19,10 +19,11 @@ nav:
   here: "This page is available in English"
 
 footer:
-  about: "Free and open source, MIT license. Current version {version}."
+  about: "Free and open source, AGPL-3.0 license. Current version {version}."
   demo: "Demo"
   manual: "User guide"
   privacy: "Privacy"
+  press: "Press"
   changelog: "Changes"
   ask: "Ask a question"
   problem: "Report a problem"

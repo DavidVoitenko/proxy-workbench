@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Yoxlanılır</string>
+    <string name="polish_opens_summary">%1$s/%2$s açıqdır</string>
+    <string name="polish_was_place_vol">%1$s: %2$s müddətində, %3$s</string>
+    <string name="polish_was_place">%1$s: %2$s müddətində</string>
+    <string name="polish_was_vol">%1$s qoşulu, %2$s</string>
+    <string name="polish_was">%1$s müddətində qoşulu</string>
+    <string name="polish_under_min">bir dəqiqədən az</string>
+    <string name="polish_min_one">%1$s dəqiqə</string>
+    <string name="polish_min_few">%1$s dəqiqə</string>
+    <string name="polish_min_many">%1$s dəqiqə</string>
+    <string name="polish_hour_one">%1$s saat</string>
+    <string name="polish_hour_few">%1$s saat</string>
+    <string name="polish_hour_many">%1$s saat</string>
+    <string name="polish_connect_again">Yenidən qoşul</string>
+    <string name="polish_connect_there">Oraya yenidən qoşul</string>
+    <string name="polish_shield_one_for">Gündəlik saytlar üçün ən sürətli</string>
+    <string name="polish_shield_sealed_for">Saytları server sahibindən gizlədir</string>
+    <string name="polish_shield_two_for">İki ölkə, Cloudflare olmadan</string>
+    <string name="polish_ai_pick_first">Yuxarıdan ən azı bir xidmət seçin</string>
+    <string name="polish_beside_short">Brauzer, video və yükləmələr telefonun VPN-indən keçir</string>
+    <string name="polish_pool_short">Masaüstü tətbiqindən .pwb və ya .txt faylı açın</string>
+    <string name="polish_loading_next">Ölkələr bir neçə saniyəyə burada görünəcək</string>
+    <string name="polish_health_next">Telefonu, şəbəkəni, VPN-i və yeniləmələri yoxlayır, heç nə göndərmir</string>
+    <string name="polish_must_next">Hər sətirdə bir sayt yazın, sonra tətbiq hamısı üçün server tapacaq</string>
+</resources>

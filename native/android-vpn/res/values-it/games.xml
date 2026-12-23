@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Giochi e chiamate</string>
+    <string name="games_off">Non ancora connesso.</string>
+    <string name="games_connecting">Connessione…</string>
+    <string name="games_no_server">Connesso senza server. I giochi passano direttamente.</string>
+    <string name="games_only_blocked">Ora la VPN serve solo per i siti bloccati, quindi i giochi potrebbero passare direttamente.</string>
+    <string name="games_measuring">Misurazione della risposta del server…</string>
+    <string name="games_udp_good">Ottimo per giocare · %1$s ms</string>
+    <string name="games_udp_calls">Va bene per le chiamate · %1$s ms</string>
+    <string name="games_udp_slow">Ritardo percepibile · %1$s ms</string>
+    <string name="games_udp_none">Chiamate e giochi potrebbero non funzionare</string>
+    <string name="games_find">Trova server per giocare</string>
+    <string name="games_searching">Confronto dei tempi di risposta…</string>
+    <string name="games_searching_count">Confronto: %1$s di %2$s server…</string>
+    <string name="games_none_better">Nessun server migliore trovato</string>
+    <string name="games_two_servers">Non disponibile con due server attivi di seguito.</string>
+    <string name="games_apps_section">Solo il gioco usa la VPN</string>
+    <string name="games_apps_changed">Scelta delle app modificata: ora usano la VPN solo quelle selezionate.</string>
+    <string name="games_apps_restored">Ripristinata la scelta precedente delle app.</string>
+    <string name="games_apps_all_again">Tutte le app usano di nuovo la VPN.</string>
+    <string name="games_no_installed">Nessun gioco trovato sul telefono. Puoi scegliere un’app qui sotto.</string>
+    <string name="games_all_apps">Tutte le app</string>
+    <string name="games_honest_section">Da sapere</string>
+    <string name="games_honest_ping">Una VPN raramente riduce il ping. Aiuta quando un gioco o i suoi server sono bloccati.</string>
+    <string name="games_honest_own">I server gratuiti cambiano spesso. Per giocare a lungo, un server tuo è più stabile.</string>
+    <string name="games_own_hint">Più stabile per giocare a lungo</string>
+</resources>

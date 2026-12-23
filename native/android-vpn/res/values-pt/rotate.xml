@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">Trocar endereço automaticamente</string>
+    <string name="rotate_lead">Enquanto está conectado, o app procura outro servidor perto da conexão e só troca quando ele funciona.</string>
+    <string name="rotate_off">Desativado</string>
+    <string name="rotate_every">A cada %1$s minutos</string>
+    <string name="rotate_next">Novo endereço em %1$s min</string>
+    <string name="rotate_note">Mantém o país, os serviços, os sites e a proteção dupla escolhidos. Se nenhum servidor for encontrado, a conexão continua e o app tenta de novo em 5 minutos.</string>
+    <string name="rotate_waits_tv">Pausado enquanto a VPN é compartilhada com uma TV, para ela não perder a conexão.</string>
+    <string name="rotate_waits_own">Não troca o servidor próprio que você escolheu.</string>
+    <string name="rotate_waits_pause">Parado enquanto a VPN está pausada.</string>
+</resources>

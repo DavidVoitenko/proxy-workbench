@@ -124,6 +124,29 @@ class RunnerShardingTests(unittest.TestCase):
             self.assertEqual(len(roots), 2)
             self.assertEqual([call.args[0][-2:] for call in run.call_args_list], [['--minutes', '48']] * 2)
 
+    def test_a_test_that_lost_its_time_beside_others_has_to_pass_alone(self):
+        def ends(first, alone, names='tests.a.One'):
+            calls = []
+
+            def run(command, **options):
+                calls.append(command)
+                if '--only' in command:
+                    return types.SimpleNamespace(returncode=alone)
+                worse = first and command[command.index('--shard-index') + 1] == '0'
+                if worse and names:
+                    Path(command[command.index('--tell') + 1]).write_text(names, encoding='utf-8')
+                return types.SimpleNamespace(returncode=int(worse))
+            with patch.object(runner.subprocess, 'run', run), redirect_stdout(io.StringIO()) as output:
+                return runner.main(['--workers', '2']), [c for c in calls if '--only' in c], output.getvalue()
+        code, alone, text = ends(1, 0)
+        self.assertEqual((code, len(alone)), (0, 1))
+        self.assertIn('tests.a.One', alone[0])
+        self.assertIn('::warning title=Passed only alone::tests.a.One', text)       # It stays in sight.
+        self.assertEqual(ends(1, 1)[0], 1)                                          # A real fault fails there too.
+        self.assertEqual(ends(1, 0, '')[:2], (1, []))                               # Nobody knows what has failed.
+        self.assertEqual(ends(1, 0, ' '.join(f'tests.a.C{n}' for n in range(5)))[:2], (1, []))
+        self.assertEqual(ends(0, 1)[:2], (0, []))
+
     def test_a_worker_that_hangs_ends_before_the_job_and_shows_where(self):
         suite = unittest.TestSuite([unittest.FunctionTestCase(lambda: None)])
         with patch.object(runner.unittest.defaultTestLoader, 'discover', return_value=suite), \

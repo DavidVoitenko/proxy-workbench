@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">जाँच हो रही है</string>
+    <string name="polish_opens_summary">%2$s में से %1$s खुले</string>
+    <string name="polish_was_place_vol">%1$s: %2$s तक जुड़े थे, %3$s</string>
+    <string name="polish_was_place">आप %1$s में %2$s तक थे</string>
+    <string name="polish_was_vol">%1$s तक जुड़े थे, %2$s</string>
+    <string name="polish_was">%1$s तक जुड़े थे</string>
+    <string name="polish_under_min">एक मिनट से कम</string>
+    <string name="polish_min_one">%1$s मिनट</string>
+    <string name="polish_min_few">%1$s मिनट</string>
+    <string name="polish_min_many">%1$s मिनट</string>
+    <string name="polish_hour_one">%1$s घंटा</string>
+    <string name="polish_hour_few">%1$s घंटे</string>
+    <string name="polish_hour_many">%1$s घंटे</string>
+    <string name="polish_connect_again">फिर जुड़ें</string>
+    <string name="polish_connect_there">वहाँ फिर जुड़ें</string>
+    <string name="polish_shield_one_for">रोज़मर्रा की साइटों के लिए सबसे तेज़</string>
+    <string name="polish_shield_sealed_for">सर्वर के मालिक से साइटें छिपाता है</string>
+    <string name="polish_shield_two_for">दो देश, Cloudflare के बिना</string>
+    <string name="polish_ai_pick_first">ऊपर कम से कम एक सेवा चुनें</string>
+    <string name="polish_beside_short">ब्राउज़र, वीडियो और डाउनलोड फ़ोन के VPN से जाते हैं</string>
+    <string name="polish_pool_short">कंप्यूटर ऐप से .pwb या .txt फ़ाइल इंपोर्ट करें</string>
+    <string name="polish_loading_next">कुछ सेकंड में देश यहाँ दिखेंगे</string>
+    <string name="polish_health_next">फ़ोन, नेटवर्क, VPN और अपडेट जाँचता है, कुछ नहीं भेजता</string>
+    <string name="polish_must_next">हर पंक्ति में एक साइट लिखें, फिर ऐप सबके लिए सर्वर ढूँढेगा</string>
+</resources>

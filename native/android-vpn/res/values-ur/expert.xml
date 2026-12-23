@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">مفت، کسی اور کا</string>
+    <string name="kind_own">آپ کا</string>
+    <string name="kind_two">دوہری</string>
+    <string name="look_title">زبان اور تھیم</string>
+    <string name="expert_ways">کنیکٹ ہونے کے طریقے</string>
+    <string name="expert_sites">ویب سائٹس اور اشتہار</string>
+    <string name="expert_exchange">شیئرنگ اور ذخیرہ</string>
+    <string name="expert_checks">جانچ اور اپ ڈیٹ</string>
+    <string name="hint_routes">سب یا صرف بند ویب سائٹس، اور آپ کے استثنا</string>
+    <string name="hint_must">صرف وہ سرور استعمال ہوگا جو انہیں کھولے</string>
+    <string name="hint_servers">ایک منتخب کریں، جانچیں یا حذف کریں</string>
+    <string name="hint_friend">کوئی قریبی شخص آپ کے ساتھ اپنا انٹرنیٹ شیئر کرے گا</string>
+    <string name="hint_report">اسی نیٹ ورک کے دوسرے لوگوں کی مدد کرتا ہے</string>
+    <string name="hint_update">نئے ورژن خود یا ہاتھ سے</string>
+    <string name="hint_safe">اس کنکشن پر کیا ناپا گیا</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Szczelna</string>
+    <string name="seal_hint">Bezpłatny serwer, za którym działa sieć Cloudflare. Właściciel serwera nie widzi, które strony otwierasz, a Cloudflare nie widzi Twojego adresu.</string>
+    <string name="seal_kind">Szczelna</string>
+    <string name="seal_finding">Wyszukiwanie szczelnej trasy</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Szczelna trasa działa. Kraj wyjściowy nie jest jeszcze potwierdzony.</string>
+    <string name="seal_other">Inny pierwszy serwer</string>
+    <string name="seal_who_title">Kto co widzi</string>
+    <string name="seal_who_one">Serwer widzi Twój adres i otwierane przez Ciebie strony. Strony widzą serwer.</string>
+    <string name="seal_who_sealed">Pierwszy serwer widzi Twój adres, ale nie strony. Cloudflare widzi strony i pierwszy serwer, ale nie Twój adres. Strony widzą Cloudflare.</string>
+    <string name="seal_who_two">Pierwszy serwer widzi Twój adres, ale nie strony. Drugi serwer widzi strony i pierwszy serwer, ale nie Twój adres. Strony widzą drugi serwer.</string>
+    <string name="seal_limits">Połączenie jest wolniejsze niż przez jeden serwer, bo ruch przechodzi przez oba. Cloudflare to jedna firma, która widzi otwierane przez Ciebie strony. Niektóre strony nie wpuszczają adresów WARP lub częściej proszą o dodatkowe sprawdzenie. Twój dostawca internetu nadal widzi, że korzystasz z VPN. Po zalogowaniu się na konto strona Cię rozpoznaje.</string>
+    <string name="seal_exit_note">Cloudflare wybiera wyjście w pobliżu pierwszego serwera. Kraj pokazany na stronie głównej widzą strony.</string>
+    <string name="seal_need_others">Bezpłatne serwery prowadzą inne osoby. W szczelnej ochronie pierwszy serwer widzi Twój adres, a strony widzi Cloudflare za nim.</string>
+    <string name="seal_warp_consent">Aby włączyć szczelną ochronę, najpierw zaakceptuj warunki Cloudflare. Urządzenie zostanie zarejestrowane przez serwer, żeby Cloudflare nie widział Twojego adresu.</string>
+    <string name="seal_direct_reg">Twoja rejestracja WARP została wcześniej utworzona bezpośrednio, więc Cloudflare widział ją razem z Twoim adresem. Usuń ją i zarejestruj ponownie przez serwer.</string>
+    <string name="seal_reregister">Zarejestruj ponownie przez serwer</string>
+    <string name="seal_reregistered">Nowa rejestracja została utworzona przez serwer.</string>
+    <string name="seal_reregister_fail">Nie udało się teraz zarejestrować przez serwer. Spróbuj później.</string>
+    <string name="seal_all_sites">Przy szczelnej ochronie wszystkie strony przechodzą przez VPN. Aby kierować przez niego tylko zablokowane strony, najpierw wybierz zwykłą ochronę.</string>
+    <string name="seal_only_sealed">Szczelna ochrona działa tylko przez serwer, za którym działa Cloudflare. Najpierw wybierz zwykłą ochronę.</string>
+    <string name="seal_games">Niedostępne, gdy włączona jest szczelna ochrona.</string>
+    <string name="seal_no_pair">Nie znaleziono teraz szczelnej trasy. Połączyć przez jeden serwer?</string>
+    <string name="seal_no_pair_closed">Nie znaleziono teraz szczelnej trasy. Wybrano stałe ukrywanie adresu, więc nie użyjemy słabszego sposobu.</string>
+    <string name="seal_id_checked">Połączenie z serwerem jest szyfrowane, a jego tożsamość sprawdzona</string>
+    <string name="seal_id_checked_hint">Reality, sprawdzony TLS, WireGuard lub Shadowsocks z nowoczesnym szyfrem.</string>
+    <string name="seal_id_unchecked">Połączenie jest szyfrowane, ale tożsamość serwera nie jest sprawdzana</string>
+    <string name="seal_id_unchecked_hint">Ktoś po drodze mógłby podstawić inny certyfikat. Aplikacja automatycznie wybiera sprawdzone serwery.</string>
+    <string name="seal_guard_line">Pierwszy serwer nie widzi Twoich stron</string>
+    <string name="seal_guard_line_hint">Ruch przechodzi przez Cloudflare WARP, więc pierwszy serwer nie może odczytywać ani zmieniać stron.</string>
+    <string name="seal_checked_only">Tylko ze sprawdzoną tożsamością</string>
+    <string name="seal_checked_only_hint">Mniej serwerów</string>
+    <string name="seal_page">Ochrona</string>
+    <string name="seal_page_hint">Kto widzi otwierane przez Ciebie strony</string>
+    <string name="seal_risk">Ukryj strony przed właścicielem serwera</string>
+    <string name="seal_risk_hint">Ochrona „Szczelna” prowadzi przez Cloudflare za serwerem</string>
+</resources>

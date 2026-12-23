@@ -8,7 +8,7 @@
   "what_ru": "Полностью проверяет выбранный прокси и сохраняет его как сервер для подключения.",
   "what_en": "Checks the selected proxy in full and saves it as a connection server.",
   "where": "Ещё → Бесплатные прокси → выбрать прокси → Подключиться через него",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -20,7 +20,7 @@
   "what_ru": "Копирует адрес, ссылку или весь список рабочих прокси для браузера и других программ.",
   "what_en": "Copies an address, link, or full list of working proxies for browsers and other apps.",
   "where": "Ещё → Бесплатные прокси → выбрать прокси → Скопировать адрес / Скопировать ссылкой / Поделиться / Скопировать все",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -32,7 +32,7 @@
   "what_ru": "Ограничивает поиск и список выбранной страной и видом прокси.",
   "what_en": "Limits the search and list to a chosen country and proxy type.",
   "where": "Ещё → Бесплатные прокси → Любая страна и кнопки Все / HTTP / SOCKS5",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -44,7 +44,7 @@
   "what_ru": "Читает открытые списки и показывает прокси, через которые дважды открылась защищённая страница.",
   "what_en": "Reads public lists and shows proxies that opened a protected page twice.",
   "where": "Ещё → Бесплатные прокси → Найти прокси (Найти ещё)",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -56,7 +56,7 @@
   "what_ru": "Заново проверяет, работает ли выбранный прокси и как быстро он отвечает.",
   "what_en": "Tests again whether the chosen proxy works and how fast it responds.",
   "where": "Ещё → Бесплатные прокси → выбрать прокси → Проверить ещё раз",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -68,7 +68,7 @@
   "what_ru": "Рисует на телефоне карточку с числом рабочих прокси, странами и временем поиска без адресов.",
   "what_en": "Draws a card on your phone with working proxy count, countries, and search time without addresses.",
   "where": "Ещё → Бесплатные прокси → Поделиться результатом (когда найдено 3 и более рабочих)",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -79,7 +79,7 @@
   "en": "Choose countries for first and second servers",
   "what_ru": "Позволяет отдельно задать страну первого и второго сервера в цепочке.",
   "what_en": "Lets you pick separate countries for the first and second servers in a chain.",
-  "where": "Ещё → Для опытных → Двойная защита → Первый сервер / Второй сервер",
+  "where": "Ещё → Защита → Первый сервер / Второй сервер",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -91,7 +91,7 @@
   "en": "Connect for now through one server",
   "what_ru": "Даёт перейти на один сервер, если пара не нашлась, а позже снова искать пару.",
   "what_en": "Lets you use one server when no pair is found and search for a pair later.",
-  "where": "Главная → Подключиться через один сервер (при неудачном поиске пары); возврат: Ещё → Для опытных → Двойная защита → Найти пару серверов",
+  "where": "Главная → Подключиться через один сервер (при неудачном поиске пары); возврат: Ещё → Защита → Найти пару серверов",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -103,7 +103,7 @@
   "en": "Find another server pair for double protection",
   "what_ru": "Ищет новую пару серверов и оставляет прежнюю, если замену найти не удалось.",
   "what_en": "Looks for a new server pair and keeps the current one if none is found.",
-  "where": "Ещё → Для опытных → Двойная защита → Другая пара (также открывается с карточки маршрута на Главная)",
+  "where": "Ещё → Защита → Другая пара (также открывается с карточки маршрута на Главная)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -115,7 +115,7 @@
   "en": "Choose your server position in a pair",
   "what_ru": "Задаёт, станет ли ваш сервер первым или вторым в двойной цепочке.",
   "what_en": "Sets whether your own server works as the first or second server in the chain.",
-  "where": "Ещё → Для опытных → Двойная защита → Ваш сервер — первый / Ваш сервер — второй",
+  "where": "Ещё → Защита → Ваш сервер — первый / Ваш сервер — второй",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -127,7 +127,7 @@
   "en": "Turn on double protection through two servers",
   "what_ru": "Пускает трафик через две страны: первый сервер не видит сайты, второй не видит ваш адрес.",
   "what_en": "Sends traffic via two countries: the first server cannot see sites, the second cannot see your address.",
-  "where": "Ещё → Для опытных → Двойная защита → Двойная (Обычная для возврата)",
+  "where": "Ещё → Защита → Двойная (Обычная для возврата)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -1001,9 +1001,9 @@
   "level": "simple",
   "ru": "Выбрать язык приложения отдельно от телефона",
   "en": "Choose app language separately from your phone",
-  "what_ru": "Переключает язык приложения между 18 вариантами или оставляет язык телефона.",
-  "what_en": "Switches the app between 18 languages or follows your phone language.",
-  "where": "Ещё → Язык и тема → Язык (18 языков или Как в телефоне)",
+  "what_ru": "Переключает язык приложения между 24 вариантами или оставляет язык телефона.",
+  "what_en": "Switches the app between 24 languages or follows your phone language.",
+  "where": "Ещё → Язык и тема → Язык (24 языка или Как в телефоне)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -1040,7 +1040,7 @@
   "what_ru": "Ограничивает поиск и список бесплатных прокси выбранной страной и нужным видом.",
   "what_en": "Limits the free proxy search and list to a chosen country and proxy type.",
   "where": "Ещё → Подключение → Бесплатные прокси → Любая страна / Все · HTTP · SOCKS5",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -1052,7 +1052,7 @@
   "what_ru": "Заново проверяет один найденный прокси, чтобы узнать, отвечает ли он сейчас и какая у него задержка.",
   "what_en": "Checks one found proxy again to see whether it still responds and what its delay is.",
   "where": "Ещё → Подключение → Бесплатные прокси → нажать прокси → Проверить ещё раз",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -1064,7 +1064,7 @@
   "what_ru": "Рисует картинку с числом рабочих прокси, странами и временем поиска без адресов, чтобы сохранить или отправить.",
   "what_en": "Draws a picture with working proxy count, countries, and search time without addresses to save or share.",
   "where": "Ещё → Подключение → Бесплатные прокси → Поделиться результатом",
-  "guide": "docs/personal-vpn-android.md",
+  "guide": "docs/start/find-free-proxies.md",
   "guide_ok": true
  },
  {
@@ -1601,10 +1601,322 @@
   "level": "simple",
   "ru": "Выбрать язык интерфейса приложения",
   "en": "Choose the app interface language",
-  "what_ru": "Переключает язык приложения на один из 18 вариантов или оставляет язык телефона.",
-  "what_en": "Switches the app to one of 18 languages or follows your phone language.",
+  "what_ru": "Переключает язык приложения на один из 24 вариантов или оставляет язык телефона.",
+  "what_en": "Switches the app to one of 24 languages or follows your phone language.",
   "where": "Ещё → Телефон → Язык и тема → Язык",
   "guide": "docs/personal-vpn-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-countries-four-orders",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Сортировать страны четырьмя способами",
+  "en": "Sort countries in four ways",
+  "what_ru": "Показывает страны как быстрые, по алфавиту, по числу серверов или по частям света, вместе с числом рабочих, числом в списках и временем обновления.",
+  "what_en": "Orders countries by speed, name, server count or region, showing working servers, list counts and update time.",
+  "where": "Страны → выбор порядка над списком",
+  "guide": "docs/start/choose-country.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-country-page-servers",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Открыть страницу страны и до 20 её серверов",
+  "en": "Open a country page with up to 20 servers",
+  "what_ru": "Показывает отклик и время проверки серверов страны, даёт перейти на любой, поставить звёздочку, отключить или найти ещё рядом с подключением.",
+  "what_en": "Shows response time and check age for a country's servers, letting you switch, star, disable or find more beside the connection.",
+  "where": "Страны → выбранная страна",
+  "guide": "docs/start/choose-country.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-fresh-checked-list",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Использовать список серверов, проверяемый каждые три часа",
+  "en": "Use the server list checked every three hours",
+  "what_ru": "GitHub каждые три часа проверяет открытые списки и публикует ответившие серверы с настоящей страной; телефон читает его первым и перепроверяет у себя.",
+  "what_en": "GitHub checks open lists every three hours and publishes live servers with their real country; the phone reads it first and rechecks locally.",
+  "where": "Страны и автоматический поиск",
+  "guide": "docs/start/choose-country.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-home-recent-countries",
+  "group": "Страны и бесплатные серверы",
+  "level": "simple",
+  "ru": "Переключаться на недавние страны с главной",
+  "en": "Switch to recent countries from Home",
+  "what_ru": "Показывает на главном экране последние использованные страны для быстрого повторного выбора.",
+  "what_en": "Shows recently used countries on Home for quick switching.",
+  "where": "Главная → недавние страны",
+  "guide": "docs/start/choose-country.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-what-opens-check",
+  "group": "Проверки подключения",
+  "level": "simple",
+  "ru": "Проверить, что открывается через текущий сервер",
+  "en": "Check what opens through the current server",
+  "what_ru": "Открывает YouTube, Telegram, Instagram, ChatGPT и другие сервисы через сервер и предлагает найти замену для закрытого.",
+  "what_en": "Checks YouTube, Telegram, Instagram, ChatGPT and others through the server and offers to find another server for blocked ones.",
+  "where": "Ещё → Что открывается",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-closed-networks-page",
+  "group": "Запас и сложные сети",
+  "level": "simple",
+  "ru": "Открыть страницу закрытых сетей и подготовить запас",
+  "en": "Open closed networks page and prepare the reserve",
+  "what_ru": "Показывает, открывает ли сеть только разрешённые сайты, готов ли запас серверов, и собирает запас кнопкой «Подготовить».",
+  "what_en": "Shows whether the network allows only approved sites, whether the reserve is ready, and builds the reserve with the Prepare button.",
+  "where": "Ещё → Закрытые сети",
+  "guide": "docs/start/allowed-sites-only.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-connection-four-steps",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Видеть ход подключения четырьмя шагами",
+  "en": "Follow connecting in four steps",
+  "what_ru": "Показывает этапы подключения со счётчиком проверенных серверов, а после неудачи оставляет одну главную кнопку и блок «Другие способы».",
+  "what_en": "Shows connection progress in four steps with a server counter, leaving one main button and Other ways after a failure.",
+  "where": "Главная",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-pause-vpn",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Поставить VPN на паузу на 5, 15 или 60 минут",
+  "en": "Pause VPN for 5, 15 or 60 minutes",
+  "what_ru": "Временно останавливает подключение на выбранный срок и возвращает его автоматически.",
+  "what_en": "Temporarily pauses the connection for the chosen duration and resumes automatically.",
+  "where": "Главная / уведомление",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-home-widget",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Добавить виджет VPN на главный экран",
+  "en": "Add a VPN widget to the home screen",
+  "what_ru": "Показывает состояние VPN и даёт включать или выключать его с главного экрана телефона.",
+  "what_en": "Shows VPN state and lets you turn it on or off from the phone home screen.",
+  "where": "Виджеты Android → Workbench VPN",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-games-and-calls-page",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Настроить игры и звонки через VPN",
+  "en": "Set up games and calls over VPN",
+  "what_ru": "Показывает отклик UDP, помогает найти сервер с меньшей задержкой и позволяет пустить через VPN только выбранные игры.",
+  "what_en": "Shows UDP response time, finds a lower-delay server and lets only selected games use the VPN.",
+  "where": "Ещё → Игры и звонки",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-share-vpn-tv",
+  "group": "Домашние устройства",
+  "level": "simple",
+  "ru": "Раздать VPN телевизору, приставке, компьютеру или второму телефону",
+  "en": "Share the VPN with a TV, console, computer or another phone",
+  "what_ru": "Показывает QR-код. Второе устройство открывает страницу с шагами для себя, а вы разрешаете его на один сеанс.",
+  "what_en": "Shows a QR code. The other device opens a page with the steps for itself, and you allow it for one session.",
+  "where": "Ещё → Раздать VPN",
+  "guide": "docs/start/tv-console-router.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-free-proxies-checked-list",
+  "group": "Бесплатные прокси",
+  "level": "simple",
+  "ru": "Брать бесплатные прокси из списка, проверяемого каждые три часа",
+  "en": "Read free proxies from the list checked every three hours",
+  "what_ru": "Читает первым список HTTP и SOCKS5 прокси с GitHub, затем переходит к остальным открытым спискам, и всё равно перепроверяет каждый прокси на телефоне.",
+  "what_en": "Reads the GitHub-checked HTTP and SOCKS5 list first before other public lists, still rechecking every proxy on the phone.",
+  "where": "Ещё → Бесплатные прокси",
+  "guide": "docs/start/find-free-proxies.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-notification-action-buttons",
+  "group": "Уведомления и плитка",
+  "level": "simple",
+  "ru": "Управлять VPN кнопками в уведомлении",
+  "en": "Control VPN with notification buttons",
+  "what_ru": "Позволяет управлять подключением прямо из шторки уведомлений без открытия приложения.",
+  "what_en": "Lets you control the connection directly from the notification shade without opening the app.",
+  "where": "Шторка уведомлений Android",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-unified-layout",
+  "group": "Язык, тема и обновления",
+  "level": "simple",
+  "ru": "Использовать единую вёрстку на всех страницах",
+  "en": "Use one unified layout across all pages",
+  "what_ru": "Общие отступы, карточки, строки и кнопки удобно читаются и нажимаются на экранах разного размера.",
+  "what_en": "Shared spacing, cards, rows and buttons keep pages readable and easy to tap on different screen sizes.",
+  "where": "Все страницы приложения",
+  "guide": "docs/start/phone-android.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-closed-by-cloudflare",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Скрыть сайты от владельца сервера через Cloudflare",
+  "en": "Hide sites from the owner of a server through Cloudflare",
+  "what_ru": "Трафик идёт через сервер, а за ним через Cloudflare: владелец сервера не видит сайты, а Cloudflare не видит ваш адрес.",
+  "what_en": "Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.",
+  "where": "Ещё → Защита → Закрытая",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-checked-identity",
+  "group": "Защита",
+  "level": "expert",
+  "ru": "Выбирать только серверы с проверенной подлинностью",
+  "en": "Use only servers with a checked identity",
+  "what_ru": "Пропускает серверы, вместо которых мог бы ответить кто-то по дороге.",
+  "what_en": "Skips servers in whose place somebody on the way could answer.",
+  "where": "Ещё → Для опытных → Что защищено сейчас → Только с проверкой сервера",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-self-check",
+  "group": "Проверки подключения",
+  "level": "simple",
+  "ru": "Проверить, всё ли в порядке",
+  "en": "Check whether everything is all right",
+  "what_ru": "Одна кнопка проверяет телефон, сеть и приложение и говорит, что исправить первым.",
+  "what_en": "One button checks the phone, the network and the app and says what to repair first.",
+  "where": "Ещё → Помощь → Всё ли в порядке → Проверить",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-what-for",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Выбрать сервер под задачу: видео, звонки, игры или ИИ",
+  "en": "Choose the server for the task: video, calls, games or AI",
+  "what_ru": "Проверяет несколько серверов на скорость или отклик и берёт подходящий, не обрывая подключение.",
+  "what_en": "Checks several servers for speed or response time and takes the one that fits without interrupting the connection.",
+  "where": "Главная → Для чего",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-fast-recovery",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Продолжать работу, когда сервер замолчал",
+  "en": "Go on when a server falls silent",
+  "what_ru": "Замечает молчание сервера и примерно за три секунды переходит на другой. Ожидающие страницы загружаются через него.",
+  "what_en": "Notices a silent server and changes to another one in about three seconds. Waiting pages load through it.",
+  "where": "Работает само после подключения",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-strange-wifi",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Включать VPN самому в чужом Wi-Fi",
+  "en": "Turn the VPN on by itself in a strange Wi-Fi",
+  "what_ru": "Подключается в сетях, которые вы не назвали домом. Дома ничего не делает или выключается.",
+  "what_en": "Connects in networks that you have not called home. At home it does nothing or turns off.",
+  "where": "Ещё → Включать автоматически → В чужом Wi-Fi включать VPN",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-other-sign",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Сменить значок и имя приложения",
+  "en": "Change the sign and name of the app",
+  "what_ru": "На главном экране будет калькулятор, заметки, погода или часы. Уведомления и виджет тоже становятся нейтральными.",
+  "what_en": "The home screen shows a calculator, notes, weather or a clock. Notices and the widget become neutral too.",
+  "where": "Ещё → Незаметное приложение",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-app-lock",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Закрыть приложение отпечатком или кодом телефона",
+  "en": "Lock the app with the fingerprint or code of the phone",
+  "what_ru": "Спрашивает блокировку телефона сразу, через минуту или через пять. Подключение при этом продолжает работать.",
+  "what_en": "Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.",
+  "where": "Ещё → Незаметное приложение → Спрашивать блокировку телефона при входе",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-erase-everything",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Стереть все данные приложения одной кнопкой",
+  "en": "Erase all data of the app with one button",
+  "what_ru": "Удаляет подключения, настройки, списки и отчёты и закрывает приложение, как сразу после установки.",
+  "what_en": "Deletes connections, settings, lists and reports and closes the app, as after the installation.",
+  "where": "Ещё → Незаметное приложение → Стереть всё",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-move-to-new-phone",
+  "group": "Передача и получение",
+  "level": "simple",
+  "ru": "Перенести серверы, звёздочки и настройки на другой телефон",
+  "en": "Move servers, stars and settings to another phone",
+  "what_ru": "Код на экране, файл или Wi-Fi без интернета, под одноразовой фразой. На новом телефоне можно заменить всё или добавить.",
+  "what_en": "A code on the screen, a file or Wi-Fi without internet, under a one-time phrase. The new phone replaces everything or adds to it.",
+  "where": "Ещё → Перенести на другой телефон",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-signed-lists",
+  "group": "Страны и бесплатные серверы",
+  "level": "expert",
+  "ru": "Принимать список с зеркала только с подписью проекта",
+  "en": "Take a list from a mirror only with the signature of the project",
+  "what_ru": "Если GitHub закрыт, список приходит с зеркала. Чужой или изменённый список отбрасывается.",
+  "what_en": "When GitHub is closed, the list comes from a mirror. A list of somebody else or a changed one is refused.",
+  "where": "Работает само при загрузке списков",
+  "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-lost-packets",
+  "group": "Игры и звонки",
+  "level": "simple",
+  "ru": "Увидеть, сколько пакетов теряется",
+  "en": "See how many packets are lost",
+  "what_ru": "Короткая проверка через сервер показывает долю потерь одним словом: хорошо, терпимо или плохо.",
+  "what_en": "A short check through the server shows the share of lost packets in one word: good, fair or poor.",
+  "where": "Ещё → Игры и звонки",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  }
 ]

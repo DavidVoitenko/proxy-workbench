@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Checking</string>
+    <string name="polish_opens_summary">%1$s of %2$s open</string>
+    <string name="polish_was_place_vol">You were in %1$s for %2$s, %3$s</string>
+    <string name="polish_was_place">You were in %1$s for %2$s</string>
+    <string name="polish_was_vol">Connected for %1$s, %2$s</string>
+    <string name="polish_was">Connected for %1$s</string>
+    <string name="polish_under_min">under a minute</string>
+    <string name="polish_min_one">%1$s minute</string>
+    <string name="polish_min_few">%1$s minutes</string>
+    <string name="polish_min_many">%1$s minutes</string>
+    <string name="polish_hour_one">%1$s hour</string>
+    <string name="polish_hour_few">%1$s hours</string>
+    <string name="polish_hour_many">%1$s hours</string>
+    <string name="polish_connect_again">Connect again</string>
+    <string name="polish_connect_there">Connect there again</string>
+    <string name="polish_shield_one_for">Fastest for everyday sites</string>
+    <string name="polish_shield_sealed_for">Hides sites from server owner</string>
+    <string name="polish_shield_two_for">Two countries, without Cloudflare</string>
+    <string name="polish_ai_pick_first">Pick at least one service above</string>
+    <string name="polish_beside_short">Browser, video and downloads go through the phone VPN</string>
+    <string name="polish_pool_short">Import a .pwb or .txt file from the desktop app</string>
+    <string name="polish_loading_next">Countries will appear here in a few seconds</string>
+    <string name="polish_health_next">Checks phone, network, VPN and updates, sends nothing</string>
+    <string name="polish_must_next">One site per line, then the app finds a server for all</string>
+</resources>

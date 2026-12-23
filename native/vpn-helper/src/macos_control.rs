@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Administrator-only command. No elevation, sockets, paths or arbitrary job names.
 #![forbid(unsafe_code)]
 use super::*;

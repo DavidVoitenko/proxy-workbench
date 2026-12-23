@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/component/dialer"
+	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -52,6 +54,19 @@ func (p past) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	target, err := named(m)
 	if err != nil {
 		return nil, err
+	}
+	if fromBeside(target) {
+		if target.DstIP.IsValid() && isBlockedTargetIP(target.DstIP) {
+			return nil, errBesideTarget
+		}
+		if resolver.DirectHostResolver != nil {
+			conn, err := dialer.DialContext(ctx, "tcp", target.RemoteAddress(),
+				dialer.WithResolver(&afar{Resolver: resolver.DirectHostResolver}))
+			if err != nil {
+				return nil, err
+			}
+			return outbound.NewConn(conn, p), nil
+		}
 	}
 	return p.Direct.DialContext(ctx, target)
 }

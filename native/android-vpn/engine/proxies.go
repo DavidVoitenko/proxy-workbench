@@ -45,6 +45,13 @@ var (
 	proxyTrace = "https://www.cloudflare.com/cdn-cgi/trace"
 )
 
+func proxyConcurrency(light bool) (lanes, hands int) {
+	if light {
+		return 16, 12
+	}
+	return proxyLanes, proxyHands
+}
+
 // proxyTask searches the lists, or looks at one address again.
 type proxyTask struct {
 	Check   string // such as socks5://192.0.2.1:1080, and then nothing else counts
@@ -55,6 +62,7 @@ type proxyTask struct {
 	Want    int
 	Wait    int  // seconds for everything
 	Only    bool // through the first server that answers: sites must never see the address of this phone, and so strangers must not
+	Light   bool // reduce concurrent checks on weak phones or metered mobile data
 }
 
 type proxyList struct {
@@ -543,7 +551,8 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 	wait := time.Duration(max(t.Wait, 30)) * time.Second
 	ctx, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	places := lanes{ctx, make(chan struct{}, proxyLanes)}
+	lanesLimit, handsLimit := proxyConcurrency(t.Light)
+	places := lanes{ctx, make(chan struct{}, lanesLimit)}
 	dial = places.over(dial)
 	if at, kind, ok := t.single(); ok {
 		found, _ := tryProxy(ctx, dial, at, nil, kind)
@@ -594,7 +603,7 @@ func (t *proxyTask) search(ctx context.Context, r openRequest, dial dialing, con
 			}
 		}
 	}
-	for range proxyHands {
+	for range handsLimit {
 		work.Go(func() {
 			for ctx.Err() == nil {
 				item, more := offers.next()

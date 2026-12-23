@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Activer sur un Wi-Fi inconnu</string>
+    <string name="autonet_row_hint">Connexion automatique hors des réseaux de la maison</string>
+    <string name="autonet_lead">Sur tout Wi-Fi non marqué comme étant chez vous, le VPN reprend vos derniers choix de pays, de protection et de sites.</string>
+    <string name="autonet_on">Activé</string>
+    <string name="autonet_off">Désactivé</string>
+    <string name="autonet_wifi_hint">S’active sur les réseaux Wi-Fi non marqués comme étant chez vous</string>
+    <string name="autonet_mobile">Activer sur les réseaux mobiles</string>
+    <string name="autonet_mobile_hint">Connexion automatique avec les données mobiles</string>
+    <string name="autonet_now_section">Réseau actuel</string>
+    <string name="autonet_now_strange">Actuellement : réseau inconnu</string>
+    <string name="autonet_now_home">Actuellement : réseau de la maison</string>
+    <string name="autonet_now_mobile">Actuellement : réseau mobile</string>
+    <string name="autonet_now_portal">Actuellement : Wi-Fi avec page de connexion</string>
+    <string name="autonet_now_vpn">Actuellement : un autre VPN est activé</string>
+    <string name="autonet_now_other">Actuellement : réseau filaire ou autre</string>
+    <string name="autonet_now_none">Actuellement : aucun Wi-Fi</string>
+    <string name="autonet_mark_home">C’est chez moi</string>
+    <string name="autonet_forget_this">Oublier ce réseau</string>
+    <string name="autonet_router_note">Les réseaux sont reconnus par l’adresse du routeur, sans accès à la localisation ni au nom du Wi-Fi. Un café avec les mêmes réglages de routeur peut sembler être chez vous. Pour ne faire aucune exception, activez le VPN permanent ci-dessous. Si vous changez de routeur, touchez de nouveau « C’est chez moi ».</string>
+    <string name="autonet_home_section">Sur le réseau de la maison</string>
+    <string name="autonet_home_nothing">Ne rien faire</string>
+    <string name="autonet_home_turn_off">Désactiver s’il s’est activé tout seul</string>
+    <string name="autonet_home_note">Un VPN activé manuellement reste actif. Un VPN désactivé manuellement reste désactivé jusqu’au changement de réseau.</string>
+    <string name="autonet_homes_section">Réseaux de la maison mémorisés</string>
+    <string name="autonet_homes_empty">Aucun réseau de la maison enregistré pour le moment.</string>
+    <string name="autonet_home_item">Réseau de la maison %1$s</string>
+    <string name="autonet_home_added">%1$s enregistré</string>
+    <string name="autonet_home_added_now">%1$s enregistré · maintenant</string>
+    <string name="autonet_forget_item">Oublier %1$s</string>
+    <string name="autonet_bg_section">Quand l’application est fermée</string>
+    <string name="autonet_always_on_active">Le VPN permanent est activé dans Android, qui le maintient donc sur tous les réseaux.</string>
+    <string name="autonet_always_on">VPN permanent dans Android</string>
+    <string name="autonet_always_on_hint">Plus fiable si vous voulez le VPN sur tous les réseaux</string>
+    <string name="autonet_battery">Autoriser sans restriction de batterie</string>
+    <string name="autonet_battery_hint">Permet à Android de lancer le VPN en arrière-plan sur Android 12 et versions ultérieures</string>
+    <string name="autonet_silent">Autoriser les notifications</string>
+    <string name="autonet_silent_hint">Nécessaire au bouton Se connecter si Android bloque le lancement en arrière-plan</string>
+    <string name="autonet_bg_note">Si Android bloque le lancement en arrière-plan, une notification avec un bouton Se connecter s’affiche. Un Wi-Fi avec une page de connexion attend que vous vous connectiez.</string>
+    <string name="autonet_channel">VPN automatique selon le réseau</string>
+    <string name="autonet_note_title_wifi">Réseau Wi-Fi inconnu</string>
+    <string name="autonet_note_title_mobile">Réseau mobile</string>
+    <string name="autonet_note_blocked">Android a bloqué le lancement du VPN en arrière-plan. Touchez Se connecter pour l’activer.</string>
+    <string name="autonet_note_open">Touchez Se connecter pour activer le VPN sur ce réseau.</string>
+</resources>

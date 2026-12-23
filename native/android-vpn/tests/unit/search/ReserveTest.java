@@ -131,10 +131,67 @@ public final class ReserveTest {
         // A list for another country needs no change here.
         String more = "{\"sources\":[" + row("a-open", "aa", "blocked", 150) + "," + row("a-day", "aa", "whitelist", 60) + "," + row("a-small", "aa", "blocked", 90)
             + "," + row("b-day", "bb", "whitelist", 900) + "," + row("c-open", "cc", "blocked", 9) + "," + row("world", "any", "blocked", 9) + "]}";
+        List<PublicLists.Source> all = PublicLists.all(read("../../proxy_workbench/unblock/public_sources.json"));
+        expect(all.size() == lists.size() + 1 && all.get(0).id.equals("proxy-workbench-fresh")); // the list that GitHub checks
+        expect(PublicLists.suited(all, "", false).get(0) == all.get(0));
         same(names(PublicLists.read(more), "aa"), "[a-day, a-small]");
         same(names(PublicLists.read(more), "bb"), "[b-day]");
         same(names(PublicLists.read(more), "cc"), "[]");
         same(names(PublicLists.read(more), ""), "[a-day, a-small, b-day]");
+        // Manual "Get ready" falls back to suited general lists outside whitelist regions, while keeping Reserve.sources() empty.
+        List<PublicLists.Source> ruFull = Reserve.prepareSources(all, "ru", false);
+        List<PublicLists.Source> ruSmall = Reserve.prepareSources(all, "ru", true);
+        expect(!ruFull.isEmpty() && ruFull.stream().anyMatch(s -> s.purpose.equals("whitelist")));
+        expect(!ruSmall.isEmpty() && ruSmall.stream().allMatch(s -> s.purpose.equals("whitelist")));
+        List<PublicLists.Source> deFull = Reserve.prepareSources(all, "de", false);
+        List<PublicLists.Source> deSmall = Reserve.prepareSources(all, "de", true);
+        expect(Reserve.sources(all, "de").isEmpty());
+        expect(!deFull.isEmpty() && deFull.get(0).id.equals("proxy-workbench-fresh"));
+        expect(!deSmall.isEmpty() && deSmall.get(0).id.equals("proxy-workbench-fresh"));
+        List<PublicLists.Source> irFull = Reserve.prepareSources(all, "ir", false);
+        expect(!irFull.isEmpty() && irFull.stream().anyMatch(s -> s.region.equals("ir")));
+        expect(irFull.stream().anyMatch(s -> s.id.equals("proxy-workbench-fresh")));
+
+        // 1300 servers in a first list: some() caps the parse work, Atlas indexes all of them.
+        StringBuilder hugeList = new StringBuilder();
+        for (int i = 0; i < 1300; i++) {
+            hugeList.append("trojan://pw").append(i).append("@198.51.100.").append(i % 250 + 1)
+                .append(':').append(1000 + i).append("#S").append(i).append('\n');
+        }
+        String sampled = PublicLists.some(hugeList.toString());
+        expect(sampled.trim().split("[\r\n]+").length == PublicLists.LINES);
+        OpenNodes.Import sampledImport = OpenNodes.parse(sampled).ofStrangers();
+        expect(sampledImport.nodes.size() == PublicLists.LINES);
+        expect(Queue.order(sampledImport.nodes, key -> false, Queue.Sight.NOTHING).size() == PublicLists.LINES);
+        Atlas.Maker maker = new Atlas.Maker();
+        maker.add(hugeList.toString());
+        expect(maker.size() == 1300);
+
+        // 100 valid nodes whose combined JSON exceeds OpenNodes.MAX_BYTES must not fail Reserve.merge().
+        char[] padA = new char[8000];
+        java.util.Arrays.fill(padA, 'a');
+        char[] padB = new char[3000];
+        java.util.Arrays.fill(padB, 'b');
+        String longPassword = new String(padA);
+        String longPath = "/" + new String(padB);
+        List<OpenNodes.Node> large = new ArrayList<>();
+        for (int i = 0; i < Reserve.SIZE; i++) {
+            Map<String, Object> raw = new java.util.LinkedHashMap<>();
+            raw.put("type", "trojan");
+            raw.put("server", "1.0.2." + (i + 1));
+            raw.put("port", 443L);
+            raw.put("password", longPassword);
+            raw.put("network", "ws");
+            Map<String, Object> ws = new java.util.LinkedHashMap<>();
+            ws.put("path", longPath);
+            raw.put("ws-opts", ws);
+            large.add(OpenNodes.Node.build(raw, "L" + i));
+        }
+        expect(Reserve.EMPTY.merge(large, open, 1).list.nodes.size() == Reserve.SIZE);
+        expect(!Reserve.due(5, 1000, 1000 + Reserve.DAY + 599, 600));
+        expect(Reserve.due(5, 1000, 1000 + Reserve.DAY + 600, 600));
+        expect(!Reserve.due(5, 1000, 1000 + Reserve.DAY + Spread.JITTER_S - 1, Spread.JITTER_S + 9999));
+        expect(Reserve.due(5, 1000, 1000 + Reserve.DAY + Spread.JITTER_S, Spread.JITTER_S + 9999));
         System.out.println("Reserve OK");
     }
 }

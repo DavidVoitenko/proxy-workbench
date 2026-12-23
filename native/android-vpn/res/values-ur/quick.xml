@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">روکیں</string>
+    <string name="quick_pause_hint">ایسے بینک یا دکان کے لیے جو VPN قبول نہ کرے</string>
+    <string name="quick_pause_5">۵ منٹ</string>
+    <string name="quick_pause_15">۱۵ منٹ</string>
+    <string name="quick_pause_60">۱ گھنٹہ</string>
+    <string name="quick_paused_until">%1$s تک رکا ہوا</string>
+    <string name="quick_resume_now">ابھی چالو کریں</string>
+    <string name="quick_pause_hide_ask">وقفے کے دوران ویب سائٹس اس فون کا پتہ دیکھیں گی۔ VPN روک دیں؟</string>
+    <string name="quick_off_hour">ایک گھنٹے میں بند کریں</string>
+    <string name="quick_off_at">%1$s پر بند ہوگا</string>
+    <string name="quick_off_cancel">خودکار بندش منسوخ کریں</string>
+    <string name="quick_widget_off">بند</string>
+    <string name="quick_widget_desc">ہوم اسکرین سے Workbench VPN چالو یا بند کریں</string>
+    <string name="quick_widget_pin">ہوم اسکرین پر بٹن رکھیں</string>
+    <string name="quick_widget_manual">ہوم اسکرین کی خالی جگہ کو دبائے رکھیں، وجیٹس کھولیں اور Workbench VPN شامل کریں۔</string>
+    <string name="quick_remove">ہٹائیں</string>
+    <string name="quick_recent_hide_ask">حالیہ ملک مرکزی صفحے سے ہٹا دیں؟</string>
+    <string name="quick_recent_connect">%1$s سے کنیکٹ کریں</string>
+</resources>

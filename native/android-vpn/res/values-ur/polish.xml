@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">جانچ ہو رہی ہے</string>
+    <string name="polish_opens_summary">%2$s میں سے %1$s کھلتی ہیں</string>
+    <string name="polish_was_place_vol">آپ تھے: %1$s، %2$s، %3$s</string>
+    <string name="polish_was_place">آپ تھے: %1$s، %2$s</string>
+    <string name="polish_was_vol">کنکشن کا دورانیہ: %1$s، %2$s</string>
+    <string name="polish_was">کنکشن کا دورانیہ: %1$s</string>
+    <string name="polish_under_min">ایک منٹ سے کم</string>
+    <string name="polish_min_one">%1$s منٹ</string>
+    <string name="polish_min_few">%1$s منٹ</string>
+    <string name="polish_min_many">%1$s منٹ</string>
+    <string name="polish_hour_one">%1$s گھنٹہ</string>
+    <string name="polish_hour_few">%1$s گھنٹے</string>
+    <string name="polish_hour_many">%1$s گھنٹے</string>
+    <string name="polish_connect_again">دوبارہ کنیکٹ کریں</string>
+    <string name="polish_connect_there">وہاں دوبارہ کنیکٹ کریں</string>
+    <string name="polish_shield_one_for">روزمرہ کی ویب سائٹس کے لیے تیز ترین</string>
+    <string name="polish_shield_sealed_for">ویب سائٹس سرور کے مالک سے چھپاتا ہے</string>
+    <string name="polish_shield_two_for">دو ملک، Cloudflare کے بغیر</string>
+    <string name="polish_ai_pick_first">اوپر کم از کم ایک سروس چنیں</string>
+    <string name="polish_beside_short">براؤزر، ویڈیو اور ڈاؤن لوڈ فون کے VPN سے گزرتے ہیں</string>
+    <string name="polish_pool_short">ڈیسک ٹاپ ایپ سے .pwb یا .txt فائل درآمد کریں</string>
+    <string name="polish_loading_next">چند سیکنڈ میں یہاں ملک دکھائی دیں گے</string>
+    <string name="polish_health_next">فون، نیٹ ورک، VPN اور اپ ڈیٹس جانچتا ہے، کچھ نہیں بھیجتا</string>
+    <string name="polish_must_next">ہر سطر میں ایک ویب سائٹ، پھر ایپ سب کے لیے سرور ڈھونڈتی ہے</string>
+</resources>

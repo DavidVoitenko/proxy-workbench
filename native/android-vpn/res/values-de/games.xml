@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Spiele und Anrufe</string>
+    <string name="games_off">Noch nicht verbunden.</string>
+    <string name="games_connecting">Verbindung wird hergestellt…</string>
+    <string name="games_no_server">Ohne Server verbunden. Spiele laufen direkt.</string>
+    <string name="games_only_blocked">Das VPN wird gerade nur für gesperrte Seiten genutzt. Spiele laufen daher möglicherweise direkt.</string>
+    <string name="games_measuring">Serverantwort wird gemessen…</string>
+    <string name="games_udp_good">Gut für Spiele · %1$s ms</string>
+    <string name="games_udp_calls">Gut für Anrufe · %1$s ms</string>
+    <string name="games_udp_slow">Verzögerung spürbar · %1$s ms</string>
+    <string name="games_udp_none">Anrufe und Spiele funktionieren hier vielleicht nicht</string>
+    <string name="games_find">Server für Spiele finden</string>
+    <string name="games_searching">Server werden nach Antwortzeit verglichen…</string>
+    <string name="games_searching_count">%1$s von %2$s Servern verglichen…</string>
+    <string name="games_none_better">Kein besserer Server gefunden</string>
+    <string name="games_two_servers">Nicht verfügbar, solange zwei Server hintereinander eingeschaltet sind.</string>
+    <string name="games_apps_section">Nur das Spiel nutzt das VPN</string>
+    <string name="games_apps_changed">App-Auswahl geändert: Nur markierte Anwendungen nutzen jetzt das VPN.</string>
+    <string name="games_apps_restored">Vorherige App-Auswahl wiederhergestellt.</string>
+    <string name="games_apps_all_again">Alle Apps nutzen wieder das VPN.</string>
+    <string name="games_no_installed">Auf diesem Handy wurden keine Spiele gefunden. Sie können unten eine beliebige Anwendung auswählen.</string>
+    <string name="games_all_apps">Alle Anwendungen</string>
+    <string name="games_honest_section">Gut zu wissen</string>
+    <string name="games_honest_ping">Ein VPN senkt den Ping selten. Es hilft, wenn ein Spiel oder dessen Server gesperrt sind.</string>
+    <string name="games_honest_own">Kostenlose Server wechseln oft. Für längere Spiele ist ein eigener Server zuverlässiger.</string>
+    <string name="games_own_hint">Zuverlässiger bei langen Spielen</string>
+</resources>

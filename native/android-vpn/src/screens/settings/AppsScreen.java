@@ -32,23 +32,29 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** In either mode a switch that is on sends the app through the VPN. */
 public final class AppsScreen extends Screen {
-    private static final int PORTION = 30;
+    private static final int PORTION = 30, MAX_ICONS = 64;
 
     private static final class App {
         final String name;
-        final Drawable icon;
-        App(String name, Drawable icon) {
+        final ResolveInfo info;
+        App(String name, ResolveInfo info) {
             this.name = name;
-            this.icon = icon;
+            this.info = info;
         }
     }
 
     private Map<String, App> apps;                              // by package
+    private final Map<String, Drawable> iconCache = new LinkedHashMap<String, Drawable>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Drawable> eldest) { return size() > MAX_ICONS; }
+    };
     private final Set<String> outside = new LinkedHashSet<>(), inside = new LinkedHashSet<>();
+    private final java.util.concurrent.ExecutorService iconLoader = java.util.concurrent.Executors.newSingleThreadExecutor();
     private String query = "";
     private boolean only, failed, locked;
     private LinearLayout list;
-    private int shown;
+    private Parts lastParts;
+    private int shown, iconGen;
+    private final Runnable filterTick = () -> { if (list != null && lastParts != null) fill(lastParts); };
 
     @Override public String title() { return t("more_apps"); }
 
@@ -56,7 +62,7 @@ public final class AppsScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         if (failed) {
-            p.art(page, "empty", 220);
+            Parts.fit(page, p.art(page, "empty", 156), p.dp(88));
             p.main(page, t("help_retry"), () -> {
                 failed = false;
                 redraw();
@@ -66,7 +72,6 @@ public final class AppsScreen extends Screen {
         }
         if (apps == null) {
             p.busy(page, t("apps_loading"), null);
-            p.calm();
             if (!working()) load();
             return;
         }
@@ -83,6 +88,8 @@ public final class AppsScreen extends Screen {
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.search();
         search.edit.setText(query);
+        if (list != null) list.removeCallbacks(filterTick);
+        lastParts = p;
         list = p.column(page);
         fill(p);
         search.edit.addTextChangedListener(new TextWatcher() {
@@ -90,7 +97,10 @@ public final class AppsScreen extends Screen {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable text) {
                 query = text.toString().trim();
-                fill(p);
+                if (list != null) {
+                    list.removeCallbacks(filterTick);
+                    list.postDelayed(filterTick, 120);
+                }
             }
         });
     }
@@ -105,20 +115,22 @@ public final class AppsScreen extends Screen {
         if (next == only) return;
         Runnable change = () -> {
             only = next;
-            redraw();
+            redrawHere();
         };
         if (next && app.state().hide) app.confirm(t("shows_address"), t("apps_only"), change);
         else change.run();
     }
 
     private void fill(Parts p) {
+        if (list != null) list.removeCallbacks(filterTick);
+        iconGen++;
         list.removeAllViews();
         List<String> found = new ArrayList<>();
         String wanted = query.toLowerCase(Locale.getDefault());
         for (Map.Entry<String, App> row : apps.entrySet())
             if (row.getValue().name.toLowerCase(Locale.getDefault()).contains(wanted) || row.getKey().contains(wanted)) found.add(row.getKey());
         if (found.isEmpty()) {
-            p.art(list, "empty", 190);
+            p.art(list, "empty", 156);
             p.lead(list, t("apps_none"), true);
             return;
         }
@@ -142,10 +154,25 @@ public final class AppsScreen extends Screen {
     private void row(Parts p, LinearLayout group, String name) {
         App found = apps.get(name);
         LinearLayout row = p.bare(group, null);
+        row.setMinimumHeight(p.dp(60));
         ImageView icon = new ImageView(app);
-        icon.setImageDrawable(found.icon != null ? found.icon : p.line("apps", 30, ui.muted()));
+        Drawable cached = iconCache.get(name);
+        icon.setImageDrawable(cached != null ? cached : p.line("apps", 24, ui.muted()));
         icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        row.addView(icon, new LinearLayout.LayoutParams(p.dp(Parts.TILE), p.dp(Parts.TILE)));
+        if (cached == null && found.info != null && !iconLoader.isShutdown()) {
+            int gen = iconGen;
+            PackageManager manager = app.getApplicationContext().getPackageManager();
+            ResolveInfo info = found.info;
+            iconLoader.execute(() -> {
+                Drawable loaded = info.loadIcon(manager);
+                icon.post(() -> {
+                    if (gen != iconGen || !icon.isAttachedToWindow()) return;
+                    iconCache.put(name, loaded);
+                    icon.setImageDrawable(loaded);
+                });
+            });
+        }
         Set<String> chosen = selected();
         boolean through = only == chosen.contains(name);
         LinearLayout text = p.text(row, Lang.quoted(found.name), through || locked ? "" : t("apps_direct"));
@@ -203,13 +230,13 @@ public final class AppsScreen extends Screen {
             found.addAll(manager.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0));
             for (ResolveInfo info : found) {
                 String name = info.activityInfo.packageName;
-                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info.loadIcon(manager)});
+                if (!name.equals(owner.getPackageName()) && known.add(name)) rows.add(new Object[]{name, String.valueOf(info.loadLabel(manager)), info});
             }
             for (String name : saved) if (known.add(name)) rows.add(new Object[]{name, name, null}); // no longer installed
             Collator order = Collator.getInstance();
             rows.sort((a, b) -> order.compare((String) a[1], (String) b[1]));
             Map<String, App> result = new LinkedHashMap<>();
-            for (Object[] row : rows) result.put((String) row[0], new App((String) row[1], (Drawable) row[2]));
+            for (Object[] row : rows) result.put((String) row[0], new App((String) row[1], (ResolveInfo) row[2]));
             return result;
         }, null, new Look.Answer<Map<String, App>>() {
             @Override public void done(Map<String, App> found) {
@@ -222,6 +249,24 @@ public final class AppsScreen extends Screen {
                 app.say(Problem.text(code), Ui.BAD);
             }
         });
+    }
+
+    @Override public void paused() {
+        if (list != null) list.removeCallbacks(filterTick);
+        super.paused();
+    }
+
+    @Override public void leave() {
+        if (list != null) list.removeCallbacks(filterTick);
+        iconGen++;
+        iconCache.clear();
+        super.leave();
+    }
+
+    @Override public void closed() {
+        iconLoader.shutdownNow();
+        iconCache.clear();
+        super.closed();
     }
 
     @Override public boolean back() {

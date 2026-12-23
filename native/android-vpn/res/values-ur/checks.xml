@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">ویب سائٹس آپ کا اصل پتہ دیکھیں گی۔ پھر بھی جانچیں؟</string>
+    <string name="site_server_opens">اس سرور سے کھل جاتی ہے</string>
+    <string name="site_server_refuses">یہ اس سرور کا پتہ قبول نہیں کرتی</string>
+    <string name="site_find">اس ویب سائٹ کو کھولنے والا سرور تلاش کریں</string>
+    <string name="site_direct">سرور کے بغیر جانچیں</string>
+    <string name="site_direct_opens">سرور کے بغیر بھی کھل جاتی ہے</string>
+    <string name="trouble_site_silent">یہ ویب سائٹ کسی آزمائے گئے سرور سے نہیں کھلی۔ گھر کے پتے والی اپنی پراکسی اکثر مدد کرتی ہے۔</string>
+    <string name="note_closed">کوئی سرور جواب نہیں دیتا، انٹرنیٹ بند ہے</string>
+    <string name="note_closed_more">ایپ تلاش جاری رکھتی ہے۔ سرور کے بغیر ویب سائٹس آپ کا پتہ دیکھتی ہیں۔</string>
+    <string name="note_closed_search">ایپ تلاش جاری رکھتی ہے۔</string>
+    <string name="note_open">سرور کے بغیر کھولیں</string>
+    <string name="sign_in_past">VPN سے باہر صرف یہ صفحہ جاتا ہے</string>
+    <string name="trouble_clock">اس فون کی تاریخ یا وقت غلط ہے، اس لیے ویب سائٹس نہیں کھلتیں۔</string>
+    <string name="help_date">تاریخ کی ترتیبات کھولیں</string>
+    <string name="health_clock">اس فون کی تاریخ غلط ہے</string>
+    <string name="auto_step_block">ہر وقت اپنا پتہ چھپانے کے لیے ”VPN کے بغیر کنکشن بند کریں“ بھی آن کریں</string>
+    <string name="auto_block_hint">VPN سے باہر رکھی گئی ایپس پھر انٹرنیٹ استعمال نہیں کر سکیں گی۔ یہ سب بند کرنے کے لیے وہی جگہ کھولیں۔</string>
+    <string name="auto_is_on">”ہمیشہ آن VPN“ چالو ہے</string>
+    <string name="auto_is_locked">”ہمیشہ آن VPN“ چالو ہے اور VPN سے باہر کچھ نہیں جاتا</string>
+    <string name="auto_silent">اطلاعات بند ہیں</string>
+    <string name="auto_silent_hint">VPN بند ہونے پر آپ کو پتا نہیں چلے گا</string>
+    <string name="auto_battery">کیا VPN خود بند ہو جاتا ہے؟</string>
+    <string name="auto_battery_hint">اس ایپ کو بیٹری کی پابندیوں کے بغیر چلنے دیں</string>
+    <string name="routes_lock">ایپ بند ہونے پر بھی</string>
+    <string name="routes_lock_hint">یہ کام صرف Android خود کر سکتا ہے</string>
+    <string name="review_over">فہرست میں زیادہ سے زیادہ %1$s سرور آ سکتے ہیں۔ شامل نہیں ہوئے: %2$s۔</string>
+    <string name="review_add_alive">جو چلتے ہیں انہیں شامل کریں: %1$s</string>
+    <string name="review_add_all">سب شامل کریں: %1$s</string>
+    <string name="home_unproven">ملک کی تصدیق نہیں ہوئی</string>
+</resources>

@@ -18,7 +18,8 @@ from weakref import WeakKeyDictionary
 
 from proxy_workbench.network import line_check
 from ..nodes.model import UnblockError
-from .jobs import action, job
+from . import loss as service_loss
+from .jobs import action, blocking, job
 from .truth import ask_first
 from .tools import through
 
@@ -125,7 +126,8 @@ async def _leaks(look, way):
     if behind:
         six_state = 'unknown' if lost else 'ok' if six is None else 'unknown' if own_number is None else (
             'leak' if await number(six) == own_number != exit_number else 'ok')
-        states = dict(address='unknown' if own is None or exit_ip.warp else 'leak' if own == exit_ip else 'ok',
+        sealed = service.connection.settings.get('only') == 'sealed'
+        states = dict(address='unknown' if own is None or (exit_ip.warp and not sealed) else 'leak' if own == exit_ip else 'ok',
                       dns=line_check.dns_state(rows, own_number, exit_number), ipv6=six_state,
                       webrtc=line_check.browser_state(look.browser, own, own_number, numbers, exit_ip))
         found = set(states.values())
@@ -180,6 +182,13 @@ async def check_line(service, job, browser, agree):
                     async with asyncio.timeout(40):
                         await work[name](look, way)
                     now[name]['state'] = 'done'
+                    if name == 'speed' and look.now['way'] == 'server':
+                        session = service.connection.session
+                        if session is not None and view.get('current') and service.truth._asks(service.connection.settings):
+                            with suppress(Exception):
+                                stats = await blocking(service_loss.probe_loss, session.port)
+                                if stats is not None:
+                                    service.truth.record_loss((view['current']['id'], service.network()), stats)
                 except (line_check.NoAnswer, TimeoutError, OSError, ValueError):
                     now[name]['state'] = 'failed'
                 except Exception as exc:        # The errors of httpx have no common base with those above.

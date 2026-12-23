@@ -28,7 +28,9 @@ layout: base
       <h1>{% for sentence in promise %}<span>{{ sentence }}</span> {% endfor %}</h1>
       <ul class="three">{% for key in three %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
       {% include link.html path="download" %}{% assign get = url %}
-      <p class="actions"><a class="button" href="{{ get }}">{{ t.nav.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a></p>
+      {%- assign sd = site.data.servers[lang] | default: site.data.servers.en -%}
+      {%- assign star_text = sd.btn_star | default: site.data.servers.en.btn_star -%}
+      <p class="actions"><a class="button" id="hero-download" href="{{ get }}"><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a> <a class="button quiet site-star-btn" href="{{ site.repo_url }}"><svg class="site-star-ico" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span>{{ star_text }}</span></a></p>
       <ul class="systems" id="install" aria-label="{{ t.nav.download }}">
         {%- for system in systems %}
         <li><a href="{{ get }}#{{ system }}">{{ t.download[system].heading }}</a></li>
@@ -36,9 +38,36 @@ layout: base
       </ul>
     </div>
     <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
-    {%- capture own %}.{{ lang }}{% endcapture %}{% if lang == "en" %}{% assign own = "" %}{% endif %}
-    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ '/assets/screenshots/readme/connected-light' | append: own | append: '.webp' | relative_url }}"><img src="{{ '/assets/screenshots/readme/connected-dark' | append: own | append: '.webp' | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
+    {%- assign hero_light = "/assets/screenshots/readme/connected-light.webp" -%}
+    {%- assign hero_dark = "/assets/screenshots/readme/connected-dark.webp" -%}
+    {%- assign hero_phone = "/assets/screenshots/readme/android-on.webp" -%}
+    {%- unless lang == "en" -%}
+      {%- capture own_light -%}|/assets/screenshots/readme/connected-light.{{ lang }}.webp|{%- endcapture -%}
+      {%- capture own_dark -%}|/assets/screenshots/readme/connected-dark.{{ lang }}.webp|{%- endcapture -%}
+      {%- capture own_phone -%}|/assets/screenshots/readme/android-on.{{ lang }}.webp|{%- endcapture -%}
+      {%- if shots contains own_light -%}{%- assign hero_light = own_light | remove: "|" -%}{%- endif -%}
+      {%- if shots contains own_dark -%}{%- assign hero_dark = own_dark | remove: "|" -%}{%- endif -%}
+      {%- if shots contains own_phone -%}{%- assign hero_phone = own_phone | remove: "|" -%}{%- endif -%}
+    {%- endunless -%}
+    <div class="site-wrap hero-stage">
+      <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ hero_light | relative_url }}"><img src="{{ hero_dark | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
+      <figure class="hero-phone"><img src="{{ hero_phone | relative_url }}" alt="{{ f["phone.alt_on"] | escape }}" width="1080" height="2400" fetchpriority="high"></figure>
+    </div>
   </section>
+  <script>(() => {
+    const a = navigator.userAgent;
+    const id = /iPhone|iPad|iPod/.test(a) || (/Macintosh/.test(a) && navigator.maxTouchPoints > 1) ? 'iphone'
+      : /Android/.test(a) ? 'android' : /Windows/.test(a) ? 'windows' : /Macintosh/.test(a) ? 'mac'
+      : /Linux|X11/.test(a) ? 'linux' : '';
+    const btn = document.getElementById('hero-download');
+    const link = id && document.querySelector(`.systems a[href$="#${id}"]`);
+    if (!btn || !link) return;
+    btn.href = link.href;
+    const small = document.createElement('small');
+    small.textContent = link.textContent;
+    btn.append(' ', small);
+    link.closest('li')?.classList.add('is-here');
+  })();</script>
 
   <div class="site-wrap" id="workflow">
     {%- for job in jobs %}
@@ -53,6 +82,12 @@ layout: base
           <li>{% include line.html key=step %}</li>
           {%- endfor %}
         </ol>
+        {%- if job == "open" %}
+        <div class="site-svc-strip" aria-label="YouTube, Instagram, X, TikTok, Facebook, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral">
+          {%- assign all_svcs = "youtube:YouTube,instagram:Instagram,x:X,tiktok:TikTok,facebook:Facebook,telegram:Telegram,whatsapp:WhatsApp,discord:Discord,chatgpt:ChatGPT,claude:Claude,gemini:Gemini,copilot:Copilot,grok:Grok,perplexity:Perplexity,deepseek:DeepSeek,midjourney:Midjourney,mistral:Mistral" | split: "," -%}
+          {%- for pair in all_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc" title="{{ kv[1] }}">{% include service-sign.html id=kv[0] %}</span>{% endfor -%}
+        </div>
+        {%- endif %}
         {% include link.html path=job %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f[more] }}</a></p>
       </div>
       <figure>{% assign text = f[alt] %}{% include shot.html name=shot alt=text width="1440" height="900" %}</figure>
@@ -94,8 +129,8 @@ layout: base
       <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
         <summary><h4>{{ f[title] }}</h4> <span class="count">{{ part.lines.size }}</span></summary>
         <ul>
-          {%- for key in part.lines %}{% assign name = names[key] %}
-          <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% endif %}</li>
+          {%- for key in part.lines %}{% assign name = names[key] %}{% assign is_en_start = false %}{% if lang != "en" %}{% assign name_prefix = name[1] | slice: 0, 6 %}{% if name_prefix == "start/" %}{% capture own_end %}.{{ lang }}.html{% endcapture %}{% unless name[1] contains own_end %}{% assign is_en_start = true %}{% endunless %}{% endif %}{% endif %}
+          <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% if is_en_start %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% endif %}</li>
           {%- endfor %}
         </ul>
       </details>
@@ -139,6 +174,7 @@ layout: base
       <summary><h2>{{ f["guides.title"] }}</h2></summary>
       <p>{% include line.html key="guides.text" %}</p>
       <ul class="plain">{% for name in wishes %}{% capture key %}guides.{{ name }}{% endcapture %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+      {% if lang != "en" and f["guides.open"] contains "<sup>EN</sup>" %}<p class="small">{{ f["guides.english"] }}</p>{% endif %}
     </details>
     <div>
       <details class="fold" id="workspace" open>

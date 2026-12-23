@@ -9,15 +9,18 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/netip"
 	"os"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/metacubex/mihomo/component/dialer"
+	"github.com/metacubex/mihomo/component/keepalive"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
@@ -30,6 +33,29 @@ type node struct {
 	Server, Password, SNI, DNS string
 	Port                       int
 	CellularOnly               bool
+}
+
+// lean says how much the Go heap may grow. A limit below what is alive would only keep a weak processor busy, so
+// phones with more memory get more room. The size stands in the first line of /proc/meminfo.
+func lean(meminfo string) (percent int, limit int64) {
+	var kb int64
+	if _, err := fmt.Sscanf(meminfo, "MemTotal: %d kB", &kb); err != nil || kb <= 0 || kb > 3<<20 {
+		return 75, 160 << 20
+	}
+	return 50, 72 << 20
+}
+
+// Bound Go heap growth unless the caller explicitly configured env vars.
+func configureRuntime() {
+	info, _ := os.ReadFile("/proc/meminfo")
+	percent, limit := lean(string(info))
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(percent)
+	}
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(limit)
+	}
+	keepalive.SetDisableKeepAlive(true)
 }
 
 // A check-only request carries no descriptor and never applies a configuration.
@@ -166,6 +192,10 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			case nudge <- struct{}{}:
 			default: // one look is already due
 			}
+		case b[0] == 'z':
+			setScreen(false)
+		case b[0] == 'Z':
+			setScreen(true)
 		case b[0] == 'Q':
 			var e examination
 			if !framed(conn, &e) {
@@ -174,6 +204,14 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			select {
 			case examinations <- e:
 			default: // the person presses faster than anything can be measured
+			}
+		case b[0] == 'L':
+			var cmd besideCommand
+			if !framed(conn, &cmd) {
+				return
+			}
+			if h := activeBeside.Load(); h != nil {
+				h.handle(cmd)
 			}
 		case b[0] == 'P': // the person opens connections without encryption
 			plainOpen.Store(true)
@@ -205,6 +243,9 @@ func guard(conn *net.UnixConn, bind bool, questions *desk) {
 	}
 	go func() {
 		watchParent(conn, bound, questions)
+		if h := activeBeside.Load(); h != nil {
+			h.stop("ended")
+		}
 		os.Exit(0)
 	}()
 }
@@ -266,6 +307,7 @@ func run(conn *net.UnixConn) {
 }
 
 func main() {
+	configureRuntime()
 	if len(os.Args) != 2 {
 		return
 	}

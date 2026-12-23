@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "با یک دکمه، مرورگر را از راه پروکسی‌های رایگانِ بررسی‌شده، پروکسی خودتان یا درگاه محلی Proxy Workbench وصل کنید."
+  },
+  "connect": {
+    "message": "اتصال"
+  },
+  "disconnect": {
+    "message": "قطع اتصال"
+  },
+  "searching_short": {
+    "message": "در حال جست‌وجو"
+  },
+  "status_off": {
+    "message": "وصل نیست"
+  },
+  "status_connected": {
+    "message": "وصل شد"
+  },
+  "status_searching": {
+    "message": "بررسی پروکسی $1 از $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "در حال خواندن فهرست پروکسی‌ها…"
+  },
+  "status_failover": {
+    "message": "پروکسی از کار افتاد؛ بررسی بعدی ($1 از $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "پروکسی فعالی پیدا نشد. پروکسی خاموش است."
+  },
+  "err_list_unavailable": {
+    "message": "فهرست پروکسی‌ها از GitHub یا آینه‌هایش بارگیری نشد. پروکسی خاموش است."
+  },
+  "err_no_candidates": {
+    "message": "فهرست پروکسی خالی است. بعداً دوباره امتحان کنید."
+  },
+  "err_no_country_candidates": {
+    "message": "فعلاً پروکسی‌ای برای این کشور در فهرست نیست. سریع‌ترین را انتخاب کنید."
+  },
+  "err_invalid_own_proxy": {
+    "message": "نشانی سرور و درگاه معتبر وارد کنید."
+  },
+  "err_invalid_gateway": {
+    "message": "نشانی درگاه محلی و درگاه معتبر وارد کنید."
+  },
+  "err_proxy_stopped": {
+    "message": "پروکسی دیگر پاسخ نداد و خاموش شد."
+  },
+  "err_consent_required": {
+    "message": "پیش از استفاده از پروکسی رایگان، هشدار را بخوانید و تأیید کنید."
+  },
+  "warning_stranger": {
+    "message": "پروکسیِ یک غریبه: فقط HTTPS از آن می‌گذرد. رمز وارد نکنید و وارد بانک نشوید."
+  },
+  "country_label": {
+    "message": "کشور"
+  },
+  "country_auto": {
+    "message": "سریع‌ترین"
+  },
+  "country_unverified_note": {
+    "message": "فهرست متنی برای هر سطر نام کشور ندارد. سریع‌ترین موارد بررسی‌شده را می‌سنجیم."
+  },
+  "source_label": {
+    "message": "منبع پروکسی"
+  },
+  "source_free": {
+    "message": "رایگان و بررسی‌شده"
+  },
+  "source_own": {
+    "message": "پروکسی من"
+  },
+  "source_gateway": {
+    "message": "درگاه"
+  },
+  "mode_label": {
+    "message": "کدام سایت‌ها از پروکسی عبور کنند"
+  },
+  "mode_all": {
+    "message": "همهٔ سایت‌ها"
+  },
+  "mode_sites": {
+    "message": "فقط سایت‌های فهرست‌شده"
+  },
+  "sites_presets_label": {
+    "message": "دکمه‌های سریع"
+  },
+  "sites_custom_label": {
+    "message": "سایت‌های شما (هر دامنه در یک سطر)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "عبور مستقیم"
+  },
+  "bypass_hint": {
+    "message": "بانک‌ها و نشانی‌های محلی مستقیم وصل می‌شوند. localhost و محدوده‌های خصوصی همیشه مستقیم‌اند."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "سطر پروکسی را وارد کنید (اختیاری)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "پروتکل"
+  },
+  "own_host": {
+    "message": "میزبان"
+  },
+  "own_port": {
+    "message": "درگاه"
+  },
+  "own_user": {
+    "message": "نام کاربری (اختیاری)"
+  },
+  "own_pass": {
+    "message": "گذرواژه (اختیاری)"
+  },
+  "own_auth_perm": {
+    "message": "اجازهٔ ورود به پروکسی"
+  },
+  "own_auth_granted": {
+    "message": "اجازهٔ ورود به پروکسی فعال است."
+  },
+  "gateway_hint": {
+    "message": "از Proxy Workbench روی این رایانه استفاده می‌کند (پیش‌فرض: 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "ذخیره"
+  },
+  "saved": {
+    "message": "ذخیره شد"
+  },
+  "refresh_list": {
+    "message": "تازه‌سازی فهرست"
+  },
+  "list_meta": {
+    "message": "فهرست: $1 پروکسی",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "پیش از استفاده از پروکسی رایگان"
+  },
+  "consent_body": {
+    "message": "این سرورها را غریبه‌ها اداره می‌کنند. صاحب سرور می‌بیند چه سایت‌هایی را باز می‌کنید و می‌تواند صفحه‌های بدون محافظت را بخواند. از راه آن‌ها رمز وارد نکنید و وارد بانک نشوید."
+  },
+  "consent_https_note": {
+    "message": "این افزونه فقط HTTPS را از راه پروکسی رایگان می‌فرستد. صفحه‌های معمولی http:// به‌جای ارسال بدون محافظت، متوقف می‌شوند."
+  },
+  "consent_accept": {
+    "message": "متوجه شدم، وصل شوید"
+  },
+  "consent_cancel": {
+    "message": "لغو"
+  },
+  "honest_browser_only": {
+    "message": "فقط این مرورگر تغییر می‌کند، نه کل رایانه. این VPN سیستمی نیست."
+  },
+  "honest_webrtc_on": {
+    "message": "هنگام اتصال، ترافیک بدون پروکسی در WebRTC محدود می‌شود."
+  },
+  "honest_webrtc_off": {
+    "message": "اگر مرورگر این تنظیم را مسدود کند، WebRTC هنوز می‌تواند نشانی واقعی شما را نشان دهد."
+  },
+  "honest_nothing_sent": {
+    "message": "هیچ‌چیزی جمع‌آوری یا به جایی فرستاده نمی‌شود."
+  },
+  "theme_toggle_label": {
+    "message": "پوسته"
+  },
+  "theme_auto": {
+    "message": "خودکار"
+  },
+  "theme_dark": {
+    "message": "تیره"
+  },
+  "theme_light": {
+    "message": "روشن"
+  },
+  "lang_toggle_label": {
+    "message": "زبان"
+  },
+  "latency_ms": {
+    "message": "$1 میلی‌ثانیه",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "تنظیمات"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">تغییر خودکار آدرس</string>
+    <string name="rotate_lead">هنگام اتصال، برنامه سروری نزدیک به سرور فعلی پیدا می‌کند و فقط وقتی کار کند، به آن وصل می‌شود.</string>
+    <string name="rotate_off">خاموش</string>
+    <string name="rotate_every">هر %1$s دقیقه</string>
+    <string name="rotate_next">آدرس جدید: %1$s دقیقه دیگر</string>
+    <string name="rotate_note">کشور، سرویس‌ها، سایت‌ها و محافظت دوگانه‌ای را که انتخاب کرده‌اید نگه می‌دارد. اگر سروری پیدا نشود، اتصال برقرار می‌ماند و برنامه ۵ دقیقه بعد دوباره تلاش می‌کند.</string>
+    <string name="rotate_waits_tv">هنگام اشتراک‌گذاری VPN با تلویزیون مکث می‌کند تا اتصال تلویزیون قطع نشود.</string>
+    <string name="rotate_waits_own">سروری را که خودتان انتخاب کرده‌اید تغییر نمی‌دهد.</string>
+    <string name="rotate_waits_pause">هنگام مکث VPN متوقف می‌شود.</string>
+</resources>

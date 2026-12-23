@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">সাইটগুলো আপনার আসল ঠিকানা দেখতে পাবে। তবু পরীক্ষা করবেন?</string>
+    <string name="site_server_opens">এই সার্ভার দিয়ে খোলে</string>
+    <string name="site_server_refuses">এই সার্ভারের ঠিকানা গ্রহণ করে না</string>
+    <string name="site_find">এই সাইট খোলে এমন সার্ভার খুঁজুন</string>
+    <string name="site_direct">সার্ভার ছাড়া পরীক্ষা করুন</string>
+    <string name="site_direct_opens">সার্ভার ছাড়াও খোলে</string>
+    <string name="trouble_site_silent">চেষ্টা করা কোনো সার্ভার দিয়েই এই সাইট খোলেনি। বাড়ির ঠিকানা ব্যবহার করা নিজের প্রক্সি প্রায়ই কাজে দেয়।</string>
+    <string name="note_closed">কোনো সার্ভার উত্তর দিচ্ছে না, ইন্টারনেট বন্ধ</string>
+    <string name="note_closed_more">অ্যাপটি সার্ভার খুঁজে চলেছে। সার্ভার ছাড়া সাইটগুলো আপনার ঠিকানা দেখতে পায়।</string>
+    <string name="note_closed_search">অ্যাপটি সার্ভার খুঁজে চলেছে।</string>
+    <string name="note_open">সার্ভার ছাড়া খুলুন</string>
+    <string name="sign_in_past">শুধু এই পাতাটি VPN এড়িয়ে যায়</string>
+    <string name="trouble_clock">ফোনের তারিখ বা সময় ভুল, তাই সাইট খুলছে না।</string>
+    <string name="help_date">তারিখের সেটিংস খুলুন</string>
+    <string name="health_clock">ফোনের তারিখ ভুল</string>
+    <string name="auto_step_block">সব সময় ঠিকানা লুকাতে “VPN ছাড়া সংযোগ বন্ধ করুন” এটিও চালু করুন</string>
+    <string name="auto_block_hint">VPN-এর বাইরে রাখা অ্যাপগুলোর তখন ইন্টারনেট থাকবে না। সব বন্ধ করতে একই জায়গায় যান।</string>
+    <string name="auto_is_on">“সব সময় চালু VPN” চালু আছে</string>
+    <string name="auto_is_locked">“সব সময় চালু VPN” চালু আছে, VPN এড়িয়ে কিছুই যায় না</string>
+    <string name="auto_silent">বিজ্ঞপ্তি বন্ধ</string>
+    <string name="auto_silent_hint">VPN বন্ধ হলে আপনি জানতে পারবেন না</string>
+    <string name="auto_battery">VPN কি নিজে থেকে বন্ধ হয়ে যায়?</string>
+    <string name="auto_battery_hint">এই অ্যাপকে ব্যাটারির সীমা ছাড়া চলতে দিন</string>
+    <string name="routes_lock">অ্যাপ বন্ধ থাকলেও</string>
+    <string name="routes_lock_hint">শুধু Android-ই তা করতে পারে</string>
+    <string name="review_over">একটি তালিকায় %1$sটি পর্যন্ত সার্ভার রাখা যায়। যোগ হয়নি: %2$s।</string>
+    <string name="review_add_alive">যেগুলো কাজ করে সেগুলো যোগ করুন: %1$s</string>
+    <string name="review_add_all">সব যোগ করুন: %1$s</string>
+    <string name="home_unproven">দেশ নিশ্চিত নয়</string>
+</resources>

@@ -35,14 +35,28 @@ public final class ProxyFinderTest {
     private static void lists(String catalog) {
         Map<String, Object> task = new ProxyFinder().search(catalog, false, 0);
         List<?> lists = Json.list(task, "Lists");
-        same(lists.size(), 13);
+        same(lists.size(), 14);
+        Map<String, Object> first = Json.object(lists.get(0));
+        same(Json.string(first, "Kind"), "");
+        same(Json.strings(first, "Addresses"), Arrays.asList(
+            "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+            "https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+            "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt",
+            "https://fastly.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt",
+            "https://gcore.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt"));
         for (Object item : lists) {
             Map<String, Object> list = Json.object(item);
             if (!Arrays.asList("", "http", "socks5").contains(Json.string(list, "Kind"))) throw new AssertionError(list);
             for (String address : Json.strings(list, "Addresses")) if (!address.startsWith("https://")) throw new AssertionError(address);
         }
         same(task.get("Country") + "|" + task.get("Kind") + "|" + task.get("Skip") + "|" + task.get("Want") + "|" + task.get("Only"), "||[]|30|false");
-        for (String page : ProxyFinder.homepages(catalog)) if (page.contains("://") || page.isEmpty()) throw new AssertionError(page);
+        List<String> pages = ProxyFinder.homepages(catalog);
+        same(pages.get(0), "github.com/DavidVoitenko/proxy-workbench");
+        for (String page : pages) if (page.contains("://") || page.isEmpty()) throw new AssertionError(page);
+        // A catalog that already includes proxy-workbench-fresh does not produce a duplicate entry.
+        String withFresh = "{\"schema\":1,\"lists\":[{\"id\":\"proxy-workbench-fresh\",\"homepage\":\"https://github.com/DavidVoitenko/proxy-workbench\",\"kind\":\"\",\"addresses\":[\"https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt\"]},{\"id\":\"one\",\"homepage\":\"https://example.com\",\"kind\":\"http\",\"addresses\":[\"https://example.com/list.txt\"]}]}";
+        same(Json.list(new ProxyFinder().search(withFresh, false, 0), "Lists").size(), 2);
+        same(ProxyFinder.homepages(withFresh).size(), 2);
     }
 
     private static void search(String catalog) {
@@ -86,6 +100,23 @@ public final class ProxyFinderTest {
         same(finder.fresh(4000 + ProxyFinder.FRESH_MS - 1) + " " + finder.fresh(4000 + ProxyFinder.FRESH_MS), "true false");
         same(finder.search(catalog, false, 4000 + ProxyFinder.FRESH_MS).get("Skip"), "[]");
         same(finder.found, "[]");
+        // Bounds on found, silent and dead sets.
+        ProxyFinder capped = new ProxyFinder();
+        capped.search(catalog, false, 10_000);
+        StringBuilder deadJson = new StringBuilder();
+        for (int i = 0; i < ProxyFinder.MAX_DEAD + 50; i++) {
+            if (i > 0) deadJson.append(',');
+            deadJson.append("\"198.51.100.").append(i % 250).append(':').append(1000 + i).append('"');
+        }
+        StringBuilder foundJson = new StringBuilder();
+        for (int i = 0; i < ProxyFinder.MAX_FOUND + 20; i++) {
+            if (i > 0) foundJson.append(',');
+            foundJson.append(row("http", "203.0.113." + (i % 250) + ":" + (2000 + i), "NL", "", 100 + i));
+        }
+        capped.hear(Json.read("{\"lists\":1,\"addresses\":3000,\"checked\":3000,\"found\":[" + foundJson + "],\"dead\":[" + deadJson + "]}"), 11_000);
+        same(capped.found.size(), ProxyFinder.MAX_FOUND);
+        int skipSize = Json.list(capped.search(catalog, false, 12_000), "Skip").size();
+        if (skipSize > ProxyFinder.MAX_SILENT + ProxyFinder.MAX_FOUND) throw new AssertionError("Skip unbounded: " + skipSize);
     }
 
     /** The page hands a proxy over as a line that the reader of sellers' proxies takes for exactly one server. */

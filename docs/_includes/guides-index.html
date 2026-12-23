@@ -1,8 +1,19 @@
 {%- assign p = t.guides -%}
+{%- assign has_en_guide = false -%}
+{%- unless lang == "en" -%}
+  {%- assign base_start = site.pages | where: "lang", "en" -%}
+  {%- for base in base_start -%}
+    {%- if base.order and base.entrance -%}
+      {%- capture own_start -%}|{{ base.url | remove_first: "/" | remove: ".html" }}.{{ lang }}.{%- endcapture -%}
+      {%- unless paths contains own_start -%}{%- assign has_en_guide = true -%}{%- break -%}{%- endunless -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endunless -%}
 <section class="opening site-wrap">
   <h1>{{ p.heading }}</h1>
   <p class="lead">{{ p.lead }}</p>
   <p class="choose">{% include line.html key="guides.text" %}</p>
+  {%- if has_en_guide %}<p class="small">{{ f["guides.english"] }}</p>{% endif %}
 </section>
 <div class="site-wrap pair">
   <section class="is-open" id="open" aria-labelledby="open-title">

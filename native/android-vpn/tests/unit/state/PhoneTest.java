@@ -446,6 +446,7 @@ public final class PhoneTest {
             web.pages.put(list, text);
             same(Updates.download(found, installed, target, web, web).version, "3.4.0");
         }
+        target.delete();
         web.pages.put(Updates.GITHUB.file("3.4.0"), file + "x"); // changed on its way
         refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
         expect(!target.exists());
@@ -503,6 +504,14 @@ public final class PhoneTest {
         web.reason = null;
         expect(found.answered == 3 && found.mirrors.equals(Arrays.asList(gitlab, own)));
         expect(Updates.check(Updates.code("3.4.0"), all, web).version == null);
+        // A mirror that names a version that does not exist hides nothing of what GitHub offers.
+        web.pages.put(Updates.GITHUB.latest, "https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.4.0");
+        web.pages.put(own.catalog(), "{\"version\":\"9999.0.0\"}");
+        Updates.Found honest = Updates.check(installed.code, all, web);
+        same(honest.version, "3.4.0");
+        expect(honest.mirrors.equals(Arrays.asList(Updates.GITHUB, gitlab)));
+        web.pages.put(Updates.GITHUB.latest, "https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.3");
+        web.pages.put(own.catalog(), "{\"version\":\"3.4.0\",\"entries\":{}}");
 
         File target = work.resolve("new.apk").toFile();
         refuse("mirrors_failed", () -> Updates.download(found, installed, target, web, web));
@@ -515,6 +524,7 @@ public final class PhoneTest {
         web.pages.put(own.file("3.4.0"), name + " 3.4.0 ours");
         same(Updates.download(found, installed, target, web, web).version, "3.4.0");
         expect(target.exists());
+        target.delete();
         // An old genuine file under a new name would bring back its mistakes.
         web.pages.put(own.file("3.4.0"), name + " 3.3.2 ours");
         refuse("unverified", () -> Updates.download(found, installed, target, web, web));
@@ -551,6 +561,24 @@ public final class PhoneTest {
             same(Updates.fileName("4.0.0"), "workbench-vpn-4.0.0-android-" + row[1] + ".apk");
             expect(Updates.GITHUB.file("4.0.0").endsWith("/v4.0.0/workbench-vpn-4.0.0-android-" + row[1] + ".apk"));
         }
+        // TOCTOU: copyVerified rejects a file modified after inspection and leaves verified copy intact.
+        File checked = work.resolve("checked.apk").toFile();
+        Files.write(checked.toPath(), "genuine-apk".getBytes(StandardCharsets.UTF_8));
+        String expectedSum = Updates.sha256(checked);
+        java.io.ByteArrayOutputStream goodOut = new java.io.ByteArrayOutputStream();
+        Updates.copyVerified(checked, goodOut, expectedSum);
+        same(goodOut.toString(StandardCharsets.UTF_8.name()), "genuine-apk");
+        Files.write(checked.toPath(), "tampered-apk".getBytes(StandardCharsets.UTF_8));
+        java.io.ByteArrayOutputStream badOut = new java.io.ByteArrayOutputStream();
+        refuse("unverified", () -> Updates.copyVerified(checked, badOut, expectedSum));
+        refuse("unverified", () -> Updates.copyVerified(checked, badOut, null));
+        // Atomic download uses .part and never overwrites target on failed verification.
+        File existing = work.resolve("atomic.apk").toFile();
+        Files.write(existing.toPath(), "previous".getBytes(StandardCharsets.UTF_8));
+        web.pages.put(gitlab.file("3.4.0"), name + " 3.4.0 theirs");
+        refuse("unverified", () -> Updates.download(found, installed, existing, web, web));
+        same(new String(Files.readAllBytes(existing.toPath()), StandardCharsets.UTF_8), "previous");
+        expect(!new File(existing.getParentFile(), existing.getName() + ".part").exists());
         System.out.println("Updates OK");
     }
 
@@ -591,6 +619,9 @@ public final class PhoneTest {
         for (List<String> addresses : asked) expect(addresses.stream().allMatch(address -> address.startsWith("https://"))
             && addresses.stream().map(address -> address.split("/")[2]).distinct().count() >= 2);
         expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://fastly.jsdelivr.net/gh/"))).count() > 5);
+        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://testingcf.jsdelivr.net/gh/"))).count() > 5);
+        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://cdn.statically.io/gh/"))).count() > 5);
+        for (List<String> addresses : asked) expect(addresses.size() <= 16 && addresses.stream().distinct().count() == addresses.size());
         read.clear();
         PublicLists.load(suited, true, web, (source, nodes) -> { read.add(source.id); return false; });
         expect(read.size() == 1);

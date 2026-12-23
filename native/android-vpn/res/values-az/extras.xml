@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Söndürülüb</string>
+    <string name="tile_search">Server axtarılır…</string>
+    <string name="tile_failed">Qoşulmaq olmadı</string>
+    <string name="tile_add">Sürətli ayarlara düymə əlavə edin</string>
+    <string name="tile_hint">Tətbiqi açmadan bir toxunuşla VPN-i yandırıb söndürün.</string>
+    <string name="tile_added">Düymə sürətli ayarlardadır.</string>
+    <string name="tile_step_open">Sürətli ayarları açın və karandaş işarəsinə toxunun</string>
+    <string name="tile_step_drag">Workbench VPN-i yuxarı dartın</string>
+    <string name="routes_direct">VPN-siz, birbaşa</string>
+    <string name="routes_direct_hint">Bankınız kimi xaricdən gələnləri qəbul etməyən saytlar üçün. Onlar ünvanınızı görəcək.</string>
+    <string name="routes_direct_waits">Bu siyahı gözləyir: “Ünvanımı həmişə gizlət” aktivdir.</string>
+    <string name="exit_but">Seçdiklərinizdən başqa saytlar sizi %1$s kimi görür</string>
+    <string name="address_hidden_but">Seçdiyiniz saytlar istisna olmaqla, ünvanınız gizlidir</string>
+    <string name="site_past">VPN-siz açın</string>
+    <string name="site_past_added">%1$s indi VPN-siz açılır və ünvanınızı görür. Saytın səhifəsini yeniləyin.</string>
+    <string name="ads_title">Reklamları və izləyiciləri bloklayın</string>
+    <string name="ads_hint">VPN aktiv olanda işləyir. Videolardakı reklamlar qala bilər.</string>
+    <string name="ads_on">VPN aktiv olanda işləyir. Sayt düzgün görünmür? Bunu söndürüb səhifəni yeniləyin.</string>
+    <string name="calls_good">Zəng və oyunlar üçün uyğundur · cavab %1$s ms</string>
+    <string name="calls_slow">Zənglərdə gecikmə ola bilər · cavab %1$s ms</string>
+    <string name="calls_none">Burada zənglər və oyunlar işləməyə bilər</string>
+    <string name="calls_vain">Yoxlanmış serverlərin heç biri uyğun deyil.</string>
+    <string name="calls_find">Zənglər üçün server tapın</string>
+    <string name="must_title">Mütləq açılmalı saytlar</string>
+    <string name="must_lead">Ən çox 4 sayt. Yalnız hamısını açan serverlə qoşuluruq.</string>
+    <string name="must_find">Onları açan server tapın</string>
+    <string name="must_many">Ən çox 4 sayt</string>
+    <string name="must_opens">Yoxlanıb, açılır: %1$s</string>
+    <string name="must_closed">İndi açılmır: %1$s</string>
+    <string name="must_none">%1$s saytını açan server tapılmadı</string>
+</resources>

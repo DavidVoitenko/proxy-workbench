@@ -36,7 +36,7 @@ Why not torrents: everybody who shares the same file sees the address of the ser
 - **Encryption of sites: `https://`.** With it the owner of the server sees the name of the site, but not what you read and type. A page that the browser marks “Not secure” can be read and changed. If the browser warns about the certificate, close the page.
 - **Certificate checks.** Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.
 - **Pages without encryption.** The app does not let ordinary `http://` pages through the free servers and proxies that it finds: the owner could read and change them. On the phone you can allow them until you disconnect: **More → For experienced people → What is protected now**. Through a key that you add yourself they do open.
-- **Two servers.** The connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person or if the second is a proxy without encryption.
+- **Two servers.** The connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower. It does not help if both belong to one person or if the second is a proxy without encryption. On Android, **More → Protection** also has **Sealed**: a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address. [More about it](../vpn/double-protection.md)
 
 ## What the app cannot do
 
@@ -67,6 +67,14 @@ If the address of the site was right, and the browser neither marked it “Not s
 
 - **On the computer:** **Internet → All ways and settings → How safe is it?** The same link is in the question before free servers and below the list of proxies.
 - **On an Android phone:** **More → Help → How safe is it?**
+
+## If having a VPN on your phone puts you at risk
+
+On Android, open **More → An app that does not stand out**:
+
+- **Another sign and name.** Pick Calculator, Notes, Weather or Clock for the home screen and Android TV. Notices become neutral and stay hidden on the lock screen. The quick settings button and the home screen widget also stay neutral, or you can remove them. Android still shows the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.
+- **App lock.** Require your phone fingerprint, face, PIN or pattern when opening the app, at once or after 1 or 5 minutes in the background. Pages never appear in the list of recent apps. The connection, quick settings button and notice buttons keep working so you are never locked out of turning the connection off.
+- **Erase everything.** After one confirmation, deletes all saved connections, settings, lists and reports from the phone and closes the app as after installation.
 
 Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
 

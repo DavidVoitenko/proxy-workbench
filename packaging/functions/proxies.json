@@ -687,7 +687,7 @@
   "id": "feeds-all",
   "group": "Источники",
   "level": "simple",
-  "ru": "Собирать адреса из 112 списков",
+  "ru": "Собирать адреса из 113 списков",
   "en": "Collect addresses from 112 feeds",
   "what_ru": "Включаются все поддерживаемые ленты из встроенного каталога.",
   "what_en": "All supported feeds in the built-in catalogue are enabled.",

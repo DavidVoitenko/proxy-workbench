@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">VPN-ді бөлісу</string>
+    <string name="beside_lead">Осы телефонның VPN желісін сол Wi-Fi желісіндегі теледидарда, ойын консолінде, басқа телефонда, планшетте не компьютерде немесе телефонның қатынасу нүктесі арқылы пайдаланыңыз.</string>
+    <string name="beside_android_tv">Android TV не теледидар құрылғысы</string>
+    <string name="beside_android_tv_hint">Одан да оңайы: қолданбаны теледидарға орнатыңыз</string>
+    <string name="beside_need_vpn">VPN әлі қосылмаған. Таратпас бұрын қосылыңыз.</string>
+    <string name="beside_vpn_starting">VPN әлі қосылып жатыр. Сәл күтіңіз.</string>
+    <string name="beside_need_server">Тарату үшін белсенді сервер керек. Серверсіз тікелей режимде тарату мүмкін емес.</string>
+    <string name="beside_no_wifi">Жақын құрылғылар осы телефонға қосылуы үшін Wi-Fi-ды не телефонның қатынасу нүктесін қосыңыз.</string>
+    <string name="beside_open_network">Желі баптауларын ашу</string>
+    <string name="beside_ready_hint">Тек рұқсат берген құрылғылар қосыла алады. VPN не Wi-Fi үзілсе, тарату автоматты түрде тоқтайды.</string>
+    <string name="beside_turn_on">Таратуды қосу</string>
+    <string name="beside_turn_off">Таратуды тоқтату</string>
+    <string name="beside_starting">Тарату басталып жатыр…</string>
+    <string name="beside_qr_hint">Басқа құрылғының камерасын осы жерге бағыттаңыз</string>
+    <string name="beside_qr_desc">VPN баптауға арналған QR коды</string>
+    <string name="beside_address">Мекенжай</string>
+    <string name="beside_port">Порт</string>
+    <string name="beside_copy_hint">Көшіру үшін түртіңіз</string>
+    <string name="beside_steps_title">Камерасы жоқ құрылғыда</string>
+    <string name="beside_step_one">Желі баптауларын ашып, сол Wi-Fi желісіне не қатынасу нүктесіне қосылыңыз.</string>
+    <string name="beside_step_two">Проксиді қолмен баптаңыз.</string>
+    <string name="beside_step_three">Жоғарыда көрсетілген мекенжай мен портты енгізіңіз. Кіру аты мен құпиясөзді бос қалдырыңыз.</string>
+    <string name="beside_ask_device">Жаңа құрылғы %1$s. Бұл сіздікі ме?</string>
+    <string name="beside_allow">Иә, рұқсат ету</string>
+    <string name="beside_deny">Жоқ</string>
+    <string name="beside_allowed_title">Рұқсат етілген құрылғылар</string>
+    <string name="beside_allowed_empty">Бұл қосылым кезінде әлі ешбір құрылғыға рұқсат берілмеген.</string>
+    <string name="beside_disconnect">Ажырату</string>
+    <string name="beside_honest_title">VPN арқылы не өтеді</string>
+    <string name="beside_honest_text">Прокси арқылы браузерлер, бейне және жүктелетін файлдар осы телефон арқылы өтеді, ал онлайн ойындардың көбі мен проксиді елемейтін қолданбалар оны айналып өтеді. Сервер қолдаса, осы қолданбасы бар басқа телефонда қоңыраулар мен ойындар да жұмыс істейді. Құрылғыларға рұқсат тек осы қосылым кезінде ғана беріледі.</string>
+    <string name="beside_honest_off">Бөлісу тоқтағанда, интернет қайта қосылуы үшін басқа құрылғыдағы проксиді өшіріңіз.</string>
+    <string name="beside_note_on">Таратылуда %1$s:%2$s</string>
+    <string name="beside_note_ask">Жаңа құрылғы %1$s</string>
+    <string name="beside_short_off">Өшірулі</string>
+    <string name="beside_short_starting">Қосылуда…</string>
+    <string name="beside_short_on">Қосулы · %1$s</string>
+    <string name="beside_short_ask">Жаңа құрылғы</string>
+    <string name="beside_err_no_server">Алдымен сервер арқылы қосылыңыз.</string>
+    <string name="beside_err_no_wifi">Жергілікті Wi-Fi не қатынасу нүктесінің мекенжайы табылмады.</string>
+    <string name="beside_err_port">Жергілікті порт ашылмады. Қайталап көріңіз.</string>
+</resources>

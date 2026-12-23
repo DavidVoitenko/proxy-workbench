@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
+from email.utils import parsedate_to_datetime
 import functools
 import importlib
 import inspect
@@ -49,12 +51,17 @@ NEXT_MIRROR = 4.0
 SILENCE = 5.0
 #: Seconds until the servers of the lists that have arrived are handed over, while others are still on their way.
 EARLY = 3.0
+BACKOFF_BASE = 30.0
+MAX_BACKOFF = 600.0
+_MAX_HTTP_CACHE = 64
 USER_AGENT = 'proxy-workbench'
 #: Reply headers a subscription may carry. Nothing else is kept.
 HEADERS = ('subscription-userinfo', 'profile-title', 'profile-update-interval')
 #: Fake-IP answers of a running TUN core. They lead into the tunnel, not to a local service.
 #: The common IPv4 range, the IPv6 one of our own profiles and the default of sing-box.
 _FAKE_IP = tuple(map(ipaddress.ip_network, ('198.18.0.0/15', 'fdfe:dcba:9877::/64', 'fc00::/18')))
+_TRANSLATED = ipaddress.ip_network('64:ff9b::/96')
+_LOCAL_TRANSLATED = ipaddress.ip_network('64:ff9b:1::/48')
 _LOCAL_NAMES = ('.localhost', '.localdomain', '.local', '.internal', '.lan', '.home', '.corp', '.home.arpa')
 _SOURCE_ID = re.compile(r'[a-z0-9][a-z0-9-]{1,39}')
 
@@ -70,6 +77,66 @@ _NOTHING = frozenset({'source_not_found', 'source_empty', 'nothing_recognized'})
 # password, so records made by a fetch here are dropped.
 _quiet = ContextVar('proxy_workbench_unblock_fetch', default=False)
 _ear = ContextVar('proxy_workbench_unblock_ear', default=None)
+_seed = ContextVar('proxy_workbench_unblock_seed', default=None)
+_BACKOFF: dict[str, tuple[float, int]] = {}
+_HTTP_CACHE: dict[str, tuple[str, str, bytes]] = {}
+
+
+@contextmanager
+def seeded(seed):
+    """Run `collect` with this device's random spreading seed without changing its call signature."""
+    token = _seed.set(seed)
+    try:
+        yield
+    finally:
+        _seed.reset(token)
+
+
+def reset_http_state():
+    """Clear in-memory HTTP validator cache and 429/5xx backoff state."""
+    _BACKOFF.clear()
+    _HTTP_CACHE.clear()
+
+
+def _parse_retry_after(value):
+    if not value or type(value) is not str:
+        return None
+    text = value.strip()
+    if text.isdigit():
+        return min(MAX_BACKOFF, max(0.0, float(int(text))))
+    try:
+        when = parsedate_to_datetime(text)
+    except (TypeError, ValueError):
+        return None
+    return min(MAX_BACKOFF, max(0.0, when.timestamp() - time.time()))
+
+
+def note_backoff(host, status, retry_after=None):
+    """Record exponential backoff for a host after HTTP 429 or 5xx."""
+    if not host or not (status == 429 or 500 <= status <= 599):
+        return
+    _, strikes = _BACKOFF.get(host, (0.0, 0))
+    strikes += 1
+    delay = min(MAX_BACKOFF, BACKOFF_BASE * (2 ** min(strikes - 1, 5)))
+    if retry_after is not None:
+        delay = min(MAX_BACKOFF, max(delay, retry_after))
+    _BACKOFF[host] = (time.monotonic() + delay, strikes)
+
+
+def backed_off(host):
+    """True while `host` is cooling down after HTTP 429 or 5xx."""
+    entry = _BACKOFF.get(host)
+    if entry is None:
+        return False
+    if time.monotonic() >= entry[0]:
+        _BACKOFF.pop(host, None)
+        return False
+    return True
+
+
+def clear_backoff(host):
+    """Clear backoff state after a healthy response from `host`."""
+    _BACKOFF.pop(host, None)
 
 
 def _loggable(record):
@@ -122,6 +189,14 @@ def public_host(value):
     """False for this computer, the local network and other addresses outside the internet."""
     address = _address(value)
     if address is not None:
+        while isinstance(address, ipaddress.IPv6Address):
+            if address in _LOCAL_TRANSLATED:
+                return False
+            inside = address.ipv4_mapped or address.sixtofour or (
+                ipaddress.ip_address(int(address) & 0xffffffff) if address in _TRANSLATED else None)
+            if inside is None:
+                break
+            address = inside
         return address.is_global and not address.is_multicast
     name = str(value).rstrip('.').lower()
     # A name without a dot is looked up in the local network. inet_aton spellings
@@ -131,7 +206,8 @@ def public_host(value):
 
 
 async def _resolve(host, port, allow_private):
-    if _address(host) is not None:
+    is_literal = _address(host) is not None
+    if is_literal:
         found = [str(_address(host))]
     else:
         if not allow_private and not public_host(host):
@@ -144,7 +220,9 @@ async def _resolve(host, port, allow_private):
         if not found:
             raise UnblockError('source_dns_error')
     # Blocking resolvers often answer with a local address, so it counts as no answer.
-    usable = [ip for ip in found if allow_private or public_host(ip) or any(_address(ip) in net for net in _FAKE_IP)]
+    # Fake-IP answers only come from DNS, never from a literal IP URL.
+    usable = [ip for ip in found if allow_private or public_host(ip)
+              or (not is_literal and any(_address(ip) in net for net in _FAKE_IP))]
     if not usable:
         raise UnblockError('source_private_address')
     # Both families take turns: a broken IPv6 network must not use up every attempt.
@@ -277,13 +355,37 @@ class _Fetcher:
                     raise
 
     async def _request(self, client, url, headers, extensions, body):
-        headers = {'User-Agent': self.user_agent, 'Accept': '*/*', 'Accept-Encoding': 'gzip', **headers}
-        async with client.stream('GET', url, headers=headers, extensions=extensions) as response:
+        cache_key = str(url.copy_with(host=extensions['sni_hostname'])) if extensions.get('sni_hostname') else str(url)
+        host = extensions.get('sni_hostname') or url.raw_host.decode('ascii').strip('[]')
+        req_headers = {'User-Agent': self.user_agent, 'Accept': '*/*', 'Accept-Encoding': 'gzip', **headers}
+        cached = _HTTP_CACHE.get(cache_key) if self.partial else None
+        if cached is not None:
+            etag, modified, _ = cached
+            if etag:
+                req_headers['If-None-Match'] = etag
+            if modified:
+                req_headers['If-Modified-Since'] = modified
+        async with client.stream('GET', url, headers=req_headers, extensions=extensions) as response:
             if response.status_code in (301, 302, 303, 307, 308) and response.headers.get('location'):
                 return response.headers['location']
+            if self.partial and response.status_code == 304 and cached is not None:
+                clear_backoff(host)
+                return Fetched(cached[2], response.headers)
+            if response.status_code == 429 or 500 <= response.status_code <= 599:
+                note_backoff(host, response.status_code, _parse_retry_after(response.headers.get('retry-after')))
+                _refuse(response.status_code)
             if response.status_code != 200:
                 _refuse(response.status_code)
-            return await _read(response, self.max_bytes, body)
+            clear_backoff(host)
+            result = await _read(response, self.max_bytes, body)
+            if self.partial and not result.cut:
+                etag = response.headers.get('etag', '')
+                modified = response.headers.get('last-modified', '')
+                if etag or modified:
+                    if cache_key not in _HTTP_CACHE and len(_HTTP_CACHE) >= _MAX_HTTP_CACHE:
+                        _HTTP_CACHE.pop(next(iter(_HTTP_CACHE)), None)
+                    _HTTP_CACHE[cache_key] = (etag, modified, bytes(result))
+            return result
 
 
 def _is_tls(exc):
@@ -363,13 +465,54 @@ class Source:
                     region=self.region, purpose=self.purpose, nodes=self.nodes)
 
 
+FRESH_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt'
+#: Pre-checked list published every 3 hours by GitHub Actions; still a stranger's list with the same rules.
+FRESH = Source(
+    id='proxy-workbench-fresh',
+    url=FRESH_URL,
+    format='links',
+    homepage='https://github.com/DavidVoitenko/proxy-workbench',
+    checked='2026-12-23',
+    mirrors=(
+        'https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt',
+        'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt',
+    ),
+    region='any',
+    purpose='blocked',
+    nodes=3000,
+    late=False,
+)
+
+
+def fresh_country(code: str) -> Source:
+    """Pre-checked per-country file (`servers/XX.txt`) with the same mirrors as `FRESH`."""
+    normalized = str(code or '').strip().upper()
+    if not re.fullmatch('[A-Z]{2}', normalized):
+        raise UnblockError('invalid_country')
+    return Source(
+        id=f'proxy-workbench-country-{normalized.lower()}',
+        url=f'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/{normalized}.txt',
+        format='links',
+        homepage='https://github.com/DavidVoitenko/proxy-workbench',
+        checked='2026-12-23',
+        mirrors=(
+            f'https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/servers/{normalized}.txt',
+            f'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/servers/{normalized}.txt',
+        ),
+        region=normalized.lower(),
+        purpose='blocked',
+        nodes=400,
+        late=True,
+    )
+
+
 @functools.lru_cache(maxsize=1)
 def catalog():
     """The bundled list, in the order it is offered."""
     data = json.loads(CATALOG.read_text(encoding='utf-8'))
     # The lists by country have a key of their own: a reader that does not know them must not ask for `{CC}`.
-    result = tuple(Source(**{**row, **{name: tuple(row.get(name, ())) for name in ('mirrors', 'places')}})
-                   for row in (*data['sources'], *data['countries']))
+    result = (FRESH, *(Source(**{**row, **{name: tuple(row.get(name, ())) for name in ('mirrors', 'places')}})
+                       for row in (*data['sources'], *data['countries'])))
     if len({item.id for item in result}) != len(result):
         raise UnblockError('invalid_source')
     return result
@@ -451,6 +594,9 @@ def plain(node):
                 and options.get('encryption', 'none') in ('', 'none'))
     if node.kind == 'vmess':
         return node.security == 'none' and options.get('cipher') in ('none', 'zero')
+    if node.kind == 'hysteria2':
+        realm = options.get('realm-opts') or {}
+        return bool(realm.get('enable') and str(realm.get('server-url') or '').lower().startswith('http://'))
     return node.kind == 'ss' and options.get('cipher') in ('none', 'plain', 'dummy')
 
 
@@ -465,13 +611,15 @@ def _whole(raw):
 
 def _usable(raw, allow_plain):
     """Parse one list and drop entries a stranger should not be able to hand us."""
+    from ..connection.pins import dial_hosts
+
     parsed = parse(_whole(raw) if getattr(raw, 'cut', False) else raw, 'public')
     nodes, skipped = [], {}
     for item in parsed.skipped:
         skipped[item.code] = skipped.get(item.code, 0) + 1
     for node in parsed.nodes:
         code = None
-        if not all(map(public_host, (node.server, _download(node).get('server') or node.server))):
+        if not all(map(public_host, dial_hosts(node))):
             code = 'local_server'       # a public list must not point the core at this network
         elif not allow_plain and plain(node):
             code = 'not_encrypted'
@@ -482,6 +630,43 @@ def _usable(raw, allow_plain):
     return nodes, skipped
 
 
+def _expanded_mirrors(urls):
+    """Expand GitHub raw and jsDelivr URLs with independent CDN mirrors without mutating Source."""
+    result = []
+    common, github_raw = 'https://cdn.jsdelivr.net/', 'https://raw.githubusercontent.com/'
+    for url in urls:
+        if url not in result:
+            result.append(url)
+    for url in list(result):
+        if url.startswith(common):
+            suffix = url[len(common):]
+            for host in ('fastly', 'gcore', 'testingcf'):
+                candidate = f'https://{host}.jsdelivr.net/{suffix}'
+                if candidate not in result:
+                    result.append(candidate)
+        elif url.startswith(github_raw):
+            candidate = f'https://cdn.statically.io/gh/{url[len(github_raw):]}'
+            if candidate not in result:
+                result.append(candidate)
+    return tuple(result)
+
+
+def _ours(url, raw):
+    """A list of this project from a mirror counts only with our signature. See signed_list.py."""
+    from . import signed_list
+
+    path = signed_list.path_of(url)
+    if path is None:
+        return raw
+    sure = signed_list.proved(path, raw)
+    if sure is None:
+        raise UnblockError('source_invalid')
+    if getattr(raw, 'cut', False) or not signed_list.whole(raw, sure):
+        sure = Fetched(sure)
+        sure.cut = True
+    return sure
+
+
 async def _collect_one(fetch, source, allow_plain, silent):
     """Ask the addresses of one list, the next one when nothing has come for a few seconds. The first whole answer wins.
 
@@ -490,30 +675,34 @@ async def _collect_one(fetch, source, allow_plain, silent):
     """
     async def ask(number, url, ear):
         _ear.set(ear)
+        detail = None
         try:
             async with asyncio.timeout(FETCH_TIMEOUT + NEXT_MIRROR + 1):      # It may try a second way itself.
-                raw = await download(fetch, url)
+                raw = _ours(url, await download(fetch, url))
             ear.at = math.inf       # It is here. A slow computer that still reads it must not load it once more.
             nodes, skipped = await asyncio.to_thread(_usable, raw, allow_plain)
             cut = getattr(raw, 'cut', False)
             return nodes, Report(source.id, 'ok' if nodes else 'failed', 'source_cut' if cut else None if nodes
-                                 else 'source_empty', len(nodes), skipped, number if nodes else None)
+                                 else 'source_empty', len(nodes), skipped, number if nodes else None), None
         except UnblockError as exc:
-            code = exc.code
+            code, detail = exc.code, exc.detail
         except TimeoutError:
             code = 'source_timeout'
         except Exception:
             # One broken list or a faulty custom fetch must not stop the others.
             code = 'source_failed'
-        return [], Report(source.id, 'failed', code, 0, {})
+        return [], Report(source.id, 'failed', code, 0, {}), detail
 
     best, running = ([], Report(source.id, 'failed', 'source_failed', 0, {})), {}
-    left = [(number, url, httpx.URL(url).host) for number, url in enumerate((source.url, *source.mirrors))]
+    left = [(number, url, httpx.URL(url).host)
+            for number, url in enumerate(_expanded_mirrors((source.url, *source.mirrors)))]
     try:
         while left or running:
             if left:
-                left.sort(key=lambda item: item[2] in silent)
+                left.sort(key=lambda item: (backed_off(item[2]), item[2] in silent))
                 number, url, name = left.pop(0)
+                if backed_off(name) and (left or running or best[1].code in ('source_http_error', 'source_timeout')):
+                    continue
                 ear = Ear()
                 running[asyncio.ensure_future(ask(number, url, ear))] = name, ear
             if left:
@@ -523,8 +712,12 @@ async def _collect_one(fetch, source, allow_plain, silent):
             if not done:
                 silent.update(name for name, _ in running.values())
             for task in done:
-                (name, _), (nodes, report) = running.pop(task), task.result()
-                if report.code in _SILENT:
+                (name, _), (nodes, report, detail) = running.pop(task), task.result()
+                throttled = report.code == 'source_http_error' and type(detail) is int and (
+                    detail == 429 or 500 <= detail <= 599)
+                if throttled:
+                    note_backoff(name, detail)
+                if report.code in _SILENT or throttled:
                     silent.add(name)
                 else:
                     silent.discard(name)
@@ -615,6 +808,13 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
     if type(limit) is not int or not 1 <= limit <= MAX_LISTED:
         raise UnblockError('invalid_limit')
     chosen, fetch, gate, silent = _choose(sources), fetch or fetcher(), asyncio.Semaphore(PARALLEL), set()
+    seed = _seed.get()
+    if seed is not None:
+        from . import spread
+
+    def mix(group):
+        return spread.shuffle_order(group, lambda node: node.key, seed) if seed is not None and group else group
+
     if sources is None and limit < MAX_NODES:       # A first press must not wait for lists it does not need.
         chosen = tuple(source for source in chosen if not source.late)
 
@@ -627,7 +827,7 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
         known = 0
         while True:
             await asyncio.sleep(EARLY)
-            groups = [task.result()[0] for task in tasks if task.done() and not task.cancelled()]
+            groups = [mix(task.result()[0]) for task in tasks if task.done() and not task.cancelled()]
             if (ready := sum(map(bool, groups))) > known:
                 known = ready
                 await early(await asyncio.to_thread(_merge, groups, limit, exclude))
@@ -647,7 +847,7 @@ async def collect(fetch=None, *, consent, sources=None, limit=2000, timeout=COLL
                for source, task in zip(chosen, tasks)]
     # A list by country has looked where its servers come out. The title of the same server elsewhere is a guess.
     placed = {node.key: node for source, (found, _) in zip(chosen, results) if source.places for node in found}
-    groups = [[placed.get(node.key, node) for node in found] for found, _ in results]
+    groups = [mix([placed.get(node.key, node) for node in found]) for found, _ in results]
     nodes = await asyncio.to_thread(_merge, groups, limit, exclude)
     removed = len({node.key for group in groups for node in group} & exclude) if exclude else 0
     if not nodes and not removed:

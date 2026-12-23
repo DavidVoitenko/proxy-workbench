@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Yabancı Wi-Fi’de aç</string>
+    <string name="autonet_row_hint">Ev ağları dışında kendiliğinden bağlanır</string>
+    <string name="autonet_lead">Ev olarak işaretlemediğiniz her Wi-Fi ağında VPN, son ülke, koruma ve site seçimlerinizle kendiliğinden bağlanır.</string>
+    <string name="autonet_on">Açık</string>
+    <string name="autonet_off">Kapalı</string>
+    <string name="autonet_wifi_hint">Ev olarak işaretlenmeyen Wi-Fi ağlarında açılır</string>
+    <string name="autonet_mobile">Mobil ağlarda aç</string>
+    <string name="autonet_mobile_hint">Mobil veri kullanırken kendiliğinden bağlanır</string>
+    <string name="autonet_now_section">Şu anki ağ</string>
+    <string name="autonet_now_strange">Şimdi: yabancı ağ</string>
+    <string name="autonet_now_home">Şimdi: ev ağı</string>
+    <string name="autonet_now_mobile">Şimdi: mobil ağ</string>
+    <string name="autonet_now_portal">Şimdi: Wi-Fi’de oturum açılması gerekiyor</string>
+    <string name="autonet_now_vpn">Şimdi: başka bir VPN açık</string>
+    <string name="autonet_now_other">Şimdi: kablolu veya başka bir ağ</string>
+    <string name="autonet_now_none">Şimdi: Wi-Fi yok</string>
+    <string name="autonet_mark_home">Burası evim</string>
+    <string name="autonet_forget_this">Bu ağı unut</string>
+    <string name="autonet_router_note">Ağlar, konum izni veya Wi-Fi adları olmadan yönlendirici adreslerinden tanınır. Aynı yönlendirici ayarlarına sahip bir kafe eviniz gibi görünebilir. Hiçbir istisna olmadan tüm ağlarda VPN için aşağıdaki her zaman açık VPN’i kullanın. Yönlendiricinizi değiştirirseniz yeniden “Burası evim”e dokunun.</string>
+    <string name="autonet_home_section">Ev ağındayken</string>
+    <string name="autonet_home_nothing">Bir şey yapma</string>
+    <string name="autonet_home_turn_off">Kendiliğinden açıldıysa kapat</string>
+    <string name="autonet_home_note">Elle açılan VPN açık kalır. Elle kapatılan VPN, ağ değişene kadar kapalı kalır.</string>
+    <string name="autonet_homes_section">Hatırlanan ev ağları</string>
+    <string name="autonet_homes_empty">Henüz ev ağı kaydedilmedi.</string>
+    <string name="autonet_home_item">Ev ağı %1$s</string>
+    <string name="autonet_home_added">Kaydedildi: %1$s</string>
+    <string name="autonet_home_added_now">Kaydedildi: %1$s · şimdi</string>
+    <string name="autonet_forget_item">%1$s ağını unut</string>
+    <string name="autonet_bg_section">Uygulama kapalıyken</string>
+    <string name="autonet_always_on_active">Android’de “Her zaman açık VPN” açık. Bu nedenle Android VPN’i her ağda açık tutar.</string>
+    <string name="autonet_always_on">Android’de her zaman açık VPN</string>
+    <string name="autonet_always_on_hint">VPN’in her ağda açık kalmasını istediğinizde daha güvenilir</string>
+    <string name="autonet_battery">Pil kullanımı kısıtlaması olmadan çalışmasına izin ver</string>
+    <string name="autonet_battery_hint">Android 12 ve sonraki sürümlerde VPN’in arka planda başlamasını sağlar</string>
+    <string name="autonet_silent">Bildirimlere izin ver</string>
+    <string name="autonet_silent_hint">Android arka planda başlamayı engellerse Bağlan düğmesi için gerekir</string>
+    <string name="autonet_bg_note">Android arka planda başlamayı engellerse tek bir Bağlan düğmesi içeren bildirim görünür. Oturum açma sayfası olan Wi-Fi’de, oturum açana kadar beklenir.</string>
+    <string name="autonet_channel">Otomatik ağ VPN’i</string>
+    <string name="autonet_note_title_wifi">Yabancı Wi-Fi ağı</string>
+    <string name="autonet_note_title_mobile">Mobil ağ</string>
+    <string name="autonet_note_blocked">Android VPN’in arka planda başlamasını engelledi. Açmak için Bağlan’a dokunun.</string>
+    <string name="autonet_note_open">Bu ağda VPN’i açmak için Bağlan’a dokunun.</string>
+</resources>

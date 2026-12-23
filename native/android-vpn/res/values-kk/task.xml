@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Не үшін</string>
+    <string name="task_lead">Қазір маңыздысын таңдаңыз. Қолданба лайықты серверді таңдайды.</string>
+    <string name="task_home_any">Не үшін: барлығы</string>
+    <string name="task_any">Барлығы</string>
+    <string name="task_any_hint">Бұғатталған сайттарды ашатын ең жылдам сервер</string>
+    <string name="task_video">Бейне</string>
+    <string name="task_video_hint">Алдымен жүктеу жылдамдығы жоғары әрі тұрақты серверлер</string>
+    <string name="task_calls">Қоңыраулар</string>
+    <string name="task_calls_hint">UDP қолдайтын, кідірісі аз әрі бірқалыпты сервер</string>
+    <string name="task_games">Ойындар</string>
+    <string name="task_games_hint">Кідірісі ең аз, UDP өткізетін сервер</string>
+    <string name="task_ai">ЖИ</string>
+    <string name="task_ai_hint">Таңдаған ЖИ қызметтеріңіз қабылдайтын сервер</string>
+    <string name="task_for_video">Бейне үшін</string>
+    <string name="task_for_calls">Қоңыраулар үшін</string>
+    <string name="task_for_games">Ойындар үшін</string>
+    <string name="task_for_ai">ЖИ үшін</string>
+    <string name="task_fallback">Бұл тапсырмаға лайықты сервер табылмады, қосылым әдеттегідей орнатылды</string>
+    <string name="task_searching">Осы тапсырмаға сервер ізделуде</string>
+    <string name="task_ai_pick">Қай ЖИ қызметтері ашылуы керегін таңдаңыз</string>
+    <string name="task_metered_note">Ұялы желіде жылдамдық тексеруі түймені басқанда ғана орындалады.</string>
+</resources>

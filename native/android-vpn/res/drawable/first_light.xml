@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- What Android shows before the first page of the app is drawn: the ground of all pages with its two lights. It names nobody,
+     because an app that looks like a calculator on the home screen begins with it as well. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/paper"/>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="1" android:centerY="0.1" android:gradientRadius="75%p"
+                android:startColor="#4092d2dc" android:endColor="#0092d2dc"/>
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="0" android:centerY="0.94" android:gradientRadius="60%p"
+                android:startColor="#4092d2dc" android:endColor="#0092d2dc"/>
+        </shape>
+    </item>
+</layer-list>

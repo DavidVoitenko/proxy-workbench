@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 // These native checks never call SCM, open external files or activate a TUN.
 package main
 

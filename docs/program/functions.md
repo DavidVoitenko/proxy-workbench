@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1193 functions of version 4.0.0, taken from its code. First those for everybody, then those for experienced people.
+1219 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -22,6 +22,7 @@
 - [Switch to another server pair](../vpn/double-protection.md). The app takes a tested backup pair or searches for a new one.
 - [Maintain double protection after a failure](../vpn/double-protection.md). If a pair fails, the app seeks a replacement without dropping to a single server on its own.
 - [Require Tor for the connection](../vpn/double-protection.md). If Tor stops, the connection stays closed until Tor returns.
+- [Hide sites from the owner of a server through Cloudflare](../vpn/double-protection.md). Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.
 
 **Devices at home**
 
@@ -122,6 +123,7 @@
 - Connect for the first time without downloading Mihomo separately. Packaged Windows, Mac and Linux builds use the verified component included with the app.
 - [Resume the connection on app restart](../vpn/connection-control.md). If you closed the app with the system proxy connected, it tries to reconnect next time.
 - [Switch to a personal server when available](../vpn/connection-control.md). If a new key opens your required sites, the app can use it in place of a public server.
+- [Go on when a server falls silent](../vpn/connection-control.md). Notices the silence and changes to another server of the list in about four seconds.
 
 **Rules of the connection**
 
@@ -558,25 +560,28 @@
 
 **Free proxies**
 
-- [Connect through a found free proxy](../phone/personal-vpn-android.md). Checks the selected proxy in full and saves it as a connection server.
-- [Copy or share found free proxies](../phone/personal-vpn-android.md). Copies an address, link, or full list of working proxies for browsers and other apps.
-- [Filter free proxies by country and type](../phone/personal-vpn-android.md). Limits the search and list to a chosen country and proxy type.
-- [Find working free proxies from public lists](../phone/personal-vpn-android.md). Reads public lists and shows proxies that opened a protected page twice.
-- [Recheck one found free proxy](../phone/personal-vpn-android.md). Tests again whether the chosen proxy works and how fast it responds.
-- [Create a picture with proxy search results](../phone/personal-vpn-android.md). Draws a card on your phone with working proxy count, countries, and search time without addresses.
-- [Filter free proxies by country and type](../phone/personal-vpn-android.md). Limits the free proxy search and list to a chosen country and proxy type.
-- [Recheck a selected free proxy](../phone/personal-vpn-android.md). Checks one found proxy again to see whether it still responds and what its delay is.
-- [Share a proxy search result picture](../phone/personal-vpn-android.md). Draws a picture with working proxy count, countries, and search time without addresses to save or share.
+- [Connect through a found free proxy](../start/find-free-proxies.md). Checks the selected proxy in full and saves it as a connection server.
+- [Copy or share found free proxies](../start/find-free-proxies.md). Copies an address, link, or full list of working proxies for browsers and other apps.
+- [Filter free proxies by country and type](../start/find-free-proxies.md). Limits the search and list to a chosen country and proxy type.
+- [Find working free proxies from public lists](../start/find-free-proxies.md). Reads public lists and shows proxies that opened a protected page twice.
+- [Recheck one found free proxy](../start/find-free-proxies.md). Tests again whether the chosen proxy works and how fast it responds.
+- [Create a picture with proxy search results](../start/find-free-proxies.md). Draws a card on your phone with working proxy count, countries, and search time without addresses.
+- [Read free proxies from the list checked every three hours](../start/find-free-proxies.md). Reads the GitHub-checked HTTP and SOCKS5 list first before other public lists, still rechecking every proxy on the phone.
 
 **The reserve and difficult networks**
 
 - [Sign in to hotel or cafe Wi-Fi](../phone/personal-vpn-android.md). Opens the network sign-in page past VPN without keeping page data while other apps stay protected.
 - [Detect wrong date and open time settings](../phone/personal-vpn-android.md). Warns when a wrong phone clock breaks site security checks and opens date settings.
 - [Connect from reserve in an allowed-sites network](../phone/personal-vpn-android.md). Keeps up to 100 checked servers ahead of time and tries them when only approved sites open.
+- [Open closed networks page and prepare the reserve](../start/allowed-sites-only.md). Shows whether the network allows only approved sites, whether the reserve is ready, and builds the reserve with the Prepare button.
 
 **Protection**
 
 - [Read who sees traffic and what is safe](../start/is-it-safe.md). Explains what each server owner can see and what the app cannot promise.
+- [Hide sites from the owner of a server through Cloudflare](../vpn/double-protection.md). Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.
+- [Change the sign and name of the app](../start/phone-android.md). The home screen shows a calculator, notes, weather or a clock. Notices and the widget become neutral too.
+- [Lock the app with the fingerprint or code of the phone](../start/phone-android.md). Asks for the lock of the phone at once, after one minute or after five. The connection goes on meanwhile.
+- [Erase all data of the app with one button](../start/phone-android.md). Deletes connections, settings, lists and reports and closes the app, as after the installation.
 
 **Giving and receiving**
 
@@ -590,6 +595,7 @@
 - [Send the app and servers as files](../phone/personal-vpn-android.md). Sends the app installer offline and optionally chosen servers in a .pwb file under a one-time password.
 - [Transfer your servers via QR codes](../phone/phone-servers.md). Encrypts chosen servers with a one-time password and shows them as sequential QR codes for another phone.
 - [Open a received .pwopen or .pwb file](../phone/phone-servers.md). Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.
+- [Move servers, stars and settings to another phone](../start/phone-android.md). A code on the screen, a file or Wi-Fi without internet, under a one-time phrase. The new phone replaces everything or adds to it.
 
 **Connection**
 
@@ -603,6 +609,12 @@
 - [Restore VPN after phone reboot or update](../phone/personal-vpn-android.md). Restores an active regular VPN after reboot or app update, or sends a notification with a button.
 - [Control the app with TV remote or keyboard](../phone/personal-vpn-android.md). Highlights the selected item, keeps focus on screen updates, and works without a touchscreen.
 - [Control the app with Android TV remote](../phone/personal-vpn-android.md). Launches from the TV home screen, highlights focus for remote arrows, and prevents accidental double OK presses.
+- [Follow connecting in four steps](../start/phone-android.md). Shows connection progress in four steps with a server counter, leaving one main button and Other ways after a failure.
+- [Pause VPN for 5, 15 or 60 minutes](../start/phone-android.md). Temporarily pauses the connection for the chosen duration and resumes automatically.
+- [Add a VPN widget to the home screen](../start/phone-android.md). Shows VPN state and lets you turn it on or off from the phone home screen.
+- [Choose the server for the task: video, calls, games or AI](../start/phone-android.md). Checks several servers for speed or response time and takes the one that fits without interrupting the connection.
+- [Go on when a server falls silent](../start/phone-android.md). Notices a silent server and changes to another one in about three seconds. Waiting pages load through it.
+- [Turn the VPN on by itself in a strange Wi-Fi](../start/phone-android.md). Connects in networks that you have not called home. At home it does nothing or turns off.
 
 **Rules for sites and apps**
 
@@ -628,6 +640,8 @@
 - [Find a server for calls and games](../phone/phone-extras.md). Looks for another server for calls and games when the current one cannot handle them.
 - [Share a connection check result card](../phone/personal-vpn-android.md). Draws a card on your phone with speed, address cleanliness, and optional country without personal data.
 - [Send a refusing site directly past VPN](../phone/phone-extras.md). Adds a site that refuses VPN to the direct-access list straight from its check screen.
+- [Check what opens through the current server](../start/phone-android.md). Checks YouTube, Telegram, Instagram, ChatGPT and others through the server and offers to find another server for blocked ones.
+- [Check whether everything is all right](../start/it-does-not-work.md). One button checks the phone, the network and the app and says what to repair first.
 
 **Your own servers and subscriptions**
 
@@ -643,15 +657,20 @@
 - [Keep searching a country or pick nearby](../phone/personal-vpn-android.md). Checks the next batch of servers in that country or suggests recently working nearby countries.
 - [Switch server in country or star favourite](../phone/personal-vpn-android.md). Switches to another server in the same country and lets you star one to try first.
 - [Search countries by name, code, or city](../phone/personal-vpn-android.md). Filters the country list by name, two-letter code, common alias, or major city.
+- [Sort countries in four ways](../start/choose-country.md). Orders countries by speed, name, server count or region, showing working servers, list counts and update time.
+- [Open a country page with up to 20 servers](../start/choose-country.md). Shows response time and check age for a country's servers, letting you switch, star, disable or find more beside the connection.
+- [Use the server list checked every three hours](../start/choose-country.md). GitHub checks open lists every three hours and publishes live servers with their real country; the phone reads it first and rechecks locally.
+- [Switch to recent countries from Home](../start/choose-country.md). Shows recently used countries on Home for quick switching.
 
 **Language, theme and updates**
 
 - [Check, download, and install a signed update](../phone/personal-vpn-android.md). Finds a new version, checks file integrity and developer signature, and starts Android installation.
-- [Choose app language separately from your phone](../phone/personal-vpn-android.md). Switches the app between 18 languages or follows your phone language.
+- [Choose app language separately from your phone](../phone/personal-vpn-android.md). Switches the app between 24 languages or follows your phone language.
 - [Switch dark, light, or phone theme](../phone/personal-vpn-android.md). Sets the app look to dark, light, or matching your phone theme.
 - [View GPL-3.0 licence and bundled parts](licences.md). Opens the GPL-3.0 licence, source code link, and licences of bundled libraries and engine.
 - [Turn automatic app updates on or off](../phone/personal-vpn-android.md). Checks GitHub for updates, downloads over Wi-Fi, verifies the signature, and installs while idle on Android 12+.
-- [Choose the app interface language](../phone/personal-vpn-android.md). Switches the app to one of 18 languages or follows your phone language.
+- [Choose the app interface language](../phone/personal-vpn-android.md). Switches the app to one of 24 languages or follows your phone language.
+- [Use one unified layout across all pages](../start/phone-android.md). Shared spacing, cards, rows and buttons keep pages readable and easy to tap on different screen sizes.
 
 **Help**
 
@@ -675,6 +694,16 @@
 - [Get notified when an update is ready](../phone/personal-vpn-android.md). Notifies you once per release about a found or downloaded update and opens installation on tap.
 - [Get alerts after a drop or reboot](../phone/personal-vpn-android.md). Restores regular VPN after reboot or update, or shows a notification with a Connect button on failure.
 - [View status and stop VPN from notification](../phone/personal-vpn-android.md). Shows a persistent notification with connection status or server number and a quick Disconnect button.
+- [Control VPN with notification buttons](../start/phone-android.md). Lets you control the connection directly from the notification shade without opening the app.
+
+**Games and calls**
+
+- [Set up games and calls over VPN](../start/phone-android.md). Shows UDP response time, finds a lower-delay server and lets only selected games use the VPN.
+- [See how many packets are lost](../start/phone-android.md). A short check through the server shows the share of lost packets in one word: good, fair or poor.
+
+**Devices at home**
+
+- [Share the VPN with a TV, console, computer or another phone](../start/tv-console-router.md). Shows a QR code. The other device opens a page with the steps for itself, and you allow it for one session.
 
 <a id="simple-system"></a>
 
@@ -833,6 +862,7 @@
 **Double protection**
 
 - [Choose where your own server sits in the pair](../vpn/double-protection.md). Use your own server as the first hop or the exit.
+- [Use only servers with a checked identity](../vpn/double-protection.md). Skips servers in whose place somebody on the way could answer.
 
 **Diagnosis of the VPN**
 
@@ -1559,6 +1589,7 @@
 - [Block unencrypted pages and mail on public servers](../phone/personal-vpn-android.md). Blocks unencrypted pages and mail on public servers and lets you allow them until disconnect.
 - [Leave a public server that forges sites](../phone/personal-vpn-android.md). Periodically checks the authenticity of six sites on a public server and leaves if forgery appears.
 - [View what is verified in this connection](../phone/personal-vpn-android.md). Shows timed checks for your visible address, site authenticity, unencrypted-page blocking, and Android settings.
+- [Use only servers with a checked identity](../vpn/double-protection.md). Skips servers in whose place somebody on the way could answer.
 
 **The reserve and difficult networks**
 
@@ -1623,6 +1654,10 @@
 **Help**
 
 - [Create an anonymous report on your network](../phone/personal-vpn-android.md). Builds a text with country, carrier, and working methods without addresses or keys to copy or share.
+
+**Countries and free servers**
+
+- [Take a list from a mirror only with the signature of the project](../vpn/server-lists.md). When GitHub is closed, the list comes from a mirror. A list of somebody else or a changed one is refused.
 
 <a id="expert-system"></a>
 

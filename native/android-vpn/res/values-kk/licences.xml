@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">Лицензиялар</string>
+    <string name="licences_own">Бұл қолданба GPL-3.0 лицензиясымен таратылады. Оны қолдануға, көшіруге, таратуға және өзгертуге болады. Таратқан адам бастапқы кодын да беруі керек. Кепілдік берілмейді.</string>
+    <string name="licences_source">Бастапқы код</string>
+    <string name="licences_text">GPL-3.0 мәтіні</string>
+    <string name="licences_parts">Басқа авторлардың бөліктері: %1$s</string>
+    <string name="licences_core">Қосылым Mihomo арқылы жұмыс істейді, ол GPL-3.0 лицензиясымен таратылады. Ол қолданбаға кіріктірілген, сондықтан бүкіл қолданба да осы лицензиямен таратылады.</string>
+</resources>

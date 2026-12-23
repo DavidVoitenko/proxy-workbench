@@ -81,7 +81,7 @@ def collect(app):
     from proxy_workbench.base.branding import PRODUCT_VERSION
     from proxy_workbench.unblock.service import actions as service_actions
     from proxy_workbench.unblock.sharing import share
-    from proxy_workbench.workspace.yaml import loads_yaml
+    from proxy_workbench.workspace.yaml import loads_own_texts
 
     ui = app / 'proxy_workbench' / 'ui'
     page = (ui / 'index.html').read_text(encoding='utf-8').replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
@@ -98,9 +98,9 @@ def collect(app):
     groups = {word for word in re.findall(r'''['"`]([\w-]+(?:\.[\w-]+)*\.)(?=['"`]|\$\{)''', source)} - {'workspace.'}
     scripts['app'] = scripts['app'][:start] + slim(scripts['app'][start:stop], words, groups).rstrip('\n') + scripts['app'][stop:]
 
-    names = {path.stem: loads_yaml(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
+    names = {path.stem: loads_own_texts(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
     data = {
-        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items())}, 'places': PLACES,
+        'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items()) if code.split('-')[0] in NOTE}, 'places': PLACES,
         'releases': RELEASES, 'codes': {name: share.qr_svg(text).replace('"', "'") for name, text in (('app', RELEASES), ('example', 'https://example.org/'))},
         'settings': gui.defaults(), 'ai': service_actions.ai_services(None),
         'catalog': {'revision': 0, 'published_at': None, 'total': 0, 'sets': [], 'access_groups': [], 'facets': {}, 'supports': {}, 'sources': []},
@@ -121,6 +121,8 @@ def collect(app):
     for path in sorted((ui / 'i18n').glob('*.js')):
         files[f'i18n/{path.name}'] = slim(path.read_text(encoding='utf-8'), words, groups)
     for path in sorted((ui / 'art').glob('*.webp')):
+        files[f'art/{path.name}'] = path.read_bytes()
+    for path in sorted((ui / 'art').glob('*.svg')):
         files[f'art/{path.name}'] = path.read_bytes()
     return {name: text if isinstance(text, bytes) else text.encode() for name, text in files.items()}
 

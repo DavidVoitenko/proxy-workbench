@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Abgeschirmt</string>
+    <string name="seal_hint">Ein kostenloser Server und dahinter das Cloudflare-Netzwerk. Der Serverbetreiber sieht nicht, welche Websites Sie öffnen, und Cloudflare sieht Ihre Adresse nicht.</string>
+    <string name="seal_kind">Abgeschirmt</string>
+    <string name="seal_finding">Abgeschirmte Verbindung wird gesucht</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Die abgeschirmte Verbindung funktioniert. Das Austrittsland steht noch nicht fest.</string>
+    <string name="seal_other">Anderen ersten Server nehmen</string>
+    <string name="seal_who_title">Wer sieht was</string>
+    <string name="seal_who_one">Der Server sieht Ihre Adresse und die Websites, die Sie öffnen. Websites sehen den Server.</string>
+    <string name="seal_who_sealed">Der erste Server sieht Ihre Adresse, aber nicht die Websites. Cloudflare sieht die Websites und den ersten Server, aber nicht Ihre Adresse. Websites sehen Cloudflare.</string>
+    <string name="seal_who_two">Der erste Server sieht Ihre Adresse, aber nicht die Websites. Der zweite Server sieht die Websites und den ersten Server, aber nicht Ihre Adresse. Websites sehen den zweiten Server.</string>
+    <string name="seal_limits">Langsamer als mit einem Server, weil der Datenverkehr über beide läuft. Cloudflare ist ein einzelnes Unternehmen und sieht die von Ihnen geöffneten Websites. Manche Websites lehnen WARP-Adressen ab oder verlangen zusätzliche Prüfungen. Ihr Internetanbieter sieht weiterhin, dass Sie ein VPN nutzen. Wenn Sie sich bei einem Konto anmelden, kennt die Website Sie.</string>
+    <string name="seal_exit_note">Cloudflare wählt den Ausgang in der Nähe des ersten Servers. Auf der Hauptseite wird das Land angezeigt, das Websites sehen.</string>
+    <string name="seal_need_others">Kostenlose Server werden von anderen betrieben. Im abgeschirmten Modus sieht der erste Server Ihre Adresse und das dahinterliegende Cloudflare-Netzwerk die Websites.</string>
+    <string name="seal_warp_consent">Akzeptieren Sie zuerst die Bedingungen von Cloudflare, um den abgeschirmten Schutz zu nutzen. Ihr Gerät wird über einen Server registriert, damit Cloudflare Ihre Adresse nicht sieht.</string>
+    <string name="seal_direct_reg">Ihre WARP-Registrierung wurde zuvor direkt erstellt. Cloudflare hat sie deshalb zusammen mit Ihrer Adresse gesehen. Löschen Sie sie und registrieren Sie sich erneut über einen Server.</string>
+    <string name="seal_reregister">Über einen Server neu registrieren</string>
+    <string name="seal_reregistered">Neue Registrierung über einen Server erstellt.</string>
+    <string name="seal_reregister_fail">Die Registrierung über einen Server ist gerade nicht möglich. Versuchen Sie es später erneut.</string>
+    <string name="seal_all_sites">Beim abgeschirmten Schutz laufen alle Websites über das VPN. Wenn nur gesperrte Websites darüber laufen sollen, wählen Sie zuerst Standard.</string>
+    <string name="seal_only_sealed">Der abgeschirmte Schutz nutzt nur einen Server mit Cloudflare dahinter. Wählen Sie zuerst Standard.</string>
+    <string name="seal_games">Bei aktiviertem abgeschirmtem Schutz nicht verfügbar.</string>
+    <string name="seal_no_pair">Es wurde gerade keine abgeschirmte Verbindung gefunden. Über einen Server verbinden?</string>
+    <string name="seal_no_pair_closed">Es wurde gerade keine abgeschirmte Verbindung gefunden. Sie haben festgelegt, dass Ihre Adresse immer verborgen bleibt. Daher wird keine schwächere Verbindung verwendet.</string>
+    <string name="seal_id_checked">Der Weg zum Server ist verschlüsselt und seine Identität wird geprüft</string>
+    <string name="seal_id_checked_hint">Reality, geprüftes TLS, WireGuard oder Shadowsocks mit moderner Verschlüsselung.</string>
+    <string name="seal_id_unchecked">Verschlüsselt, aber die Identität des Servers wird nicht geprüft</string>
+    <string name="seal_id_unchecked_hint">Jemand auf dem Übertragungsweg könnte ein anderes Zertifikat vorzeigen. Die App bevorzugt automatisch Server mit geprüfter Identität.</string>
+    <string name="seal_guard_line">Der erste Server sieht Ihre Websites nicht</string>
+    <string name="seal_guard_line_hint">Der Datenverkehr läuft über Cloudflare WARP. Daher kann der erste Server die Seiten weder lesen noch verändern.</string>
+    <string name="seal_checked_only">Nur mit geprüfter Identität</string>
+    <string name="seal_checked_only_hint">Weniger Server verfügbar</string>
+    <string name="seal_page">Schutz</string>
+    <string name="seal_page_hint">Wer sieht, welche Websites Sie öffnen</string>
+    <string name="seal_risk">Websites vor dem Serverbetreiber verbergen</string>
+    <string name="seal_risk_hint">Der Schutz „Abgeschirmt“ führt über Cloudflare hinter dem Server</string>
+</resources>

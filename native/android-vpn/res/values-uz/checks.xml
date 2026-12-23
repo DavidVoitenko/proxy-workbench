@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Saytlar haqiqiy manzilingizni ko‘radi. Baribir tekshirilsinmi?</string>
+    <string name="site_server_opens">Bu server orqali ochiladi</string>
+    <string name="site_server_refuses">Bu sayt server manzilini qabul qilmaydi</string>
+    <string name="site_find">Bu saytni ochadigan server topish</string>
+    <string name="site_direct">Serversiz tekshirish</string>
+    <string name="site_direct_opens">Serversiz ham ochiladi</string>
+    <string name="trouble_site_silent">Bu sayt sinab ko‘rilgan serverlarning hech birida ochilmadi. Uy manzilli o‘z proksingiz ko‘pincha yordam beradi.</string>
+    <string name="note_closed">Serverlar javob bermayapti, internet uzilgan</string>
+    <string name="note_closed_more">Ilova qidirishda davom etadi. Serversiz saytlar manzilingizni ko‘radi.</string>
+    <string name="note_closed_search">Ilova qidirishda davom etadi.</string>
+    <string name="note_open">Serversiz ochish</string>
+    <string name="sign_in_past">VPNdan faqat shu sahifa tashqariga chiqadi</string>
+    <string name="trouble_clock">Telefon sanasi yoki vaqti noto‘g‘ri, shu sabab saytlar ochilmayapti.</string>
+    <string name="help_date">Sana sozlamalarini ochish</string>
+    <string name="health_clock">Telefon sanasi noto‘g‘ri</string>
+    <string name="auto_step_block">Manzilingiz doim yashirin bo‘lishi uchun «VPNsiz ulanishlarni bloklash»ni ham yoqing</string>
+    <string name="auto_block_hint">VPNdan tashqarida qoldirgan ilovalaringiz internetsiz qoladi. Bularning barchasini o‘chirish uchun shu joyni oching.</string>
+    <string name="auto_is_on">«Doim yoqilgan VPN» yoqilgan</string>
+    <string name="auto_is_locked">«Doim yoqilgan VPN» yoqilgan, VPNdan tashqariga hech narsa chiqmaydi</string>
+    <string name="auto_silent">Bildirishnomalar o‘chiq</string>
+    <string name="auto_silent_hint">VPN qachon uzilganini bilmaysiz</string>
+    <string name="auto_battery">VPN o‘z-o‘zidan to‘xtaydimi?</string>
+    <string name="auto_battery_hint">Bu ilovaga batareya cheklovlarisiz ishlashga ruxsat bering</string>
+    <string name="routes_lock">Ilova ishlamayotganda ham</string>
+    <string name="routes_lock_hint">Buni faqat Androidning o‘zi qila oladi</string>
+    <string name="review_over">Ro‘yxatga ko‘pi bilan %1$s ta server sig‘adi. Qo‘shilmadi: %2$s.</string>
+    <string name="review_add_alive">Ishlayotganlarini qo‘shish: %1$s</string>
+    <string name="review_add_all">Hammasini qo‘shish: %1$s</string>
+    <string name="home_unproven">Mamlakat tasdiqlanmadi</string>
+</resources>

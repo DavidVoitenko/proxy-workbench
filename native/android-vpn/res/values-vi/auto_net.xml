@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Tự bật khi dùng Wi-Fi lạ</string>
+    <string name="autonet_row_hint">Tự kết nối ngoài mạng ở nhà</string>
+    <string name="autonet_lead">Khi dùng Wi-Fi bạn chưa đánh dấu là mạng ở nhà, VPN tự kết nối với quốc gia, chế độ bảo vệ và các trang web bạn chọn lần trước.</string>
+    <string name="autonet_on">Bật</string>
+    <string name="autonet_off">Tắt</string>
+    <string name="autonet_wifi_hint">Tự bật trong mạng Wi-Fi chưa đánh dấu là mạng ở nhà</string>
+    <string name="autonet_mobile">Tự bật khi dùng mạng di động</string>
+    <string name="autonet_mobile_hint">Tự kết nối khi dùng dữ liệu di động</string>
+    <string name="autonet_now_section">Mạng hiện tại</string>
+    <string name="autonet_now_strange">Hiện tại: mạng lạ</string>
+    <string name="autonet_now_home">Hiện tại: mạng ở nhà</string>
+    <string name="autonet_now_mobile">Hiện tại: mạng di động</string>
+    <string name="autonet_now_portal">Hiện tại: Wi-Fi đang chờ đăng nhập</string>
+    <string name="autonet_now_vpn">Hiện tại: VPN khác đang bật</string>
+    <string name="autonet_now_other">Hiện tại: mạng có dây hoặc mạng khác</string>
+    <string name="autonet_now_none">Hiện tại: không có Wi-Fi</string>
+    <string name="autonet_mark_home">Đây là mạng ở nhà</string>
+    <string name="autonet_forget_this">Quên mạng này</string>
+    <string name="autonet_router_note">Mạng được nhận diện bằng địa chỉ bộ định tuyến, không cần quyền truy cập vị trí hay tên Wi-Fi. Quán cà phê có cùng cài đặt bộ định tuyến có thể bị nhận nhầm là nhà. Để VPN luôn bật ở mọi nơi, hãy dùng tùy chọn bên dưới. Nếu đổi bộ định tuyến, hãy chạm lại vào “Đây là mạng ở nhà”.</string>
+    <string name="autonet_home_section">Khi dùng mạng ở nhà</string>
+    <string name="autonet_home_nothing">Không làm gì</string>
+    <string name="autonet_home_turn_off">Tắt nếu VPN tự bật</string>
+    <string name="autonet_home_note">VPN bạn tự bật sẽ tiếp tục bật. VPN bạn tự tắt sẽ không bật lại cho đến khi mạng thay đổi.</string>
+    <string name="autonet_homes_section">Mạng ở nhà đã ghi nhớ</string>
+    <string name="autonet_homes_empty">Chưa lưu mạng ở nhà nào.</string>
+    <string name="autonet_home_item">Mạng ở nhà %1$s</string>
+    <string name="autonet_home_added">Đã lưu %1$s</string>
+    <string name="autonet_home_added_now">Đã lưu %1$s · hiện tại</string>
+    <string name="autonet_forget_item">Quên %1$s</string>
+    <string name="autonet_bg_section">Khi ứng dụng đã đóng</string>
+    <string name="autonet_always_on_active">VPN luôn bật đang được bật trong Android, nên Android giữ VPN bật ở mọi nơi.</string>
+    <string name="autonet_always_on">VPN luôn bật trong Android</string>
+    <string name="autonet_always_on_hint">Đáng tin cậy hơn nếu bạn muốn VPN bật trên mọi mạng</string>
+    <string name="autonet_battery">Không hạn chế</string>
+    <string name="autonet_battery_hint">Cho phép Android chạy VPN ở chế độ nền trên Android 12 trở lên</string>
+    <string name="autonet_silent">Cho phép thông báo</string>
+    <string name="autonet_silent_hint">Cần thiết cho nút Kết nối nếu Android chặn việc khởi chạy trong nền</string>
+    <string name="autonet_bg_note">Nếu Android chặn việc khởi chạy trong nền, một thông báo có nút Kết nối sẽ hiện ra. Wi-Fi có trang đăng nhập sẽ chờ bạn đăng nhập.</string>
+    <string name="autonet_channel">VPN tự động theo mạng</string>
+    <string name="autonet_note_title_wifi">Mạng Wi-Fi lạ</string>
+    <string name="autonet_note_title_mobile">Mạng di động</string>
+    <string name="autonet_note_blocked">Android đã chặn VPN khởi chạy trong nền. Chạm vào Kết nối để bật VPN.</string>
+    <string name="autonet_note_open">Chạm vào Kết nối để bật VPN trên mạng này.</string>
+</resources>

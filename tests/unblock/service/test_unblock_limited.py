@@ -206,6 +206,7 @@ class Flapping(Case):
         with mock.patch.object(diagnose, 'whitelist', flaps):
             until(lambda: next(answers, None) is None)
             time.sleep(1)
+            until(lambda: self.view()['way'])       # A search that is still under way has none yet.
             self.assertEqual((self.view()['way'], self.ok('state')['auto']['network']), ('public', 'limited'))
 
     def test_a_key_that_works_under_limits_is_left_alone(self):
@@ -304,6 +305,13 @@ class Flapping(Case):
 class Hiding(Case):
     """While connected, a way that hides the address gives way by itself only to another one that hides it."""
 
+    def test_a_connection_stays_when_the_reserve_cannot_be_saved(self):
+        with mock.patch.object(type(self.service.reserve), 'mark', side_effect=UnblockError('storage_failed')) as mark:
+            self.limited()
+        self.assertTrue(mark.called)
+        self.assertEqual(self.view()['phase'], 'connected')
+        self.assertNotIn('stop', self.sessions[0].log)
+
     def limited(self, consent=True, **options):
         """Connected through the reserve, or without a consent through a Tor with bridges, in a network with limits."""
         self.active, self.service.finding = True, None
@@ -340,6 +348,7 @@ class Hiding(Case):
                 self.service.auto._own = frozenset(node.key for node in self.service.usable(False))     # Known already.
                 self.opens.add('Mine')
                 self.assertEqual(self.after(), 'Mine')
+                until(lambda: 'whitelist_off' in self.codes())      # The word about it follows the change.
                 self.assertIn('whitelist_off', self.codes())
                 self.stop()
                 self.ok('remove', ids=[self.ident('Mine')])
@@ -495,8 +504,8 @@ class Hiding(Case):
         patch.stop()
         self.active = False                                     # The limits end, and the way back is the same.
         self.opens.add('Public')
-        until(lambda: (self.view()['current'] or {}).get('name') == 'Public', 10)
-        until(lambda: 'whitelist_off' in self.codes())
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Public', 30)
+        until(lambda: 'whitelist_off' in self.codes(), 30)     # a busy Windows machine needs its time
 
     def test_a_dead_network_still_says_so(self):
         self.unknown_country()
@@ -589,6 +598,33 @@ class ReserveOrder(Case):
         self.assertEqual([node.server for node in found], ['8.8.8.8', 'lost.example.org', '8.8.4.4'])
         self.assertEqual((found[0].sni, found[0].options['ws-opts']['headers'], found[0].source),
                          ('known.example.org', {'Host': 'known.example.org'}, rows[0].source))
+
+
+class ReserveFile(Case):
+    def test_a_moment_in_which_the_file_cannot_be_read_does_not_empty_the_reserve(self):
+        """Windows refuses to open a file while it is being replaced. The page asks for the state in that very moment."""
+        self.reserve('Kept', 'Spare')
+        reserve, ident = self.service.reserve, stranger('Kept', 1000).key[:16]
+        self.assertEqual(len(reserve.nodes()), 2)
+        reserve.save(reserve.nodes(), 2000)
+        with mock.patch.object(Path, 'read_bytes', side_effect=PermissionError):
+            self.assertEqual(len(reserve.nodes()), 2, 'the last ones that were read')
+        self.assertEqual((len(reserve.nodes()), reserve.view()['checked_at']), (2, 2000), 'read anew as soon as it can be')
+        reserve.mark(ident)
+        self.assertEqual(len(json.loads(reserve.path.read_text('utf-8'))['nodes']), 2, 'and nothing of it is lost')
+
+    def test_a_reserve_that_cannot_be_read_is_not_written_over(self):
+        self.reserve('Kept', 'Spare')
+        saved = self.service.reserve.path.read_bytes()
+        fresh = type(self.service.reserve)(self.service)        # A new process, and its first look is refused.
+        with mock.patch.object(Path, 'read_bytes', side_effect=PermissionError):
+            self.assertEqual(fresh.nodes(), [])
+            for change in (lambda: fresh.mark(stranger('Kept', 1000).key[:16]), lambda: fresh.merge([stranger('New', 1001)], 3000),
+                           lambda: fresh.save([], 3000)):
+                with self.assertRaises(UnblockError):
+                    change()
+        self.assertEqual(self.service.reserve.path.read_bytes(), saved)
+        self.assertEqual(len(fresh.nodes()), 2)
 
 
 class OwnEntry(Case):

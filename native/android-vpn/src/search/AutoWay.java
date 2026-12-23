@@ -62,7 +62,7 @@ public final class AutoWay {
     public static final String UNPROVEN = "unproven"; // servers have answered, and nobody could show that sites do not see the phone behind them
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
-    private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
+    private static final long[] PAUSE_MS = {60_000, 180_000, 600_000, 600_000, 900_000, 1_800_000};
     private final Phone phone;
     private final EnumMap<Way, Mark> marks = new EnumMap<>(Way.class);
     private final ArrayDeque<Way> left = new ArrayDeque<>();
@@ -73,6 +73,7 @@ public final class AutoWay {
     private boolean moving;
     private boolean detour; // the present way was chosen where only approved sites open
     private boolean quiet;  // looks for a better way than a detour, which carries the traffic meanwhile
+    private boolean rotating; // looks for another server beside the connection, which goes on meanwhile
     private int failures;
     private static final int HOPS = 3; // servers that stop after the first kilobytes, before one of them has to do
     private int hops;
@@ -100,8 +101,19 @@ public final class AutoWay {
 
     /** Check-only requests ignore PICKED and spare priority, so send just the requested group. A found pair is no single server. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
+        return candidates(nodes, strangers, 0L);
+    }
+
+    /** Same, ordering strangers by this device's seed when `seed != 0`. Own servers keep exact order. */
+    static OpenNodes candidates(OpenNodes nodes, boolean strangers, long seed) {
         OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers && !Pairs.pair(node));
-        return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
+        if (result.nodes.isEmpty()) return result;
+        if (strangers && seed != 0L && result.nodes.size() > 1) {
+            java.util.List<OpenNodes.Node> shuffled = new java.util.ArrayList<>(result.nodes);
+            shuffled.sort((a, b) -> Spread.compare(seed, a.key, b.key));
+            return OpenNodes.strangers(shuffled).choose(OpenNodes.Mode.AUTO, null);
+        }
+        return result.choose(OpenNodes.Mode.AUTO, null);
     }
 
     /** Add only the candidate we will use. Keep the subscription, settings and public origin. */
@@ -139,7 +151,15 @@ public final class AutoWay {
 
     boolean moving() { return moving; }
     boolean detour() { return detour; }
-    boolean quiet() { return quiet; }
+    boolean quiet() { return quiet || rotating; }
+    boolean peeking() { return quiet; }
+    boolean rotating() { return rotating; }
+
+    /** Quietly looks for another server beside the running connection. Keeps the current one when none works. */
+    void rotate() {
+        rotating = true;
+        start(true);
+    }
 
     /**
      * The limits under which the present way was chosen are over. It goes on until an own server or a fresh public one has
@@ -168,7 +188,7 @@ public final class AutoWay {
     boolean giveUp() {
         if (!moving) return false;
         boolean still = detour;
-        moving = quiet = false;
+        moving = quiet = rotating = false;
         Way before = phone.back();
         if (before == null) return false;
         watch(before);
@@ -226,6 +246,10 @@ public final class AutoWay {
         if (quiet) {
             left.add(Way.OWN);
             left.add(Way.PUBLIC);
+        } else if (rotating) {
+            left.add(Way.OWN);
+            left.add(Way.PUBLIC);
+            left.add(Way.RESERVE);
         } else if (lost == null) {
             // What has worked before goes first, but not before a key that the person has just added, and the
             // reserve only where it is needed.
@@ -263,7 +287,7 @@ public final class AutoWay {
 
     private void cancelled() {
         current = chosen = null;
-        failed = held = moving = detour = quiet = false;
+        failed = held = moving = detour = quiet = rotating = false;
         download = Download.NONE;
         badSince = -1;
         marks.clear();
@@ -279,6 +303,9 @@ public final class AutoWay {
         left.addFirst(Way.RESERVE);
         if (own) left.addFirst(Way.OWN);
     }
+
+    /** The search goes on in another network. What the one before let through says nothing about it. */
+    void elsewhere() { limited = phone.limited(); }
 
     /** This way is not open to this person, whatever the network is like. */
     private boolean closed(Way way) {
@@ -314,7 +341,7 @@ public final class AutoWay {
                 continue;
             }
             marks.put(current, Mark.TRYING);
-            limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000
+            limit = quiet() || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000
                 : current == Way.WARP ? 75_000 : current == Way.TOR ? 270_000 : 40_000;
             early = current == Way.TOR && left.stream().anyMatch(way -> !closed(way));
             if (early) limit = 90_000;
@@ -392,12 +419,16 @@ public final class AutoWay {
     /** The core has refused a server because of the address. From now on no end of this search switches the VPN off. */
     void hold() { held = true; }
 
-    /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
+    private static boolean ends(String code) {
+        return code.equals("consent_required") || code.equals("stopped") || code.equals("vpn_is_on");
+    }
+
+    /** `consent_required`, `stopped` and `vpn_is_on` end the session. After any other end a session that has worked before stays. */
     public void finish(String code) {
         given = code;
-        if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
-        moving = quiet = false;
-        Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
+        if (!ends(code) && giveUp()) return;
+        moving = quiet = rotating = false;
+        Way session = held && !ends(code) ? phone.session() : null;
         if (session != null) {
             if (running()) marks.put(current, Mark.FAILED);
             left.clear();
@@ -406,7 +437,9 @@ public final class AutoWay {
             chosen = session;
             reason = lostReason = code;
             badSince = phone.now();
-            again = badSince + PAUSE_MS[Math.min(failures++, PAUSE_MS.length - 1)];
+            boolean gone = code.equals("no_network"); // says nothing about the servers, so the rests do not grow over it
+            again = badSince + (gone ? AGAIN_MS : PAUSE_MS[Math.min(failures, PAUSE_MS.length - 1)]);
+            failures = gone ? Math.max(failures, 1) : failures + 1; // never 0 here, or nobody waits for the next network
             phone.rest();
             return;
         }
@@ -425,6 +458,9 @@ public final class AutoWay {
     private static boolean matches(Way way, Health health) {
         if (way == Way.WITHOUT_SERVER) return health.state == Health.State.BYPASS;
         if (health.state != Health.State.CONNECTED || health.service != (way == Way.TOR || way == Way.WARP)) return false;
+        // The second server of a pair says who sees the sites. That may be the person's own one or Cloudflare, and the pair still
+        // stands among the servers of strangers because of the first one.
+        if (health.pair && !health.stranger) return way == Way.OWN || strange(way);
         return health.stranger == (strange(way) || way == Way.TOR);
     }
 
@@ -435,6 +471,7 @@ public final class AutoWay {
                 badSince = -1;
                 lostReason = "";
                 if (health.state != Health.State.NO_NETWORK) recovered();
+                else again = Math.min(again, phone.now() + LOST_MS); // the next network is a new chance, so a long rest ends here
                 if (health.cut && strange(chosen) && hops < HOPS && phone.strangersAllowed()) {
                     hop();
                     return;
@@ -472,7 +509,7 @@ public final class AutoWay {
             left.clear();
             reason = "";
             held = true;
-            moving = quiet = false;
+            moving = quiet = rotating = false;
             detour = limited || roundabout(chosen);
             failures = 0;
         } else if (health.state == Health.State.ALLOWED_ONLY) {

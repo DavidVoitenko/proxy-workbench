@@ -89,6 +89,9 @@
 @layer shell-motion, workspace-shell;
 
 @layer shell-motion {
+  /* The arrow of a field has a place of its own, so it never lies on the words, and the two fields are as wide as their words. */
+  #shell-results #shell-filter-inline .tb-mini-field select { padding-inline: 12px 34px !important; text-overflow: ellipsis !important; }
+  @media (width >= 1000px) { #shell-filter-inline { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) fit-content(230px) fit-content(230px) !important; } }
   .shell-paused *, .shell-paused *::before, .shell-paused *::after, .shell-paused dialog::backdrop {
     animation-play-state: paused !important;
     transition: none !important;

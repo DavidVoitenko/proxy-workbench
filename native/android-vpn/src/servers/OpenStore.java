@@ -15,6 +15,9 @@ import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import org.proxyworkbench.vpn.AutoNetWatch;
+import org.proxyworkbench.vpn.PauseAlarm;
+import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.check.Checkup;
 import org.proxyworkbench.vpn.search.Atlas;
 import org.proxyworkbench.vpn.search.Finds;
@@ -30,6 +33,8 @@ public final class OpenStore {
     private static final String ALIAS = "open-nodes-v2";
     private static final String NODES = "open-v2", RESERVE = "reserve-v1", LIST = "list-v1", FOUND = "found-v1", ATLAS = "atlas-v1";
     private static final int MAX = 4 << 20;
+    private static volatile OpenStore cached;
+    private static long cachedMtime, cachedLength;
     public final OpenNodes state;
     private final byte[] revision;
 
@@ -99,17 +104,37 @@ public final class OpenStore {
     }
 
     public synchronized static OpenStore load(Context context) throws Exception {
+        File base = file(context, NODES).getBaseFile();
+        long mtime = base.lastModified(), length = base.length();
+        OpenStore hit = cached;
+        if (hit != null && length > 0 && mtime == cachedMtime && length == cachedLength) return hit;
         byte[] data = sealed(context, NODES);
-        return data == null ? new OpenStore(OpenNodes.EMPTY, new byte[32])
-            : new OpenStore(OpenNodes.restore(open(data)), MessageDigest.getInstance("SHA-256").digest(data));
+        if (data == null) {
+            cached = null;
+            cachedMtime = cachedLength = 0;
+            return new OpenStore(OpenNodes.EMPTY, new byte[32]);
+        }
+        OpenStore loaded = new OpenStore(OpenNodes.restore(open(data)), MessageDigest.getInstance("SHA-256").digest(data));
+        cached = loaded;
+        cachedMtime = base.lastModified();
+        cachedLength = base.length();
+        return loaded;
     }
 
     /** Replace exactly the reviewed revision and read the result back. */
     public synchronized static OpenStore save(Context context, OpenStore reviewed, OpenNodes state) throws Exception {
-        if (!MessageDigest.isEqual(reviewed.revision, load(context).revision)) throw new IllegalStateException();
-        write(context, NODES, state.save());
-        OpenStore saved = load(context);
-        if (!saved.state.save().equals(state.save())) throw new IllegalStateException();
+        byte[] before = sealed(context, NODES);
+        byte[] beforeRevision = before == null ? new byte[32] : MessageDigest.getInstance("SHA-256").digest(before);
+        if (!MessageDigest.isEqual(reviewed.revision, beforeRevision)) throw new IllegalStateException();
+        String payload = state.save();
+        write(context, NODES, payload);
+        byte[] written = sealed(context, NODES);
+        if (written == null || !open(written).equals(payload)) throw new IllegalStateException();
+        OpenStore saved = new OpenStore(state, MessageDigest.getInstance("SHA-256").digest(written));
+        File base = file(context, NODES).getBaseFile();
+        cached = saved;
+        cachedMtime = base.lastModified();
+        cachedLength = base.length();
         ReserveKeeper.added(context, reviewed.state, saved.state);
         return saved;
     }
@@ -209,9 +234,14 @@ public final class OpenStore {
     }
 
     public synchronized static void clear(Context context) throws Exception {
+        cached = null;
+        cachedMtime = cachedLength = 0;
         keys().deleteEntry(ALIAS);
         bodies(context, -1);
         ReserveKeeper.cleared(context);
+        QuickStore.cleared(context);
+        AutoNetWatch.cleared(context);
+        PauseAlarm.cancel(context);
         Known.cleared(context);
         Tor.cleared(context);
         Warp.cleared(context);

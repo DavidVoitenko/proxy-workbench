@@ -9,7 +9,7 @@ description: Установка, первая проверка личного с
 
 [Установка](#install) · [Открыть сайты](#open) · [Первая проверка](#check) · [Шлюз](#gateway) · [API](#api) · [Экспорт](#export) · [Частые вопросы](#faq) · [Решение проблем](#help)
 
-[Версия 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
+[Версия 4.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [Что изменилось](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Планы](../development/next.md#ru)
 
 Нативные VPN-клиенты собираются отдельно. В конце каждого раздела можно раскрыть дополнительные инструкции.
 
@@ -21,24 +21,24 @@ description: Установка, первая проверка личного с
 
 > **Установщики не подписаны издателем.** Сравните SHA-256 с доверенным значением для того же файла. Если оно отсутствует или не совпадает, не открывайте файл. [Предупреждения при загрузке](download-warnings.md). Сверка суммы не подтверждает издателя.
 
-- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
-- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
+- **Mac с чипом M (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
+- **Windows x64** · [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Переносимый ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Полный архив исходников](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
 
 Перед установкой сохраните резервную копию данных. В Windows 11 ARM64 значок в трее может не появиться. Нажмите **Alt+Tab** и выберите окно Proxy Workbench или запустите приложение ещё раз.
 
 **Установка wheel.** После проверки SHA-256 активируйте отдельное окружение с Python 3.11 или новее. Выполните команды в папке загрузки.
 
 ```sh
-python -m pip install ./proxy_workbench-4.0.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.1.0-py3-none-any.whl
 proxy-workbench
 ```
 
 В Linux или на другом компьютере с Python 3.11+, Git и pipx установите версию из тега и запустите приложение.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0
 proxy-workbench
 ```
 
@@ -85,7 +85,7 @@ proxy-workbench
 
 Перед установкой TUN в Windows [сверьте комплект и состояние системы](../development/vpn-windows-service.md#offline-preflight) с помощью `Test-WindowsTunnel.ps1` в обычном 64-разрядном PowerShell. При отказе или неполном результате остановите установку. Скрипт ничего не устанавливает и не запускает службу.
 
-[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски).
+[Workbench VPN для Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) работает на устройствах с Android 10 и новее: телефонах, планшетах, Android TV и Chromebook. По ссылке файл почти для любого телефона. [Для ТВ-приставок, старых телефонов и Chromebook нужен другой](../development/vpn-preview.ru.md#какой-файл-скачать). [Перенесите зашифрованный пул из Desktop](../development/vpn-preview.ru.md#личный-пул-для-android) и подключитесь к своим серверам Trojan/TLS. Чтобы подключиться через определённую страну, откройте **Страны** и [нажмите на любую страну списка](../phone/personal-vpn-android.md#choose-a-country): приложение проверит её серверы и подключится, только если сайты действительно видят эту страну. При включённом VPN страница [**Скорость и чистота**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) показывает скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN. **Ещё → Бесплатные прокси** [находит работающие HTTP и SOCKS5](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы передать приложение другому, откройте **Ещё → Поделиться приложением**: там код и ссылка на GitHub, а [**GitHub не открывается?**](../phone/personal-vpn-android.md#коротко-по-русски) передаёт само приложение. Как поучаствовать, показывает страница [**О проекте**](../phone/personal-vpn-android.md#коротко-по-русски). Чтобы перенести настройки на новый телефон, откройте **Ещё → Перенести на другой телефон** ([подробнее](../start/phone-android.ru.md#перенести-на-другой-телефон)).
 
 Для [загрузки на другой компьютер](update-mirrors.md#fetch-for-another-computer) укажите `--fetch-target` и отдельный кеш. Установка не запускается. Перед выдачей профиля [проверьте, что именно импортировал Hiddify Core](../phone/device-bundle.md#check-a-hiddify-core-import).
 
@@ -237,6 +237,7 @@ proxy-workbench
 | --- | --- |
 | Другую страну | **Страна**. Сначала там стоит **Самая быстрая** |
 | Все программы, а не только браузер | **Все способы и настройки → Весь компьютер**, переключатель виден, пока вы подключены через сервер. [Инструкция](../start/whole-computer.ru.md) |
+| Только браузер, без установки | Расширение для браузера с одной кнопкой. [Инструкция](../start/extension.ru.md) |
 | Только некоторые сайты или все, кроме банка | **Все способы и настройки → Выбрать, какие сайты идут через подключение** |
 | Чтобы при обрыве VPN сайты в браузере ждали | **Все способы и настройки → Выбрать, какие сайты идут через подключение**, затем **Не выходить в интернет, если связь пропала** и **Сохранить**. Программам, которые не замечают VPN, нужен ещё и **Весь компьютер** |
 | Сайты, которые должны открываться | **Все способы и настройки → Указать сайты, которые должны открываться → Какие сайты должны открываться?** До восьми |
@@ -249,7 +250,7 @@ proxy-workbench
 
 ### На телефоне
 
-- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. [Инструкция](../start/phone-android.ru.md)
+- Для **Android** есть своё приложение, Workbench VPN, с той же кнопкой. Оно раздаёт VPN [телевизору, приставке и компьютеру](../start/tv-console-router.ru.md) по QR-коду, само включается в чужом Wi-Fi, прячется за другим значком и переезжает на новый телефон. [Инструкция](../start/phone-android.ru.md)
 - **iPhone:** нажмите на компьютере **Подключить телефон**. Есть три способа: через бесплатные серверы, совсем без приложений по тому же Wi-Fi и со своим прокси. [Инструкция](../start/phone-iphone.ru.md)
 
 ### С другими людьми
@@ -1316,7 +1317,7 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Насколько безопасны бесплатные серверы и прокси?
 
-Их держат незнакомые люди. Владелец видит, какие сайты вы открываете, а страницы без HTTPS может прочитать и изменить. Сайты и видео смотреть можно, а пароли, банк, работу и документы открывайте без чужого сервера. В таблице [«Насколько это безопасно?»](../start/is-it-safe.ru.md) сравнены бесплатный сервер, бесплатный и платный прокси, свой сервер и способ без сервера. Там же написано, что делать, если пароль уже введён. В версиях новее 4.0.0 эта страница есть и в приложении: **Интернет → Все способы и настройки**.
+Их держат незнакомые люди. Владелец видит, какие сайты вы открываете, а страницы без HTTPS может прочитать и изменить. Сайты и видео смотреть можно, а пароли, банк, работу и документы открывайте без чужого сервера. В таблице [«Насколько это безопасно?»](../start/is-it-safe.ru.md) сравнены бесплатный сервер, бесплатный и платный прокси, свой сервер и способ без сервера. Там же написано, что делать, если пароль уже введён. В версиях новее 4.1.0 эта страница есть и в приложении: **Интернет → Все способы и настройки**.
 
 ### Как отбирать адреса по странам без внешних запросов?
 
@@ -1338,15 +1339,22 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 ### Можно ли пользоваться программой на работе, копировать и менять её?
 
-Да, бесплатно. Программа под лицензией MIT, приложение для Android под GPL-3.0. **Как это работает → Лицензии** показывает, чьи части есть в вашей копии. [Что разрешает каждая лицензия](licences.ru.md)
+Да, бесплатно. Программа под лицензией AGPL-3.0-only, приложение для Android под GPL-3.0. **Как это работает → Лицензии** показывает, чьи части есть в вашей копии. [Что разрешает каждая лицензия](licences.ru.md)
 
 ### Как скрыть сайты от владельца сервера?
 
-На странице **Интернет** выберите **Все способы и настройки → Защита: обычная или двойная → Двойная**. Первый сервер будет знать вас, но не сайты, а второй — сайты, но не вас. [Двойная защита и её пределы](../vpn/double-protection.ru.md).
+На странице **Интернет** выберите **Все способы и настройки → Защита: обычная, закрытая или двойная**.
+
+- **Закрытая**: трафик идёт через сервер с UDP (бесплатный или свой), а за ним через Cloudflare WARP. Владелец сервера видит только зашифрованный поток до Cloudflare, а не открываемые сайты. Cloudflare видит сайты и адрес сервера, а не ваш адрес. Сначала примите условия Cloudflare на странице WARP: галочка никогда не ставится сама. Когда вы скрываете адрес или выбираете закрытую защиту без ключа, ключ устройства регистрируется через сервер. Если прежний ключ был зарегистрирован напрямую с этого компьютера, приложение предупредит об этом и предложит удалить его и зарегистрировать новый через сервер. Если закрытый путь прерывается, трафик останавливается без автоматического перехода на один сервер. Ограничения: Cloudflare это одна компания, и она видит открываемые сайты, некоторые сайты не пускают адреса WARP или задают больше проверок, провайдер всё равно видит использование VPN, и скорость ниже, чем через один сервер.
+- **Двойная**: первый сервер знает вас, но не сайты, а второй знает сайты, но не вас. [Двойная защита и её пределы](../vpn/double-protection.ru.md).
+
+В блоке **Что защищено сейчас** и на странице подключения показано, зашифрован ли путь до сервера и проверяется ли его подлинность, или путь зашифрован без проверки подлинности. Автовыбор предпочитает проверенные серверы, даже если непроверенный отвечает на 300 мс быстрее. Включите **Только с проверкой сервера** в настройках защиты, чтобы пропускать непроверенные серверы (серверов может быть меньше).
+
+В приложении для Android выбор тот же: **Ещё → Защита**.
 
 ### Как предложить источник?
 
-Новая установка читает все 112 списков, которые программа умеет читать. В 32 из них при проверке не нашлось своих рабочих прокси, или список читается до минуты. Они читаются последними и не задерживают первые результаты. [В каком порядке проверяются адреса](guide.ru.md#быстрый-поиск-n-прокси-и-нужные-страны).
+Новая установка читает все 113 списков, которые программа умеет читать. В 32 из них при проверке не нашлось своих рабочих прокси, или список читается до минуты. Они читаются последними и не задерживают первые результаты. [В каком порядке проверяются адреса](guide.ru.md#быстрый-поиск-n-прокси-и-нужные-страны).
 
 В рабочей ветке откройте **Источники → Предложить источник**. Сначала поищите совпадение в каталоге. Просмотрите счётчики и отправляйте только разрешённую к публикации ссылку. Если источник уже есть, его можно включить для следующего сбора. [Подготовка заявки](../development/source-proposal.md) · [Задача №6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 

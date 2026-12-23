@@ -43,7 +43,9 @@ class Installation(unittest.TestCase):
             host = desktop.DesktopHost(layout, platform=self.platform, tray=False)
             host.adopt(server.server)
             with catalog._condition:
-                self.assertTrue(catalog._condition.wait_for(lambda: not catalog.status()['checking'], timeout=5))
+                # The check reads every saved row, 265,001 in the largest test. The limit only catches one that never ends.
+                self.assertTrue(catalog._condition.wait_for(lambda: not catalog.status()['checking'], timeout=40),
+                                'the check of the installation did not end')
             result = server.client.get('/api/version-notice').json()['catalog']
             count = len(case.commands)
             self.assertEqual(result, server.client.get('/api/version-notice').json()['catalog'])

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Was sich öffnen lässt</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT und andere</string>
+    <string name="opens_lead">Die App öffnet die Websites selbst. Anmelden, Anrufe und Videos können anders funktionieren.</string>
+    <string name="opens_tip">Lässt sich etwas nicht öffnen? Tippen Sie darauf. Die App sucht dann einen passenden Server.</string>
+    <string name="opens_start">Öffnen prüfen</string>
+    <string name="opens_find">Nach einem Server suchen, über den sich %1$s öffnen lässt? Ihre aktuelle Verbindung bleibt bestehen, bis einer gefunden ist.</string>
+    <string name="opens_find_yes">Suchen</string>
+</resources>

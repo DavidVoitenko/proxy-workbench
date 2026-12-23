@@ -23,7 +23,7 @@ import org.proxyworkbench.vpn.state.Json;
 public final class Reserve {
     static final int SIZE = 100;
     static final long DAY = 86_400;
-    private static final int TESTS = 200; // servers of the lists that one collection may have to test
+    static final int TESTS = 200; // servers of the lists that one collection may have to test
     public static final Reserve EMPTY = new Reserve(OpenNodes.EMPTY, Collections.emptySet(), Collections.emptySet(), 0);
 
     final OpenNodes list;           // in the order to try them
@@ -66,15 +66,9 @@ public final class Reserve {
     }
 
     private static OpenNodes list(Collection<OpenNodes.Node> found) {
-        List<OpenNodes.Node> nodes = new ArrayList<>(found);
-        nodes.removeIf(node -> !node.closed()); // an earlier version has kept some that the network can read along
-        if (nodes.isEmpty()) return OpenNodes.EMPTY;
-        List<Object> rows = new ArrayList<>();
-        for (OpenNodes.Node node : nodes) rows.add(node.outbound());
-        Map<String, Object> document = new LinkedHashMap<>();
-        document.put("pwbpool", 2L);
-        document.put("nodes", rows);
-        return OpenNodes.EMPTY.add(OpenNodes.parse(Json.text(document)).ofStrangers());
+        List<OpenNodes.Node> closed = new ArrayList<>();
+        for (OpenNodes.Node node : found) if (!node.proxy() && node.closed()) closed.add(node); // an earlier version has kept some that the network can read along
+        return closed.isEmpty() ? OpenNodes.EMPTY : OpenNodes.strangers(closed);
     }
 
     /**
@@ -99,6 +93,16 @@ public final class Reserve {
             }
         }
         return result;
+    }
+
+    /** Lists for a manual "Get ready" run: whitelist lists where they exist, otherwise suited general lists. */
+    static List<PublicLists.Source> prepareSources(List<PublicLists.Source> all, String country, boolean small) {
+        List<PublicLists.Source> lists = sources(all, country);
+        if (!lists.isEmpty()) {
+            if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+            return lists;
+        }
+        return PublicLists.suited(all, country, false);
     }
 
     /**
@@ -150,7 +154,12 @@ public final class Reserve {
         return order(list.nodes, servers::contains, kept, at);
     }
 
-    static boolean due(int count, long at, long now) { return count == 0 || now < at || now - at >= DAY; }
+    static boolean due(int count, long at, long now) { return due(count, at, now, 0L); }
+
+    static boolean due(int count, long at, long now, long jitterSeconds) {
+        long delay = DAY + Math.max(0L, Math.min(Spread.JITTER_S, jitterSeconds));
+        return count == 0 || now < at || now - at >= delay;
+    }
 
     /** ASCII text for an encrypted file. */
     public String save() {

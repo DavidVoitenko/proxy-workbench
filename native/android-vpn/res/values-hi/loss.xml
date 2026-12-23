@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">अच्छा</string>
+    <string name="loss_fair">ठीक-ठाक</string>
+    <string name="loss_poor">खराब</string>
+    <string name="loss_line">पैकेट खोए: %1$s · %2$s</string>
+    <string name="loss_measuring">खोए हुए पैकेट जाँचे जा रहे हैं…</string>
+</resources>

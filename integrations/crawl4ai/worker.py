@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Container entry point. Read a verified UTF-8 document and return only a digest."""
 from contextlib import redirect_stdout
 import hashlib

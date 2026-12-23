@@ -41,6 +41,8 @@ import org.proxyworkbench.vpn.screens.EntryScreen;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
+import org.proxyworkbench.vpn.screens.MoveScreen;
+import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.screens.WelcomeScreen;
@@ -51,6 +53,7 @@ import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
 import org.proxyworkbench.vpn.screens.keys.ScanScreen;
 import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
@@ -64,9 +67,12 @@ import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Haptics;
 import org.proxyworkbench.vpn.ui.Navigation;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.QuietScene;
 import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Sheet;
 import org.proxyworkbench.vpn.ui.Theme;
@@ -93,6 +99,8 @@ public final class MainActivity extends Activity {
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
     private boolean interrupted, typing;
+    private final AppLock appLock = new AppLock();
+    private final Runnable onChanged = this::refresh;
     public AlertDialog preview;
     public OpenStore store;        // null when the saved list cannot be read
     public String failure = "";    // why the last start did not work, for the main page
@@ -105,6 +113,8 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         Crash.watch(this);
         Locales.load(this);
+        DiscreetStore.reconcile(this);
+        DiscreetStore.nameTask(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
@@ -129,6 +139,14 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(root);
+        // The root paints the whole ground itself, so the one of the window goes, but not before the first page stands there.
+        root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                root.postDelayed(() -> { if (!isDestroyed()) getWindow().setBackgroundDrawable(null); }, 300);
+                return true;
+            }
+        });
         load();
         stack.add(new HomeScreen());
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
@@ -141,8 +159,12 @@ public final class MainActivity extends Activity {
                 && idle() && !AutoRun.view().running()) stack.add(new WelcomeScreen());
         else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
         show(top());
-        if (state == null) handle(getIntent());
-        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
+        appLock.prepareOnCreate(this, root, ui);
+        if (state == null) {
+            if (appLock.locked()) appLock.deferIfLocked(getIntent());
+            else handle(getIntent());
+        }
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null && !appLock.locked()) Crash.ask(this); });
     }
 
     private WindowInsets fit(View view, WindowInsets insets) {
@@ -209,10 +231,15 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        TunnelService.changed = this::refresh;
+        TunnelService.changed = onChanged;
+        TunnelService.syncRotate();
+        AutoNetWatch.sync(this);
         TunnelService.look();
         ReserveKeeper.consider(this);
+        Known.preload(this);
+        Known.warm(this, state());
         AutoUpdate.opened(this);
+        appLock.onStart(this, root, ui, this::afterUnlock);
         if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
             interrupted = false;
@@ -235,15 +262,20 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
-        TunnelService.changed = null;
+        appLock.onStop();
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
         interrupted = top().working();
         top().leave();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
+        dismissPreview();
+        org.proxyworkbench.vpn.state.Model.unwatch();
         top().leave();
         for (Screen screen : stack) screen.closed();
+        displayed = null;
         super.onDestroy();
     }
 
@@ -288,7 +320,7 @@ public final class MainActivity extends Activity {
             ((android.view.ViewGroup) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             View behind = root.getChildAt(0);
             if (Ui.motion()) behind.animate().scaleX(.964f).scaleY(.964f).translationY(ui.dp(6))
-                .setInterpolator(Ui.EASE).setDuration(220).start();
+                .setInterpolator(Ui.EASE).setDuration(200).start();
             sheet = new Sheet(this, ui, page);
             root.addView(sheet);
             cover();
@@ -329,13 +361,14 @@ public final class MainActivity extends Activity {
             place.leftMargin = place.rightMargin = ui.dp(16);
         }
         screen.build();
+        if (!overlay && destination < 0) addQuietScene(screen, page);
         if (typing) Parts.pictures(page, false);
         if (animate && overlay) sheet.present();
         if (animate && !overlay && !closing) {
             if (destination >= 0 && previous >= 0 && Ui.motion()) {
-                page.setAlpha(.2f);
-                page.setTranslationX(ui.dp(32) * ((previous > destination) == ui.rtl() ? 1 : -1));
-                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(220).start();
+                page.setAlpha(.65f);
+                page.setTranslationX(ui.dp(18) * ((previous > destination) == ui.rtl() ? 1 : -1));
+                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(170).start();
             } else ui.enter(page,0,true);
         }
         page.setAccessibilityPaneTitle(screen.title());
@@ -353,6 +386,20 @@ public final class MainActivity extends Activity {
         whole.setMargins(-root.getPaddingLeft(), -root.getPaddingTop(), -root.getPaddingRight(), -root.getPaddingBottom());
         sheet.setLayoutParams(whole);
         sheet.foot(root.getPaddingBottom());
+    }
+
+    /** Adds a faded static scene at the bottom of short sub-pages when no spacer already claims the height. */
+    private void addQuietScene(Screen screen, LinearLayout page) {
+        String art = Polish.quietArt(screen.getClass().getSimpleName());
+        if (art == null) return;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            View child = page.getChildAt(i);
+            if (child instanceof QuietScene) return;
+            android.view.ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp instanceof LinearLayout.LayoutParams && ((LinearLayout.LayoutParams) lp).weight > 0f) return;
+        }
+        QuietScene scene = new QuietScene(ui, art);
+        page.addView(scene, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     /** The main page has a sky of its own, or takes it away again. */
@@ -394,6 +441,7 @@ public final class MainActivity extends Activity {
         message = text;
         tone = color;
         ui.tell(banner, text, color);
+        if (color == Ui.BAD && !text.isEmpty()) Haptics.error(banner);
         if (!text.isEmpty()) {
             if (Ui.motion()) scroll.smoothScrollTo(0, 0);
             else scroll.scrollTo(0, 0);
@@ -402,7 +450,21 @@ public final class MainActivity extends Activity {
 
     public void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
 
+    void afterUnlock() {
+        Intent pendingIntent = appLock.takeDeferred();
+        if (pendingIntent != null) handle(pendingIntent);
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null && !appLock.locked()) Crash.ask(this); });
+    }
+
+    public void verifyLock(String subtitle, java.util.function.Consumer<Boolean> callback) {
+        appLock.verify(this, DiscreetStore.appLabel(this), subtitle, callback);
+    }
+
     @Override public void onBackPressed() {
+        if (appLock.locked()) {
+            moveTaskToBack(true);
+            return;
+        }
         if (top().back()) return;
         if (stack.size() == 1) {
             super.onBackPressed();
@@ -439,6 +501,20 @@ public final class MainActivity extends Activity {
         if (window != null) window.dismiss();
     }
 
+    private final java.util.List<AlertDialog> windows = new java.util.ArrayList<>();
+
+    /** Whoever opens a window by itself names it here. */
+    public void shown(AlertDialog window) {
+        windows.removeIf(earlier -> !earlier.isShowing());
+        windows.add(window);
+    }
+
+    /** The lock covers the pages, and a question above them would still show what it is about. */
+    void closeWindows() {
+        for (AlertDialog window : new java.util.ArrayList<>(windows)) if (window.isShowing()) window.cancel();
+        windows.clear();
+    }
+
     public AlertDialog window(AlertDialog.Builder builder) {
         dismissPreview();
         AlertDialog window = builder.create();
@@ -446,7 +522,8 @@ public final class MainActivity extends Activity {
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
         window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.show();
-        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+        shown(window);
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button button = window.getButton(which);
             if (button != null) button.setFilterTouchesWhenObscured(true);
         }
@@ -481,22 +558,20 @@ public final class MainActivity extends Activity {
 
     /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
     public void consent(String question, String yes, Runnable action) {
-        confirm(question, yes, action);
-        if (preview == null) return;
-        AlertDialog window = preview;
-        TextView words = window.findViewById(android.R.id.message);
-        if (words == null) return;
-        String link = Lang.t("risk_title");
-        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
-        text.setSpan(new android.text.style.ClickableSpan() {
-            @Override public void onClick(View view) {
-                if (preview != window) return;
-                dismissPreview();
-                open(new RiskScreen());
-            }
-        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        words.setText(text);
-        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
+            .setNegativeButton(Lang.t("cancel"), null)
+            .setNeutralButton(Lang.t("risk_title"), null)
+            .setPositiveButton(yes, null));
+        window.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            open(new RiskScreen());
+        });
+        window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (preview != window) return;
+            dismissPreview();
+            action.run();
+        });
     }
 
     // ---- Saved keys ----
@@ -693,6 +768,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (appLock.onActivityResult(this, root, ui, request, result)) return;
         if (request == PREPARE) {
             if (result == RESULT_OK) {
                 begin();
@@ -754,6 +830,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (appLock.locked()) {
+            appLock.deferIfLocked(intent);
+            return;
+        }
         handle(intent);
     }
 
@@ -762,8 +842,15 @@ public final class MainActivity extends Activity {
         setIntent(new Intent()); // the text of a key must not live on in the task
         if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
+            if (!AutoUpdate.fromNotice(this, intent)) return;
             home("", Ui.IDLE);
             open(new UpdateScreen(true));
+            return;
+        }
+        if (PauseAlarm.ASK_PAUSE.equals(intent.getAction())) {
+            if (!TunnelService.fromPauseNotice(intent)) return;
+            home("", Ui.IDLE);
+            PauseSheet.askNotificationPause(this);
             return;
         }
         Uri file = null;
@@ -836,7 +923,7 @@ public final class MainActivity extends Activity {
         top().run(() -> read(uri), null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
-                else if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
+                else if (found instanceof Handoff) open(((Handoff) found).hasPhoneMove() ? new MoveScreen((Handoff) found) : new ReceiveScreen((Handoff) found));
                 else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
                 else open(new PasswordScreen((PoolFile) found));
             }

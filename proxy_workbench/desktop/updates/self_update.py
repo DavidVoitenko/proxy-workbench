@@ -23,6 +23,7 @@ from types import SimpleNamespace
 from .. import host as desktop
 from . import self_install as install, self_release as release, version_notice
 from proxy_workbench.base.branding import PRODUCT_VERSION, PROJECT_URL
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.i18n import tr
 from proxy_workbench.base.maintenance import DataBusy, exclusive_lock
 from .self_release import Problem
@@ -46,7 +47,7 @@ def _load(path):
     try:
         if path.is_symlink() or path.stat().st_size > 128 * 1024:
             return dict(_EMPTY)
-        state = json.loads(path.read_text(encoding='utf-8'))
+        state = json.loads(patiently(lambda: path.read_text(encoding='utf-8')))
     except (OSError, ValueError, RecursionError):
         return dict(_EMPTY)
     if (not isinstance(state, dict) or state.keys() != _FIELDS.keys()

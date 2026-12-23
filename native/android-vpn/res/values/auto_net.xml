@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Turn on in a strange Wi-Fi</string>
+    <string name="autonet_row_hint">Connects by itself outside home networks</string>
+    <string name="autonet_lead">In any Wi-Fi you have not marked as home, the VPN connects with your last country, protection and sites.</string>
+    <string name="autonet_on">On</string>
+    <string name="autonet_off">Off</string>
+    <string name="autonet_wifi_hint">Turns on in Wi-Fi networks not marked as home</string>
+    <string name="autonet_mobile">Turn on in mobile networks</string>
+    <string name="autonet_mobile_hint">Connects by itself when using mobile data</string>
+    <string name="autonet_now_section">Current network</string>
+    <string name="autonet_now_strange">Now: strange network</string>
+    <string name="autonet_now_home">Now: home network</string>
+    <string name="autonet_now_mobile">Now: mobile network</string>
+    <string name="autonet_now_portal">Now: Wi-Fi waiting for sign in</string>
+    <string name="autonet_now_vpn">Now: another VPN is on</string>
+    <string name="autonet_now_other">Now: wired or other network</string>
+    <string name="autonet_now_none">Now: no Wi-Fi</string>
+    <string name="autonet_mark_home">This is home</string>
+    <string name="autonet_forget_this">Forget this network</string>
+    <string name="autonet_router_note">Networks are recognised by the addresses of the router, without location permission or Wi-Fi names. A café with the same router settings can look like home. For no exceptions use the always-on VPN below. If you change your router, tap This is home again.</string>
+    <string name="autonet_home_section">In a home network</string>
+    <string name="autonet_home_nothing">Do nothing</string>
+    <string name="autonet_home_turn_off">Turn off if it turned on by itself</string>
+    <string name="autonet_home_note">A VPN turned on by hand stays on. A VPN turned off by hand stays off until the network changes.</string>
+    <string name="autonet_homes_section">Remembered home networks</string>
+    <string name="autonet_homes_empty">No home networks saved yet.</string>
+    <string name="autonet_home_item">Home network %1$s</string>
+    <string name="autonet_home_added">Saved %1$s</string>
+    <string name="autonet_home_added_now">Saved %1$s · now</string>
+    <string name="autonet_forget_item">Forget %1$s</string>
+    <string name="autonet_bg_section">While the app is closed</string>
+    <string name="autonet_always_on_active">Always-on VPN is on in Android, so Android keeps the VPN on everywhere.</string>
+    <string name="autonet_always_on">Always-on VPN in Android</string>
+    <string name="autonet_always_on_hint">More reliable when you want the VPN on in every network</string>
+    <string name="autonet_battery">Allow without battery limits</string>
+    <string name="autonet_battery_hint">Lets Android start the VPN in the background on Android 12 and newer</string>
+    <string name="autonet_silent">Allow notifications</string>
+    <string name="autonet_silent_hint">Needed for the Connect button if Android blocks a background start</string>
+    <string name="autonet_bg_note">If Android blocks a background start, a notification with one Connect button appears. A Wi-Fi with a sign-in page waits until you sign in.</string>
+    <string name="autonet_channel">Automatic network VPN</string>
+    <string name="autonet_note_title_wifi">Strange Wi-Fi network</string>
+    <string name="autonet_note_title_mobile">Mobile network</string>
+    <string name="autonet_note_blocked">Android blocked starting the VPN in the background. Tap Connect to turn it on.</string>
+    <string name="autonet_note_open">Tap Connect to turn on the VPN in this network.</string>
+</resources>

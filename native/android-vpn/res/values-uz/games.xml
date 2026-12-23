@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">O‘yinlar va qo‘ng‘iroqlar</string>
+    <string name="games_off">Hali ulanmagan.</string>
+    <string name="games_connecting">Ulanmoqda…</string>
+    <string name="games_no_server">Serversiz ulandingiz. O‘yinlar to‘g‘ridan-to‘g‘ri internetga chiqadi.</string>
+    <string name="games_only_blocked">Hozir VPNdan faqat bloklangan saytlar o‘tadi, o‘yinlar to‘g‘ridan-to‘g‘ri ishlashi mumkin.</string>
+    <string name="games_measuring">Serverning javob vaqti o‘lchanmoqda…</string>
+    <string name="games_udp_good">O‘yinlar uchun yaxshi · %1$s millisoniya</string>
+    <string name="games_udp_calls">Qo‘ng‘iroqlar uchun yaxshi · %1$s millisoniya</string>
+    <string name="games_udp_slow">Kechikish seziladi · %1$s millisoniya</string>
+    <string name="games_udp_none">Bu yerda qo‘ng‘iroq va o‘yinlar ishlamasligi mumkin</string>
+    <string name="games_find">O‘yinlar uchun server topish</string>
+    <string name="games_searching">Serverlar javob vaqtiga ko‘ra solishtirilmoqda…</string>
+    <string name="games_searching_count">%2$s ta serverdan %1$s tasi solishtirildi…</string>
+    <string name="games_none_better">Bundan yaxshiroq server topilmadi</string>
+    <string name="games_two_servers">Ketma-ket ikkita server yoqilganida ishlamaydi.</string>
+    <string name="games_apps_section">VPNdan faqat o‘yin foydalansin</string>
+    <string name="games_apps_changed">Ilovalar tanlovi o‘zgardi: endi VPNdan faqat belgilangan ilovalar foydalanadi.</string>
+    <string name="games_apps_restored">Avvalgi ilovalar tanlovi tiklandi.</string>
+    <string name="games_apps_all_again">Endi yana barcha ilovalar VPNdan foydalanadi.</string>
+    <string name="games_no_installed">Bu telefonda o‘yin topilmadi. Quyidan istalgan ilovani tanlashingiz mumkin.</string>
+    <string name="games_all_apps">Barcha ilovalar</string>
+    <string name="games_honest_section">Bilishingiz foydali</string>
+    <string name="games_honest_ping">VPN kechikish vaqtini kamdan-kam kamaytiradi. O‘yin yoki uning serverlari bloklanganida yordam beradi.</string>
+    <string name="games_honest_own">Bepul serverlar tez-tez o‘zgaradi. Uzoq o‘ynash uchun o‘z serveringiz barqarorroq.</string>
+    <string name="games_own_hint">Uzoq o‘yinlar uchun barqarorroq</string>
+</resources>

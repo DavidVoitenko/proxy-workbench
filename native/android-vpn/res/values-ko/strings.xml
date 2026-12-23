@@ -737,7 +737,6 @@
     <string name="guard_one_hint">서버 하나를 사용해요. 사이트에는 내가 아니라 서버가 보여요. 서버 운영자는 내가 여는 사이트의 주소를 볼 수 있어요.</string>
     <string name="guard_two">이중</string>
     <string name="guard_two_hint">두 국가의 서버 두 개를 사용해요. 첫 번째 서버는 나를 알지만 사이트는 몰라요. 두 번째 서버는 그 반대예요. 속도가 느려져요.</string>
-    <string name="guard_two_title">이중 보호</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">현재 서버 하나만 사용 중</string>
     <string name="guard_lowered_hint">서버 두 개를 찾지 못해 연결에 서버 하나만 사용하고 있어요. 운영자는 내가 여는 사이트를 볼 수 있어요.</string>

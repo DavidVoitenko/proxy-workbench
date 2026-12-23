@@ -9,8 +9,8 @@ plugins:
 # The pages for downloads follow these values.
 # `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 release:
-  version: "4.0.0"
-  sources: 112
+  version: "4.1.0"
+  sources: 113
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
   # links to SHA256SUMS instead of showing them.
@@ -52,6 +52,33 @@ languages:
     name: 日本語
   - code: zh-CN
     name: 简体中文
+  - code: fa
+    name: فارسی
+    dir: rtl
+  - code: ar
+    name: العربية
+    dir: rtl
+  - code: hi
+    name: हिन्दी
+  - code: id
+    name: Bahasa Indonesia
+  - code: vi
+    name: Tiếng Việt
+  - code: ko
+    name: 한국어
+  - code: ur
+    name: اردو
+    dir: rtl
+  - code: bn
+    name: বাংলা
+  - code: uz
+    name: Oʻzbekcha
+  - code: kk
+    name: Қазақша
+  - code: az
+    name: Azərbaycanca
+  - code: my
+    name: မြန်မာ
 
 # Russian guides without the usual .ru.md ending.
 russian_pages:

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/discreet_bg_weather"/>
+    <foreground android:drawable="@drawable/discreet_fg_weather"/>
+    <monochrome android:drawable="@drawable/discreet_mono_weather"/>
+</adaptive-icon>

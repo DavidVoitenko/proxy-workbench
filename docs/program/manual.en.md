@@ -9,7 +9,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 [Install](#install) · [Open sites](#open) · [First check](#check) · [Gateway](#gateway) · [API](#api) · [Export](#export) · [FAQ](#faq) · [Troubleshooting](#help)
 
-[Version 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
+[Version 4.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [Release notes](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md) · [Roadmap](../development/next.md#en)
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
@@ -21,24 +21,24 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 
 > **These installers are unsigned.** Compare the SHA-256 with a trusted value for the same file. If it differs or is unavailable, do not open the file. [Download warnings](download-warnings.md#if-your-system-warns-about-a-download). A checksum does not verify the publisher.
 
-- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip)
-- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip)
-- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip)
-- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)
+- **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
+- **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
+- **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
+- [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
 
 **Install the wheel.** After verifying SHA-256, activate a Python 3.11+ virtual environment. Run these commands in the download folder.
 
 ```sh
-python -m pip install ./proxy_workbench-4.0.0-py3-none-any.whl
+python -m pip install ./proxy_workbench-4.1.0-py3-none-any.whl
 proxy-workbench
 ```
 
 On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
 
 ```sh
-pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0
+pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0
 proxy-workbench
 ```
 
@@ -85,7 +85,7 @@ To verify one file from a complete proof, use `verify-release check vVERSION --f
 
 Before installing Windows TUN, [check the local kit and host](../development/vpn-windows-service.md#offline-preflight) with `Test-WindowsTunnel.ps1` in ordinary 64-bit PowerShell. Stop on a blocked or incomplete result. This step does not install or start the service.
 
-[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part.
+[Workbench VPN for Android](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) runs on devices with Android 10 or later: phones, tablets, Android TV and Chromebooks. The link is the file for nearly every phone. [Television boxes, older phones and Chromebooks need another one](../phone/personal-vpn-android.md#which-file-to-take). [Import an encrypted pool](../phone/personal-vpn-android.md) from Desktop and connect to your own Trojan/TLS servers. To connect through a certain country, open **Countries** and [tap any country of the list](../phone/personal-vpn-android.md#choose-a-country): the app checks its servers and connects only when sites really see that country. While connected, [**Speed and address**](../phone/personal-vpn-android.md#check-speed-address-and-leaks) shows the speed, how sites see the address and whether anything goes past the VPN. **More → Free proxies** [finds working HTTP and SOCKS5 proxies](../phone/personal-vpn-android.md#find-free-proxies). To pass the app on, open **More → Share the app**: it shows a code and sends a link to GitHub, and [**GitHub does not open?**](../phone/personal-vpn-android.md#share-the-app) hands over the app itself. [**About the project**](../phone/personal-vpn-android.md#the-project-on-github) shows how to take part. To move your setup to a new phone, use **More → Move to another phone** (see [Move to another phone](../start/phone-android.md#move-to-another-phone)).
 
 To [download for another computer](update-mirrors.md#fetch-for-another-computer), use `--fetch-target` with a separate cache. This does not start installation. [Check what Hiddify Core imports](../phone/device-bundle.md#check-a-hiddify-core-import) before distributing a profile.
 
@@ -237,6 +237,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 | --- | --- |
 | Another country | **Country**. At the start it is **The fastest one** |
 | Every program, not only the browser | **All ways and settings → Entire computer**, shown while you are connected through a server. [Guide](../start/whole-computer.md) |
+| Only the browser, nothing installed | The browser extension with one button. [Guide](../start/extension.md) |
 | Only some sites, or all except the bank | **All ways and settings → Choose which sites go through the connection** |
 | Sites in the browser wait when the VPN breaks | **All ways and settings → Choose which sites go through the connection**, then **Stay offline if the connection drops** and **Save**. Programs that ignore the VPN need **Entire computer** too |
 | Sites that must open | **All ways and settings → Set which sites must open → Which sites must open?** Up to eight |
@@ -249,7 +250,7 @@ The app tries the ways in this order: your own servers, a way without a server, 
 
 ### On a phone
 
-- **Android** has its own app, Workbench VPN, with the same button. [Guide](../start/phone-android.md)
+- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console and a computer](../start/tv-console-router.md) by a QR code, turns it on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
 - **iPhone:** press **Connect a phone** on the computer. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
 
 ### With other people
@@ -1316,7 +1317,7 @@ Under **Results**, open **Regional redirect review (HAR)** and select [**Compare
 
 ### How safe are free servers and proxies?
 
-Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. In versions newer than 4.0.0 the same page is in the app: **Internet → All ways and settings**.
+Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. In versions newer than 4.1.0 the same page is in the app: **Internet → All ways and settings**.
 
 ### How do I filter by country offline?
 
@@ -1338,15 +1339,22 @@ You need the smallest server with Ubuntu or Debian and an IPv4 address of its ow
 
 ### May I use the program at work, copy it or change it?
 
-Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
+Yes, free of charge. The program is under the AGPL-3.0-only license, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
 
 ### How do I hide the sites from the owner of a server?
 
-On the **Internet** page choose **All ways and settings → Protection: usual or double → Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+On the **Internet** page choose **All ways and settings → Protection: usual, sealed or double**.
+
+- **Sealed**: your traffic goes through a UDP-capable server (free or your own) and then through Cloudflare WARP. The server owner sees only encrypted traffic to Cloudflare, not the sites you open. Cloudflare sees the sites and the server address, not your address. Accept the Cloudflare terms first on the WARP page; the checkbox is never ticked automatically. When you hide your address or pick Sealed without a key, the device key is registered through the server. If an older key was registered directly from this computer, the app warns you and offers to delete it and register a fresh key through a server. If the sealed path breaks, traffic stops instead of falling back to one server. Limits: Cloudflare is one company and sees the sites you open, some sites refuse WARP addresses or ask more checks, your provider still sees that you use a VPN, and it is slower than one server.
+- **Double**: the first server knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+
+Under **What is protected now** and on the connection details page, the app shows whether the way to the server is encrypted and its identity is checked, or encrypted without a checked identity. Automatic choice prefers checked servers even when an unchecked one is up to 300 ms faster. Turn on **Only with a checked identity** in protection settings to skip unchecked servers (fewer servers may be available).
+
+The Android app has the same choices under **More → Protection**.
 
 ### How do I suggest a source?
 
-A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
+A new installation reads all 113 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 

@@ -99,8 +99,9 @@ func within(key string, value any) bool {
 }
 
 // Bounded JSON data. Mihomo reads a certificate or a key from a path as well,
-// so those names are refused inside every nested block.
-func plain(value any, depth int) (any, error) {
+// and decodes nested keys case-insensitively with '_' replaced by '-', so
+// non-canonical keys are refused outside HTTP header maps.
+func plain(value any, depth int, freeKeys bool) (any, error) {
 	if depth > 4 {
 		return nil, errNode
 	}
@@ -124,7 +125,7 @@ func plain(value any, depth int) (any, error) {
 		list := make([]any, len(v))
 		for i, item := range v {
 			var err error
-			if list[i], err = plain(item, depth+1); err != nil {
+			if list[i], err = plain(item, depth+1, freeKeys); err != nil {
 				return nil, err
 			}
 		}
@@ -135,11 +136,17 @@ func plain(value any, depth int) (any, error) {
 		}
 		block := make(map[string]any, len(v))
 		for key, item := range v {
-			if key == "certificate" || key == "private-key" || strings.ContainsFunc(key, unreadable) || !within(key, item) {
+			if strings.ContainsFunc(key, unreadable) {
 				return nil, errNode
 			}
+			if !freeKeys {
+				norm := strings.ToLower(strings.ReplaceAll(key, "_", "-"))
+				if key != norm || norm == "certificate" || norm == "private-key" || !within(norm, item) {
+					return nil, errNode
+				}
+			}
 			var err error
-			if block[key], err = plain(item, depth+1); err != nil {
+			if block[key], err = plain(item, depth+1, key == "headers"); err != nil {
 				return nil, err
 			}
 		}
@@ -167,7 +174,7 @@ func clean(raw map[string]any, name string) (map[string]any, error) {
 		if !slices.Contains(strings.Fields(allowed), key) || !within(key, value) {
 			return nil, errNode
 		}
-		checked, err := plain(value, 0)
+		checked, err := plain(value, 0, key == "headers")
 		if err != nil {
 			return nil, err
 		}
@@ -197,24 +204,31 @@ type openRequest struct {
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 	Slow         bool     // a check in this network a moment ago needed the patient pace
+	Light        bool     // reduce concurrent probes on weak phones or metered mobile data
 	Whole        bool     // of a check: a server that answers also has to carry more than the first kilobytes
 	Proof        bool     // of a check: a server also has to open some of the sites that are often blocked
 	Services     []need   // AI services that have to work through the node
 	Trace        string   // the page that names the country of an exit, for their published lists
 	Places       bool     // of a check: which country sites see behind every server that answers
+	Calls        bool     // of a check: UDP answer time through every server that answers, see calls.go
+	Task         string   // "", "video", "calls" or "games", see task.go
+	TaskMetered  bool     // on a metered network automatic video downloads are skipped
+	Seed         uint64   // per-device random seed for spreading among servers of similar speed (local IPC only)
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs
 	Double       *quest   // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
+	Sealed       bool     // phone -> server -> Cloudflare WARP -> site
 	// About servers of other people, see guard.go.
-	Strangers []int    // their positions
-	Hide      bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
-	Sure      []int    // servers of the person that may be used in this network although nobody can compare the addresses
-	Aliases   [][]int  // groups of strangers at the same address
-	Bad       []int    // those that have shown false certificates. Nothing goes through them any more
-	Proven    []int    // watched sites whose certificate this phone has recognised lately
-	Plain     bool     // the person has opened connections without encryption until the end of the session
-	Notice    []string // title and text of the page in place of one without encryption
+	Strangers   []int    // their positions
+	Hide        bool     // of a session: nothing of an app passes before sites are known to see another address, see hide.go
+	CheckedOnly bool     // refuse servers whose identity is not checked
+	Sure        []int    // servers of the person that may be used in this network although nobody can compare the addresses
+	Aliases     [][]int  // groups of strangers at the same address
+	Bad         []int    // those that have shown false certificates. Nothing goes through them any more
+	Proven      []int    // watched sites whose certificate this phone has recognised lately
+	Plain       bool     // the person has opened connections without encryption until the end of the session
+	Notice      []string // title and text of the page in place of one without encryption
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -225,9 +239,15 @@ type report struct {
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
 	// Of a check with Places: two letters for every position whose country sites have seen.
 	Places map[int]string `json:"places,omitempty"`
+	Udp    [][2]int       `json:"udp,omitempty"`   // of a check with Calls or Task: position, ms (-1 when no datagram came back)
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first
+
+	Kbps       [][2]int `json:"kbps,omitempty"`        // of a check with Task=video: position, kbps
+	Spread     [][2]int `json:"spread,omitempty"`      // of a check with Task=calls/games: position, ms spread (max-min)
+	Loss       [][2]int `json:"loss,omitempty"`        // of a check with Calls or Task=calls/games: position, loss percent (0..100)
+	TaskMissed bool     `json:"task_missed,omitempty"` // true when no server fit the requested task and fallback was used
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
@@ -269,8 +289,9 @@ var (
 	traceURL  = "https://1.1.1.1/cdn-cgi/trace"      // the same service as on the desktop. secureDNS asks this host anyway
 	traceTwin = "https://www.iana.org/cdn-cgi/trace" // the same page, where networks close the first one. The desktop asks both as well
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
-	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
-	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
+	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query",
+		"https://94.140.14.140/dns-query", "https://94.140.14.141/dns-query"}
+	siteURLs = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond
 	answerTime  = 4 * time.Second // no reply to the first flight
@@ -387,10 +408,15 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		proxies = append(proxies, map[string]any{"name": gateOut, "type": "reject"}) // its place is taken below
 	}
 	if len(nodes) > 0 {
-		groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
-			// pilot makes its own requests, and these run only after refused connections.
-			"interval": 3600, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
-			"max-failed-times": 2})
+		if r.isSealed() {
+			// The ways share one key. A check of the core would greet Cloudflare through all of them at once, see oneByOne.
+			groups = append(groups, map[string]any{"name": autoGroup, "type": "select", "proxies": names})
+		} else {
+			groups = append(groups, map[string]any{"name": autoGroup, "type": "url-test", "proxies": names, "url": testURL,
+				// pilot makes its own requests, and these run only after refused connections.
+				"interval": 3600, "tolerance": 80, "lazy": true, "timeout": int(nodeTimeout / time.Millisecond),
+				"max-failed-times": 2})
+		}
 		if r.Everything {
 			through = "#" + autoGroup
 		}
@@ -448,7 +474,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		direct.best = r.Form
 	}
 	ward.Store(r.sentry())
-	if veiled.Store(nil); r.Hide {
+	if veiled.Store(nil); r.Hide || r.isSealed() {
 		veiled.Store(&veil{good: map[int]bool{}})
 	}
 	if group := cfg.Proxies[autoGroup]; group != nil {
@@ -468,7 +494,7 @@ var placeholders = netip.MustParsePrefix("198.18.0.0/15")
 // an address for a minute, and after a change of the network the same one would
 // belong to another site. All 32 blocks take 64 seconds to repeat.
 func placeholderBlock(now time.Time) string {
-	number := byte(now.Unix() / 2 % 32)
+	number := byte(((now.Unix()/2)%32 + 32) % 32)
 	return netip.PrefixFrom(netip.AddrFrom4([4]byte{198, 18 + number/16, number % 16 * 16, 1}), 20).String()
 }
 
@@ -493,19 +519,39 @@ type relay struct {
 	failed *atomic.Int32
 }
 
+// hanging counts the connections of apps that wait longer than greets for a greeting of the server, since one was greeted.
+// The second one wakes the pilot through hung.
+var (
+	hanging atomic.Int32
+	hung    = make(chan struct{}, 1)
+	stirred = make(chan struct{}, 1) // an app has opened a connection
+	greets  = 1800 * time.Millisecond
+)
+
 func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 	target, err := named(m)
 	if err != nil {
 		return nil, err
 	}
-	v := veiled.Load()
-	if !v.passes(r.current(), target) {
-		return nil, errVeiled
+	// A server that has fallen silent leaves new connections without an answer to their greeting. No byte is counted then.
+	late := time.AfterFunc(greets, func() {
+		if hanging.Add(1) >= 2 {
+			select {
+			case hung <- struct{}{}:
+			default:
+			}
+		}
+	})
+	conn, err := r.follow(ctx, target)
+	if late.Stop(); err == nil {
+		hanging.Store(0)
+		select {
+		case stirred <- struct{}{}:
+		default:
+		}
 	}
-	conn, err := ward.Load().dial(ctx, r, target)
-	if err == nil && v != nil && !v.through(conn.Chains(), target) {
-		conn.Close()
-		return nil, errVeiled
+	if errors.Is(err, errVeiled) { // a refusal of ours says nothing about the node
+		return nil, err
 	}
 	if err == nil {
 		r.failed.Store(0)
@@ -513,6 +559,52 @@ func (r relay) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		r.failed.Add(1)
 	}
 	return conn, err
+}
+
+// follow opens a connection, and when the pilot changes the server in the meantime it begins again there. The app that has
+// asked for the connection only waits a little longer.
+func (r relay) follow(ctx context.Context, target *C.Metadata) (conn C.Conn, err error) {
+	for range 3 {
+		turn := changed.Load()
+		attempt, cancel := context.WithCancel(ctx)
+		stop := func() bool { return false }
+		if turn != nil {
+			stop = context.AfterFunc(turn.Context, cancel)
+		}
+		v := veiled.Load()
+		if !v.passes(r.current(), target) { // asked again for every server, so that no change of it opens a gap
+			stop()
+			cancel()
+			return nil, errVeiled
+		}
+		conn, err = ward.Load().dial(attempt, r, target)
+		if err == nil && v != nil && !v.through(conn.Chains(), target) {
+			conn.Close()
+			conn, err = nil, errVeiled
+		}
+		stop()
+		cancel()
+		if err == nil || ctx.Err() != nil || turn == nil || turn.Err() == nil {
+			break
+		}
+	}
+	return
+}
+
+// turn lasts as long as one server is in use.
+type turn struct {
+	context.Context
+	end context.CancelFunc
+}
+
+var changed atomic.Pointer[turn]
+
+// another tells the connections that are still being opened that another server is in use now.
+func another() {
+	ctx, end := context.WithCancel(context.Background())
+	if old := changed.Swap(&turn{ctx, end}); old != nil {
+		old.end()
+	}
 }
 
 func (r relay) ListenPacketContext(ctx context.Context, m *C.Metadata) (C.PacketConn, error) {
@@ -549,7 +641,7 @@ func framed(conn io.Reader, request any) bool {
 func (r openRequest) valid() bool {
 	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) &&
 		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) &&
-		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace)
+		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace) && validTask(r.Task)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {
@@ -572,10 +664,69 @@ func (r openRequest) settle() {
 	if r.Slow {
 		nodeTimeout = patient().limit
 	}
-	if r.Double != nil {
+	if r.Double != nil || r.Sealed {
 		pairTime = max(pairTime, nodeTimeout)
 		stayApart()
 	}
+}
+
+func (r openRequest) isSealed() bool {
+	return r.Sealed || r.Double != nil && r.Double.Sealed
+}
+
+// nodeUnverified reports true when someone on the path could present another certificate or weaken encryption.
+func nodeUnverified(item map[string]any) bool {
+	if front, ok := item[before].(map[string]any); ok {
+		item = front
+	}
+	kind, _ := item["type"].(string)
+	if kind == "wireguard" || kind == "tor" {
+		return false
+	}
+	if ro, ok := item["reality-opts"].(map[string]any); ok {
+		if pub, _ := ro["public-key"].(string); pub != "" {
+			if tlsOn, _ := item["tls"].(bool); tlsOn {
+				return false
+			}
+		}
+	}
+	cipher := ""
+	if c, ok := item["cipher"].(string); ok {
+		cipher = strings.ToLower(c)
+	}
+	switch kind {
+	case "ss":
+		return !slices.Contains([]string{
+			"aes-128-gcm", "aes-192-gcm", "aes-256-gcm",
+			"chacha20-ietf-poly1305", "xchacha20-ietf-poly1305",
+			"2022-blake3-aes-128-gcm", "2022-blake3-aes-256-gcm", "2022-blake3-chacha20-poly1305",
+		}, cipher)
+	case "vless":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			enc, _ := item["encryption"].(string)
+			return enc == "" || strings.EqualFold(enc, "none")
+		}
+	case "vmess":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			var aid int64
+			switch v := item["alterId"].(type) {
+			case int64:
+				aid = v
+			case float64:
+				aid = int64(v)
+			case int:
+				aid = int64(v)
+			}
+			return aid != 0 || !slices.Contains([]string{"auto", "aes-128-gcm", "chacha20-poly1305"}, cipher)
+		}
+	case "socks5", "http":
+		if tlsOn, _ := item["tls"].(bool); !tlsOn {
+			return true
+		}
+	}
+	skip, _ := item["skip-cert-verify"].(bool)
+	fp, hasFP := item["fingerprint"].(string)
+	return skip && (!hasFP || fp == "")
 }
 
 func validDomains(domains []string) bool {

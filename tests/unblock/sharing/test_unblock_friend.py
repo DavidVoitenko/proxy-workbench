@@ -38,7 +38,7 @@ PUBLIC = '198.51.100.7' if ipaddress.ip_address('198.51.100.7').is_global else '
 CORE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
 
 
-def until(check, seconds=15.0):
+def until(check, seconds=60.0):     # Only a failure takes long. A busy machine is not one.
     deadline = time.monotonic() + seconds
     while not (value := check()):
         if time.monotonic() >= deadline:

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Kontrol ediliyor</string>
+    <string name="polish_opens_summary">%2$s öğeden %1$s tanesi açık</string>
+    <string name="polish_was_place_vol">Bulunduğunuz yer: %1$s, süre: %2$s, veri: %3$s</string>
+    <string name="polish_was_place">Bulunduğunuz yer: %1$s, süre: %2$s</string>
+    <string name="polish_was_vol">Bağlantı süresi: %1$s, veri: %2$s</string>
+    <string name="polish_was">Bağlantı süresi: %1$s</string>
+    <string name="polish_under_min">bir dakikadan az</string>
+    <string name="polish_min_one">%1$s dakika</string>
+    <string name="polish_min_few">%1$s dakika</string>
+    <string name="polish_min_many">%1$s dakika</string>
+    <string name="polish_hour_one">%1$s saat</string>
+    <string name="polish_hour_few">%1$s saat</string>
+    <string name="polish_hour_many">%1$s saat</string>
+    <string name="polish_connect_again">Yeniden bağlan</string>
+    <string name="polish_connect_there">Oraya yeniden bağlan</string>
+    <string name="polish_shield_one_for">Günlük siteler için en hızlısı</string>
+    <string name="polish_shield_sealed_for">Siteleri sunucu sahibinden gizler</string>
+    <string name="polish_shield_two_for">Cloudflare olmadan iki ülke</string>
+    <string name="polish_ai_pick_first">Yukarıdan en az bir hizmet seçin</string>
+    <string name="polish_beside_short">Tarayıcı, video ve indirmeler telefonun VPN’inden geçer</string>
+    <string name="polish_pool_short">Masaüstü uygulamasından .pwb veya .txt dosyası içe aktarın</string>
+    <string name="polish_loading_next">Ülkeler birkaç saniye içinde burada görünür</string>
+    <string name="polish_health_next">Telefonu, ağı, VPN’i ve güncellemeleri denetler, hiçbir şey göndermez</string>
+    <string name="polish_must_next">Her satıra bir site yazın, uygulama hepsi için sunucu bulsun</string>
+</resources>

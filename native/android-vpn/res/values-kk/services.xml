@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">жұмыс істейді</string>
+    <string name="service_human">адам екеніңізді растауды сұрайды</string>
+    <string name="service_country">осы мекенжай еліне қолжетімсіз</string>
+    <string name="service_refused">бұл мекенжайды қабылдамайды</string>
+    <string name="service_silent">жауап бермейді</string>
+    <string name="trouble_services_silent">Таңдаған қызметтеріңіз жұмыс істейтін сервер табылмады</string>
+    <string name="help_any_server">Кез келген серверді қолдану</string>
+</resources>

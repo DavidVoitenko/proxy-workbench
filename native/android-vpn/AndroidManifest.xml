@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Asked for on the page that reads QR codes, and used only there. -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Used only for the optional app lock on the discreet settings page. See AppLock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <!-- Televisions and their boxes have neither a camera nor a screen to touch. Remote.java is for them. -->
@@ -45,11 +47,6 @@
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity=""
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
-            </intent-filter>
             <!-- A task of the desktop wizard "Entry". -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -94,6 +91,52 @@
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <!-- Exactly one launcher alias is active at a time. See DiscreetStore. -->
+        <activity-alias android:name=".DiscreetDefault" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
+            android:exported="true" android:enabled="true" android:label="Workbench VPN"
+            android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench" android:banner="@drawable/banner">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DiscreetCalc" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
+            android:exported="true" android:enabled="false" android:label="@string/discreet_app_calc"
+            android:icon="@mipmap/discreet_calc" android:roundIcon="@mipmap/discreet_calc" android:banner="@drawable/banner_calc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DiscreetNotes" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
+            android:exported="true" android:enabled="false" android:label="@string/discreet_app_notes"
+            android:icon="@mipmap/discreet_notes" android:roundIcon="@mipmap/discreet_notes" android:banner="@drawable/banner_notes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DiscreetWeather" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
+            android:exported="true" android:enabled="false" android:label="@string/discreet_app_weather"
+            android:icon="@mipmap/discreet_weather" android:roundIcon="@mipmap/discreet_weather" android:banner="@drawable/banner_weather">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".DiscreetClock" android:targetActivity="org.proxyworkbench.vpn.MainActivity"
+            android:exported="true" android:enabled="false" android:label="@string/discreet_app_clock"
+            android:icon="@mipmap/discreet_clock" android:roundIcon="@mipmap/discreet_clock" android:banner="@drawable/banner_clock">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
         <!-- Files that the person shares. Not exported: another app reads one only after it was chosen. -->
         <provider android:name=".ShareFiles" android:authorities="org.proxyworkbench.vpn.files"
             android:exported="false" android:grantUriPermissions="true"/>
@@ -123,6 +166,17 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
+        </receiver>
+        <!-- Fires when a timed pause ends or a one-hour auto turn-off is due. -->
+        <receiver android:name=".PauseAlarm" android:exported="false"/>
+        <!-- Receives PendingIntent network callbacks for automatic VPN in strange Wi-Fi or mobile networks. -->
+        <receiver android:name=".AutoNetReceiver" android:exported="false"/>
+        <!-- Home screen widget (2x1 and larger). -->
+        <receiver android:name=".Widget" android:exported="false" android:label="Workbench VPN">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_vpn_info"/>
         </receiver>
     </application>
 </manifest>

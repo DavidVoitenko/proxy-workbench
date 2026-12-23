@@ -258,7 +258,8 @@ function drawToolReturn(panel) {
 
 // What the bar told to press goes away with its panel.
 document.addEventListener('close', event => {
-  if (!event.target.contains($('tool-return'))) return;
+  // Whoever is quick closes the panel before the bar has moved into it.
+  if (!event.target.contains($('tool-return')) && !event.target.contains(toolVisit?.find() || null)) return;
   if (toolVisit) toolVisit.hint = '';
   drawToolReturn();
 }, true);

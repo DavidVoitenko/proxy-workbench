@@ -169,7 +169,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             while True:
-                self.wfile.write(b'{"up":1,"down":2,"upTotal":30,"downTotal":40}\n')
+                self.wfile.write(b'{"up":0,"down":0,"upTotal":30,"downTotal":40}\n' if health('traffic.test') == 'silent' else
+                                 b'{"up":1,"down":2,"upTotal":30,"downTotal":40}\n')
                 self.wfile.flush()
                 time.sleep(.05)
         if path == ['logs']:
@@ -842,6 +843,38 @@ class SessionTests(SessionCase):
         self.assertLess(names.index('node_failed'), names.index('switched'))
         self.assertEqual([row['name'] for row in events if row['event'] in ('node_failed', 'switched')], ['a', 'b'])
         self.assertEqual(set(events[-1]) - {'at', 'event', 'node', 'name', 'count', 'code', 'port'}, set())
+
+    def test_a_sudden_silence_is_a_reason_to_ask_at_once(self):
+        """The usual request comes every hour here, so only the silence of the traffic can bring the change."""
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, probe=3600, hesitate=.2))
+        port = session.start([node('a'), node('b')], Options())['port']
+        self.wait(lambda: self.current(session) == 'a')
+        self.wait(lambda: session.state()['traffic']['down_total'] == 40)
+        # Everybody has what they wanted: the server answers the question, and nothing changes.
+        self.health(**{'a': 1, 'b': 30, 'traffic': 'silent'})
+        self.wait(lambda: session._vains == 1)
+        self.assertEqual(self.current(session), 'a')
+        self.assertNotIn('node_failed', self.names(session))
+        # It is asked once for each silence, and not again before some time has passed.
+        self.health(a=1, b=30)
+        self.wait(lambda: session._vains == 0)
+        session._vain = float('-inf')
+        began = time.monotonic()
+        self.health(**{'a': 'slow', 'b': 30, 'traffic': 'silent'})
+        self.wait(lambda: self.current(session) == 'b')
+        self.assertLess(time.monotonic() - began, 5)
+        self.assertEqual(request(port), 'b')
+        self.assertIn('node_failed', self.names(session))
+
+    def test_when_nobody_answers_it_is_the_network(self):
+        self.health(a=1, b=30)
+        session = self.session(timing=replace(FAST, probe=3600, hesitate=.2, failures=1000))
+        session.start([node('a'), node('b')], Options())
+        self.wait(lambda: self.current(session) == 'a' and session.state()['traffic']['down_total'] == 40)
+        self.health(**{'a': 'error', 'b': 'error', 'traffic': 'silent'})
+        self.wait(lambda: session._vains >= 1)
+        self.assertEqual((session.state()['state'], self.current(session)), ('on', 'a'))
 
     def test_failover_does_not_wait_for_silent_nodes(self):
         self.health(a=1, b=20, c=30)

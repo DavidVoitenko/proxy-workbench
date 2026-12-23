@@ -2,7 +2,7 @@
 layout: guide
 lang: en
 title: "A TV, a console or a router"
-description: "Bring the VPN to a television, a PlayStation, a Switch, an Xbox or the whole home."
+description: "Bring the VPN to a television, a PlayStation, a Switch, an Xbox, an Apple TV or the whole home."
 entrance: open
 order: 18
 ---
@@ -11,30 +11,62 @@ order: 18
 
 [Русский](tv-console-router.ru.md)
 
-A console or a TV cannot always install a VPN. Your computer or your router can help. Find your device.
+A console or a TV cannot always install a VPN. A proxy is an address of your phone or computer that passes web traffic through the VPN. Your computer, your Android phone or your router can help. Find your device.
 
 | Device | What helps | Does the computer have to stay on? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, a TV with a proxy setting | An address from your computer | Yes |
-| Xbox, other TVs | A cable from the computer, or a router | Yes, or a router |
+| [PlayStation (PS5, PS4)](playstation.md), [Nintendo Switch and Switch 2](nintendo-switch.md), a TV with a proxy setting | An address and port from an Android phone or computer | Yes (or a phone) |
+| [Android TV, Google TV, boxes, Fire TV](android-tv.md) | Our app right on the TV | No |
+| [Xbox (Series X|S, One)](xbox.md) | A Windows hotspot, an Ethernet cable from Windows, or a router | Yes, or a router |
+| [Apple TV (tvOS)](android-tv.md#tvs-without-android-samsung-lg-and-others) | A router, AirPlay whole-screen mirroring, or an HDMI cable | Yes, or a router |
+| [TVs without Android (Samsung, LG)](android-tv.md#tvs-without-android-samsung-lg-and-others) | An HDMI cable, whole-screen mirroring, or a router (a proxy only on rare models) | Yes, or a router |
 | Everything at home | A router and your own server | No |
 
-## PlayStation, Nintendo Switch, a TV with a proxy setting
+Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](nintendo-switch.md) · [Xbox](xbox.md) · [Android TV, Fire TV, Apple TV, Samsung and LG](android-tv.md).
+
+## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
 2. Press **Phone and other devices**, then **TV and console** and **Console, or a TV with a proxy setting**.
-3. Press **Show the address and the port**.
-4. On the console, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.
+3. Press **Show the address and the port**. The **Address** and **Port** appear on that page (usually port `8888`, `8080` or `3128`). On a public Wi-Fi without a password, the app asks first because strangers share that network.
+4. On the console or TV, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.
 5. Start the internet check on the console. The computer asks whether the device is yours: press **Yes, allow**.
 6. Start the check on the console once more.
 
-The store, video and downloads then go through the computer. Online play mostly goes past it: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
+The computer shows **It works through this computer.** next to the device. Up to 8 devices can use it at once, and access stays saved on the same home network after a restart. Use **Remove** beside a device or **Turn off for all** to stop. The devices reach only the internet, never the computer itself or the rest of your home network.
 
-## Another TV or an Xbox
+The store, video and downloads then go through the computer (TCP only). Online play mostly uses UDP and goes past a proxy: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
 
-- Connect the computer to the TV with an HDMI cable and open the video on the computer.
-- The cast button in a video does not help: the TV then loads the video itself, past the VPN. Mirror the whole screen instead.
-- An Xbox has no proxy setting. Only a router helps it.
+## From an Android phone
+
+On an Android TV, Google TV or TV box, install Workbench VPN right on the TV. For a PlayStation, Switch, another TV with a proxy menu, or a tablet on the same Wi-Fi or on the phone hotspot, the phone can share its VPN:
+
+1. Connect Workbench VPN on the phone through a server. Direct bypass mode cannot share.
+2. Open **More → Share the VPN** and tap **Turn on sharing**. The **Address** and **Port** appear on the page (usually port `8899`).
+3. On the TV, console or tablet, open the network settings, connect to the same Wi-Fi or hotspot, choose a manual proxy and enter that address and port. Leave login and password empty.
+4. When the device connects, the phone asks whether it is yours. Tap **Yes, allow**. The device appears under **Allowed devices** and stays allowed only for this session.
+
+With a proxy setting on a TV or console, the store, video and downloads go through the phone (TCP only), while online play and apps that ignore the device proxy go past it. Sharing stops automatically when the VPN or Wi-Fi drops, and you can tap **Disconnect** beside any allowed device or **Turn off sharing** at any time. Afterwards, turn the proxy off on the TV or console so it has internet again.
+
+## Share the VPN with any device by QR code
+
+1. On the Android phone with a working VPN connection through a server, open **Share the VPN** and turn on sharing. The phone shows a QR code and the local address and port.
+2. On the other device, connect to the same Wi-Fi or the phone hotspot.
+3. Point the camera of the other device at the QR code. It opens a setup page served by the phone itself inside the local network. The page detects the device type and shows only the steps for it, with large copy buttons for the address and port.
+   - **iPhone and iPad:** follow the steps for **Settings → Wi-Fi → i → Configure Proxy → Automatic** using the `/proxy.pac` address shown on the page, or set a manual proxy.
+   - **Another Android phone:** download Workbench VPN directly from the first phone if needed, then tap **Connect through this phone** to add this phone as a server and connect. Calls and online games also work through the first phone when its current server carries UDP. Manual Wi-Fi proxy steps are also shown.
+   - **Windows, macOS and Linux:** use the automatic setup script address (`/proxy.pac`) in system proxy settings, or set a manual proxy.
+   - **ChromeOS, TV and console browsers:** enter the address and port manually and leave login and password empty.
+4. When the other device actually uses the proxy, the first phone asks whether the device is yours. Opening the setup page or `/proxy.pac` does not trigger this question. Tap **Yes, allow** once for this session.
+
+The `/proxy.pac` file sends public sites through the phone without falling back to a direct connection, and keeps only home network addresses direct. Through a proxy, browsers, video and downloads go through the phone, while most online games and some apps ignore a proxy and go past it. Another Android phone with Workbench VPN sends all apps through the first phone, including UDP calls and games when the server supports UDP. When sharing ends, turn the proxy off on the other device so it gets internet again.
+
+## Apple TV, Samsung, LG or Xbox
+
+- **Xbox (Series X|S, One):** there is no proxy setting. Use a Windows mobile hotspot with **Entire computer**, an Ethernet cable with Windows internet connection sharing, or a router. See [Xbox](xbox.md).
+- **Apple TV (tvOS):** consumer models have no manual proxy menu under Wi-Fi settings (only configuration profiles via MDM). Use a router with your own server, AirPlay whole-screen mirroring from a computer or phone on VPN, or an HDMI cable.
+- **Samsung (Tizen) and LG (webOS):** consumer models usually have no proxy menu (only IP and DNS). Connect a computer with an HDMI cable and mirror the whole screen.
+- The cast or AirPlay button inside a video player does not help: the TV loads the video itself, past the VPN. Mirror the whole screen instead (some paid services forbid mirroring).
 
 ## For experienced people: a router
 
@@ -42,7 +74,8 @@ The router needs [a server of your own](i-have-a-key.md). Free servers stop ofte
 
 ## If it did not work
 
-- **The computer does not ask.** The console must be in the same home network. A guest network keeps devices apart. If the computer asks about incoming connections, allow them.
-- **It worked and stopped.** The router has given the computer another address. The page shows the new one: type it on the console.
+- **The phone or computer does not ask.** The console must be in the same home network. A guest network keeps devices apart. If the computer firewall asks about incoming connections, allow them.
+- **It worked and stopped.** The router may have given the computer or phone another address, or phone sharing stopped. The page shows the current one: type it on the console again.
+- **No internet after stopping.** Turn the proxy off in the network settings of the console or TV.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

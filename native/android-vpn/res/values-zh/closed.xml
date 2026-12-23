@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">受限网络</string>
+    <string name="closed_lead">在某些网络中，有时只能打开获准的网站。这时无法下载任何内容，因此需要提前把服务器存到手机上。</string>
+    <string name="closed_net_ordinary">普通网络</string>
+    <string name="closed_net_approved">这里只能打开获准的网站</string>
+    <string name="closed_net_offline">没有网络</string>
+    <string name="closed_net_unknown">尚未检查此网络</string>
+    <string name="closed_short_approved">仅限获准网站</string>
+    <string name="closed_short_offline">没有网络</string>
+    <string name="closed_short_ordinary_ready">普通网络，备用已就绪</string>
+    <string name="closed_short_ordinary_empty">普通网络，无备用服务器</string>
+    <string name="closed_short_ready">备用已就绪</string>
+    <string name="closed_short_empty">暂无备用服务器</string>
+    <string name="closed_short_preparing">正在准备备用服务器</string>
+    <string name="closed_net_section">此网络</string>
+    <string name="closed_check_now">立即检查</string>
+    <string name="closed_reserve_section">备用服务器</string>
+    <string name="closed_reserve_ready">备用已就绪：%1$s</string>
+    <string name="closed_reserve_ready_at">备用已就绪：%1$s，%2$s</string>
+    <string name="closed_reserve_empty">暂无备用服务器</string>
+    <string name="closed_servers_one">%1$s 台服务器</string>
+    <string name="closed_servers_few">%1$s 台服务器</string>
+    <string name="closed_servers_many">%1$s 台服务器</string>
+    <string name="closed_updated_today">今天 %1$s 更新</string>
+    <string name="closed_updated_yesterday">昨天 %1$s 更新</string>
+    <string name="closed_updated_on">%1$s 更新</string>
+    <string name="closed_reserve_honest">备用服务器会提高连接成功的机会，但无法保证一定连上。</string>
+    <string name="closed_mobile_data">使用移动网络时，耗量不到 1 MB。</string>
+    <string name="closed_get_ready">准备备用</string>
+    <string name="closed_progress_lists">正在加载服务器列表…</string>
+    <string name="closed_progress_starting">正在检查服务器…</string>
+    <string name="closed_progress_testing">正在检查服务器：%1$s / %2$s</string>
+    <string name="closed_two_servers">两台服务器连续开启时无法使用。</string>
+    <string name="closed_prepare_empty">此网络无法加载服务器列表。请换到普通网络重试。</string>
+    <string name="closed_prepare_none">当前没有已检查的服务器响应。请稍后或换个网络重试。</string>
+    <string name="closed_help_section">其他帮助方式</string>
+    <string name="closed_help_entry">受限网络专用服务器</string>
+    <string name="closed_help_entry_hint">检查您的网络是否能连接个人服务器</string>
+    <string name="closed_help_give">离线分享应用</string>
+    <string name="closed_help_give_hint">作为文件发送或通过 Wi-Fi 分享</string>
+</resources>

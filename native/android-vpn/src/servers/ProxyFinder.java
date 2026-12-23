@@ -27,7 +27,18 @@ import org.proxyworkbench.vpn.state.Lang;
 public final class ProxyFinder {
     /** The lists that the computer reads first, written into the APK by release/proxy_lists.py. */
     public static final String FILE = "proxy_lists.json";
+    /** Pre-checked list published every 3 hours on the servers branch; still checked on the device itself. */
+    public static final String FRESH_ID = "proxy-workbench-fresh";
+    public static final String FRESH_URL = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt";
+    private static final String FRESH_HOMEPAGE = "https://github.com/DavidVoitenko/proxy-workbench";
+    private static final List<String> FRESH_ADDRESSES = Collections.unmodifiableList(java.util.Arrays.asList(
+        FRESH_URL,
+        "https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/proxies.txt",
+        "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt",
+        "https://fastly.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt",
+        "https://gcore.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/proxies.txt"));
     public static final int WANT = 30, WAIT_S = 240;
+    static final int MAX_FOUND = 300, MAX_SILENT = 2_000, MAX_DEAD = 2_000;
     /** Later "find more" begins again, because the silent ones may be back and the working ones gone. */
     static final long FRESH_MS = 15 * 60_000;
 
@@ -103,9 +114,16 @@ public final class ProxyFinder {
         lives = false;
         addresses = checked = lists = 0;
         List<Object> all = new ArrayList<>();
+        Map<String, Object> fresh = new LinkedHashMap<>();
+        fresh.put("Addresses", new ArrayList<Object>(FRESH_ADDRESSES));
+        fresh.put("Kind", "");
+        all.add(fresh);
         for (Object item : Json.list(Json.read(catalog), "lists")) {
-            Map<String, Object> row = Json.object(item), list = new LinkedHashMap<>();
-            list.put("Addresses", new ArrayList<Object>(Json.strings(row, "addresses")));
+            Map<String, Object> row = Json.object(item);
+            List<String> rowAddresses = Json.strings(row, "addresses");
+            if (FRESH_ID.equals(Json.string(row, "id")) || rowAddresses.contains(FRESH_URL)) continue;
+            Map<String, Object> list = new LinkedHashMap<>();
+            list.put("Addresses", new ArrayList<Object>(rowAddresses));
             list.put("Kind", Json.string(row, "kind"));
             all.add(list);
         }
@@ -125,6 +143,7 @@ public final class ProxyFinder {
     /** Pages of the lists, so that everybody can see where the addresses come from. */
     public static List<String> homepages(String catalog) {
         Set<String> pages = new LinkedHashSet<>();
+        pages.add(FRESH_HOMEPAGE.replaceFirst("^https://", ""));
         for (Object item : Json.list(Json.read(catalog), "lists")) pages.add(Json.string(Json.object(item), "homepage").replaceFirst("^https://", ""));
         return new ArrayList<>(pages);
     }
@@ -138,24 +157,33 @@ public final class ProxyFinder {
 
     public boolean fresh(long now) { return !found.isEmpty() && now - at < FRESH_MS; }
 
+    private static void addBounded(Set<String> target, String value, int limit) {
+        if (target.size() >= limit && !target.contains(value)) {
+            java.util.Iterator<String> it = target.iterator();
+            if (it.hasNext()) { it.next(); it.remove(); }
+        }
+        target.add(value);
+    }
+
     /** News of the core. Returns what is new for the page. */
     public List<Proxy> hear(Map<String, Object> news, long now) {
         at = now;
         lists = (int) Json.number(news, "lists");
         addresses = (int) Json.number(news, "addresses");
         checked = (int) Json.number(news, "checked");
-        dead.addAll(Json.strings(news, "dead"));
+        for (String item : Json.strings(news, "dead")) addBounded(dead, item, MAX_DEAD);
         lives |= !Json.list(news, "found").isEmpty();
         if (lives) { // where nothing answers at all, the network is to blame and not the proxies
-            silent.addAll(dead);
+            for (String item : dead) addBounded(silent, item, MAX_SILENT);
             dead.clear();
         }
         List<Proxy> fresh = new ArrayList<>();
         for (Object item : Json.list(news, "found")) {
+            if (found.size() + fresh.size() >= MAX_FOUND) break;
             Proxy proxy = new Proxy(Json.object(item));
             // Behind another address of the lists may stand the same one that sites see.
             boolean known = found.stream().anyMatch(old -> old.address.equals(proxy.address) || old.exit != null && old.exit.equals(proxy.exit));
-            if (known) silent.add(proxy.address);
+            if (known) addBounded(silent, proxy.address, MAX_SILENT);
             else fresh.add(proxy);
         }
         found.addAll(fresh);

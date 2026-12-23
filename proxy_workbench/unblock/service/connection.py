@@ -25,7 +25,8 @@ from .promise import CLOSED, hidden
 OPTIONS = dict(mode='all', strategy='auto', domains=[], direct_domains=[], chain=[], system_proxy=True,
                kill_switch=False, allow_public=False, use_desync=False, must_open=[], device=False,
                auto=False, hide_address=False, country='', tell_lost=True, direct_apps=[], block_ads=False,
-               avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='', own_place='')
+               avoid_countries=[], use_tor=False, use_warp=False, shield='one', entry_country='', own_place='',
+               checked_only=False)
 #: Listed sites through the DPI bypass, all others directly. A choice for one connection: saved, it would
 #: send every site past a key that is added later.
 WITHOUT_SERVER = dict(mode='blocked', strategy='auto', chain=[], use_desync=True, kill_switch=False, device=False,
@@ -147,7 +148,7 @@ class Connection:
         return not self._whole(settings) or not is_local(node.server) or bool(self._apart(node))
 
     def _allowed(self, settings):
-        if settings.get('only') == 'double':    # Two servers for each way, as the search has proved them, or nothing.
+        if settings.get('only') in ('double', 'sealed'):    # Two servers for each way, as the search has proved them, or nothing.
             return self._service.shield.nodes(settings.get('pairs') or ())
         from .rules import allowed
         return allowed(self._service, self._service.usable(
@@ -285,8 +286,11 @@ class Connection:
 
     def select(self, ident):
         """Pin a node, now or for the next start. None returns to the automatic choice."""
+        from . import countries as service_countries
         running = self.session is not None
-        if ident and self._service.options()['shield'] != 'one':
+        if ident and (self._service.promise.options()['shield'] != 'one'
+                      or self._service.options()['shield'] != 'one'
+                      or running and self.settings.get('shield', 'one') != 'one'):
             raise UnblockError('shield_on')     # One server instead of two or of Tor would be less without a word.
         if running and ident and not self.settings['allow_public'] and self._stranger(ident):
             if not self._service.options()['allow_public']:
@@ -294,6 +298,20 @@ class Connection:
             self.settings = {**self.settings, 'allow_public': True}
         self._service.private.set(selected=ident)
         settings = self._wanted if self.starting else self.settings
+        if ident and (running or self.starting) and settings.get('country'):
+            place = service_countries.of(self._service, self._service.find(ident)) or ''
+            if settings['country'] != place:
+                self.settings = {**self.settings, 'country': place}
+                if self._wanted is not None:
+                    self._wanted = {**self._wanted, 'country': place}
+                auto = self._service.auto
+                if auto._base is not None:
+                    auto._base = {**auto._base, 'country': place}
+                if auto._settings is not None:
+                    auto._settings = {**auto._settings, 'country': place}
+                if not settings.get('once'):
+                    self._service.save_options(dict(country=place))
+                settings = self._wanted if self.starting else self.settings
         if ident and (running or self.starting) and settings['strategy'] == 'manual' and not settings['chain']:
             self.generation += 1                # A constant server is the only one in its session.
             self._service.loop.submit(self._start(self.generation, dict(settings)))
@@ -312,7 +330,7 @@ class Connection:
         if self.session is None or self.stopping or self._awaited:
             return False
         settings = dict(self._asked if self.holding else self.settings)
-        if settings.get('only') == 'double':    # They do not come from the list, but what the person takes out of it ends.
+        if settings.get('only') in ('double', 'sealed'):    # They do not come from the list, but what the person takes out of it ends.
             if gone := self._service.shield.taken_apart():
                 self._service.loop.submit(self._service.auto.take_apart(gone))
             return bool(gone)
@@ -367,8 +385,10 @@ class Connection:
             if settings is None:
                 settings, nodes = self.settings, self._service.auto._running_nodes()
             nodes, shown = [node for node in nodes if node.key[:16] != ident], settings
-            if settings.get('only') == 'double':        # Without this server its whole pair is of no use.
+            if settings.get('only') in ('double', 'sealed'):        # Without this server its whole pair is of no use.
                 pairs = [pair for pair in settings.get('pairs') or () if ident not in pair.split(':')]
+                if not settings.get('once') and not self._service.options()['allow_public']:
+                    pairs = self._service.shield.agreed(pairs)  # The yes was taken back while this has waited for its turn.
                 shown = settings = {**settings, 'pairs': pairs}
                 nodes = self._service.shield.nodes(pairs)
             broken = any(item[:16] == ident for item in settings['chain'])
@@ -1049,11 +1069,14 @@ class Connection:
             if self.session is None or self._turn.locked():
                 return
             state = self.session.state()
-        strangers = self.settings.get('only') == 'double' and not self._service.options()['allow_public']
+        strangers = (
+            self.settings.get('only') in ('double', 'sealed') and not self._service.options()['allow_public']
+            or self.settings.get('only') == 'sealed' and not self._service.options()['use_warp']
+        )
         if (strangers or entries is not self._seen) and not self._awaited and not self._service.auto.running:
             self._seen = entries                # A held session of the person goes on with a server that has come.
             nodes = self.candidates(self._asked if self.holding else self.settings)
-            if self.settings.get('without_server') or self.settings.get('only') == 'double':
+            if self.settings.get('without_server') or self.settings.get('only') in ('double', 'sealed'):
                 if self.renew():
                     return
             elif state['state'] != 'off' and {node.key for node in nodes} != self._used:
@@ -1143,6 +1166,8 @@ class Connection:
         self._service.truth.partly = False
         self._service.truth.forget()            # The next connection is measured anew, also through the same server.
         self._service.auto.unmeasured()
+        if self._service._lists is not None:
+            self._service._lists._found.clear()
         if helper is not None:
             await helper[0].close()
         await self._service.connected(None)
@@ -1178,7 +1203,7 @@ class Connection:
             ours = None
         tool = current and next((name for name, item in list(self._service.tools.items())
                                  if item.node is not None and item.node.key[:16] == current['id']), None)
-        way = 'without_server' if settings.get('without_server') else 'double' if settings.get('only') == 'double' else (
+        way = 'without_server' if settings.get('without_server') else settings['only'] if settings.get('only') in ('double', 'sealed') else (
             'chain') if settings['chain'] else current and (
             'public' if current['source'] == 'public' else 'key')
         # What a browser of this computer meets now. Without our proxy settings it goes past the connection.
@@ -1196,13 +1221,26 @@ class Connection:
             checks=self._service.sites.rows(), device=on and settings['device'],
             domains=list(settings['domains']), direct_domains=list(settings['direct_domains']),
             current=dict(id=current['id'], name=current['name'], latency_ms=current['delay'], tool=tool,
-                         source=current['source']) if current else None,
+                         source=current['source'],
+                         identity=self._identity(settings, current, tool)) if current else None,
             port=session.port if running and session is not None else None,
             system_proxy=ours, system_proxy_wanted=running and self.wants_system,
             system_proxy_holder=system.get('holder'), kill_switch=self._keeps(settings, running),
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
+
+    def _identity(self, settings, current, tool):
+        """Link identity quality to the active server: 'checked', 'unverified', 'plain' or None."""
+        from ..nodes.profile import transport_quality
+        if settings.get('without_server') or tool is not None:
+            return None
+        with suppress(UnblockError):
+            if settings.get('pairs'):
+                pair = self._service.shield.current()
+                return transport_quality(pair.first.node) if pair is not None else None
+            return transport_quality(self._service.find(current['id']))
+        return None
 
     def _keeps(self, settings, running):
         now = self._service.promise.options()

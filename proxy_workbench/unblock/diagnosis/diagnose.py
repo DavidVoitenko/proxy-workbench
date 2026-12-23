@@ -61,8 +61,9 @@ _FREEZE = 12 * 1024         # a stall before this many raw bytes is not the 16-2
 _SILENT = frozenset({'timeout', 'refused', 'reset', 'unreachable', 'not_tls', 'unresolved'})
 #: Fake-IP ranges: the common IPv4 one, the sing-box default and the ones of our own profiles.
 _FAKE = tuple(ipaddress.ip_network(net) for net in ('198.18.0.0/15', 'fc00::/18', 'fdfe:dcba::/32'))
-#: The substitute Iranian networks give for a blocked name: OONI blocking-fingerprints, fingerprints_dns.csv.
-_SINKHOLES = frozenset({'10.10.34.34', '10.10.34.35', '10.10.34.36', 'd0::11'})
+#: Known DNS substitutes and non-routable sinkholes: OONI fingerprints_dns.csv and RFC loopback/unspecified.
+_SINKHOLES = frozenset({'10.10.34.34', '10.10.34.35', '10.10.34.36', 'd0::11',
+                        '0.0.0.0', '::', '127.0.0.1', '::1', '127.0.0.2'})
 
 
 @dataclass(frozen=True)

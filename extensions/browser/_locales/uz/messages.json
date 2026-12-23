@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Brauzerni tekshirilgan bepul server, o‘z serveringiz yoki mahalliy Proxy Workbench shlyuzi orqali bir tugmada ulang."
+  },
+  "connect": {
+    "message": "Ulanish"
+  },
+  "disconnect": {
+    "message": "Uzish"
+  },
+  "searching_short": {
+    "message": "Qidirilmoqda"
+  },
+  "status_off": {
+    "message": "Ulanmagan"
+  },
+  "status_connected": {
+    "message": "Ulangan"
+  },
+  "status_searching": {
+    "message": "Server tekshirilmoqda: $1 / $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Serverlar ro‘yxati o‘qilmoqda"
+  },
+  "status_failover": {
+    "message": "Server ishlamay qoldi, keyingisi tekshirilmoqda ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Ishlaydigan server topilmadi. Proksi o‘chirildi."
+  },
+  "err_list_unavailable": {
+    "message": "Serverlar ro‘yxatini GitHub yoki uning ko‘zgularidan yuklab bo‘lmadi. Proksi o‘chirildi."
+  },
+  "err_no_candidates": {
+    "message": "Serverlar ro‘yxati bo‘sh. Keyinroq qayta urinib ko‘ring."
+  },
+  "err_no_country_candidates": {
+    "message": "Bu mamlakat uchun hozir server yo‘q. Eng tez serverni tanlang."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Server manzili va portini to‘g‘ri kiriting."
+  },
+  "err_invalid_gateway": {
+    "message": "Mahalliy shlyuz manzili va portini to‘g‘ri kiriting."
+  },
+  "err_proxy_stopped": {
+    "message": "Server javob bermay qoldi va o‘chirildi."
+  },
+  "err_consent_required": {
+    "message": "Bepul serverlardan foydalanishdan oldin ogohlantirishni o‘qib, tasdiqlang."
+  },
+  "warning_stranger": {
+    "message": "Begona odamning serveri: undan faqat HTTPS o‘tadi. Parol kiritmang va bankingizni ochmang."
+  },
+  "country_label": {
+    "message": "Mamlakat"
+  },
+  "country_auto": {
+    "message": "Eng tez"
+  },
+  "country_unverified_note": {
+    "message": "Oddiy matnli ro‘yxatda har bir qatorda mamlakat ko‘rsatilmagan. Eng tez tekshirilgan serverlar sinab ko‘riladi."
+  },
+  "source_label": {
+    "message": "Server manbasi"
+  },
+  "source_free": {
+    "message": "Tekshirilgan bepul"
+  },
+  "source_own": {
+    "message": "O‘z serverim"
+  },
+  "source_gateway": {
+    "message": "Shlyuz"
+  },
+  "mode_label": {
+    "message": "Qaysi saytlar server orqali ochiladi"
+  },
+  "mode_all": {
+    "message": "Barcha saytlar"
+  },
+  "mode_sites": {
+    "message": "Faqat ruxsat berilgan saytlar"
+  },
+  "sites_presets_label": {
+    "message": "Tezkor tugmalar"
+  },
+  "sites_custom_label": {
+    "message": "Saytlaringiz (har qatorda bittadan domen)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Serverni chetlab o‘tish"
+  },
+  "bypass_hint": {
+    "message": "Banklar va mahalliy manzillar bevosita ochiladi. localhost va shaxsiy tarmoqlar doim bevosita ulanadi."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Server qatorini qo‘ying (ixtiyoriy)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Protokol"
+  },
+  "own_host": {
+    "message": "Manzil"
+  },
+  "own_port": {
+    "message": "Port"
+  },
+  "own_user": {
+    "message": "Kirish nomi (ixtiyoriy)"
+  },
+  "own_pass": {
+    "message": "Parol (ixtiyoriy)"
+  },
+  "own_auth_perm": {
+    "message": "Serverga kirishga ruxsat berish"
+  },
+  "own_auth_granted": {
+    "message": "Serverga kirishga ruxsat berildi."
+  },
+  "gateway_hint": {
+    "message": "Bu kompyuterda ishlayotgan Proxy Workbench’dan foydalanadi (standart manzil 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Saqlash"
+  },
+  "saved": {
+    "message": "Saqlandi"
+  },
+  "refresh_list": {
+    "message": "Ro‘yxatni yangilash"
+  },
+  "list_meta": {
+    "message": "Ro‘yxatda $1 ta server",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Bepul serverlardan foydalanishdan oldin"
+  },
+  "consent_body": {
+    "message": "Bu serverlarni begona odamlar yuritadi. Ular qaysi saytlarni ochishingizni ko‘radi va himoyalanmagan sahifalarni o‘qiy oladi. Ular orqali parol kiritmang va bankingizni ochmang."
+  },
+  "consent_https_note": {
+    "message": "Bu kengaytma bepul server orqali faqat HTTPS yuboradi. Oddiy http:// sahifalar ochiq yuborilmaydi, to‘xtatiladi."
+  },
+  "consent_accept": {
+    "message": "Tushundim, ulanish"
+  },
+  "consent_cancel": {
+    "message": "Bekor qilish"
+  },
+  "honest_browser_only": {
+    "message": "Faqat shu brauzer sozlamasi o‘zgaradi, butun kompyuterniki emas. Bu tizim VPN’i emas."
+  },
+  "honest_webrtc_on": {
+    "message": "Ulangan paytda WebRTC’ning proksisiz UDP aloqasi cheklanadi."
+  },
+  "honest_webrtc_off": {
+    "message": "Brauzer bu sozlamani o‘zgartirishga ruxsat bermasa, WebRTC haqiqiy manzilingizni ko‘rsatishi mumkin."
+  },
+  "honest_nothing_sent": {
+    "message": "Hech narsa yig‘ilmaydi yoki biror joyga yuborilmaydi."
+  },
+  "theme_toggle_label": {
+    "message": "Mavzu"
+  },
+  "theme_auto": {
+    "message": "Avto"
+  },
+  "theme_dark": {
+    "message": "To‘q"
+  },
+  "theme_light": {
+    "message": "Yorug‘"
+  },
+  "lang_toggle_label": {
+    "message": "Til"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Sozlamalar"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

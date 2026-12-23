@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">جارٍ التحقق</string>
+    <string name="polish_opens_summary">مفتوح: %1$s من %2$s</string>
+    <string name="polish_was_place_vol">%1$s: %2$s، %3$s</string>
+    <string name="polish_was_place">%1$s: %2$s</string>
+    <string name="polish_was_vol">مدة الاتصال: %1$s، %2$s</string>
+    <string name="polish_was">مدة الاتصال: %1$s</string>
+    <string name="polish_under_min">أقل من دقيقة</string>
+    <string name="polish_min_one">%1$s دقيقة</string>
+    <string name="polish_min_few">%1$s دقائق</string>
+    <string name="polish_min_many">%1$s دقيقة</string>
+    <string name="polish_hour_one">%1$s ساعة</string>
+    <string name="polish_hour_few">%1$s ساعات</string>
+    <string name="polish_hour_many">%1$s ساعة</string>
+    <string name="polish_connect_again">اتصل مجددًا</string>
+    <string name="polish_connect_there">اتصل هناك مجددًا</string>
+    <string name="polish_shield_one_for">الأسرع للمواقع اليومية</string>
+    <string name="polish_shield_sealed_for">يخفي المواقع عن مالك الخادم</string>
+    <string name="polish_shield_two_for">بلدان اثنان، بلا Cloudflare</string>
+    <string name="polish_ai_pick_first">اختر خدمة واحدة على الأقل أعلاه</string>
+    <string name="polish_beside_short">يمر التصفح والفيديو والتنزيلات عبر VPN الهاتف</string>
+    <string name="polish_pool_short">استورد ملف .pwb أو .txt من تطبيق الكمبيوتر</string>
+    <string name="polish_loading_next">ستظهر البلدان هنا بعد ثوانٍ قليلة</string>
+    <string name="polish_health_next">يفحص الهاتف والشبكة وVPN والتحديثات، ولا يرسل شيئًا</string>
+    <string name="polish_must_next">موقع واحد في كل سطر، ثم يعثر التطبيق على خادم لها جميعًا</string>
+</resources>

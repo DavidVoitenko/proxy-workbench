@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Увімкнення в незнайомій мережі Wi-Fi</string>
+    <string name="autonet_row_hint">Сам підключається поза домашніми мережами</string>
+    <string name="autonet_lead">У будь-якій мережі Wi-Fi, яку ви не позначили як домашню, VPN підключається з останніми вибраними країною, захистом і сайтами.</string>
+    <string name="autonet_on">Увімкнено</string>
+    <string name="autonet_off">Вимкнено</string>
+    <string name="autonet_wifi_hint">Вмикається в мережах Wi-Fi, не позначених як домашні</string>
+    <string name="autonet_mobile">Увімкнення в мобільних мережах</string>
+    <string name="autonet_mobile_hint">Сам підключається під час використання мобільного інтернету</string>
+    <string name="autonet_now_section">Поточна мережа</string>
+    <string name="autonet_now_strange">Зараз: незнайома мережа</string>
+    <string name="autonet_now_home">Зараз: домашня мережа</string>
+    <string name="autonet_now_mobile">Зараз: мобільна мережа</string>
+    <string name="autonet_now_portal">Зараз: Wi-Fi очікує входу</string>
+    <string name="autonet_now_vpn">Зараз: увімкнено інший VPN</string>
+    <string name="autonet_now_other">Зараз: дротова або інша мережа</string>
+    <string name="autonet_now_none">Зараз: немає Wi-Fi</string>
+    <string name="autonet_mark_home">Це домашня мережа</string>
+    <string name="autonet_forget_this">Забути цю мережу</string>
+    <string name="autonet_router_note">Мережі розпізнаються за адресами маршрутизатора, без доступу до місцезнаходження чи назв Wi-Fi. Кафе з такими самими налаштуваннями маршрутизатора може здатися домом. Щоб VPN працював у всіх мережах без винятку, увімкніть нижче режим «Постійна VPN». Якщо зміните маршрутизатор, знову натисніть «Це домашня мережа».</string>
+    <string name="autonet_home_section">У домашній мережі</string>
+    <string name="autonet_home_nothing">Нічого не робити</string>
+    <string name="autonet_home_turn_off">Вимикати, якщо VPN увімкнувся сам</string>
+    <string name="autonet_home_note">VPN, увімкнений вручну, не вимикається. VPN, вимкнений вручну, не ввімкнеться знову, доки мережа не зміниться.</string>
+    <string name="autonet_homes_section">Збережені домашні мережі</string>
+    <string name="autonet_homes_empty">Домашніх мереж ще немає.</string>
+    <string name="autonet_home_item">Домашня мережа %1$s</string>
+    <string name="autonet_home_added">Збережено %1$s</string>
+    <string name="autonet_home_added_now">Збережено %1$s · зараз</string>
+    <string name="autonet_forget_item">Забути %1$s</string>
+    <string name="autonet_bg_section">Коли застосунок закрито</string>
+    <string name="autonet_always_on_active">В Android увімкнено режим «Постійна VPN», тому Android тримає VPN увімкненим у всіх мережах.</string>
+    <string name="autonet_always_on">Постійна VPN в Android</string>
+    <string name="autonet_always_on_hint">Надійніше, якщо VPN має бути ввімкнений у кожній мережі</string>
+    <string name="autonet_battery">Дозволити роботу без обмежень заряду</string>
+    <string name="autonet_battery_hint">Дозволяє Android запускати VPN у фоновому режимі на Android 12 і новіших версіях</string>
+    <string name="autonet_silent">Дозволити сповіщення</string>
+    <string name="autonet_silent_hint">Потрібно для кнопки «Підключити», якщо Android блокує фоновий запуск</string>
+    <string name="autonet_bg_note">Якщо Android блокує фоновий запуск, з’явиться сповіщення з кнопкою «Підключити». Wi-Fi зі сторінкою входу чекатиме, доки ви ввійдете.</string>
+    <string name="autonet_channel">Автоматичне підключення VPN у мережах</string>
+    <string name="autonet_note_title_wifi">Незнайома мережа Wi-Fi</string>
+    <string name="autonet_note_title_mobile">Мобільна мережа</string>
+    <string name="autonet_note_blocked">Android заблокував фоновий запуск VPN. Натисніть «Підключити», щоб увімкнути його.</string>
+    <string name="autonet_note_open">Натисніть «Підключити», щоб увімкнути VPN у цій мережі.</string>
+</resources>

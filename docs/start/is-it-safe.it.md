@@ -36,7 +36,7 @@ Perché evitare i torrent? Chi condivide lo stesso file vede l’indirizzo del s
 - **Cifratura dei siti: `https://`.** Il proprietario del server vede il nome del sito, ma non quello che leggi o scrivi. Una pagina che il browser indica come “Non sicura” può essere letta e modificata. Se il browser segnala un problema con il certificato, chiudi la pagina.
 - **Controllo dei certificati.** Prima di connettersi, l’app apre un sito autentico tramite il server e ne controlla il certificato. Non usa i server che lo sostituiscono.
 - **Pagine senza cifratura.** L’app non lascia passare le normali pagine `http://` tramite i server e proxy gratuiti che trova: il proprietario potrebbe leggerle e modificarle. Sul telefono puoi consentirle fino alla disconnessione: **Altro → Per chi se ne intende → Cosa è protetto ora**. Si aprono anche tramite una chiave che aggiungi tu.
-- **Due server.** La connessione può passare da due server in fila. Il primo vede il tuo indirizzo ma non i siti; il secondo vede i siti ma non il tuo indirizzo. È più lento. Non serve se entrambi appartengono alla stessa persona o se il secondo è un proxy senza cifratura.
+- **Due server.** La connessione può passare da due server in fila. Il primo vede il tuo indirizzo ma non i siti; il secondo vede i siti ma non il tuo indirizzo. È più lento. Non serve se entrambi appartengono alla stessa persona o se il secondo è un proxy senza cifratura. Su Android, **Altro → Protezione** offre anche **Sigillata**: un server con Cloudflare WARP alle sue spalle, così il proprietario del server non vede i siti che visiti e Cloudflare non vede il tuo indirizzo. [Altre informazioni](../vpn/double-protection.md)
 
 ## Cosa non può fare l’app
 
@@ -67,6 +67,14 @@ Se l’indirizzo del sito era corretto e il browser non lo indicava come “Non 
 
 - **Sul computer:** **Internet → Tutti i metodi e le impostazioni → Quanto è sicuro?** Trovi lo stesso collegamento nella domanda prima dei server gratuiti e sotto l’elenco dei proxy.
 - **Su un telefono Android:** **Altro → Aiuto → Quanto è sicuro?**
+
+## Se usare una VPN sul telefono ti mette a rischio
+
+Su Android, apri **Altro → Un’app che non attira l’attenzione**:
+
+- **Nome e icona nella schermata Home.** Scegli Calcolatrice, Note, Meteo o Orologio per la schermata Home e Android TV. Le notifiche diventano neutre e restano nascoste nella schermata di blocco. Anche il pulsante nelle impostazioni rapide e il widget della schermata Home restano neutri, oppure puoi rimuoverli. Android continua a mostrare il nome reale nelle impostazioni Android, l’icona VPN nella barra di stato mentre sei connesso e la notifica di sistema richiesta da Android.
+- **Blocco dell’app.** Richiedi l’impronta digitale, il viso, il PIN o la sequenza del telefono per aprire l’app, subito oppure dopo 1 o 5 minuti in background. Le pagine non compaiono mai nell’elenco delle app recenti. La connessione, il pulsante nelle impostazioni rapide e i pulsanti delle notifiche continuano a funzionare, così puoi sempre disattivare la connessione.
+- **Cancella tutto.** Dopo una conferma, elimina dal telefono tutte le connessioni, le impostazioni, gli elenchi e i rapporti salvati, poi chiude l’app come dopo l’installazione.
 
 Preferisci evitare del tutto gli sconosciuti? Scegli [un proxy o una VPN di cui ti fidi](i-have-a-key.it.md), oppure configura [un tuo server](own-server.it.md). La pagina [Privacy](../privacy.md) spiega quali indirizzi controlla l’app.
 

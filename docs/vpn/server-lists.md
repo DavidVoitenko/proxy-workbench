@@ -8,8 +8,8 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 
 | When | What | Size |
 | --- | --- | --- |
-| You press **Connect** on a computer | 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
-| You choose a country on a computer | These 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
+| You press **Connect** on a computer | The pre-checked list from GitHub first, then 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
+| You choose a country on a computer | The pre-checked list from GitHub, these 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
 | The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.25 MB at most |
 
 The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
@@ -21,6 +21,30 @@ A list is only a list. The app opens your sites through a server first and conne
 Titles of servers often name the wrong country. On 22 December 2026 we tried 445 servers for 24 countries from 16 lists that sort by country. 180 opened a page, and 114 of them came out in the country of their list.
 
 One list looks at the exit itself, and the app reads it by country: [Au1rxx/free-vpn-subscriptions](https://github.com/Au1rxx/free-vpn-subscriptions). Of 392 servers 287 opened a page, 286 of them in the promised country. If another list calls the same server by another country, the app believes this one. The country counts as checked only after your own app has seen it.
+
+## Pre-checked list from GitHub
+
+Every 3 hours (and on demand), a GitHub Actions workflow collects the same open third-party lists from `proxy_workbench/unblock/public_sources.json`, asks each server once through the real engine (a page opens and sites see a country behind it without WARP), and publishes the working servers to the `servers` branch as `fresh.txt` and `fresh.json`. The list keeps at most 100 servers per country and 3,000 in total, without cutting rare countries in favour of larger ones. Each per-country file (`servers/DE.txt` and others) keeps all answering servers of that country up to 400. If too few servers answer, the previous list stays.
+
+After a server with a visible exit country opens a page, the engine runs one small download of at most 512 KB and 4 seconds to measure speed (stopping early once enough bytes arrive). The speed step has a total time limit so a run always finishes on time; if time runs short, the rest of the servers stay unmeasured and are still published.
+
+The branch keeps `life.json` with hashed server keys (the first 16 hex characters of the node key), how many checks in a row each published server passed, and since when. If a server misses one check, its count is halved. If it misses two checks in a row, its count is cleared. A missing or broken `life.json` starts a fresh count.
+
+Inside each country, long-living and fast servers come first: life tier counts most, then speed class (10 Mbps or more, 3 Mbps or more, 1 Mbps or more, unmeasured, then under 1 Mbps), then answer time. The title stays readable for people and carries marks that a program can read, for example `🇩🇪 Germany 120 ms · 36 h · 14 Mbps` (life and speed marks appear when known, percent-encoded in links as before). `fresh.json` adds per-country medians under `median_ms`, `median_life_h`, and `median_kbps`.
+
+### Signature rule for mirrors
+
+After writing all list files, the workflow writes `manifest.txt` (`version 1`, UTC `time`, then sorted lines of SHA-256, byte size, and relative path for `fresh.txt`, `proxies.txt`, every `servers/XX.txt`, and every `proxies/*.txt`). When the repository secret `LIST_SIGNING_KEY` is set, the workflow also writes `manifest.sig`: the base64 Ed25519 signature over the exact bytes of `manifest.txt`. Without that secret, the workflow still publishes the list without `manifest.sig` and prints one notice line.
+
+For the apps, the rule is simple. A list straight from GitHub is taken as it is, because the connection itself proves where it comes from. A list of servers from a mirror (jsDelivr, githack, Statically) counts only with our signature. It stands in the first line of every list: `# signed 1`, the path, the time, the number of lines in a block, the hashes of the blocks of 50 lines and an Ed25519 signature. So the beginning of a list that a network has cut can be proved as well. With lines of somebody else the whole list is refused, and the app asks the next mirror. Other programs see the line as a comment. The public keys are in `proxy_workbench/unblock/nodes/signed_list.py` and `native/android-vpn/engine/signed.go`. `manifest.txt` and `manifest.sig` are for everybody who wants to check the whole branch, with the lists of proxies.
+
+To keep many devices from crowding on the same few servers, each device makes one random seed locally (never sent anywhere) and chooses in its own random order among servers that answered within a similar speed band (1.5 times or 100 ms of the best). Starred, pinned and own servers, as well as the Games search for the lowest UDP time, stay exact. Daily list renewals spread over up to 30 minutes of jitter, send `If-None-Match` and `If-Modified-Since` where supported, and back off when GitHub answers 429 or 5xx. When you choose a country with fewer than 20 known servers, the computer and the phone also load `servers/XX.txt` using the same mirrors and checks.
+
+On a computer, Proxy Workbench reads `fresh.txt` first as a regular list of strangers' servers: the same consent, risk warnings and checks apply, and nothing is trusted because of its place. If `fresh.txt` is missing or damaged, the app uses the other lists as usual. A check from GitHub says nothing about your own network: a server that answered from GitHub may be blocked, slow or unreachable from your provider, and your own app still tests it before connecting.
+
+The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-catalog.json` (public addresses without logins), keeping up to 30 per country and 1,000 in total in `proxies.txt` with counts under `proxies` in `fresh.json`. Both the computer and the Android app read `proxies.txt` first under the same consent, warnings and local checks, and fall back to the other lists if it is missing.
+
+The workflow also publishes per-country files (`servers/DE.txt` and others), separate proxy files (`proxies/http.txt` and `proxies/socks5.txt`), SVG status badges (`servers/badge.svg`, `servers/countries.svg`, `servers/checked.svg`), a small `history.json` (up to 90 days, under 200 KB, including a three-hour recheck of up to 300 random servers from the previous list), and a generated `README.md` on the `servers` branch. You can browse the numbers, world map, searchable country list, history charts and voluntary reports (when at least 5 people reported the same country and network type) on the [live servers page](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## How many servers there are
 

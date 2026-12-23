@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="kind_free">Pulsuz, başqasının</string>
+    <string name="kind_own">Sizin</string>
+    <string name="kind_two">İkiqat</string>
+    <string name="look_title">Dil və mövzu</string>
+    <string name="expert_ways">Qoşulma yolları</string>
+    <string name="expert_sites">Saytlar və reklamlar</string>
+    <string name="expert_exchange">Paylaşma və hovuz</string>
+    <string name="expert_checks">Yoxlamalar və yeniləmələr</string>
+    <string name="hint_routes">Hamısı və ya yalnız bloklanmışlar, həmçinin istisnalarınız</string>
+    <string name="hint_must">Yalnız həmin saytları açan server istifadə olunur</string>
+    <string name="hint_servers">Birini seçin, yoxlayın və ya silin</string>
+    <string name="hint_friend">Yaxınınız internetini sizinlə paylaşır</string>
+    <string name="hint_report">Eyni şəbəkədəki başqalarına kömək edir</string>
+    <string name="hint_update">Yeni versiyalar avtomatik və ya əl ilə</string>
+    <string name="hint_safe">Bu bağlantıda ölçülənlər</string>
+</resources>

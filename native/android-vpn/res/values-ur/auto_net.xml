@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">اجنبی Wi-Fi پر چالو کریں</string>
+    <string name="autonet_row_hint">گھر کے نیٹ ورکس سے باہر خود کنیکٹ ہوتا ہے</string>
+    <string name="autonet_lead">جس Wi-Fi کو آپ نے گھر نہیں کہا، اس پر VPN آپ کے آخری ملک، تحفظ اور ویب سائٹس کے انتخاب کے ساتھ خود کنیکٹ ہوتا ہے۔</string>
+    <string name="autonet_on">چالو</string>
+    <string name="autonet_off">بند</string>
+    <string name="autonet_wifi_hint">ان Wi-Fi نیٹ ورکس پر چالو ہوتا ہے جنہیں گھر نہیں کہا گیا</string>
+    <string name="autonet_mobile">موبائل نیٹ ورکس پر چالو کریں</string>
+    <string name="autonet_mobile_hint">موبائل ڈیٹا استعمال کرتے وقت خود کنیکٹ ہوتا ہے</string>
+    <string name="autonet_now_section">موجودہ نیٹ ورک</string>
+    <string name="autonet_now_strange">ابھی: اجنبی نیٹ ورک</string>
+    <string name="autonet_now_home">ابھی: گھر کا نیٹ ورک</string>
+    <string name="autonet_now_mobile">ابھی: موبائل نیٹ ورک</string>
+    <string name="autonet_now_portal">ابھی: Wi-Fi پر سائن اِن کرنا باقی ہے</string>
+    <string name="autonet_now_vpn">ابھی: دوسرا VPN چالو ہے</string>
+    <string name="autonet_now_other">ابھی: تار والا یا کوئی اور نیٹ ورک</string>
+    <string name="autonet_now_none">ابھی: Wi-Fi نہیں ہے</string>
+    <string name="autonet_mark_home">یہ گھر ہے</string>
+    <string name="autonet_forget_this">یہ نیٹ ورک بھول جائیں</string>
+    <string name="autonet_router_note">نیٹ ورکس کو روٹر کے پتوں سے پہچانا جاتا ہے، مقام کی اجازت یا Wi-Fi کے نام سے نہیں۔ اسی روٹر کی ترتیبات والا کیفے گھر جیسا لگ سکتا ہے۔ کسی بھی نیٹ ورک کو چھوڑے بغیر VPN چلانے کے لیے نیچے مستقل VPN چالو کریں۔ روٹر بدلیں تو دوبارہ «یہ گھر ہے» دبائیں۔</string>
+    <string name="autonet_home_section">گھر کے نیٹ ورک میں</string>
+    <string name="autonet_home_nothing">کچھ نہ کریں</string>
+    <string name="autonet_home_turn_off">اگر خود چالو ہوا ہو تو بند کریں</string>
+    <string name="autonet_home_note">ہاتھ سے چالو کیا ہوا VPN چالو رہتا ہے۔ ہاتھ سے بند کیا ہوا VPN نیٹ ورک بدلنے تک بند رہتا ہے۔</string>
+    <string name="autonet_homes_section">یاد رکھے گئے گھر کے نیٹ ورکس</string>
+    <string name="autonet_homes_empty">ابھی گھر کا کوئی نیٹ ورک محفوظ نہیں ہے۔</string>
+    <string name="autonet_home_item">گھر کا نیٹ ورک %1$s</string>
+    <string name="autonet_home_added">محفوظ: %1$s</string>
+    <string name="autonet_home_added_now">محفوظ: %1$s · ابھی</string>
+    <string name="autonet_forget_item">%1$s بھول جائیں</string>
+    <string name="autonet_bg_section">ایپ بند ہونے پر</string>
+    <string name="autonet_always_on_active">Android میں ہمیشہ چالو VPN آن ہے، اس لیے Android ہر جگہ VPN چالو رکھتا ہے۔</string>
+    <string name="autonet_always_on">Android میں ہمیشہ چالو VPN</string>
+    <string name="autonet_always_on_hint">ہر نیٹ ورک میں VPN چالو رکھنا ہو تو زیادہ قابلِ اعتماد</string>
+    <string name="autonet_battery">بیٹری کی پابندیوں کے بغیر اجازت دیں</string>
+    <string name="autonet_battery_hint">Android 12 اور نئے ورژن میں Android کو پس منظر میں VPN شروع کرنے دیتا ہے</string>
+    <string name="autonet_silent">اطلاعات کی اجازت دیں</string>
+    <string name="autonet_silent_hint">Android کے پس منظر میں شروع ہونے سے روکنے پر کنیکٹ بٹن کے لیے ضروری</string>
+    <string name="autonet_bg_note">Android کے پس منظر میں شروع ہونے سے روکنے پر کنیکٹ کے ایک بٹن والی اطلاع دکھائی دیتی ہے۔ سائن اِن صفحے والا Wi-Fi، سائن اِن ہونے تک انتظار کرتا ہے۔</string>
+    <string name="autonet_channel">نیٹ ورک میں خودکار VPN</string>
+    <string name="autonet_note_title_wifi">اجنبی Wi-Fi نیٹ ورک</string>
+    <string name="autonet_note_title_mobile">موبائل نیٹ ورک</string>
+    <string name="autonet_note_blocked">Android نے پس منظر میں VPN شروع ہونے سے روک دیا۔ اسے چالو کرنے کے لیے کنیکٹ دبائیں۔</string>
+    <string name="autonet_note_open">اس نیٹ ورک میں VPN چالو کرنے کے لیے کنیکٹ دبائیں۔</string>
+</resources>

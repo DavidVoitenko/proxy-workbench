@@ -77,11 +77,27 @@ class DnsServer:
         valid_port(self.port or 443)
 
 
-#: Quad9 stopped DoH over HTTP/1.1 on 15.12.2025 and recommends DoT to such clients. After the usual addresses come
-#: others of the same three services: networks close single addresses, and some have only IPv6.
-DNS_SERVERS = (DnsServer('1.1.1.1'), DnsServer('8.8.8.8'), DnsServer('9.9.9.9', kind='dot'),
-               DnsServer('2606:4700:4700::1111'), DnsServer('1.0.0.1'), DnsServer('8.8.4.4'),
-               DnsServer('149.112.112.112', kind='dot'), DnsServer('2001:4860:4860::8888'))
+#: Quad9 stopped DoH over HTTP/1.1 on 15.12.2025 and recommends DoT to such clients. Independent unfiltered
+#: operators follow within the first stagger window so networks that block the first three still have encrypted DNS.
+DNS_SERVERS = (
+    DnsServer('1.1.1.1'),
+    DnsServer('8.8.8.8'),
+    DnsServer('9.9.9.9', kind='dot'),
+    DnsServer('94.140.14.140', 'unfiltered.adguard-dns.com'),
+    DnsServer('185.222.222.222', 'doh.dns.sb'),
+    DnsServer('2606:4700:4700::1111'),
+    DnsServer('2a10:50c0::1:ff', 'unfiltered.adguard-dns.com'),
+    DnsServer('1.0.0.1'),
+    DnsServer('8.8.4.4'),
+    DnsServer('149.112.112.112', kind='dot'),
+    DnsServer('94.140.14.141', 'unfiltered.adguard-dns.com'),
+    DnsServer('45.11.45.11', 'doh.dns.sb'),
+    DnsServer('2001:4860:4860::8888'),
+    DnsServer('2a09::', 'doh.dns.sb'),
+)
+_SINKHOLES = frozenset(ipaddress.ip_address(ip) for ip in (
+    '10.10.34.34', '10.10.34.35', '10.10.34.36', 'd0::11',
+))
 
 
 def _question(name, kind):
@@ -184,7 +200,10 @@ class Resolver:
         if '.' in name and not name.endswith(_LOCAL_SUFFIXES):
             closed = self._system == 'closed'
             if closed and self._deaf > time.monotonic():
-                addresses, ttl = await self._ask_network(name), 30
+                raw = await self._ask_system(name)
+                addresses, ttl = self._public(raw), 30
+                if raw and not addresses:
+                    self._deaf = 0.0
             if not addresses:
                 try:
                     addresses, ttl = await self._ask_all(name, _CLOSED if closed else None)
@@ -232,7 +251,11 @@ class Resolver:
 
     def _public(self, found):
         from ..connection.pins import public as is_public
-        public = tuple(item for item in found if is_public(item))
+        def usable(item):
+            addr = ipaddress.ip_address(item)
+            mapped = getattr(addr, 'ipv4_mapped', None)
+            return is_public(item) and addr not in _SINKHOLES and (mapped is None or mapped not in _SINKHOLES)
+        public = tuple(item for item in found if usable(item))
         return public if self._mixed or len(public) == len(tuple(found)) else ()
 
     async def _ask_system(self, name):

@@ -390,14 +390,45 @@ def _certified(node):
     return node.security == 'tls' and (not unchecked or bool(options.get('fingerprint')))
 
 
+_MODERN_SS = re.compile(
+    r'2022-blake3-|aes-(?:128|192|256)-(?:gcm|gcm-siv|ccm)|x?chacha(?:8|20)-ietf-poly1305|'
+    r'rabbit128-poly1305|aegis-|aez-|deoxys-|lea-|ascon')
+
+
 def proven(node):
     """Whether nobody on the way can pretend to be this server.
 
     A shared password proves nothing when it stands in a public list: everybody has it, and could answer with it.
     """
-    if node.source == 'public' and node.kind in ('ss', 'ssr', 'vmess', 'snell', 'mieru'):
+    if node.kind in ('ss', 'ssr'):
+        if node.source == 'public':
+            return node.security == 'reality' or _certified(node)
+        return node.security == 'reality' or _certified(node) or bool(
+            _MODERN_SS.match(str(node.options.get('cipher', '')).lower()))
+    if node.source == 'public' and node.kind in ('vmess', 'snell', 'mieru'):
         return node.security == 'reality' or _certified(node)
     return encrypted(node)
+
+
+def way_encrypted(node):
+    """Whether traffic to this server is encrypted, even if the server identity is not checked."""
+    options = node.options
+    if node.security != 'none' or node.kind in ('wireguard', 'mieru', 'ssh', 'hysteria', 'hysteria2', 'tuic', 'trojan', 'anytls'):
+        return True
+    if node.kind == 'snell':
+        return options.get('mode') != 'unsafe-raw'
+    if node.kind in ('vmess', 'ss', 'ssr'):
+        return str(options.get('cipher', '')).lower() not in ('none', 'plain', 'dummy', 'zero')
+    if node.kind == 'vless':
+        return options.get('encryption') not in (None, '', 'none')
+    return False
+
+
+def transport_quality(node):
+    """One word for the link to this server: 'checked', 'unverified' or 'plain'."""
+    if proven(node):
+        return 'checked'
+    return 'unverified' if way_encrypted(node) else 'plain'
 
 
 def is_local(address):
@@ -572,9 +603,28 @@ def fragmentable(node):
     return node.security == 'tls' and not needs_udp(node) and not is_local(node.server)
 
 
+def _no_core_check(route, options):
+    """Whether the core must not run its own group health checks on `route.exits`.
+
+    A WireGuard peer replies only to the last endpoint that shook hands with its key, so
+    health checks across sealed pairs or duplicate WireGuard keys steal replies from the
+    active tunnel.
+    """
+    exits = set(route.exits)
+    wg_keys = [
+        link.node.options.get('private-key')
+        for link in route.links
+        if link.name in exits and link.node.kind == 'wireguard'
+    ]
+    if options.pairs and wg_keys:
+        return True
+    non_empty = [key for key in wg_keys if key]
+    return len(non_empty) != len(set(non_empty))
+
+
 def _groups(route, options):
     exits, groups = list(route.exits), []
-    kind = STRATEGIES[options.strategy]
+    kind = None if _no_core_check(route, options) else STRATEGIES[options.strategy]
     if kind and exits:
         auto = dict(name=AUTO, type=kind, proxies=list(exits), url=options.test_url, interval=options.interval,
                     lazy=False, timeout=8000)

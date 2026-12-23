@@ -93,6 +93,7 @@ public abstract class Screen {
 
     final void forget() {
         turn++;
+        main.removeCallbacksAndMessages(null);
         Runnable end = stop;
         stop = null;
         if (end != null) end.run();

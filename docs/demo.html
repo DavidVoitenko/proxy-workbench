@@ -258,6 +258,7 @@
           <div class="ob-stage">
             <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label"><b id="ob-connect-word" data-i18n="workspace.unblock.connect">Connect</b><small id="ob-connect-size"></small></span></button>
             <img id="ob-picture" alt="" hidden>
+            <p class="ob-now" id="ob-now" role="status" aria-live="polite" hidden></p>
           </div>
           <div class="ob-hero-text">
             <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
@@ -274,7 +275,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
-            <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
             <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
@@ -385,7 +386,7 @@
             </div>
             <button type="button" data-ob-open="guard">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-              <span data-i18n="workspace.unblock.shield.way">Protection: usual, double or through Tor</span>
+              <span data-i18n="workspace.unblock.shield.way">Protection: usual, sealed, double or Tor</span>
             </button>
             <button type="button" data-ob-open="routes">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></span>
@@ -435,7 +436,7 @@
               <span data-i18n="workspace.unblock.ways.w.free">Free ways: without a server, Telegram</span>
             </button>
             <button type="button" data-ob-open="ai">
-              <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
+              <span class="ob-chip ob-violet ob-chip-svc"><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-chatgpt"></use></svg></span><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-claude"></use></svg></span><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-gemini"></use></svg></span></span>
               <span data-i18n="workspace.unblock.ai.tile">For AI services: ChatGPT, Claude, Gemini</span>
             </button>
             <button type="button" data-ob-open="ip">
@@ -509,6 +510,7 @@
         <div id="ob-panel-body">
           <section id="ob-connection">
             <p id="ob-summary"></p>
+            <p id="ob-connection-way" hidden></p>
             <div id="ob-alerts"></div>
             <button type="button" class="button light" data-ob-open="routes" data-i18n="workspace.unblock.reach.title">Where the connection applies</button>
           </section>
@@ -528,17 +530,36 @@
         <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk ob-find-tor"><span id="ob-find-yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
         <button type="button" class="ob-link" id="ob-find-safe" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
+        <button type="button" class="ob-link ob-find-guard" id="ob-find-guard" data-ob-open="guard" data-i18n="seal.discover" hidden>Sealed protection: hide sites from the server</button>
       </dialog>
 
       <details class="card ob-group" id="ob-countries" hidden>
         <summary><span><b data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <p class="ob-now ob-now-panel" id="ob-countries-now" role="status" aria-live="polite" hidden></p>
         <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-country-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
         <button type="button" class="ob-fastest" id="ob-country-fastest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg><b data-i18n="workspace.unblock.home.fastest">The fastest one</b><i aria-hidden="true"></i></button>
+        <p class="hint ob-lists-meta" id="ob-countries-meta" role="status" hidden></p>
+        <div class="ob-sort-bar" id="ob-country-orders" role="group" hidden></div>
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
         <p class="hint" id="ob-country-hint" role="status"></p>
         <div id="ob-country-lists"></div>
         <button type="button" class="ob-row" id="ob-avoid-open" data-ob-open="avoid" hidden><span data-i18n="workspace.unblock.avoid.title">Don’t connect through…</span><span class="badge subtle" id="ob-avoid-count" hidden></span></button>
+        <div class="ob-countries-foot" id="ob-countries-foot"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-country" hidden>
+        <summary><span><b id="ob-country-sheet-title" data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <p class="ob-now ob-now-panel" id="ob-country-now-line" role="status" aria-live="polite" hidden></p>
+        <div class="ob-country-head" id="ob-country-head"></div>
+        <div class="ob-actions" id="ob-country-actions"></div>
+        <div id="ob-country-message" role="status"></div>
+        <div id="ob-country-servers"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-how" hidden>
+        <summary><span><b data-i18n="workspace.unblock.places.how.title">How this works</b></span></summary>
+        <div id="ob-how-body"></div>
       </details>
 
       <details class="card ob-group" id="ob-avoid" hidden>
@@ -582,6 +603,7 @@
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
         <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
@@ -603,8 +625,21 @@
         <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>
         <div class="ob-levels" id="ob-guard-levels" role="radiogroup" aria-label="Protection" data-i18n-aria-label="workspace.unblock.shield.title">
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-one" data-level="one" aria-checked="true"><b data-i18n="workspace.unblock.shield.one.title">Usual</b><span data-i18n="workspace.unblock.shield.one.text">Sites see the server and not you. The owner of the server sees the addresses of the sites you open.</span></button>
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-sealed" data-level="sealed" aria-checked="false"><b class="ob-level-head"><span data-i18n="workspace.unblock.seal.title">Sealed</span><em class="ob-level-tag" data-i18n="seal.new">New</em></b><span data-i18n="workspace.unblock.seal.text">A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-two" data-tool-for="chain" data-level="two" aria-checked="false"><b data-i18n="workspace.unblock.shield.two.title">Double</b><span data-i18n="workspace.unblock.shield.two.text">The first server knows you but not the sites. The second one is the other way round. It is slower.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-tor" data-level="tor" aria-checked="false"><b data-i18n="workspace.unblock.shield.tor.title">Through Tor</b><span id="ob-guard-tor-text"></span></button>
+        </div>
+        <div id="ob-guard-seal" hidden>
+          <div class="ob-risk" id="ob-guard-seal-terms" hidden>
+            <p data-i18n="workspace.unblock.seal.needTerms">Sealed protection uses Cloudflare WARP. Read and accept the terms of Cloudflare first.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-guard-seal-warp" data-ob-open="warp" data-i18n="workspace.unblock.seal.openWarp">Open Cloudflare terms</button></div>
+          </div>
+          <div class="ob-risk" id="ob-guard-seal-direct" hidden>
+            <p data-i18n="workspace.unblock.seal.directWarn">An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-guard-seal-rereg" data-i18n="workspace.unblock.seal.reregister">Replace key through a server</button></div>
+            <div class="ob-job" data-ob-job="warp.reregister" hidden></div>
+          </div>
+          <p class="hint" id="ob-guard-seal-limits" data-i18n="workspace.unblock.seal.limits">Cloudflare is one company and sees the sites you open, without your address. Some sites refuse WARP addresses or ask more checks. Your provider still sees that you use a VPN. It is slower than one server.</p>
         </div>
         <button type="button" class="ob-link" id="ob-guard-tor-open" data-ob-open="tor" data-i18n="workspace.unblock.shield.tor.open" hidden>About Tor</button>
         <div id="ob-guard-message" role="status"></div>
@@ -791,7 +826,7 @@
           <div class="ob-actions"><button type="button" class="button light" id="ob-desync-copy" hidden data-i18n="workspace.unblock.copyAddress">Copy address</button><button type="button" class="button light" id="ob-desync-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
         </details>
         <details class="ob-section" id="ob-telegram">
-          <summary><span data-i18n="workspace.unblock.tg.title">Telegram</span></summary>
+          <summary><span class="ob-summary-svc"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-telegram"></use></svg></span><span data-i18n="workspace.unblock.tg.title">Telegram</span></span></summary>
           <p class="hint" data-i18n="workspace.unblock.tg.hint">Brings Telegram back without a server while this app is running.</p>
           <div class="ob-actions">
             <button type="button" class="button light" id="ob-tg-open" data-i18n="workspace.unblock.tg.start">Turn on for Telegram</button>
@@ -1555,8 +1590,15 @@
         <details class="ob-section" id="ob-warp">
           <summary><span data-i18n="workspace.unblock.warp.title">Free Cloudflare WARP key</span></summary>
           <p class="hint" data-i18n="workspace.unblock.warp.hint">Cloudflare issues a key for this computer. Networks that block VPNs often block it too.</p>
+          <p class="hint" id="ob-warp-sealed-hint" hidden data-i18n="workspace.unblock.seal.viaServerHint">Your device key for Cloudflare is registered through the server, so Cloudflare does not see your address.</p>
+          <div class="ob-risk" id="ob-warp-direct" hidden>
+            <p data-i18n="workspace.unblock.seal.directWarn">An older Cloudflare key was registered directly from this computer, so Cloudflare saw that key together with your address. Replace it through a server to use a fresh key.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-warp-rereg" data-i18n="workspace.unblock.seal.reregister">Replace key through a server</button></div>
+            <div class="ob-job" data-ob-job="warp.reregister" hidden></div>
+          </div>
           <label class="check-label"><input type="checkbox" id="ob-warp-agree" autocomplete="off"><span data-i18n="workspace.unblock.warp.agree">I accept the Cloudflare terms</span></label>
           <div class="ob-actions">
+            <button type="button" class="button primary" id="ob-warp-accept" disabled hidden data-i18n="workspace.unblock.seal.acceptAndUse">Accept and use sealed protection</button>
             <button type="button" class="button light" id="ob-warp-run" disabled data-i18n="workspace.unblock.warp.get">Get a key</button>
             <a class="button light" href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a>
           </div>
@@ -1639,7 +1681,7 @@
         </div>
         <div class="scenarios-grid one-line-grid card-stagger">
           <div class="scenario-card" data-scenario="telegram" data-i18n-title="scenario.telegramHint" title="Checks that the public web page of the service answers through the proxy. Calls and the app protocol are not measured.">
-            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-9.5 9.5"/><path d="M21 3 14.5 21l-3.5-8-8-3.5z"/></svg></span>
+            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-telegram"></use></svg></span></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.telegram">Telegram web page</strong>
             </div>
@@ -1647,7 +1689,7 @@
           </div>
 
           <div class="scenario-card" data-scenario="youtube" data-i18n-title="scenario.youtubeHint" title="Checks that the page answers and measures a separate download sample in Mbit/s. Video quality is not guaranteed by this number.">
-            <span class="scenario-icon"><svg class="pw-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.5 18 12 7 18.5z"/></svg></span>
+            <span class="scenario-icon"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="art/services.svg#svc-youtube"></use></svg></span></span>
             <div class="scenario-meta">
               <strong data-i18n="scenario.youtube">YouTube page + speed</strong>
             </div>
@@ -4505,7 +4547,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </section>
 
 <footer>
-      <span>PROXY WORKBENCH <b id="product-version">4.0.0</b></span>
+      <span>PROXY WORKBENCH <b id="product-version">4.1.0</b></span>
       <span data-i18n="footer.tagline">Full sweep · Repeated measurements · Your services</span>
       <label id="start-tab-field"><span data-i18n="workspace.unblock.first.setting">Open at start</span>
         <select id="start-tab">
@@ -4521,7 +4563,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
       <h2 id="licences-title" tabindex="-1" data-i18n="workspace.licences.title">Licenses</h2>
       <button type="button" class="lic-close" id="licences-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
     </div>
-    <p class="lic-lead" data-i18n="workspace.licences.own">The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the license stays with each copy.</p>
+    <p class="lic-lead" data-i18n="workspace.licences.own">The app itself is under the AGPL-3.0 license. You may use, copy and change it free of charge, at work too. If you pass on a changed version or let others use it over a network, you must give them the source under the same license.</p>
     <p data-i18n="workspace.licences.warranty">There is no warranty: the app comes as it is, and its authors are not liable for damage.</p>
     <p><span id="licences-core"></span> <a id="licences-core-source" target="_blank" rel="noopener noreferrer" data-i18n="workspace.licences.coreSource">Its source code</a></p>
     <p data-i18n="workspace.licences.android">The Android app is under the GPL-3.0 as a whole, because Mihomo is built into it.</p>

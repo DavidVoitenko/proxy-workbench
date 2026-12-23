@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Memeriksa</string>
+    <string name="polish_opens_summary">%1$s dari %2$s terbuka</string>
+    <string name="polish_was_place_vol">Di %1$s: %2$s, %3$s</string>
+    <string name="polish_was_place">Di %1$s: %2$s</string>
+    <string name="polish_was_vol">Terhubung: %1$s, %2$s</string>
+    <string name="polish_was">Terhubung: %1$s</string>
+    <string name="polish_under_min">kurang dari satu menit</string>
+    <string name="polish_min_one">%1$s menit</string>
+    <string name="polish_min_few">%1$s menit</string>
+    <string name="polish_min_many">%1$s menit</string>
+    <string name="polish_hour_one">%1$s jam</string>
+    <string name="polish_hour_few">%1$s jam</string>
+    <string name="polish_hour_many">%1$s jam</string>
+    <string name="polish_connect_again">Hubungkan lagi</string>
+    <string name="polish_connect_there">Hubungkan lagi di sana</string>
+    <string name="polish_shield_one_for">Tercepat untuk situs sehari-hari</string>
+    <string name="polish_shield_sealed_for">Menyembunyikan situs dari pemilik server</string>
+    <string name="polish_shield_two_for">Dua negara, tanpa Cloudflare</string>
+    <string name="polish_ai_pick_first">Pilih setidaknya satu layanan di atas</string>
+    <string name="polish_beside_short">Peramban, video, dan unduhan melewati VPN ponsel</string>
+    <string name="polish_pool_short">Impor file .pwb atau .txt dari aplikasi komputer</string>
+    <string name="polish_loading_next">Negara akan muncul di sini dalam beberapa detik</string>
+    <string name="polish_health_next">Memeriksa ponsel, jaringan, VPN, dan pembaruan tanpa mengirim apa pun</string>
+    <string name="polish_must_next">Satu situs per baris, lalu aplikasi mencari server untuk semuanya</string>
+</resources>

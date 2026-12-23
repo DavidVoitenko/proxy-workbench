@@ -24,16 +24,16 @@ Quando per te restano aperti solo pochi siti, nessuno riesce a uscire.
 La nostra app [Workbench VPN](phone-android.it.md) controlla la rete del telefono. Non ti serve un computer.
 
 1. Spegni il Wi-Fi e qualsiasi altra VPN: ora il telefono usa la rete mobile.
-2. Apri l’app e tocca **Altro**, poi **Un sito non si apre?**.
-3. Apri **Maggiori dettagli** e tocca **Verifica se qui si aprono solo i siti consentiti**.
-4. Leggi la risposta.
-   - **«Si aprono anche altri siti. Questa rete non ha un elenco di siti consentiti».** Tocca **Home** e **Connetti**: basta il pulsante.
-   - **«In questa rete ora si aprono solo i siti autorizzati. Prova un’altra rete, come il Wi-Fi di casa».** Continua con il passo 5.
+2. Apri l’app e tocca **Altro**, poi **Reti chiuse**.
+3. Tocca **Verifica**.
+4. Leggi la risposta. Resta visibile anche nella pagina principale.
+   - **«Rete normale».** Tocca **Home** e **Connetti**: basta il pulsante.
+   - **«Qui si aprono solo i siti autorizzati».** Continua con il passo 5.
    - **Nessuna risposta chiara.** Fai una prova: se si apre la banca ma non `wikipedia.org` e `github.com`, continua con il passo 5.
 5. Collegati a un’altra rete, per esempio al Wi-Fi di casa, e tocca **Connetti**.
 6. Non hai un’altra rete? Tocca **Connetti** qui. L’app prova i server che ha salvato in anticipo.
 
-**Prepara in anticipo.** Consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
+**Prepara in anticipo.** La stessa pagina mostra quanti server ci sono nella riserva e quando è stata aggiornata. Il pulsante **Prepara** la raccoglie subito: fallo con una rete normale. L’app la aggiorna anche da sola: consenti una volta i server gratuiti con **Ho capito, connetti** e apri ogni tanto l’app mentre sei connesso al Wi-Fi. Una volta al giorno aggiorna una riserva di fino a 100 server attivi, se ci sono elenchi per una rete del genere.
 
 ## Su un computer
 

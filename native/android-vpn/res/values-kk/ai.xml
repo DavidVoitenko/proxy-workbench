@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">ЖИ қызметтері үшін</string>
+    <string name="ai_few">Тек керегін таңдаңыз: таңдау көбейген сайын бәріне бір сервер табу қиындайды.</string>
+    <string name="ai_from">Мекенжайыңыздан</string>
+    <string name="ai_through">Қосылым арқылы</string>
+    <string name="ai_seek">Сервер тауып, қосылу</string>
+    <string name="ai_move">Оларға сервер табу</string>
+    <string name="ai_ready">Таңдағанның бәрі жұмыс істейді</string>
+    <string name="ai_free">Бұл қызметтер тегін мекенжайларды жиі бұғаттайды. Өз проксиіңіз сенімдірек.</string>
+    <string name="ai_account">Қолдау көрсетілетін елдің мекенжайы қызмет шарттарын өзгертпейді: тіркелгіңізге шектеу қойылуы мүмкін.</string>
+    <string name="ai_means">«Жұмыс істейді» дегеніміз – қызмет осы мекенжайды қабылдайды. Қолданба тіркелгіңізге кірмейді.</string>
+    <string name="ai_asking">Қызметтерден сұрап жатыр…</string>
+</resources>

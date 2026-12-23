@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">مہر بند</string>
+    <string name="seal_hint">ایک مفت سرور اور اس کے پیچھے Cloudflare کا نیٹ ورک۔ سرور کا مالک نہیں دیکھ سکتا کہ آپ کون سی ویب سائٹس کھولتے ہیں، اور Cloudflare آپ کا پتہ نہیں دیکھتا۔</string>
+    <string name="seal_kind">مہر بند</string>
+    <string name="seal_finding">مہر بند راستہ تلاش ہو رہا ہے</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">مہر بند راستہ چل رہا ہے۔ باہر نکلنے والے ملک کی ابھی تصدیق نہیں ہوئی۔</string>
+    <string name="seal_other">دوسرا پہلا سرور</string>
+    <string name="seal_who_title">کون کیا دیکھتا ہے</string>
+    <string name="seal_who_one">سرور آپ کا پتہ اور آپ کی کھولی ہوئی ویب سائٹس دیکھتا ہے۔ ویب سائٹس سرور دیکھتی ہیں۔</string>
+    <string name="seal_who_sealed">پہلا سرور آپ کا پتہ دیکھتا ہے، ویب سائٹس نہیں۔ Cloudflare ویب سائٹس اور پہلا سرور دیکھتا ہے، آپ کا پتہ نہیں۔ ویب سائٹس Cloudflare دیکھتی ہیں۔</string>
+    <string name="seal_who_two">پہلا سرور آپ کا پتہ دیکھتا ہے، ویب سائٹس نہیں۔ دوسرا سرور ویب سائٹس اور پہلے سرور کو دیکھتا ہے، آپ کا پتہ نہیں۔ ویب سائٹس دوسرا سرور دیکھتی ہیں۔</string>
+    <string name="seal_limits">ایک سرور کے مقابلے میں رفتار کم ہے، کیونکہ ڈیٹا دونوں سے گزرتا ہے۔ Cloudflare ایک کمپنی ہے جو آپ کی کھولی ہوئی ویب سائٹس دیکھتی ہے۔ کچھ ویب سائٹس WARP کے پتے قبول نہیں کرتیں یا مزید سوال پوچھتی ہیں۔ آپ کا فراہم کنندہ پھر بھی دیکھتا ہے کہ VPN استعمال ہو رہا ہے۔ کسی کھاتے میں داخل ہوں تو ویب سائٹ آپ کو پہچان لیتی ہے۔</string>
+    <string name="seal_exit_note">Cloudflare پہلے سرور کے قریب سے باہر نکلنے کا مقام چنتا ہے۔ مرکزی صفحے پر دکھایا گیا ملک وہی ہے جو ویب سائٹس دیکھتی ہیں۔</string>
+    <string name="seal_need_others">مفت سرور دوسرے لوگ چلاتے ہیں۔ مہر بند حفاظت میں پہلا سرور آپ کا پتہ دیکھتا ہے اور اس کے پیچھے Cloudflare ویب سائٹس دیکھتا ہے۔</string>
+    <string name="seal_warp_consent">مہر بند حفاظت استعمال کرنے کے لیے پہلے Cloudflare کی شرائط قبول کریں۔ آپ کا آلہ ایک سرور کے ذریعے رجسٹر ہوگا تاکہ Cloudflare آپ کا پتہ نہ دیکھے۔</string>
+    <string name="seal_direct_reg">آپ کی WARP رجسٹریشن پہلے براہ راست ہوئی تھی، اس لیے Cloudflare نے اسے آپ کے پتے کے ساتھ دیکھا۔ اسے حذف کرکے سرور کے ذریعے دوبارہ رجسٹر کریں۔</string>
+    <string name="seal_reregister">سرور کے ذریعے دوبارہ رجسٹر کریں</string>
+    <string name="seal_reregistered">سرور کے ذریعے نئی رجسٹریشن ہو گئی۔</string>
+    <string name="seal_reregister_fail">ابھی سرور کے ذریعے رجسٹریشن نہیں ہو سکی۔ کچھ دیر بعد دوبارہ کوشش کریں۔</string>
+    <string name="seal_all_sites">مہر بند حفاظت میں تمام ویب سائٹس VPN سے گزرتی ہیں۔ صرف بلاک ویب سائٹس کا راستہ سرور سے گزارنے کے لیے پہلے معمول کی حفاظت چنیں۔</string>
+    <string name="seal_only_sealed">مہر بند حفاظت صرف ایسے سرور سے چلتی ہے جس کے پیچھے Cloudflare ہو۔ پہلے معمول کی حفاظت چنیں۔</string>
+    <string name="seal_games">مہر بند حفاظت چالو ہونے پر دستیاب نہیں۔</string>
+    <string name="seal_no_pair">ابھی مہر بند راستہ نہیں ملا۔ ایک سرور سے جوڑیں؟</string>
+    <string name="seal_no_pair_closed">ابھی مہر بند راستہ نہیں ملا۔ آپ نے پتہ ہمیشہ چھپانے کا انتخاب کیا ہے، اس لیے کمزور طریقہ استعمال نہیں ہوگا۔</string>
+    <string name="seal_id_checked">سرور تک راستہ خفیہ ہے اور سرور کی شناخت کی تصدیق ہوئی ہے</string>
+    <string name="seal_id_checked_hint">جدید رمز کے ساتھ Reality، تصدیق شدہ TLS، WireGuard یا Shadowsocks۔</string>
+    <string name="seal_id_unchecked">رابطہ خفیہ ہے، مگر سرور کی شناخت کی تصدیق نہیں ہوئی</string>
+    <string name="seal_id_unchecked_hint">راستے میں کوئی دوسرا تصدیق نامہ دکھا سکتا ہے۔ ایپ خود تصدیق شدہ سرور چنتی ہے۔</string>
+    <string name="seal_guard_line">پہلا سرور آپ کی ویب سائٹس نہیں دیکھتا</string>
+    <string name="seal_guard_line_hint">ڈیٹا Cloudflare WARP سے گزرتا ہے، اس لیے پہلا سرور صفحات پڑھ یا بدل نہیں سکتا۔</string>
+    <string name="seal_checked_only">صرف تصدیق شدہ شناخت کے ساتھ</string>
+    <string name="seal_checked_only_hint">سرور کم ہوں گے</string>
+    <string name="seal_page">تحفظ</string>
+    <string name="seal_page_hint">کون دیکھ سکتا ہے کہ آپ کون سی ویب سائٹس کھولتے ہیں</string>
+    <string name="seal_risk">ویب سائٹس سرور کے مالک سے چھپائیں</string>
+    <string name="seal_risk_hint">“مہر بند” حفاظت سرور کے پیچھے Cloudflare کے ذریعے گزرتی ہے۔</string>
+</resources>

@@ -51,7 +51,7 @@ public final class Services {
         public final boolean needed;       // the person has ticked it
         public final Answer answer;        // or null while nobody has asked
 
-        private Row(String id, String name, boolean needed, Answer answer) {
+        Row(String id, String name, boolean needed, Answer answer) {
             this.id = id;
             this.name = name;
             this.needed = needed;
@@ -110,7 +110,7 @@ public final class Services {
         return rule;
     }
 
-    Set<String> ids() { return Collections.unmodifiableSet(rules.keySet()); }
+    public Set<String> ids() { return Collections.unmodifiableSet(rules.keySet()); }
 
     /** The known ones among these, in the order of the catalog. */
     Set<String> known(Collection<String> ids) {

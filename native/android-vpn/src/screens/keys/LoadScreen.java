@@ -5,6 +5,7 @@ import android.net.Uri;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Problem;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
@@ -28,26 +29,24 @@ public final class LoadScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (start) {
             start = false;
             load();
         }
-        String host = String.valueOf(Uri.parse(address).getHost());
+        String host = Lang.quoted(String.valueOf(Uri.parse(address).getHost()));
         if (loading) {
             p.busy(page, t("subscription_loading", host), () -> {
                 leave();
                 app.onBackPressed();
             });
         } else {
-            p.art(page, "server", 172);
-            p.lead(page, t("subscription_ask", host), true);
+            p.lead(page, t("subscription_ask", host), false);
             p.main(page, t("subscription_load"), () -> {
                 start = true;
                 redraw();
             });
         }
-        p.calm();
     }
 
     @Override public void leave() {

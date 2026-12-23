@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Brauzeri bir düymə ilə yoxlanmış pulsuz proksilər, öz proksiniz və ya lokal Proxy Workbench şlüzü ilə qoşun."
+  },
+  "connect": {
+    "message": "Qoşulun"
+  },
+  "disconnect": {
+    "message": "Bağlantını kəsin"
+  },
+  "searching_short": {
+    "message": "Axtarılır"
+  },
+  "status_off": {
+    "message": "Qoşulmayıb"
+  },
+  "status_connected": {
+    "message": "Qoşulub"
+  },
+  "status_searching": {
+    "message": "$1 / $2 proksi yoxlanılır",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Proksi siyahısı oxunur..."
+  },
+  "status_failover": {
+    "message": "Proksi dayandı, növbətisi yoxlanılır ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "İşlək proksi tapılmadı. Proksi söndürülüb."
+  },
+  "err_list_unavailable": {
+    "message": "GitHub və ya güzgülərindən proksi siyahısını yükləmək olmadı. Proksi söndürülüb."
+  },
+  "err_no_candidates": {
+    "message": "Proksi siyahısı boşdur. Sonra yenidən yoxlayın."
+  },
+  "err_no_country_candidates": {
+    "message": "Hazırda bu ölkə üçün siyahıda proksi yoxdur. Ən sürətli seçimini edin."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Düzgün proksi server ünvanı və portu daxil edin."
+  },
+  "err_invalid_gateway": {
+    "message": "Düzgün lokal şlüz ünvanı və portu daxil edin."
+  },
+  "err_proxy_stopped": {
+    "message": "Proksi cavab verməyi dayandırdı və söndürüldü."
+  },
+  "err_consent_required": {
+    "message": "Pulsuz proksilərdən istifadə etməzdən əvvəl xəbərdarlığı oxuyub təsdiqləyin."
+  },
+  "warning_stranger": {
+    "message": "Tanımadığınız şəxsin proksisi: yalnız HTTPS onun üzərindən keçir. Şifrə daxil etməyin və bankınızı açmayın."
+  },
+  "country_label": {
+    "message": "Ölkə"
+  },
+  "country_auto": {
+    "message": "Ən sürətli"
+  },
+  "country_unverified_note": {
+    "message": "Adi mətn siyahısında hər sətirdə ölkə etiketi yoxdur. Ən sürətli yoxlanmış qeydlər yoxlanılır."
+  },
+  "source_label": {
+    "message": "Proksi mənbəyi"
+  },
+  "source_free": {
+    "message": "Yoxlanmış pulsuz"
+  },
+  "source_own": {
+    "message": "Öz proksim"
+  },
+  "source_gateway": {
+    "message": "Şlüz"
+  },
+  "mode_label": {
+    "message": "Hansı saytlar proksidən keçsin"
+  },
+  "mode_all": {
+    "message": "Bütün saytlar"
+  },
+  "mode_sites": {
+    "message": "Yalnız siyahıdakı saytlar"
+  },
+  "sites_presets_label": {
+    "message": "Sürətli düymələr"
+  },
+  "sites_custom_label": {
+    "message": "Öz saytlarınız (hər sətirdə bir domen)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Proksidən yan keç"
+  },
+  "bypass_hint": {
+    "message": "Banklar və lokal ünvanlar birbaşa açılır. Bu kompüterin və şəxsi şəbəkələrin ünvanları həmişə birbaşa açılır."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Proksi sətrini yapışdırın (istəyə görə)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Protokol"
+  },
+  "own_host": {
+    "message": "Server"
+  },
+  "own_port": {
+    "message": "Port"
+  },
+  "own_user": {
+    "message": "Giriş adı (istəyə görə)"
+  },
+  "own_pass": {
+    "message": "Şifrə (istəyə görə)"
+  },
+  "own_auth_perm": {
+    "message": "Proksiyə girişə icazə ver"
+  },
+  "own_auth_granted": {
+    "message": "Proksiyə giriş icazəsi aktivdir."
+  },
+  "gateway_hint": {
+    "message": "Bu kompüterdə işləyən Proxy Workbench-dən istifadə edir (standart: 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Saxlayın"
+  },
+  "saved": {
+    "message": "Saxlanıldı"
+  },
+  "refresh_list": {
+    "message": "Siyahını yenilə"
+  },
+  "list_meta": {
+    "message": "Siyahıda $1 proksi var",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Pulsuz proksilərdən istifadə etməzdən əvvəl"
+  },
+  "consent_body": {
+    "message": "Bu serverləri tanımadığınız şəxslər işlədir. Sahibi hansı saytları açdığınızı görür və qorunmayan səhifələri oxuya bilər. Onların üzərindən şifrə daxil etməyin və bankınızı açmayın."
+  },
+  "consent_https_note": {
+    "message": "Bu genişlənmə pulsuz proksi üzərindən yalnız HTTPS göndərir. Adi http:// səhifələri açıq şəkildə göndərilmir, dayandırılır."
+  },
+  "consent_accept": {
+    "message": "Başa düşdüm, qoşul"
+  },
+  "consent_cancel": {
+    "message": "Ləğv et"
+  },
+  "honest_browser_only": {
+    "message": "Yalnız bu brauzerin ünvanını dəyişir, bütün kompüterin yox. Sistem VPN-i deyil."
+  },
+  "honest_webrtc_on": {
+    "message": "Bağlantı aktiv olduqda proksidən keçməyən WebRTC UDP məhdudlaşdırılır."
+  },
+  "honest_webrtc_off": {
+    "message": "Brauzer bu ayarı dəyişməyə icazə verməsə, WebRTC həqiqi ünvanınızı göstərə bilər."
+  },
+  "honest_nothing_sent": {
+    "message": "Heç nə toplanmır və heç yerə göndərilmir."
+  },
+  "theme_toggle_label": {
+    "message": "Mövzu"
+  },
+  "theme_auto": {
+    "message": "Avtomatik"
+  },
+  "theme_dark": {
+    "message": "Tünd"
+  },
+  "theme_light": {
+    "message": "Açıq"
+  },
+  "lang_toggle_label": {
+    "message": "Dil"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Ayarlar"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

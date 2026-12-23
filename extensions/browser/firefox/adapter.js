@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: GPL-3.0-only
+(function (root, factory) {
+  root.PwbFirefoxAdapter = factory(root.PwbConstants, root.PwbPac);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (PwbConstants, PwbPac) {
+  'use strict';
+
+  function createAdapter() {
+    let activeConfig = null;
+    let proxyListenerInstalled = false;
+    let activeAuth = null;
+    let authAttempts = new Map();
+    let authListenerInstalled = false;
+
+    // The language of the browser. The words are those of the window of the extension.
+    function titled(key) {
+      try {
+        const word = browser.i18n.getMessage(key);
+        return word ? `Proxy Workbench: ${word}` : 'Proxy Workbench';
+      } catch (_) {
+        return 'Proxy Workbench';
+      }
+    }
+
+    function badgeAppearance(state) {
+      if (state.status === 'connected') {
+        return { text: 'ON', color: '#047857', title: titled('status_connected') };
+      }
+      if (state.status === 'searching') {
+        return { text: '...', color: '#b45309', title: titled('searching_short') };
+      }
+      if (state.status === 'failed') {
+        return { text: 'X', color: '#b61c43', title: titled('status_failed') };
+      }
+      return { text: '', color: '#49605c', title: titled('status_off') };
+    }
+
+    function setBadge(state) {
+      const { text, color, title } = badgeAppearance(state);
+      try {
+        browser.browserAction.setBadgeText({ text });
+        browser.browserAction.setBadgeBackgroundColor({ color });
+        browser.browserAction.setTitle({ title });
+      } catch (_) {
+        // Ignore badge errors.
+      }
+    }
+
+    function ensureHealthAlarm(enable) {
+      try {
+        if (enable) {
+          browser.alarms.create(PwbConstants.HEALTH_ALARM, {
+            periodInMinutes: PwbConstants.HEALTH_PERIOD_MIN,
+          });
+        } else {
+          browser.alarms.clear(PwbConstants.HEALTH_ALARM);
+        }
+      } catch (_) {
+        // Ignore alarm errors.
+      }
+    }
+
+    function onProxyRequest(requestInfo) {
+      if (!activeConfig || !activeConfig.proxy) {
+        return { type: 'direct' };
+      }
+      let host = '';
+      try {
+        host = new URL(requestInfo.url).hostname;
+      } catch (_) {
+        return { type: 'direct' };
+      }
+      const decision = PwbPac.decideRoute({
+        url: requestInfo.url,
+        host,
+        proxy: activeConfig.proxy,
+        isStranger: activeConfig.isStranger,
+        mode: activeConfig.mode,
+        sites: activeConfig.sites,
+        bypass: activeConfig.bypass,
+        testUrl: activeConfig.testUrl,
+      });
+      if (decision.action === 'direct') {
+        return { type: 'direct' };
+      }
+      if (decision.action === 'block_http') {
+        return { cancel: true };
+      }
+      if (activeConfig.proxy.kind === 'socks5') {
+        return {
+          type: 'socks',
+          host: activeConfig.proxy.host,
+          port: Number(activeConfig.proxy.port),
+          proxyDNS: true,
+        };
+      }
+      return {
+        type: 'http',
+        host: activeConfig.proxy.host,
+        port: Number(activeConfig.proxy.port),
+      };
+    }
+
+    function onAuthRequired(details) {
+      if (!activeAuth || !details || !details.isProxy || !details.challenger) {
+        return {};
+      }
+      const chHost = String(details.challenger.host || '').toLowerCase();
+      const chPort = Number(details.challenger.port || 0);
+      if (chHost !== activeAuth.host.toLowerCase() || chPort !== Number(activeAuth.port)) {
+        return {};
+      }
+      const reqId = String(details.requestId || '');
+      const count = authAttempts.get(reqId) || 0;
+      if (count >= 2) {
+        authAttempts.delete(reqId);
+        return { cancel: true };
+      }
+      authAttempts.set(reqId, count + 1);
+      return {
+        authCredentials: {
+          username: activeAuth.username,
+          password: activeAuth.password,
+        },
+      };
+    }
+
+    function syncAuthListener(proxy, isStranger) {
+      const needsAuth = Boolean(
+        !isStranger &&
+        proxy &&
+        proxy.username &&
+        typeof browser.webRequest === 'object' &&
+        browser.webRequest &&
+        browser.webRequest.onAuthRequired
+      );
+      if (needsAuth) {
+        activeAuth = {
+          host: proxy.host,
+          port: proxy.port,
+          username: proxy.username,
+          password: proxy.password || '',
+        };
+        authAttempts = new Map();
+        if (!authListenerInstalled) {
+          try {
+            browser.webRequest.onAuthRequired.addListener(
+              onAuthRequired,
+              { urls: ['<all_urls>'] },
+              ['blocking']
+            );
+            authListenerInstalled = true;
+          } catch (_) {
+            // Optional permission may not be granted yet.
+          }
+        }
+      } else {
+        activeAuth = null;
+        authAttempts = new Map();
+        if (authListenerInstalled && browser.webRequest && browser.webRequest.onAuthRequired) {
+          try {
+            browser.webRequest.onAuthRequired.removeListener(onAuthRequired);
+          } catch (_) {
+            // Ignore remove errors.
+          }
+          authListenerInstalled = false;
+        }
+      }
+    }
+
+    async function applyProxy(config) {
+      activeConfig = {
+        proxy: config.proxy,
+        isStranger: Boolean(config.isStranger),
+        mode: config.mode === 'sites' ? 'sites' : 'all',
+        sites: Array.isArray(config.sites) ? config.sites : [],
+        bypass: Array.isArray(config.bypass) ? config.bypass : [],
+        testUrl: config.testUrl || PwbConstants.DEFAULT_TEST_URL,
+      };
+      syncAuthListener(config.proxy, config.isStranger);
+      if (!proxyListenerInstalled) {
+        browser.proxy.onRequest.addListener(onProxyRequest, { urls: ['<all_urls>'] });
+        proxyListenerInstalled = true;
+      }
+      ensureHealthAlarm(true);
+    }
+
+    async function clearProxy() {
+      activeConfig = null;
+      syncAuthListener(null, false);
+      ensureHealthAlarm(false);
+      if (proxyListenerInstalled) {
+        try {
+          browser.proxy.onRequest.removeListener(onProxyRequest);
+        } catch (_) {
+          // Ignore remove errors.
+        }
+        proxyListenerInstalled = false;
+      }
+    }
+
+    async function isControllingProxy() {
+      return Boolean(activeConfig && proxyListenerInstalled);
+    }
+
+    async function setWebRtcProtected(enable) {
+      const policy = browser.privacy && browser.privacy.network && browser.privacy.network.webRTCIPHandlingPolicy;
+      if (!policy) return false;
+      try {
+        if (enable) {
+          await policy.set({ value: 'disable_non_proxied_udp' });
+          return true;
+        }
+        await policy.clear({});
+        return false;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function storageGet(key) {
+      const items = await browser.storage.local.get(key);
+      return items && Object.prototype.hasOwnProperty.call(items, key) ? items[key] : null;
+    }
+
+    async function storageSet(key, value) {
+      await browser.storage.local.set({ [key]: value });
+    }
+
+    function onMessage(handler) {
+      browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        // Our own pages only. The popup may stand in a tab as well, a script inside of a web page may not speak.
+        const api = browser.runtime;
+        if (!sender || sender.id !== api.id || (sender.tab && !String(sender.url || '').startsWith(api.getURL('')))) return false;
+        return handler(message, sendResponse);
+      });
+    }
+
+    function onProxyError(handler) {
+      if (browser.proxy && browser.proxy.onError) {
+        browser.proxy.onError.addListener((error) => handler(error));
+      }
+    }
+
+    function onAlarm(handler) {
+      if (browser.alarms && browser.alarms.onAlarm) {
+        browser.alarms.onAlarm.addListener((alarm) => {
+          if (alarm && alarm.name) handler(alarm.name);
+        });
+      }
+    }
+
+    async function requestAuthPermission() {
+      if (!browser.permissions || typeof browser.permissions.request !== 'function') {
+        return false;
+      }
+      try {
+        return Boolean(await browser.permissions.request({
+          permissions: ['webRequest', 'webRequestBlocking'],
+          origins: ['<all_urls>'],
+        }));
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return {
+      supportsAuthPermission: true,
+      applyProxy,
+      clearProxy,
+      isControllingProxy,
+      setWebRtcProtected,
+      setBadge,
+      storageGet,
+      storageSet,
+      onMessage,
+      onProxyError,
+      onAlarm,
+      requestAuthPermission,
+    };
+  }
+
+  return { createAdapter };
+});

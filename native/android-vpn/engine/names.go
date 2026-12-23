@@ -20,8 +20,12 @@ import (
 // gate remembers that the encrypted servers do not answer. All resolvers of a session share it.
 type gate struct {
 	down  atomic.Bool
-	again atomic.Int64 // the next look at them
+	again atomic.Int64 // the next look at them, monotonic nanoseconds since monoBase
 }
+
+var monoBase = time.Now()
+
+func monoNano() int64 { return int64(time.Since(monoBase)) }
 
 const (
 	secureTime = 3 * time.Second
@@ -112,9 +116,12 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 		if answered(err) || ctx.Err() != nil {
 			return ips, err
 		}
-		o.again.Store(time.Now().Add(secureRest).UnixNano())
-		o.down.Store(true)
-	} else if now, next := time.Now(), o.again.Load(); now.UnixNano() > next && o.again.CompareAndSwap(next, now.Add(secureRest).UnixNano()) {
+		// A silence of some moments says nothing about the resolver, and the next questions have more time.
+		if wait >= secureTime/4 || attempt.Err() != context.DeadlineExceeded {
+			o.again.Store(monoNano() + int64(secureRest))
+			o.down.Store(true)
+		}
+	} else if now, next := monoNano(), o.again.Load(); (now > next || next-now > int64(secureRest)) && o.again.CompareAndSwap(next, now+int64(secureRest)) {
 		go func() { // nobody waits for this look
 			attempt, cancel := context.WithTimeout(context.Background(), secureTime)
 			defer cancel()
@@ -123,7 +130,16 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 			}
 		}()
 	}
-	return ask(ctx, o.second)
+	ips, err := ask(ctx, o.second)
+	if err == nil && len(ips) > 0 && !literal(host) && !isLocalHost(host) {
+		clean := slices.DeleteFunc(slices.Clone(ips), poisonedIP)
+		if len(clean) == 0 {
+			o.again.Store(0) // re-probe encrypted resolvers on the next lookup
+			return nil, resolver.ErrIPNotFound
+		}
+		return clean, nil
+	}
+	return ips, err
 }
 
 func (o *ordered) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
@@ -195,6 +211,26 @@ type afar struct {
 
 var homeRanges = prefixes(private + " 0.0.0.0/8 192.0.0.0/24 240.0.0.0/4 ::/127")
 var nat64 = netip.MustParsePrefix("64:ff9b::/96")
+var poisonedRanges = prefixes("0.0.0.0/8 127.0.0.0/8 ::/127 10.10.34.34/32 10.10.34.35/32 10.10.34.36/32 d0::11/128")
+
+func unwrapAddr(ip netip.Addr) netip.Addr {
+	ip = ip.Unmap().WithZone("")
+	if nat64.Contains(ip) {
+		raw := ip.As16()
+		ip = netip.AddrFrom4([4]byte(raw[12:]))
+	}
+	return ip
+}
+
+func poisonedIP(ip netip.Addr) bool {
+	ip = unwrapAddr(ip)
+	return ip.IsValid() && covered(poisonedRanges, ip)
+}
+
+func isLocalHost(host string) bool {
+	h := bareName(host)
+	return h == "" || atHome(h) || h == "localhost" || strings.HasSuffix(h, ".localhost") || !strings.Contains(h, ".")
+}
 
 func (r openRequest) afar(names resolver.Resolver) resolver.Resolver {
 	if len(r.Strangers) == 0 && (r.Double == nil || len(r.Double.Open) == 0) {
@@ -253,12 +289,8 @@ func (a *afar) keep(host string, ips []netip.Addr, err error) ([]netip.Addr, err
 		return ips, err
 	}
 	far := slices.DeleteFunc(slices.Clone(ips), func(ip netip.Addr) bool {
-		ip = ip.Unmap().WithZone("")
-		if nat64.Contains(ip) {
-			raw := ip.As16()
-			ip = netip.AddrFrom4([4]byte(raw[12:]))
-		}
-		return !ip.IsValid() || covered(homeRanges, ip)
+		ip = unwrapAddr(ip)
+		return !ip.IsValid() || covered(homeRanges, ip) || covered(poisonedRanges, ip)
 	})
 	if len(far) == 0 {
 		return nil, resolver.ErrIPNotFound

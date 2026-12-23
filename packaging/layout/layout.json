@@ -1820,16 +1820,26 @@
  "android": {
   "packages": {
    "": {
-    "en": "The parts that the manifest names. Android remembers them by name, so they never move",
-    "ru": "Части, названные в манифесте. Android помнит их по имени, поэтому они не переезжают",
+    "en": "The parts that the manifest names, and what they keep. Android remembers them by name, so they never move",
+    "ru": "Части, названные в манифесте, и то, что они хранят. Android помнит их по имени, поэтому они не переезжают",
     "classes": [
+     "AppLock",
+     "AutoNetReceiver",
+     "AutoNetStore",
+     "AutoNetWatch",
+     "DiscreetStore",
      "Installed",
      "MainActivity",
+     "PauseAlarm",
+     "QuickStore",
      "QuickTile",
      "Restarted",
+     "RotateStore",
      "ShareFiles",
      "TunnelService",
-     "UpdateJob"
+     "UpdateJob",
+     "Widget",
+     "WidgetFlag"
     ]
    },
    "screens": {

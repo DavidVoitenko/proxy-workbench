@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Проверяем</string>
+    <string name="polish_opens_summary">Открываются %1$s из %2$s</string>
+    <string name="polish_was_place_vol">Вы были: %1$s, %2$s, %3$s</string>
+    <string name="polish_was_place">Вы были: %1$s, %2$s</string>
+    <string name="polish_was_vol">Подключение длилось %1$s, %2$s</string>
+    <string name="polish_was">Подключение длилось %1$s</string>
+    <string name="polish_under_min">меньше минуты</string>
+    <string name="polish_min_one">%1$s минута</string>
+    <string name="polish_min_few">%1$s минуты</string>
+    <string name="polish_min_many">%1$s минут</string>
+    <string name="polish_hour_one">%1$s час</string>
+    <string name="polish_hour_few">%1$s часа</string>
+    <string name="polish_hour_many">%1$s часов</string>
+    <string name="polish_connect_again">Подключиться снова</string>
+    <string name="polish_connect_there">Подключиться туда снова</string>
+    <string name="polish_shield_one_for">Быстрее для обычных сайтов</string>
+    <string name="polish_shield_sealed_for">Скрывает сайты от владельца сервера</string>
+    <string name="polish_shield_two_for">Две страны, без Cloudflare</string>
+    <string name="polish_ai_pick_first">Отметьте хотя бы один сервис выше</string>
+    <string name="polish_beside_short">Через VPN идут браузер, видео и загрузки</string>
+    <string name="polish_pool_short">Откройте файл .pwb или .txt с компьютера</string>
+    <string name="polish_loading_next">Страны появятся здесь через несколько секунд</string>
+    <string name="polish_health_next">Проверит телефон, сеть, VPN и обновления, ничего не отправляя</string>
+    <string name="polish_must_next">По одному сайту на строку, потом найдётся сервер для всех</string>
+</resources>

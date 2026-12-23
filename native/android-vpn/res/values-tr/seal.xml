@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Mühürlü</string>
+    <string name="seal_hint">Ücretsiz bir sunucu ve arkasında Cloudflare ağı. Sunucu sahibi hangi siteleri açtığınızı göremez, Cloudflare ise adresinizi göremez.</string>
+    <string name="seal_kind">Mühürlü</string>
+    <string name="seal_finding">Mühürlü yol aranıyor</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Mühürlü yol çalışıyor. Çıkış ülkesi henüz doğrulanmadı.</string>
+    <string name="seal_other">Başka bir ilk sunucu</string>
+    <string name="seal_who_title">Kim neyi görür</string>
+    <string name="seal_who_one">Sunucu adresinizi ve açtığınız siteleri görür. Siteler sunucuyu görür.</string>
+    <string name="seal_who_sealed">İlk sunucu adresinizi görür, siteleri görmez. Cloudflare siteleri ve ilk sunucuyu görür, adresinizi görmez. Siteler Cloudflare’ı görür.</string>
+    <string name="seal_who_two">İlk sunucu adresinizi görür, siteleri görmez. İkinci sunucu siteleri ve ilk sunucuyu görür, adresinizi görmez. Siteler ikinci sunucuyu görür.</string>
+    <string name="seal_limits">Trafik iki sunucudan geçtiği için tek sunuculu bağlantıdan yavaştır. Cloudflare, açtığınız siteleri gören tek bir şirkettir. Bazı siteler WARP adreslerini kabul etmez veya daha fazla doğrulama ister. İnternet sağlayıcınız VPN kullandığınızı yine de görür. Hesabınıza giriş yaparsanız site sizi tanır.</string>
+    <string name="seal_exit_note">Cloudflare çıkış sunucusunu ilk sunucunun yakınında seçer. Ana sayfada sitelerin gördüğü ülke gösterilir.</string>
+    <string name="seal_need_others">Ücretsiz sunucuları başkaları işletir. Mühürlü korumada ilk sunucu adresinizi, arkasındaki Cloudflare ise siteleri görür.</string>
+    <string name="seal_warp_consent">Mühürlü korumayı kullanmak için önce Cloudflare koşullarını kabul edin. Cloudflare adresinizi görmesin diye cihazınız bir sunucu üzerinden kaydedilir.</string>
+    <string name="seal_direct_reg">WARP kaydınız daha önce doğrudan oluşturulduğu için Cloudflare bunu adresinizle birlikte gördü. Kaydı silip sunucu üzerinden yeniden oluşturun.</string>
+    <string name="seal_reregister">Sunucu üzerinden yeniden kaydol</string>
+    <string name="seal_reregistered">Yeni kayıt sunucu üzerinden oluşturuldu.</string>
+    <string name="seal_reregister_fail">Şu anda sunucu üzerinden kaydolunamadı. Daha sonra yeniden deneyin.</string>
+    <string name="seal_all_sites">Mühürlü korumada tüm siteler VPN üzerinden açılır. Yalnızca engellenen siteleri yönlendirmek için önce Standart korumayı seçin.</string>
+    <string name="seal_only_sealed">Mühürlü koruma yalnızca arkasında Cloudflare olan bir sunucuyla çalışır. Önce Standart korumayı seçin.</string>
+    <string name="seal_games">Mühürlü koruma açıkken kullanılamaz.</string>
+    <string name="seal_no_pair">Şu anda mühürlü yol bulunamadı. Tek sunucu üzerinden bağlanılsın mı?</string>
+    <string name="seal_no_pair_closed">Şu anda mühürlü yol bulunamadı. Adresinizi her zaman gizlemeyi seçtiniz, bu yüzden daha düşük korumalı bir yol kullanılmayacak.</string>
+    <string name="seal_id_checked">Sunucuya giden yol şifrelenir ve sunucunun kimliği doğrulanır</string>
+    <string name="seal_id_checked_hint">Reality, doğrulanmış TLS, WireGuard veya güncel şifrelemeli Shadowsocks.</string>
+    <string name="seal_id_unchecked">Şifrelenir, ancak sunucunun kimliği doğrulanmaz</string>
+    <string name="seal_id_unchecked_hint">Yoldaki biri başka bir sertifika gösterebilir. Uygulama doğrulanmış sunucuları kendiliğinden tercih eder.</string>
+    <string name="seal_guard_line">İlk sunucu sitelerinizi görmez</string>
+    <string name="seal_guard_line_hint">Trafik Cloudflare WARP üzerinden geçer, bu yüzden ilk sunucu sayfaları okuyamaz veya değiştiremez.</string>
+    <string name="seal_checked_only">Yalnızca kimliği doğrulanmış sunucular</string>
+    <string name="seal_checked_only_hint">Daha az sunucu</string>
+    <string name="seal_page">Koruma</string>
+    <string name="seal_page_hint">Açtığınız siteleri kim görebilir</string>
+    <string name="seal_risk">Açtığınız siteleri sunucu sahibinden gizleyin</string>
+    <string name="seal_risk_hint">“Mühürlü” koruma, sunucunun arkasındaki Cloudflare ağı üzerinden geçer.</string>
+</resources>

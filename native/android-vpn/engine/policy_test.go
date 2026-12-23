@@ -365,3 +365,36 @@ func TestPlaceholderAfterRestart(t *testing.T) {
 		t.Fatal("the core uses other placeholders", err)
 	}
 }
+
+func TestPlaceholderBlockNegativeUnixTime(t *testing.T) {
+	prefix := netip.MustParsePrefix(placeholderBlock(time.Unix(-10, 0)))
+	if !prefix.IsValid() || !placeholders.Overlaps(prefix) || prefix.Bits() != 20 {
+		t.Fatalf("placeholderBlock outside 198.18.0.0/15 for negative unix time: %s", prefix)
+	}
+}
+
+func TestCleanNodeNestedKeyBypass(t *testing.T) {
+	good := `"type":"vless","server":"a.example","port":443,"uuid":"b831381d-6324-4d53-ad4f-8cda48b30811"`
+	// Case/underscore variants in nested maps bypass Mihomo's EqualFold + '_'->'-' decoder.
+	for name, text := range map[string]string{
+		"upper certificate":      `{` + good + `,"xhttp-opts":{"download-settings":{"Certificate":"/etc/hosts"}}}`,
+		"underscore private_key": `{` + good + `,"xhttp-opts":{"download-settings":{"private_key":"/dev/zero"}}}`,
+		"upper download":         `{` + good + `,"xhttp-opts":{"Download-Settings":{"Server":"192.168.1.1","Port":80,"TLS":false}}}`,
+		"underscore download":    `{` + good + `,"xhttp-opts":{"download_settings":{"server":"127.0.0.1"}}}`,
+		"upper jc limit":         `{"type":"wireguard","server":"a.example","port":1,"amnezia-wg-option":{"JC":2000000000}}`,
+		"underscore write buf":   `{` + good + `,"xhttp-opts":{"Write_Buffer":2147483647}}`,
+		"underscore early data":  `{` + good + `,"ws-opts":{"Max_Early_Data":999999999}}`,
+		"underscore padding":     `{` + good + `,"xhttp-opts":{"X_Padding_Bytes":"1-999999999"}}`,
+	} {
+		if _, err := clean(parsed(t, text), "n1"); err == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	// Legitimate mixed-case HTTP header names remain accepted.
+	if _, err := clean(parsed(t, `{`+good+`,"ws-opts":{"headers":{"Host":"cdn.example"}}}`), "n1"); err != nil {
+		t.Fatalf("ws-opts Host header rejected: %v", err)
+	}
+	if _, err := clean(parsed(t, `{"type":"http","server":"a.example","port":8080,"headers":{"Proxy-Authorization":"Basic dTpw"}}`), "n1"); err != nil {
+		t.Fatalf("http Proxy-Authorization header rejected: %v", err)
+	}
+}

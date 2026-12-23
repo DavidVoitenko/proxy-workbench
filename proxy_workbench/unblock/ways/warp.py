@@ -129,8 +129,11 @@ class Account:
     kind: str = 'free'
     license: str = field(default='', repr=False)
     accepted: str = ''                       # when the person accepted the terms
+    via_server: bool = False                 # registered through a server instead of directly
 
     def __post_init__(self):
+        if type(self.via_server) is not bool:
+            raise UnblockError('warp_invalid_account')
         text = (self.device_id, self.token, self.private_key, self.peer_key, self.ipv4, self.ipv6,
                 self.kind, self.license, self.accepted)
         if any(type(value) is not str for value in text):
@@ -159,7 +162,8 @@ class Account:
 
     def public(self):
         """Safe for the interface and reports."""
-        return dict(kind=self.kind, accepted=self.accepted, endpoint=str(self.endpoint), ports=list(self.ports))
+        return dict(kind=self.kind, accepted=self.accepted, endpoint=str(self.endpoint), ports=list(self.ports),
+                    via_server=self.via_server)
 
 
 def save(account, path):
@@ -172,6 +176,62 @@ def save(account, path):
         write_private(path, dict(asdict(account), version=1))
     except (OSError, VpnError):
         raise UnblockError('warp_storage') from None
+
+
+ACCOUNT_FILES = ('warp.json', 'warp2.json')
+
+
+def account_paths(folder):
+    """Both WARP account file slots in `folder`."""
+    base = Path(folder)
+    return tuple(base / name for name in ACCOUNT_FILES)
+
+
+def load_accounts(folder):
+    """Existing valid `(path, Account)` pairs in slot order."""
+    found = []
+    for path in account_paths(folder):
+        with suppress(UnblockError):
+            account = load(path)
+            if account is not None:
+                found.append((path, account))
+    return found
+
+
+def pick_account(folder, *, exclude_key=None):
+    """`(account_or_None, target_path)` avoiding `exclude_key` when a tunnel is running.
+
+    Without `exclude_key` the first existing account is returned (preferring `warp.json`),
+    or `(None, folder / 'warp.json')` when none exists.
+    """
+    paths = account_paths(folder)
+    accounts = load_accounts(folder)
+    if exclude_key is None:
+        return (accounts[0][1], accounts[0][0]) if accounts else (None, paths[0])
+    for path, account in accounts:
+        if account.private_key != exclude_key:
+            return account, path
+    used = {path for path, _ in accounts}
+    for path in paths:
+        if path not in used:
+            return None, path
+    return None, paths[1]
+
+
+def delete_accounts(folder):
+    """Remove all WARP account files in `folder` and return how many were removed.
+
+    An antivirus program can hold a file of Windows for a moment. The keys must not stay there because of it.
+    """
+    from proxy_workbench.proxies.checks.engine import retry_file_access
+    removed = 0
+    for path in account_paths(folder):
+        try:
+            retry_file_access(path.unlink)
+            removed += 1
+        except FileNotFoundError:
+            pass
+    return removed
 
 
 def load(path):
@@ -427,6 +487,32 @@ def node(account, endpoint=None, *, amnezia=None, mtu=1280, keepalive=None, dns=
     if dns:
         options.update({'remote-dns-resolve': True, 'dns': list(dns)})
     return Node.build(options, name)
+
+
+def sealed_mtu(first):
+    """Inner WireGuard MTU that fits inside the outer server transport without fragmentation."""
+    if first.kind == 'wireguard':
+        outer = first.options.get('mtu')
+        base = outer if type(outer) is int and 576 <= outer <= 1500 else 1280
+        return max(1024, min(1280, base - 80))
+    if first.kind in ('hysteria', 'hysteria2', 'tuic'):
+        return 1120
+    if first.transport == 'mkcp':
+        outer = (first.options.get('mkcp-opts') or {}).get('mtu', 1350)
+        base = outer if type(outer) is int and 576 <= outer <= 1500 else 1350
+        return max(1024, min(1240, base - 100))
+    if first.kind in ('ss', 'ssr', 'socks5') and not first.options.get('udp-over-tcp'):
+        return 1220
+    return 1240
+
+
+def sealed_node(account, endpoint, first, *, name='WARP'):
+    """Plain WireGuard outbound sized for `first` with DNS kept inside the inner tunnel."""
+    mtu = sealed_mtu(first)
+    built = node(account, endpoint, amnezia=None, mtu=mtu, dns=DNS, name=name)
+    if mtu < 1280 and built.options.get('ipv6'):
+        return built.replace(ipv6=None)
+    return built
 
 
 # Endpoint search ----------------------------------------------------------------------------------

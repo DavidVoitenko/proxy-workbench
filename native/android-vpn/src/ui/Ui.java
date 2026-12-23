@@ -15,6 +15,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.text.Layout;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 import android.animation.StateListAnimator;
@@ -41,6 +42,7 @@ import org.proxyworkbench.vpn.state.Lang;
 public final class Ui {
     public static final int PRIMARY = 1, SECONDARY = 2, TONAL = 3, DANGER_OUTLINED = 4, DANGER = 5, WARNING = 6;
     public static final int IDLE = 0, GOOD = 1, WAIT = 2, BAD = 3;
+    public static final int RADIUS_CARD = 20, RADIUS_BUTTON = 24, RADIUS_SMALL = 14, RADIUS_TILE = 12;
     public final Activity activity;
     public final boolean dark;
 
@@ -51,24 +53,137 @@ public final class Ui {
 
     public int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
 
-    int background() { return dark ? 0xFF080C12 : 0xFFF3FAF6; }
+    public int edge() { return edge(activity.getResources().getDisplayMetrics().widthPixels); }
+
+    public int edge(int widthPx) {
+        int widthDp = Math.round(widthPx / activity.getResources().getDisplayMetrics().density);
+        int base = dp(widthDp < 400 ? 16 : 20);
+        return Math.max(base, (widthPx - dp(560)) / 2);
+    }
+
+    private static final java.util.regex.Pattern NBSP_NUM_UNIT = java.util.regex.Pattern.compile("(\\p{Nd}) ([^\\s]{1,6})(?=\\s|$|[.,;:!?\\u00B7)])");
+    private static final java.util.regex.Pattern NBSP_LABEL_NUM = java.util.regex.Pattern.compile("(:|(?<=^|[ \\u00A0])\\p{L}{1,4}) (\\p{Nd})");
+    private static final java.util.regex.Pattern NBSP_SHORT_WORD = java.util.regex.Pattern.compile("(^|[ \\u00A0])(\\p{L}{1,2}) (?=\\p{L}|\\p{Nd})");
+
+    /** Language-neutral line-break hygiene: keeps numbers with units, around middle dots, and avoids short orphan last words. */
+    public static String tidy(String text) {
+        if (text == null || text.isEmpty() || text.indexOf(' ') < 0 || text.contains("://")) return text;
+        char[] out = text.toCharArray();
+        tidyChars(text, out);
+        return new String(out);
+    }
+
+    public static CharSequence tidy(CharSequence raw) {
+        if (raw == null || raw.length() == 0) return raw;
+        if (!(raw instanceof android.text.Spanned)) return tidy(raw.toString());
+        String s = raw.toString();
+        if (s.indexOf(' ') < 0 || s.contains("://")) return raw;
+        char[] out = s.toCharArray();
+        if (!tidyChars(s, out)) return raw;
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(raw);
+        for (int i = 0; i < out.length; i++) {
+            if (out[i] != s.charAt(i)) sb.replace(i, i + 1, "\u00A0");
+        }
+        return sb;
+    }
+
+    private static boolean tidyChars(String text, char[] out) {
+        boolean changed = false;
+        int start = 0, len = text.length();
+        while (start <= len) {
+            int nl = text.indexOf('\n', start);
+            int end = nl < 0 ? len : nl;
+            if (end - start > 2 && text.indexOf(' ', start) >= 0 && text.indexOf(' ', start) < end) {
+                changed |= tidyLine(out, start, end);
+            }
+            if (nl < 0) break;
+            start = nl + 1;
+        }
+        return changed;
+    }
+
+    private static boolean tidyLine(char[] buf, int start, int end) {
+        boolean changed = false;
+        String line = new String(buf, start, end - start);
+        if (line.contains("://")) return false;
+
+        // 1. Number + unit / short word
+        java.util.regex.Matcher m = NBSP_NUM_UNIT.matcher(line);
+        while (m.find()) {
+            int sp = start + m.start(2) - 1;
+            if (buf[sp] == ' ') { buf[sp] = '\u00A0'; changed = true; }
+        }
+        line = new String(buf, start, end - start);
+
+        // 2. Colon or short label (1-4 letters) + number
+        m = NBSP_LABEL_NUM.matcher(line);
+        while (m.find()) {
+            int sp = start + m.start(2) - 1;
+            if (buf[sp] == ' ') { buf[sp] = '\u00A0'; changed = true; }
+        }
+
+        // 3. Keep middle dot attached to preceding word so a line never starts with '·'
+        for (int i = start + 1; i < end; i++) {
+            if (buf[i] == '\u00B7' && buf[i - 1] == ' ') {
+                buf[i - 1] = '\u00A0';
+                changed = true;
+            }
+        }
+
+        // 4. Hanging 1-2 letter words (run twice for adjacent short words)
+        for (int pass = 0; pass < 2; pass++) {
+            line = new String(buf, start, end - start);
+            m = NBSP_SHORT_WORD.matcher(line);
+            while (m.find()) {
+                int sp = start + m.end(2);
+                if (sp < end && buf[sp] == ' ') { buf[sp] = '\u00A0'; changed = true; }
+            }
+        }
+
+        // 5. Avoid single short orphan word on last line (>= 3 space-separated tokens)
+        int spaces = 0, lastSp = -1, prevSp = -1;
+        for (int i = start; i < end; i++) {
+            if (buf[i] == ' ') {
+                spaces++;
+                prevSp = lastSp;
+                lastSp = i;
+            }
+        }
+        if (spaces >= 2 && lastSp > start) {
+            int lastLen = end - (lastSp + 1);
+            int pairLen = end - (prevSp + 1);
+            // A text can come here twice. A last word that has its neighbour already gets no second one, or the whole line would
+            // hold together and break after its first word.
+            boolean paired = false;
+            for (int i = lastSp + 1; i < end; i++) paired |= buf[i] == '\u00A0';
+            if (!paired && lastLen > 0 && lastLen <= 6 && pairLen <= 16) {
+                buf[lastSp] = '\u00A0';
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    int background() { return dark ? 0xFF080C12 : 0xFFF4F7F8; }
     int surface() { return dark ? 0xFF0C1518 : 0xFFFFFFFF; }
-    int border() { return dark ? 0xFF263546 : 0xFFD2E3DC; }
-    public int text() { return dark ? 0xFFF9FCFB : 0xFF102320; }
-    public int muted() { return dark ? 0xFFACBEBD : 0xFF49605C; }
+    int border() { return dark ? 0xFF263546 : 0xFFDAE3E4; }
+    public int text() { return dark ? 0xFFF9FCFB : 0xFF0A1F1D; }
+    public int muted() { return dark ? 0xFFACBEBD : 0xFF4A605E; }
     public int disabled() { return dark ? 0xFF94A3B8 : 0xFF50635D; }
     public int line() { return dark ? 0x12FFFFFF : 0x12041E16; }
-    public int accent() { return dark ? 0xFF36F1B0 : 0xFF047552; }
+    public int accent() { return dark ? 0xFF36F1B0 : 0xFF06704E; }
     int bad() { return dark ? 0xFFFF8DA0 : 0xFFB61C43; }
     int badSurface() { return dark ? 0xFF2D1918 : 0xFFFCEEEE; }
     int badBorder() { return dark ? 0xFF6E3430 : 0xFFEAB7B4; }
     public int warn() { return dark ? 0xFFFAB246 : 0xFF8A5300; }
     int warnSurface() { return dark ? 0xFF2B2213 : 0xFFFEF6E7; }
     int warnBorder() { return dark ? 0xFF5E471F : 0xFFF0D5A0; }
-    public int good() { return dark ? 0xFF36F1B0 : 0xFF047552; }
+    public int good() { return dark ? 0xFF36F1B0 : 0xFF06704E; }
 
-    public int emerald() { return dark ? 0xFF36F1B0 : 0xFF059669; }
-    public int ink() { return dark ? 0xFFD0DBDA : 0xFF304F47; }
+    public int emerald() { return dark ? 0xFF36F1B0 : 0xFF08805A; }
+    /** Words and signs on a filled button. */
+    public int onAccent() { return dark ? 0xFF03150F : 0xFFFFFFFF; }
+    public int ink() { return dark ? 0xFFD0DBDA : 0xFF344A49; }
     public int amber() { return dark ? 0xFFF59E0B : 0xFF97550A; }
     public int tone(int tone) { return tone == GOOD ? good() : tone == BAD ? bad() : tone == WAIT ? warn() : text(); }
 
@@ -82,10 +197,10 @@ public final class Ui {
 
     /** The colours of a state. The words say the same, so nobody has to see colours. */
     void paint(View card, int tone) {
-        if (tone == IDLE) { Glass.apply(this, card, Glass.CARD, 24); return; }
-        card.setBackground(tone == GOOD ? box(dark ? 0xFF15271D : 0xFFEDF7F0, dark ? 0xFF28523A : 0xFFBCE0C6, 14)
-            : tone == WAIT ? box(warnSurface(), warnBorder(), 14) : tone == BAD ? box(badSurface(), badBorder(), 14)
-            : box(surface(), border(), 14));
+        if (tone == IDLE) { Glass.apply(this, card, Glass.CARD, RADIUS_CARD); return; }
+        card.setBackground(tone == GOOD ? box(dark ? 0xFF15271D : 0xFFEDF7F0, dark ? 0xFF28523A : 0xFFBCE0C6, RADIUS_CARD)
+            : tone == WAIT ? box(warnSurface(), warnBorder(), RADIUS_CARD) : tone == BAD ? box(badSurface(), badBorder(), RADIUS_CARD)
+            : box(surface(), border(), RADIUS_CARD));
     }
 
     // ---- Places ----
@@ -114,7 +229,7 @@ public final class Ui {
     public LinearLayout card(LinearLayout parent) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(14), dp(16), dp(16));
+        box.setPadding(dp(16), dp(16), dp(16), dp(16));
         paint(box, IDLE);
         parent.addView(box, wide(dp(12)));
         return box;
@@ -125,7 +240,7 @@ public final class Ui {
         line.setBackgroundColor(line());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
         params.topMargin = dp(12);
-        params.bottomMargin = dp(8);
+        params.bottomMargin = dp(12);
         parent.addView(line, params);
         return line;
     }
@@ -135,9 +250,13 @@ public final class Ui {
     TextView label(LinearLayout parent, String text, int size) {
         TextView view = new TextView(activity);
         view.setTextSize(Math.max(size, 15));
-        view.setText(text);
+        view.setText(tidy(text));
         view.setTextColor(text());
         view.setLineSpacing(0f, 1.25f);
+        view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        // Balanced lines suit a title. A longer text would become a narrow column with an empty half beside it.
+        view.setBreakStrategy(text != null && text.length() <= 60 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        // No text alignment here: it would win over every setGravity(CENTER) of a page, as under the signs of the lower bar.
         view.setPadding(0, dp(4), 0, dp(4));
         parent.addView(view, wide(0));
         return view;
@@ -160,15 +279,18 @@ public final class Ui {
     /** A message that TalkBack reads when it appears or changes. */
     public TextView message(LinearLayout parent, String text, int tone) {
         TextView view = label(parent, "", 15);
-        view.setPadding(dp(14), dp(12), dp(14), dp(12));
+        view.setPadding(dp(16), dp(12), dp(16), dp(12));
         view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        ((LinearLayout.LayoutParams) view.getLayoutParams()).topMargin = dp(10);
+        ((LinearLayout.LayoutParams) view.getLayoutParams()).topMargin = dp(12);
         tell(view, text, tone);
         return view;
     }
 
     /** Changes a text that is read aloud, once for every new wording. */
-    public static void put(TextView view, String text) { if (!text.contentEquals(view.getText())) view.setText(text); }
+    public static void put(TextView view, String text) {
+        String clean = !(view instanceof EditText) && view.getTypeface() != Typeface.MONOSPACE ? tidy(text) : text;
+        if (!clean.contentEquals(view.getText())) view.setText(clean);
+    }
 
     /** Changes a message. An empty one takes no place. */
     public void tell(TextView view, String text, int tone) {
@@ -182,19 +304,26 @@ public final class Ui {
 
     Button button(LinearLayout parent, String text, Runnable action) {
         Button b = new Button(activity);
-        b.setText(text);
+        b.setText(tidy(text));
         b.setAllCaps(false);
         b.setFilterTouchesWhenObscured(true);
         sink(b);
         b.setElevation(0f);
         b.setMinHeight(dp(48));
         b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setTextSize(19);
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
+        b.setTextSize(16);
         b.setLineSpacing(0f, 1.15f);
+        b.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        b.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         b.setGravity(Gravity.CENTER);
-        b.setOnClickListener(v -> action.run());
-        parent.addView(b, wide(dp(8)));
+        b.setOnClickListener(v -> {
+            Object tag = v.getTag();
+            boolean strong = tag instanceof Integer && (((Integer) tag) / 2 == PRIMARY || ((Integer) tag) / 2 == DANGER);
+            haptic(v, strong);
+            action.run();
+        });
+        parent.addView(b, wide(dp(12)));
         return b;
     }
 
@@ -221,11 +350,11 @@ public final class Ui {
         } else if (style == PRIMARY) {
             fill = accent();
             stroke = 0;
-            text = 0xFF021612;
+            text = onAccent();
             ripple = dark ? 0x33000000 : 0x33FFFFFF;
         } else if (style == TONAL) {
-            fill = dark ? 0xFF0C2926 : 0xFFE5F8EF;
-            stroke = dark ? 0xFF175244 : 0xFFBCE9D4;
+            fill = dark ? 0xFF0C2926 : 0xFFE4F4ED;
+            stroke = dark ? 0xFF175244 : 0xFFC3E2D5;
             text = dark ? 0xFF68E9BA : 0xFF047552;
             ripple = dark ? 0x2668E9BA : 0x1F047552;
         } else if (style == DANGER_OUTLINED) {
@@ -245,17 +374,20 @@ public final class Ui {
             ripple = dark ? 0x26FFD993 : 0x1F8A5300;
         } else {
             fill = surface();
-            stroke = dark ? 0xFF2B4050 : 0xFFC4DBD2;
+            stroke = dark ? 0xFF2B4050 : 0xFFCFDADB;
             text = text();
             ripple = dark ? 0x22FFFFFF : 0x14000000;
         }
         if (enabled && (style == PRIMARY || style == SECONDARY)) {
-            Glass.apply(this, b, style == PRIMARY ? Glass.BUTTON : Glass.CARD, 24);
-            b.setMinHeight(dp(style == PRIMARY ? 64 : 58));
-            b.setTextSize(style == PRIMARY ? compact() ? 19 : 21 : 18);
-            b.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, box(Color.WHITE, 0, 24)));
+            Glass.apply(this, b, style == PRIMARY ? Glass.BUTTON : Glass.CARD, RADIUS_BUTTON);
+            b.setMinHeight(dp(style == PRIMARY ? (compact() || low() ? 54 : 56) : 48));
+            b.setMinimumHeight(dp(style == PRIMARY ? (compact() || low() ? 54 : 56) : 48));
+            b.setTextSize(style == PRIMARY ? (compact() ? 17 : 18) : 16);
+            b.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, box(Color.WHITE, 0, RADIUS_BUTTON)));
         } else {
-            GradientDrawable shape = box(fill, stroke, 24);
+            GradientDrawable shape = box(fill, stroke, RADIUS_BUTTON);
+            b.setMinHeight(dp(style == PRIMARY ? (compact() || low() ? 54 : 56) : 48));
+            b.setMinimumHeight(dp(style == PRIMARY ? (compact() || low() ? 54 : 56) : 48));
             b.setForeground(null);
             b.setElevation(0);
             b.setBackground(enabled ? new RippleDrawable(ColorStateList.valueOf(ripple), shape, null) : shape);
@@ -265,19 +397,28 @@ public final class Ui {
     }
 
     private void sink(View target) {
+        if (!motion()) {
+            target.setStateListAnimator(null);
+            return;
+        }
         StateListAnimator states = new StateListAnimator();
         for (boolean down : new boolean[]{true, false}) {
-            float value = down ? .975f : 1;
+            float value = down ? .965f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(target,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
             move.setInterpolator(EASE);
-            move.setDuration(down ? 120 : 220);
+            move.setDuration(down ? 70 : 165);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
-        target.setStateListAnimator(motion() ? states : null);
+        target.setStateListAnimator(states);
+    }
+
+    public static void haptic(View view, boolean strong) {
+        if (view != null) view.performHapticFeedback(strong ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK);
     }
 
     public boolean compact() { return activity.getResources().getConfiguration().screenWidthDp <= 355; }
+    public boolean low() { return activity.getResources().getConfiguration().screenHeightDp < 700; }
     public boolean large() { return activity.getResources().getConfiguration().fontScale > 1.35f; }
 
     public TextView type(LinearLayout parent, String value, int size, int weight) {
@@ -293,7 +434,7 @@ public final class Ui {
 
     /** The height of the bar with the sign of the app, and its place from the top. The sign never moves when the page changes. */
     static final int BAR = 48;
-    public int top() { return dp(compact() ? 4 : 12); }
+    public int top() { return dp(compact() || low() ? 8 : 12); }
 
     public void brand(LinearLayout parent) {
         LinearLayout bar = horizontal(parent, 0);
@@ -309,8 +450,9 @@ public final class Ui {
         name.setTextSize((compact() ? 21 : 24) / Math.max(1, activity.getResources().getConfiguration().fontScale / 1.3f));
         name.setSingleLine(true);
         name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        name.setPaddingRelative(dp(10), 0, 0, 0);
-        name.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginStart(dp(10));
+        name.setLayoutParams(lp);
     }
 
     public ImageView tile(LinearLayout row, String icon, int size, boolean gold) {
@@ -319,7 +461,7 @@ public final class Ui {
         image.setImageDrawable(new TileIcon(this,icon,size * 3 / 5,gold));
         int inset = dp(size / 5);
         image.setPadding(inset,inset,inset,inset);
-        Glass.apply(this,image,gold ? Glass.GOLD : Glass.TILE,size / 3);
+        Glass.apply(this,image,gold ? Glass.GOLD : Glass.TILE,RADIUS_TILE);
         row.addView(image, new LinearLayout.LayoutParams(dp(size), dp(size)));
         return image;
     }
@@ -328,11 +470,11 @@ public final class Ui {
         LinearLayout row = horizontal(parent,top);
         if (action != null) {
             touch(row,action);
-            row.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669), null, box(Color.WHITE, 0, 24)));
+            row.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669), null, box(Color.WHITE, 0, RADIUS_CARD)));
         }
-        int edge = dp(large() ? 10 : compact() ? 13 : 17);
-        row.setPadding(edge,dp(9),edge,dp(9));
-        Glass.apply(this,row,Glass.CARD,24);
+        int edge = dp(16);
+        row.setPadding(edge,dp(12),edge,dp(12));
+        Glass.apply(this,row,Glass.CARD,RADIUS_CARD);
         row.setMinimumHeight(dp(height));
         return row;
     }
@@ -344,7 +486,9 @@ public final class Ui {
         ImageView view = new ImageView(activity);
         view.setImageDrawable(next);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(view,new LinearLayout.LayoutParams(dp(22),dp(22)));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(20), dp(20));
+        place.setMarginStart(dp(12));
+        row.addView(view, place);
     }
 
     /** A text of two lines is as wide as the longer one, so that its icon stands beside the words and both in the centre. */
@@ -371,9 +515,18 @@ public final class Ui {
         if (!motion()) return;
         view.setAlpha(0);
         if (page) view.setTranslationX(dp(24) * (rtl() ? -1 : 1));
-        else view.setTranslationY(dp(8));
+        else view.setTranslationY(dp(6));
         view.animate().alpha(1).translationX(0).translationY(0).setInterpolator(EASE)
-            .setDuration(220).setStartDelay(delay).start();
+            .setDuration(190).setStartDelay(delay).start();
+    }
+
+    /** Softly brings in a view without flashing blank. */
+    public void enterSoft(View view, int delay) {
+        if (!motion()) return;
+        view.setAlpha(.35f);
+        view.setTranslationY(dp(5));
+        view.animate().alpha(1).translationY(0).setInterpolator(EASE)
+            .setDuration(180).setStartDelay(delay).start();
     }
 
     public boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
@@ -400,13 +553,27 @@ public final class Ui {
         return view;
     }
 
+    /** Gives a clickable non-button view the Button role for TalkBack. */
+    public static void asButton(View view) {
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+    }
+
     public void touch(View view, Runnable action) {
         view.setFilterTouchesWhenObscured(true);
         view.setMinimumHeight(dp(48));
         view.setMinimumWidth(dp(48));
         sink(view);
         view.setFocusable(true);
-        view.setOnClickListener(v -> action.run());
+        if (!(view instanceof Button) && !(view instanceof CompoundButton)) asButton(view);
+        view.setOnClickListener(v -> {
+            haptic(v, false);
+            action.run();
+        });
         view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669),
             null, box(Color.WHITE, 0, 16)));
     }
@@ -429,7 +596,7 @@ public final class Ui {
         if (selected) face.setStroke(dp(2), emerald());
         face.setColors(dark ? selected ? new int[]{0xFF10352F, 0xFF0B2023}
             : new int[]{0xFF14221F, 0xFF0C1518}
-            : selected ? new int[]{0xFFE0F9EE, 0xFFF1FCF6} : new int[]{Color.WHITE, 0xFFFAFDFB});
+            : selected ? new int[]{0xFFE4F4ED, 0xFFF1F9F5} : new int[]{Color.WHITE, Color.WHITE});
         return face;
     }
 
@@ -473,6 +640,7 @@ public final class Ui {
         box.setTextColor(text());
         box.setSaveEnabled(false);
         box.setFilterTouchesWhenObscured(true);
+        box.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669), null, box(Color.WHITE, 0, RADIUS_SMALL)));
     }
 
     public CheckBox check(LinearLayout parent, String text, boolean value) {
@@ -509,6 +677,8 @@ public final class Ui {
         field.setHint(example);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines > 1
             ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
+        field.setTextDirection(View.TEXT_DIRECTION_LTR);
+        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         if (lines > 1) {
             field.setMinLines(lines);
             field.setMaxLines(8);
@@ -530,6 +700,7 @@ public final class Ui {
 
     /** A button that needs this field says so, instead of doing nothing. */
     public static void missing(EditText field) {
+        Haptics.error(field);
         field.setError(Lang.t("field_empty"));
         field.requestFocus();
     }
@@ -548,13 +719,13 @@ public final class Ui {
     }
 
     void style(EditText field) {
-        field.setMinHeight(dp(48));
-        field.setMinimumHeight(dp(48));
-        field.setPadding(dp(12), dp(10), dp(12), dp(10));
+        field.setMinHeight(dp(56));
+        field.setMinimumHeight(dp(56));
+        field.setPadding(dp(16), dp(12), dp(16), dp(12));
         field.setTextSize(16);
         field.setTextColor(text());
         field.setHintTextColor(muted());
-        field.setBackground(box(surface(), dark ? 0xFF445C6F : 0xFF6D877E, 15));
+        field.setBackground(box(surface(), dark ? 0xFF4D697E : 0xFF6D877E, RADIUS_CARD));
     }
 
     /** Work in progress with a way to stop it. */
@@ -578,11 +749,14 @@ public final class Ui {
 
     /** Text that is read letter by letter, such as a password or a link. */
     TextView code(LinearLayout parent, String text, int size) {
-        TextView view = label(parent, text, size);
+        TextView view = label(parent, "", size);
+        view.setText(text);
         view.setTypeface(Typeface.MONOSPACE);
+        view.setTextDirection(View.TEXT_DIRECTION_LTR);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
-        view.setPadding(dp(12), dp(10), dp(12), dp(10));
-        view.setBackground(box(background(), border(), 10));
+        view.setPadding(dp(16), dp(12), dp(16), dp(12));
+        view.setBackground(box(background(), border(), RADIUS_SMALL));
         return view;
     }
 

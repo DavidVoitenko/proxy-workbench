@@ -23,3 +23,5 @@ python -c 'from proxy_workbench_crawlee import desktop_session, monitor_from_des
 ## Full guide
 
 See [`docs/automation/crawlee.md`](../../docs/automation/crawlee.md) for Node.js installation, session handling, and refusal callbacks.
+
+License: MIT. You may copy and use these adapters freely.

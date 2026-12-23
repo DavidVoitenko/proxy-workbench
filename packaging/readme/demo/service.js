@@ -47,7 +47,7 @@
     tools: {desync: {running: false, port: null, strategy: null}, telegram: {running: false, port: null}, sharing: {running: false, guests: 0, used: 0},
       tor: {available: false, running: false, progress: 0}},
     options: {mode: 'all', strategy: 'auto', domains: [], direct_domains: [], chain: [], system_proxy: true, kill_switch: false, allow_public: false,
-      use_desync: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
+      use_desync: false, use_warp: false, must_open: [], device: false, hide_address: false, shield: 'one', entry_country: '', own_place: ''},
     shield: null
   };
   const session = view.session, options = view.options, finish = new Map();
@@ -88,11 +88,13 @@
   /** The protection: what was chosen, and what is on now. Two servers never stand in the same country. */
   function shield() {
     const on = session.phase === 'connected' && session.current, exit = on && session.current.country;
-    const now = !on ? null : options.shield === 'two' ? 'two' : 'one';
+    const active = !on ? null : options.shield === 'sealed' ? 'sealed' : options.shield === 'two' ? 'two' : 'one';
     const entry = options.entry_country && options.entry_country !== exit ? options.entry_country : PLACES.find(item => item.country !== exit && item.country !== 'DE').country;
-    return {level: options.shield, now, pair: now === 'two' ? {id: 'pair', latency_ms: session.current.latency_ms, met: false,
-      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: null}} : null, proving: false, walled: false,
-      spare: now === 'two' ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false};
+    const isPaired = active === 'two' || active === 'sealed';
+    return {level: options.shield, now: active, pair: isPaired ? {id: active === 'sealed' ? 'pair:warp' : 'pair', latency_ms: session.current.latency_ms, met: false,
+      entry: {country: entry, own: false, name: null}, exit: {country: exit, own: false, name: active === 'sealed' ? 'WARP' : null, warp: active === 'sealed'}} : null, proving: false, walled: false,
+      spare: isPaired ? 3 : 0, stage: null, done: 0, total: 0, entry_country: options.entry_country, own_place: options.own_place, own: own().length, tor: false,
+      warp: {consent: Boolean(options.use_warp), registered: Boolean(options.use_warp), via_server: Boolean(options.use_warp), direct: false}};
   }
 
   /** Three stages in about five seconds: the network, the servers with a count, the sites. */

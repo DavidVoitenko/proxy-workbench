@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">Pause</string>
+    <string name="quick_pause_hint">For a bank or a shop that refuses VPN</string>
+    <string name="quick_pause_5">5 minutes</string>
+    <string name="quick_pause_15">15 minutes</string>
+    <string name="quick_pause_60">1 hour</string>
+    <string name="quick_paused_until">Paused until %1$s</string>
+    <string name="quick_resume_now">Turn on now</string>
+    <string name="quick_pause_hide_ask">Sites will see the address of this phone during the pause. Pause the VPN?</string>
+    <string name="quick_off_hour">Turn off in an hour</string>
+    <string name="quick_off_at">Turns off at %1$s</string>
+    <string name="quick_off_cancel">Cancel auto turn off</string>
+    <string name="quick_widget_off">Off</string>
+    <string name="quick_widget_desc">Turn Workbench VPN on and off from the home screen</string>
+    <string name="quick_widget_pin">Put a button on the home screen</string>
+    <string name="quick_widget_manual">Hold an empty place on the home screen, open Widgets and add Workbench VPN.</string>
+    <string name="quick_remove">Remove</string>
+    <string name="quick_recent_hide_ask">Hide recent countries from the main page?</string>
+    <string name="quick_recent_connect">Connect to %1$s</string>
+</resources>

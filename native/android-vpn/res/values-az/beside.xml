@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">VPN-i paylaş</string>
+    <string name="beside_lead">Bu telefonun VPN-indən eyni Wi-Fi-də və ya telefonunuzun giriş nöqtəsində televizorda, oyun konsolunda, başqa telefonda, planşetdə və ya kompüterdə istifadə edin.</string>
+    <string name="beside_android_tv">Android TV və ya TV qutusu</string>
+    <string name="beside_android_tv_hint">Daha yaxşısı: bu tətbiqi birbaşa televizora quraşdırın</string>
+    <string name="beside_need_vpn">VPN hələ qoşulmayıb. Paylaşmaq üçün əvvəlcə qoşulun.</string>
+    <string name="beside_vpn_starting">VPN hələ qoşulur. Bir az gözləyin.</string>
+    <string name="beside_need_server">Paylaşmaq üçün aktiv server lazımdır. Serversiz keçid rejimində paylaşmaq olmur.</string>
+    <string name="beside_no_wifi">Yaxındakı cihazlar bu telefona qoşula bilsin deyə Wi-Fi-ı və ya telefonun qaynar nöqtəsini yandırın.</string>
+    <string name="beside_open_network">Şəbəkə ayarlarını açın</string>
+    <string name="beside_ready_hint">Yalnız icazə verdiyiniz cihazlar qoşula bilər. VPN və ya Wi-Fi kəsiləndə paylaşım avtomatik sönür.</string>
+    <string name="beside_turn_on">Paylaşımı yandırın</string>
+    <string name="beside_turn_off">Paylaşımı söndürün</string>
+    <string name="beside_starting">Paylaşım başladılır…</string>
+    <string name="beside_qr_hint">Başqa cihazın kamerasını bura tutun</string>
+    <string name="beside_qr_desc">VPN quraşdırmaq üçün QR kodu</string>
+    <string name="beside_address">Ünvan</string>
+    <string name="beside_port">Port</string>
+    <string name="beside_copy_hint">Kopyalamaq üçün toxunun</string>
+    <string name="beside_steps_title">Kamerasız cihazda</string>
+    <string name="beside_step_one">Şəbəkə ayarlarını açın və eyni Wi-Fi-a və ya qaynar nöqtəyə qoşulun.</string>
+    <string name="beside_step_two">Proxy-ni əl ilə qurun.</string>
+    <string name="beside_step_three">Yuxarıda göstərilən ünvanı və portu daxil edin. İstifadəçi adı və parolu boş saxlayın.</string>
+    <string name="beside_ask_device">Yeni cihaz %1$s. Sizindir?</string>
+    <string name="beside_allow">Bəli, icazə verin</string>
+    <string name="beside_deny">Xeyr</string>
+    <string name="beside_allowed_title">İcazə verilən cihazlar</string>
+    <string name="beside_allowed_empty">Bu sessiyada hələ icazə verilən cihaz yoxdur.</string>
+    <string name="beside_disconnect">Bağlantını kəsin</string>
+    <string name="beside_honest_title">VPN-dən keçənlər</string>
+    <string name="beside_honest_text">Proxy vasitəsilə brauzerlər, videolar və yükləmələr bu telefondan keçir, proxy ayarını nəzərə almayan əksər onlayn oyunlar və tətbiqlər isə bu telefondan yan keçir. Server dəstəkləyirsə, bu tətbiqin olduğu başqa telefonda zənglər və oyunlar da VPN-dən keçir. Cihazlara yalnız bu sessiya ərzində icazə verilir.</string>
+    <string name="beside_honest_off">Paylaşım dayananda internetin yenidən işləməsi üçün başqa cihazda proksini söndürün.</string>
+    <string name="beside_note_on">Paylaşım %1$s:%2$s</string>
+    <string name="beside_note_ask">Yeni cihaz %1$s</string>
+    <string name="beside_short_off">Sönüb</string>
+    <string name="beside_short_starting">Başlayır…</string>
+    <string name="beside_short_on">Aktiv · %1$s</string>
+    <string name="beside_short_ask">Yeni cihaz</string>
+    <string name="beside_err_no_server">Əvvəlcə serverə qoşulun.</string>
+    <string name="beside_err_no_wifi">Wi-Fi və ya qaynar nöqtə üçün yerli ünvan tapılmadı.</string>
+    <string name="beside_err_port">Yerli port açıla bilmədi. Yenidən cəhd edin.</string>
+</resources>

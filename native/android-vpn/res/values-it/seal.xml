@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Sigillata</string>
+    <string name="seal_hint">Un server gratuito con la rete Cloudflare alle sue spalle. Il proprietario del server non vede quali siti apri e Cloudflare non vede il tuo indirizzo.</string>
+    <string name="seal_kind">Sigillata</string>
+    <string name="seal_finding">Ricerca di un percorso sigillato</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Il percorso sigillato funziona. Il paese di uscita non è ancora confermato.</string>
+    <string name="seal_other">Un altro primo server</string>
+    <string name="seal_who_title">Chi vede cosa</string>
+    <string name="seal_who_one">Il server vede il tuo indirizzo e i siti che apri. I siti vedono il server.</string>
+    <string name="seal_who_sealed">Il primo server vede il tuo indirizzo, ma non i siti. Cloudflare vede i siti e il primo server, ma non il tuo indirizzo. I siti vedono Cloudflare.</string>
+    <string name="seal_who_two">Il primo server vede il tuo indirizzo, ma non i siti. Il secondo vede i siti e il primo server, ma non il tuo indirizzo. I siti vedono il secondo server.</string>
+    <string name="seal_limits">È più lenta rispetto a un solo server, perché il traffico passa da entrambi. Cloudflare è un’unica azienda che vede quali siti apri. Alcuni siti rifiutano gli indirizzi WARP o chiedono più verifiche. Il tuo provider vede comunque che usi una VPN. Se accedi a un account, il sito ti riconosce.</string>
+    <string name="seal_exit_note">Cloudflare sceglie il punto di uscita vicino al primo server. Il paese mostrato nella schermata principale è quello che vedono i siti.</string>
+    <string name="seal_need_others">I server gratuiti sono gestiti da altre persone. Con la protezione sigillata, il primo server vede il tuo indirizzo e Cloudflare, dietro di lui, vede i siti.</string>
+    <string name="seal_warp_consent">Per usare la protezione sigillata, accetta prima le condizioni di Cloudflare. Il dispositivo verrà registrato tramite un server, così Cloudflare non vedrà il tuo indirizzo.</string>
+    <string name="seal_direct_reg">La registrazione WARP precedente è stata creata direttamente, quindi Cloudflare l’ha vista insieme al tuo indirizzo. Eliminala e registrati di nuovo tramite un server.</string>
+    <string name="seal_reregister">Registrati di nuovo tramite un server</string>
+    <string name="seal_reregistered">Nuova registrazione creata tramite un server.</string>
+    <string name="seal_reregister_fail">Al momento non è possibile registrarsi tramite un server. Riprova più tardi.</string>
+    <string name="seal_all_sites">Con la protezione sigillata, tutti i siti passano dalla VPN. Per instradare solo i siti bloccati, scegli prima la protezione Standard.</string>
+    <string name="seal_only_sealed">La protezione sigillata usa solo un server con Cloudflare alle sue spalle. Scegli prima la protezione Standard.</string>
+    <string name="seal_games">Non disponibile con la protezione sigillata attiva.</string>
+    <string name="seal_no_pair">Al momento non è stato trovato un percorso sigillato. Vuoi connetterti tramite un solo server?</string>
+    <string name="seal_no_pair_closed">Al momento non è stato trovato un percorso sigillato. Hai scelto di nascondere sempre il tuo indirizzo, quindi non verrà usato un metodo meno sicuro.</string>
+    <string name="seal_id_checked">Il percorso fino al server è cifrato e la sua identità viene verificata</string>
+    <string name="seal_id_checked_hint">Reality, TLS verificato, WireGuard o Shadowsocks con cifratura moderna.</string>
+    <string name="seal_id_unchecked">Cifrato, ma l’identità del server non viene verificata</string>
+    <string name="seal_id_unchecked_hint">Qualcuno lungo il percorso potrebbe presentare un altro certificato. L’app preferisce automaticamente i server verificati.</string>
+    <string name="seal_guard_line">Il primo server non vede i siti che apri</string>
+    <string name="seal_guard_line_hint">Il traffico passa da Cloudflare WARP, quindi il primo server non può leggere né modificare le pagine.</string>
+    <string name="seal_checked_only">Solo con identità verificata</string>
+    <string name="seal_checked_only_hint">Meno server</string>
+    <string name="seal_page">Protezione</string>
+    <string name="seal_page_hint">Chi vede i siti che apri</string>
+    <string name="seal_risk">Nascondi i siti al proprietario del server</string>
+    <string name="seal_risk_hint">La protezione «Sigillata» passa da Cloudflare dietro il server</string>
+</resources>

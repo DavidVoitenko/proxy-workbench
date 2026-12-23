@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Unix process supervision for a dedicated, freshly executed supervisor.
 //! The caller supplies no PID. Only this process may wait for its child.
 

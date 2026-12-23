@@ -128,8 +128,15 @@ def _away(service, settings):
 
 
 def allowed(service, nodes, settings=None):
-    """Without the servers of the countries to avoid. One with an unknown place may be tried, and what the person
-    has picked by hand stays: a country, a server, or two in a row."""
+    """Without the servers of the countries to avoid, and unchecked ones when `checked_only` is on.
+
+    One with an unknown place may be tried, and what the person has picked by hand stays: a country, a server, or two in a row.
+    """
+    from ..nodes.profile import proven
+    opts = settings or service.options()
+    if opts.get('checked_only'):
+        local_tools = {tool.node.key for tool in list(service.tools.values()) if tool.node is not None}
+        nodes = [node for node in nodes if proven(node) or node.key in local_tools]
     away = _away(service, settings)
     if not away or settings and settings.get('chain'):
         return nodes
@@ -199,10 +206,13 @@ class Names:
         """Empty without a list, and also when somebody has damaged it."""
         if self._seen != (stamp := self._stamp()):
             rows = ()
-            if stamp is not None:
-                with suppress(OSError, ValueError, UnblockError):
-                    if stamp[1] <= _LARGEST:
-                        rows = checked(self.path.read_text('ascii').split())
+            if stamp is not None and stamp[1] <= _LARGEST:
+                try:
+                    data = self.path.read_bytes()
+                except OSError:                 # Windows refuses it while it is replaced. The next look reads.
+                    return self._rows
+                with suppress(ValueError, UnblockError):
+                    rows = checked(data.decode('ascii').split())
             self._seen, self._rows = stamp, rows
         return self._rows
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">добре</string>
+    <string name="loss_fair">задовільно</string>
+    <string name="loss_poor">погано</string>
+    <string name="loss_line">Втрачені пакети: %1$s · %2$s</string>
+    <string name="loss_measuring">Перевіряємо втрату пакетів…</string>
+</resources>

@@ -48,7 +48,7 @@ final class ProxiesScreen extends Screen {
 
     @Override public void build() {
         p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         places.clear();
         list = null;
         working = progress = null;
@@ -57,20 +57,16 @@ final class ProxiesScreen extends Screen {
             begin();
         }
         boolean first = FINDER.found.isEmpty() && !searching;
-        if (first) {
-            if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() ? 150 : 200), p.dp(96)); // the button stays in sight
-            p.lead(page, t("proxies_lead"), true);
-        }
+        if (first) p.lead(page, t("proxies_lead"), false);
         p.risk(page, t("proxies_risk"));
         choice();
         if (searching) status();
         else p.main(page, t(FINDER.fresh(SystemClock.elapsedRealtime()) ? "proxies_more" : "proxies_find"), this::start);
-        if (!ended.isEmpty()) p.lead(page, ended, true).setPadding(p.dp(10), p.dp(16), p.dp(10), 0);
+        if (!ended.isEmpty()) p.lead(page, ended, false);
         results();
         LinearLayout more = p.details(page, false);
         p.note(more, t("proxies_how"));
         p.note(more, Lang.join(t("proxies_sources"), "\n" + String.join("\n", pages())).replace("\n ", "\n"));
-        if (first) p.calm();
     }
 
     private List<String> pages() {
@@ -82,7 +78,7 @@ final class ProxiesScreen extends Screen {
 
     private void choice() {
         LinearLayout row = p.bare(page, this::countries);
-        p.flag(row, FINDER.country, p.narrow() ? 40 : 44);
+        p.flag(row, FINDER.country, p.large() ? 36 : Parts.TILE);
         p.text(row, FINDER.country == null ? t("proxies_any") : Countries.name(FINDER.country), "");
         p.arrow(row);
         Parts.Flow kinds = p.chips(page);
@@ -206,19 +202,20 @@ final class ProxiesScreen extends Screen {
 
     private void status() {
         LinearLayout row = p.bare(page, null);
-        ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = p.dp(18);
-        row.addView(new Parts.Ring(p), new LinearLayout.LayoutParams(p.dp(58), p.dp(58)));
+        ((LinearLayout.LayoutParams) row.getLayoutParams()).topMargin = p.dp(12);
+        row.addView(new Parts.Ring(p), new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
         LinearLayout words = new LinearLayout(app);
         words.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wide = Ui.share();
         wide.setMarginStart(p.dp(12));
-        wide.setMarginEnd(p.dp(8));
+        wide.setMarginEnd(p.dp(4));
         row.addView(words, wide);
-        working = p.words(words, "", 19, 600, ui.text());
+        working = p.words(words, "", 17, 600, ui.text());
         working.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        progress = p.words(words, "", 16, 400, ui.muted());
+        progress = p.words(words, "", 15, 400, ui.muted());
+        progress.setMinLines(1);
         progress.setPadding(0, p.dp(4), 0, 0);
-        p.square(row, "close", t("proxies_stop"), 48, this::stop);
+        p.iconButton(row, "close", t("proxies_stop"), this::stop);
         tell();
     }
 
@@ -227,7 +224,7 @@ final class ProxiesScreen extends Screen {
         boolean reading = FINDER.addresses == 0;
         Ui.put(working, reading && FINDER.found.isEmpty() ? t("proxies_reading") : t("proxies_working", ProxyFinder.working(FINDER.shown())));
         Ui.put(progress, reading ? "" : t("proxies_checked", FINDER.checked, FINDER.addresses).replaceFirst(" (?=\\p{Nd}+\\P{Nd}*$)", "\u00A0"));
-        progress.setVisibility(reading ? View.GONE : View.VISIBLE);
+        progress.setVisibility(reading ? View.INVISIBLE : View.VISIBLE);
     }
 
     // ---- What was found ----
@@ -238,7 +235,7 @@ final class ProxiesScreen extends Screen {
             long minutes = (SystemClock.elapsedRealtime() - FINDER.at) / 60_000;
             if (!shown.isEmpty()) p.section(page, t("proxies_working", ProxyFinder.working(shown)));
             else {
-                p.lead(page, t("proxies_other", ProxyFinder.working(FINDER.found)), true).setPadding(p.dp(10), p.dp(18), p.dp(10), 0);
+                p.lead(page, t("proxies_other", ProxyFinder.working(FINDER.found)), false);
                 p.quiet(page, t("proxies_show"), () -> {
                     FINDER.country = null;
                     FINDER.kind = "";
@@ -264,6 +261,10 @@ final class ProxiesScreen extends Screen {
         LinearLayout place = p.column(list);
         places.put(proxy, place);
         fill(proxy);
+        if (searching && Ui.motion()) {
+            place.setAlpha(0f);
+            place.animate().alpha(1f).setDuration(180).setInterpolator(Ui.EASE).start();
+        }
     }
 
     /** One proxy, and below it what can be done with it. */
@@ -277,7 +278,8 @@ final class ProxiesScreen extends Screen {
             if (before != null) fill(before);
             if (before != proxy) fill(proxy);
         });
-        p.flag(row, proxy.country, p.narrow() ? 40 : 44);
+        row.setSelected(opened == proxy);
+        p.flag(row, proxy.country, p.large() ? 36 : Parts.TILE);
         boolean works = !proxy.silent && asked != proxy;
         p.text(row, proxy.place(), works ? Lang.quoted(proxy.address) : t(asked == proxy ? "proxies_checking" : "proxies_silent"));
         LinearLayout side = new LinearLayout(app);
@@ -292,12 +294,17 @@ final class ProxiesScreen extends Screen {
 
     private void actions(LinearLayout place, ProxyFinder.Proxy proxy) {
         LinearLayout box = p.group(place);
-        if (proxy.exit != null && !proxy.silent) p.note(box, t("proxies_exit", Lang.quoted(proxy.exit))).setPadding(p.dp(18), p.dp(10), p.dp(18), p.dp(6));
+        if (proxy.exit != null && !proxy.silent) p.note(box, t("proxies_exit", Lang.quoted(proxy.exit))).setPadding(p.dp(16), p.dp(12), p.dp(16), p.dp(8));
         p.row(box, "bolt", Parts.GREEN, t("proxies_connect"), () -> connect(proxy));
         p.deed(box, "copy", Parts.AZURE, t("proxies_copy"), () -> copy(proxy.address));
         p.deed(box, "link", Parts.BLUE, t("proxies_link"), () -> copy(proxy.url()));
         p.deed(box, "share", Parts.PURPLE, t("share"), () -> app.shareText(proxy.url()));
         p.deed(box, "check", Parts.AMBER, t("again"), () -> check(proxy));
+        if (Ui.motion()) {
+            box.setAlpha(0f);
+            box.setTranslationY(-p.dp(8));
+            box.animate().alpha(1f).translationY(0f).setDuration(180).setInterpolator(Ui.EASE).start();
+        }
     }
 
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */

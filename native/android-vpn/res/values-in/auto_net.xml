@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="autonet_title">Aktifkan di Wi-Fi asing</string>
+    <string name="autonet_row_hint">Terhubung otomatis di luar jaringan rumah</string>
+    <string name="autonet_lead">Di setiap Wi-Fi yang belum Anda tandai sebagai rumah, VPN terhubung otomatis dengan negara, perlindungan, dan situs terakhir yang dipilih.</string>
+    <string name="autonet_on">Aktif</string>
+    <string name="autonet_off">Mati</string>
+    <string name="autonet_wifi_hint">Aktif di jaringan Wi-Fi yang tidak ditandai sebagai rumah</string>
+    <string name="autonet_mobile">Aktifkan di jaringan seluler</string>
+    <string name="autonet_mobile_hint">Terhubung otomatis saat memakai data seluler</string>
+    <string name="autonet_now_section">Jaringan saat ini</string>
+    <string name="autonet_now_strange">Saat ini: jaringan asing</string>
+    <string name="autonet_now_home">Saat ini: jaringan rumah</string>
+    <string name="autonet_now_mobile">Saat ini: jaringan seluler</string>
+    <string name="autonet_now_portal">Saat ini: Wi-Fi menunggu Anda masuk</string>
+    <string name="autonet_now_vpn">Saat ini: VPN lain aktif</string>
+    <string name="autonet_now_other">Saat ini: jaringan kabel atau lainnya</string>
+    <string name="autonet_now_none">Saat ini: tidak ada Wi-Fi</string>
+    <string name="autonet_mark_home">Ini jaringan rumah</string>
+    <string name="autonet_forget_this">Lupakan jaringan ini</string>
+    <string name="autonet_router_note">Jaringan dikenali dari alamat router, tanpa izin lokasi atau nama Wi-Fi. Kafe dengan setelan router yang sama bisa dianggap rumah. Agar tidak ada pengecualian, gunakan VPN selalu aktif di bawah. Jika router diganti, ketuk “Ini jaringan rumah” lagi.</string>
+    <string name="autonet_home_section">Di jaringan rumah</string>
+    <string name="autonet_home_nothing">Jangan lakukan apa pun</string>
+    <string name="autonet_home_turn_off">Matikan jika aktif otomatis</string>
+    <string name="autonet_home_note">VPN yang diaktifkan secara manual tetap aktif. VPN yang dimatikan secara manual tetap mati sampai jaringan berubah.</string>
+    <string name="autonet_homes_section">Jaringan rumah yang diingat</string>
+    <string name="autonet_homes_empty">Belum ada jaringan rumah yang disimpan.</string>
+    <string name="autonet_home_item">Jaringan rumah %1$s</string>
+    <string name="autonet_home_added">Disimpan %1$s</string>
+    <string name="autonet_home_added_now">Disimpan %1$s · sekarang</string>
+    <string name="autonet_forget_item">Lupakan %1$s</string>
+    <string name="autonet_bg_section">Saat aplikasi ditutup</string>
+    <string name="autonet_always_on_active">VPN selalu aktif di Android, jadi Android menjaga VPN tetap aktif di semua jaringan.</string>
+    <string name="autonet_always_on">VPN selalu aktif di Android</string>
+    <string name="autonet_always_on_hint">Lebih andal jika VPN harus aktif di setiap jaringan</string>
+    <string name="autonet_battery">Izinkan tanpa batasan baterai</string>
+    <string name="autonet_battery_hint">Memungkinkan Android memulai VPN di latar belakang pada Android 12 dan yang lebih baru</string>
+    <string name="autonet_silent">Izinkan notifikasi</string>
+    <string name="autonet_silent_hint">Diperlukan untuk tombol Hubungkan jika Android mencegah VPN dimulai di latar belakang</string>
+    <string name="autonet_bg_note">Jika Android mencegah VPN dimulai di latar belakang, notifikasi dengan satu tombol Hubungkan akan muncul. Wi-Fi dengan halaman masuk menunggu sampai Anda masuk.</string>
+    <string name="autonet_channel">VPN jaringan otomatis</string>
+    <string name="autonet_note_title_wifi">Jaringan Wi-Fi asing</string>
+    <string name="autonet_note_title_mobile">Jaringan seluler</string>
+    <string name="autonet_note_blocked">Android mencegah VPN dimulai di latar belakang. Ketuk Hubungkan untuk mengaktifkannya.</string>
+    <string name="autonet_note_open">Ketuk Hubungkan untuk mengaktifkan VPN di jaringan ini.</string>
+</resources>

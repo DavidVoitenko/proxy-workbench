@@ -94,21 +94,23 @@ public final class PoolScreen extends Screen {
     private void file(LinearLayout parent) {
         LinearLayout box = p.card(parent);
         title = head(box, "");
-        help = p.note(box, t("pool_import_help"));
+        p.note(box, t("polish_pool_short"));
         replace = p.second(box, "", () -> {
             if (!idle() || unreadable || app.preview != null) return;
             problem = "";
             app.pick("*/*");
         });
-        p.note(box, t("pool_limits")).setPadding(p.dp(4), p.dp(12), p.dp(4), 0);
+        LinearLayout more = p.details(box, false);
+        help = p.note(more, t("pool_import_help"));
+        p.note(more, t("pool_limits"));
         promote = p.second(box, t("pool_first"), () -> edit(Pool.Edit.MOVE_FIRST));
         remove = p.second(box, t("pool_remove"), () -> edit(Pool.Edit.REMOVE));
         forget = p.second(box, t("pool_delete"), this::askDelete);
     }
 
     private TextView head(LinearLayout box, String text) {
-        TextView view = p.words(box, text, 20, 700, ui.text());
-        view.setPadding(p.dp(4), 0, p.dp(4), p.dp(4));
+        TextView view = p.words(box, text, 18, 700, ui.text());
+        view.setPadding(0, 0, 0, p.dp(4));
         view.setAccessibilityHeading(true);
         return view;
     }
@@ -186,6 +188,16 @@ public final class PoolScreen extends Screen {
         checkedIndex = -1;
         switching = null;
         if (checks != null) checks.stop();
+    }
+
+    @Override public void leave() {
+        if (checks != null) checks.stop();
+        super.leave();
+    }
+
+    @Override public void closed() {
+        if (checks != null) checks.stop();
+        super.closed();
     }
 
     // ---- The state of the page ----
@@ -272,8 +284,8 @@ public final class PoolScreen extends Screen {
         if (!open) ui.small(words, (saved ? "\nDNS  " + vault.dns : "") + TunnelService.appDetails());
         if (!words.toString().contentEquals(status.getText())) status.setText(words);
         int tone = open ? Ui.IDLE : tone();
-        card.setBackground(tone == Ui.IDLE ? new Parts.Pane(p, Parts.Pane.CARD, 24, null)
-            : new Parts.Pane(p, Parts.Pane.TINTED, 24, p.tints()[tone == Ui.GOOD ? Parts.GREEN : tone == Ui.BAD ? Parts.RED : Parts.AMBER]));
+        card.setBackground(tone == Ui.IDLE ? new Parts.Pane(p, Parts.Pane.CARD, Ui.RADIUS_CARD, null)
+            : new Parts.Pane(p, Parts.Pane.TINTED, Ui.RADIUS_CARD, p.tints()[tone == Ui.GOOD ? Parts.GREEN : tone == Ui.BAD ? Parts.RED : Parts.AMBER]));
     }
 
     private void selected(int choice, boolean up, boolean saved) {

@@ -24,14 +24,14 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
         with:
           go-version: '1.27.5'
           cache: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
@@ -39,6 +39,10 @@ jobs:
         working-directory: native/android-vpn/engine
         # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
         run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
+      - name: Measure how fast a broken connection comes back
+        working-directory: native/android-vpn/engine
+        # A server that refuses, falls silent or cuts after the first kilobytes, two silent ones, and a network that is gone.
+        run: RECOVERY=1 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 300s -run '^TestRecovery' -v . | grep -E 'RECOVERY|^(---|FAIL|ok)' && test "${PIPESTATUS[0]}" -eq 0
       - name: Build a package for each processor
         env:
           OUT_DIR: ${{ runner.temp }}/android
@@ -74,10 +78,10 @@ jobs:
       ANDROID_AVD_HOME: /tmp/avd
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
@@ -106,13 +110,23 @@ jobs:
       - name: Start it and wait
         run: |
           set -eu
-          nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          timeout 120 adb -s "$SERIAL" wait-for-device
-          for _ in $(seq 120); do
-            if [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-            sleep 3
+          # The machine takes the key of adb at its first start. Without one there it would refuse every command for ever.
+          mkdir -p "$HOME/.android"
+          test -s "$HOME/.android/adbkey" || adb keygen "$HOME/.android/adbkey"
+          adb start-server
+          ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+          for attempt in 1 2 3; do
+            nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+            for _ in $(seq 80); do
+              if ready; then break 2; fi
+              sleep 3
+            done
+            echo "Start $attempt did not come to its end"
+            tail -3 emulator.log || true
+            pkill -f 'avd walk' || true
+            sleep 5
           done
-          test "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          ready
           adb -s "$SERIAL" shell settings put global window_animation_scale 0
           adb -s "$SERIAL" shell settings put global transition_animation_scale 0
           adb -s "$SERIAL" shell settings put global animator_duration_scale 0

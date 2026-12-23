@@ -17,9 +17,12 @@ from ..nodes.model import UnblockError
 
 
 #: What a kind is worth before anybody has looked: kinds that look like an ordinary site first.
-KINDS = dict(reality=.30, tls=.28, web=.26, quic=.24, amnezia=.20, other=.16, ss=.14, vmess=.12, wireguard=.10)
+KINDS = dict(reality=.30, tls=.28, web=.26, quic=.24, amnezia=.20, ss2022=.19, other=.16, ss=.14, vmess=.12, wireguard=.10)
 #: Filters know these by their shape: random bytes from the first one on, or a plain handshake.
-BARE = ('ss', 'vmess', 'wireguard')
+BARE = ('ss2022', 'ss', 'vmess', 'wireguard')
+#: Major kinds kept represented in the first wave even when history strongly favours one kind.
+_DIVERSE = ('reality', 'quic', 'tls', 'web', 'ss2022')
+_RESERVE_EACH = 3
 #: Servers of one kind in the first look, and all of them together.
 EACH, FIRST, NEXT = 9, 64, 96
 _WEIGHT, _FULL = 4, 60                  # how many tests the first guess counts for, and when old tests fade
@@ -38,7 +41,10 @@ def kind(node):
     if node.kind == 'ss':
         mode = (options.get('plugin-opts') or {}).get('mode')
         dressed = options.get('plugin') in ('shadow-tls', 'restls') or mode in ('tls', 'websocket')
-        return 'tls' if dressed else 'ss'
+        if dressed:
+            return 'tls'
+        cipher = str(options.get('cipher') or '').lower()
+        return 'ss2022' if cipher.startswith('2022-blake3-') else 'ss'
     if node.security == 'tls':
         return 'web' if node.transport in ('ws', 'grpc', 'h2', 'http', 'xhttp') else 'tls'
     return 'vmess' if node.kind == 'vmess' and node.transport == 'tcp' else 'other'
@@ -152,7 +158,30 @@ class Passing:
         """
         nodes = [*chosen, *(node for node in self.order(nodes) if node not in chosen)]
         if sum(good for good, _ in self._counts('kinds').values()) >= 3:
-            return nodes[:FIRST]
+            head = list(nodes[:FIRST])
+            if len(nodes) > FIRST:
+                present = Counter(kind(node) for node in head)
+                seen = {node.key for node in head}
+                extras = []
+                for name in _DIVERSE:
+                    need = max(0, _RESERVE_EACH - present[name])
+                    if not need:
+                        continue
+                    for node in nodes[FIRST:]:
+                        if kind(node) == name and node.key not in seen:
+                            extras.append(node)
+                            seen.add(node.key)
+                            present[name] += 1
+                            need -= 1
+                            if not need:
+                                break
+                if extras:
+                    keep_count = FIRST - len(extras)
+                    if keep_count >= len(chosen):
+                        head = head[:keep_count] + extras
+                    else:
+                        head = (head[:max(len(chosen), keep_count)] + extras)[:FIRST]
+            return head
         count, chosen = Counter(), []
         for node in nodes:
             count[kind(node)] += 1

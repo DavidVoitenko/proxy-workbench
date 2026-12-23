@@ -1,6 +1,7 @@
 """The page of the project on GitHub: reports of networks, first tasks, opening posts, thanks and settings."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import re
 from runpy import run_path
@@ -92,6 +93,48 @@ class NetworkReports(unittest.TestCase):
         self.assertNotRegex(text, r'type: (input|textarea)')
         self.assertIn('required: true', text.split('id: public')[1])
 
+    def test_site_payload_and_write_enforce_five_people(self):
+        import tempfile
+
+        raw_table = {
+            'updated': '2026-12-23',
+            'rows': [
+                {'country': 'Kenya', 'mobile': [4, 5], 'way': 'direct'},
+                {'country': 'Peru', 'mobile': [2, 4], 'home': [3, 4], 'way': 'server'},
+                {'country': 'Germany', 'mobile': [True, 6], 'way': 'server'},
+                {'country': 'Japan', 'home': [5, 7], 'way': 'bogus'},
+            ],
+        }
+        payload = WORKS['site_payload'](raw_table)
+        self.assertEqual(payload['updated'], '2026-12-23')
+        self.assertEqual(payload['rows'], [
+            {'country': 'Kenya', 'country_ru': 'Кения', 'mobile': [4, 5], 'way': 'direct'},
+            {'country': 'Japan', 'country_ru': 'Япония', 'home': [5, 7], 'way': None},
+        ])
+        self.assertEqual(WORKS['site_payload']({'updated': '2026-12-23', 'rows': []}), {'updated': None, 'rows': []})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reports = root / 'reports.json'
+            out_readme = root / 'readme-works.json'
+            out_site = root / 'site-works.json'
+            issues = [issue(number, answer(country='Kenya', way='Free proxy')) for number in range(5)]
+            reports.write_text(json.dumps(issues), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme), '--site-out', str(out_site)])
+            site_doc = json.loads(out_site.read_text(encoding='utf-8'))
+            self.assertEqual(len(site_doc['rows']), 1)
+            self.assertEqual(site_doc['rows'][0]['country_ru'], 'Кения')
+            self.assertEqual(site_doc['rows'][0]['mobile'], [5, 5])
+            self.assertEqual(site_doc['rows'][0]['way'], 'server')
+
+            # A new run with identical rows leaves existing files untouched.
+            out_site.write_text(json.dumps({'updated': '2026-01-01', 'rows': site_doc['rows']}), encoding='utf-8')
+            WORKS['main']([str(reports), '--write', '--out', str(out_readme), '--site-out', str(out_site)])
+            self.assertEqual(json.loads(out_site.read_text(encoding='utf-8'))['updated'], '2026-01-01')
+
+        works_wf = (WORKFLOWS / 'where-it-works.yml').read_text(encoding='utf-8')
+        self.assertIn('docs/works.json', works_wf)
+
 
 class Page(unittest.TestCase):
     def test_first_tasks_are_complete_and_name_real_files(self):
@@ -170,6 +213,73 @@ class Page(unittest.TestCase):
         for text in (welcome, works):
             for command in text.split('run: |')[1:]:
                 self.assertNotIn('${{', command.split('\n      - ')[0].split('\n  count:')[0])
+
+    @unittest.skipIf(os.name == 'nt', 'the workflow runs on Linux, and Windows starts no script without an ending')
+    def test_welcome_runs_on_schedule_and_comments_only_once_for_first_time_people(self):
+        import os
+        import subprocess
+        import tempfile
+        from textwrap import dedent
+
+        welcome = (WORKFLOWS / 'welcome.yml').read_text(encoding='utf-8')
+        self.assertNotIn('pull_request_target', welcome)
+        self.assertIn('\n  schedule:\n', welcome)
+        self.assertIn('pull-requests: write', welcome)
+        script = dedent(welcome.split('        shell: python\n        run: |\n', 1)[1])
+
+        pulls = [
+            dict(number=10, user=dict(login='newcomer', type='User'), author_association='FIRST_TIME_CONTRIBUTOR'),
+            dict(number=11, user=dict(login='bot[bot]', type='Bot'), author_association='FIRST_TIME_CONTRIBUTOR'),
+            dict(number=12, user=dict(login='owner', type='User'), author_association='OWNER'),
+            dict(number=13, user=dict(login='already', type='User'), author_association='FIRST_TIMER'),
+            dict(number=14, user=dict(login='second', type='User'), author_association='NONE'),
+        ]
+        comments = {
+            '10': [],
+            '13': [dict(user=dict(login='github-actions[bot]'))],
+            '14': [],
+        }
+        authored = {
+            'newcomer': [dict(number=10)],
+            'already': [dict(number=13)],
+            'second': [dict(number=14), dict(number=2)],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / 'state.json'
+            posted = Path(folder) / 'posted.json'
+            state.write_text(json.dumps(dict(pulls=pulls, comments=comments, authored=authored)), encoding='utf-8')
+            posted.write_text('[]', encoding='utf-8')
+            stub = Path(folder) / 'gh'
+            stub.write_text(dedent(f'''\
+                #!/usr/bin/env python3
+                import json, pathlib, sys
+                state = json.loads(pathlib.Path({str(state)!r}).read_text(encoding='utf-8'))
+                args = sys.argv[1:]
+                if args[:3] == ['api', '--paginate', '--slurp']:
+                    endpoint = args[3]
+                    if '/pulls?' in endpoint:
+                        print(json.dumps([state['pulls']]))
+                    else:
+                        number = endpoint.split('/issues/', 1)[1].split('/', 1)[0]
+                        print(json.dumps([state['comments'].get(number, [])]))
+                elif args[:2] == ['pr', 'list']:
+                    author = args[args.index('--author') + 1]
+                    print(json.dumps(state['authored'].get(author, [])))
+                elif args[:2] == ['pr', 'comment']:
+                    rows = json.loads(pathlib.Path({str(posted)!r}).read_text(encoding='utf-8'))
+                    rows.append(dict(number=args[2], body=sys.stdin.read()))
+                    pathlib.Path({str(posted)!r}).write_text(json.dumps(rows), encoding='utf-8')
+                else:
+                    raise SystemExit(f'unexpected gh call: {{args}}')
+            '''), encoding='utf-8')
+            stub.chmod(0o700)
+            env = dict(os.environ, GH_REPO='DavidVoitenko/proxy-workbench', GH_TOKEN='fixture',
+                       PATH=folder + os.pathsep + os.environ['PATH'])
+            subprocess.run(['python3', '-c', script], env=env, check=True, timeout=15)
+            result = json.loads(posted.read_text(encoding='utf-8'))
+            self.assertEqual([row['number'] for row in result], ['10'])
+            self.assertIn('Thank you for your first pull request here!', result[0]['body'])
+            self.assertIn('Спасибо за первый pull request!', result[0]['body'])
 
 
 class Thanks(unittest.TestCase):

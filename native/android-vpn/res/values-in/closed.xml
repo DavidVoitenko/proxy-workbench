@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Jaringan tertutup</string>
+    <string name="closed_lead">Di jaringan tertentu dan pada waktu tertentu, hanya situs yang disetujui yang bisa dibuka. Saat itu, tidak ada yang bisa diunduh, jadi server harus sudah tersimpan di ponsel.</string>
+    <string name="closed_net_ordinary">Jaringan biasa</string>
+    <string name="closed_net_approved">Di sini hanya situs yang disetujui yang bisa dibuka</string>
+    <string name="closed_net_offline">Tidak ada internet</string>
+    <string name="closed_net_unknown">Belum diperiksa di jaringan ini</string>
+    <string name="closed_short_approved">Hanya situs yang disetujui</string>
+    <string name="closed_short_offline">Tidak ada internet</string>
+    <string name="closed_short_ordinary_ready">Biasa, cadangan siap</string>
+    <string name="closed_short_ordinary_empty">Biasa, tanpa cadangan</string>
+    <string name="closed_short_ready">Cadangan siap</string>
+    <string name="closed_short_empty">Belum ada cadangan</string>
+    <string name="closed_short_preparing">Menyiapkan cadangan</string>
+    <string name="closed_net_section">Jaringan ini</string>
+    <string name="closed_check_now">Periksa</string>
+    <string name="closed_reserve_section">Cadangan server</string>
+    <string name="closed_reserve_ready">Cadangan siap: %1$s</string>
+    <string name="closed_reserve_ready_at">Cadangan siap: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Belum ada cadangan</string>
+    <string name="closed_servers_one">%1$s server</string>
+    <string name="closed_servers_few">%1$s server</string>
+    <string name="closed_servers_many">%1$s server</string>
+    <string name="closed_updated_today">diperbarui hari ini pukul %1$s</string>
+    <string name="closed_updated_yesterday">diperbarui kemarin pukul %1$s</string>
+    <string name="closed_updated_on">diperbarui %1$s</string>
+    <string name="closed_reserve_honest">Cadangan meningkatkan peluang untuk terhubung, tetapi tidak menjamin keberhasilan.</string>
+    <string name="closed_mobile_data">Dengan data seluler, ini memerlukan kurang dari 1 MB.</string>
+    <string name="closed_get_ready">Siapkan</string>
+    <string name="closed_progress_lists">Memuat daftar server…</string>
+    <string name="closed_progress_starting">Memeriksa server…</string>
+    <string name="closed_progress_testing">Memeriksa server: %1$s dari %2$s</string>
+    <string name="closed_two_servers">Tidak tersedia saat dua server berurutan sedang aktif.</string>
+    <string name="closed_prepare_empty">Daftar server tidak dapat dimuat di jaringan ini. Coba gunakan jaringan biasa.</string>
+    <string name="closed_prepare_none">Tidak ada server yang diperiksa merespons saat ini. Coba lagi nanti atau gunakan jaringan lain.</string>
+    <string name="closed_help_section">Cara lain yang bisa membantu</string>
+    <string name="closed_help_entry">Server sendiri untuk jaringan tertutup</string>
+    <string name="closed_help_entry_hint">Periksa jaringan Anda untuk server pribadi</string>
+    <string name="closed_help_give">Bagikan aplikasi tanpa internet</string>
+    <string name="closed_help_give_hint">Kirim sebagai berkas atau bagikan melalui Wi-Fi</string>
+</resources>

@@ -8,6 +8,7 @@ import json
 import time
 
 from ..nodes.model import MAX_NODES, Node, UnblockError
+from ..nodes.store import _patiently
 from .jobs import blocking
 
 
@@ -74,8 +75,12 @@ class Reserve:
         self._service, self.path, self._cache = service, service.folder / 'reserve.json', (None, ({}, ()))
         self._due, self._packed = 0.0, None
 
-    def _read(self):
-        """The saved document and its rows as (node, approved)."""
+    def _read(self, sure=False):
+        """The saved document and its rows as (node, approved). `sure` waits for a file that is held, before it is changed.
+
+        Windows refuses a file that is being replaced at this moment. That does not make it empty: a reserve that seems to
+        have gone would end the connection that goes through it.
+        """
         try:
             info = self.path.stat()
             stamp = info.st_mtime_ns, info.st_size, info.st_ino
@@ -83,8 +88,14 @@ class Reserve:
             return {}, ()
         if self._cache[0] != stamp:
             body, rows = {}, []
-            with suppress(OSError, ValueError, KeyError, TypeError):
-                body = json.loads(self.path.read_text('utf-8'))
+            try:
+                data = _patiently(self.path.read_bytes) if sure else self.path.read_bytes()
+            except OSError:
+                if sure:
+                    raise UnblockError('storage_failed') from None
+                return self._cache[1]           # What was read last. Nothing is remembered, so the next look reads.
+            with suppress(ValueError, KeyError, TypeError):
+                body = json.loads(data)
                 for row in body['nodes'][:MAX_NODES]:
                     with suppress(UnblockError):
                         rows.append((Node.build(row['options'], row['name'], 'public'), row.get('approved') is True))
@@ -118,7 +129,9 @@ class Reserve:
     def save(self, nodes, at, worked=None):
         """Keep the first ones: approved addresses, then those that have worked, then the given order. Blocks."""
         from ..servers.portmap import save_private
-        worked = self._worked() if worked is None else worked
+        if worked is None:
+            self._read(sure=True)
+            worked = self._worked()
         (rows, approved), known = _likely(nodes), set(worked)
         rows = sorted(rows, key=lambda node: (node.key not in approved, node.key[:16] not in known))[:RESERVE_SIZE]
         self._service.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -127,6 +140,7 @@ class Reserve:
 
     def mark(self, ident):
         """This server has carried a connection. It goes before the unknown ones from now on. Blocks."""
+        self._read(sure=True)
         nodes, worked = self.nodes(), self._worked()
         found = next((node for node in self.nodes(packed=True) if node.key[:16] == ident), None)
         if ident not in worked and found is not None:
@@ -135,7 +149,7 @@ class Reserve:
 
     def merge(self, nodes, at):
         """Take servers from a hand-off file. What is here already stays. Returns the number of new ones."""
-        body, rows = self._read()
+        body, rows = self._read(sure=True)
         mine = [node for node, _ in rows]
         known = {node.key for node in mine}
         fresh = [node for node in nodes if node.source == 'public' and node.key not in known]
@@ -143,14 +157,17 @@ class Reserve:
             self.save([*mine, *fresh], body.get('checked_at') or at)
         return len(fresh)
 
-    async def refresh(self, job=None):
-        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible."""
+    async def refresh(self, job=None, *, strict=False):
+        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible.
+
+        `strict` never goes past a connection. That is for the renewal that nobody has asked for.
+        """
         from ..connection import controller
         from ..nodes import public_nodes
         service = self._service
         if service.limits():
             raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
-        found = await public_nodes.collect(service.fetch(partial=True), consent=True, sources=RESERVE_SOURCES)
+        found = await public_nodes.collect(service.fetch(partial=True, strict=strict), consent=True, sources=RESERVE_SOURCES)
         if not found.nodes:
             raise UnblockError('public_sources_unavailable')
         nodes = service.shield.unseen(await _pinned(found.nodes))
@@ -170,18 +187,23 @@ class Reserve:
         return dict(count=self.view()['count'])
 
     def due(self):
-        """Whether a day has passed and the person still agrees."""
+        """Whether a day (plus per-device jitter up to 30 min) has passed and the person still agrees."""
         service, now = self._service, time.time()
         if not service.reserve_wanted() or service.auto.running or time.monotonic() < self._due:
             return False
         at = (self.view() or {}).get('checked_at')
-        return at is None or not 0 <= now - at < DAY
+        from ..nodes import spread
+        jitter = spread.jitter_seconds(service.spread_seed(), 'reserve', spread.JITTER_SECONDS)
+        return at is None or not 0 <= now - at < DAY + jitter
 
     async def keep(self):
         """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""
         while True:
             await asyncio.sleep(60)
+            hidden = self._service.promise.hidden_wish()
+            if hidden and self._service.connection.view()['phase'] != 'connected':
+                continue        # The sites with the lists would see the address that has to stay hidden.
             if self.due() and not self._service.connection.captured():
                 self._due = time.monotonic() + 3600
                 with suppress(UnblockError):
-                    await self.refresh()
+                    await self.refresh(strict=hidden)

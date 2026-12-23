@@ -22,9 +22,14 @@ MAIN = "org.proxyworkbench.vpn.MainActivity"
 BROKEN = re.compile(r"Fatal signal|SIGSYS|SIGSEGV|FATAL EXCEPTION|CANNOT LINK|bad ELF|seccomp prevented|has unsupported e_machine")
 
 
+def plain(text):
+    """Without the hard spaces with which the app keeps short words on one line."""
+    return text.replace("\u00a0", " ").replace("\u202f", " ")
+
+
 def words(folder):
     path = Path(__file__).resolve().parents[2] / "res" / folder
-    return {node.get("name"): "".join(node.itertext()).replace("\\'", "'").strip('"')
+    return {node.get("name"): plain("".join(node.itertext()).replace("\\'", "'").strip('"'))
             for file in sorted(path.glob("*.xml")) for node in ET.parse(file).iter("string")}
 
 
@@ -73,7 +78,11 @@ class Device:
             self.shell("uiautomator", "dump", "/data/local/tmp/window.xml", check=False)
             text = self.shell("cat", "/data/local/tmp/window.xml", check=False)
             if text.startswith("<?xml"):
-                return list(ET.fromstring(text).iter("node"))
+                nodes = list(ET.fromstring(text).iter("node"))
+                for node in nodes:
+                    for name in ("text", "content-desc"):
+                        node.set(name, plain(node.get(name) or ""))
+                return nodes
             time.sleep(2)
         sys.exit("The window cannot be read")
 

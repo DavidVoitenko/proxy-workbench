@@ -15,7 +15,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
 from proxy_workbench.delivery.release_provenance import asset_names
-from proxy_workbench.workspace.yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +35,7 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/j
 
 
 def load(path):
-    return loads_yaml(path.read_bytes())
+    return loads_own_texts(path.read_bytes())
 
 
 def shape(value, name=''):
@@ -90,6 +90,40 @@ class SiteSources(unittest.TestCase):
                 for trail, text in texts(data):
                     self.assertTrue(isinstance(text, str) and text.strip(), trail)
                     self.assertLessEqual(set(re.findall(r'\{\w+\}', text)), {'{version}', '{sources}'}, trail)
+
+    def test_every_common_language_has_site_data_pages_and_readme(self):
+        common = load(ROOT / 'packaging' / 'readme' / 'common.yml')
+        self.assertEqual(self.config['languages'], common['languages'])
+        servers = load(DOCS / '_data' / 'servers.yml')
+        for item in common['languages']:
+            code = item['code']
+            with self.subTest(code=code):
+                self.assertIn(code, self.languages)
+                self.assertIn(code, servers)
+                for page in (*PAGES, 'servers'):
+                    name = f'{page}.html' if code == 'en' else f'{page}.{code}.html'
+                    self.assertIn(name, SOURCES)
+                readme = ROOT / ('README.md' if code == 'en' else f'docs/readme/README.{code}.md')
+                self.assertTrue(readme.is_file(), readme)
+
+    def test_rtl_direction_ltr_code_and_plural_rules(self):
+        setup = (DOCS / '_includes/setup.html').read_text(encoding='utf-8')
+        base = (DOCS / '_layouts/base.html').read_text(encoding='utf-8')
+        site_css = (DOCS / 'site.css').read_text(encoding='utf-8')
+        servers_css = (DOCS / 'servers.css').read_text(encoding='utf-8')
+        servers_js = (DOCS / 'servers.js').read_text(encoding='utf-8')
+        guide_list = (DOCS / '_includes/guide-list.html').read_text(encoding='utf-8')
+        self.assertIn('assign lang_dir = "ltr"', setup)
+        self.assertIn('<html lang="{{ lang }}" dir="{{ lang_dir }}">', base)
+        self.assertIn('direction: ltr', site_css)
+        for selector in ('#world-map', '.live-map-frame', '.live-chart-svg'):
+            self.assertIn(selector, servers_css)
+        self.assertIn('direction: ltr', servers_css)
+        self.assertIn('Intl.PluralRules', servers_js)
+        self.assertIn('Intl.DateTimeFormat', servers_js)
+        self.assertNotIn("lang === 'ru' || lang === 'uk'", servers_js)
+        self.assertIn('en-mark', guide_list)
+        self.assertIn('EN</sup>', guide_list)
 
     def test_every_language_has_every_page(self):
         for code in self.languages:
@@ -236,11 +270,54 @@ class SiteSources(unittest.TestCase):
         for name in ('home', 'features'):
             self.assertIn('front.parts', (DOCS / f'_layouts/{name}.html').read_text(encoding='utf-8'), name)
 
+    def test_live_servers_page_and_texts(self):
+        data = load(DOCS / '_data' / 'servers.yml')
+        self.assertEqual(set(data), {path.stem for path in (DOCS / '_data' / 'site').glob('*.yml')})
+        for code in data:
+            self.assertEqual(shape(data['en']), shape(data[code]), code)
+        for code, own in data.items():
+            with self.subTest(code=code):
+                self.assertIn('Proxy Workbench', own['title'])
+                self.assertLessEqual(len(own['title']), 85)
+                self.assertTrue(20 <= len(own['description']) <= 175, len(own['description']))
+                for trail, value in texts(own):
+                    self.assertTrue(isinstance(value, str) and value.strip(), trail)
+                    self.assertNotIn('!', value, trail)
+                    self.assertNotIn('—', value, trail)
+        for name, expected_lang in (('servers.html', 'en'), *((f'servers.{code}.html', code) for code in data if code != 'en')):
+            fields = front_matter(DOCS / 'pages' / name)
+            self.assertEqual((fields['layout'], fields['lang'], fields['key']), ('servers', expected_lang, 'servers'))
+            self.assertEqual(fields['styles'], ['servers.css'])
+            self.assertEqual(fields['scripts'], ['servers.js'])
+        for rel in ('_layouts/servers.html', 'servers.css', 'servers.js'):
+            self.assertTrue((DOCS / rel).is_file(), rel)
+        self.assertNotRegex((DOCS / 'servers.css').read_text(encoding='utf-8'), OUTSIDE)
+        self.assertIn('path="servers"', (DOCS / '_includes' / 'header.html').read_text(encoding='utf-8'))
+        readme_index = (DOCS / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('servers.html', readme_index)
+        self.assertIn('servers.ru.html', readme_index)
+        self.assertEqual(data['en']['history_heading'], 'How the list changes')
+        self.assertEqual(data['ru']['history_heading'], 'Как меняется список')
+        self.assertEqual(data['ru']['works_heading'], 'Где это работает у людей')
+        layout = (DOCS / '_layouts' / 'servers.html').read_text(encoding='utf-8')
+        for marker in ('id="history-section"', 'id="history-sr-table"', 'id="works-section"',
+                       'data-works-url=', 'issues/new?template=where-it-works.yml', 'history.json'):
+            self.assertIn(marker, layout, marker)
+        works_doc = json.loads((DOCS / 'works.json').read_text(encoding='utf-8'))
+        self.assertIn('updated', works_doc)
+        self.assertIsInstance(works_doc['rows'], list)
+        privacy_en = (DOCS / 'privacy.md').read_text(encoding='utf-8')
+        privacy_ru = (DOCS / 'privacy.ru.md').read_text(encoding='utf-8')
+        self.assertIn('history.json', privacy_en)
+        self.assertIn('counts nobody', privacy_en)
+        self.assertIn('history.json', privacy_ru)
+        self.assertIn('никого не считает', privacy_ru)
+
 
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
-        self.links, self.ids, self.alternates, self.meta, self.title, self.lang = [], set(), {}, {}, '', ''
+        self.links, self.ids, self.alternates, self.meta, self.title, self.lang, self.dir = [], set(), {}, {}, '', '', ''
         self.headings = 0
         self._title = False
         self.feed(text)
@@ -253,6 +330,7 @@ class Page(HTMLParser):
             self.ids.add(attrs['name'])
         if tag == 'html':
             self.lang = attrs.get('lang')
+            self.dir = attrs.get('dir')
         elif tag == 'title':
             self._title = True
         elif tag == 'h1':
@@ -283,9 +361,11 @@ class BuiltSite(unittest.TestCase):
         cls.pages = {path.relative_to(cls.folder).as_posix(): Page(path.read_text(encoding='utf-8'))
                      for path in cls.folder.rglob('*.html')}
         codes = [path.stem for path in TEXTS.glob('*.yml')]
+        cls.directions = {item['code']: item.get('dir', 'ltr') for item in config['languages']}
         # Until the checksums of this version are copied into _config.yml, the page can only show the steps by hand.
         cls.sums = f'-{PRODUCT_VERSION}-' in config['release']['checksums'][0]
         cls.own = [f'{page}.html' if code == 'en' else f'{page}.{code}.html' for code in codes for page in PAGES]
+        cls.servers = [f'servers.html' if code == 'en' else f'servers.{code}.html' for code in codes]
 
     def local(self, page, link):
         """The file and the anchor a link of `page` leads to, or None for another site."""
@@ -325,6 +405,17 @@ class BuiltSite(unittest.TestCase):
                 self.assertRegex(page.meta['og:url'], '^' + re.escape(self.root))
                 self.assertIn('main', page.ids)
                 self.assertEqual(page.lang, 'ru' if name.endswith('.ru.html') else page.lang)
+        for name in [*self.own, *self.servers]:
+            page = self.pages[name]
+            with self.subTest(page=name, check='dir'):
+                self.assertEqual(page.dir, self.directions[page.lang], name)
+        for code in self.directions:
+            if code == 'en' or (DOCS / f'start/connect.{code}.md').is_file():
+                continue
+            for page_name in (f'guides.{code}.html', f'open.{code}.html', f'index.{code}.html'):
+                raw = (self.folder / page_name).read_text(encoding='utf-8')
+                self.assertIn('start/connect.html', raw, page_name)
+                self.assertIn('EN</sup>', raw, page_name)
         for name in self.own:
             self.assertEqual(self.pages[name].headings, 1, name)
 

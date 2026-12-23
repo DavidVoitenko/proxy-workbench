@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -136,6 +137,10 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 		return nil, err
 	}
 	target := *known
+	beside := fromBeside(&target)
+	if beside && target.DstIP.IsValid() && isBlockedTargetIP(target.DstIP) {
+		return nil, errBesideTarget
+	}
 	key := site(target.RuleHost())
 	if key == "" {
 		key = target.DstIP.String()
@@ -160,8 +165,12 @@ func (o *open) DialContext(ctx context.Context, m *C.Metadata) (C.Conn, error) {
 			if o.node != nil {
 				attempt, cancel = context.WithTimeout(ctx, dialTime)
 			}
+			nameResolver := resolver.DirectHostResolver
+			if beside && nameResolver != nil {
+				nameResolver = &afar{Resolver: nameResolver}
+			}
 			conn, err := dialer.DialContext(attempt, "tcp", target.RemoteAddress(),
-				dialer.WithResolver(resolver.DirectHostResolver))
+				dialer.WithResolver(nameResolver))
 			cancel()
 			if err == nil {
 				return conn, at, nil
@@ -201,7 +210,8 @@ type flow struct {
 
 	hold     sync.Mutex // guards the two fields below, never held during I/O
 	conn     net.Conn
-	deadline time.Time // set by the relay, not by a waiting step
+	deadline time.Time   // set by the relay, not by a waiting step
+	relaying atomic.Bool // true once f.state == relaying; conn is immutable afterwards
 }
 
 const (
@@ -216,7 +226,14 @@ func (f *flow) current() net.Conn {
 	return f.conn
 }
 
+func (f *flow) Upstream() any           { return f.current() }
+func (f *flow) ReaderReplaceable() bool { return f.relaying.Load() }
+func (f *flow) WriterReplaceable() bool { return f.relaying.Load() }
+
 func (f *flow) Write(b []byte) (int, error) {
+	if f.relaying.Load() {
+		return f.conn.Write(b)
+	}
 	f.mu.Lock()
 	switch f.state {
 	case collecting:
@@ -298,6 +315,9 @@ func (f *flow) limit() {
 }
 
 func (f *flow) Read(b []byte) (int, error) {
+	if f.relaying.Load() {
+		return f.conn.Read(b)
+	}
 	for {
 		conn := f.current()
 		n, err := conn.Read(b)
@@ -306,13 +326,14 @@ func (f *flow) Read(b []byte) (int, error) {
 			f.mu.Unlock()
 			return n, err
 		}
-		if n > 0 && !(b[0] == 0x15 && f.steps[f.at].cut != nil && f.again(conn)) {
+		if n > 0 && !(b[0] == 0x15 && f.again(conn)) { // an alert instead of an answer may come from the network itself
 			if f.state == collecting && len(f.flight) > 0 {
 				f.send() // the server spoke first, the held bytes are not a hello
 			}
 			f.proven(f.at)
 			f.state, f.flight = relaying, nil
 			f.limit()
+			f.relaying.Store(true)
 			f.mu.Unlock()
 			return n, err
 		}

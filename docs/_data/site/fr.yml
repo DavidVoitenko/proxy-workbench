@@ -18,10 +18,11 @@ nav:
   here: "Cette page existe en français"
 
 footer:
-  about: "Gratuit et open source, licence MIT. Version actuelle : {version}."
+  about: "Gratuit et open source, licence AGPL-3.0. Version actuelle : {version}."
   demo: "Démo"
   manual: "Guide d’utilisation"
   privacy: "Confidentialité"
+  press: "Press"
   changelog: "Historique des versions"
   ask: "Poser une question"
   problem: "Signaler un problème"

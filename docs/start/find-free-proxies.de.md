@@ -13,6 +13,8 @@ order: 20
 
 Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter. Die Website sieht dann seine Adresse statt Ihrer. Offene Listen enthalten Tausende kostenlose Proxys, aber die meisten funktionieren nicht mehr. Die App prüft sie, bis genug funktionieren.
 
+Zuerst liest die App eine Liste mit HTTP- und SOCKS5-Proxys, die alle drei Stunden auf GitHub geprüft wird. Fehlt sie, nutzt die App weitere offene Listen. Jeder Proxy wird weiterhin auf Ihrem Gerät geprüft, mit derselben Zustimmung und denselben Warnungen.
+
 > **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.de.md). Das geht einfacher und schneller.
 
 **Diesen Knopf brauchen Sie: Suchen**

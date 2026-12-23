@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Read-only Darwin process credentials and descriptor ACL checks for launchd.
 
 use std::fs::File;

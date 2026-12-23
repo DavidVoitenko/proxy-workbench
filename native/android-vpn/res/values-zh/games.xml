@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">游戏和通话</string>
+    <string name="games_off">尚未连接。</string>
+    <string name="games_connecting">正在连接…</string>
+    <string name="games_no_server">已连接，但未使用服务器。游戏流量会直接访问网络。</string>
+    <string name="games_only_blocked">目前只有受限网站使用 VPN，游戏流量可能会直连。</string>
+    <string name="games_measuring">正在测量服务器响应时间…</string>
+    <string name="games_udp_good">适合游戏 · %1$s 毫秒</string>
+    <string name="games_udp_calls">通话够用 · %1$s 毫秒</string>
+    <string name="games_udp_slow">延迟明显 · %1$s 毫秒</string>
+    <string name="games_udp_none">通话和游戏可能无法使用</string>
+    <string name="games_find">查找游戏服务器</string>
+    <string name="games_searching">正在按响应时间比较服务器…</string>
+    <string name="games_searching_count">已比较 %1$s/%2$s 台服务器…</string>
+    <string name="games_none_better">没有找到更好的服务器</string>
+    <string name="games_two_servers">连续开启两台服务器时不可用。</string>
+    <string name="games_apps_section">仅让游戏使用 VPN</string>
+    <string name="games_apps_changed">应用选择已更改：现在只有勾选的应用使用 VPN。</string>
+    <string name="games_apps_restored">已恢复之前的应用选择。</string>
+    <string name="games_apps_all_again">所有应用现在都使用 VPN。</string>
+    <string name="games_no_installed">这部手机上没有找到游戏。您可以在下方选择任意应用。</string>
+    <string name="games_all_apps">所有应用</string>
+    <string name="games_honest_section">使用须知</string>
+    <string name="games_honest_ping">VPN 很少能降低延迟。游戏或其服务器受限时，VPN 才有帮助。</string>
+    <string name="games_honest_own">免费服务器经常变化。长时间玩游戏时，自有服务器更稳定。</string>
+    <string name="games_own_hint">长时间使用更稳定</string>
+</resources>

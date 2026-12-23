@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Selada</string>
+    <string name="seal_hint">Um servidor grátis com a rede da Cloudflare por trás. O dono do servidor não vê quais sites você acessa, e a Cloudflare não vê seu endereço.</string>
+    <string name="seal_kind">Selada</string>
+    <string name="seal_finding">Buscando uma rota selada</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">A rota selada funciona. O país de saída ainda não foi confirmado.</string>
+    <string name="seal_other">Outro primeiro servidor</string>
+    <string name="seal_who_title">Quem vê o quê</string>
+    <string name="seal_who_one">O servidor vê seu endereço e os sites que você acessa. Os sites veem o servidor.</string>
+    <string name="seal_who_sealed">O primeiro servidor vê seu endereço, mas não os sites. A Cloudflare vê os sites e o primeiro servidor, mas não seu endereço. Os sites veem a Cloudflare.</string>
+    <string name="seal_who_two">O primeiro servidor vê seu endereço, mas não os sites. O segundo vê os sites e o primeiro servidor, mas não seu endereço. Os sites veem o segundo servidor.</string>
+    <string name="seal_limits">É mais lenta do que usar um servidor só, porque o tráfego passa pelos dois. A Cloudflare é uma empresa que vê os sites que você acessa. Alguns sites recusam endereços do WARP ou pedem mais verificações. Seu provedor ainda vê que você usa uma VPN. Ao entrar em uma conta, o site sabe quem você é.</string>
+    <string name="seal_exit_note">A Cloudflare escolhe a saída perto do primeiro servidor. O país mostrado na página inicial é o que os sites veem.</string>
+    <string name="seal_need_others">Os servidores grátis são mantidos por outras pessoas. Na proteção selada, o primeiro servidor vê seu endereço, e a Cloudflare por trás dele vê os sites.</string>
+    <string name="seal_warp_consent">Aceite primeiro os termos da Cloudflare para usar a proteção selada. Seu aparelho será registrado por um servidor para que a Cloudflare não veja seu endereço.</string>
+    <string name="seal_direct_reg">Seu registro do WARP foi criado diretamente antes, então a Cloudflare o viu junto com seu endereço. Exclua-o e faça o registro de novo por um servidor.</string>
+    <string name="seal_reregister">Registrar de novo por um servidor</string>
+    <string name="seal_reregistered">Novo registro criado por um servidor.</string>
+    <string name="seal_reregister_fail">Não foi possível fazer o registro por um servidor agora. Tente de novo mais tarde.</string>
+    <string name="seal_all_sites">Com a proteção selada, todos os sites passam pela VPN. Para encaminhar só os sites bloqueados, escolha primeiro a proteção Padrão.</string>
+    <string name="seal_only_sealed">A proteção selada só usa um servidor com a Cloudflare por trás. Escolha primeiro a proteção Padrão.</string>
+    <string name="seal_games">Indisponível enquanto a proteção selada estiver ativada.</string>
+    <string name="seal_no_pair">Nenhuma rota selada foi encontrada agora. Conectar por um servidor só?</string>
+    <string name="seal_no_pair_closed">Nenhuma rota selada foi encontrada agora. Você escolheu sempre ocultar seu endereço, então não usaremos uma opção com menos proteção.</string>
+    <string name="seal_id_checked">A rota até o servidor é criptografada e a identidade dele é verificada</string>
+    <string name="seal_id_checked_hint">Reality, TLS verificado, WireGuard ou Shadowsocks com uma cifra moderna.</string>
+    <string name="seal_id_unchecked">Criptografada, mas a identidade do servidor não é verificada</string>
+    <string name="seal_id_unchecked_hint">Alguém no caminho poderia apresentar outro certificado. O app prefere automaticamente servidores verificados.</string>
+    <string name="seal_guard_line">O primeiro servidor não vê seus sites</string>
+    <string name="seal_guard_line_hint">O tráfego passa pelo Cloudflare WARP, então o primeiro servidor não pode ler nem alterar as páginas.</string>
+    <string name="seal_checked_only">Só com identidade verificada</string>
+    <string name="seal_checked_only_hint">Menos servidores</string>
+    <string name="seal_page">Proteção</string>
+    <string name="seal_page_hint">Quem vê os sites que você acessa</string>
+    <string name="seal_risk">Oculte os sites do dono do servidor</string>
+    <string name="seal_risk_hint">A proteção “Selada” passa pela Cloudflare por trás do servidor</string>
+</resources>

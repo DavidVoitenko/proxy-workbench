@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Vérification</string>
+    <string name="polish_opens_summary">%1$s sites sur %2$s accessibles</string>
+    <string name="polish_was_place_vol">Lieu : %1$s · durée : %2$s · volume : %3$s</string>
+    <string name="polish_was_place">Lieu : %1$s · durée : %2$s</string>
+    <string name="polish_was_vol">Connexion : %1$s · volume : %2$s</string>
+    <string name="polish_was">Connexion : %1$s</string>
+    <string name="polish_under_min">moins d’une minute</string>
+    <string name="polish_min_one">%1$s minute</string>
+    <string name="polish_min_few">%1$s minutes</string>
+    <string name="polish_min_many">%1$s minutes</string>
+    <string name="polish_hour_one">%1$s heure</string>
+    <string name="polish_hour_few">%1$s heures</string>
+    <string name="polish_hour_many">%1$s heures</string>
+    <string name="polish_connect_again">Se reconnecter</string>
+    <string name="polish_connect_there">S’y reconnecter</string>
+    <string name="polish_shield_one_for">Le plus rapide pour les sites courants</string>
+    <string name="polish_shield_sealed_for">Cache les sites au propriétaire du serveur</string>
+    <string name="polish_shield_two_for">Deux pays, sans Cloudflare</string>
+    <string name="polish_ai_pick_first">Choisissez au moins un service ci-dessus</string>
+    <string name="polish_beside_short">Navigateur, vidéos et téléchargements passent par le VPN du téléphone</string>
+    <string name="polish_pool_short">Importer un fichier .pwb ou .txt depuis l’application pour ordinateur</string>
+    <string name="polish_loading_next">Les pays s’afficheront ici dans quelques secondes</string>
+    <string name="polish_health_next">Vérifie le téléphone, le réseau, le VPN et les mises à jour, sans rien envoyer</string>
+    <string name="polish_must_next">Un site par ligne, puis l’application trouve un serveur qui les ouvre tous</string>
+</resources>

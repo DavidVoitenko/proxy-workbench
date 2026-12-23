@@ -27,6 +27,7 @@ from urllib.parse import urljoin, urlsplit
 import xml.etree.ElementTree as ElementTree
 from xml.sax.saxutils import escape
 
+from ...base.held import patiently
 from ..nodes.model import UnblockError
 
 
@@ -79,7 +80,7 @@ def save_private(path, document):
 def load_private(path, default=None):
     """Read a file of this package. Damaged data is an error, not an empty state."""
     try:
-        fd = os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0))
+        fd = patiently(lambda: os.open(path, os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)))
         with os.fdopen(fd, 'rb') as stream:
             raw = stream.read(_MAX_JSON + 1)
         if len(raw) > _MAX_JSON:

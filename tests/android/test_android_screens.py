@@ -35,7 +35,7 @@ class Manifest(unittest.TestCase):
         # A new permission needs a reason in the manifest and in docs/phone/personal-vpn-android.md.
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in self.root.findall('uses-permission')},
                          {'INTERNET', 'ACCESS_NETWORK_STATE', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_SYSTEM_EXEMPTED',
-                          'POST_NOTIFICATIONS', 'CAMERA', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED',
+                          'POST_NOTIFICATIONS', 'CAMERA', 'USE_BIOMETRIC', 'REQUEST_INSTALL_PACKAGES', 'RECEIVE_BOOT_COMPLETED',
                           'UPDATE_PACKAGES_WITHOUT_USER_ACTION'})
         for feature in self.root.findall('uses-feature'):
             self.assertEqual(feature.get(NS + 'required'), 'false', 'A phone without a camera must be able to install the app')
@@ -43,7 +43,12 @@ class Manifest(unittest.TestCase):
     def test_only_the_window_is_open_to_other_apps(self):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
         # Android itself binds the button of the quick settings, and nobody else may.
-        self.assertEqual(exported, ['.MainActivity', '.QuickTile'])
+        self.assertEqual(exported, [
+            '.MainActivity', '.DiscreetDefault', '.DiscreetCalc', '.DiscreetNotes',
+            '.DiscreetWeather', '.DiscreetClock', '.QuickTile',
+        ])
+        for alias in self.app.findall('activity-alias'):
+            self.assertEqual(alias.get(NS + 'targetActivity'), 'org.proxyworkbench.vpn.MainActivity')
         tile = next(row for row in self.app.findall('service') if row.get(NS + 'name') == '.QuickTile')
         self.assertEqual(tile.get(NS + 'permission'), 'android.permission.BIND_QUICK_SETTINGS_TILE')
         self.assertEqual([row.get(NS + 'name') for row in tile.iter('action')], ['android.service.quicksettings.action.QS_TILE'])
@@ -217,12 +222,21 @@ class Manifest(unittest.TestCase):
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
 
+    def test_traffic_resets_baseline_on_day_change_and_writes_zero_speed(self):
+        traffic = (PHONE / 'src/ui/Traffic.java').read_text(encoding='utf-8')
+        self.assertIn('Rate.Today', traffic)
+        self.assertIn('daily.update(', traffic)
+        self.assertIn('if (enteredActive)', traffic)
+        self.assertIn('Ui.put(downVal, formatSpeed(curDown));', traffic)
+        self.assertIn('Ui.put(upVal, formatSpeed(curUp));', traffic)
+        self.assertIn('if (view.getText().length() == 0) Ui.put(view, formatSpeed(target));', traffic)
+
 
 class Texts(unittest.TestCase):
     #: Words that belong to one country: its state services, operators, shops and the names of the country itself.
     ONE_COUNTRY = re.compile(
         r'госуслуг|держпослуг|\bросси|\bрф\b|\bсбер|яндекс|мтс\b|мегафон|билайн|теле2|rustore|вконтакте|russia|russland|rusia|russie|rosj|rusya|\bросі|ロシア|俄罗斯'
-        r'|\biran|іран|иран|china\b|китай|türkiye|turkey|ایران|إيران|روسیه|روسيا|چین|الصين|ईरान|रूस|चीन|이란|러시아|중국|\btiongkok\b|trung quốc', re.I)
+        r'|\biran|іран|иран|china\b|китай|türkiye|turkey|ایران|إيران|روسیه|روسيا|چین(?!ل)|الصين|ईरान|रूस|चीन|이란|러시아|중국|\btiongkok\b|trung quốc', re.I)
 
     def test_no_text_is_about_one_country(self):
         for language in self.languages() + self.PHONE_ONLY:
@@ -231,13 +245,13 @@ class Texts(unittest.TestCase):
                     self.assertNotRegex(text, self.ONE_COUNTRY, f'{language} {name}')
 
     #: Languages that only the phone speaks. "in" is Indonesian, as Android calls the folder.
-    PHONE_ONLY = ['ar', 'fa', 'hi', 'in', 'ko', 'vi']
+    PHONE_ONLY = ['ar', 'fa', 'hi', 'in', 'ko', 'vi', 'ur', 'bn', 'uz', 'kk', 'az', 'my']
 
     def languages(self):
         """Those of the computer, for the words that both must share."""
         return ['en', 'ru'] + sorted(path.stem for path in (UI / 'i18n').glob('*.js'))
 
-    def test_languages_of_the_desktop_and_six_more(self):
+    def test_languages_of_the_desktop_and_twelve_more(self):
         phone = sorted(path.parent.name.partition('-')[2] or 'en' for path in (PHONE / 'res').glob('values*/strings.xml'))
         self.assertEqual(phone, sorted(self.languages() + self.PHONE_ONLY))
         codes = re.search(r'CODES = Arrays\.asList\(([^)]*)\)', (PHONE / 'src/state/Locales.java').read_text(encoding='utf-8'))[1]
@@ -272,6 +286,26 @@ class Texts(unittest.TestCase):
             for here, there in {'ai_title': 'title', 'ai_few': 'few', 'service_works': 'c.works', 'service_country': 'c.country', 'service_refused': 'c.refused',
                                 'service_human': 'c.human', 'service_silent': 'c.silent'}.items():
                 self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
+
+
+class ViewsHaveOneParent(unittest.TestCase):
+    #: These put the view that they return into the parent that they are given.
+    ADD = 'words|hint|note|lead|busy|row|deed|main|second|quiet|danger|code|section|type|label|heading|button|message|column|card|group|answer'
+
+    def twice(self, text):
+        """Views that a method puts somewhere a second time. Android throws, and the app closes: this ended "Games and calls"."""
+        for found in re.finditer(r'(\w+) = (?:p|ui|parts|this)?\.?(?:%s)\((\w+(?:\.\w+)*),' % self.ADD, text):
+            view, parent = found.groups()
+            rest = text[found.end():].split('\n    }\n', 1)[0]
+            if parent not in ('null', 'app', 'this') and re.search(rf'\baddView\({view}\b', rest) and f'removeView({view})' not in rest:
+                yield view
+
+    def test_no_view_is_added_twice(self):
+        fault = '    void a() {\n        TextView line = p.words(card, text, 14, 500, color);\n        card.addView(line, Ui.wide(0));\n    }\n'
+        self.assertEqual(list(self.twice(fault)), ['line'])
+        for path in sorted((Path(__file__).resolve().parents[2] / 'native/android-vpn/src').rglob('*.java')):
+            with self.subTest(path.name):
+                self.assertEqual(list(self.twice(path.read_text('utf-8'))), [])
 
 
 if __name__ == '__main__':

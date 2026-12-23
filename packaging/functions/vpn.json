@@ -4138,5 +4138,41 @@
   "where": "Шлюз → Мои узлы → Пул для Android → Сверить пул для Android → Перепроверить и скачать pool.pwb",
   "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
+ },
+ {
+  "id": "vpn-closed-by-cloudflare",
+  "group": "Двойная защита",
+  "level": "simple",
+  "ru": "Скрыть сайты от владельца сервера через Cloudflare",
+  "en": "Hide sites from the owner of a server through Cloudflare",
+  "what_ru": "Трафик идёт через сервер, а за ним через Cloudflare: владелец сервера не видит сайты, а Cloudflare не видит ваш адрес.",
+  "what_en": "Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.",
+  "where": "Интернет → Все способы и настройки → Защита: обычная, закрытая или двойная → Закрытая → Подключить",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-checked-identity",
+  "group": "Двойная защита",
+  "level": "expert",
+  "ru": "Выбирать только серверы с проверенной подлинностью",
+  "en": "Use only servers with a checked identity",
+  "what_ru": "Пропускает серверы, вместо которых мог бы ответить кто-то по дороге.",
+  "what_en": "Skips servers in whose place somebody on the way could answer.",
+  "where": "Интернет → Все способы и настройки → Защита → Только с проверкой сервера",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-fast-recovery",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Продолжать работу, когда сервер замолчал",
+  "en": "Go on when a server falls silent",
+  "what_ru": "Замечает тишину и примерно за четыре секунды переходит на другой сервер из списка.",
+  "what_en": "Notices the silence and changes to another server of the list in about four seconds.",
+  "where": "Работает само после подключения",
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  }
 ]

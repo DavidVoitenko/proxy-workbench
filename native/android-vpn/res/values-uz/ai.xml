@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Sun’iy intellekt xizmatlari</string>
+    <string name="ai_few">Faqat keraklilarini tanlang: ular qancha ko‘p bo‘lsa, hammaga mos bitta server topish shuncha qiyin.</string>
+    <string name="ai_from">Manzilingizdan</string>
+    <string name="ai_through">Ulanish orqali</string>
+    <string name="ai_seek">Server topish va ulanish</string>
+    <string name="ai_move">Ular uchun server topish</string>
+    <string name="ai_ready">Siz tanlaganlarning hammasi ishlayapti</string>
+    <string name="ai_free">Bu xizmatlar bepul manzillarni tez-tez bloklaydi. O‘z proksingiz ishonchliroq.</string>
+    <string name="ai_account">Qo‘llab-quvvatlanadigan mamlakatdagi manzil xizmat shartlarini o‘zgartirmaydi: xizmat hisobingizni cheklashi mumkin.</string>
+    <string name="ai_means">“Ishlaydi” degani xizmat bu manzilga ruxsat berdi. Ilova hisobingizga kirmaydi.</string>
+    <string name="ai_asking">Xizmatlardan so‘ralmoqda…</string>
+</resources>

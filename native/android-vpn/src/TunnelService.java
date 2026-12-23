@@ -14,19 +14,27 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.TrafficStats;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.PatternMatcher;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
+import org.proxyworkbench.vpn.screens.TestScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
@@ -35,11 +43,13 @@ import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Warp;
 import org.proxyworkbench.vpn.search.Where;
+import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.servers.Vault;
 import org.proxyworkbench.vpn.session.AndroidApps;
+import org.proxyworkbench.vpn.session.Beside;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
@@ -47,11 +57,18 @@ import org.proxyworkbench.vpn.session.Recovery;
 import org.proxyworkbench.vpn.session.TunnelRoutes;
 import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
+import org.proxyworkbench.vpn.state.Discreet;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.PauseTimer;
+import org.proxyworkbench.vpn.state.Rotate;
+import org.proxyworkbench.vpn.state.SessionSummary;
 import org.proxyworkbench.vpn.state.Trouble;
+import org.proxyworkbench.vpn.update.ApkFiles;
+import org.proxyworkbench.vpn.update.Updates;
 
 public final class TunnelService extends VpnService {
+    private static final long SLEPT_MS = 5 * 60_000; // of a dark screen, after which the connection is looked at
     private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
     static final String CONNECT = "vpn.connect";
     public static final String STOP = "vpn.stop";
@@ -59,12 +76,34 @@ public final class TunnelService extends VpnService {
     static final String AGAIN = "vpn.again";
     static final String BARE = "vpn.bare";
     static final String TRUST = "vpn.trust"; // the same for an own server in doubt, see AutoRun.trust()
+    static final String OTHER = "vpn.other";
+    static final String PAUSE = "vpn.pause";
+    static final String STOP_PAUSED = "vpn.stop.paused";
+    static final String PAUSE_TOKEN = "vpn.pause.token";
+    private static final String pauseNonce = freshToken();
     private static final String IDLE = "note_off";
+
+    private static String freshToken() {
+        byte[] bytes = new byte[16];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder out = new StringBuilder(32);
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return out.toString();
+    }
+
+    public static boolean fromPauseNotice(Intent intent) {
+        if (intent == null) return false;
+        String got = intent.getStringExtra(PAUSE_TOKEN);
+        return got != null && MessageDigest.isEqual(
+            pauseNonce.getBytes(StandardCharsets.UTF_8),
+            got.getBytes(StandardCharsets.UTF_8));
+    }
     // Inside the core's own range. Every DNS request to it is answered by the core.
     private static final String CORE_DNS = "198.18.0.2";
     static final long OPEN_RETRY_MS = 60_000L, OPEN_RESTART_MS = 3_000L;
     // A person who leaves home sees Wi-Fi go and mobile data come within seconds.
     private static final long OPEN_SETTLE_MS = 1_000L, OPEN_RESUME_MS = 5_000L;
+    private static final long BESIDE_CHECK_MS = 15_000L;
     // Read and published only on the main thread in this app process.
     public static Runnable changed;
     public static int active = -1;
@@ -79,9 +118,25 @@ public final class TunnelService extends VpnService {
     // MainActivity and the service share one main looper. Never send a
     // switch as a start intent that could outlive or recreate its session.
     private static volatile Connection live;
+    private static volatile TunnelService instance;
+    private static final Beside beside = new Beside();
+    private static final Rotate rotate = new Rotate();
+    /** In-memory summary of the last ended session, never saved to disk. */
+    public static final SessionSummary.Tracker sessionSummary = new SessionSummary.Tracker();
+
+    private static long uidBytes() {
+        int uid = android.os.Process.myUid();
+        long rx = TrafficStats.getUidRxBytes(uid);
+        long tx = TrafficStats.getUidTxBytes(uid);
+        return rx >= 0L && tx >= 0L ? rx + tx : -1L;
+    }
     /** The state in words of the present language. */
     public static String status() {
-        if (active >= 0 && openSession()) return health.line();
+        if (active >= 0 && openSession()) {
+            String line = health.line();
+            String shared = Beside.statusNote(beside.snapshot());
+            return shared.isEmpty() ? line : line + " · " + shared;
+        }
         String text = words(notes, 0);
         if (live != null && live.request.split) text = Lang.t("note_only_apps", live.request.count()) + " · " + text;
         return active < 0 ? text : Lang.t("note_server", active + 1) + " · " + text;
@@ -147,10 +202,12 @@ public final class TunnelService extends VpnService {
     public static int tested() { return live == null || live.report == null ? 0 : live.report.delays.size(); }
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
-    static void look() {
-        if (live == null || live.nodes == null) return;
-        if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
-        else if (live.session != null) live.session.look();
+    public static void look() {
+        if (live != null && live.nodes != null) {
+            if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
+            else if (live.session != null) live.session.look();
+        }
+        syncRotate();
     }
 
     /** A question of the page that checks the connection. False when no core can answer it. */
@@ -164,6 +221,154 @@ public final class TunnelService extends VpnService {
     /** The decision of the person about pages without encryption reaches the running core. */
     public static void plain(boolean opened) { if (live != null && live.nodes != null && live.session != null) live.session.plain(opened); }
 
+    /** Current state of local-network VPN sharing for TV, console or tablet. */
+    public static Beside.Snapshot beside() { return beside.snapshot(); }
+
+    /** Current local RFC 1918 IPv4 addresses on Wi-Fi or hotspot interfaces, hotspots first. */
+    public static java.util.List<String> localAddresses() { return Beside.localAddresses(); }
+
+    /** True only when an open session with an active server is connected. */
+    public static boolean canShare() { return live != null && Beside.canShare(openSession(), health, alone()); }
+
+    public static boolean startBeside(String host) {
+        if (!canShare() || live == null || live.session == null) {
+            beside.reset(Beside.CODE_NO_CARRIER);
+            notifyBesideChanged();
+            return false;
+        }
+        String apkPath = "";
+        String apkName = "";
+        TunnelService service = instance;
+        if (service != null) {
+            try {
+                java.io.File apk = new ApkFiles(service).file();
+                String version = service.getPackageManager().getPackageInfo(service.getPackageName(), 0).versionName;
+                if (apk != null && apk.isFile() && version != null && !version.trim().isEmpty()) {
+                    apkPath = apk.getPath();
+                    apkName = Updates.fileName(version.trim());
+                }
+            } catch (Exception unavailable) {
+                apkPath = "";
+                apkName = "";
+            }
+        }
+        String command = beside.begin(host, Beside.DEFAULT_PORT, apkPath, apkName);
+        if (command == null) {
+            notifyBesideChanged();
+            return false;
+        }
+        if (!live.session.beside(command, TunnelService::onBesideEvent)) {
+            beside.reset(Beside.CODE_NO_CARRIER);
+            notifyBesideChanged();
+            return false;
+        }
+        AutoRun.abortRotate();
+        syncRotate();
+        notifyBesideChanged();
+        return true;
+    }
+
+    public static void stopBeside() {
+        String command = beside.stopCommand();
+        if (live != null && live.session != null) live.session.beside(command, TunnelService::onBesideEvent);
+        syncRotate();
+        notifyBesideChanged();
+    }
+
+    public static void allowBeside(String address) {
+        String command = beside.allowCommand(address);
+        if (command != null && live != null && live.session != null) live.session.beside(command, TunnelService::onBesideEvent);
+        notifyBesideChanged();
+    }
+
+    public static void denyBeside(String address) {
+        beside.deny(address);
+        notifyBesideChanged();
+    }
+
+    public static void revokeBeside(String address) {
+        String command = beside.revokeCommand(address);
+        if (command != null && live != null && live.session != null) live.session.beside(command, TunnelService::onBesideEvent);
+        notifyBesideChanged();
+    }
+
+    private static void resetBeside() {
+        boolean notify = beside.snapshot().phase != Beside.Phase.OFF || !beside.snapshot().error.isEmpty();
+        beside.reset("");
+        syncRotate();
+        if (notify) notifyBesideChanged();
+    }
+
+    private static void onBesideEvent(String raw) {
+        if (beside.onEvent(raw)) {
+            syncRotate();
+            notifyBesideChanged();
+        }
+    }
+
+    public static int rotateMinutesLeft() {
+        return rotate.remainingMinutes(SystemClock.elapsedRealtime());
+    }
+
+    public static long rotateRemainingMs() {
+        return rotate.remainingMs(SystemClock.elapsedRealtime());
+    }
+
+    public static void rotateChanged(Context context) {
+        syncRotate();
+        if (changed != null) changed.run();
+    }
+
+    public static void syncRotate() {
+        TunnelService service = instance;
+        if (service != null) service.updateRotate();
+    }
+
+    public static void checkBeside() {
+        TunnelService service = instance;
+        if (service != null) service.checkBesideNow();
+    }
+
+    private void checkBesideNow() {
+        main.removeCallbacks(besideTick);
+        if (worker.isShutdown() || !screenOn && !beside.hasPendingResume()) return;
+        Beside.Snapshot shared = beside.snapshot();
+        if (shared.phase == Beside.Phase.OFF) {
+            // Who was allowed before a change of the server is forgotten with the network. The worker is busy with that change now.
+            if (beside.hasPendingResume() && beside.dropSuspendedIfUnavailable(Beside.localAddresses())) notifyBesideChanged();
+            return;
+        }
+        // A thread of its own: the worker carries the session and has no time until its end.
+        new Thread(() -> {
+            boolean ok = Beside.stillAvailable(shared.host, Beside.localAddresses());
+            main.post(() -> {
+                Beside.Snapshot now = beside.snapshot();
+                if (now.phase == Beside.Phase.OFF || !shared.host.equals(now.host)) return;
+                if (!ok) {
+                    stopBeside();
+                    return;
+                }
+                if (screenOn) {
+                    main.removeCallbacks(besideTick);
+                    main.postDelayed(besideTick, BESIDE_CHECK_MS);
+                }
+            });
+        }, "beside-check").start();
+    }
+
+    private static void notifyBesideChanged() {
+        TunnelService service = instance;
+        if (service != null) {
+            service.main.removeCallbacks(service.besideTick);
+            Beside.Phase now = beside.snapshot().phase;
+            if (beside.hasPendingResume() || service.screenOn && now != Beside.Phase.OFF) service.main.postDelayed(service.besideTick, BESIDE_CHECK_MS);
+        }
+        if (service != null && service.foreground && active >= 0) {
+            service.notifyStatus();
+        }
+        if (changed != null) changed.run();
+    }
+
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
         Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)
@@ -172,17 +377,89 @@ public final class TunnelService extends VpnService {
         queued = request;
     }
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable rotateTick = this::onRotateTick;
+    private final Runnable besideTick = this::checkBesideNow;
+    private Runnable firstWait;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private ParcelFileDescriptor tun;
     private Connection connection;
-    private volatile boolean revoked;
-    private boolean foreground;
+    private volatile boolean revoked, screenOn = true;
+    private long darkSince; // elapsedRealtime, which goes on in a deep sleep. The clocks of the core and of the timers do not
+    private boolean foreground, watchingScreen;
+    private String lastNotification;
     private String[] stopped = {IDLE};
+    private final BroadcastReceiver screenState = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            String action = intent == null ? null : intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                screenOn = false;
+                darkSince = SystemClock.elapsedRealtime();
+                if (connection != null && connection.session != null) connection.session.screen(false);
+                main.removeCallbacks(besideTick);
+                updateRotate();
+            } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                screenOn = true;
+                if (connection != null && connection.session != null) connection.session.screen(true);
+                // The server or the way to it may have gone meanwhile, and a retry that was due has slept as well.
+                if (darkSince > 0 && SystemClock.elapsedRealtime() - darkSince >= SLEPT_MS) look();
+                darkSince = 0;
+                if (beside.snapshot().phase != Beside.Phase.OFF) checkBesideNow();
+                updateRotate();
+                AutoRun.screenOn();
+            }
+        }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
+        instance = this;
         Crash.watch(this);
         Locales.load(this);
+        PowerManager power = getSystemService(PowerManager.class);
+        screenOn = power == null || power.isInteractive();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenState, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(screenState, filter);
+        watchingScreen = true;
+    }
+
+    private void onRotateTick() {
+        updateRotate();
+    }
+
+    private void updateRotate() {
+        main.removeCallbacks(rotateTick);
+        long nowMs = SystemClock.elapsedRealtime();
+        boolean sessionOpen = connection != null && connection.request.open;
+        boolean connected = sessionOpen && health.state == Health.State.CONNECTED && !alone();
+        String serverKey = connected ? lastKey : null;
+        boolean paused = QuickStore.timer(this).paused(System.currentTimeMillis());
+        boolean userSearching = AutoRun.userSearching();
+        boolean sharing = beside.snapshot().phase != Beside.Phase.OFF;
+        boolean pinnedOwn = sessionOpen && connection.nodes != null && AutoRun.pinnedByHand(this, connection.nodes);
+        int minutes = RotateStore.minutes(this);
+        boolean due = rotate.sync(minutes, sessionOpen, connected, serverKey, paused, userSearching, sharing, pinnedOwn, nowMs);
+        if (due && !screenOn) return;
+        if (due) {
+            rotate.startAttempt(nowMs);
+            if (!AutoRun.rotateBackground(getApplication(), this::onRotateOutcome)) {
+                rotate.onOutcome(Rotate.Outcome.CANCELLED, nowMs);
+            } else {
+                return;
+            }
+        }
+        if (rotate.counting()) {
+            long rem = rotate.remainingMs(nowMs);
+            long delay = Rotate.nextTickDelayMs(rem, changed != null);
+            main.postDelayed(rotateTick, delay);
+        }
+    }
+
+    private void onRotateOutcome(Rotate.Outcome outcome) {
+        rotate.onOutcome(outcome, SystemClock.elapsedRealtime());
+        updateRotate();
+        if (changed != null) changed.run();
     }
 
     private void publish(int index, String... words) {
@@ -191,10 +468,45 @@ public final class TunnelService extends VpnService {
         if (changed != null) changed.run();
         AutoRun.changed();
         QuickTile.changed();
+        Widget.changed(this);
     }
 
     /** The white sign of the app. The build has no generated class with numbers of resources. */
-    public static int icon(Context context) { return context.getResources().getIdentifier("ic_sign", "drawable", context.getPackageName()); }
+    public static int icon(Context context) {
+        String name = DiscreetStore.disguised(context) ? "ic_discreet" : "ic_sign";
+        return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+    }
+
+    static void refreshDiscreet(Context context) {
+        TunnelService service = instance;
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager != null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL,
+                DiscreetStore.disguised(context) ? Lang.t("discreet_channel") : "VPN",
+                NotificationManager.IMPORTANCE_LOW);
+            if (DiscreetStore.disguised(context)) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+            manager.createNotificationChannel(channel);
+        }
+        if (service != null && service.foreground) {
+            service.lastNotification = null;
+            service.notifyStatus();
+        }
+    }
+
+    static void eraseStop(Context context) {
+        queued = null;
+        memory(context).edit().putBoolean("on", false).apply();
+        PauseAlarm.cancel(context);
+        TunnelService service = instance;
+        if (service != null) {
+            service.stopped = new String[]{IDLE};
+            service.closeTunnel();
+            service.stopForeground(STOP_FOREGROUND_REMOVE);
+            service.stopSelf();
+        }
+        try { context.stopService(new Intent(context, TunnelService.class)); }
+        catch (RuntimeException ignored) { }
+    }
 
     private static PendingIntent screen(Context context) {
         return PendingIntent.getActivity(context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -205,12 +517,19 @@ public final class TunnelService extends VpnService {
      * would learn about it.
      */
     private static void warn(Context context, String title, String message, boolean button) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String shownTitle = quiet ? DiscreetStore.appLabel(context) : title;
+        String shownMessage = quiet ? Lang.t("discreet_note_off") : message;
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(title).setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
+            .setContentTitle(shownTitle).setContentText(shownMessage).setStyle(new Notification.BigTextStyle().bigText(shownMessage))
             .setContentIntent(screen(context));
-        if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t("connect"), PendingIntent.getForegroundService(context, 1,
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET);
+        if (button) notice.addAction(new Notification.Action.Builder(null, Lang.t(quiet ? "discreet_act_start" : "connect"), PendingIntent.getForegroundService(context, 1,
             new Intent(context, TunnelService.class).setAction(AGAIN), PendingIntent.FLAG_IMMUTABLE)).build());
         manager.notify(2, notice.build());
     }
@@ -244,12 +563,20 @@ public final class TunnelService extends VpnService {
     private static void visible(Context context, String why) { visible(context, "note_visible", why); }
 
     private static void visible(Context context, String title, String why) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(SEEN, Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH));
-        manager.notify(3, new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
-            .setContentTitle(Lang.t(title)).setContentText(Lang.t(why))
-            .setStyle(new Notification.BigTextStyle().bigText(Lang.t(why))).setContentIntent(screen(context))
-            .addAction(action(context, "disconnect", STOP)).build());
+        NotificationChannel channel = new NotificationChannel(SEEN,
+            quiet ? Lang.t("discreet_channel") : Lang.t("note_visible"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String shownTitle = quiet ? DiscreetStore.appLabel(context) : Lang.t(title);
+        String shownMessage = quiet ? Lang.t("discreet_note_check") : Lang.t(why);
+        Notification.Builder notice = new Notification.Builder(context, SEEN).setSmallIcon(icon(context)).setAutoCancel(true)
+            .setContentTitle(shownTitle).setContentText(shownMessage)
+            .setStyle(new Notification.BigTextStyle().bigText(shownMessage)).setContentIntent(screen(context));
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET).addAction(action(context, "discreet_act_stop", STOP));
+        else notice.addAction(action(context, "disconnect", STOP));
+        manager.notify(3, notice.build());
     }
 
     /**
@@ -258,29 +585,49 @@ public final class TunnelService extends VpnService {
      */
     /** With "always hide my address": everything is closed now because of this server. The page says the same while somebody looks. */
     private static void refused(Context context, Health.State state, boolean own) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        String more = (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String more = quiet ? Lang.t("discreet_note_check")
+            : (state == Health.State.VISIBLE ? Trouble.Reason.VISIBLE : own ? Trouble.Reason.UNPROVEN_OWN : Trouble.Reason.UNPROVEN).text();
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
-            .setContentTitle(Lang.t("health_all_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
-        if (own) notice.addAction(action(context, "help_trust", TRUST));
-        manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
+            .setContentTitle(quiet ? DiscreetStore.appLabel(context) : Lang.t("health_all_closed"))
+            .setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more)).setContentIntent(screen(context));
+        if (quiet) notice.setVisibility(Notification.VISIBILITY_SECRET);
+        if (own && !quiet) notice.addAction(action(context, "help_trust", TRUST));
+        manager.notify(3, notice.addAction(action(context, quiet ? "discreet_act_stop" : "disconnect", STOP)).build());
     }
 
     public static void closed(Context context, boolean open) {
+        boolean quiet = DiscreetStore.disguised(context);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(LOST, Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH));
-        String more = Lang.t(open ? "note_closed_more" : "note_closed_search");
+        NotificationChannel channel = new NotificationChannel(LOST,
+            quiet ? Lang.t("discreet_channel") : Lang.t("health_stopped"), NotificationManager.IMPORTANCE_HIGH);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        manager.createNotificationChannel(channel);
+        String more = quiet ? Lang.t("discreet_note_check") : Lang.t(open ? "note_closed_more" : "note_closed_search");
         Notification.Builder notice = new Notification.Builder(context, LOST).setSmallIcon(icon(context)).setAutoCancel(true).setOnlyAlertOnce(true)
-            .setContentTitle(Lang.t("note_closed")).setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
+            .setContentTitle(quiet ? DiscreetStore.appLabel(context) : Lang.t("note_closed"))
+            .setContentText(more).setStyle(new Notification.BigTextStyle().bigText(more))
             .setContentIntent(screen(context));
+        if (quiet) {
+            notice.setVisibility(Notification.VISIBILITY_SECRET);
+            manager.notify(3, notice.addAction(action(context, "discreet_act_stop", STOP)).build());
+            return;
+        }
         if (open) notice.addAction(action(context, "note_open", BARE));
         manager.notify(3, notice.addAction(action(context, "disconnect", STOP)).build());
     }
 
     private static Notification.Action action(Context context, String words, String name) {
-        return new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
-            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE)).build();
+        Notification.Action.Builder button = new Notification.Action.Builder(null, Lang.t(words), PendingIntent.getService(context, 0,
+            new Intent(context, TunnelService.class).setAction(name), PendingIntent.FLAG_IMMUTABLE));
+        // As with the button of the quick settings: whoever finds the locked phone must not expose its owner. Another server does not.
+        if (Build.VERSION.SDK_INT >= 31 && !OTHER.equals(name)) button.setAuthenticationRequired(true);
+        return button.build();
     }
 
     /** A server hides the address again, or nothing runs, so visible() and closed() are no longer true. */
@@ -297,7 +644,16 @@ public final class TunnelService extends VpnService {
      * choice starts again: Android allows that in both cases to an app in the background. For the private pool, or when a
      * phone does not allow it, a notice tells once that the VPN is off.
      */
+    static void clearSavedOn(Context context) {
+        memory(context).edit().putBoolean("on", false).apply();
+    }
+
+    static void pauseMissed(Context context) {
+        warn(context, Lang.t("note_off"), Lang.t("health_stopped_more"), true);
+    }
+
     static void restarted(Context context) {
+        if (PauseAlarm.boot(context)) return;
         SharedPreferences memory = memory(context);
         if (!memory.getBoolean("on", false) || active >= 0 || live != null || starting()) return; // always-on VPN was faster
         memory.edit().putBoolean("on", false).apply();
@@ -305,7 +661,8 @@ public final class TunnelService extends VpnService {
         boolean open = !"pool".equals(memory.getString("last", null)); // the pool needs a review for every start
         if (open && !"vpn".equals(Look.link(context))) {
             try {
-                context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN));
+                context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN)
+                    .putExtra(AutoNetWatch.EXTRA_AUTO, AutoNetStore.autoStarted(context)));
                 return;
             } catch (RuntimeException refused) { /* the notice below */ }
         }
@@ -313,18 +670,65 @@ public final class TunnelService extends VpnService {
     }
 
     private Notification notification(String message) {
-        return new Notification.Builder(this, CHANNEL)
+        boolean quiet = DiscreetStore.disguised(this);
+        String shownTitle = quiet ? DiscreetStore.appLabel(this) : "Workbench VPN";
+        String shownText = quiet ? Lang.t(Discreet.neutralNotificationKey(active >= 0, health.state)) : message;
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon(this))
-            .setOngoing(true).setOnlyAlertOnce(true).setContentTitle("Workbench VPN")
-            .setContentText(message).setStyle(new Notification.BigTextStyle().bigText(message))
-            .setContentIntent(screen(this))
-            .addAction(action(this, "disconnect", STOP)).build();
+            .setOngoing(true).setOnlyAlertOnce(true).setContentTitle(shownTitle)
+            .setContentText(shownText).setStyle(new Notification.BigTextStyle().bigText(shownText))
+            .setContentIntent(screen(this));
+        if (quiet) {
+            builder.setVisibility(Notification.VISIBILITY_SECRET)
+                .addAction(action(this, "discreet_act_stop", STOP));
+        } else {
+            builder.addAction(action(this, "disconnect", STOP));
+        }
+        if (connection != null && connection.request.open && health.good()) {
+            if (!alone()) {
+                if (quiet) builder.addAction(action(this, "discreet_act_next", OTHER));
+                else builder.addAction(action(this, "face_other", OTHER));
+            }
+            if (PauseTimer.canPause(true, true, isLockdownEnabled())) {
+                if (connection.nodes != null && connection.nodes.hide) {
+                    PendingIntent ask = PendingIntent.getActivity(this, 3,
+                        new Intent(this, MainActivity.class).setAction(PauseAlarm.ASK_PAUSE).putExtra(PAUSE_TOKEN, pauseNonce),
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    builder.addAction(new Notification.Action.Builder(null, Lang.t("quick_pause"), ask).build());
+                } else {
+                    builder.addAction(action(this, "quick_pause", PAUSE));
+                }
+            }
+        }
+        return builder.build();
+    }
+
+    private String notificationKey(String message) {
+        boolean good = connection != null && connection.request.open && health.good();
+        boolean canOther = good && !alone();
+        boolean canPause = good && PauseTimer.canPause(true, true, isLockdownEnabled());
+        boolean hide = connection != null && connection.nodes != null && connection.nodes.hide;
+        Discreet.Appearance appearance = DiscreetStore.appearance(this);
+        String body = appearance.disguised() ? Discreet.neutralNotificationKey(active >= 0, health.state) : message;
+        return appearance.id + "|" + body + "|" + canOther + "|" + canPause + "|" + hide;
+    }
+
+    private void notifyStatus() {
+        String message = TunnelService.status();
+        String key = notificationKey(message);
+        if (key.equals(lastNotification)) return;
+        lastNotification = key;
+        getSystemService(NotificationManager.class).notify(1, notification(message));
     }
 
     private void enterForeground(String message) {
         if (foreground) return;
-        getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "VPN", NotificationManager.IMPORTANCE_LOW));
+        boolean quiet = DiscreetStore.disguised(this);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, quiet ? Lang.t("discreet_channel") : "VPN",
+            NotificationManager.IMPORTANCE_LOW);
+        if (quiet) channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        getSystemService(NotificationManager.class).createNotificationChannel(channel);
+        lastNotification = notificationKey(message);
         startForeground(1, notification(message));
         foreground = true;
     }
@@ -346,7 +750,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // The consent to WARP or to Tor may be gone since the last session.
-            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this) || Shield.sealed(this) && !Warp.accepted(this)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }
@@ -395,10 +799,25 @@ public final class TunnelService extends VpnService {
             AutoRun.trust(this);
             return kept();
         }
+        if (OTHER.equals(action) && connection != null && connection.request.open && health.good() && !alone()) {
+            AutoRun.otherBackground(getApplication());
+            return kept();
+        }
+        if (PAUSE.equals(action) && connection != null && connection.request.open
+                && !isLockdownEnabled() && connection.nodes != null && !connection.nodes.hide) {
+            PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
+            return kept();
+        }
+        if (STOP.equals(action)) {
+            PauseAlarm.cancel(this);
+            if (!intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.manualOff(this);
+        }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
         if (saved) Shield.again(); // the consent to one server was for the connection before
+        if (AGAIN.equals(action) && intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.onAutoStart(this);
+        else if (CONNECT.equals(action) || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action)) AutoNetWatch.manualOn(this);
         VpnRequest resumed = saved ? again(intent == null) : null;
         if (resumed == null && !CONNECT.equals(action)) {
             boolean promised = queued != null || AGAIN.equals(action);
@@ -418,6 +837,7 @@ public final class TunnelService extends VpnService {
         VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
         if (connection != null || active >= 0) return kept();
+        sessionSummary.clear();
         establish(request, resumed != null);
         return kept();
     }
@@ -461,23 +881,37 @@ public final class TunnelService extends VpnService {
                 throw error;
             }
             live = connection = next;
+            if (!request.open) PauseAlarm.cancel(this);
+            else PauseAlarm.clearPauseIfPaused(this);
             getSystemService(NotificationManager.class).cancel(2);
             hidden(this); // of a session before this one
             memory(this).edit().putBoolean("on", true).putString("last", kind(next.nodes)).apply();
             usesBackup = useBackup;
             usesCellularOnly = next.cellularOnly;
             next.waiting();
+            updateRotate();
             if (resumed) main.post(() -> { if (live == next) AutoRun.resume(getApplication(), nodes); });
-            main.postDelayed(() -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); }, Health.FIRST_MS);
+            if (firstWait != null) main.removeCallbacks(firstWait);
+            Runnable wait = () -> { if (live == next && next.phase() == Recovery.Phase.WAITING) next.waiting(); };
+            firstWait = wait;
+            main.postDelayed(wait, Health.FIRST_MS);
         } catch (Exception ex) {
             end("note_not_started", request.split ? "note_check_apps" : request.open ? "note_check_keys" : "note_check_pool");
         }
     }
 
     private void closeTunnel() {
+        resetBeside();
         if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;
+        main.removeCallbacks(rotateTick);
+        main.removeCallbacks(besideTick);
+        if (firstWait != null) {
+            main.removeCallbacks(firstWait);
+            firstWait = null;
+        }
+        rotate.stop();
         if (tun != null) {
             try { tun.close(); } catch (IOException ignored) { }
             tun = null;
@@ -501,9 +935,16 @@ public final class TunnelService extends VpnService {
     }
 
     @Override public void onDestroy() {
+        if (watchingScreen) {
+            watchingScreen = false;
+            try { unregisterReceiver(screenState); }
+            catch (RuntimeException ignored) { }
+        }
         closeTunnel();
+        main.removeCallbacksAndMessages(null);
         worker.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
+        lastNotification = null;
         memory(this).edit().putBoolean("on", false).apply();
         hidden(this);
         // "Block connections without VPN" goes on without this service.
@@ -513,9 +954,17 @@ public final class TunnelService extends VpnService {
         }
         usesBackup = usesCellularOnly = false;
         Safety.ended(this);
+        if (stopped[0].equals(IDLE) && !QuickStore.timer(this).paused(System.currentTimeMillis())) {
+            sessionSummary.disconnected(SystemClock.elapsedRealtime(), uidBytes());
+        } else {
+            sessionSummary.abort();
+        }
         exit = null;
+        if (QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF) PauseAlarm.cancel(this);
+        AutoNetWatch.onStopped(this);
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
+        instance = null;
         if (changed == null && !stopped[0].equals(IDLE)) { // on the screen the main page says it
             boolean started = !stopped[0].equals("note_not_started");
             warn(this, Lang.t(started ? "health_stopped" : stopped[0]),
@@ -548,6 +997,8 @@ public final class TunnelService extends VpnService {
         private Network asked;  // of the current attempt
         final AndroidApps apps = new AndroidApps(TunnelService.this);
         private boolean watchingApps;
+        private boolean switching;
+        private final Set<Network> wifiLinks = new HashSet<>();
         private final BroadcastReceiver changedApp = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 if (live != Connection.this || intent.getData() == null
@@ -563,6 +1014,12 @@ public final class TunnelService extends VpnService {
         // outside the callback after Android's ordered events have run.
         private final Runnable reconcile = () -> {
             if (live != Connection.this || revoked) return;
+            Beside.Snapshot shared = beside.snapshot();
+            if (shared.phase != Beside.Phase.OFF && !Beside.stillAvailable(shared.host, Beside.localAddresses())) {
+                stopBeside();
+            } else if (beside.dropSuspendedIfUnavailable(Beside.localAddresses())) {
+                notifyBesideChanged();
+            }
             Network active;
             try { active = networks.getActiveNetwork(); }
             catch (RuntimeException unavailable) { active = null; }
@@ -583,14 +1040,26 @@ public final class TunnelService extends VpnService {
 
         private final ConnectivityManager.NetworkCallback links = new ConnectivityManager.NetworkCallback() {
             @Override public void onAvailable(Network network) { foundLink(network); reconsider(); }
-            @Override public void onLost(Network network) { removedLink(network); reconsider(); }
+            @Override public void onLost(Network network) {
+                if (wifiLinks.remove(network) && live == Connection.this) {
+                    if (beside.snapshot().phase != Beside.Phase.OFF) stopBeside();
+                    else if (beside.hasPendingResume()) resetBeside();
+                }
+                removedLink(network);
+                reconsider();
+            }
             @Override public void onBlockedStatusChanged(Network network, boolean value) {
                 blockLink(network, value);
                 reconsider();
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifiLinks.add(network);
+                else wifiLinks.remove(network);
                 changedLink(network, usable(caps),
                     caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED), cellularOnly && cellular(caps));
+                reconsider();
+            }
+            @Override public void onLinkPropertiesChanged(Network network, android.net.LinkProperties linkProperties) {
                 reconsider();
             }
         };
@@ -674,6 +1143,10 @@ public final class TunnelService extends VpnService {
                 if (shut && before != health.state && changed == null) refused(TunnelService.this, health.state, !doubted().isEmpty());
                 else if (health.good() && nodes.hide) hidden(TunnelService.this);
                 if (health.state == Health.State.CONNECTED) {
+                    if (exit != null && exit.country != null) QuickStore.recordCountry(TunnelService.this, exit.country);
+                    String seenCountry = exit != null && exit.country != null ? exit.country
+                        : (health.stranger || health.pair ? null : Flag.code(health.server));
+                    sessionSummary.connected(seenCountry, now(), uidBytes());
                     OpenNodes.Node current = nodes.used().get(report.now);
                     if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {
                         String contact = Pairs.publicContact(nodes, current);
@@ -685,13 +1158,26 @@ public final class TunnelService extends VpnService {
                     Known.measured(lastKey = current.key, health.ms);
                 }
             }
+            if (nodes != null && !Beside.keepSharing(true, health, alone()) && beside.snapshot().phase != Beside.Phase.OFF) {
+                stopBeside();
+            } else if (nodes != null && Beside.canShare(true, health, alone()) && session != null) {
+                String resume = beside.resumeCommand(Beside.localAddresses());
+                if (resume != null) {
+                    if (!session.beside(resume, TunnelService::onBesideEvent)) beside.reset(Beside.CODE_NO_CARRIER);
+                    notifyBesideChanged();
+                }
+            }
             Safety.state(TunnelService.this, health, isLockdownEnabled());
+            updateRotate();
             publish(index, words);
             if (nodes != null) {
                 ReserveKeeper.consider(TunnelService.this);
-                if (health.good()) Known.consider(TunnelService.this, nodes);
+                if (health.good()) {
+                    Known.consider(TunnelService.this, nodes);
+                    if (!AutoRun.view().running()) Known.warm(TunnelService.this, nodes);
+                }
             }
-            getSystemService(NotificationManager.class).notify(1, notification(TunnelService.status()));
+            notifyStatus();
         }
 
         boolean update(OpenNodes next) {
@@ -704,7 +1190,14 @@ public final class TunnelService extends VpnService {
             worked = false;
             exit = null;
             health = Health.OFF; // the next words are about the new choice, not about a lost connection
-            renew();
+            updateRotate();
+            if (next.mode != OpenNodes.Mode.ALONE && !next.nodes.isEmpty()) {
+                beside.suspendForSwitch();
+                notifyBesideChanged();
+            }
+            switching = true;
+            try { renew(); }
+            finally { switching = false; }
             return true;
         }
 
@@ -716,11 +1209,16 @@ public final class TunnelService extends VpnService {
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
+            if (Beside.hasDeadPhoneProxy(nodes, fresh)) {
+                TestScreen.tested = nodes;
+                TestScreen.keys = fresh;
+            }
             Safety.heard(TunnelService.this, nodes, fresh);
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }
 
         @Override public void cancelWorker() {
+            if (!switching && (beside.snapshot().phase != Beside.Phase.OFF || beside.hasPendingResume())) resetBeside();
             if (session != null) session.cancel();
             session = null;
         }
@@ -743,7 +1241,10 @@ public final class TunnelService extends VpnService {
             // child before the next child can receive this same TUN.
             session = nodes != null
                 ? new CoreSession(TunnelService.this, nodes, tun.getFileDescriptor(), network, Long.MAX_VALUE,
-                    this::reported, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED)).remember(lastKey, network.equals(silentDns))
+                    this::reported, () -> {
+                        if (!screenOn && session != null) session.screen(false);
+                        checked(choice);
+                    }, result -> failed(choice, result == Pool.Check.FAILED)).remember(lastKey, network.equals(silentDns))
                 : new CoreSession(TunnelService.this, account, choice.index, tun.getFileDescriptor(),
                     network, cellularOnly, () -> checked(choice), result -> failed(choice, result == Pool.Check.FAILED));
             status(choice.index, "note_checking_dns", "note_blocked");

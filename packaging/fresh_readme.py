@@ -1,0 +1,664 @@
+"""Build the branch README, per-country files, protocol proxy lists and SVG badges for `servers`.
+
+    python packaging/fresh_readme.py --new-dir DIR [--prev-dir DIR] --out-dir DIR
+
+Every parsing, grouping, SVG badge and README rendering decision lives in pure functions
+with no network calls. The workflow "Fresh public servers" runs this after collecting
+`fresh.txt` and `proxies.txt`, then publishes the resulting folder as a single commit on the
+orphan branch `servers`.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+from collections import defaultdict
+import datetime
+import html
+import importlib.util
+import json
+from pathlib import Path
+import re
+import sys
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+def _load_sibling(name: str, filename: str):
+    existing = sys.modules.get(name)
+    if existing is not None:
+        return existing
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(filename))
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+fresh_servers = _load_sibling('fresh_servers', 'fresh_servers.py')
+fresh_proxies = _load_sibling('fresh_proxies', 'fresh_proxies.py')
+fresh_history = _load_sibling('fresh_history', 'fresh_history.py')
+fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
+
+DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
+DEFAULT_BRANCH = 'servers'
+LIVE_PAGE_URL = 'https://davidvoitenko.github.io/proxy-workbench/servers.html'
+_FLAG_RE = re.compile(r'[\U0001F1E6-\U0001F1FF]{2}')
+_DELAY_RE = re.compile(r'(\d+)\s*ms\s*$')
+_LIFE_RE = re.compile(r'^(\d+)\s*h$')
+_SPEED_RE = re.compile(r'^(\d+(?:\.\d+)?)\s*(Mbps|kbps)$')
+_COUNTRY_FILE_RE = re.compile(r'^([A-Z]{2})\.txt$')
+_BADGE_FONT = "Verdana,Geneva,DejaVu Sans,sans-serif"
+
+
+def _decode_vmess_title(line: str) -> str:
+    payload = line[len('vmess://'):].strip()
+    if not payload:
+        return ''
+    padded = payload + ('=' * ((4 - len(payload) % 4) % 4))
+    raw = None
+    for decoder in (base64.b64decode, base64.urlsafe_b64decode):
+        try:
+            raw = decoder(padded.encode('ascii'))
+            break
+        except (ValueError, UnicodeEncodeError):
+            continue
+    if raw is None:
+        return ''
+    try:
+        data = json.loads(raw.decode('utf-8'))
+    except (UnicodeDecodeError, ValueError):
+        return ''
+    if not isinstance(data, dict):
+        return ''
+    ps = data.get('ps')
+    return ps if isinstance(ps, str) else ''
+
+
+def _title_from_link(line: str) -> str:
+    stripped = line.strip()
+    if not stripped or '://' not in stripped:
+        return ''
+    if stripped.lower().startswith('vmess://'):
+        return _decode_vmess_title(stripped)
+    if '#' not in stripped:
+        return ''
+    _, fragment = stripped.rsplit('#', 1)
+    return unquote(fragment)
+
+
+def life_tier_from_hours(hours: int) -> int:
+    """Coarse survival tier from title hours mark: lower is better."""
+    if hours >= 48:
+        return 0
+    if hours >= 24:
+        return 1
+    if hours >= 12:
+        return 2
+    if hours >= 1:
+        return 3
+    return 4
+
+
+def parse_server_marks(line: str) -> tuple[str | None, int | None, int, int]:
+    """Extract (ISO alpha-2 country code, delay_ms, life_hours, kbps) from one share link line."""
+    if not isinstance(line, str):
+        return None, None, 0, 0
+    title = _title_from_link(line)
+    if not title:
+        return None, None, 0, 0
+    parts = [part.strip() for part in title.split(' · ')]
+    head = parts[0]
+    code = None
+    flag_match = _FLAG_RE.search(head)
+    if flag_match is not None:
+        pair = flag_match.group(0)
+        candidate = ''.join(chr(ord(ch) - 0x1F1E6 + ord('A')) for ch in pair)
+        code = fresh_servers.valid_country(candidate)
+    delay = None
+    delay_match = _DELAY_RE.search(head)
+    if delay_match is not None:
+        parsed_delay = int(delay_match.group(1))
+        if parsed_delay > 0:
+            delay = parsed_delay
+    life_hours = 0
+    kbps = 0
+    for part in parts[1:]:
+        life_match = _LIFE_RE.fullmatch(part)
+        if life_match is not None:
+            life_hours = int(life_match.group(1))
+            continue
+        speed_match = _SPEED_RE.fullmatch(part)
+        if speed_match is not None:
+            value = float(speed_match.group(1))
+            unit = speed_match.group(2)
+            kbps = int(round(value * 1000)) if unit == 'Mbps' else int(round(value))
+    return code, delay, life_hours, kbps
+
+
+def parse_server_entry(line: str) -> tuple[str | None, int | None]:
+    """Extract (ISO alpha-2 country code, delay_ms) from one share link line."""
+    code, delay, _, _ = parse_server_marks(line)
+    return code, delay
+
+
+def split_servers_by_country(fresh_text: str) -> tuple[dict[str, list[str]], dict[str, int]]:
+    """Group share links by validated country code, ordered by life, speed, and delay."""
+    grouped: dict[str, list[tuple[tuple[int, int, int, int, int, int], str]]] = defaultdict(list)
+    best_ms: dict[str, int] = {}
+    if not isinstance(fresh_text, str):
+        return {}, {}
+    for index, raw in enumerate(fresh_text.splitlines()):
+        line = raw.strip()
+        if not line:
+            continue
+        code, delay, life_hours, kbps = parse_server_marks(line)
+        if code is None:
+            continue
+        sort_delay = delay if delay is not None else 10**9
+        key = (
+            life_tier_from_hours(life_hours),
+            fresh_servers.speed_class(kbps),
+            sort_delay,
+            -life_hours,
+            -kbps,
+            index,
+        )
+        grouped[code].append((key, line))
+        if delay is not None and (code not in best_ms or delay < best_ms[code]):
+            best_ms[code] = delay
+    by_country: dict[str, list[str]] = {}
+    for code in sorted(grouped):
+        rows = sorted(grouped[code], key=lambda item: item[0])
+        by_country[code] = [item[1] for item in rows]
+    return by_country, {code: best_ms[code] for code in sorted(best_ms)}
+
+
+def split_proxies_by_kind(proxies_text: str) -> dict[str, list[str]]:
+    """Split proxy lines into {'http': [...], 'socks5': [...]}."""
+    result: dict[str, list[str]] = {'http': [], 'socks5': []}
+    if not isinstance(proxies_text, str):
+        return result
+    for raw in proxies_text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        lower = line.lower()
+        if lower.startswith('http://'):
+            result['http'].append(line)
+        elif lower.startswith('socks5://'):
+            result['socks5'].append(line)
+    return result
+
+
+def _estimate_text_width(text: str) -> int:
+    total = 0.0
+    for ch in text:
+        code = ord(ch)
+        if ch in 'ilIj.,:;| ':
+            total += 4.2
+        elif ch in 'mwMW':
+            total += 9.5
+        elif 0x0400 <= code <= 0x04FF:
+            total += 7.1
+        elif ch.isupper():
+            total += 7.6
+        elif ch.isdigit():
+            total += 6.9
+        else:
+            total += 6.4
+    return max(16, int(round(total)) + 12)
+
+
+def render_badge_svg(label: str, value: str, *, color: str = '#0f9d6b') -> str:
+    """Generate a compact, self-contained 20px-high SVG badge."""
+    safe_label = html.escape(label, quote=True)
+    safe_value = html.escape(value, quote=True)
+    safe_color = html.escape(color, quote=True)
+    aria = html.escape(f'{label}: {value}', quote=True)
+    left_w = _estimate_text_width(label)
+    right_w = _estimate_text_width(value)
+    total_w = left_w + right_w
+    left_cx = left_w / 2
+    right_cx = left_w + right_w / 2
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="20" '
+        f'viewBox="0 0 {total_w} 20" role="img" aria-label="{aria}">\n'
+        f'  <title>{aria}</title>\n'
+        f'  <rect width="{total_w}" height="20" rx="3" fill="#334155"/>\n'
+        f'  <path fill="{safe_color}" d="M{left_w} 0h{right_w - 3}a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H{left_w}z"/>\n'
+        f'  <g fill="#fff" text-anchor="middle" font-family="{_BADGE_FONT}" font-size="11">\n'
+        f'    <text x="{left_cx:.1f}" y="14">{safe_label}</text>\n'
+        f'    <text x="{right_cx:.1f}" y="14" font-weight="600">{safe_value}</text>\n'
+        f'  </g>\n'
+        f'</svg>\n'
+    )
+
+
+def _parse_timestamp(value: str | None) -> datetime.datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith('Z'):
+        text = text[:-1] + '+00:00'
+    try:
+        dt = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _format_utc(value: str | None) -> str | None:
+    dt = _parse_timestamp(value)
+    if dt is None:
+        return None
+    return dt.strftime('%Y-%m-%d %H:%M UTC')
+
+
+def _format_short_utc(value: str | None, fallback: str) -> str:
+    dt = _parse_timestamp(value)
+    if dt is None:
+        return fallback
+    return dt.strftime('%H:%M UTC')
+
+
+def _summary_counts(
+    fresh_summary: dict | None,
+    proxies_summary: dict | None,
+) -> tuple[int, int, int, dict[str, int]]:
+    server_count = 0
+    countries: dict[str, int] = {}
+    if isinstance(fresh_summary, dict):
+        raw_pub = fresh_summary.get('published')
+        if type(raw_pub) is int and raw_pub >= 0:
+            server_count = raw_pub
+        raw_countries = fresh_summary.get('countries')
+        if isinstance(raw_countries, dict):
+            for key, val in raw_countries.items():
+                code = fresh_servers.valid_country(key)
+                if code is not None and type(val) is int and val > 0:
+                    countries[code] = val
+        if not server_count and countries:
+            server_count = sum(countries.values())
+    proxy_count = 0
+    if isinstance(proxies_summary, dict):
+        raw_pub = proxies_summary.get('published')
+        if type(raw_pub) is int and raw_pub >= 0:
+            proxy_count = raw_pub
+        elif isinstance(proxies_summary.get('countries'), dict):
+            proxy_count = sum(v for v in proxies_summary['countries'].values() if type(v) is int and v > 0)
+    return server_count, len(countries), proxy_count, countries
+
+
+def render_badges(
+    fresh_summary: dict | None,
+    proxies_summary: dict | None,
+) -> dict[str, str]:
+    """Return relative SVG badge paths under `servers/` mapped to SVG XML text."""
+    server_count, country_count, _, _ = _summary_counts(fresh_summary, proxies_summary)
+    checked_at = None
+    if isinstance(fresh_summary, dict):
+        checked_at = fresh_summary.get('checked_at')
+    if not checked_at and isinstance(proxies_summary, dict):
+        checked_at = proxies_summary.get('checked_at')
+    time_en = _format_short_utc(checked_at, 'every 3h')
+    time_ru = _format_short_utc(checked_at, '3 ч')
+    return {
+        'servers/badge.svg': render_badge_svg('servers working now', str(server_count)),
+        'servers/countries.svg': render_badge_svg('countries', str(country_count)),
+        'servers/checked.svg': render_badge_svg('checked every 3 hours', time_en, color='#0b7d57'),
+        'servers/badge.ru.svg': render_badge_svg('серверов сейчас', str(server_count)),
+        'servers/countries.ru.svg': render_badge_svg('стран', str(country_count)),
+        'servers/checked.ru.svg': render_badge_svg('проверка каждые 3 часа', time_ru, color='#0b7d57'),
+    }
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return f'{count} {one if count == 1 else many}'
+
+
+def _read_country_files(source_dir: Path | None, limit: int) -> tuple[dict[str, list[str]], dict[str, int]]:
+    """Read validated per-country files from `source_dir/servers`, capped at `limit` lines each."""
+    if source_dir is None:
+        return {}, {}
+    servers_dir = source_dir / 'servers'
+    if not servers_dir.is_dir():
+        return {}, {}
+    by_country: dict[str, list[str]] = {}
+    best_ms: dict[str, int] = {}
+    for path in sorted(servers_dir.iterdir()):
+        if not path.is_file():
+            continue
+        match = _COUNTRY_FILE_RE.fullmatch(path.name)
+        if match is None:
+            continue
+        code = fresh_servers.valid_country(match.group(1))
+        if code is None:
+            continue
+        try:
+            text = path.read_text(encoding='utf-8')
+        except (OSError, UnicodeError):
+            continue
+        parsed, parsed_best = split_servers_by_country(text)
+        rows = parsed.get(code)
+        if rows:
+            by_country[code] = rows[:max(0, limit)]
+            if code in parsed_best:
+                best_ms[code] = parsed_best[code]
+    return by_country, best_ms
+
+
+def render_readme(
+    fresh_summary: dict | None,
+    proxies_summary: dict | None,
+    *,
+    best_ms: dict[str, int] | None = None,
+    server_files: set[str] | None = None,
+    file_counts: dict[str, int] | None = None,
+    proxy_kinds: dict[str, int] | None = None,
+    survival: dict | None = None,
+    repo: str = DEFAULT_REPO,
+    branch: str = DEFAULT_BRANCH,
+) -> str:
+    """Render the complete README.md for the `servers` branch."""
+    server_count, country_count, proxy_count, countries = _summary_counts(fresh_summary, proxies_summary)
+    best_lookup = dict(best_ms or {})
+    if not best_lookup and isinstance(fresh_summary, dict) and isinstance(fresh_summary.get('best_ms'), dict):
+        best_lookup = {
+            k: v for k, v in fresh_summary['best_ms'].items()
+            if isinstance(k, str) and type(v) is int and v > 0
+        }
+    kinds = dict(proxy_kinds or {})
+    if not kinds and isinstance(proxies_summary, dict) and isinstance(proxies_summary.get('kinds'), dict):
+        kinds = {
+            k: int(v) for k, v in proxies_summary['kinds'].items()
+            if k in ('http', 'socks5') and type(v) is int and v >= 0
+        }
+    raw_base = f'https://raw.githubusercontent.com/{repo}/{branch}'
+    cdn_base = f'https://cdn.jsdelivr.net/gh/{repo}@{branch}'
+    repo_url = f'https://github.com/{repo}'
+
+    srv_time = _format_utc(fresh_summary.get('checked_at') if isinstance(fresh_summary, dict) else None)
+    prx_time = _format_utc(proxies_summary.get('checked_at') if isinstance(proxies_summary, dict) else None)
+    if srv_time and prx_time and srv_time != prx_time:
+        prx_short = _format_short_utc(proxies_summary.get('checked_at'), prx_time)
+        time_line = f'Checked at {srv_time} (proxies at {prx_short}). Updated every 3 hours.'
+    elif srv_time:
+        time_line = f'Checked at {srv_time}. Updated every 3 hours.'
+    elif prx_time:
+        time_line = f'Proxies checked at {prx_time}. Updated every 3 hours.'
+    else:
+        time_line = 'Updated every 3 hours.'
+
+    summary_line = (
+        f'**{_plural(server_count, "server", "servers")}, '
+        f'{_plural(country_count, "country", "countries")}, '
+        f'{_plural(proxy_count, "proxy", "proxies")}**'
+    )
+
+    clean_survival = fresh_history.sanitize_survival(survival)
+    if clean_survival is None and isinstance(fresh_summary, dict):
+        clean_survival = fresh_history.sanitize_survival(fresh_summary.get('survival'))
+    survival_pct_val = fresh_history.survival_pct(clean_survival)
+
+    lines = [
+        f'Made by [Proxy Workbench]({repo_url}), the free VPN with one button '
+        f'([live page]({LIVE_PAGE_URL})). A star helps others to find the list.',
+        '',
+        '# Checked public servers and free proxies',
+        '',
+        summary_line,
+        '',
+        time_line,
+    ]
+    if survival_pct_val is not None:
+        lines.extend([
+            '',
+            f'Of the servers checked three hours ago {survival_pct_val} % still work.',
+        ])
+    lines.extend([
+        '',
+        'Each VPN server opened a page and showed its real exit country without WARP. '
+        'Each HTTP and SOCKS5 proxy opened an HTTPS page twice without a login.',
+        '',
+        '## Copy links',
+        '',
+        '| List | Raw GitHub | jsDelivr mirror |',
+        '| --- | --- | --- |',
+    ])
+
+    def _link_row(title: str, rel_path: str) -> str:
+        return f'| {title} | `{raw_base}/{rel_path}` | `{cdn_base}/{rel_path}` |'
+
+    lines.append(_link_row('All VPN servers', 'fresh.txt'))
+    lines.append(_link_row('All free proxies', 'proxies.txt'))
+    http_count = kinds.get('http', 0)
+    socks5_count = kinds.get('socks5', 0)
+    if http_count or not kinds:
+        http_label = f'HTTP proxies ({http_count})' if kinds else 'HTTP proxies'
+        lines.append(_link_row(http_label, 'proxies/http.txt'))
+    if socks5_count or not kinds:
+        socks5_label = f'SOCKS5 proxies ({socks5_count})' if kinds else 'SOCKS5 proxies'
+        lines.append(_link_row(socks5_label, 'proxies/socks5.txt'))
+    lines.append(_link_row('Summary JSON (servers and proxies)', 'fresh.json'))
+    lines.append(_link_row('Proxy counts JSON', 'proxies.json'))
+    lines.append(_link_row('History JSON (last 90 days)', 'history.json'))
+    lines.append(_link_row('One country (replace DE)', 'servers/DE.txt'))
+    lines.append('')
+
+    lines.append('## Countries')
+    lines.append('')
+    if countries:
+        lines.append('| Country | Servers | Best answer | File |')
+        lines.append('| --- | ---: | ---: | --- |')
+        ordered = sorted(
+            countries.items(),
+            key=lambda item: (-item[1], best_lookup.get(item[0], 10**9), item[0]),
+        )
+        for code, count in ordered:
+            label = f'{fresh_servers.flag(code)} {fresh_servers.country_name(code)}'
+            shown_count = file_counts.get(code, count) if file_counts is not None else count
+            delay = best_lookup.get(code)
+            best_text = f'{delay} ms' if delay is not None else '-'
+            has_file = server_files is None or code in server_files
+            if has_file:
+                rel = f'servers/{code}.txt'
+                file_cell = f'[{rel}]({rel}) · [raw]({raw_base}/{rel}) · [jsDelivr]({cdn_base}/{rel})'
+            else:
+                file_cell = '-'
+            lines.append(f'| {label} | {shown_count} | {best_text} | {file_cell} |')
+    else:
+        lines.append('No server counts are available in this snapshot.')
+    lines.append('')
+
+    lines.extend([
+        '## How to use',
+        '',
+        '- **Proxy Workbench**: reads this list first when you press Connect or Find, then checks servers again from your own network.',
+        '- **Hiddify**: add a new profile or subscription and paste the raw or jsDelivr link for `fresh.txt` or a country file such as `servers/DE.txt`.',
+        '- **v2rayN**: open Subscriptions, add a new item, paste the link, and update the subscription.',
+        '- **Clash (Mihomo, FlClash, Clash Verge)**: open Proxy Workbench, let it check the list on your network, and export a Clash file.',
+        '- **curl (for proxies)**: test a line from `proxies/http.txt` or `proxies/socks5.txt`:',
+        '',
+        '```sh',
+        'curl -x http://HOST:PORT https://example.com/',
+        'curl -x socks5h://HOST:PORT https://example.com/',
+        '```',
+        '',
+        '## Safety note',
+        '',
+        'Strangers own these servers and proxies. They can see which sites you open and can read traffic without HTTPS. '
+        'Do not enter passwords, open email or use your bank through them. '
+        'A check from GitHub only shows that a server answered from GitHub at the time above; your own network can behave differently.',
+        '',
+        f'Open the [live page with a map and search]({LIVE_PAGE_URL}) or return to [Proxy Workbench on GitHub]({repo_url}).',
+        '',
+    ])
+    return '\n'.join(lines)
+
+
+def build_branch_files(new_dir: Path, prev_dir: Path | None, out_dir: Path) -> dict:
+    """Merge snapshots, split by country and proxy kind, render SVG badges and branch README."""
+    merge_info = fresh_proxies.merge_published(new_dir, prev_dir, out_dir)
+    summary = json.loads((out_dir / 'fresh.json').read_text(encoding='utf-8'))
+    proxies_summary = summary.get('proxies') if isinstance(summary.get('proxies'), dict) else None
+
+    if proxies_summary is not None:
+        fresh_servers._atomic_write(
+            out_dir / 'proxies.json',
+            json.dumps(proxies_summary, ensure_ascii=False, indent=2) + '\n',
+        )
+
+    clean_survival = fresh_history.sanitize_survival(fresh_proxies._read_json_dict(new_dir / 'survival.json'))
+    summary_changed = False
+    if clean_survival is not None:
+        summary['survival'] = {
+            **clean_survival,
+            'pct': fresh_history.survival_pct(clean_survival),
+        }
+        summary_changed = True
+
+    best_ms: dict[str, int] = {}
+    server_files: set[str] = set()
+    protocols: dict[str, int] = {}
+    file_counts: dict[str, int] = {}
+    by_country: dict[str, list[str]] = {}
+    fresh_path = out_dir / 'fresh.txt'
+    if fresh_path.is_file():
+        fresh_text = fresh_path.read_text(encoding='utf-8')
+        protocols = fresh_history.count_server_protocols(fresh_text)
+        if protocols:
+            summary['protocols'] = protocols
+            summary_changed = True
+        by_country, best_ms = split_servers_by_country(fresh_text)
+    country_src = new_dir if merge_info['servers_updated'] else prev_dir
+    extra_by_country, extra_best = _read_country_files(country_src, fresh_servers.COUNTRY_FILE_LIMIT)
+    for code in sorted(set(by_country) | set(extra_by_country)):
+        seen: set[str] = set()
+        merged_lines: list[str] = []
+        for line in (*extra_by_country.get(code, ()), *by_country.get(code, ())):
+            if line not in seen:
+                seen.add(line)
+                merged_lines.append(line)
+        if not merged_lines:
+            continue
+        reparsed, reparsed_best = split_servers_by_country('\n'.join(merged_lines))
+        rows = reparsed.get(code, [])[:fresh_servers.COUNTRY_FILE_LIMIT]
+        if rows:
+            by_country[code] = rows
+            if code in reparsed_best:
+                best_ms[code] = reparsed_best[code]
+            elif code in extra_best:
+                best_ms[code] = extra_best[code]
+    if by_country:
+        servers_dir = out_dir / 'servers'
+        servers_dir.mkdir(parents=True, exist_ok=True)
+        for code, rows in sorted(by_country.items()):
+            if rows:
+                fresh_servers._atomic_write(servers_dir / f'{code}.txt', '\n'.join(rows) + '\n')
+                server_files.add(code)
+                file_counts[code] = len(rows)
+        if best_ms:
+            summary['best_ms'] = {code: best_ms[code] for code in sorted(best_ms)}
+            summary_changed = True
+
+    if summary_changed:
+        fresh_servers._atomic_write(
+            out_dir / 'fresh.json',
+            json.dumps(summary, ensure_ascii=False, indent=2) + '\n',
+        )
+
+    proxy_kinds: dict[str, int] = {}
+    proxies_path = out_dir / 'proxies.txt'
+    if proxies_path.is_file():
+        split_prx = split_proxies_by_kind(proxies_path.read_text(encoding='utf-8'))
+        proxies_dir = out_dir / 'proxies'
+        proxies_dir.mkdir(parents=True, exist_ok=True)
+        for kind in ('http', 'socks5'):
+            rows = split_prx[kind]
+            proxy_kinds[kind] = len(rows)
+            if rows:
+                fresh_servers._atomic_write(proxies_dir / f'{kind}.txt', '\n'.join(rows) + '\n')
+
+    effective_survival = clean_survival or fresh_history.sanitize_survival(summary.get('survival'))
+    life_src = new_dir if merge_info['servers_updated'] else prev_dir
+    life_path = (life_src / 'life.json') if life_src is not None else None
+    if life_path is not None and life_path.is_file():
+        life_entries = fresh_life.load_life(life_path)
+        life_stamp = ''
+        try:
+            raw_life = json.loads(life_path.read_text(encoding='utf-8'))
+            if isinstance(raw_life, dict):
+                dt = fresh_history.parse_utc(raw_life.get('updated_at'))
+                if dt is not None:
+                    life_stamp = fresh_history.format_utc(dt)
+        except (OSError, UnicodeError, ValueError):
+            life_stamp = ''
+        if not life_stamp and isinstance(summary.get('checked_at'), str):
+            dt = fresh_history.parse_utc(summary['checked_at'])
+            if dt is not None:
+                life_stamp = fresh_history.format_utc(dt)
+        if life_entries:
+            fresh_life.save_life(out_dir / 'life.json', life_entries, life_stamp)
+
+    prev_history = fresh_history.load_history(prev_dir / 'history.json') if prev_dir is not None else []
+    new_row = fresh_history.build_history_row(
+        summary,
+        proxies_summary,
+        protocols=protocols or None,
+        proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
+    )
+    history_doc = fresh_history.merge_history(prev_history, new_row)
+    fresh_servers._atomic_write(
+        out_dir / 'history.json',
+        fresh_history.format_history(history_doc),
+    )
+
+    badges = render_badges(summary, proxies_summary)
+    for rel_path, svg in badges.items():
+        target = out_dir / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        fresh_servers._atomic_write(target, svg)
+
+    readme = render_readme(
+        summary,
+        proxies_summary,
+        best_ms=best_ms,
+        server_files=server_files,
+        file_counts=file_counts if extra_by_country else None,
+        proxy_kinds=proxy_kinds or None,
+        survival=effective_survival,
+    )
+    fresh_servers._atomic_write(out_dir / 'README.md', readme)
+    return {
+        **merge_info,
+        'countries': len(server_files),
+        'proxy_kinds': proxy_kinds,
+        'badges': len(badges),
+        'history_rows': len(history_doc['rows']),
+    }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--new-dir', type=Path, required=True, help='directory with newly collected fresh/proxies files')
+    parser.add_argument('--prev-dir', type=Path, default=None, help='optional directory with previous servers branch snapshot')
+    parser.add_argument('--out-dir', type=Path, required=True, help='output directory ready to commit on branch servers')
+    args = parser.parse_args(argv)
+
+    prev = args.prev_dir if args.prev_dir is not None and args.prev_dir.is_dir() else None
+    info = build_branch_files(args.new_dir, prev, args.out_dir)
+    print(
+        f"servers_updated={info['servers_updated']} proxies_updated={info['proxies_updated']} "
+        f"countries={info['countries']} badges={info['badges']}"
+    )
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

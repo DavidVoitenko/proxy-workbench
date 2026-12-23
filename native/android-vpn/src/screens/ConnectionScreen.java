@@ -10,6 +10,7 @@ import android.widget.TextView;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.AddressCheck;
 import org.proxyworkbench.vpn.check.Checkup;
+import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.SpeedTest;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
@@ -29,6 +30,7 @@ final class ConnectionScreen extends Screen {
     private Gauge gauge;
     private TextView numbers;
     private final Card[] cards = new Card[3];
+    private final Runnable onChanged = this::refresh;
     private long began;         // the clock of the last start
     private Object drawn;       // what the page shows, so that a step of the speed moves only the scale
 
@@ -45,23 +47,29 @@ final class ConnectionScreen extends Screen {
             this.p = p;
             this.icon = icon;
             row = p.tall(p.bare(page, null));
+            row.setMinimumHeight(p.dp(72));
             LinearLayout text = new LinearLayout(app);
             text.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams place = Ui.share();
-            place.setMarginStart(p.dp(p.narrow() ? 12 : 16));
-            TextView name = p.words(text, title, 16, 500, ui.muted());
+            place.setMarginStart(p.dp(12));
+            TextView name = p.words(text, title, 15, 500, ui.muted());
             name.setAccessibilityHeading(true);
-            word = p.words(text, "", p.narrow() ? 20 : 22, 700, ui.text());
-            word.setPadding(0, p.dp(3), 0, 0);
+            word = p.words(text, "", p.narrow() ? 18 : 20, 700, ui.text());
+            word.setFontFeatureSettings("tnum");
+            word.setPadding(0, p.dp(4), 0, 0);
             word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            advice = p.words(text, "", 16, 400, ui.ink());
+            advice = p.words(text, "", 15, 400, ui.ink());
             advice.setPadding(0, p.dp(4), 0, 0);
-            advice.setLineSpacing(0, 1.12f);
+            advice.setLineSpacing(0, 1.15f);
             row.addView(text, place);
             wheel = new StepMark(ui, 0);
             wheel.active(true);
-            row.addView(wheel, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(p.dp(24), p.dp(24));
+            wp.setMarginStart(p.dp(12));
+            row.addView(wheel, wp);
         }
+
+        private boolean wasRunning;
 
         void show(String said, String more, int tone, boolean runs) {
             Ui.put(word, said);
@@ -69,12 +77,19 @@ final class ConnectionScreen extends Screen {
             advice.setVisibility(more.isEmpty() ? View.GONE : View.VISIBLE);
             word.setTextColor(tone == Ui.IDLE ? runs ? ui.text() : ui.muted() : ui.tone(tone));
             wheel.setVisibility(runs ? View.VISIBLE : View.GONE);
+            boolean completed = wasRunning && !runs && tone != Ui.IDLE;
+            wasRunning = runs;
             if (tile != null) row.removeView(tile);
             // The tick on the shield is an answer, so nothing but a good one has it.
             String sign = !icon.equals("shield") || tone == Ui.GOOD ? icon : tone == Ui.BAD || tone == Ui.WAIT ? "warned" : "guard";
-            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 42 : 48);
+            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.large() ? 36 : Parts.TILE);
             row.removeView(tile);
             row.addView(tile, 0);
+            if (completed && Ui.motion()) {
+                tile.setScaleX(.85f);
+                tile.setScaleY(.85f);
+                tile.animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(Ui.EASE); // starts on next frame
+            }
         }
     }
 
@@ -82,28 +97,37 @@ final class ConnectionScreen extends Screen {
 
     @Override public void build() {
         drawn = null;
-        Checkup.changed = this::refresh;
+        Checkup.changed = onChanged;
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         Checkup.Result result = Checkup.result(app);
         boolean on = Checkup.possible(), runs = Checkup.stage() != null;
         if (!on && result == null) {
-            p.emblem(page, "gauge", Parts.GREEN);
-            p.lead(page, t("check_first"), true);
+            p.lead(page, t("check_first"), false);
+            LinearLayout preview = p.group(page);
+            previewRow(p, preview, "gauge", Parts.GREEN, t("check_speed"));
+            previewRow(p, preview, "globe", Parts.AZURE, t("check_clean"));
+            previewRow(p, preview, "shield", Parts.GREEN, t("check_leaks"));
             connecting(p);
-            p.calm();
             return;
         }
         int high = app.getResources().getConfiguration().screenHeightDp;
-        gauge = new Gauge(ui, high < 700 ? 158 : high < 830 ? 176 : 214);
+        gauge = new Gauge(ui, high < 700 ? 156 : high < 830 ? 176 : 212);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
         place.topMargin = p.dp(4);
         page.addView(gauge, place);
-        numbers = p.words(page, "", 16, 500, ui.ink());
+        numbers = p.words(page, "", 15, 500, ui.ink());
         numbers.setGravity(Gravity.CENTER);
+        numbers.setMinLines(2);
         numbers.setLineSpacing(0, 1.15f);
         numbers.setFontFeatureSettings("tnum");
-        numbers.setPadding(0, p.dp(4), 0, p.dp(6));
+        numbers.setPadding(0, p.dp(4), 0, p.dp(8));
+        // Before the first check there is nothing to read, so its button stands above the empty rows and not below them.
+        boolean first = on && !runs && result == null;
+        if (first) {
+            buttons(p, null, true);
+            p.note(page, t("check_hint", SpeedTest.MEGABYTES));
+        }
         cards[0] = new Card(p, "gauge", t("check_speed"));
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
@@ -112,12 +136,15 @@ final class ConnectionScreen extends Screen {
         if (calls != null) p.hint(page, "call", calls, now.calls < 0 || now.calls > Calls.LAG_MS ? Parts.AMBER : Parts.GREEN);
         if (on && now.cut) p.hint(page, "help", Face.word("cut"), Parts.AMBER);
         if (on && LocalPage.hotspot()) p.hint(page, "wifi", t("home_hotspot"), Parts.AMBER); // Android sends those devices past every VPN app
+        Boolean checked = on && !TunnelService.alone() ? Safety.serverChecked() : null;
+        if (checked != null) p.hint(page, checked ? "check" : "warned", t(checked ? "seal_id_checked" : "seal_id_unchecked"), checked ? Parts.GREEN : Parts.AMBER);
         if (runs) p.second(page, t("check_stop"), () -> {
             if (SystemClock.uptimeMillis() - began < 700) return; // the second tap of a quick finger, on the place of the button before
             Checkup.stop();
             redraw();
         });
-        else buttons(p, result, on);
+        else if (!first) buttons(p, result, on);
+        if (on && !runs) p.row(p.group(page), "globe", Parts.AZURE, t("opens_title"), t("opens_hint"), "", () -> app.open(new OpensScreen()));
         ResultCard card = runs || result == null ? null : card(result);
         if (card != null) CardScreen.offer(p, card);
         boolean own = result != null && result.clean != null && result.clean.verdict == AddressCheck.Clean.Verdict.OWN;
@@ -132,9 +159,15 @@ final class ConnectionScreen extends Screen {
             if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
             if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
             p.note(more, t("check_asked"));
-        } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
+        }
         drawn = state();
         fill();
+    }
+
+    private void previewRow(Parts p, LinearLayout group, String icon, int tint, String label) {
+        LinearLayout row = p.bare(group, null);
+        p.tile(row, icon, tint, p.large() ? 36 : Parts.TILE);
+        p.text(row, label, "");
     }
 
     /** One bright button: what helps now. */
@@ -201,7 +234,7 @@ final class ConnectionScreen extends Screen {
 
     private Object state() {
         Checkup.Result result = Checkup.result(app);
-        return java.util.Arrays.asList(Model.now(app).calls, AutoRun.callsMissed(), Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here());
+        return java.util.Arrays.asList(Model.now(app).calls, AutoRun.callsMissed(), Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here(), Safety.serverChecked());
     }
 
     @Override public void refresh() {
@@ -215,6 +248,7 @@ final class ConnectionScreen extends Screen {
         }
         if (drawn != null && !drawn.equals(state()) || drawn == null && Checkup.possible()) redrawHere();
         else if (drawn != null) fill();
+        app.keepAwake();
     }
 
     private void fill() {
@@ -235,7 +269,7 @@ final class ConnectionScreen extends Screen {
         if (row != null && row.delay > 0) text += (text.isEmpty() ? "" : " · ") + t("check_delay", t("ms", row.delay).replace(' ', '\u00A0'));
         if (stage == null && result != null) text += (text.isEmpty() ? "" : "\n") + when(result);
         Ui.put(numbers, text);
-        numbers.setVisibility(text.isEmpty() && stage == null ? View.GONE : View.VISIBLE);
+        numbers.setVisibility(text.isEmpty() && stage == null ? View.INVISIBLE : View.VISIBLE);
 
         SpeedTest.Level level = speed == null ? null : speed.level();
         card(0, stage, speed != null, level == null ? t("check_unknown") : level.word(), level == null ? t("check_speed_unknown_more") : level.advice(),
@@ -280,14 +314,24 @@ final class ConnectionScreen extends Screen {
 
     @Override public boolean working() { return Checkup.stage() != null; }
 
+    @Override public void paused() {
+        if (Checkup.changed == onChanged) Checkup.changed = null;
+        super.paused();
+    }
+
     @Override public void leave() {
         Checkup.stop();
-        Checkup.changed = null;
+        if (Checkup.changed == onChanged) Checkup.changed = null;
         super.leave();
     }
 
+    @Override public void closed() {
+        if (Checkup.changed == onChanged) Checkup.changed = null;
+        super.closed();
+    }
+
     @Override public void resumed() {
-        Checkup.changed = this::refresh;
+        Checkup.changed = onChanged;
         redrawHere();
     }
 }

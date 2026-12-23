@@ -27,6 +27,33 @@ languages:
     name: 日本語
   - code: zh-CN
     name: 简体中文
+  - code: fa
+    name: فارسی
+    dir: rtl
+  - code: ar
+    name: العربية
+    dir: rtl
+  - code: hi
+    name: हिन्दी
+  - code: id
+    name: Bahasa Indonesia
+  - code: vi
+    name: Tiếng Việt
+  - code: ko
+    name: 한국어
+  - code: ur
+    name: اردو
+    dir: rtl
+  - code: bn
+    name: বাংলা
+  - code: uz
+    name: Oʻzbekcha
+  - code: kk
+    name: Қазақша
+  - code: az
+    name: Azərbaycanca
+  - code: my
+    name: မြန်မာ
 
 # Made by packaging/icon/build.py.
 icon: docs/assets/icon.png
@@ -74,6 +101,12 @@ links:
     tr: "https://davidvoitenko.github.io/proxy-workbench/index.tr.html"
     ja: "https://davidvoitenko.github.io/proxy-workbench/index.ja.html"
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html"
+    fa: "https://davidvoitenko.github.io/proxy-workbench/index.fa.html"
+    ar: "https://davidvoitenko.github.io/proxy-workbench/index.ar.html"
+    hi: "https://davidvoitenko.github.io/proxy-workbench/index.hi.html"
+    id: "https://davidvoitenko.github.io/proxy-workbench/index.id.html"
+    vi: "https://davidvoitenko.github.io/proxy-workbench/index.vi.html"
+    ko: "https://davidvoitenko.github.io/proxy-workbench/index.ko.html"
   features:
     default: "https://davidvoitenko.github.io/proxy-workbench/features.html"
     ru: "https://davidvoitenko.github.io/proxy-workbench/features.ru.html"
@@ -87,6 +120,12 @@ links:
     tr: "https://davidvoitenko.github.io/proxy-workbench/features.tr.html"
     ja: "https://davidvoitenko.github.io/proxy-workbench/features.ja.html"
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/features.zh-CN.html"
+    fa: "https://davidvoitenko.github.io/proxy-workbench/features.fa.html"
+    ar: "https://davidvoitenko.github.io/proxy-workbench/features.ar.html"
+    hi: "https://davidvoitenko.github.io/proxy-workbench/features.hi.html"
+    id: "https://davidvoitenko.github.io/proxy-workbench/features.id.html"
+    vi: "https://davidvoitenko.github.io/proxy-workbench/features.vi.html"
+    ko: "https://davidvoitenko.github.io/proxy-workbench/features.ko.html"
   demo:
     default: "https://davidvoitenko.github.io/proxy-workbench/demo.html"
     ru: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ru"
@@ -100,8 +139,17 @@ links:
     tr: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=tr"
     ja: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja"
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
+    fa: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fa"
+    ar: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar"
+    hi: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi"
+    id: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=id"
+    vi: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi"
+    ko: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
+  live_servers:
+    default: "https://davidvoitenko.github.io/proxy-workbench/servers.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:
@@ -131,6 +179,8 @@ links:
     default: docs/start/choose.md
   start_connect:
     default: docs/start/connect.md
+  start_extension:
+    default: docs/start/extension.md
   start_whole:
     default: docs/start/whole-computer.md
   start_key:
@@ -169,6 +219,16 @@ links:
     default: docs/start/one-program.md
   start_tv:
     default: docs/start/tv-console-router.md
+  trademarks:
+    default: TRADEMARKS.md
+  start_playstation:
+    default: docs/start/playstation.md
+  start_switch:
+    default: docs/start/nintendo-switch.md
+  start_xbox:
+    default: docs/start/xbox.md
+  start_androidtv:
+    default: docs/start/android-tv.md
   ownproxies:
     default: docs/proxies/own-proxies.md
   tools:
@@ -224,6 +284,12 @@ links:
     tr: "https://davidvoitenko.github.io/proxy-workbench/guides.tr.html"
     ja: "https://davidvoitenko.github.io/proxy-workbench/guides.ja.html"
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html"
+    fa: "https://davidvoitenko.github.io/proxy-workbench/guides.fa.html"
+    ar: "https://davidvoitenko.github.io/proxy-workbench/guides.ar.html"
+    hi: "https://davidvoitenko.github.io/proxy-workbench/guides.hi.html"
+    id: "https://davidvoitenko.github.io/proxy-workbench/guides.id.html"
+    vi: "https://davidvoitenko.github.io/proxy-workbench/guides.vi.html"
+    ko: "https://davidvoitenko.github.io/proxy-workbench/guides.ko.html"
   privacy:
     default: docs/privacy.md
   api:

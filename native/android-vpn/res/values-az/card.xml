@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Nəticəni paylaş</string>
+    <string name="card_safe_vpn">Şəkli görən hər kəs VPN istifadə etdiyinizi biləcək. Yalnız sizin üçün təhlükəsiz olan yerdə göstərin.</string>
+    <string name="card_safe_proxies">Şəkli görən hər kəs proxy istifadə etdiyinizi biləcək. Yalnız sizin üçün təhlükəsiz olan yerdə göstərin.</string>
+    <string name="card_square">Kvadrat</string>
+    <string name="card_wide">Enli</string>
+    <string name="card_country">Serverin ölkəsini göstərin</string>
+    <string name="card_save">Qalereyada saxlayın</string>
+    <string name="card_saved">Qalereyada, “Workbench VPN” qovluğunda saxlanıldı.</string>
+    <string name="card_copy">Şəkli kopyalayın</string>
+    <string name="card_copy_text">Mətni kopyalayın</string>
+    <string name="card_words">Mesaj üçün mətn</string>
+    <string name="card_note">Şəkil telefonunuzda yaradılıb və heç yerə göndərilməyib. Şəkildə ünvanınız, provayderiniz və şəhəriniz göstərilmir.</string>
+    <string name="card_failed">Şəkil yaradıla bilmədi. Telefonda bir az yer boşaldıb yenidən cəhd edin.</string>
+    <string name="card_clean">Təmiz ünvan</string>
+    <string name="card_hidden">Məlumat sızması yoxdur</string>
+    <string name="card_free">Pulsuz</string>
+    <string name="card_countries">Ölkələr: %1$s</string>
+    <string name="card_working">İşləyən proxy-lər</string>
+    <string name="card_seconds">%1$s saniyəyə</string>
+    <string name="card_minutes">%1$s dəqiqəyə</string>
+    <string name="card_found">İşləyən proxy-lər tapıldı: %1$s</string>
+    <string name="card_what">Pulsuz VPN və proxy-lər</string>
+    <string name="card_open">GitHub-da açıq mənbə kodu</string>
+    <string name="card_mine">Hazırda mənim VPN-im: %1$s</string>
+    <string name="card_about">Proxy Workbench: pulsuz, açıq mənbəli VPN və proxy-lər</string>
+</resources>

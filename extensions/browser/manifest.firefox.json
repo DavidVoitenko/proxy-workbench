@@ -1,0 +1,58 @@
+{
+  "manifest_version": 2,
+  "name": "__MSG_ext_name__",
+  "short_name": "Proxy Workbench",
+  "version": "4.1.0",
+  "description": "__MSG_ext_description__",
+  "default_locale": "en",
+  "homepage_url": "https://github.com/DavidVoitenko/proxy-workbench",
+  "permissions": [
+    "proxy",
+    "storage",
+    "alarms",
+    "privacy",
+    "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/*",
+    "https://raw.githack.com/DavidVoitenko/proxy-workbench/*",
+    "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/*",
+    "https://www.gstatic.com/generate_204",
+    "<all_urls>"
+  ],
+  "optional_permissions": [
+    "webRequest",
+    "webRequestBlocking"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "browser-proxy@proxy-workbench.org",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "scripts": [
+      "shared/constants.js",
+      "shared/list.js",
+      "shared/pac.js",
+      "shared/machine.js",
+      "firefox/adapter.js",
+      "shared/runtime.js",
+      "firefox/background.js"
+    ],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_popup": "shared/popup.html",
+    "default_title": "__MSG_ext_name__",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "content_security_policy": "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; object-src 'none'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://raw.githack.com https://cdn.jsdelivr.net https://www.gstatic.com http://127.0.0.1:* http://localhost:* https://*.test"
+}

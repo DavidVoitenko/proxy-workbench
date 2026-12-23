@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">बंद नेटवर्क</string>
+    <string name="closed_lead">कुछ नेटवर्कों में और कुछ समय पर सिर्फ़ अनुमति वाली साइटें खुलती हैं। तब कुछ भी डाउनलोड नहीं हो सकता, इसलिए सर्वर पहले से फ़ोन में होने चाहिए।</string>
+    <string name="closed_net_ordinary">सामान्य नेटवर्क</string>
+    <string name="closed_net_approved">यहाँ सिर्फ़ अनुमति वाली साइटें खुलती हैं</string>
+    <string name="closed_net_offline">इंटरनेट नहीं है</string>
+    <string name="closed_net_unknown">इस नेटवर्क की अभी जाँच नहीं हुई</string>
+    <string name="closed_short_approved">सिर्फ़ अनुमति वाली साइटें</string>
+    <string name="closed_short_offline">इंटरनेट नहीं है</string>
+    <string name="closed_short_ordinary_ready">सामान्य, अतिरिक्त सर्वर तैयार</string>
+    <string name="closed_short_ordinary_empty">सामान्य, अतिरिक्त सर्वर नहीं</string>
+    <string name="closed_short_ready">अतिरिक्त सर्वर तैयार</string>
+    <string name="closed_short_empty">अभी अतिरिक्त सर्वर नहीं</string>
+    <string name="closed_short_preparing">अतिरिक्त सर्वर तैयार कर रहे हैं</string>
+    <string name="closed_net_section">यह नेटवर्क</string>
+    <string name="closed_check_now">अभी जाँचें</string>
+    <string name="closed_reserve_section">अतिरिक्त सर्वर</string>
+    <string name="closed_reserve_ready">अतिरिक्त सर्वर तैयार: %1$s</string>
+    <string name="closed_reserve_ready_at">अतिरिक्त सर्वर तैयार: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">अभी अतिरिक्त सर्वर नहीं</string>
+    <string name="closed_servers_one">%1$s सर्वर</string>
+    <string name="closed_servers_few">%1$s सर्वर</string>
+    <string name="closed_servers_many">%1$s सर्वर</string>
+    <string name="closed_updated_today">आज %1$s पर अपडेट हुआ</string>
+    <string name="closed_updated_yesterday">कल %1$s पर अपडेट हुआ</string>
+    <string name="closed_updated_on">%1$s को अपडेट हुआ</string>
+    <string name="closed_reserve_honest">अतिरिक्त सर्वर से कनेक्शन बनने की संभावना बढ़ती है, पर पक्का नहीं होता।</string>
+    <string name="closed_mobile_data">मोबाइल नेटवर्क पर इसमें 1 MB से कम डेटा लगेगा।</string>
+    <string name="closed_get_ready">तैयार करें</string>
+    <string name="closed_progress_lists">सर्वर सूचियाँ लोड हो रही हैं…</string>
+    <string name="closed_progress_starting">सर्वर जाँच रहे हैं…</string>
+    <string name="closed_progress_testing">सर्वर जाँच रहे हैं: %1$s/%2$s</string>
+    <string name="closed_two_servers">दो सर्वर लगातार चालू हों, तो यह उपलब्ध नहीं है।</string>
+    <string name="closed_prepare_empty">इस नेटवर्क पर सर्वर सूचियाँ लोड नहीं हो सकीं। सामान्य नेटवर्क पर कोशिश करें।</string>
+    <string name="closed_prepare_none">अभी जाँचे गए किसी भी सर्वर से जवाब नहीं मिला। बाद में या किसी दूसरे नेटवर्क पर कोशिश करें।</string>
+    <string name="closed_help_section">और क्या मदद कर सकता है</string>
+    <string name="closed_help_entry">बंद नेटवर्कों के लिए अपना सर्वर</string>
+    <string name="closed_help_entry_hint">अपने नेटवर्क में निजी सर्वर ढूँढें</string>
+    <string name="closed_help_give">इंटरनेट के बिना ऐप दें</string>
+    <string name="closed_help_give_hint">फ़ाइल के रूप में भेजें या Wi-Fi से साझा करें</string>
+</resources>

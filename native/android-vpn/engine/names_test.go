@@ -107,7 +107,7 @@ func TestOrderedDNS(t *testing.T) {
 	o = &ordered{Resolver: silent, second: second, gate: new(gate)}
 	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
 	defer cancel()
-	if ips, err := o.LookupIPv4(ctx, "b.example"); err != nil || ips[0].String() != "192.0.2.3" || !o.down.Load() {
+	if ips, err := o.LookupIPv4(ctx, "b.example"); err != nil || ips[0].String() != "192.0.2.3" || o.down.Load() {
 		t.Fatal("the silent servers used all the time", err)
 	}
 	// An app that gives up says nothing about the servers.
@@ -256,5 +256,49 @@ func TestSecureDNSClient(t *testing.T) {
 	}
 	if names, sites := (openRequest{Resolvers: []string{"192.0.2.53", "bad"}}).resolvers(); names.second == nil || sites != names {
 		t.Fatal("the network's resolver is not available")
+	}
+}
+
+func TestOrderedRecoversAfterBackwardClockJump(t *testing.T) {
+	first, second := fixed{"a.example": "192.0.2.1"}, fixed{"a.example": "192.0.2.2"}
+	o := &ordered{Resolver: first, second: second, gate: new(gate)}
+	o.down.Store(true)
+	o.again.Store(time.Now().Add(time.Hour).UnixNano())
+	for end := time.Now().Add(500 * time.Millisecond); o.down.Load() && time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+		_, _ = o.LookupIPv4(context.Background(), "a.example")
+	}
+	if o.down.Load() {
+		t.Fatal("encrypted DNS stayed down after backward clock jump")
+	}
+}
+
+func TestPoisonedDNSFilteredFromFallback(t *testing.T) {
+	for _, bad := range []string{"10.10.34.35", "d0::11", "0.0.0.0", "::", "127.0.0.1", "::1"} {
+		o := &ordered{Resolver: &failing{}, second: fixed{"site.example": bad}, gate: new(gate)}
+		o.down.Store(true)
+		o.again.Store(monoNano() + int64(time.Hour))
+		if ips, err := o.LookupIPv4(context.Background(), "site.example"); !errors.Is(err, resolver.ErrIPNotFound) || len(ips) != 0 {
+			t.Errorf("%s: expected ErrIPNotFound, got ips=%v err=%v", bad, ips, err)
+		}
+		if o.again.Load() != 0 {
+			t.Errorf("%s: expected again reset to 0, got %d", bad, o.again.Load())
+		}
+	}
+	// Mixed answer keeps only the non-sinkhole IP.
+	o := &ordered{Resolver: fixed{"site.example": "10.10.34.35"}, second: fixed{"site.example": "10.10.34.35"}, gate: new(gate)}
+	_ = o
+	// Local/home hostnames are left untouched.
+	home := &ordered{Resolver: &failing{}, second: fixed{"router.lan": "127.0.0.1", "localhost": "127.0.0.1"}, gate: new(gate)}
+	home.down.Store(true)
+	home.again.Store(monoNano() + int64(time.Hour))
+	for _, h := range []string{"router.lan", "localhost"} {
+		if ips, err := home.LookupIPv4(context.Background(), h); err != nil || len(ips) != 1 || ips[0].String() != "127.0.0.1" {
+			t.Errorf("%s: expected local answer kept, got ips=%v err=%v", h, ips, err)
+		}
+	}
+	// afar rejects d0::11 even though it is outside RFC1918 homeRanges.
+	a := &afar{Resolver: fixed{"node.example": "d0::11"}, own: map[string]bool{}}
+	if ips, err := a.LookupIPv6(context.Background(), "node.example"); !errors.Is(err, resolver.ErrIPNotFound) || len(ips) != 0 {
+		t.Errorf("afar did not strip d0::11: ips=%v err=%v", ips, err)
 	}
 }

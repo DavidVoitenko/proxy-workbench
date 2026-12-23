@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Tekshirilmoqda</string>
+    <string name="polish_opens_summary">%1$s / %2$s ochiq</string>
+    <string name="polish_was_place_vol">Mamlakat: %1$s · vaqt: %2$s · hajm: %3$s</string>
+    <string name="polish_was_place">Mamlakat: %1$s · vaqt: %2$s</string>
+    <string name="polish_was_vol">Ulangan vaqt: %1$s · hajm: %2$s</string>
+    <string name="polish_was">Ulanish: %1$s</string>
+    <string name="polish_under_min">bir daqiqadan kam</string>
+    <string name="polish_min_one">%1$s daqiqa</string>
+    <string name="polish_min_few">%1$s daqiqa</string>
+    <string name="polish_min_many">%1$s daqiqa</string>
+    <string name="polish_hour_one">%1$s soat</string>
+    <string name="polish_hour_few">%1$s soat</string>
+    <string name="polish_hour_many">%1$s soat</string>
+    <string name="polish_connect_again">Qayta ulanish</string>
+    <string name="polish_connect_there">U yerga qayta ulanish</string>
+    <string name="polish_shield_one_for">Kundalik saytlar uchun eng tez</string>
+    <string name="polish_shield_sealed_for">Saytlarni server egasidan yashiradi</string>
+    <string name="polish_shield_two_for">Cloudflare’siz ikki mamlakat</string>
+    <string name="polish_ai_pick_first">Yuqoridagi kamida bitta xizmatni tanlang</string>
+    <string name="polish_beside_short">Brauzer, video va yuklamalar telefon VPNi orqali o‘tadi</string>
+    <string name="polish_pool_short">Kompyuter ilovasidan .pwb yoki .txt faylini oching</string>
+    <string name="polish_loading_next">Mamlakatlar bir necha soniyada shu yerda chiqadi</string>
+    <string name="polish_health_next">Telefon, tarmoq, VPN va yangilanishlarni tekshiradi, hech narsa yubormaydi</string>
+    <string name="polish_must_next">Har satrga bittadan sayt kiriting, ilova hammasiga mos server topadi</string>
+</resources>

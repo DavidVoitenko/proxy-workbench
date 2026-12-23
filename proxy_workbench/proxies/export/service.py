@@ -389,6 +389,15 @@ def _address(proxy: Any) -> str:
     return str(proxy).partition('://')[2] or str(proxy)
 
 
+def _csv_safe(value: Any) -> Any:
+    """Prefix spreadsheet formula triggers on string cells without altering numeric types."""
+    if isinstance(value, str) and value:
+        stripped = value.lstrip(' \t\r\n')
+        if value[0] in ('=', '+', '-', '@', '\t', '\r') or (stripped and stripped[0] in ('=', '+', '-', '@')):
+            return "'" + value
+    return value
+
+
 def _flat(row: Mapping[str, Any], columns: Sequence[str | None]) -> list[Any]:
     """CSV view: nested verdict objects become columns, credentials never appear.
 
@@ -411,7 +420,7 @@ def _flat(row: Mapping[str, Any], columns: Sequence[str | None]) -> list[Any]:
     tags = data.get('tags')
     if isinstance(tags, (list, tuple, set, frozenset)):
         data['tags'] = ','.join(str(item) for item in tags)
-    return [data.get(name) if name is not None else None for name in columns]
+    return [_csv_safe(data.get(name)) if name is not None else None for name in columns]
 
 
 # --------------------------------------------------------------------------

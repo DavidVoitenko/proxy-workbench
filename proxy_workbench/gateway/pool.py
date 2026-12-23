@@ -214,7 +214,13 @@ class Pool:
             denylist = reputation.Denylist.from_file(path, normalizer=self.denylist_normalizer)
         except OSError:
             denylist = reputation.Denylist.empty()
-        self._denylist_stamp = stamp
+        known = type(getattr(self, '_denylist_stamp', None)) is tuple
+        if denylist.error == 'READ_ERROR' and stamp is not None and known:
+            self._denylist_held = getattr(self, '_denylist_held', None) or time.monotonic()
+            if time.monotonic() - self._denylist_held < 10:
+                return self.denylist            # Replaced at this moment. The rules that were read last go on, and the next look reads.
+        self._denylist_held = None
+        self._denylist_stamp = object() if denylist.error == 'READ_ERROR' else stamp   # Read again until it can be read.
         return self.set_denylist(denylist)
 
     def set_denylist(self, denylist):

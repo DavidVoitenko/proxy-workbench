@@ -361,29 +361,68 @@ async def stoppable(coro, stop_file):
 
 async def download_geoip(path, timeout=60, url=None, validate=None):
     """Fetch the latest DB-IP Lite CSV (country by default); returns the month downloaded."""
+    from proxy_workbench.proxies.sources.http import (
+        DEFAULT_SOURCE_MAX_REDIRECTS, SOURCE_REDIRECT_STATUSES, SourceFetchError,
+        _iter_decoded_chunks, _validate_source_destination,
+    )
     error = None
     url = url or geoip.DOWNLOAD_URL
     validate = validate or geoip.validate_download
-    async with httpx.AsyncClient(trust_env=False, verify=TLS, timeout=timeout, follow_redirects=True) as client:
+    async with httpx.AsyncClient(trust_env=False, verify=TLS, timeout=timeout, follow_redirects=False) as client:
         for month in geoip.candidate_months():
-            async with client.stream('GET', url.format(month=month)) as response:
-                if response.status_code == 404:
-                    error = 'HTTP_404'
-                    continue
-                response.raise_for_status()
-                body = bytearray()
-                async for chunk in response.aiter_bytes():
-                    body.extend(chunk)
-                    if len(body) > geoip.MAX_DOWNLOAD_BYTES:
-                        raise ValueError('GEOIP_TOO_LARGE')
-            validate(bytes(body))
-            path = Path(path)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temp = path.with_name(path.name + '.tmp')
-            with geoip.country_update(path):
-                temp.write_bytes(body)
-                temp.replace(path)
-            return month
+            current_url = url.format(month=month)
+            not_found = False
+            initial_parsed = urlsplit(current_url)
+            initial_is_https = initial_parsed.scheme == 'https'
+            try:
+                initial_addr = ipaddress.ip_address((initial_parsed.hostname or '').split('%', 1)[0])
+                allow_private_target = initial_addr.is_loopback
+            except ValueError:
+                allow_private_target = False
+            for redirect_count in range(DEFAULT_SOURCE_MAX_REDIRECTS + 1):
+                async with client.stream('GET', current_url, headers={'Accept-Encoding': 'identity'}) as response:
+                    if response.status_code in SOURCE_REDIRECT_STATUSES:
+                        location = response.headers.get('location')
+                        if not isinstance(location, str) or not location.strip():
+                            raise ValueError('GEOIP_UNSAFE_REDIRECT')
+                        if redirect_count >= DEFAULT_SOURCE_MAX_REDIRECTS:
+                            raise ValueError('GEOIP_UNSAFE_REDIRECT')
+                        next_url = urljoin(current_url, location.strip())
+                        next_parsed = urlsplit(next_url)
+                        if next_parsed.scheme not in ('http', 'https') or (initial_is_https and next_parsed.scheme != 'https'):
+                            raise ValueError('GEOIP_UNSAFE_REDIRECT')
+                        if not allow_private_target:
+                            try:
+                                await _validate_source_destination(next_url)
+                            except SourceFetchError as exc:
+                                raise ValueError('GEOIP_UNSAFE_REDIRECT') from exc
+                        current_url = next_url
+                        continue
+                    if response.status_code == 404:
+                        error = 'HTTP_404'
+                        not_found = True
+                        break
+                    response.raise_for_status()
+                    body = bytearray()
+                    try:
+                        async for chunk in _iter_decoded_chunks(response, geoip.MAX_DOWNLOAD_BYTES):
+                            body.extend(chunk)
+                            if len(body) > geoip.MAX_DOWNLOAD_BYTES:
+                                raise ValueError('GEOIP_TOO_LARGE')
+                    except SourceFetchError as exc:
+                        if exc.code == 'SOURCE_TOO_LARGE':
+                            raise ValueError('GEOIP_TOO_LARGE') from exc
+                        raise ValueError(exc.code) from exc
+                validate(bytes(body))
+                path = Path(path)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                temp = path.with_name(path.name + '.tmp')
+                with geoip.country_update(path):
+                    temp.write_bytes(body)
+                    temp.replace(path)
+                return month
+            if not not_found:
+                raise ValueError('GEOIP_UNSAFE_REDIRECT')
     raise ValueError(error or 'GEOIP_UNAVAILABLE')
 
 

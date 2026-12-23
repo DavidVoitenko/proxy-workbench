@@ -737,7 +737,6 @@
     <string name="guard_one_hint">خادم واحد. ترى المواقع الخادم بدلًا منك. ويرى مالك الخادم عناوين المواقع التي تفتحها.</string>
     <string name="guard_two">مزدوجة</string>
     <string name="guard_two_hint">خادمان في بلدين. يعرف الأول هويتك، لكنه لا يعرف المواقع. أما الثاني فالعكس. الاتصال أبطأ.</string>
-    <string name="guard_two_title">حماية مزدوجة</string>
     <string name="guard_route">%1$s ← %2$s</string>
     <string name="guard_line_lowered">خادم واحد فقط الآن</string>
     <string name="guard_lowered_hint">لم نعثر على خادمين، لذا يمر هذا الاتصال عبر خادم واحد. يرى مالكه المواقع التي تفتحها.</string>

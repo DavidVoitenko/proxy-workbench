@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Jeux et appels</string>
+    <string name="games_off">Pas encore connecté.</string>
+    <string name="games_connecting">Connexion…</string>
+    <string name="games_no_server">Connecté sans serveur. Les jeux passent directement.</string>
+    <string name="games_only_blocked">Seuls les sites bloqués passent par le VPN ; les jeux peuvent donc passer directement.</string>
+    <string name="games_measuring">Mesure du temps de réponse du serveur…</string>
+    <string name="games_udp_good">Bien pour jouer · %1$s ms</string>
+    <string name="games_udp_calls">Bien pour les appels · %1$s ms</string>
+    <string name="games_udp_slow">Latence perceptible · %1$s ms</string>
+    <string name="games_udp_none">Les appels et les jeux risquent de ne pas fonctionner ici</string>
+    <string name="games_find">Trouver un serveur de jeu</string>
+    <string name="games_searching">Comparaison du temps de réponse des serveurs…</string>
+    <string name="games_searching_count">%1$s serveurs sur %2$s comparés…</string>
+    <string name="games_none_better">Aucun meilleur serveur trouvé</string>
+    <string name="games_two_servers">Indisponible quand deux serveurs consécutifs sont activés.</string>
+    <string name="games_apps_section">Seul le jeu utilise le VPN</string>
+    <string name="games_apps_changed">Choix des applications modifié : seules celles cochées utilisent le VPN.</string>
+    <string name="games_apps_restored">Choix précédent des applications rétabli.</string>
+    <string name="games_apps_all_again">Toutes les applications utilisent de nouveau le VPN.</string>
+    <string name="games_no_installed">Aucun jeu trouvé sur ce téléphone. Vous pouvez choisir une application ci-dessous.</string>
+    <string name="games_all_apps">Toutes les applications</string>
+    <string name="games_honest_section">Bon à savoir</string>
+    <string name="games_honest_ping">Un VPN réduit rarement la latence. Il aide quand un jeu ou ses serveurs sont bloqués.</string>
+    <string name="games_honest_own">Les serveurs gratuits changent souvent. Pour jouer longtemps, votre propre serveur est plus stable.</string>
+    <string name="games_own_hint">Plus stable pour jouer longtemps</string>
+</resources>

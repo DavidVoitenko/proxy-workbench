@@ -24,16 +24,16 @@ Cuando no puede acceder a casi ningún sitio, nadie puede abrirse paso.
 Nuestra aplicación [Workbench VPN](phone-android.es.md) comprueba la red del propio teléfono. No necesita ordenador.
 
 1. Apague el Wi-Fi y cualquier otra VPN: ahora el teléfono usa internet móvil.
-2. Abra la aplicación y pulse **Más** y después **¿No se abre un sitio?**
-3. Abra **Más detalles** y pulse **Comprobar si aquí solo se abren sitios permitidos**.
-4. Lea la respuesta.
-   - **«También se abren otros sitios. Esta red no tiene una lista de permitidos».** Pulse **Inicio** y **Conectar**: basta con el botón.
-   - **«En esta red ahora solo se abren sitios autorizados. Pruebe otra red, como el Wi-Fi de casa».** Continúe con el paso 5.
+2. Abra la aplicación y pulse **Más** y después **Redes restringidas**.
+3. Pulse **Comprobar ahora**.
+4. Lea la respuesta. También aparece en la página principal.
+   - **«Red normal».** Pulse **Inicio** y **Conectar**: basta con el botón.
+   - **«Aquí solo se abren sitios autorizados».** Continúe con el paso 5.
    - **No hay una respuesta clara.** Compruébelo a mano: si abre la página de su banco, pero no `wikipedia.org` ni `github.com`, continúe con el paso 5.
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 
-**Prepararlo de antemano.** Permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
+**Prepararlo de antemano.** En la misma página verá cuántos servidores hay en la reserva y cuándo se renovó. El botón **Preparar** la reúne de inmediato: hágalo en una red normal. La aplicación también la renueva por sí sola: permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
 
 ## En un ordenador
 

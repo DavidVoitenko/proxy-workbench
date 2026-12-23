@@ -46,7 +46,7 @@ layout: base
       <h2>{{ p.android.heading }}</h2>
       <div>
         <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>.apk</small></a>
-          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}</a>
+          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>
           <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a></p>
         <p>{{ p.android.permission }}</p>
         <p>{% include text.html s=p.android.text %}</p>
@@ -59,7 +59,7 @@ layout: base
       <h2>{{ p.iphone.heading }}</h2>
       <div>
         <p>{{ p.iphone.text }}</p>
-        {% include link.html path=p.iphone.setup_path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.iphone.setup }}</a></p>{% endunless %}
+        {% include link.html path=p.iphone.setup_path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.iphone.setup }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>{% endunless %}
       </div>
     </section>
     <section id="docker">

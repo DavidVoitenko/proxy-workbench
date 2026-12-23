@@ -37,7 +37,7 @@ import org.proxyworkbench.vpn.update.Updates;
  * entry is Node.outbound() of proxy_workbench/unblock/nodes/model.py. No Android classes here.
  */
 public final class OpenNodes {
-    public static final int MAX_NODES = 512, MAX_BYTES = 1 << 20;
+    public static final int MAX_NODES = 512, MAX_BYTES = 2 << 20;
     static final int MAX_SAVED = 3 << 20; // the engine accepts a request of 4 MiB
     private static final String FORMAT = "pwbpool";
 
@@ -164,8 +164,8 @@ public final class OpenNodes {
         return true;
     }
 
-    /** JSON data only and bounded. A nested file path never reaches the core. */
-    private static Object plain(Object value, int depth) {
+    /** JSON data only and bounded. Nested keys must be canonical outside HTTP header maps, and file paths never reach the core. */
+    private static Object plain(Object value, int depth, boolean freeKeys) {
         require(depth <= 4, "invalid_field");
         if (value == null || value instanceof Boolean) return value;
         if (value instanceof Integer) return ((Integer) value).longValue();
@@ -180,7 +180,7 @@ public final class OpenNodes {
         }
         if (value instanceof List) {
             List<Object> copy = new ArrayList<>();
-            for (Object item : (List<?>) value) copy.add(plain(item, depth + 1));
+            for (Object item : (List<?>) value) copy.add(plain(item, depth + 1, freeKeys));
             require(copy.size() <= 64, "invalid_field");
             return copy;
         }
@@ -188,8 +188,12 @@ public final class OpenNodes {
         Map<String, Object> copy = new LinkedHashMap<>();
         for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet()) {
             String name = (String) entry.getKey();
-            require(!name.equals("certificate") && !name.equals("private-key") && readable(name), "invalid_field");
-            copy.put(name, plain(entry.getValue(), depth + 1));
+            require(readable(name), "invalid_field");
+            if (!freeKeys) {
+                String norm = name.toLowerCase(Locale.ROOT).replace('_', '-');
+                require(name.equals(norm) && !norm.equals("certificate") && !norm.equals("private-key"), "invalid_field");
+            }
+            copy.put(name, plain(entry.getValue(), depth + 1, "headers".equals(name)));
         }
         return copy;
     }
@@ -231,10 +235,25 @@ public final class OpenNodes {
                     continue;
                 }
                 require(FIELDS.get(kind).contains(entry.getKey()), "unsupported_field");
-                options.put(entry.getKey(), plain(entry.getValue(), 0));
+                options.put(entry.getKey(), plain(entry.getValue(), 0, "headers".equals(entry.getKey())));
             }
             options.put("server", host(options.get("server")));
             options.put("port", port(options.get("port")));
+            Object xhttp = options.get("xhttp-opts");
+            if (xhttp instanceof Map) {
+                Object downObj = ((Map<?, ?>) xhttp).get("download-settings");
+                if (downObj instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> down = (Map<String, Object>) downObj;
+                    if (down.containsKey("server") && down.get("server") != null) {
+                        Object dlServer = down.get("server");
+                        try { down.put("server", host(dlServer)); }
+                        catch (Failure invalid) {
+                            require(dlServer instanceof String && ((String) dlServer).matches("\\[?[0-9A-Fa-f:.]{1,64}\\]?"), "invalid_server");
+                        }
+                    }
+                }
+            }
             String required = kind.equals("tuic") ? (options.containsKey("token") ? "token" : "uuid password")
                 : REQUIRED.getOrDefault(kind, "type");
             for (String field : required.split(" "))
@@ -505,8 +524,42 @@ public final class OpenNodes {
     /** The address of a list when the text is nothing but one https URL. */
     public static String subscription(String text) {
         if (text.length() > 4096) return null; // a whole list, and the next line would take hours for a hostile one
+        for (int i = 0; i < text.length(); ) {
+            int c = text.codePointAt(i);
+            int type = Character.getType(c);
+            if ((c < 0x20 && c != '\n' && c != '\r' && c != '\t') || c == 0x7F
+                    || (type == Character.CONTROL && c != '\n' && c != '\r' && c != '\t')
+                    || type == Character.FORMAT || type == Character.SURROGATE || type == Character.PRIVATE_USE) return null;
+            i += Character.charCount(c);
+        }
         String line = text.trim().replaceFirst("#\\S*$", ""); // the name that other clients show
-        return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
+        if (line.length() > 2048 || !line.matches("https://[^\\s@#]+") || line.indexOf('/', 8) <= 0) return null;
+        int end = line.indexOf('/', 8), query = line.indexOf('?', 8);
+        if (query >= 0 && query < end) end = query;
+        String authority = line.substring(8, end), name;
+        if (authority.startsWith("[")) {
+            int close = authority.indexOf(']');
+            if (close < 0) return null;
+            name = authority.substring(1, close);
+            String rest = authority.substring(close + 1);
+            if (!rest.isEmpty()) {
+                if (!rest.startsWith(":")) return null;
+                try { port(rest.substring(1)); }
+                catch (Failure invalid) { return null; }
+            }
+        } else {
+            int colon = authority.lastIndexOf(':');
+            if (colon >= 0) {
+                try { port(authority.substring(colon + 1)); }
+                catch (Failure invalid) { return null; }
+                name = authority.substring(0, colon);
+            } else {
+                name = authority;
+            }
+        }
+        try { host(name); }
+        catch (Failure invalid) { return null; }
+        return line;
     }
 
     /** Servers of this phone for another list of it. Only this also takes pairs. */
@@ -1000,6 +1053,16 @@ public final class OpenNodes {
     }
 
     /** Positions and times. 0 did not answer, -1 was refused by the core, -2 stopped after the first kilobytes. */
+    /** One node of a report, as the core sends it back. */
+    public static Map<String, Integer> delayIndex(List<Node> nodes, Map<Integer, Integer> delays) {
+        Map<String, Integer> index = new HashMap<>(Math.max(16, delays.size() * 2));
+        for (Map.Entry<Integer, Integer> row : delays.entrySet()) {
+            int i = row.getKey();
+            if (i >= 0 && i < nodes.size()) index.put(nodes.get(i).key, row.getValue());
+        }
+        return index;
+    }
+
     public static final class Report {
         public final int now;                                       // the node in use, or -1
         public final int real;                                      // ms of a request that went the whole way, or 0
@@ -1018,6 +1081,11 @@ public final class OpenNodes {
         public final int form;                                      // of a session without a server: the first bytes that open sites here
         public final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         public final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
+        public final Map<Integer, Integer> udp;                     // of a check with Calls or Task: UDP answer ms (-1 when none)
+        public final Map<Integer, Integer> kbps;                    // of a check with Task=video: measured kbps
+        public final Map<Integer, Integer> spread;                  // of a check with Task=calls/games: UDP spread ms
+        public final Map<Integer, Integer> loss;                    // of a check with Calls or Task=calls/games: loss percent (0..100)
+        public final boolean taskMissed;                            // no candidate fit the requested task; fallback used
         public final Proof proof;                                   // a look at the certificates, or null. Told once
         public final boolean proving;                               // with hide(): nothing passes yet, because the address is being compared
         public final List<Integer> doubt = new ArrayList<>();       // and of these servers nobody could tell
@@ -1040,6 +1108,11 @@ public final class OpenNodes {
             exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
+            udp = pairs(document, "udp");
+            kbps = pairs(document, "kbps");
+            spread = pairs(document, "spread");
+            loss = pairs(document, "loss");
+            taskMissed = Json.flag(document, "task_missed");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
@@ -1059,7 +1132,7 @@ public final class OpenNodes {
             String country = seen.get("country") == null ? "" : Json.string(seen, "country"), address = Json.string(seen, "ip");
             require(literal(address), "invalid_json");
             Boolean own = (Boolean) seen.get("own");
-            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own, Json.flag(seen, "apart"), Json.flag(seen, "settled"));
+            return new Exit(Flag.country(country) ? country : null, address, own == null ? null : !own, Json.flag(seen, "apart"), Json.flag(seen, "settled"), Json.flag(seen, "warp"));
         }
 
         private static Map<Integer, Integer> pairs(Map<String, Object> document, String name) {

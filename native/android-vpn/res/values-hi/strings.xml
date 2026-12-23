@@ -737,7 +737,6 @@
     <string name="guard_one_hint">एक सर्वर। साइटों को आप नहीं, सर्वर दिखता है। सर्वर के मालिक को उन साइटों के पते दिखते हैं जिन्हें आप खोलते हैं।</string>
     <string name="guard_two">डबल</string>
     <string name="guard_two_hint">दो देशों में दो सर्वर। पहले सर्वर को आपके बारे में पता होता है, साइटों के बारे में नहीं। दूसरे को साइटों का पता होता है, आपका नहीं। रफ़्तार धीमी रहती है।</string>
-    <string name="guard_two_title">डबल सुरक्षा</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">अभी सिर्फ़ एक सर्वर</string>
     <string name="guard_lowered_hint">दो सर्वर नहीं मिले, इसलिए इस कनेक्शन के लिए एक ही सर्वर है। उसके मालिक को दिखता है कि आप कौन-सी साइटें खोलते हैं।</string>

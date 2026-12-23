@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">در حال بررسی</string>
+    <string name="polish_opens_summary">%1$s مورد از %2$s مورد باز است</string>
+    <string name="polish_was_place_vol">%1$s: به‌مدت %2$s، %3$s</string>
+    <string name="polish_was_place">%1$s: به‌مدت %2$s</string>
+    <string name="polish_was_vol">اتصال به‌مدت %1$s برقرار بود، %2$s</string>
+    <string name="polish_was">اتصال به‌مدت %1$s برقرار بود</string>
+    <string name="polish_under_min">کمتر از یک دقیقه</string>
+    <string name="polish_min_one">%1$s دقیقه</string>
+    <string name="polish_min_few">%1$s دقیقه</string>
+    <string name="polish_min_many">%1$s دقیقه</string>
+    <string name="polish_hour_one">%1$s ساعت</string>
+    <string name="polish_hour_few">%1$s ساعت</string>
+    <string name="polish_hour_many">%1$s ساعت</string>
+    <string name="polish_connect_again">دوباره وصل شوید</string>
+    <string name="polish_connect_there">دوباره همان‌جا وصل شوید</string>
+    <string name="polish_shield_one_for">سریع‌ترین برای سایت‌های روزمره</string>
+    <string name="polish_shield_sealed_for">سایت‌ها را از گردانندهٔ سرور پنهان می‌کند</string>
+    <string name="polish_shield_two_for">دو کشور، بدون Cloudflare</string>
+    <string name="polish_ai_pick_first">دست‌کم یک سرویس از بالا انتخاب کنید</string>
+    <string name="polish_beside_short">مرورگر، ویدیو و بارگیری‌ها از VPN گوشی می‌گذرند</string>
+    <string name="polish_pool_short">فایل .pwb یا .txt را از برنامهٔ رایانه باز کنید</string>
+    <string name="polish_loading_next">کشورها چند ثانیهٔ دیگر اینجا نشان داده می‌شوند</string>
+    <string name="polish_health_next">گوشی، شبکه، VPN و به‌روزرسانی‌ها را بررسی می‌کند و چیزی نمی‌فرستد</string>
+    <string name="polish_must_next">هر خط یک سایت؛ سپس برنامه سروری برای همه پیدا می‌کند</string>
+</resources>

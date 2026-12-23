@@ -15,8 +15,8 @@ final class ProjectScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        p.lead(page, t("project_lead"), true);
+        p.head(title(), false, true);
+        p.lead(page, t("project_lead"), false);
 
         p.section(page, t("project_open"));
         LinearLayout open = p.group(page);
@@ -25,7 +25,7 @@ final class ProjectScreen extends Screen {
         door(p, open, "link", Parts.BLUE, "project_code", "", Project.PAGE);
 
         p.section(page, t("project_account"));
-        p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), 0, p.dp(8), 0); // before the first tap
+        p.note(page, Lang.join(t("project_public"), t("project_safer"))); // before the first tap
         LinearLayout account = p.group(page);
         door(p, account, "star", Parts.AMBER, "project_star", "project_star_hint", Project.PAGE);
         p.row(account, "report", Parts.PURPLE, t("menu_report"), t("project_report"), "", () -> app.open(new ReportScreen()));
@@ -35,9 +35,9 @@ final class ProjectScreen extends Screen {
         door(p, account, "help", Parts.RED, "project_bug", "", Project.bugOf(app.version()));
 
         TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
-        about.setTextSize(15);
-        about.setGravity(Gravity.CENTER);
-        about.setPadding(p.dp(12), p.dp(20), p.dp(12), 0);
+        about.setGravity(Gravity.START);
+        about.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
+        about.setPadding(0, p.dp(16), 0, 0);
     }
 
     private void door(Parts p, LinearLayout group, String icon, int tint, String title, String hint, String address) {

@@ -32,20 +32,44 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own server or proxy with the button Check and connect" width="260"></p>
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**. [More about it](choose-country.md)
+- **What for.** Tap **What for: everything** below the country on the main page and choose **Everything**, **Video** (higher download speed and longer-lived servers first), **Calls** (UDP passes, small and even delay), **Games** (smallest delay and UDP) or **AI** (reuses the services from **For AI services**). A short check compares the top candidates; video downloads are at most 1 MB each and skip automatically on mobile data until you tap. Your choice is remembered and kept when the app replaces a server, without weakening protection or changing the country. If nothing fits, it connects as usual and says so.
 - **Is this server any good?** Tap **Speed and address**, then **Check**. [What the words mean](check-connection.md)
+- **What opens through this server.** Tap **Speed and address**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
+- **Protection.** Tap **More**, then **Protection**. Choose **Standard** (one server), **Sealed** (a server with Cloudflare WARP behind it, so the server owner does not see your sites and Cloudflare does not see your address) or **Double** (two servers in two countries). [More about it](../vpn/double-protection.md)
+- **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
+- **Share with a TV or console.** Tap **More**, then **Share the VPN** to lend the phone VPN over Wi-Fi or your hotspot to a PlayStation, Switch or TV with a proxy menu. [More about it](tv-console-router.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
+- **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time and lost packets for calls and games, can search for a server with lower delay and fewer losses, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
+- **Turn on in a strange Wi-Fi.** In **More → Turn on automatically → Turn on in a strange Wi-Fi** (off by default), the VPN connects by itself in every Wi-Fi not marked **This is home**, using your last country, protection and sites. Mobile networks have their own switch. Networks are recognised without location permission or Wi-Fi names, so mark **This is home** again if you change your router. A VPN turned off by hand stays off until the network changes, and a Wi-Fi with a sign-in page waits until you sign in. While the app is closed, Android always-on VPN is more reliable; without battery limits it can also start in the background, and if Android blocks that, a notification with one **Connect** button appears.
+- **Pause and auto turn off.** While connected, tap **Pause** to turn the VPN off for 5 minutes, 15 minutes or 1 hour and bring it back automatically, or choose **Turn off in an hour**.
+- **Notification buttons.** While connected, the notification has **Disconnect**, **Another server** and **Pause** (15 minutes). On a locked phone **Disconnect** and **Pause** need your PIN or fingerprint (Android 12 and newer).
+- **Home screen widget.** Add the 2x1 button from **More → Turn on automatically → Put a button on the home screen** to see the state and turn the VPN on or off.
+- **Recent countries.** On the main page, tap one of the last three country flags to connect there; long press to remove them.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
-- **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
-- **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
+- **Move to another phone.** Tap **More**, then **Move to another phone** (or **I already have this app** on the first page of a new install). See below.
+- **Always hide your address.** Tap **More → For experienced people → Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
+- **Is everything all right.** Tap **More → Help → Is everything all right** to check the phone, the network and the app in one tap and copy a private report. [More about it](it-does-not-work.md#is-everything-all-right)
+- **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → For experienced people → Update** (and **More → Update** when an update is ready).
 - **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
-- **Your language.** The app speaks 18 languages and follows the phone. **More → Language** changes only the app.
+- **An app that does not stand out.** Under **More → An app that does not stand out** you can pick a neutral sign and name on the home screen (Calculator, Notes, Weather or Clock), turn on a lock with your phone PIN, pattern, fingerprint or face, or tap **Erase everything** to delete saved data and close the app. Android still keeps the real name in Android settings, the VPN sign in the status bar while connected, and the system notice Android requires.
+- **Your language.** The app speaks 24 languages and follows the phone. **More → Language and theme** changes only the app.
 
 **After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
-**What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
+**What the app may do.** Camera: only to scan a code, and Android asks first. Phone lock: only when you turn on the app lock. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
+
+## Move to another phone
+
+One step moves your own servers with their names, your chosen country and protection level, starred and hidden servers, app and site rules, rotation, language and theme. Public lists, check results, logs and device registrations (including Cloudflare) stay on the old phone.
+
+1. On the old phone, open **More → Move to another phone** (also in **More → Help**), tap **Send from this phone**, and choose **Code on screen**, **File** or **Over Wi-Fi without internet**. The app makes up a one-time phrase and shows it once.
+2. On the new phone, tap **I already have this app** on the first page (or open **More → Move to another phone → Bring to this phone**), then scan the code or open the file and enter the phrase.
+3. Read what will arrive, then choose **Replace everything on this phone** or **Add to what is here**. Nothing connects by itself after the move.
+
+Never send the file together with its phrase. An older phone app refuses newer move codes politely. The same `.pwopen` file can also be opened on the computer program: it imports your own servers and leaves phone settings out without an error.
 
 ## If it did not work
 
@@ -58,6 +82,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## For experienced people
 
+- **Change the address by itself.** In **More → For experienced people → Change the address by itself**, pick every 10, 30 or 60 minutes; the app looks for another server beside the connection and switches only when it works.
 - **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
 - **Your servers from the computer.** On the computer, press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 

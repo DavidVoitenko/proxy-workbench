@@ -25,14 +25,12 @@ public final class PasswordScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
-        p.emblem(page, "lock", Parts.AMBER);
-        p.lead(page, t("password_hint"), true);
+        p.head(title(), false, true);
+        p.lead(page, t("password_hint"), false);
         Parts.Field field = p.new Field(page, "lock", t("password"), t("password"), false);
         field.password();
         password = field.edit;
         p.main(page, t("password_open"), this::open);
-        p.calm();
     }
 
     /** The characters without a String that would stay in memory. The field is emptied. */

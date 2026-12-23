@@ -970,7 +970,7 @@ def openapi_document():
                 'The default bind is loopback; a remote bind needs keys and TLS or a '
                 'reverse proxy, and a Bearer token is not encryption.'),
             'contact': {'name': PRODUCT_NAME, 'url': PROJECT_URL},
-            'license': {'name': 'MIT', 'identifier': 'MIT'},
+            'license': {'name': 'AGPL-3.0-only', 'identifier': 'AGPL-3.0-only'},
         },
         'externalDocs': {'description': 'Guide to the API', 'url': PROJECT_URL + '/blob/main/docs/automation/api.md'},
         'servers': [

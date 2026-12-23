@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="loss_good">良好</string>
+    <string name="loss_fair">まずまず</string>
+    <string name="loss_poor">不良</string>
+    <string name="loss_line">パケット損失：%1$s · %2$s</string>
+    <string name="loss_measuring">パケット損失を確認中…</string>
+</resources>

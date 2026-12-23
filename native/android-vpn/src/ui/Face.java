@@ -16,7 +16,7 @@ public final class Face {
     }
 
     public static TextView title(Ui ui, LinearLayout parent, String title) {
-        TextView label = ui.type(parent,title,ui.compact() ? 30 : 34,800);
+        TextView label = ui.type(parent,title,ui.compact() ? 28 : 30,800);
         label.setAccessibilityHeading(true);
         label.setGravity(Gravity.CENTER);
         return label;
@@ -24,15 +24,15 @@ public final class Face {
 
     public static LinearLayout words(Ui ui, LinearLayout row) {
         LinearLayout panel = ui.column(row);
-        panel.setLayoutParams(Ui.share());
-        int gap = ui.dp(ui.large() ? 7 : ui.compact() ? 11 : 15);
-        panel.setPaddingRelative(gap,0,ui.dp(4),0);
+        LinearLayout.LayoutParams lp = Ui.share();
+        lp.setMarginStart(ui.dp(12));
+        panel.setLayoutParams(lp);
         return panel;
     }
 
     public static TextView action(Ui ui, LinearLayout row, String icon, String label, boolean gold) {
-        if (!ui.large()) ui.tile(row,icon,ui.compact() ? 41 : 48,gold);
-        TextView view = ui.type(words(ui,row),label,19,600);
+        if (!ui.large()) ui.tile(row,icon,Parts.TILE,gold);
+        TextView view = ui.type(words(ui,row),label,18,600);
         ui.arrow(row);
         row.setContentDescription(label);
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Reti chiuse</string>
+    <string name="closed_lead">In alcune reti, a volte si aprono solo i siti autorizzati. In quei momenti non si può scaricare nulla, quindi i server devono essere già sul telefono.</string>
+    <string name="closed_net_ordinary">Rete normale</string>
+    <string name="closed_net_approved">Qui si aprono solo i siti autorizzati</string>
+    <string name="closed_net_offline">Nessuna connessione</string>
+    <string name="closed_net_unknown">Rete non ancora verificata</string>
+    <string name="closed_short_approved">Solo siti autorizzati</string>
+    <string name="closed_short_offline">Nessuna connessione</string>
+    <string name="closed_short_ordinary_ready">Normale, riserva pronta</string>
+    <string name="closed_short_ordinary_empty">Normale, senza riserva</string>
+    <string name="closed_short_ready">Riserva pronta</string>
+    <string name="closed_short_empty">Nessuna riserva</string>
+    <string name="closed_short_preparing">Preparazione riserva</string>
+    <string name="closed_net_section">Questa rete</string>
+    <string name="closed_check_now">Verifica</string>
+    <string name="closed_reserve_section">Riserva di server</string>
+    <string name="closed_reserve_ready">Riserva pronta: %1$s</string>
+    <string name="closed_reserve_ready_at">Riserva pronta: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Nessuna riserva</string>
+    <string name="closed_servers_one">%1$s server</string>
+    <string name="closed_servers_few">%1$s server</string>
+    <string name="closed_servers_many">%1$s server</string>
+    <string name="closed_updated_today">aggiornato oggi alle %1$s</string>
+    <string name="closed_updated_yesterday">aggiornato ieri alle %1$s</string>
+    <string name="closed_updated_on">aggiornato il %1$s</string>
+    <string name="closed_reserve_honest">Una riserva aumenta le possibilità di connessione, ma non dà garanzie.</string>
+    <string name="closed_mobile_data">Con la rete mobile servono meno di 1 MB.</string>
+    <string name="closed_get_ready">Prepara</string>
+    <string name="closed_progress_lists">Caricamento degli elenchi di server…</string>
+    <string name="closed_progress_starting">Verifica dei server…</string>
+    <string name="closed_progress_testing">Verifica dei server: %1$s di %2$s</string>
+    <string name="closed_two_servers">Non disponibile con due server attivi di seguito.</string>
+    <string name="closed_prepare_empty">Impossibile caricare gli elenchi di server su questa rete. Prova con una rete normale.</string>
+    <string name="closed_prepare_none">Nessuno dei server verificati ha risposto. Riprova più tardi o con un’altra rete.</string>
+    <string name="closed_help_section">Cos’altro può aiutare</string>
+    <string name="closed_help_entry">Server personale per reti chiuse</string>
+    <string name="closed_help_entry_hint">Cerca un server personale sulla rete</string>
+    <string name="closed_help_give">Condividi l’app senza internet</string>
+    <string name="closed_help_give_hint">Inviala come file o condividila tramite Wi-Fi</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="task_title">Para quê</string>
+    <string name="task_lead">Escolha o que importa agora. O app encontra um servidor adequado.</string>
+    <string name="task_home_any">Para quê: tudo</string>
+    <string name="task_any">Tudo</string>
+    <string name="task_any_hint">Servidor mais rápido que abre sites bloqueados</string>
+    <string name="task_video">Vídeo</string>
+    <string name="task_video_hint">Prioriza velocidade de download e servidores estáveis</string>
+    <string name="task_calls">Chamadas</string>
+    <string name="task_calls_hint">UDP disponível, com latência baixa e estável</string>
+    <string name="task_games">Jogos</string>
+    <string name="task_games_hint">Menor latência e UDP pelo servidor</string>
+    <string name="task_ai">IA</string>
+    <string name="task_ai_hint">Servidor aceito pelos serviços de IA escolhidos</string>
+    <string name="task_for_video">Para vídeos</string>
+    <string name="task_for_calls">Para chamadas</string>
+    <string name="task_for_games">Para jogos</string>
+    <string name="task_for_ai">Para IA</string>
+    <string name="task_fallback">Nenhum servidor adequado para esta tarefa. Conectado como de costume</string>
+    <string name="task_searching">Buscando servidor para esta tarefa</string>
+    <string name="task_ai_pick">Escolha quais serviços de IA devem abrir</string>
+    <string name="task_metered_note">Na rede móvel, a verificação de velocidade só acontece ao tocar.</string>
+</resources>

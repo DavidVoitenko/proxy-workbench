@@ -3,9 +3,11 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -54,6 +56,27 @@ type pace struct {
 // patient suits a line on which one greeting takes seconds. Many at once would choke it.
 func patient() pace { return pace{4, 4, 12 * nodeTimeout / 5} }
 
+func surveyPace(slow, light bool, limit time.Duration) pace {
+	if slow {
+		return pace{patient().lanes, patient().most, limit}
+	}
+	if light {
+		return pace{8, 12, limit}
+	}
+	return pace{parallel, 2 * parallel, limit}
+}
+
+func isUDPProxy(p C.Proxy) bool {
+	if p == nil {
+		return false
+	}
+	switch p.Type() {
+	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard:
+		return true
+	}
+	return false
+}
+
 func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -67,6 +90,7 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 			queue = slices.Insert(slices.Delete(queue, place, place+1), 0, at)
 		}
 	}
+	var udpFailed, udpAnswered, tcpAnswered atomic.Int32
 	jobs, results, places := make(chan int), make(chan tested, len(queue)), make(chan struct{}, speed.most)
 	for range min(speed.lanes, len(queue)) {
 		go func() {
@@ -75,7 +99,22 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 				done := make(chan struct{})
 				go func() {
 					defer func() { <-places; close(done) }()
-					delay, err := measure(ctx, speed.limit, proxies[at], urls(at))
+					node := proxies[at]
+					udp := isUDPProxy(node)
+					limit := speed.limit
+					if udp && udpFailed.Load() >= 4 && udpAnswered.Load() == 0 && tcpAnswered.Load() >= 2 {
+						limit = min(limit, max(time.Second, limit/3))
+					}
+					delay, err := measure(ctx, limit, node, urls(at))
+					if delay > 0 {
+						if udp {
+							udpAnswered.Add(1)
+						} else {
+							tcpAnswered.Add(1)
+						}
+					} else if udp {
+						udpFailed.Add(1)
+					}
 					results <- tested{at, delay, denied(err)}
 				}()
 				select {
@@ -173,7 +212,11 @@ func (w whole) URLTest(ctx context.Context, address string, expected utils.IntRa
 	if err != nil || delay == 0 {
 		return delay, err
 	}
-	w.cut.Store(trip(via(w.Proxy), address, nodeTimeout, true) == halfway)
+	got := trip(via(w.Proxy), address, nodeTimeout, true)
+	if got == 0 {
+		return 0, errNode
+	}
+	w.cut.Store(got == halfway)
 	return delay, nil
 }
 
@@ -189,6 +232,27 @@ func measure(ctx context.Context, limit time.Duration, node C.Proxy, address str
 	result, err := node.URLTest(attempt, address, nil)
 	if err == nil {
 		delay = int(result)
+	}
+	return
+}
+
+// oneByOne tests sealed ways. All of them carry the same key of Cloudflare, whose server answers only the one that has
+// greeted it last: two at a time would take the answers from each other. It ends at the first that works, unless all are
+// asked, and a way that was tested is closed before the next one greets.
+func oneByOne(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, first int, all bool) (rows []tested) {
+	queue := slices.Sorted(maps.Keys(proxies))
+	if place := slices.Index(queue, first); place > 0 {
+		queue = slices.Insert(slices.Delete(queue, place, place+1), 0, first)
+	}
+	for _, at := range queue {
+		delay, err := measure(ctx, limit, proxies[at], testURL)
+		rows = append(rows, tested{at, delay, denied(err)})
+		proxies[at].Close()
+		delete(proxies, at)
+		time.Sleep(warpPause)
+		if delay > 0 && !all {
+			break
+		}
 	}
 	return
 }
@@ -220,6 +284,10 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
 		} else if item, err = r.outer(raw, at); err == nil {
+			if r.CheckedOnly && nodeUnverified(item) {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
 			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
@@ -303,10 +371,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}()
 	}
 	nodes, proxies, refused := r.prepare(only)
-	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, pace{parallel, 2 * parallel, nodeTimeout}
-	if r.Slow {
-		speed.lanes, speed.most = patient().lanes, patient().most
-	}
+	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, surveyPace(r.Slow, r.Light, nodeTimeout)
 	if fd == checkOnly && r.Whole {
 		for at, proxy := range proxies {
 			cuts[at] = new(atomic.Bool)
@@ -316,6 +381,12 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	country := func(int) string { return "" }
 	if fd == checkOnly && r.Places {
 		country = places(proxies)
+	}
+	udp := func(int) int { return 0 }
+	loss := func(int) int { return -1 }
+	if fd == checkOnly && r.Calls {
+		udp = callTimes(proxies)
+		loss = callLoss(proxies)
 	}
 	view := func(now int, rows []tested) report {
 		view := report{Now: now, Rows: slices.Clone(refused), Slow: crawling}
@@ -335,6 +406,12 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 					view.Places = map[int]string{}
 				}
 				view.Places[row.at] = place
+			}
+			if ms := udp(row.at); ms != 0 && row.delay > 0 {
+				view.Udp = append(view.Udp, [2]int{row.at, ms})
+				if pct := loss(row.at); pct >= 0 {
+					view.Loss = append(view.Loss, [2]int{row.at, pct})
+				}
 			}
 		}
 		return view
@@ -370,7 +447,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		return surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
 	}
 	if fd == checkOnly && (r.Proof || len(r.Services) > 0) {
-		r.meet(conn, proxies, test, view)
+		r.meet(conn, proxies, test, view, udp)
 		return
 	}
 	var rows []tested
@@ -391,17 +468,90 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			delete(proxies, at)
 		}
 	}
+	keepForTask := r.Task != "" && !r.isSealed() && !(r.Task == "video" && r.TaskMetered)
+	keptProxies := map[int]C.Proxy{}
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+			if r.isSealed() {
+				rows = append(rows, oneByOne(context.Background(), nodeTimeout, list, r.Prefer-1, fd == checkOnly)...)
+				continue
+			}
 			earlier := rows
 			rows = append(rows, test(list, want, func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) })...)
 		}
-		for _, proxy := range list {
-			proxy.Close()
+		for at, proxy := range list {
+			if keepForTask {
+				keptProxies[at] = proxy
+			} else {
+				proxy.Close()
+			}
 		}
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
-	slices.SortStableFunc(best, func(a, b tested) int { return a.delay - b.delay })
+	// Somebody on the way could stand in for a server that proves nothing. It has to be faster by 300 ms.
+	worth := func(row tested) int {
+		if nodeUnverified(nodes[row.at]) {
+			return row.delay + 300
+		}
+		return row.delay
+	}
+	slices.SortStableFunc(best, func(a, b tested) int {
+		return cmp.Or(worth(a)-worth(b), b.delay-a.delay) // of two that are worth the same, the slower one proves itself
+	})
+	var taskKbps, taskUdp, taskSpread, taskLoss map[int]int
+	taskMissed := false
+	var taskFit map[int]int
+	if keepForTask && asksForTask(len(best), fd == checkOnly) {
+		candidateIDs := make([]int, len(best))
+		for i, row := range best {
+			candidateIDs[i] = row.at
+		}
+		rankedIDs, kbpsMap, udpMap, spreadMap, lossMap, matched := r.evaluateTask(context.Background(), keptProxies, candidateIDs, func(at int) bool {
+			return nodeUnverified(nodes[at])
+		})
+		taskKbps, taskUdp, taskSpread, taskLoss = kbpsMap, udpMap, spreadMap, lossMap
+		taskMissed = !matched
+		if taskKbps != nil || taskUdp != nil {
+			taskFit = r.ranks(rankedIDs, taskKbps, taskUdp, taskSpread, taskLoss)
+		}
+		byAt := make(map[int]tested, len(best))
+		for _, row := range best {
+			byAt[row.at] = row
+		}
+		reordered := make([]tested, 0, len(rankedIDs))
+		for _, at := range rankedIDs {
+			reordered = append(reordered, byAt[at])
+		}
+		best = reordered
+	}
+	for _, proxy := range keptProxies {
+		proxy.Close()
+	}
+	if r.Seed != 0 && !r.Calls && r.Task == "" && len(r.Strangers) > 0 && len(best) > 1 {
+		keyOf := func(at int) string {
+			if at >= 0 && at < len(r.Nodes) {
+				return nodeSpreadKey(r.Nodes[at], at)
+			}
+			return strconv.Itoa(at)
+		}
+		var own, strange []tested
+		for _, row := range best {
+			if slices.Contains(r.Strangers, row.at) {
+				strange = append(strange, row)
+			} else {
+				own = append(own, row)
+			}
+		}
+		real := map[int]int{}
+		for i, row := range strange {
+			real[row.at], strange[i].delay = row.delay, worth(row)
+		}
+		strange = orderGood(strange, r.Seed, keyOf)
+		for i, row := range strange {
+			strange[i].delay = real[row.at]
+		}
+		best = append(own, strange...)
+	}
 	// The key that worked a minute ago keeps the address that sites have already seen.
 	if at := slices.IndexFunc(best, func(row tested) bool { return row.at == r.Prefer-1 }); at > 0 {
 		best[0], best[at] = best[at], best[0]
@@ -411,6 +561,21 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		first = best[0].at
 	}
 	last := view(first, rows)
+	if len(taskKbps) > 0 {
+		last.Kbps = pairList(taskKbps)
+	}
+	if len(taskUdp) > 0 {
+		last.Udp = pairList(taskUdp)
+	}
+	if len(taskSpread) > 0 {
+		last.Spread = spreadList(taskSpread)
+	}
+	if len(taskLoss) > 0 {
+		last.Loss = lossList(taskLoss)
+	}
+	if taskMissed {
+		last.TaskMissed = true
+	}
 	if last.send(conn) != nil {
 		return
 	}
@@ -446,7 +611,11 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	if err != nil || !r.begin(cfg, names, sites) {
 		return
 	}
-	r.pilot(conn, cfg, rows, view).fly(names)
+	watch := r.pilot(conn, cfg, rows, view)
+	if taskFit != nil {
+		watch.fit, watch.taskMissed, watch.learnt = taskFit, taskMissed, time.Now()
+	}
+	watch.fly(names)
 }
 
 func order[T any](list map[int]T) (keys []int) {
@@ -500,7 +669,9 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 	}
 	var starting sync.WaitGroup
 	for _, node := range cfg.Proxies {
-		if node.Type() == C.WireGuard {
+		// A sealed way greets only when its turn comes, see oneByOne: a spare that has greeted together with the first one
+		// would wait 15 seconds for answers that go to somebody else.
+		if node.Type() == C.WireGuard && !r.isSealed() {
 			starting.Go(func() { wake(context.Background(), node) })
 		}
 	}

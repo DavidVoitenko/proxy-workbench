@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">ကန့်သတ်ထားသော ကွန်ရက်များ</string>
+    <string name="closed_lead">အချို့ကွန်ရက်များတွင် အချို့အချိန်များ၌ ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည်။ ထိုအခါ ဘာမှဒေါင်းလုဒ်လုပ်၍ မရသဖြင့် ဆာဗာများကို ဖုန်းထဲတွင် ကြိုထည့်ထားရမည်။</string>
+    <string name="closed_net_ordinary">ပုံမှန်ကွန်ရက်</string>
+    <string name="closed_net_approved">ဤနေရာတွင် ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည်</string>
+    <string name="closed_net_offline">အင်တာနက်မရှိပါ</string>
+    <string name="closed_net_unknown">ဤကွန်ရက်ကို မစစ်ဆေးရသေးပါ</string>
+    <string name="closed_short_approved">ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ</string>
+    <string name="closed_short_offline">အင်တာနက်မရှိပါ</string>
+    <string name="closed_short_ordinary_ready">ပုံမှန်၊ အရန်အသင့်ရှိသည်</string>
+    <string name="closed_short_ordinary_empty">ပုံမှန်၊ အရန်မရှိပါ</string>
+    <string name="closed_short_ready">အရန်အသင့်ရှိသည်</string>
+    <string name="closed_short_empty">အရန်မရှိသေးပါ</string>
+    <string name="closed_short_preparing">အရန်ပြင်ဆင်နေသည်</string>
+    <string name="closed_net_section">ဤကွန်ရက်</string>
+    <string name="closed_check_now">ယခုစစ်ဆေးရန်</string>
+    <string name="closed_reserve_section">ဆာဗာအရန်</string>
+    <string name="closed_reserve_ready">အရန်အသင့်ရှိသည်: %1$s</string>
+    <string name="closed_reserve_ready_at">အရန်အသင့်ရှိသည်: %1$s၊ %2$s</string>
+    <string name="closed_reserve_empty">အရန်မရှိသေးပါ</string>
+    <string name="closed_servers_one">ဆာဗာ %1$s ခု</string>
+    <string name="closed_servers_few">ဆာဗာ %1$s ခု</string>
+    <string name="closed_servers_many">ဆာဗာ %1$s ခု</string>
+    <string name="closed_updated_today">ယနေ့ %1$s တွင် အပ်ဒိတ်လုပ်ထားသည်</string>
+    <string name="closed_updated_yesterday">မနေ့က %1$s တွင် အပ်ဒိတ်လုပ်ထားသည်</string>
+    <string name="closed_updated_on">%1$s တွင် အပ်ဒိတ်လုပ်ထားသည်</string>
+    <string name="closed_reserve_honest">အရန်ရှိခြင်းက ချိတ်ဆက်နိုင်ခြေကို တိုးစေသော်လည်း သေချာပေါက်ရမည်ဟု မဆိုလိုပါ။</string>
+    <string name="closed_mobile_data">မိုဘိုင်းဒေတာဖြင့် ၁ မီဂါဘိုက်ထက်နည်းသည်။</string>
+    <string name="closed_get_ready">ပြင်ဆင်ရန်</string>
+    <string name="closed_progress_lists">ဆာဗာစာရင်းများကို ဖွင့်နေသည်…</string>
+    <string name="closed_progress_starting">ဆာဗာများကို စစ်ဆေးနေသည်…</string>
+    <string name="closed_progress_testing">ဆာဗာများကို စစ်ဆေးနေသည်: %1$s / %2$s</string>
+    <string name="closed_two_servers">ဆာဗာနှစ်ခုကို ဆက်တိုက်ဖွင့်ထားလျှင် မရနိုင်ပါ။</string>
+    <string name="closed_prepare_empty">ဤကွန်ရက်တွင် ဆာဗာစာရင်းများကို ဖွင့်၍မရပါ။ ပုံမှန်ကွန်ရက်တွင် ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="closed_prepare_none">စစ်ဆေးထားသော ဆာဗာများထဲမှ ယခု မည်သူမျှ မတုံ့ပြန်ပါ။ နောက်မှ သို့မဟုတ် အခြားကွန်ရက်တွင် ထပ်စမ်းကြည့်ပါ။</string>
+    <string name="closed_help_section">အခြားဘာတွေကူညီမလဲ</string>
+    <string name="closed_help_entry">ကန့်သတ်ကွန်ရက်များအတွက် ကိုယ်ပိုင်ဆာဗာ</string>
+    <string name="closed_help_entry_hint">သင့်ကွန်ရက်တွင် ကိုယ်ပိုင်ဆာဗာ ရှိမရှိ စစ်ဆေးရန်</string>
+    <string name="closed_help_give">အင်တာနက်မရှိဘဲ အက်ပ်ကို မျှဝေရန်</string>
+    <string name="closed_help_give_hint">ဖိုင်အဖြစ်ပို့ရန် သို့မဟုတ် Wi-Fi မှ မျှဝေရန်</string>
+</resources>

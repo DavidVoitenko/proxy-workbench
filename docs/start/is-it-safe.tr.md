@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Ne kadar güvenli?"
-description: "Hangi siteleri kimin görebildiğini, yabancı bir sunucu üzerinden neler yapabileceğinizi ve parola girdiyseniz ne yapmanız gerektiğini öğrenin."
+description: "Açtığınız siteleri kimin görebildiğini, yabancı bir sunucu üzerinden neler yapmanın uygun olduğunu ve parola girdiyseniz ne yapmanız gerektiğini öğrenin."
 entrance: both
 order: 15.5
 ---
@@ -19,13 +19,13 @@ Yabancıların işlettiği bir sunucuyu siteler ve videolar için kullanabilirsi
 
 | Yöntem | Açtığınız siteleri kim görür? | Uygun olduğu işler | Uygun olmadığı işler |
 | --- | --- | --- | --- |
-| **Ücretsiz sunucu** | İşleten yabancı kişi. Adresinizi de görür. | Oturum açmadan girilen siteler ve videolar | Parolalar, banka, iş, belgeler, torrent |
-| **Ücretsiz proxy** | Proxy'yi işleten yabancı kişi adresinizi de görür. İnternet sağlayıcınız da görür; proxy bağlantısı genellikle şifrelenmez. | Herkese açık sayfalar ve bir sitenin başka ülkeden nasıl göründüğünü kontrol etmek | Parolalar, banka, iş, belgeler, torrent |
+| **Ücretsiz sunucu** | İşleten yabancı kişi. Adresinizi de görür. | Oturum açmadan girilen siteler ve videolar | Parolalar, banka, iş, belgeler, torrentler |
+| **Ücretsiz proxy** | Proxy'yi işleten yabancı kişi adresinizi de görür. İnternet sağlayıcınız da görür; proxy bağlantısı genellikle şifrelenmez. | Herkese açık sayfalar ve bir sitenin başka ülkeden nasıl göründüğünü kontrol etmek | Parolalar, banka, iş, belgeler, torrentler |
 | **Ücretli proxy veya VPN** | Satıcı adresinizi görür ve genellikle kimin ödeme yaptığını bilir. Proxy şifreleme kullanmıyorsa internet sağlayıcınız da görür. | Satıcıya güvenebileceğiniz her şey | Satıcıdan emin değilseniz banka işlemleri ve belgeler |
-| [**Kendi sunucunuz**](own-server.tr.md) | Barındırma şirketi sunucu trafiğinin nereye gittiğini görür ve genellikle kimin ödeme yaptığını bilir. Yabancı kişiler kullanmaz. | Hesaplar, e-posta ve günlük işler. Banka, sunucu adresini reddedebilir. | Yabancılarla paylaşmak: yaptıkları her şey sizin yapmışsınız gibi görünür |
+| [**Kendi sunucunuz**](own-server.tr.md) | Barındırma şirketi sunucu trafiğinin nereye gittiğini görür ve genellikle kimin ödeme yaptığını bilir. Yabancılar yoktur. | Hesaplar, e-posta ve günlük işler. Banka, sunucu adresini reddedebilir. | Yabancılarla paylaşmak: yaptıkları her şey sizin yapmışsınız gibi görünür |
 | **Sunucusuz** | Her zamanki gibi internet sağlayıcınız. | Banka dâhil normal internet kullanımı | Adresinizi gizlemek: siteler adresinizi görür |
 
-Birinin sohbette veya kanalda herkesin kullanması için paylaştığı anahtar da ücretsiz sunucudur; sunucuyu bir yabancı işletir. Uygulama böyle bir anahtarla size ait anahtarı ayırt edemez ve size aitmiş gibi kullanır.
+Birinin sohbette veya kanalda herkesin kullanması için paylaştığı anahtar da ücretsiz sunucudur: sunucuyu bir yabancı işletir. Uygulama böyle bir anahtarla size ait anahtarı ayırt edemez ve size aitmiş gibi kullanır.
 
 Ücretsiz WARP anahtarı farklıdır: sunucu sahibinin yerinde Cloudflare adlı şirket vardır; adresinizi o da görür.
 
@@ -35,8 +35,8 @@ Torrent kullanmamanızın nedeni şu: aynı dosyayı paylaşan herkes sunucunun 
 
 - **Site şifrelemesi: `https://`.** Sunucu sahibi site adını görür, ama okuduklarınızı ve yazdıklarınızı göremez. Tarayıcının **Güvenli değil** olarak işaretlediği bir sayfa okunabilir ve değiştirilebilir. Tarayıcı sertifikayla ilgili uyarı verirse sayfayı kapatın.
 - **Sertifika kontrolleri.** Uygulama bağlanmadan önce sunucu üzerinden gerçek bir siteyi açar ve sertifikasını kontrol eder. Sertifikayı değiştiren sunucuyu kullanmaz.
-- **Şifrelenmemiş sayfalar.** Uygulama, bulduğu ücretsiz sunucu ve proxy'ler üzerinden normal `http://` sayfalarını açmaz; sunucu sahibi bu sayfaları okuyup değiştirebilir. Telefonda bağlantıyı kesene kadar izin verebilirsiniz: **Daha fazla → Deneyimli kullanıcılar için → Şu anda korunanlar**. Kendiniz eklediğiniz bir anahtarla bu sayfalar açılır.
-- **İki sunucu.** Bağlantı arka arkaya iki sunucudan geçebilir. İlk sunucu adresinizi görür ama siteleri görmez; ikincisi siteleri görür ama adresinizi görmez. Bağlantı yavaşlar. İkisi de aynı kişiye aitse veya ikinci sunucu şifreleme kullanmayan bir proxy ise bu yöntem işe yaramaz.
+- **Şifrelenmemiş sayfalar.** Uygulama, bulduğu ücretsiz sunucu ve proxy'ler üzerinden normal `http://` sayfalarını açmaz; sunucu sahibi bu sayfaları okuyup değiştirebilir. Telefonda bağlantıyı kesene kadar izin verebilirsiniz: **Daha fazla → Deneyimli kullanıcılar için → Şu an neler korunuyor**. Kendiniz eklediğiniz bir anahtarla bu sayfalar açılır.
+- **İki sunucu.** Bağlantı arka arkaya iki sunucudan geçebilir. İlk sunucu adresinizi görür ama siteleri görmez; ikincisi siteleri görür ama adresinizi görmez. Bağlantı yavaşlar. İkisi de aynı kişiye aitse veya ikinci sunucu şifreleme kullanmayan bir proxy ise bu yöntem işe yaramaz. Android'de **Daha fazla → Koruma** bölümünde **Mühürlü** seçeneği de vardır: arkasında Cloudflare WARP bulunan bir sunucu kullanır. Böylece sunucu sahibi sitelerinizi, Cloudflare ise adresinizi göremez. [Daha fazla bilgi](../vpn/double-protection.md)
 
 ## Uygulama neleri yapamaz?
 
@@ -68,6 +68,14 @@ Site adresi doğruysa ve tarayıcı **Güvenli değil** uyarısı vermediyse ya 
 - **Bilgisayarda:** **İnternet → Tüm yöntemler ve ayarlar → Ne kadar güvenli?** Aynı bağlantı, ücretsiz sunuculardan önceki soruda ve proxy listesinin altında da bulunur.
 - **Android telefonda:** **Daha fazla → Yardım → Ne kadar güvenli?**
 
-Yabancı sunucuları hiç kullanmak istemiyor musunuz? [Güvendiğiniz birinden proxy veya VPN alın](i-have-a-key.tr.md) ya da [kendi sunucunuzu kurun](own-server.tr.md). Uygulamanın kendisinin hangi adreslere bağlandığını [Gizlilik](../privacy.md) sayfasında bulabilirsiniz.
+## Telefonunuzda VPN kullanmak sizi riske atıyorsa
+
+Android'de **Daha fazla → Dikkat çekmeyen bir uygulama** bölümünü açın:
+
+- **Ana ekran simgesi ve adı.** Ana ekran ve Android TV için Hesap Makinesi, Notlar, Hava Durumu veya Saat'i seçin. Bildirimler nötr görünür ve kilit ekranında gizli kalır. Hızlı ayarlar düğmesi ve ana ekran widget'ı da nötr görünür; bunları kaldırabilirsiniz. Android, Android ayarlarında gerçek adı, bağlıyken durum çubuğunda VPN simgesini ve Android'in zorunlu tuttuğu sistem bildirimini yine gösterir.
+- **Uygulama kilidi.** Uygulama açılırken telefonunuzun parmak izi, yüz tanıma, PIN'i veya desenini isteyin. Kilit hemen devreye girebilir ya da uygulama arka planda 1 veya 5 dakika kaldıktan sonra devreye girebilir. Sayfalar son uygulamalar listesinde hiç görünmez. Bağlantı, hızlı ayarlar düğmesi ve bildirim düğmeleri çalışmaya devam eder; bağlantıyı kapatmanız engellenmez.
+- **Her şeyi sil.** Bir kez onaylayınca telefondaki kayıtlı tüm bağlantıları, ayarları, listeleri ve raporları siler, ardından uygulamayı yeni yüklenmiş gibi kapatır.
+
+Hiç yabancı sunucu kullanmamayı mı tercih edersiniz? [Güvendiğiniz birinden proxy veya VPN alın](i-have-a-key.tr.md) ya da [kendi sunucunuzu kurun](own-server.tr.md). Uygulamanın kendisinin hangi adreslere bağlandığını [Gizlilik](../privacy.md) sayfasında bulabilirsiniz.
 
 Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).

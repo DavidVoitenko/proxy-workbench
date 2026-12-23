@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: AGPL-3.0-only
 # Run from a trusted checkout in an ordinary 64-bit Windows PowerShell session.
 param(
     [string]$Arch,

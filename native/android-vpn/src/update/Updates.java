@@ -2,9 +2,15 @@
 package org.proxyworkbench.vpn.update;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -115,7 +121,8 @@ public final class Updates {
             String version = newest(mirror, source);
             if (version == null) continue;
             answered++;
-            if (code(version) <= installed) continue;
+            // TLS proves the word of GitHub. A mirror that names a still newer version could only hide the real one.
+            if (code(version) <= installed || places.contains(GITHUB) && code(version) > code(best)) continue;
             if (best == null || code(version) > code(best)) {
                 best = version;
                 places.clear();
@@ -214,17 +221,39 @@ public final class Updates {
         return found;
     }
 
-    private static String sha256(File file) throws IOException {
-        try (java.io.FileInputStream input = new java.io.FileInputStream(file)) {
-            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+    public static String sha256(File file) throws IOException {
+        try (FileInputStream input = new FileInputStream(file)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] block = new byte[64 << 10];
             for (int n; (n = input.read(block)) > 0; ) digest.update(block, 0, n);
-            StringBuilder text = new StringBuilder();
-            for (byte b : digest.digest()) text.append(String.format(java.util.Locale.ROOT, "%02x", b));
-            return text.toString();
+            return hex(digest.digest());
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
         }
+    }
+
+    public static void copyVerified(File source, OutputStream target, String expectedSha256) throws IOException {
+        if (expectedSha256 == null || expectedSha256.isEmpty()) throw new OpenNodes.Failure("unverified");
+        try (FileInputStream input = new FileInputStream(source)) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] block = new byte[64 << 10];
+            for (int n; (n = input.read(block)) > 0; ) {
+                digest.update(block, 0, n);
+                target.write(block, 0, n);
+            }
+            String actual = hex(digest.digest());
+            if (!MessageDigest.isEqual(expectedSha256.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8))) {
+                throw new OpenNodes.Failure("unverified");
+            }
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new AssertionError(impossible);
+        }
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder text = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) text.append(String.format(java.util.Locale.ROOT, "%02x", b));
+        return text.toString();
     }
 
     /**
@@ -234,18 +263,24 @@ public final class Updates {
      */
     public static Apk download(Found found, Apk own, File target, Source source, Inspector inspector) {
         boolean strange = false;
+        File part = new File(target.getParentFile(), target.getName() + ".part");
         for (Mirror mirror : found.mirrors) {
             boolean kept = false;
             try {
                 String sum = expected(mirror, found.version, source);
-                try (FileOutputStream file = new FileOutputStream(target)) {
+                try (FileOutputStream file = new FileOutputStream(part)) {
                     source.download(mirror.file(found.version), MAX_APK, file);
                     file.getFD().sync();
                 }
-                if (sum != null && !sum.equals(sha256(target))) continue;
-                Apk apk = inspector.inspect(target);
+                if (sum != null && !sum.equals(sha256(part))) continue;
+                Apk apk = inspector.inspect(part);
                 Verdict verdict = judge(own, apk);
                 if (verdict == Verdict.NEWER && apk.code == code(found.version)) {
+                    try {
+                        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (AtomicMoveNotSupportedException fallback) {
+                        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    }
                     kept = true;
                     return apk;
                 }
@@ -253,7 +288,7 @@ public final class Updates {
             } catch (IOException | OpenNodes.Failure unreachable) {
                 OpenNodes.Failure.passOn(unreachable); // else the next mirror may work
             } finally {
-                if (!kept) target.delete();
+                if (!kept) part.delete();
             }
         }
         throw new OpenNodes.Failure(strange ? "unverified" : "mirrors_failed");

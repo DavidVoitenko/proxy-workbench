@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! A descriptor inherited from outside Rust can also be a datagram socket.
 //! Such a pair may report peer credentials but has no reliable EOF on close.
 

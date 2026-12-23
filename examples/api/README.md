@@ -38,3 +38,5 @@ See [`docs/automation/api.md`](../../docs/automation/api.md) for the full endpoi
 - **401 Unauthorized:** `PROXY_WORKBENCH_KEY` is missing, malformed, expired, or revoked. Check that the environment variable is visible to your editor.
 - **403 Forbidden:** The key is valid, but lacks the required permission (for example `collections.read` or `jobs.read`). Issue a new scoped key with the needed read permission.
 - **404 Not Found:** The collection ID does not exist or is outside the key's scope (out-of-scope IDs intentionally return `404` so resource existence is not leaked).
+
+License: MIT. You may copy and use these examples freely.

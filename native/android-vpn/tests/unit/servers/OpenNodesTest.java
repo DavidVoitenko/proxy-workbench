@@ -376,8 +376,11 @@ public final class OpenNodesTest {
 
         same(OpenNodes.subscription(" https://sub.example/a?b=c\n"), "https://sub.example/a?b=c");
         same(OpenNodes.subscription("https://sub.example/a#Мой%20VPN"), "https://sub.example/a"); // other clients show this name
+        same(OpenNodes.subscription("https://sub.example:8443/a"), "https://sub.example:8443/a");
         for (String bad : new String[]{"http://sub.example/a", "https://user:x@sub.example/a", "https://sub.example",
-                "https://sub.example/a\nhttps://sub.example/b", REALITY, "https:// x/"}) expect(OpenNodes.subscription(bad) == null);
+                "https://sub.example/a\nhttps://sub.example/b", REALITY, "https:// x/",
+                "https://evil.com\u202emoc.elgoog/sub", "https://sub.example/a\u202e", "https://sub.example/a\u0007",
+                "https://bad host/a", "https://sub.example:99999/a"}) expect(OpenNodes.subscription(bad) == null);
         System.out.println("Open lists OK");
     }
 
@@ -400,11 +403,21 @@ public final class OpenNodesTest {
 
         String node = "\"type\":\"vless\",\"server\":\"a.example\",\"port\":443,\"uuid\":\"x\"";
         for (String bad : new String[]{node + ",\"dialer-proxy\":\"DIRECT\"", node + ",\"private-key\":\"/data/key\"",
-                node + ",\"xhttp-opts\":{\"download-settings\":{\"private-key\":\"/data/key\"}}", node + ",\"flow\":\"a\\u0000\"",
+                node + ",\"xhttp-opts\":{\"download-settings\":{\"private-key\":\"/data/key\"}}",
+                node + ",\"xhttp-opts\":{\"download-settings\":{\"Certificate\":\"/etc/hosts\"}}",
+                node + ",\"xhttp-opts\":{\"download-settings\":{\"private_key\":\"/dev/zero\"}}",
+                node + ",\"xhttp-opts\":{\"Download-Settings\":{\"Server\":\"192.168.1.1\",\"Port\":80,\"TLS\":false}}",
+                node + ",\"xhttp-opts\":{\"download_settings\":{\"server\":\"127.0.0.1\"}}",
+                node + ",\"xhttp-opts\":{\"download-settings\":{\"server\":\"evil.com\\u202e\\n\"}}",
+                node + ",\"flow\":\"a\\u0000\"",
                 node + ",\"flow\":\"\\u0080\"", node + ",\"flow\":\"\\ud83c\"", node + ",\"ws-opts\":{\"headers\":{\"X\\ufeff\":\"a\"}}",
                 node + ",\"ws-opts\":{\"a\":{\"b\":{\"c\":{\"d\":{\"e\":1}}}}}", node.replace("443", "70000"),
                 node.replace("443", "true"), node.replace("vless", "direct"), node.replace("a.example", "a b")})
             refuse("nothing_recognized", () -> OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[{" + bad + "}]}"));
+        // Valid mixed-case HTTP headers remain allowed, and download-settings.server is canonicalized.
+        OpenNodes.Import ws = OpenNodes.parse("{\"pwbpool\":2,\"nodes\":[{" + node
+            + ",\"ws-opts\":{\"headers\":{\"Host\":\"cdn.example\"}},\"xhttp-opts\":{\"download-settings\":{\"server\":\"DL.Example\"}}}]}");
+        expect(ws.nodes.size() == 1 && ws.nodes.get(0).detail().contains("dl.example"));
         for (String bad : new String[]{"{\"pwbpool\":2", "{\"pwbpool\":2,\"pwbpool\":2,\"nodes\":[]}", "{\"pwbpool\":2,\"nodes\":{}}",
                 "{\"pwbpool\":2,\"nodes\":[1.5]}", "{\"pwbpool\":2,\"nodes\":[]} x", "{\"pwbpool\":02,\"nodes\":[]}",
                 "{\"pwbpool\":2,\"nodes\":[\"\\x\"]}", "{\"pwbpool\":2,\"nodes\":" + new String(new char[40]).replace('\0', '[')})
@@ -895,8 +908,25 @@ public final class OpenNodesTest {
         expect(OpenNodes.EMPTY.hide(true).broken() && OpenNodes.EMPTY.hide(true).choose(OpenNodes.Mode.ALONE, null).broken() && !OpenNodes.EMPTY.broken());
     }
 
+    private static void delayIndex() {
+        List<OpenNodes.Node> nodes = new ArrayList<>();
+        Map<Integer, Integer> delays = new HashMap<>();
+        for (int i = 0; i < 64; i++) {
+            nodes.add(one("trojan://x@s" + i + ".example:443#S" + i));
+            delays.put(i, i == 0 ? 0 : i * 5);
+        }
+        delays.put(-1, 99);
+        delays.put(999, 99);
+        Map<String, Integer> index = OpenNodes.delayIndex(nodes, delays);
+        same(index.size(), 64);
+        same(index.get(nodes.get(0).key), 0);
+        same(index.get(nodes.get(17).key), 85);
+        expect(index.get("missing") == null);
+    }
+
     public static void main(String[] args) throws Exception {
         alwaysHidden();
+        delayIndex();
         services();
         keyLost();
         proxies();

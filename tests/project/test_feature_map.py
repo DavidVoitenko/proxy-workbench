@@ -20,8 +20,8 @@ class FeatureMap(unittest.TestCase):
         indexed = {item['id']: item for item in items}
         self.assertEqual(len(items), len(indexed))
         totals = Counter()
-        for prefix, filename in [('core', 'development/roadmap.ru.md'), ('extra', 'development/roadmap-2.ru.md'),
-                                 ('vpn', 'development/vpn-roadmap.ru.md')]:
+        for prefix, filename in [('mob', 'development/phone-roadmap.ru.md'), ('core', 'development/roadmap.ru.md'),
+                                 ('extra', 'development/roadmap-2.ru.md'), ('vpn', 'development/vpn-roadmap.ru.md')]:
             source = (DOCS / filename).read_text(encoding='utf-8')
             for number, status, text in re.findall(r'^\| ([^|]+?) \| ([^|]+?) \| (.*) \|$', source, re.M):
                 if status not in STATES:
@@ -40,8 +40,15 @@ class FeatureMap(unittest.TestCase):
                         self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
-        self.assertEqual(len(items), 196)
+        self.assertEqual(len(items), 248)
+        self.assertEqual(sum(item['id'].startswith('mob-') for item in items), 52)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
+        next_items = [item for item in items if item.get('next')]
+        self.assertEqual(len(next_items), 20)
+        self.assertTrue(all(item['id'].startswith('mob-') and item['status'] != 'verified' for item in next_items))
+        script = (DOCS / 'development/roadmap.js').read_text(encoding='utf-8')
+        sources_block = script.split('const sources = {', 1)[1].split('};', 1)[0]
+        self.assertLess(sources_block.index('mob:'), sources_block.index('core:'))
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 

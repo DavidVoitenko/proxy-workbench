@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">সার্ভার খোঁজা হচ্ছে</string>
+    <string name="ui_step_site">সাইট খোলা হচ্ছে</string>
+    <string name="ui_step_ready">প্রস্তুত</string>
+    <string name="ui_today">আজ</string>
+    <string name="ui_traffic_quiet">শান্ত</string>
+    <string name="ui_traffic_idle">পাতা খুললে গতি দেখা যাবে</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">অন্য উপায়</string>
+    <string name="ui_other_ways_hide">অন্য উপায় লুকান</string>
+    <string name="ui_more_purpose">কাজ অনুযায়ী বেছে নিন</string>
+</resources>

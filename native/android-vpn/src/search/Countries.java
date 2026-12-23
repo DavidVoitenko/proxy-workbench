@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.search;
 
+import java.text.CollationKey;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -88,9 +91,15 @@ public final class Countries {
         public final List<Country> near;           // checked countries near by, for VAIN
         public final Trouble.Reason trouble;       // REST: the search has ended for a reason that says nothing about the country, or null
         public final Trouble.Help help;            // the button for that, or null
+        public final boolean widened;              // nobody who names this country works, and servers that name none are asked now
+        public final int[] extra;                  // done and total of the look for more servers beside the connection, or null
+        public final boolean more;                 // such a look can begin
 
         public Place(Stage stage, int done, int total, int asked, boolean keeps, boolean hidden, boolean vain, String using, List<Finds.Found> servers, List<Country> near,
-              Trouble.Reason trouble, Trouble.Help help) {
+              Trouble.Reason trouble, Trouble.Help help, boolean widened, int[] extra, boolean more) {
+            this.widened = widened;
+            this.extra = extra;
+            this.more = more;
             this.trouble = trouble;
             this.help = help;
             this.stage = stage;
@@ -127,76 +136,235 @@ public final class Countries {
 
     private Countries() { }
 
+    private static final int MAX_LOCALES = 2, MAX_SPELLED = 600;
+    private static final Map<String, Map<String, String>> NAMES = new LinkedHashMap<String, Map<String, String>>(4, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Map<String, String>> eldest) { return size() > MAX_LOCALES; }
+    };
+    private static final Map<String, Map<String, CollationKey>> KEYS = new LinkedHashMap<String, Map<String, CollationKey>>(4, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Map<String, CollationKey>> eldest) { return size() > MAX_LOCALES; }
+    };
+
     private static Locale words() { return Locale.forLanguageTag(Lang.t("language_code")); }
 
     public static String name(String code) {
-        String name = new Locale("", code).getDisplayCountry(words());
-        return name.isEmpty() ? code : name;
+        String lang = Lang.t("language_code");
+        synchronized (NAMES) {
+            Map<String, String> table = NAMES.computeIfAbsent(lang, k -> new HashMap<>());
+            String cached = table.get(code);
+            if (cached != null) return cached;
+            String name = new Locale("", code).getDisplayCountry(Locale.forLanguageTag(lang));
+            String out = name.isEmpty() ? code : name;
+            if (table.size() < MAX_SPELLED) table.put(code, out);
+            return out;
+        }
+    }
+
+    private static CollationKey collationKey(String lang, String code, Collator collator) {
+        synchronized (KEYS) {
+            Map<String, CollationKey> table = KEYS.computeIfAbsent(lang, k -> new HashMap<>());
+            CollationKey cached = table.get(code);
+            if (cached != null) return cached;
+            CollationKey key = collator.getCollationKey(name(code));
+            if (table.size() < MAX_SPELLED) table.put(code, key);
+            return key;
+        }
+    }
+
+    /** How the page Countries is sorted. The person's own servers always come first. */
+    public enum Order {
+        SPEED,      // the checked ones by speed, then all others by name
+        NAME,
+        MANY,       // most servers first
+        REGION      // by part of the world, inside it as with SPEED
+    }
+
+    /** Parts of the world in the order of the page. A country that none of them names stands in the last one. */
+    public enum Region {
+        EUROPE("AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK"),
+        ASIA("AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE"),
+        AMERICA("AG AI AR AW BB BL BM BO BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI"),
+        OCEANIA("AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS"),
+        AFRICA("");
+
+        private final String codes;
+        private static final Map<String, Region> BY_CODE = new HashMap<>();
+        static {
+            for (Region region : values()) {
+                if (region.codes.isEmpty()) continue;
+                for (String code : region.codes.split(" ")) BY_CODE.put(code, region);
+            }
+        }
+        Region(String codes) { this.codes = codes; }
+
+        public static Region of(String code) {
+            Region found = BY_CODE.get(code);
+            return found != null ? found : AFRICA;
+        }
     }
 
     public static List<Country> list(List<Server> servers, String chosen) { return list(servers, Collections.emptyMap(), chosen); }
+
+    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen) { return list(servers, claimed, chosen, Order.SPEED); }
+
+    private static final class Count {
+        int servers, claimed, ms;
+        boolean own;
+    }
 
     /**
      * Countries with a server of the person first, then the checked ones by speed, then all others by name. `claimed`: how
      * many servers of the lists name the country. `chosen` can be null.
      */
-    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen) {
-        Map<String, Country> rows = new TreeMap<>();
-        for (Map.Entry<String, Integer> row : claimed.entrySet())
-            if (row.getValue() > 0) rows.put(row.getKey(), new Country(row.getKey(), 0, row.getValue(), false, 0, row.getKey().equals(chosen)));
-        for (Server server : servers) if (server.code != null) {
-            Country old = rows.get(server.code);
-            int ms = old == null || old.ms == 0 ? server.ms : server.ms == 0 ? old.ms : Math.min(old.ms, server.ms);
-            rows.put(server.code, new Country(server.code, old == null ? 1 : old.servers + 1, claimed.getOrDefault(server.code, 0), server.own || old != null && old.own, ms,
-                server.code.equals(chosen)));
+    public static List<Country> list(List<Server> servers, Map<String, Integer> claimed, String chosen, Order sorted) {
+        Map<String, Count> acc = new HashMap<>(claimed.size() + servers.size());
+        for (Map.Entry<String, Integer> row : claimed.entrySet()) {
+            if (row.getValue() > 0) {
+                Count c = new Count();
+                c.claimed = row.getValue();
+                acc.put(row.getKey(), c);
+            }
         }
-        List<Country> list = new ArrayList<>(rows.values());
-        Collator names = Collator.getInstance(words());
-        Map<String, java.text.CollationKey> order = new TreeMap<>();
-        for (Country row : list) order.put(row.code, names.getCollationKey(row.name()));
-        list.sort(Comparator.comparing((Country row) -> !row.own).thenComparing(row -> !row.checked()).thenComparing(Country::speed)
-            .thenComparing(row -> order.get(row.code)));
+        for (Server server : servers) if (server.code != null) {
+            Count c = acc.get(server.code);
+            if (c == null) {
+                c = new Count();
+                Integer claim = claimed.get(server.code);
+                c.claimed = claim == null ? 0 : claim;
+                acc.put(server.code, c);
+            }
+            c.servers++;
+            if (server.own) c.own = true;
+            if (server.ms > 0 && (c.ms == 0 || server.ms < c.ms)) c.ms = server.ms;
+        }
+        List<Country> list = new ArrayList<>(acc.size());
+        for (Map.Entry<String, Count> entry : acc.entrySet()) {
+            String code = entry.getKey();
+            Count c = entry.getValue();
+            list.add(new Country(code, c.servers, c.claimed, c.own, c.ms, code.equals(chosen)));
+        }
+        String lang = Lang.t("language_code");
+        Collator names = Collator.getInstance(Locale.forLanguageTag(lang));
+        Map<String, CollationKey> order = new HashMap<>(list.size());
+        for (Country row : list) order.put(row.code, collationKey(lang, row.code, names));
+        Comparator<Country> own = Comparator.comparing(row -> !row.own), name = Comparator.comparing(row -> order.get(row.code)),
+            speed = Comparator.comparing((Country row) -> !row.checked()).thenComparing(Country::speed).thenComparing(name);
+        list.sort(own.thenComparing(sorted == Order.NAME ? name : sorted == Order.MANY ? Comparator.comparingInt((Country row) -> -Math.max(row.claimed, row.servers)).thenComparing(name)
+            : sorted == Order.REGION ? Comparator.comparing((Country row) -> Region.of(row.code)).thenComparing(speed) : speed));
         return Collections.unmodifiableList(list);
     }
 
     // ---- The search field ----
 
     private static final java.util.regex.Pattern MARKS = java.util.regex.Pattern.compile("\\p{M}+"), REST = java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
-    private static final Map<String, String[]> SPELLED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static String spelledLang = "";
+    private static final Map<String, String[]> SPELLED = new LinkedHashMap<String, String[]>(256, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, String[]> eldest) { return size() > MAX_SPELLED; }
+    };
 
     private static String simple(String text) {
+        int len = text.length();
+        boolean asciiPlain = true;
+        boolean hasUpper = false;
+        boolean lastSpace = true;
+        boolean needsTrim = false;
+        for (int i = 0; i < len; i++) {
+            char c = text.charAt(i);
+            if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+                lastSpace = false;
+            } else if (c >= 'A' && c <= 'Z') {
+                hasUpper = true;
+                lastSpace = false;
+            } else if (c == ' ') {
+                if (lastSpace) needsTrim = true;
+                lastSpace = true;
+            } else {
+                asciiPlain = false;
+                break;
+            }
+        }
+        if (asciiPlain) {
+            if (!hasUpper && !needsTrim && !lastSpace) return text;
+            StringBuilder sb = new StringBuilder(len);
+            boolean space = true;
+            for (int i = 0; i < len; i++) {
+                char c = text.charAt(i);
+                if (c >= 'A' && c <= 'Z') {
+                    sb.append((char) (c + 32));
+                    space = false;
+                } else if (c >= 'a' && c <= 'z' || c >= '0' && c <= '9') {
+                    sb.append(c);
+                    space = false;
+                } else if (!space) {
+                    sb.append(' ');
+                    space = true;
+                }
+            }
+            if (sb.length() > 0 && sb.charAt(sb.length() - 1) == ' ') sb.setLength(sb.length() - 1);
+            return sb.toString();
+        }
         String bare = MARKS.matcher(java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)).replaceAll("");
         return REST.matcher(bare.toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
     }
 
-    /** The name in the language of the app and the English one, as simple() writes them, and behind them the everyday ones. */
+    /** The name in the language of the app and the English one, with a leading space, and behind them the everyday ones. */
     private static String[] spelled(String code) {
-        return SPELLED.computeIfAbsent(Lang.t("language_code") + code, key -> {
+        String lang = Lang.t("language_code");
+        synchronized (SPELLED) {
+            if (!lang.equals(spelledLang)) {
+                SPELLED.clear();
+                spelledLang = lang;
+            }
+            String[] cached = SPELLED.get(code);
+            if (cached != null) return cached;
             List<String> names = new ArrayList<>();
-            names.add(simple(name(code)));
-            names.add(simple(new Locale("", code).getDisplayCountry(Locale.ENGLISH)));
-            for (String name : Spellings.of(code).split(",")) if (!name.isEmpty()) names.add(simple(name));
-            return names.toArray(new String[0]);
-        });
+            names.add(" " + simple(name(code)));
+            names.add(" " + simple(new Locale("", code).getDisplayCountry(Locale.ENGLISH)));
+            for (String name : Spellings.of(code).split(",")) if (!name.isEmpty()) names.add(" " + simple(name));
+            String[] out = names.toArray(new String[0]);
+            SPELLED.put(code, out);
+            return out;
+        }
+    }
+
+    private static boolean matchesSimple(String code, String wanted, String needle, String flagCode) {
+        if (wanted.isEmpty()) return true;
+        if (code.length() >= wanted.length() && code.regionMatches(true, 0, wanted, 0, wanted.length())) return true;
+        for (String name : spelled(code))
+            if (name.contains(needle)) return true;
+        return code.equals(flagCode);
     }
 
     /** By the name in the language of the app, by the English one, by the code, and by a city or a short name such as "UK". */
     public static boolean matches(String code, String query) {
         String wanted = simple(query);
         if (wanted.isEmpty()) return true;
-        if (code.toLowerCase(Locale.ROOT).startsWith(wanted)) return true;
-        for (String name : spelled(code))
-            if ((" " + name).contains(wanted.length() < 3 ? " " + wanted : wanted)) return true;
-        return wanted.length() > 1 && code.equals(Flag.code(wanted));
+        String needle = wanted.length() < 3 ? " " + wanted : wanted;
+        String flagCode = wanted.length() > 1 ? Flag.code(wanted) : null;
+        return matchesSimple(code, wanted, needle, flagCode);
+    }
+
+    /** Filters countries normalizing the query once. */
+    public static List<Country> filter(List<Country> list, String query) {
+        String wanted = simple(query);
+        if (wanted.isEmpty()) return list;
+        String needle = wanted.length() < 3 ? " " + wanted : wanted;
+        String flagCode = wanted.length() > 1 ? Flag.code(wanted) : null;
+        List<Country> found = new ArrayList<>();
+        for (Country item : list) if (matchesSimple(item.code, wanted, needle, flagCode)) found.add(item);
+        return found;
     }
 
     /** A country that exists and has no server in any list, so the page can say that, or null. */
     public static String known(String query) {
         String wanted = simple(query), found = null;
         if (wanted.length() < 3) return null;
-        for (String code : Locale.getISOCountries()) if (spelled(code)[0].startsWith(wanted) || spelled(code)[1].startsWith(wanted)) {
-            if (found != null) return null;
-            found = code;
+        String prefix = " " + wanted;
+        for (String code : Locale.getISOCountries()) {
+            String[] names = spelled(code);
+            if (names[0].startsWith(prefix) || names[1].startsWith(prefix)) {
+                if (found != null) return null;
+                found = code;
+            }
         }
         return found;
     }

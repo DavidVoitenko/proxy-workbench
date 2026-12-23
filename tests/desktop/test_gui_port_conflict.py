@@ -152,7 +152,7 @@ class GuiPortConflictTests(unittest.TestCase):
         denial.winerror = 10013
         listener = Mock()
         listener.server_bind.side_effect = denial
-        with patch.object(gui, 'LocalHTTPServer', return_value=listener), \
+        with patch.object(gui, '_GuiHTTPServer', return_value=listener), \
                 patch.object(gui, 'sys', SimpleNamespace(platform='win32')), \
                 patch.object(socket, 'SO_EXCLUSIVEADDRUSE', 1002, create=True):
             with self.assertRaisesRegex(SystemExit, f'denied access to interface port {PORT}'):

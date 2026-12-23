@@ -357,6 +357,38 @@ func TestSearchFindsBridges(t *testing.T) {
 	if visits.Load() == 0 {
 		t.Fatal("the second bridge was not asked")
 	}
+	// A network that swallows every known bridge: they hold all places, and a volunteer is asked all the same.
+	door, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer door.Close()
+	came := make(chan time.Time, 9)
+	go func() {
+		for {
+			conn, err := door.Accept()
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			came <- time.Now()
+		}
+	}()
+	book.Bridges = []string{strings.Replace(volunteer, meeting.URL, "https://"+door.Addr().String(), 1)}
+	for range together + 1 {
+		book.Bridges = append(book.Bridges, deaf(t, first))
+	}
+	crowd, _ := torOf(t, &torTask{Program: "/x", Folder: t.TempDir()}, "XX")
+	began = time.Now()
+	go crowd.search(nil)
+	select {
+	case at := <-came:
+		if wait := at.Sub(began); wait < volunteers || wait > 1500*time.Millisecond {
+			t.Fatal("the volunteer was asked after", wait)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the volunteer has waited for the dead ones")
+	}
 	// Nobody answers.
 	book.Bridges = nil
 	silent, _ := torOf(t, &torTask{Program: "/x", Folder: t.TempDir(), Own: []string{deaf(t, first)}}, "")

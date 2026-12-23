@@ -13,6 +13,7 @@ import re
 import stat
 
 from . import server as gateway
+from proxy_workbench.base.held import patiently
 from proxy_workbench.proxies.checks.engine import retry_file_access
 
 
@@ -24,7 +25,7 @@ def _saved(path):
     """The password in the file, or None when nobody should go on using it."""
     flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
     try:
-        with os.fdopen(os.open(path, flags), 'rb') as stream:
+        with os.fdopen(patiently(lambda: os.open(path, flags)), 'rb') as stream:
             info = os.fstat(stream.fileno())
             if os.name == 'posix' and (info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077):
                 return None

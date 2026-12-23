@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">Lisenziyalar</string>
+    <string name="licences_own">Bu tətbiq GPL-3.0 lisenziyası ilə qorunur. Ondan istifadə, surətini çıxarmaq, başqasına vermək və dəyişmək olar. Tətbiqi başqasına verən şəxs mənbə kodunu da verməlidir. Zəmanət verilmir.</string>
+    <string name="licences_source">Mənbə kodu</string>
+    <string name="licences_text">GPL-3.0 mətni</string>
+    <string name="licences_parts">Başqa müəlliflərin hissələri: %1$s</string>
+    <string name="licences_core">Bağlantı GPL-3.0 lisenziyalı Mihomo ilə işləyir. Mihomo tətbiqə daxildir, buna görə bütün tətbiq də həmin lisenziya ilə qorunur.</string>
+</resources>

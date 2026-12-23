@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Redes bloqueadas</string>
+    <string name="closed_lead">Em algumas redes, certos sites só abrem em determinados horários. Nesses casos, não dá para baixar nada, então os servidores precisam estar no celular antes.</string>
+    <string name="closed_net_ordinary">Rede comum</string>
+    <string name="closed_net_approved">Aqui, só sites autorizados abrem</string>
+    <string name="closed_net_offline">Sem internet</string>
+    <string name="closed_net_unknown">Ainda não verificada nesta rede</string>
+    <string name="closed_short_approved">Só sites autorizados</string>
+    <string name="closed_short_offline">Sem internet</string>
+    <string name="closed_short_ordinary_ready">Comum, reserva pronta</string>
+    <string name="closed_short_ordinary_empty">Comum, sem reserva</string>
+    <string name="closed_short_ready">Reserva pronta</string>
+    <string name="closed_short_empty">Ainda sem reserva</string>
+    <string name="closed_short_preparing">Preparando reserva</string>
+    <string name="closed_net_section">Esta rede</string>
+    <string name="closed_check_now">Ver agora</string>
+    <string name="closed_reserve_section">Reserva de servidores</string>
+    <string name="closed_reserve_ready">Reserva pronta: %1$s</string>
+    <string name="closed_reserve_ready_at">Reserva pronta: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Ainda sem reserva</string>
+    <string name="closed_servers_one">%1$s servidor</string>
+    <string name="closed_servers_few">%1$s servidores</string>
+    <string name="closed_servers_many">%1$s servidores</string>
+    <string name="closed_updated_today">atualizado hoje às %1$s</string>
+    <string name="closed_updated_yesterday">atualizado ontem às %1$s</string>
+    <string name="closed_updated_on">atualizado em %1$s</string>
+    <string name="closed_reserve_honest">A reserva aumenta a chance de conexão, mas não garante nada.</string>
+    <string name="closed_mobile_data">Com dados móveis, isso consome menos de 1 MB.</string>
+    <string name="closed_get_ready">Preparar</string>
+    <string name="closed_progress_lists">Carregando listas de servidores…</string>
+    <string name="closed_progress_starting">Checando servidores…</string>
+    <string name="closed_progress_testing">Verificando servidores: %1$s de %2$s</string>
+    <string name="closed_two_servers">Indisponível enquanto dois servidores seguidos estiverem ativados.</string>
+    <string name="closed_prepare_empty">Não foi possível carregar as listas de servidores nesta rede. Tente em uma rede comum.</string>
+    <string name="closed_prepare_none">Nenhum dos servidores verificados respondeu agora. Tente mais tarde ou em outra rede.</string>
+    <string name="closed_help_section">O que mais ajuda</string>
+    <string name="closed_help_entry">Servidor próprio para redes bloqueadas</string>
+    <string name="closed_help_entry_hint">Verificar sua rede para encontrar um servidor pessoal</string>
+    <string name="closed_help_give">Compartilhar o app sem internet</string>
+    <string name="closed_help_give_hint">Envie como arquivo ou compartilhe por Wi-Fi</string>
+</resources>

@@ -8,6 +8,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,13 +35,88 @@ public final class ReserveKeeper {
     private static final int SMALL = 60; // servers to test on mobile data, less than a megabyte
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Object FILE = new Object();
+    /** Snapshot of the reserve file and any running collection. */
+    public static final class Status {
+        public final int count;
+        public final long at;
+        public final boolean running;
+        public final boolean testing;
+        public final int done;
+        public final int total;
+
+        Status(int count, long at, boolean running, boolean testing, int done, int total) {
+            this.count = count;
+            this.at = at;
+            this.running = running;
+            this.testing = testing;
+            this.done = done;
+            this.total = total;
+        }
+    }
+
+    public static volatile Runnable changed;
     // On the main thread.
     private static long next;
     private static Object turn;             // of the collection that runs
     private static Look.Download download;
     private static CoreSession test;
+    private static boolean testing, manual;
+    private static int done, total;
+    private static String outcome;
 
     private ReserveKeeper() { }
+
+    private static void notifyChanged() {
+        Runnable listener = changed;
+        if (listener == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) listener.run();
+        else MAIN.post(ReserveKeeper::notifyChanged);
+    }
+
+    /** Public bridge to AutoRun.limited() for screens that show the network state. */
+    public static boolean limited(Context context) { return AutoRun.limited(context); }
+
+    /** Reads only the cached count and date plus live progress state on the main thread. */
+    public static Status status(Context context) {
+        SharedPreferences prefs = memory(context);
+        return new Status(prefs.getInt("count", 0), prefs.getLong("at", 0), turn != null, testing, done, total);
+    }
+
+    /** Returns and clears the last outcome of a manual prepare() run, if any. */
+    public static String takeOutcome() {
+        String value = outcome;
+        outcome = null;
+        return value;
+    }
+
+    public static void cancel() { stop(); }
+
+    /**
+     * Starts a manual collection using the same flow as consider(). Returns null if started
+     * (or already running), or a string/Problem code explaining why it could not start.
+     */
+    public static String prepare(Context context) {
+        if (turn != null) {
+            manual = true;
+            notifyChanged();
+            return null;
+        }
+        if (Shield.doubled(context) && !Shield.sealed(context)) return "closed_two_servers";
+        if (AutoRun.view().running()) return "error_busy";
+        if (!AutoRun.strangers(context)) return "error_generic";
+        String link = Look.link(context);
+        if (link == null) return "no_network";
+        if ("vpn".equals(link)) return "vpn_is_on";
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        Network network = networks.getActiveNetwork();
+        NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
+        if (!CoreSession.eligible(caps, false)) return "no_network";
+        boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+        outcome = null;
+        manual = true;
+        collect(context.getApplicationContext(), network, small, true);
+        return null;
+    }
 
     // The file is sealed and slow to open, so the main thread only reads its size and date.
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("reserve", Context.MODE_PRIVATE); }
@@ -57,6 +133,7 @@ public final class ReserveKeeper {
             try { OpenStore.save(context, after); }
             catch (Exception full) { return; }
             memory(context).edit().putInt("count", after.list.nodes.size()).putLong("at", after.at).apply();
+            MAIN.post(ReserveKeeper::notifyChanged);
         }
     }
 
@@ -124,55 +201,74 @@ public final class ReserveKeeper {
     /** Called often on the main thread, for example with every message of the core. */
     public static void consider(Context context) {
         long now = SystemClock.elapsedRealtime();
-        if (now < next || turn != null || Shield.doubled(context)) return; // the test would tell second servers who is here
+        if (now < next || turn != null || Shield.doubled(context) && !Shield.sealed(context)) return; // the test would tell second servers who is here
+        PowerManager power = context.getSystemService(PowerManager.class);
+        if (power != null && !power.isInteractive()) return;
         next = now + 60_000;
         SharedPreferences memory = memory(context);
+        long jitter = Spread.jitter(Known.seed(context), "reserve", Spread.JITTER_S);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)
-            || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000)) return;
+            || !Reserve.due(memory.getInt("count", 0), memory.getLong("collected", 0), System.currentTimeMillis() / 1000, jitter)) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
-        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
-        if (!CoreSession.current(networks, network, false)) return;
+        NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
+        if (!CoreSession.eligible(caps, false)) return;
         // Networks with approved sites are found most on mobile data, so a phone that has nothing else needs a reserve too.
         boolean small = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
         long age = System.currentTimeMillis() / 1000 - memory.getLong("collected", 0);
-        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY)) return;
+        if (small && (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) || age >= 0 && age < 3 * Reserve.DAY + jitter)) return;
         next = now + (small ? 6 : 1) * PAUSE_MS;
-        collect(context.getApplicationContext(), network, small);
+        collect(context.getApplicationContext(), network, small, false);
     }
 
     /** A search needs the network for itself, and the consent may be withdrawn. */
     static void stop() {
+        boolean had = turn != null || download != null || test != null || testing || done != 0 || total != 0;
         turn = null;
+        testing = false;
+        done = 0;
+        total = 0;
+        manual = false;
         if (download != null) download.cancel();
         if (test != null) test.cancel();
         download = null;
         test = null;
+        if (had) notifyChanged();
     }
 
-    private static void collect(Context context, Network network, boolean small) {
+    private static void collect(Context context, Network network, boolean small, boolean allowGeneral) {
         Object mine = turn = new Object();
+        testing = false;
+        done = 0;
+        total = 0;
+        notifyChanged();
         later(() -> {
             OpenNodes found = OpenNodes.EMPTY;
             try {
                 Look.Download task = new Look.Download(context, OpenStore.load(context).state, 60_000, null);
                 MAIN.post(() -> { if (turn == mine) download = task; else task.cancel(); });
-                List<PublicLists.Source> all = PublicLists.read(asset(context, "public_sources.json"));
-                List<PublicLists.Source> lists = Reserve.sources(all, Look.country(context).toLowerCase(java.util.Locale.ROOT));
-                if (small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+                List<PublicLists.Source> all = PublicLists.all(asset(context, "public_sources.json"));
+                String country = Look.country(context).toLowerCase(java.util.Locale.ROOT);
+                List<PublicLists.Source> lists = allowGeneral
+                    ? Reserve.prepareSources(all, country, small)
+                    : Reserve.sources(all, country);
+                if (!allowGeneral && small) lists.removeIf(source -> !source.purpose.equals("whitelist"));
+                boolean generalFallback = allowGeneral && Reserve.sources(all, country).isEmpty();
+                int cap = small ? SMALL : generalFallback ? Reserve.TESTS : Integer.MAX_VALUE;
                 java.util.Set<String> done = new java.util.HashSet<>();
                 List<OpenNodes.Node> nodes = new ArrayList<>();
                 // A look at the lists ends soon after the first one, so what is missing has another turn.
-                for (int before = -1; before < done.size() && done.size() < 64 && !lists.isEmpty(); ) {
+                long seed = Known.seed(context);
+                for (int before = -1; before < done.size() && done.size() < 64 && nodes.size() < cap && !lists.isEmpty(); ) {
                     before = done.size();
-                    PublicLists.load(lists, true, task, (source, list) -> {
+                    PublicLists.load(lists, true, task, seed, (source, list) -> {
                         done.add(source.id);
                         nodes.addAll(list.nodes);
-                        return done.size() < 64;
+                        return done.size() < 64 && nodes.size() < cap;
                     });
                     lists.removeIf(source -> done.contains(source.id));
                 }
-                found = OpenNodes.strangers(small && nodes.size() > SMALL ? nodes.subList(0, SMALL) : nodes);
+                found = OpenNodes.strangers(nodes.size() > cap ? nodes.subList(0, cap) : nodes);
                 java.util.Set<String> names = new java.util.LinkedHashSet<>();
                 for (OpenNodes.Node node : found.nodes) if (!OpenNodes.literal((String) node.options.get("server"))) names.add((String) node.options.get("server"));
                 found = Reserve.pinned(found, task.addresses(names));
@@ -181,21 +277,50 @@ public final class ReserveKeeper {
             MAIN.post(() -> {
                 if (turn != mine) return;
                 download = null;
-                if (list.nodes.isEmpty()) turn = null;
-                else test(context, network, list, mine);
+                if (list.nodes.isEmpty()) {
+                    boolean wasManual = manual;
+                    stop();
+                    if (wasManual) {
+                        outcome = "closed_prepare_empty";
+                        notifyChanged();
+                    }
+                } else test(context, network, list, mine);
             });
         });
     }
 
     private static void test(Context context, Network network, OpenNodes list, Object mine) {
         OpenNodes.Report[] last = {null};
-        test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> last[0] = report, null, result -> {
+        testing = true;
+        done = 0;
+        total = list.nodes.size();
+        notifyChanged();
+        test = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + TEST_MS, report -> {
+            last[0] = report;
+            if (turn == mine && report != null && report.delays.size() != done) {
+                done = report.delays.size();
+                notifyChanged();
+            }
+        }, null, result -> {
             if (turn != mine) return;
+            boolean wasManual = manual;
             stop();
-            if (last[0] == null) return;
+            if (last[0] == null) {
+                if (wasManual) {
+                    outcome = "closed_prepare_none";
+                    notifyChanged();
+                }
+                return;
+            }
             // Also when all of them are silent: another test within the day would only cost data and battery.
             memory(context).edit().putLong("collected", System.currentTimeMillis() / 1000).apply();
-            if (result != Pool.Check.PASSED) return;
+            if (result != Pool.Check.PASSED) {
+                if (wasManual) {
+                    outcome = "closed_prepare_none";
+                    notifyChanged();
+                }
+                return;
+            }
             List<Map.Entry<Integer, Integer>> rows = new ArrayList<>(last[0].delays.entrySet());
             rows.removeIf(row -> row.getValue() <= 0 || row.getKey() < 0 || row.getKey() >= list.nodes.size());
             rows.sort(Map.Entry.comparingByValue());
@@ -203,6 +328,10 @@ public final class ReserveKeeper {
             for (Map.Entry<Integer, Integer> row : rows) {
                 alive.add(list.nodes.get(row.getKey()));
                 Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
+            }
+            if (alive.isEmpty() && wasManual) {
+                outcome = "closed_prepare_none";
+                notifyChanged();
             }
             later(() -> {
                 try {

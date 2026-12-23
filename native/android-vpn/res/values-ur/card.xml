@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">نتیجہ شیئر کریں</string>
+    <string name="card_safe_vpn">تصویر دیکھنے والے سب لوگوں کو پتا چل جائے گا کہ آپ VPN استعمال کرتے ہیں۔ اسے صرف وہاں دکھائیں جہاں آپ کے لیے محفوظ ہو۔</string>
+    <string name="card_safe_proxies">تصویر دیکھنے والے سب لوگوں کو پتا چل جائے گا کہ آپ پراکسی استعمال کرتے ہیں۔ اسے صرف وہاں دکھائیں جہاں آپ کے لیے محفوظ ہو۔</string>
+    <string name="card_square">چوکور</string>
+    <string name="card_wide">چوڑا</string>
+    <string name="card_country">سرور کا ملک دکھائیں</string>
+    <string name="card_save">گیلری میں محفوظ کریں</string>
+    <string name="card_saved">گیلری کے ”Workbench VPN“ فولڈر میں محفوظ ہو گیا۔</string>
+    <string name="card_copy">تصویر کاپی کریں</string>
+    <string name="card_copy_text">متن کاپی کریں</string>
+    <string name="card_words">پیغام کا متن</string>
+    <string name="card_note">تصویر آپ کے فون پر بنائی گئی اور کہیں بھی نہیں بھیجی گئی۔ اس میں آپ کا پتہ، انٹرنیٹ فراہم کنندہ یا شہر نہیں دکھایا گیا۔</string>
+    <string name="card_failed">تصویر نہیں بن سکی۔ فون میں کچھ جگہ خالی کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="card_clean">صاف پتہ</string>
+    <string name="card_hidden">کوئی لیک نہیں</string>
+    <string name="card_free">مفت</string>
+    <string name="card_countries">ملک: %1$s</string>
+    <string name="card_working">چلتی ہوئی پراکسیز</string>
+    <string name="card_seconds">%1$s سیکنڈ میں</string>
+    <string name="card_minutes">%1$s منٹ میں</string>
+    <string name="card_found">چلتی ہوئی پراکسیز ملیں: %1$s</string>
+    <string name="card_what">مفت VPN اور پراکسیز</string>
+    <string name="card_open">GitHub پر اوپن سورس</string>
+    <string name="card_mine">ابھی میرا VPN: %1$s</string>
+    <string name="card_about">Proxy Workbench: مفت اوپن سورس VPN اور پراکسیز</string>
+</resources>

@@ -54,6 +54,8 @@ type slow struct {
 	most    *atomic.Int32
 }
 
+func (slow) Type() C.AdapterType { return C.Direct }
+
 func (s slow) URLTest(ctx context.Context, _ string, _ utils.IntRanges[uint16]) (uint16, error) {
 	if now := s.running.Add(1); now > s.most.Load() {
 		s.most.Store(now)
@@ -129,6 +131,8 @@ func TestDeadNodesDoNotHoldUpTheRest(t *testing.T) {
 
 type broken struct{ C.Proxy }
 
+func (broken) Type() C.AdapterType { return C.Direct }
+
 func (broken) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
 	panic("the core")
 }
@@ -168,6 +172,8 @@ type stubborn struct {
 	failures int
 	times    int
 }
+
+func (*stubborn) Type() C.AdapterType { return C.Direct }
 
 func (s *stubborn) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
 	if s.times++; s.times <= s.failures {
@@ -721,5 +727,74 @@ func TestWholeCore(t *testing.T) {
 	// Visited names must not outlive the process.
 	if files, err := os.ReadDir("."); err != nil || len(files) != 0 {
 		t.Fatal("the core left files", files, err)
+	}
+}
+
+type dialFailProxy struct {
+	C.Proxy
+}
+
+func (dialFailProxy) Type() C.AdapterType { return C.Direct }
+
+func (dialFailProxy) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	return 25, nil
+}
+
+func (dialFailProxy) DialContext(context.Context, *C.Metadata) (C.Conn, error) {
+	return nil, errors.New("carries no data")
+}
+
+func TestWholeRejectsServerThatCarriesNoData(t *testing.T) {
+	var cut atomic.Bool
+	w := whole{Proxy: dialFailProxy{}, cut: &cut}
+	delay, err := w.URLTest(context.Background(), "http://127.0.0.1:1/", nil)
+	if delay != 0 || err == nil {
+		t.Fatalf("expected failure when trip returns 0, got delay=%d err=%v cut=%v", delay, err, cut.Load())
+	}
+}
+
+func TestOrderGoodSpreadsTenThousandDevices(t *testing.T) {
+	rows := make([]tested, 0, 310)
+	for i := range 300 {
+		rows = append(rows, tested{at: i, delay: 80 + i%41})
+	}
+	for i := range 10 {
+		rows = append(rows, tested{at: 300 + i, delay: 450 + i*50})
+	}
+	keyOf := func(at int) string { return fmt.Sprintf("node-%d", at) }
+	counts := make([]int, 300)
+	slow := 0
+	const devices = 10_000
+	var state uint64 = 20261223
+	for range devices {
+		state = state*6364136223846793005 + 1442695040888963407
+		seed := state>>11 | 1
+		ordered := orderGood(rows, seed, keyOf)
+		if ordered[0].at >= 300 {
+			slow++
+		} else {
+			counts[ordered[0].at]++
+		}
+	}
+	if slow != 0 {
+		t.Fatalf("slow server chosen %d times", slow)
+	}
+	fair := float64(devices) / 300.0
+	maxLoad, minLoad := 0, devices
+	for _, c := range counts {
+		if c > maxLoad {
+			maxLoad = c
+		}
+		if c < minLoad {
+			minLoad = c
+		}
+	}
+	if minLoad == 0 || float64(maxLoad) > 3*fair {
+		t.Fatalf("unbalanced spread: min=%d max=%d fair=%.2f", minLoad, maxLoad, fair)
+	}
+	// Seed 0 keeps exact fastest order.
+	exact := orderGood(rows, 0, keyOf)
+	if exact[0].delay != 80 {
+		t.Fatalf("seed 0 did not pick fastest: %+v", exact[0])
 	}
 }

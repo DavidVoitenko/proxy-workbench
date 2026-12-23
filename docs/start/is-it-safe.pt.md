@@ -33,10 +33,10 @@ Por que não usar torrents: todos que compartilham o mesmo arquivo veem o endere
 
 ## O que protege você
 
-- **Criptografia dos sites: `https://`.** Com ela, o dono do servidor vê o nome do site, mas não o que você lê e digita. Qualquer pessoa pode ler e alterar uma página que o navegador marcar como “Não seguro”. Se o navegador avisar sobre o certificado, feche a página.
+- **Criptografia dos sites: `https://`.** Com ela, o dono do servidor vê o nome do site, mas não o que você lê e digita. Uma página que o navegador marca como “Não segura” pode ser lida e alterada. Se o navegador avisar sobre o certificado, feche a página.
 - **Verificação de certificados.** Antes de conectar, o aplicativo abre um site verdadeiro pelo servidor e verifica o certificado. Ele não usa um servidor que troca o certificado.
 - **Páginas sem criptografia.** O aplicativo não deixa passar páginas comuns `http://` pelos servidores e proxies gratuitos que encontra: o dono poderia ler e alterar essas páginas. No celular, você pode permitir isso até se desconectar: **Mais → Para quem entende do assunto → O que está protegido agora**. Páginas assim abrem quando você usa uma chave que adicionou.
-- **Dois servidores.** A conexão pode passar por dois servidores, um depois do outro. O primeiro vê seu endereço, mas não os sites; o segundo vê os sites, mas não seu endereço. A conexão fica mais lenta. Isso não ajuda se os dois servidores forem da mesma pessoa ou se o segundo for um proxy sem criptografia.
+- **Dois servidores.** A conexão pode passar por dois servidores, um depois do outro. O primeiro vê seu endereço, mas não os sites; o segundo vê os sites, mas não seu endereço. A conexão fica mais lenta. Isso não ajuda se os dois servidores forem da mesma pessoa ou se o segundo for um proxy sem criptografia. No Android, **Mais → Proteção** também tem a opção **Selada**: um servidor com o Cloudflare WARP atrás dele, para que o dono do servidor não veja os sites que você acessa e a Cloudflare não veja seu endereço. [Saiba mais](../vpn/double-protection.md)
 
 ## O que o aplicativo não consegue fazer
 
@@ -55,7 +55,7 @@ Por que não usar torrents: todos que compartilham o mesmo arquivo veem o endere
 4. Nas configurações da conta, encerre a sessão nos outros aparelhos.
 5. Se você usou um cartão, ligue para o banco pelo número impresso nele.
 
-Se o endereço do site estava correto e o navegador não marcou a página como “Não seguro” nem mostrou um aviso, provavelmente ninguém viu a senha. Mesmo assim, é melhor trocá-la.
+Se o endereço do site estava correto e o navegador não marcou a página como “Não segura” nem mostrou um aviso, provavelmente ninguém viu a senha. Mesmo assim, é melhor trocá-la.
 
 ## O que depende de você
 
@@ -67,6 +67,14 @@ Se o endereço do site estava correto e o navegador não marcou a página como �
 
 - **No computador:** **Internet → Todos os métodos e ajustes → É seguro?** O mesmo link fica na pergunta antes dos servidores gratuitos e abaixo da lista de proxies.
 - **No celular Android:** **Mais → Ajuda → É seguro?**
+
+## Se ter uma VPN no celular coloca você em risco
+
+No Android, abra **Mais → Um aplicativo que não chama atenção**:
+
+- **Outro ícone e nome.** Escolha Calculadora, Notas, Clima ou Relógio para a tela inicial e Android TV. As notificações ficam neutras e ocultas na tela de bloqueio. O botão nas configurações rápidas e o widget da tela inicial também ficam neutros, ou você pode removê-los. O Android ainda mostra o nome real nas configurações do Android, o ícone VPN na barra de status durante a conexão e a notificação exigida pelo sistema.
+- **Bloqueio do aplicativo.** Exija a impressão digital, o rosto, o PIN ou o padrão de desbloqueio do celular ao abrir o aplicativo, imediatamente ou após 1 ou 5 minutos em segundo plano. As páginas nunca aparecem na lista de aplicativos recentes. A conexão, o botão nas configurações rápidas e os botões da notificação continuam funcionando para você nunca ficar sem poder desligar a conexão.
+- **Apagar tudo.** Após uma confirmação, apaga do celular todas as conexões, configurações, listas e registros salvos e fecha o aplicativo como após a instalação.
 
 Prefere não usar servidores de desconhecidos? Use [um proxy ou uma VPN de alguém em quem confia](i-have-a-key.pt.md) ou configure [seu próprio servidor](own-server.pt.md). A página [Privacidade](../privacy.md) informa quais endereços o aplicativo consulta.
 

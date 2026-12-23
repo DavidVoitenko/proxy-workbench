@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Juegos y llamadas</string>
+    <string name="games_off">Aún no está conectado.</string>
+    <string name="games_connecting">Conectando…</string>
+    <string name="games_no_server">Conectado sin servidor. Los juegos salen directamente.</string>
+    <string name="games_only_blocked">Ahora solo usan la VPN los sitios bloqueados; los juegos podrían ir directamente.</string>
+    <string name="games_measuring">Midiendo la respuesta del servidor…</string>
+    <string name="games_udp_good">Bueno para jugar · %1$s ms</string>
+    <string name="games_udp_calls">Bien para llamadas · %1$s ms</string>
+    <string name="games_udp_slow">Se nota el retraso · %1$s ms</string>
+    <string name="games_udp_none">Puede que las llamadas y los juegos no funcionen</string>
+    <string name="games_find">Buscar servidor para jugar</string>
+    <string name="games_searching">Comparando el tiempo de respuesta de los servidores…</string>
+    <string name="games_searching_count">Comparados %1$s de %2$s servidores…</string>
+    <string name="games_none_better">No se encontró un servidor mejor</string>
+    <string name="games_two_servers">No disponible con dos servidores seguidos activados.</string>
+    <string name="games_apps_section">Solo el juego usa la VPN</string>
+    <string name="games_apps_changed">Cambió la selección: ahora solo usan la VPN las aplicaciones marcadas.</string>
+    <string name="games_apps_restored">Se recuperó la selección anterior de aplicaciones.</string>
+    <string name="games_apps_all_again">Todas las aplicaciones vuelven a usar la VPN.</string>
+    <string name="games_no_installed">No se encontraron juegos en este teléfono. Puede elegir cualquier app de abajo.</string>
+    <string name="games_all_apps">Todas las aplicaciones</string>
+    <string name="games_honest_section">A tener en cuenta</string>
+    <string name="games_honest_ping">Una VPN rara vez reduce la latencia. Ayuda si el juego o sus servidores están bloqueados.</string>
+    <string name="games_honest_own">Los servidores gratuitos cambian a menudo. Para jugar mucho tiempo, es más estable usar uno propio.</string>
+    <string name="games_own_hint">Más estable para jugar mucho tiempo</string>
+</resources>

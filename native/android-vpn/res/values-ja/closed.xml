@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">制限されたネットワーク</string>
+    <string name="closed_lead">ネットワークや時間帯によっては、許可されたサイトしか開けません。その場合は何もダウンロードできないため、サーバーを事前にスマホへ保存しておく必要があります。</string>
+    <string name="closed_net_ordinary">通常のネットワーク</string>
+    <string name="closed_net_approved">許可されたサイトのみ利用できます</string>
+    <string name="closed_net_offline">インターネットに接続できません</string>
+    <string name="closed_net_unknown">このネットワークでは未確認です</string>
+    <string name="closed_short_approved">許可サイトのみ</string>
+    <string name="closed_short_offline">接続なし</string>
+    <string name="closed_short_ordinary_ready">通常・予備あり</string>
+    <string name="closed_short_ordinary_empty">通常・予備なし</string>
+    <string name="closed_short_ready">予備あり</string>
+    <string name="closed_short_empty">予備なし</string>
+    <string name="closed_short_preparing">予備を準備中</string>
+    <string name="closed_net_section">このネットワーク</string>
+    <string name="closed_check_now">今すぐ確認</string>
+    <string name="closed_reserve_section">サーバーの予備</string>
+    <string name="closed_reserve_ready">予備あり: %1$s</string>
+    <string name="closed_reserve_ready_at">予備あり: %1$s、%2$s</string>
+    <string name="closed_reserve_empty">予備はまだありません</string>
+    <string name="closed_servers_one">サーバー %1$s 台</string>
+    <string name="closed_servers_few">サーバー %1$s 台</string>
+    <string name="closed_servers_many">サーバー %1$s 台</string>
+    <string name="closed_updated_today">今日 %1$s に更新</string>
+    <string name="closed_updated_yesterday">昨日 %1$s に更新</string>
+    <string name="closed_updated_on">%1$s に更新</string>
+    <string name="closed_reserve_honest">予備があると接続できる可能性は上がりますが、保証はできません。</string>
+    <string name="closed_mobile_data">モバイルデータ通信での使用量は 1 MB 未満です。</string>
+    <string name="closed_get_ready">準備する</string>
+    <string name="closed_progress_lists">サーバーリストを読み込み中…</string>
+    <string name="closed_progress_starting">サーバーを確認中…</string>
+    <string name="closed_progress_testing">サーバーを確認中: %1$s / %2$s</string>
+    <string name="closed_two_servers">サーバーを 2 台連続で有効にしている間は利用できません。</string>
+    <string name="closed_prepare_empty">このネットワークではサーバーリストを読み込めませんでした。通常のネットワークでお試しください。</string>
+    <string name="closed_prepare_none">確認したサーバーから応答がありません。時間をおくか、別のネットワークでお試しください。</string>
+    <string name="closed_help_section">ほかにできること</string>
+    <string name="closed_help_entry">制限されたネットワーク用の自分のサーバー</string>
+    <string name="closed_help_entry_hint">ネットワークで使える自分のサーバーを確認</string>
+    <string name="closed_help_give">インターネットなしでアプリを渡す</string>
+    <string name="closed_help_give_hint">ファイルで送るか、Wi-Fi で共有</string>
+</resources>

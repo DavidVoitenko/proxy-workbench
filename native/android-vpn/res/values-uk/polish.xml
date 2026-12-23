@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Перевіряємо</string>
+    <string name="polish_opens_summary">Відкрито %1$s із %2$s</string>
+    <string name="polish_was_place_vol">Ви були: %1$s, %2$s, %3$s</string>
+    <string name="polish_was_place">Ви були: %1$s, %2$s</string>
+    <string name="polish_was_vol">Підключення тривало: %1$s, %2$s</string>
+    <string name="polish_was">Підключення тривало %1$s</string>
+    <string name="polish_under_min">менше хвилини</string>
+    <string name="polish_min_one">%1$s хвилина</string>
+    <string name="polish_min_few">%1$s хвилини</string>
+    <string name="polish_min_many">%1$s хвилин</string>
+    <string name="polish_hour_one">%1$s година</string>
+    <string name="polish_hour_few">%1$s години</string>
+    <string name="polish_hour_many">%1$s годин</string>
+    <string name="polish_connect_again">Підключитися знову</string>
+    <string name="polish_connect_there">Підключитися там знову</string>
+    <string name="polish_shield_one_for">Найшвидше для звичайних сайтів</string>
+    <string name="polish_shield_sealed_for">Приховує сайти від власника сервера</string>
+    <string name="polish_shield_two_for">Дві країни, без Cloudflare</string>
+    <string name="polish_ai_pick_first">Виберіть вище хоча б одну службу</string>
+    <string name="polish_beside_short">Браузер, відео й завантаження проходять через VPN телефона</string>
+    <string name="polish_pool_short">Імпортуйте файл .pwb або .txt із застосунку для комп’ютера</string>
+    <string name="polish_loading_next">Країни з’являться тут за кілька секунд</string>
+    <string name="polish_health_next">Перевіряє телефон, мережу, VPN та оновлення, нічого не надсилає</string>
+    <string name="polish_must_next">По одному сайту в рядку, тоді застосунок знайде спільний сервер</string>
+</resources>

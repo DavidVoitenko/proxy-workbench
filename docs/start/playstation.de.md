@@ -1,0 +1,58 @@
+---
+layout: guide
+lang: de
+title: "PlayStation: PS5 und PS4 über ein VPN"
+description: "Geben Sie die Adresse und den Port eines Android-Handys oder Computers in den Netzwerkeinstellungen der PlayStation ein."
+entrance: open
+order: 18.1
+---
+
+# PlayStation: PS5 und PS4 über ein VPN
+
+[English](playstation.md)
+
+Auf einer PlayStation lässt sich keine VPN-App installieren, aber in den Netzwerkeinstellungen können Sie einen Proxy einrichten. Ein Proxy ist die Adresse Ihres Handys oder Computers, über die der Webverkehr der Konsole durch das VPN läuft.
+
+**Was Sie brauchen:** eine PS5 oder PS4 und ein Android-Handy oder einen Computer, die mit demselben Heim-Wi-Fi oder Handy-Hotspot verbunden sind (oder per Kabel mit demselben Router). In einem Gast-Wi-Fi sind die Geräte voneinander getrennt, daher funktioniert es dort nicht.
+
+**Die benötigte Schaltfläche: VPN teilen** (Android)
+
+## Mit einem Android-Handy
+
+1. Verbinden Sie **Workbench VPN** auf dem Handy über einen Server. Im direkten Umgehungsmodus lässt sich die Verbindung nicht teilen. So installieren Sie die App: [Android](phone-android.de.md).
+2. Öffnen Sie **Mehr → VPN teilen** und tippen Sie auf **Teilen einschalten**. Lassen Sie diese Seite geöffnet: **Adresse** und **Port** stehen direkt unter den Schritten (der Port ist normalerweise `8899`).
+3. Verbinden Sie die PlayStation mit demselben Wi-Fi, mit dem Hotspot des Handys oder per LAN-Kabel mit demselben Heimrouter.
+4. Öffnen Sie die Proxy-Einstellungen auf der Konsole:
+   - Öffnen Sie auf der PS5 Einstellungen → Netzwerk → Einstellungen → Internetverbindung einrichten. Markieren Sie Ihr Wi-Fi- oder LAN-Netzwerk, drücken Sie die Options-Taste am DualSense-Controller, wählen Sie Erweiterte Einstellungen und öffnen Sie Proxy-Server.
+   - Öffnen Sie auf der PS4 Einstellungen → Netzwerk → Internetverbindung einrichten, wählen Sie WLAN verwenden oder LAN-Kabel verwenden und dann Benutzerdefiniert. Lassen Sie IP-Adresseinstellungen auf Automatisch, DHCP-Hostname auf Nicht angeben, DNS-Einstellungen auf Automatisch und MTU-Einstellungen auf Automatisch, bis Proxy-Server erscheint.
+   - Wenn eine Bezeichnung nach einem Systemupdate anders lautet, öffnen Sie die Einstellungen des gespeicherten Netzwerks und suchen Sie nach Proxy-Server.
+5. Wählen Sie Verwenden und geben Sie die auf dem Handy angezeigte Adresse und den Port ein. Auf der PlayStation gibt es keine Felder für Benutzername oder Passwort.
+6. Starten Sie auf der Konsole Internetverbindung testen. Das Handy fragt, ob das Gerät Ihnen gehört: Tippen Sie auf **Ja, zulassen**. Starten Sie Internetverbindung testen erneut.
+
+**So erkennen Sie, dass es funktioniert:** Der Verbindungstest auf der PlayStation ist erfolgreich, die Konsolenadresse erscheint auf dem Handy unter **Zugelassene Geräte**, und der Store oder ein Video wird im VPN-Land geöffnet.
+
+## Mit einem Computer
+
+1. Öffnen Sie Proxy Workbench auf dem Computer und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
+2. Klicken Sie auf **Telefon und andere Geräte**, dann auf **Fernseher und Konsole**, **Konsole oder Fernseher mit Proxy-Einstellung** und **Adresse und Port anzeigen**. Auf dieser Seite erscheinen **Adresse** und **Port** (meist ist der Port `8888`, `8080` oder `3128`). In einem öffentlichen Wi-Fi ohne Passwort fragt die App zuerst nach, weil auch Fremde dieses Netzwerk nutzen.
+3. Geben Sie diese Adresse und den Port auf der PS5 oder PS4 im selben Proxy-Server-Menü ein und wählen Sie Verwenden.
+4. Starten Sie auf der PlayStation Internetverbindung testen. Klicken Sie am Computer auf **Ja, erlauben** und wiederholen Sie Internetverbindung testen auf der Konsole.
+
+**So erkennen Sie, dass es funktioniert:** Neben der Konsolenadresse zeigt der Computer **Funktioniert über diesen Computer.** an, und der PlayStation-Test ist erfolgreich.
+
+## Was über die Verbindung läuft und wie Sie zurückwechseln
+
+- PlayStation Store, Video-Apps und Spieledownloads laufen über das VPN (nur TCP).
+- Online-Spiele nutzen meist UDP und umgehen den Proxy. Dafür brauchen Sie einen Router mit [eigenem Server](i-have-a-key.de.md). Mehr dazu: [Fernseher, Konsole oder Router](tv-console-router.de.md).
+- Auf dem Android-Handy gilt die Freigabe nur für die aktuelle Sitzung. Wenn das VPN oder Wi-Fi ausfällt, wird das Teilen automatisch beendet. Tippen Sie neben dem Gerät auf **Trennen** oder auf **Teilen ausschalten**, um es zu beenden.
+- Auf dem Computer bleibt der Zugriff nach einem Neustart im selben Heimnetzwerk gespeichert (bis zu 8 Geräte gleichzeitig). Tippen Sie neben dem Gerät auf **Entfernen** oder auf **Für alle ausschalten**, um ihn zu beenden.
+- Wenn das Teilen endet oder der Computer ausgeschaltet ist, hat die PlayStation kein Internet. Öffnen Sie dasselbe Proxy-Server-Menü und stellen Sie es auf Nicht verwenden.
+
+## Wenn es nicht geklappt hat
+
+- **Das Handy oder der Computer fragt nicht nach.** Die Konsole muss im selben Heimnetzwerk sein, nicht in einem Gast-Wi-Fi. Erlauben Sie eingehende Verbindungen, wenn die Firewall des Computers danach fragt.
+- **Es ging erst und dann nicht mehr.** Der Router hat dem Handy oder Computer möglicherweise eine neue Adresse zugewiesen, oder das Teilen auf dem Handy wurde beendet. Prüfen Sie den Bildschirm erneut und geben Sie die aktuelle Adresse und den Port auf der Konsole ein.
+- **Der Store öffnet sich, aber das Online-Spiel nicht.** Spieledaten über UDP umgehen den Proxy. Für Online-Spiele brauchen Sie einen Router mit eigenem Server.
+- **Kein Internet nach dem Beenden des Teilens.** Stellen Sie Proxy-Server auf der PlayStation wieder auf Nicht verwenden.
+
+Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).

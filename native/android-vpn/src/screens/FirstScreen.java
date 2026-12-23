@@ -18,11 +18,11 @@ public final class FirstScreen extends Screen {
 
     @Override public void build() {
         String permission = app.permitted() ? null : t("vpn_permission");
-        page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
-        TextView risk = ui.type(page,t("public_risk"),ui.compact() ? 17 : 19,500);
-        risk.setGravity(Gravity.CENTER);
-        risk.setLineSpacing(0,1.13f);
-        risk.setPadding(0,ui.dp(6),0,ui.dp(14));
+        TextView risk = ui.type(page,t("public_risk"),16,500);
+        risk.setGravity(Gravity.START);
+        risk.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
+        risk.setLineSpacing(0,1.18f);
+        risk.setPadding(0,ui.dp(4),0,ui.dp(12));
         card("people",true,permission);
         card("shield",false,permission);
         new Parts(this,false).quiet(page,t("risk_title"),() -> app.open(new RiskScreen()));
@@ -42,7 +42,7 @@ public final class FirstScreen extends Screen {
             button.setContentDescription(Lang.join(button.getText().toString(),permission));
         }
         if (ui.large()) {
-            button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? 0xFF041B15 : ui.emerald()),null,null,null);
+            button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? ui.onAccent() : ui.emerald()),null,null,null);
             button.setCompoundDrawablePadding(ui.dp(7));
         }
         button.setLayoutParams(Ui.wide(ui.dp(12)));

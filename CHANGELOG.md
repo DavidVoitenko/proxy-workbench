@@ -2,7 +2,100 @@
 
 The format follows Keep a Changelog and semantic versioning.
 
-## [Unreleased]
+## [4.1.0] — 2026-12-24
+
+**Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
+
+**На телефоне**
+
+- **Страны без загадок.** Видно, сколько серверов работает и сколько их в списках, когда списки обновлены и почему стран становится больше. Четыре порядка: быстрые, по алфавиту, больше серверов, по частям света.
+- **Все серверы страны.** До 20 найденных серверов с откликом и временем проверки. Можно перейти на любой, поставить звёздочку, отключить или найти ещё, не прерывая подключение.
+- **Что открывается.** Приложение проверит YouTube, Telegram, Instagram, ChatGPT и другие через текущий сервер, а для закрытого поищет подходящий.
+- **Закрытые сети.** Видно, открывает ли сеть только разрешённые сайты и готов ли запас серверов. Запас собирается одной кнопкой.
+- **Раздать VPN одним кодом.** Второй телефон, планшет, телевизор, приставка или компьютер открывает QR-код с экрана и видит шаги для себя на своём языке. На втором телефоне с приложением работают и звонки с играми. Только те устройства, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
+- **Игры и звонки.** Видно, как быстро отвечает сервер и сколько пакетов теряется. Одна кнопка сравнивает несколько серверов и берёт самый быстрый. Через VPN можно пустить только игру.
+- **Выбор по задаче.** Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий, не обрывая подключение.
+- **Пауза** на 5, 15 или 60 минут для банка или магазина: VPN включится сам. Ещё можно отключить его через час.
+- **Под рукой:** кнопка на главный экран телефона, «Другой сервер» и «Пауза» в уведомлении, последние страны на главной.
+- **Все страницы выстроены одинаково** и помещаются на маленьком экране.
+- **Ход подключения** показан четырьмя шагами. После неудачи остаётся одна кнопка, которая поможет, остальное рядом под «Другие способы».
+- **Новый адрес по времени.** Приложение само меняет сервер каждые 10, 30 или 60 минут и переключается, только когда новый уже отвечает.
+- **VPN сам включается в чужом Wi-Fi.** Дома, если хотите, выключается. Названия сетей и место приложение не узнаёт. [Как настроить](docs/start/phone-android.ru.md)
+- **Незаметное приложение.** Другой значок и имя на главном экране, вход по отпечатку или коду телефона, кнопка «Стереть всё».
+- **Перенести на другой телефон.** Свои серверы, звёздочки и настройки переезжают одним кодом, файлом или по Wi-Fi, под одноразовой фразой.
+- **Всё ли в порядке.** Одна кнопка проверяет телефон, сеть и приложение и говорит, что исправить первым.
+- **Серверы готовы заранее.** После первого запуска приложение само читает списки, а по мобильной сети берёт только один короткий.
+- **Обрывы почти не заметны.** Если сервер замолчал, приложение примерно через три секунды уже работает через другой, и открытые страницы догружаются сами. Раньше на это уходило около одиннадцати секунд. Оно замечает и сеть, которая обрывает соединения после первых килобайт.
+- **Легче.** Списки открываются быстрее, память больше не растёт, подключение не теряется при смене сети.
+
+**На компьютере**
+
+- **Страны** устроены так же, как на телефоне: порядок, страница страны, до 50 серверов, «Найти ещё» рядом с подключением.
+- **Замолчавший сервер больше не заметен.** Программа переходит на другой примерно за четыре секунды. Раньше уходило до полуминуты.
+- Под большой кнопкой написано, что программа делает сейчас. В покое картинка больше не нагружает процессор.
+- **«Всегда скрывать мой адрес»** строже: без подключения программа не скачивает списки сама, а сначала спрашивает.
+
+**Для всех**
+
+- **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы и бесплатные прокси, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
+- **«Закрытая» защита.** Новый уровень на телефоне и на компьютере: бесплатный сервер, а за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес. [Как она устроена](docs/vpn/double-protection.ru.md)
+- **Жёсткие сети.** Больше запасных путей к спискам и к именам сайтов, подложные адреса отбрасываются, сеть без UDP не тратит время на лишние проверки, а после часового отключения связи приложение пробует снова само.
+- **Списки с подписью.** Если GitHub закрыт и список пришёл с зеркала, приложение и программа берут его только с нашей подписью. Первыми идут серверы, которые дольше живут и быстрее отвечают.
+- **Проверка сервера.** Видно, проверена ли подлинность сервера. Проверенные серверы выбираются чаще, можно брать только их.
+- **Много людей сразу.** У каждого телефона и компьютера свой порядок серверов, поэтому люди не толпятся на одном.
+- **Новый вид.** Светлая тема сделана заново: утреннее озеро, белая бумага, глубокий изумруд. Тёмная стала глубже и спокойнее. На компьютере, на телефоне, на сайте и в расширении.
+- **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты. Регистрация WARP, сделанная через сервер, и удаляется только через сервер.
+- **24 языка везде:** в приложении, на сайте, на главной странице GitHub и в расширении. Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
+- **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
+- **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
+- **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
+
+
+**You see what is going on: which countries and servers there are, what is being checked and what opens.**
+
+**On the phone**
+
+- **Countries without riddles.** You see how many servers work, how many are in the lists, when the lists were renewed and why more countries appear. Four orders: fastest first, by name, most servers, by region.
+- **All servers of a country.** Up to 20 servers with their speed and the time of the check. Change to any of them, give it a star, switch it off, or find more without interrupting the connection.
+- **What opens.** The app checks YouTube, Telegram, Instagram, ChatGPT and others through the present server and looks for another one when something does not open.
+- **Closed networks.** You see whether the network opens only approved sites and whether the reserve of servers is ready. One button collects it.
+- **Share the VPN with one code.** Another phone, a tablet, a TV, a console or a computer opens the QR code from the screen and sees the steps for itself in its own language. A second phone with the app gets calls and games as well. Only devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
+- **Games and calls.** You see how fast the server answers and how many packets are lost. One button compares several servers and takes the fastest. You can send only the game through the VPN.
+- **What for.** Video, calls, games or AI: the app checks several servers and takes the one that fits, without interrupting the connection.
+- **A pause** of 5, 15 or 60 minutes for a bank or a shop: the VPN comes back by itself. It can also turn off in an hour.
+- **Close at hand:** a button for the home screen of the phone, “Another server” and “Pause” in the notification, the countries used last on the main page.
+- **All pages are built the same way** and fit a small screen.
+- **Connecting** is shown in four steps. After a failure there is one button that helps, the rest is under “Other ways”.
+- **A new address by the clock.** The app changes the server every 10, 30 or 60 minutes by itself, and only when the next one answers already.
+- **The VPN turns on by itself in a strange Wi-Fi.** At home it turns off, if you wish. The app does not learn the names of networks or your location. [How to set it up](docs/start/phone-android.md)
+- **An app that does not stand out.** Another sign and name on the home screen, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- **Move to another phone.** Your own servers, stars and settings move with one code, a file or over Wi-Fi, under a one-time phrase.
+- **Is everything all right.** One button checks the phone, the network and the app and says what to repair first.
+- **Servers are ready in advance.** After the first start the app reads its lists by itself. On mobile data it takes only one short list.
+- **A lost server hardly shows.** When a server falls silent, the app works through another one after about three seconds, and open pages go on loading by themselves. It took about eleven seconds before. The app also notices a network that cuts connections after their first kilobytes.
+- **Lighter.** Lists open faster, memory no longer grows, and a change of the network does not lose the connection.
+
+**On the computer**
+
+- **Countries** work as on the phone: orders, a page for each country, up to 50 servers, “Find more” beside the connection.
+- **A silent server hardly shows.** The program changes to another one after about four seconds. It took up to half a minute before.
+- A line below the big button says what the app is doing. At rest the picture no longer keeps the processor busy.
+- **“Always hide my address”** is stricter: without a connection the program no longer downloads lists by itself and asks first.
+
+**For everybody**
+
+- **A checked list.** Every three hours GitHub checks the open lists and publishes the servers and free proxies that answered, with their real country. The phone and the computer read it first and still check each server on your side.
+- **“Sealed” protection.** A new level on the phone and on the computer: a free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address. [How it works](docs/vpn/double-protection.md)
+- **Hard networks.** More spare ways to the lists and to the names of sites, forged addresses are refused, a network without UDP costs no time on useless checks, and after an hour without any connection the app tries again by itself.
+- **Signed lists.** When GitHub is closed and a list comes from a mirror, the phone and the computer take it only with our signature. Servers that live longer and answer faster come first.
+- **The identity of a server.** You see whether it was checked. Checked servers are chosen more often, and you can use only them.
+- **Many people at once.** Each phone and computer has its own order of servers, so people do not crowd on one.
+- **A new look.** The light theme is made anew: a lake in the morning, white paper, deep emerald. The dark one is deeper and calmer. On the computer, on the phone, on the website and in the extension.
+- **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed. A WARP registration that was made through a server is also deleted only through a server.
+- **24 languages everywhere:** in the app, on the site, on the front page of GitHub and in the extension. New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
+- **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
+- **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
+- **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
 
 - Added a notebook with invented history data showing pass rates, latency distributions and unknown outcomes.
 

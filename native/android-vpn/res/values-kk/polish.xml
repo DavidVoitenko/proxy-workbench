@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Тексерілуде</string>
+    <string name="polish_opens_summary">Ашық: %1$s / %2$s</string>
+    <string name="polish_was_place_vol">%1$s: %2$s бойы, %3$s</string>
+    <string name="polish_was_place">%1$s: %2$s бойы</string>
+    <string name="polish_was_vol">%1$s бойы қосылды, %2$s</string>
+    <string name="polish_was">%1$s бойы қосылды</string>
+    <string name="polish_under_min">Бір минуттан аз</string>
+    <string name="polish_min_one">%1$s минут</string>
+    <string name="polish_min_few">%1$s минут</string>
+    <string name="polish_min_many">%1$s минут</string>
+    <string name="polish_hour_one">%1$s сағат</string>
+    <string name="polish_hour_few">%1$s сағат</string>
+    <string name="polish_hour_many">%1$s сағат</string>
+    <string name="polish_connect_again">Қайта қосылу</string>
+    <string name="polish_connect_there">Сол жерге қайта қосылу</string>
+    <string name="polish_shield_one_for">Күнделікті сайттарға ең жылдамы</string>
+    <string name="polish_shield_sealed_for">Сайттарды сервер иесінен жасырады</string>
+    <string name="polish_shield_two_for">Екі ел, Cloudflare-сіз</string>
+    <string name="polish_ai_pick_first">Жоғарыдан кемінде бір қызметті таңдаңыз</string>
+    <string name="polish_beside_short">Браузер, бейне және жүктеулер телефонның VPN желісі арқылы өтеді</string>
+    <string name="polish_pool_short">Компьютердегі қолданбадан .pwb не .txt файлын импорттаңыз</string>
+    <string name="polish_loading_next">Елдер бірнеше секундтан кейін осында шығады</string>
+    <string name="polish_health_next">Телефонды, желіні, VPN мен жаңартуларды тексереді, ештеңе жібермейді</string>
+    <string name="polish_must_next">Әр жолға бір сайт жазыңыз, сонда қолданба бәріне сервер табады</string>
+</resources>

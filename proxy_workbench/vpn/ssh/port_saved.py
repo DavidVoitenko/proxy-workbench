@@ -11,6 +11,7 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.storage import backup_guard
 from . import port_check as ssh_port_check
 from ..exits import VpnError
@@ -47,7 +48,7 @@ def read_private(path):
             raise ValueError
         flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0)
         flags |= getattr(os, 'O_BINARY', 0)
-        with os.fdopen(os.open(path, flags), 'rb') as stream:
+        with os.fdopen(patiently(lambda: os.open(path, flags)), 'rb') as stream:
             if not os.path.samestat(info, os.fstat(stream.fileno())):
                 raise ValueError
             rows = json.loads(stream.read(65537), object_pairs_hook=backup_guard.unique_members)

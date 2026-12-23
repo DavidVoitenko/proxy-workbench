@@ -23,6 +23,7 @@ import org.proxyworkbench.vpn.state.Model;
 
 /** Coordinates in hundredths of the lens radius. The label is a real, scalable text view. */
 public final class ConnectView extends FrameLayout {
+    static final int PAD_DP = 32;
     private static final Shader.TileMode CLAMP = Shader.TileMode.CLAMP;
     private final Ui ui;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -30,6 +31,7 @@ public final class ConnectView extends FrameLayout {
     private final LinearLayout words;
     private final ImageView glyph;
     private final TextView label;
+    private float letters; // pixels, before fit() makes them smaller
     private final Runnable frame = this::invalidate;
     private int diameter;
     private Model.State state;
@@ -42,13 +44,13 @@ public final class ConnectView extends FrameLayout {
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed,left,top,right,bottom);
         if (previousDiameter <= 0) return;
-        float ratio = previousDiameter / Math.max(1,getHeight()-ui.dp(50));
+        float ratio = previousDiameter / Math.max(1,getHeight()-ui.dp(PAD_DP));
         previousDiameter = 0;
         if (!active || !Ui.motion()) return;
         setTranslationY(previousCenter - (top + bottom)*.5f);
         setScaleX(ratio);
         setScaleY(ratio);
-        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(400).start();
+        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(240).start();
     }
 
     public ConnectView(Ui ui, Runnable press) {
@@ -59,7 +61,11 @@ public final class ConnectView extends FrameLayout {
         setFocusedByDefault(true);
         setDefaultFocusHighlightEnabled(false); // Remote draws a ring around the lens, not a box
         setFilterTouchesWhenObscured(true);
-        setOnClickListener(v -> press.run());
+        setOnClickListener(v -> {
+            if (state == Model.State.CONNECTED || state == Model.State.WEAK) Haptics.off(this);
+            else Haptics.connect(this);
+            press.run();
+        });
         words = ui.column(null);
         words.setGravity(Gravity.CENTER);
         words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -72,15 +78,15 @@ public final class ConnectView extends FrameLayout {
         float[] stops = {0,.58f,.86f,.975f,1};
         face = new RadialGradient(0,0,100,ui.dark ?
             new int[]{0xFF041317,0xFF082120,0xFF16403D,0xFF367369,0xFF1D5148} :
-            new int[]{0xFFF7FFFC,0xFFDCFFF1,0xFFAFF8DC,0xFF8CDEBE,0xFF499982},stops,CLAMP);
-        filled = new RadialGradient(0,7,102,new int[]{0xFF004732,0xFF00774D,0xFF00C77B,0xFF20F79F,0xFF90FFDA},stops,CLAMP);
+            new int[]{0xFFFFFFFF,0xFFF6FAFA,0xFFDDEAEA,0xFFBCD2D0,0xFF7EA29D},stops,CLAMP);
+        filled = new RadialGradient(0,7,102,ui.dark ? new int[]{0xFF004732,0xFF00774D,0xFF00915D,0xFF20F79F,0xFF90FFDA} : new int[]{0xFF0A9468,0xFF08805A,0xFF06704E,0xFF35C595,0xFFC6F2E1},new float[]{0,.62f,.86f,.975f,1},CLAMP);
         amber = new RadialGradient(0,5,100,new int[]{0xFF45281C,0xFF64391A,0xFFB56612,0xFFFFAA32,0xFFFFDE8B},stops,CLAMP);
         gleam = new RadialGradient(-68,-87,110,new int[]{0xFFFFFFFF,0x90D3FFF7,0x2CBAF6EE,0x00CFFFFF},
             new float[]{0,.27f,.63f,1},CLAMP);
         reflected = new RadialGradient(61,86,82,new int[]{0xEAFFFFFF,0x63C1FFF1,0x00BDFEF5},null,CLAMP);
         rim = new SweepGradient(0,0,new int[]{0x605CA199,0xFFFFFFFF,0xB357E5C2,0x6681AFB2,0xFFFFFFFF,0x7490EEDC,0x605CA199},
             new float[]{0,.16f,.26f,.47f,.66f,.83f,1});
-        glow = halo(0xFF00FFA2);
+        glow = halo(ui.dark ? 0xFF00FFA2 : 0xFF6FD9B2);
         warm = halo(0xFFFFA323);
         arc = new SweepGradient(0,0,new int[]{0xFF3EFFC3,0xFF00ED96,0xFF88FFE0,0xFF3EFFC3},null);
     }
@@ -109,6 +115,7 @@ public final class ConnectView extends FrameLayout {
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(frame);
+        animate().cancel();
         super.onDetachedFromWindow();
     }
 
@@ -121,32 +128,42 @@ public final class ConnectView extends FrameLayout {
             if (animate) {
                 animate().cancel();
                 previousCenter = getY()+getHeight()*.5f;
-                previousDiameter = getScaleX()*(getHeight()-ui.dp(50));
+                previousDiameter = getScaleX()*(getHeight()-ui.dp(PAD_DP));
             }
             startLight = light;
             startWarm = heat;
             startRing = ring;
-            began = animate ? now : now - 700;
+            began = animate ? now : now - 500;
             diameter = ui.dp(dp);
             boolean search = next == Model.State.SEARCHING;
             boolean connected = next == Model.State.CONNECTED || next == Model.State.WEAK;
             if (search && state != next) fraction = shown = 0;
             state = next;
-            String title = search ? pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
+            String title = search ? Shield.sealed(ui.activity) ? Lang.t("seal_finding") : pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
             int color = connected || ui.dark ? Color.WHITE : ui.text();
-            int icon = ui.dp(ui.large() ? 42 : connected ? 54 : 64);
+            int icon = ui.dp(ui.large() ? 38 : connected ? (ui.low() ? 40 : 48) : search ? 44 : (ui.low() ? 48 : 58));
             glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));
             glyph.setLayoutParams(new LinearLayout.LayoutParams(icon,icon));
             label.setTextColor(color);
-            label.setTextSize(ui.large() ? 18 : connected ? 23 : 26);
-            label.setPadding(0,ui.dp(10),0,0);
+            float baseSize = ui.large() ? 17 : connected ? (ui.low() ? 19 : 21) : search ? 18 : (ui.low() ? 22 : 24);
+            float fontScale = ui.activity.getResources().getConfiguration().fontScale;
+            if (!ui.large() && fontScale > 1.15f) baseSize /= Math.max(1f, fontScale / 1.15f);
+            label.setTextSize(baseSize);
+            letters = label.getTextSize();
+            label.setPadding(0,ui.dp(8),0,0);
             label.setText(title);
-            label.setMaxWidth(search && !ui.large() ? ui.dp(146) : diameter);
+            label.setMaxWidth(search && !ui.large() ? ui.dp(132) : diameter);
             setClickable(!search);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             setFocusable(!search);
             setContentDescription(title);
-            if (animate) ui.enter(words,0,false);
+            if (animate) {
+                words.animate().cancel();
+                words.setAlpha(.45f);
+                words.setScaleX(.95f);
+                words.setScaleY(.95f);
+                words.animate().alpha(1f).scaleX(1f).scaleY(1f).setInterpolator(Ui.EASE).setDuration(180).start();
+            }
             requestLayout();
         }
         if (fraction != value) {
@@ -157,19 +174,30 @@ public final class ConnectView extends FrameLayout {
         invalidate();
     }
 
+    /** A word never breaks in the middle: the letters get smaller until the longest one fits between the rims. */
+    private void fit(int room) {
+        if (letters <= 0) return;
+        android.text.TextPaint paint = new android.text.TextPaint(label.getPaint());
+        paint.setTextSize(letters);
+        float widest = 0;
+        for (String word : label.getText().toString().split("\\s+")) widest = Math.max(widest, paint.measureText(word));
+        float size = widest > room - ui.dp(4) ? letters * (room - ui.dp(4)) / widest : letters;
+        if (Math.abs(size - label.getTextSize()) > .5f) label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+    }
+
     @Override protected void onMeasure(int w, int h) {
         int width = MeasureSpec.getSize(w);
         int d = Math.min(width-ui.dp(24),diameter);
-        int max = Math.round(d * .82f);
+        int max = Math.round(d * .76f);
+        fit(max);
         words.measure(MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int height = Math.max(d, Math.round(words.getMeasuredHeight() * 1.35f));
-        setMeasuredDimension(width,height+ui.dp(50));
+        setMeasuredDimension(width,height+ui.dp(PAD_DP));
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && isClickable()) {
-            if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(32))/2f) return false;
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(PAD_DP - 10))/2f) return false;
             pressedAt = SystemClock.uptimeMillis();
             velocity = -.15f;
         }
@@ -199,14 +227,13 @@ public final class ConnectView extends FrameLayout {
         if (state == null) return;
         long now = SystemClock.uptimeMillis();
         boolean motion = Ui.motion();
-        float blend = motion ? ease(now-began,400) : 1;
+        float blend = motion ? ease(now-began,240) : 1;
         float track = motion ? ease(now-counted,220) : 1;
         shown = fromFraction + (fraction-fromFraction)*track;
         light = startLight*(1-blend)+(state == Model.State.CONNECTED ? blend : 0);
         heat = startWarm*(1-blend)+(state == Model.State.WEAK ? blend : 0);
         ring = startRing*(1-blend)+(state == Model.State.SEARCHING ? blend : 0);
         float time = motion ? (now % 120000) * .001f : 0;
-        float pulse = (float)Math.sin(time*Math.PI/4);
         float goal = motion && isPressed() ? .97f : 1;
         float dt = Math.min(50,now-last)*.0005f;
         last = now;
@@ -219,11 +246,11 @@ public final class ConnectView extends FrameLayout {
         words.setScaleY(size);
         c.save();
         c.translate(getWidth()/2f,getHeight()/2f);
-        float scale = Math.min(getWidth()-ui.dp(24),getHeight()-ui.dp(50))/200f;
+        float scale = Math.min(getWidth()-ui.dp(24),getHeight()-ui.dp(PAD_DP))/200f;
         c.scale(scale*size,scale*size);
         float idle = 1-light-heat;
-        disk(c,140,glow,(.14f+.05f*pulse)*idle + .75f*light + .15f*ring);
-        disk(c,140,warm,heat*(.74f+.1f*pulse));
+        disk(c,140,glow,.15f*idle + .72f*light + .16f*ring);
+        disk(c,140,warm,heat*.74f);
         disk(c,100,face,1);
         if (light > 0) {
             c.save();
@@ -250,15 +277,20 @@ public final class ConnectView extends FrameLayout {
         brush(null,Color.WHITE,light+heat,1.25f);
         c.drawCircle(0,0,99,p);
         if (ring > 0) progress(c,time);
-        if (motion && now-pressedAt<400) {
-            float t = ease(now-pressedAt,400);
+        if (isPressed()) {
+            brush(null,ui.dark ? 0x22FFFFFF : 0x18042E22,1f,0);
+            c.drawCircle(0,0,99f,p);
+        }
+        if (motion && now-pressedAt<240) {
+            float t = ease(now-pressedAt,240);
             brush(null,Color.WHITE,1-t,2-t);
             c.drawCircle(0,0,6+109*t,p);
         }
         c.restore();
         removeCallbacks(frame);
-        if (visible && active && motion && getLocalVisibleRect(viewport))
-            postDelayed(frame,ring>0 || blend<1 || size!=goal || now-pressedAt<400 ? 16 : 34);
+        boolean busy = ring > .001f || blend < 1f || Math.abs(shown - fraction) > .002f || size != goal || velocity != 0f || now - pressedAt < 240;
+        if (visible && active && motion && busy && getLocalVisibleRect(viewport))
+            postDelayed(frame, 24);
     }
 
     private final android.graphics.Path fill = new android.graphics.Path();

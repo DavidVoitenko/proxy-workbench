@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Cloisonnée</string>
+    <string name="seal_hint">Un serveur gratuit, derrière lequel se trouve le réseau Cloudflare. Le propriétaire du serveur ne voit pas les sites que vous consultez, et Cloudflare ne voit pas votre adresse.</string>
+    <string name="seal_kind">Cloisonnée</string>
+    <string name="seal_finding">Recherche d’un trajet cloisonné</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Le trajet cloisonné fonctionne. Le pays de sortie n’est pas encore confirmé.</string>
+    <string name="seal_other">Un autre premier serveur</string>
+    <string name="seal_who_title">Qui voit quoi</string>
+    <string name="seal_who_one">Le serveur voit votre adresse et les sites que vous consultez. Les sites voient le serveur.</string>
+    <string name="seal_who_sealed">Le premier serveur voit votre adresse, mais pas les sites. Cloudflare voit les sites et le premier serveur, mais pas votre adresse. Les sites voient Cloudflare.</string>
+    <string name="seal_who_two">Le premier serveur voit votre adresse, mais pas les sites. Le second voit les sites et le premier serveur, mais pas votre adresse. Les sites voient le second serveur.</string>
+    <string name="seal_limits">Plus lent qu’avec un seul serveur, car le trafic passe par les deux. Cloudflare est une seule entreprise qui voit les sites que vous consultez. Certains sites refusent les adresses WARP ou demandent plus de vérifications. Votre fournisseur d’accès voit toujours que vous utilisez un VPN. Si vous vous connectez à un compte, le site sait qui vous êtes.</string>
+    <string name="seal_exit_note">Cloudflare choisit une sortie proche du premier serveur. Le pays indiqué sur la page d’accueil est celui que voient les sites.</string>
+    <string name="seal_need_others">Les serveurs gratuits sont gérés par d’autres personnes. En mode cloisonné, le premier serveur voit votre adresse et Cloudflare, derrière lui, voit les sites.</string>
+    <string name="seal_warp_consent">Acceptez d’abord les conditions de Cloudflare pour utiliser la protection cloisonnée. Votre appareil sera enregistré via un serveur afin que Cloudflare ne voie pas votre adresse.</string>
+    <string name="seal_direct_reg">Votre inscription WARP a été créée directement auparavant. Cloudflare l’a donc vue avec votre adresse. Supprimez-la et inscrivez-vous de nouveau via un serveur.</string>
+    <string name="seal_reregister">Se réinscrire via un serveur</string>
+    <string name="seal_reregistered">Nouvelle inscription créée via un serveur.</string>
+    <string name="seal_reregister_fail">Impossible de s’inscrire via un serveur pour le moment. Réessayez plus tard.</string>
+    <string name="seal_all_sites">Avec la protection cloisonnée, tous les sites passent par le VPN. Pour ne faire passer que les sites bloqués, choisissez d’abord la protection Standard.</string>
+    <string name="seal_only_sealed">La protection cloisonnée utilise uniquement un serveur avec Cloudflare derrière lui. Choisissez d’abord la protection Standard.</string>
+    <string name="seal_games">Indisponible lorsque la protection cloisonnée est activée.</string>
+    <string name="seal_no_pair">Aucun trajet cloisonné trouvé pour le moment. Se connecter via un seul serveur ?</string>
+    <string name="seal_no_pair_closed">Aucun trajet cloisonné trouvé pour le moment. Vous avez choisi de toujours masquer votre adresse ; aucune option moins protectrice ne sera utilisée.</string>
+    <string name="seal_id_checked">Le trajet jusqu’au serveur est chiffré et son identité est vérifiée</string>
+    <string name="seal_id_checked_hint">Reality, TLS vérifié, WireGuard ou Shadowsocks avec un chiffrement moderne.</string>
+    <string name="seal_id_unchecked">Chiffré, mais l’identité du serveur n’est pas vérifiée</string>
+    <string name="seal_id_unchecked_hint">Quelqu’un sur le trajet pourrait présenter un autre certificat. L’application privilégie automatiquement les serveurs vérifiés.</string>
+    <string name="seal_guard_line">Le premier serveur ne voit pas les sites que vous consultez</string>
+    <string name="seal_guard_line_hint">Le trafic passe par Cloudflare WARP, donc le premier serveur ne peut ni lire ni modifier les pages.</string>
+    <string name="seal_checked_only">Uniquement avec une identité vérifiée</string>
+    <string name="seal_checked_only_hint">Moins de serveurs</string>
+    <string name="seal_page">Protection</string>
+    <string name="seal_page_hint">Qui voit quels sites vous consultez</string>
+    <string name="seal_risk">Masquer les sites au propriétaire du serveur</string>
+    <string name="seal_risk_hint">La protection «Cloisonnée» passe par Cloudflare derrière le serveur</string>
+</resources>

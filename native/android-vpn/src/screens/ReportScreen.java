@@ -40,22 +40,19 @@ public final class ReportScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (attempts().isEmpty()) {
-            p.emblem(page, "report", Parts.PURPLE);
-            p.lead(page, t("report_hint"), true);
+            p.lead(page, t("report_hint"), false);
             p.main(page, t("bypass_test"), () -> app.open(new TestScreen(true, true)));
             if (!app.state().nodes.isEmpty()) p.second(page, t("keys_test"), () -> app.open(new TestScreen(false, true)));
             form(p);
-            p.calm();
             return;
         }
         if (text != null) {
             exact(p);
             return;
         }
-        p.emblem(page, "report", Parts.PURPLE);
-        p.lead(page, t("report_hint"), true);
+        p.lead(page, t("report_hint"), false);
         if (network == null) {
             String here = Look.country(app).toLowerCase(Locale.ROOT);
             country = FieldReport.COUNTRIES.containsKey(here) ? here : null;
@@ -69,7 +66,6 @@ public final class ReportScreen extends Screen {
         });
         if (country == null) {
             form(p);
-            p.calm();
             return;
         }
         choice(p, form, "phone", "report_operator", FieldReport.operators(country), operator, ReportScreen::operatorName, value -> operator = value);
@@ -80,13 +76,12 @@ public final class ReportScreen extends Screen {
             choice(p, form, "list", "report_region", regions, region == null ? "" : region, ReportScreen::regionName, value -> region = value.isEmpty() ? null : value);
         }
         p.main(page, t("report_show"), this::compose);
-        p.calm();
     }
 
     /** For a country or a way that the text has no name for: the same answers as choices on GitHub, with nothing filled in. */
     private void form(Parts p) {
         p.row(page, "link", Parts.AZURE, t("report_form"), t("report_form_hint"), "", () -> Invite.open(app, Project.WORKS));
-        p.note(page, t("project_public")).setPadding(p.dp(8), p.dp(10), p.dp(8), 0);
+        p.note(page, t("project_public"));
     }
 
     private interface Namer { String name(String value); }
@@ -125,10 +120,13 @@ public final class ReportScreen extends Screen {
     }
 
     private void exact(Parts p) {
-        p.lead(page, t("report_exact"), true);
+        p.lead(page, t("report_exact"), false);
         LinearLayout card = p.card(page);
-        android.widget.TextView words = p.words(card, text.trim(), 15, 400, ui.text());
+        android.widget.TextView words = p.words(card, "", 14, 400, ui.text());
         words.setTypeface(android.graphics.Typeface.MONOSPACE);
+        words.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        words.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
+        words.setText(text.trim());
         words.setTextIsSelectable(false);
         if (region != null) p.note(page, t("report_narrow"));
         if (FieldReport.nothingWorked(text)) p.hint(page, "help", t("report_nothing"), Parts.AMBER);

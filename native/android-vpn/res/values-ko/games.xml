@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">게임 및 통화</string>
+    <string name="games_off">아직 연결되지 않았어요.</string>
+    <string name="games_connecting">연결 중…</string>
+    <string name="games_no_server">서버 없이 연결됐어요. 게임은 직접 연결돼요.</string>
+    <string name="games_only_blocked">현재 차단된 사이트만 VPN을 사용해요. 게임은 VPN을 거치지 않을 수 있어요.</string>
+    <string name="games_measuring">서버 응답 시간 측정 중…</string>
+    <string name="games_udp_good">게임에 적합 · %1$sms</string>
+    <string name="games_udp_calls">통화에 적합 · %1$sms</string>
+    <string name="games_udp_slow">지연이 느껴져요 · %1$sms</string>
+    <string name="games_udp_none">여기서는 통화와 게임이 작동하지 않을 수 있어요</string>
+    <string name="games_find">게임 서버 찾기</string>
+    <string name="games_searching">서버 응답 시간 비교 중…</string>
+    <string name="games_searching_count">서버 비교 중: %1$s/%2$s…</string>
+    <string name="games_none_better">더 나은 서버를 찾지 못했어요</string>
+    <string name="games_two_servers">서버 두 개를 연달아 켜면 사용할 수 없어요.</string>
+    <string name="games_apps_section">게임만 VPN 사용</string>
+    <string name="games_apps_changed">앱 선택이 바뀌었어요. 이제 체크한 앱만 VPN을 사용해요.</string>
+    <string name="games_apps_restored">이전 앱 선택으로 돌아갔어요.</string>
+    <string name="games_apps_all_again">이제 모든 앱이 VPN을 사용해요.</string>
+    <string name="games_no_installed">이 휴대전화에서 게임을 찾지 못했어요. 아래에서 앱을 선택할 수 있어요.</string>
+    <string name="games_all_apps">모든 앱</string>
+    <string name="games_honest_section">알아 두세요</string>
+    <string name="games_honest_ping">VPN은 핑을 낮추는 경우가 드물어요. 게임이나 게임 서버가 차단됐을 때 도움이 돼요.</string>
+    <string name="games_honest_own">무료 서버는 자주 바뀌어요. 오래 게임하려면 내 서버가 더 안정적이에요.</string>
+    <string name="games_own_hint">오래 게임할 때 더 안정적</string>
+</resources>

@@ -37,12 +37,14 @@ def write_apk(path, entries, *, duplicate=None, corrupt=False):
         path.write_bytes(raw)
 
 def make_badging(name='3.3.3', code=3_003_003, package=release.PACKAGE, activity=None, native_code='arm64-v8a', min_sdk='29', target_sdk='35'):
-    act = f'{package}.MainActivity' if activity is None else activity
+    act = f'{package}.DiscreetDefault' if activity is None else activity
     return '\n'.join((f"package: name='{package}' versionCode='{code}' versionName='{name}'", f"minSdkVersion:'{min_sdk}'",
                       f"targetSdkVersion:'{target_sdk}'", f"launchable-activity: name='{act}' label='Workbench VPN'", f"native-code: '{native_code}'"))
 
-def make_xmltree(extra='', permission='android.permission.BIND_VPN_SERVICE'):
+def make_xmltree(extra='', permission='android.permission.BIND_VPN_SERVICE', alias='.DiscreetDefault', target=None):
+    target_name = f'{release.PACKAGE}.MainActivity' if target is None else target
     lines = ['E: manifest', '  E: application'] + ([f'    {extra}'] if extra else [])
+    lines += ['    E: activity-alias', f'      A: android:name="{alias}"', f'      A: android:targetActivity="{target_name}"']
     return '\n'.join(lines + (['    E: service', f'      A: android:permission="{permission}"'] if permission else []))
 
 def make_aapt(badging, tree, expected_apk=None):
@@ -57,7 +59,7 @@ def make_aapt(badging, tree, expected_apk=None):
 ILLUSTRATIONS = {'launcher_sphere': 432, 'aurora': 1080, 'night': 1080, 'art_welcome': 960, 'art_heart': 220,
                  **dict.fromkeys(('art_blocked', 'art_empty', 'art_gift', 'art_open', 'art_server', 'art_share', 'art_trouble'), 640)}
 #: By day the main page has the light of all other pages behind it, so this scene has one form. The icon has one too.
-ONE_FORM = {('drawable-nodpi', 'night'), ('drawable-night-nodpi', 'launcher_sphere')}
+ONE_FORM = {('drawable-night-nodpi', 'launcher_sphere')}
 
 def webp(data):
     """The chunks of a WebP file."""
@@ -151,7 +153,7 @@ class InspectAndSignTests(unittest.TestCase):
                  ('debuggable-false', {}, {'extra': 'A: android:debuggable(0x0101000f)=(type 0x12)0x0'}),
                  ('missing-vpn-permission', {}, {'permission': ''}), ('wrong-package', {'package': 'org.example.vpn'}, {}),
                  ('wrong-version-code', {'code': 3_003_002}, {}), ('wrong-version-name', {'name': '3.3.2'}, {}),
-                 ('wrong-activity', {'activity': 'org.proxyworkbench.vpn.DebugActivity'}, {}),
+                 ('wrong-activity', {}, {'alias': '.DebugActivity'}),
                  ('wrong-abi', {'native_code': 'armeabi-v7a'}, {}), ('wrong-min-sdk', {'min_sdk': '28'}, {}), ('wrong-target-sdk', {'target_sdk': '34'}, {}))
         with tempfile.TemporaryDirectory() as work:
             apk = Path(work) / 'release-input.apk'
@@ -199,19 +201,31 @@ class InspectAndSignTests(unittest.TestCase):
         for name in ('hardware.touchscreen', 'hardware.faketouch', 'hardware.camera', 'hardware.camera.autofocus', 'software.leanback'):
             self.assertEqual(features['android.' + name], 'false')
         self.assertEqual(root.find('application').get(ns + 'banner'), '@drawable/banner')
-        start = root.find('application/activity/intent-filter')
-        self.assertEqual({row.get(ns + 'name').rsplit('.', 1)[1] for row in start.findall('category')}, {'LAUNCHER', 'LEANBACK_LAUNCHER'})
-        banner = ET.parse(SOURCE / 'drawable/banner.xml').getroot()
-        self.assertEqual((banner.get(ns + 'width'), banner.get(ns + 'height')), ('160dp', '90dp'))
+        aliases = root.findall('application/activity-alias')
+        self.assertEqual(len(aliases), 5)
+        enabled = [row.get(ns + 'name') for row in aliases if row.get(ns + 'enabled') == 'true']
+        self.assertEqual(enabled, ['.DiscreetDefault'])
+        for alias in aliases:
+            start = alias.find('intent-filter')
+            self.assertIsNotNone(start)
+            self.assertEqual({row.get(ns + 'name').rsplit('.', 1)[1] for row in start.findall('category')}, {'LAUNCHER', 'LEANBACK_LAUNCHER'})
+            banner_name = alias.get(ns + 'banner').split('/', 1)[1]
+            banner = ET.parse(SOURCE / f'drawable/{banner_name}.xml').getroot()
+            self.assertEqual((banner.get(ns + 'width'), banner.get(ns + 'height')), ('160dp', '90dp'))
 
     def test_pictures_are_those_of_the_source(self):
         self.assertIn('res/drawable/ic_layers.xml', release.PAYLOAD)
         self.assertFalse([name for name in release.PAYLOAD if name.startswith('res/values')])
         self.assertIn(ART, release.PAYLOAD)
         self.assertIn('res/drawable-night-nodpi-v8/art_server.webp', release.PAYLOAD)
-        self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/')},
+        self.assertEqual({re.sub(r'-v[48]/', '/', name) for name in release.PAYLOAD if name.startswith('res/') and '/$' not in name},
                          {f'res/{path.relative_to(SOURCE).as_posix()}' for path in SOURCE.rglob('*.*')
                           if not path.parent.name.startswith('values') and not path.name.startswith('.')})
+        # aapt2 makes a file of its own of every gradient inside a picture.
+        inside = sum(path.read_text('utf-8').count('<aapt:attr ') for path in SOURCE.rglob('*.xml') if not path.parent.name.startswith('values'))
+        self.assertGreater(inside, 0)
+        self.assertEqual(sum('/$' in name for name in release.PAYLOAD), inside)
+        self.assertIn('res/drawable/$site_instagram__0.xml', release.PAYLOAD)
         self.assertEqual({path.suffix for path in release.PICTURES.values()}, {'.xml', '.webp'})
 
     def test_illustrations_are_known_small_and_say_nothing_about_their_making(self):

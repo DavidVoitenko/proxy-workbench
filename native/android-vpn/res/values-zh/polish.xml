@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">正在检查</string>
+    <string name="polish_opens_summary">可打开 %1$s / %2$s 个</string>
+    <string name="polish_was_place_vol">您曾在%1$s：停留%2$s，流量%3$s</string>
+    <string name="polish_was_place">您曾在%1$s停留%2$s</string>
+    <string name="polish_was_vol">连接时长：%1$s，流量：%2$s</string>
+    <string name="polish_was">连接时长：%1$s</string>
+    <string name="polish_under_min">不到一分钟</string>
+    <string name="polish_min_one">%1$s 分钟</string>
+    <string name="polish_min_few">%1$s 分钟</string>
+    <string name="polish_min_many">%1$s 分钟</string>
+    <string name="polish_hour_one">%1$s 小时</string>
+    <string name="polish_hour_few">%1$s 小时</string>
+    <string name="polish_hour_many">%1$s 小时</string>
+    <string name="polish_connect_again">再次连接</string>
+    <string name="polish_connect_there">再次连接到那里</string>
+    <string name="polish_shield_one_for">日常网站速度最快</string>
+    <string name="polish_shield_sealed_for">向服务器所有者隐藏网站</string>
+    <string name="polish_shield_two_for">两个国家，不使用 Cloudflare</string>
+    <string name="polish_ai_pick_first">请至少选择上方的一项服务</string>
+    <string name="polish_beside_short">浏览器、视频和下载通过手机 VPN</string>
+    <string name="polish_pool_short">从桌面应用导入 .pwb 或 .txt 文件</string>
+    <string name="polish_loading_next">几秒后，国家会显示在这里</string>
+    <string name="polish_health_next">检查手机、网络、VPN 和更新，不发送任何内容</string>
+    <string name="polish_must_next">每行填写一个网站，应用会查找都能访问它们的服务器</string>
+</resources>

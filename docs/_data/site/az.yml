@@ -1,0 +1,370 @@
+# Azərbaycanca. The keys are those of en.yml. {version} and {sources} come from _config.yml.
+locale: en_US
+
+jobs:
+  open: "Pulsuz VPN"
+  proxies: "Pulsuz proxy-lər"
+
+nav:
+  skip: "Məzmuna keç"
+  main: "Əsas menyu"
+  features: "Bütün funksiyalar"
+  guides: "Təlimatlar"
+  download: "Yüklə"
+  language: "Dil"
+  here: "Bu səhifə Azərbaycan dilindədir"
+
+footer:
+  about: "Pulsuz və açıq mənbəlidir, AGPL-3.0 lisenziyası. Cari versiya {version}."
+  demo: "Nümunə"
+  manual: "İstifadəçi təlimatı"
+  privacy: "Məxfilik"
+  press: "Mətbuat"
+  changelog: "Dəyişikliklər"
+  ask: "Sual ver"
+  problem: "Problem bildirin"
+  code: "GitHub-da kod"
+  star: "Tətbiq işinizə yaradı? [GitHub](https://github.com/DavidVoitenko/proxy-workbench)-da ulduz qoymaq başqalarının onu tapmasına kömək edir."
+
+common:
+  foreign: "ingiliscə"
+  guide: "Addım-addım"
+  see: "Görürsünüz"
+
+home:
+  title: "Pulsuz VPN və proxy-lər bir tətbiqdə · Proxy Workbench"
+  description: "Windows, Mac, Linux və Android üçün pulsuz açıq mənbəli tətbiq. Bir düymə bloklanmış saytları açır, hesab istəmir. Pulsuz proxy-ləri də tapıb yoxlayır."
+  try: "Nümunəyə bax"
+  more: "Bütün funksiyaları axtarın"
+  phones:
+    heading: "Telefonunuzda"
+  shot:
+    alt: "Proxy-lər səhifəsi: hər ünvanın cavab sürəti, növü və ölkəsi"
+    caption: "Yoxlamadan keçən proxy-lər. Nümunə məlumatlardır."
+  developers:
+    heading: "Tərtibatçılar üçün"
+    items:
+      - name: "API"
+        path: api
+        text: "Yoxlamaları başladın, nəticələri yerli HTTP ilə oxuyun."
+      - name: "MCP"
+        path: mcp-status
+        text: "Süni intellekt agentləri üçün yerli server. Əlavə icazə verənədək yalnız oxuyur."
+      - name: "n8n"
+        path: n8n
+        text: "Yoxlamalar və hovuzun izlənməsi üçün icma node-ları."
+      - name: "Docker"
+        path: docker
+        text: "Yoxlayıcı, API və keçid serverdə və ya NAS-da."
+      - name: "Komanda sətri"
+        path: guide
+        text: "Python paketində `proxy-workbench`, Windows quraşdırıcısında `proxy-workbench-cli`. `--help` ilə başlayın."
+    more: "Bütün sənədlər"
+
+open:
+  title: "Pulsuz VPN: bloklanmış saytlar kompüterdə və telefonda · Proxy Workbench"
+  description: "Bir düyməyə basın, tətbiq işlək yol tapsın. Hesab lazım deyil. Öz proxy-nizlə, telefonda, Telegram və süni intellekt xidmətləri üçün."
+  heading: "Bir düyməli pulsuz VPN"
+  lead: "**Qoşul** düyməsinə basın, tətbiq saytlarınızı açan yol axtarsın. Bu yol dayananda növbəti serverə keçir. Hesab və öz serveriniz lazım deyil."
+  download: "Tətbiqi yüklə"
+  steps:
+    heading: "Necə işləyir"
+    notes:
+      - "Pulsuz serverlər başqalarına məxsusdur və sahibi açdığınız saytları görür. Saytlar və videolar olar. Parolları və bankı onlardan uzaq saxlayın."
+      - "Xəta və ya elektrik kəsilməsindən sonra heç nə açılmır? Tətbiqi başladın, **Təfərrüatlar**, sonra **Ayarları bərpa et** düyməsinə basın."
+    more: "Hər düymənin işi və alınmasa nə etməli"
+  ways:
+    heading: "Sizin vəziyyətiniz üçün"
+    items:
+      - id: own
+        title: "Proxy almısınız"
+        text: "**Öz proxy-m var** düyməsinə basın, satıcının verdiyi sətri yapışdırın, sonra **Yoxla və qoşul** düyməsinə basın. Tətbiq proxy növünü müəyyən edib saytların açıldığını yoxlayır. Bir neçəsi də olar: ən sürətlisini seçir."
+        path: start/own-proxy
+      - id: ai
+        title: "Süni intellekt xidməti giriş vermir"
+        text: "ChatGPT, Claude, Gemini və ya başqa xidməti seçin. Tətbiq hər xidmətdən ünvanınızı qəbul edib-etmədiyini soruşur və uyğun ünvan axtarır."
+        path: start/ai-services
+      - id: telegram
+        title: "Telegram bloklanıb"
+        text: "Tətbiq işləyərkən bu kompüterdə Telegram mesajlarını serversiz bərpa edir. Şəbəkəniz Telegram saytını da bloklayırsa, bu yol işləməyə bilər. Onda **Qoşul** düyməsinə basın."
+        path: start/telegram
+      - id: whole
+        title: "Təkcə brauzer yox, bütün proqramlar"
+        text: "Bir düymə: **Bütün kompüter**. Yalnız bəzi saytları da seçə, bankı kənarda saxlaya bilərsiniz."
+        path: start/whole-computer
+      - id: phone
+        title: "Telefonda lazımdır"
+        text: "Android-də eyni düyməli ayrıca tətbiq var. iPhone üçün üç yol var: pulsuz serverlərlə, eyni Wi-Fi üzərindən tətbiqsiz və öz proxy-nizlə."
+        path: start/phone-android
+        also: start/phone-iphone
+      - id: free-proxies
+        title: "Pulsuz proxy-ni VPN istəyirsiniz"
+        text: "Tətbiq onları tapır, saytlarınızın açıldığını yoxlayır və yalnız sonra qoşulur."
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "Yalnız icazəli saytlar açılır"
+        text: "Əvvəl bunun həqiqətən belə olduğunu yoxlayın: bunun üçün düymə var. Başqa şəbəkə kömək edə bilər. Tətbiq belə gün üçün server ehtiyatı da saxlayır, amma işləyəcəyinə zəmanət yoxdur."
+        path: start/allowed-sites-only
+      - id: offline
+        title: "Başqası heç nə yükləyə bilmir"
+        text: "Tətbiqi internetsiz Wi-Fi ilə verin və ya USB yaddaşda aparın. İşlək serverləri parolla birlikdə ötürmək olar."
+        path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "Serveriniz var"
+        text: "Linkini yapışdırın: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard və ya abunəlik."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Kiçik server icarəsi mümkündür"
+        text: "Xaricdə Debian və ya Ubuntu olan server icarəyə götürün. Tətbiq hər dəyişikliyi göstərir və serveri quraşdırır. Başqaları paylaşmır. Terminal bir dəfə lazımdır."
+        path: start/own-server
+  why:
+    heading: "Saytın niyə açılmadığını öyrənin"
+    text: "Saytın ünvanını yazın. Tətbiq ora gedən hər addımı yoxlayıb ehtimal olunan səbəbi deyir."
+    found: "Tətbiqin tapdığı"
+    helps: "Nə kömək edə bilər"
+    items:
+      - found: "Şəbəkə sayt üçün yanlış ünvan verir"
+        helps: "Ünvanı qorunan bağlantı ilə soruşmaq. Bir düymə ilə açılır."
+      - found: "Şəbəkə saytı adına görə tanıyır və bağlantını kəsir"
+        helps: "Serversiz və ya işlək serverlə açmaq"
+      - found: "Şəbəkə saytın ünvanını bloklayır"
+        helps: "Başqa ölkədə server"
+      - found: "Burada yalnız icazəli saytlar açılır"
+        helps: "Başqa şəbəkə və ya saxlanmış ehtiyat"
+      - found: "Şəbəkə qaydasındadır, sayt sizi qəbul etmir"
+        helps: "Başqa IP ünvanı"
+    more: "Bu yoxlamanı necə başladın"
+    path: start/site-does-not-open
+  who:
+    heading: "Kim nəyi görə bilər"
+    text: "Serveri işlədən şəxs açdığınız saytları görür. Cədvəldə onun kim olduğu göstərilir. Bu, bağlantıdan keçən brauzer və digər proqramlara aiddir. Brauzerdəki zənglər və bəzi proqramlar kənardan keçə bilər, onda saytlar öz ünvanınızı görür."
+    way: "Yol"
+    sees: "Açdığınız saytları kim görür"
+    hides: "Saytlar IP ünvanınızı görür?"
+    price: "Qiymət"
+    items:
+      - way: "Pulsuz serverlər və proxy-lər"
+        sees: "Başqası. Pulsuz proxy-də provayderiniz də. Parol yazmayın, bankı açmayın."
+        hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Pulsuz"
+      - way: "Öz proxy-niz"
+        sees: "Satıcı və provayderiniz"
+        hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Satıcının qiyməti"
+      - way: "Serversiz"
+        sees: "Əvvəlki kimi provayderiniz"
+        hides: "Bəli"
+        price: "Pulsuz"
+      - way: "Öz serveriniz"
+        sees: "Siz. Hostinq şirkəti onu kimin icarəyə götürdüyünü və trafikin hara getdiyini bilir."
+        hides: "Xeyr, serverin ünvanını görürlər"
+        price: "Aylıq icarə"
+      - way: "Tor, Tor Browser quraşdırılıbsa"
+        sees: "Heç bir server həm sizi, həm saytı görmür. Provayderiniz Tor istifadə etdiyinizi görə bilər."
+        hides: "Xeyr, Tor serverinin ünvanını görürlər"
+        price: "Pulsuz, yavaş"
+      - way: "Cloudflare WARP"
+        sees: "Cloudflare"
+        hides: "Xeyr, təxminən eyni yerdən Cloudflare ünvanı görünür"
+        price: "Pulsuz"
+    note: "IP ünvanı bağlantınızın nömrəsidir. Provayderinizi və təxminən şəhərinizi göstərir, küçə və evinizi yox."
+  stuck:
+    heading: "İşləmir?"
+    text: "Tətbiqin göstərdiyi mesajı tapın və nə basmalı olduğunu görün."
+    more: "İşləməyəndə nə etməli"
+    path: start/it-does-not-work
+
+proxies:
+  title: "Pulsuz HTTP və SOCKS5 proxy-lər · Proxy Workbench"
+  description: "{sources} açıq siyahıdan proxy toplayın və ya özünüzü əlavə edin. Lazım olan saytda yoxlayıb ixrac edin və ya yerli ünvandan istifadə edin."
+  heading: "Lazım olan saytda işləyən pulsuz proxy-lər"
+  lead: "{sources} açıq siyahıdan pulsuz proxy toplayın və ya özünüzü yapışdırın. Tətbiq saytınıza real sorğular göndərir, düzgün səhifəni qaytaranları saxlayır."
+  download: "Tətbiqi yüklə"
+  demo: "Nümunəni yoxla"
+  steps:
+    - id: collect
+      title: "Topla"
+      text: "Açıq siyahılar artıq seçilib. Öz siyahınızı və ya giriş adı, parolu olan pullu proxy-ləri əlavə edin. HTTP, HTTPS, SOCKS4 və SOCKS5 dəstəklənir."
+      shot: open/sources
+      alt: "Mənbələr səhifəsi: qruplara bölünmüş açıq siyahılar, hər birinin açarı"
+    - id: check
+      title: "Yoxla"
+      text: "Saytı və düzgün cavabın necə olacağını daxil edin: status kodu və ya səhifədəki sözlər. Cavab vaxtını, ölkəni və hər xətanın səbəbini görürsünüz."
+      shot: open/proxy-details
+      alt: "Bir proxy: ölkəsi və sürəti, ünvanı gizlədib-gizlətməməsi və son yoxlama vaxtı"
+    - id: use
+      title: "Et"
+      text: "Siyahını köçürün, fayl kimi saxlayın və ya keçidi yandırın. Proqramınıza bir ünvan lazımdır, tətbiq arxadakı proxy-ləri dəyişir."
+      shot: open/gateway
+      alt: "Keçid səhifəsi: proqramlar üçün ünvan, giriş adı və parol göstərilir"
+  uses:
+    heading: "Proxy-lər harada işləyir"
+    items:
+      - title: "Proqram"
+        text: "HTTP və SOCKS5 üçün `127.0.0.1:8899` ünvanı."
+        path: start/one-address
+      - title: "Fayl"
+        text: "TXT, CSV, JSON, PAC, Clash və sing-box."
+        path: export-templates
+      - title: "Skriptiniz"
+        text: "Yerli API proxy verir, yoxlama başladır və nəticələri ötürür."
+        path: api
+      - title: "AI agenti"
+        text: "Kompüterinizdə MCP serveri. Əlavə icazə verənədək yalnız oxuyur."
+        path: mcp-status
+      - title: "n8n"
+        text: "Yoxlamalar və hovuzun izlənməsi üçün icma node-ları."
+        path: n8n
+      - title: "Server və ya NAS"
+        text: "Docker yoxlayıcını, API-ni və keçidi cədvəl üzrə işlədir."
+        path: docker
+  code:
+    heading: "Eyni işi terminaldan"
+    text: "Saytınızı açan beş proxy tapın və dayanın. `--url`-dan sonra saytın ünvanını yazın. Əmr Python paketi ilə gəlir. Windows quraşdırıcısında `proxy-workbench-cli` adlanır."
+    api: "Və ya işləyən tətbiqdən yoxlanmış proxy istəyin:"
+    more: "Komanda sətri təlimatı"
+    path: guide
+  limits:
+    heading: "Uğurlu yoxlama nə deməkdir"
+    items:
+      - "Bu, həmin sayta və həmin vaxta aiddir. Pulsuz proxy-lər bir neçə saata işləməyə bilər, ona görə yenidən yoxlayın."
+      - "Pulsuz proxy başqasına məxsusdur, qorunmayan trafiki oxuya bilər. Parol göndərməyin, poçt və bank brauzerindən uzaq saxlayın."
+      - "Yalnız özünüzə məxsus və ya yoxlamağa icazə verilən saytları yoxlayın."
+      - "Proxy sizi anonim etmir."
+  guides: "Addım-addım"
+  vpn: "Yalnız bloklanmış saytları açmaq istəyirsiniz? Pulsuz VPN-i seçin: bir düymədir."
+
+features:
+  title: "Bütün funksiyalar: VPN, proxy və avtomatlaşdırma · Proxy Workbench"
+  description: "Proxy Workbench-in bütün imkanları: kompüter və telefonda VPN, süni intellekt xidmətləri, pulsuz və öz proxy-ləriniz, yerli ünvan, ixrac, API, MCP, n8n."
+  lead: "Hər sətir bir funksiyadır və onun təlimatına aparır."
+  filter: "Göstər"
+  all: "Hamısı"
+  search: "Funksiyaları axtarın"
+  found: "Tapılan funksiyalar:"
+  none: "Uyğun nəticə yoxdur."
+  map_heading: "Bütün funksiyalar"
+  map_text: "Proqramın kodundan götürülmüş tam siyahı, hər funksiya üçün bir sətir və təlimat linki."
+  map: "Tam siyahını aç"
+
+download:
+  title: "Proxy Workbench: Windows, Mac, Linux və Android"
+  description: "Proxy Workbench {version}-i pulsuz yükləyin: Windows quraşdırıcısı, Apple Silicon və Intel Mac üçün DMG, Linux, Android, Docker. Faylı necə yoxlamalı."
+  heading: "Proxy Workbench {version}-i yükləyin"
+  lead: "Pulsuzdur. Windows və Mac-də bir fayl quraşdırılır. VPN-i işlədən açıq mənbəli Mihomo artıq içindədir."
+  recommended: "Bu cihaz üçün"
+  notice: "**{version} versiyasının Windows və Mac yığımlarının yayımçı imzası yoxdur**, buna görə sistem xəbərdarlıq göstərəcək. Bu normaldır. Əvvəl faylı yoxlayın, sonra açın: bu səhifə hər iki işdə kömək edir."
+  notice_link: "Faylı yoxlayın"
+  windows:
+    heading: "Windows"
+    text: "Demək olar hər kompüterdə olan 64 bit Windows (x64) üçündür. Hansı fayl olduğuna əmin deyilsiniz? Quraşdırıcını seçin."
+    installer: "Quraşdırıcı"
+    portable: "Portativ ZIP"
+    portable_text: "ZIP quraşdırma tələb etmir: ayrıca qovluğa çıxarın."
+  mac:
+    heading: "Mac"
+    text: "Hansını seçəcəyinizə əmin deyilsiniz? Apple menyusunu açıb **Bu Mac haqqında** seçin. **Çip: Apple M…** görürsünüzsə, birincini götürün. **Prosessor: Intel** görürsünüzsə, ikincini. macOS 11 və ya daha yenisi."
+    arm: "Apple çipi (M1 və daha yenisi)"
+    intel: "Intel"
+  linux:
+    heading: "Linux"
+    appimage_text: "Bir fayldır. Xüsusiyyətlərdə işləməsinə icazə verin, sonra açın."
+    appimage: "x86_64 üçün AppImage"
+    appimage_arm: "ARM64 üçün AppImage"
+    wheel: "Python paketi"
+    wheel_text: "Paket üçün Python 3.11 və ya yenisi lazımdır. Virtual mühitə quraşdırıb `proxy-workbench` başladın."
+    setup: "Quraşdırma əmrləri"
+    setup_path: manual
+    setup_anchor: install
+  android:
+    heading: "Android"
+    text: "Eyni düyməli ayrıca Workbench VPN tətbiqi. Android 10 və yenisi, ARM64, yəni əksər telefonlar üçündür. Fayl bu layihənin açarı ilə imzalanıb."
+    permission: "Android brauzerin tətbiq quraşdırmasına icazə verib-vermədiyini soruşur. İcazə verin, sonra ləğil edin."
+    apk: "Android üçün yüklə"
+    sum: "SHA-256"
+    setup: "Quraşdırma addımları"
+    setup_path: start/phone-android
+  iphone:
+    heading: "iPhone və iPad"
+    text: "Bizim tətbiq yoxdur. Kompüteriniz hər şeyi hazırlayır, iPhone isə kodu skan edir. Üç yol var: pulsuz serverlərlə, eyni Wi-Fi üzərindən tətbiqsiz və öz proxy-nizlə."
+    setup: "iPhone-u necə qoşmalı"
+    setup_path: start/phone-iphone
+  docker:
+    heading: "Server və NAS"
+    text: "Docker proxy yoxlayıcını, API-ni və keçidi işlədir. Öz pəncərəsi yoxdur."
+    setup: "Docker-də necə başlatmalı"
+    setup_path: docker
+  check:
+    heading: "Faylı yoxlayın, sonra açın"
+    file:
+      title: "Faylı yoxlayın"
+      text: "Yüklədiyiniz faylı seçin. Bu səhifə cihazınızda onun SHA-256 yoxlama cəmini hesablayır və yayımlanmış cəmlə tutuşdurur. Fayl heç yerə göndərilmir. Brauzer yükləməni saxlayıbsa, saxlanmasına icazə verin, amma hələ açmayın."
+      choose: "Yüklənmiş faylı seçin"
+      busy: "Yoxlama cəmi hesablanır…"
+      match: "Yoxlama cəmi uyğundur. Fayl dəyişmədən gəlib, 2-ci addıma keçin:"
+      differs: "Bu faylı açmayın. Yoxlama cəmi {version} faylları arasına daxil deyil. Silin və yenidən yükləyin. Yenə fərqli olsa, GitHub-da bizə yazın."
+      failed: "Səhifə bu faylı oxuya bilmədi. Aşağıda göstərildiyi kimi əllə yoxlayın."
+      proof: "Uyğunluq faylın yolda dəyişmədiyini göstərir. Yayımçını təsdiqləmir."
+    hand:
+      title: "Əllə yoxlayın"
+      steps:
+        - "Faylınızın yoxlama cəmini tapın. Hamısı bu layihənin buraxılış səhifəsindəki `SHA256SUMS` faylındadır. Başqa saytdan və ya faylı verən şəxsdən götürməyin."
+        - "Özünüz hesablayın. `FILE` yerinə faylın adını yazın. Mac-də `shasum -a 256` yazıb boşluq qoyun, sonra faylı Terminal pəncərəsinə sürükləyin."
+        - "64 işarənin hamısını tutuşdurun. Böyük və kiçik hərflər fərq etmir. Yoxlama cəmi yoxdursa və ya fərqlidirsə, **faylı açmayın**."
+      sums: "{version} yoxlama cəmləri"
+    open:
+      title: "Açın"
+      windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcıda **Növbəti**, **Quraşdır** və **Bitir** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız."
+      mac: "Yüklənmiş faylı açıb Proxy Workbench-i **Proqramlar** qovluğuna sürükləyin. Oradan açın. Xəbərdarlıqda **Bitdi** seçin, **Zibil qutusuna at** yox. Sonra **Sistem ayarları → Məxfilik və təhlükəsizlik** bölməsini açın, aşağı sürüşdürüb **Hər halda aç** seçin. Parolu Mac soruşur. Tətbiq onu görmür."
+      more: "Bütün addımlar və sistem yenə icazə verməsə nə etməli"
+      path: download-warnings
+      anchor: if-your-system-warns-about-a-download
+  update: "İlk dəfə quraşdırırsınız? Bunu keçin. Yeniləyirsiniz? Əvvəlcə məlumatlarınızın surətini saxlayın:"
+  update_more: "necə etmək olar"
+  update_path: storage
+  update_anchor: move-to-another-computer
+  other: "Başqa fayllar"
+  all: "{version} versiyasının bütün faylları"
+  source: "Mənbə kodu"
+  older: "Köhnə versiyalar"
+
+try:
+  title: "Nümunə: Proxy Workbench-i brauzerdə yoxlayın"
+  description: "Qoşul düyməsinə basın, ölkə seçin, proxy axtarın: uydurma məlumatlarla Proxy Workbench-in həqiqi səhifələri. Quraşdırma yoxdur, bağlantı həqiqi deyil."
+
+guides:
+  title: "Təlimatlar: pulsuz VPN, telefon və proxy · Proxy Workbench"
+  description: "Qısa təlimatlar: sayt açmaq, telefon qoşmaq, öz proxy-niz, Telegram, süni intellekt xidmətləri və pulsuz proxy-lər."
+  heading: "Təlimatlar"
+  lead: "Hər səhifədə bir istək, ən çoxu yeddi addım."
+  both: "Problem yarananda"
+  reference: "Arayış"
+  reference_text: "Tətbiqdən istifadə edənlər üçün daha geniş sənədlər."
+  items:
+    - title: "İstifadə"
+      path: manual
+    - title: "Komanda sətri və ətraflı ayarlar"
+      path: guide
+    - title: "Yerli API"
+      path: api
+    - title: "AI üçün MCP"
+      path: mcp-status
+    - title: "n8n"
+      path: n8n
+    - title: "Docker"
+      path: docker
+    - title: "Şəxsi proxy-lər"
+      path: personal
+    - title: "Şəxsi həyat"
+      path: privacy
+    - title: "Sənədlər"
+      path: README
+  tutorials: "Pulsuz proxy-lər və yoxlama alətləri"
+
+doc:
+  contents: "Bu səhifədə"
+  back: "Bütün təlimatlar"
+  edit: "Bu səhifə GitHub-da"
+  ask: "Nəsə aydın deyil? Sual ver"

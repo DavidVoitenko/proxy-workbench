@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">بند</string>
+    <string name="tile_search">سرور تلاش ہو رہا ہے…</string>
+    <string name="tile_failed">کنیکٹ نہیں ہو سکا</string>
+    <string name="tile_add">فوری ترتیبات میں بٹن شامل کریں</string>
+    <string name="tile_hint">ایپ کھولے بغیر ایک بار چھو کر VPN چالو یا بند کریں۔</string>
+    <string name="tile_added">بٹن فوری ترتیبات میں ہے۔</string>
+    <string name="tile_step_open">فوری ترتیبات کھولیں اور پنسل دبائیں</string>
+    <string name="tile_step_drag">Workbench VPN کو اوپر کھینچیں</string>
+    <string name="routes_direct">VPN کے بغیر، براہ راست</string>
+    <string name="routes_direct_hint">ایسے ویب سائٹس کے لیے جو دوسرے ملک سے آنے والوں کو نہیں کھولتیں، جیسے آپ کا بینک۔ انہیں آپ کا پتہ نظر آئے گا۔</string>
+    <string name="routes_direct_waits">یہ فہرست منتظر ہے: «میرا پتہ ہمیشہ چھپائیں» چالو ہے۔</string>
+    <string name="exit_but">آپ کی منتخب ویب سائٹس کے سوا، باقی آپ کے بجائے %1$s دیکھتی ہیں</string>
+    <string name="address_hidden_but">آپ کی منتخب ویب سائٹس کے سوا، سب سے آپ کا پتہ چھپا ہے</string>
+    <string name="site_past">VPN کے بغیر کھولیں</string>
+    <string name="site_past_added">%1$s اب VPN کے بغیر کھلے گی اور آپ کا پتہ دیکھے گی۔ ویب سائٹ کا صفحہ دوبارہ لوڈ کریں۔</string>
+    <string name="ads_title">اشتہار اور ٹریکر روکیں</string>
+    <string name="ads_hint">VPN چالو ہونے پر کام کرتا ہے۔ ویڈیو کے اندر اشتہار دکھ سکتا ہے۔</string>
+    <string name="ads_on">VPN چالو ہونے پر کام کرتا ہے۔ ویب سائٹ ٹھیک نہ دکھے؟ اسے بند کرکے صفحہ دوبارہ لوڈ کریں۔</string>
+    <string name="calls_good">کال اور گیم کے لیے اچھا · جواب %1$s ملی سیکنڈ میں</string>
+    <string name="calls_slow">کال میں دیر ہو سکتی ہے · جواب %1$s ملی سیکنڈ میں</string>
+    <string name="calls_none">یہاں کال اور گیم شاید نہ چلیں</string>
+    <string name="calls_vain">جانچے گئے سروروں میں کوئی موزوں نہیں۔</string>
+    <string name="calls_find">کال کے لیے سرور تلاش کریں</string>
+    <string name="must_title">ضروری ویب سائٹس</string>
+    <string name="must_lead">زیادہ سے زیادہ 4 ویب سائٹس۔ ہم صرف ایسے سرور سے کنیکٹ ہوں گے جو سب کو کھولے۔</string>
+    <string name="must_find">انہیں کھولنے والا سرور تلاش کریں</string>
+    <string name="must_many">زیادہ سے زیادہ 4 ویب سائٹس</string>
+    <string name="must_opens">جانچ مکمل، کھلتی ہیں: %1$s</string>
+    <string name="must_closed">ابھی نہیں کھلتیں: %1$s</string>
+    <string name="must_none">%1$s کھولنے والا کوئی سرور نہیں ملا</string>
+</resources>

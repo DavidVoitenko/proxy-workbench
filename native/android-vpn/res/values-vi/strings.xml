@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Một máy chủ. Các trang web thấy máy chủ thay vì bạn. Chủ máy chủ thấy địa chỉ của những trang web bạn mở.</string>
     <string name="guard_two">Hai lớp</string>
     <string name="guard_two_hint">Hai máy chủ ở hai quốc gia. Máy chủ thứ nhất biết bạn là ai nhưng không biết bạn vào trang web nào. Máy chủ thứ hai thì ngược lại. Tốc độ chậm hơn.</string>
-    <string name="guard_two_title">Bảo vệ hai lớp</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Hiện chỉ có một máy chủ</string>
     <string name="guard_lowered_hint">Không tìm được hai máy chủ nên kết nối này đi qua một máy chủ. Chủ máy chủ thấy bạn mở những trang web nào.</string>
