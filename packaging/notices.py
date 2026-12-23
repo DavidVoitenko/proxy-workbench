@@ -396,7 +396,7 @@ def _go_source(name):
     return 'https://pkg.go.dev/' + name
 
 
-def go_parts(modules, cache, *, version=''):
+def go_parts(modules, cache, *, version='', note='The run-time and the standard library.'):
     parts, missing = [], []
     for name, tag in sorted(modules.items()):
         folder = _module_folder(name, tag, cache)
@@ -414,7 +414,7 @@ def go_parts(modules, cache, *, version=''):
         raise LicenceError('Run `go mod download` first. These libraries are not on this computer:\n  ' + '\n  '.join(missing))
     root = Path(subprocess.run(['go', 'env', 'GOROOT'], check=True, capture_output=True, text=True).stdout.strip())
     parts.append(Part('Go', version, 'BSD-3-Clause', 'https://github.com/golang/go',
-                      [_read(root / name) for name in ('LICENSE', 'PATENTS')], 'The run-time and the standard library.'))
+                      [_read(root / name) for name in ('LICENSE', 'PATENTS')], note))
     return parts
 
 
@@ -545,12 +545,15 @@ def core(archives):
             if name != 'github.com/metacubex/mihomo' and modules.setdefault(name, version) != version:
                 raise LicenceError(f'{name} differs between the archives')
         go.add(_go_version(raw))
-    parts = go_parts(modules, _go_cache(), version=', '.join(sorted(go)))
+    parts = go_parts(modules, _go_cache(), version=', '.join(sorted(go)), note=(
+        'The run-time and the standard library, with the changes that MetaCubeX makes for older systems: https://github.com/MetaCubeX/go'))
     check(parts, 'gpl')
     version = pins['version'].lstrip('v')
     return render(f'Mihomo {version}: the parts of other authors inside this program', (
         'Mihomo is a separate program under the GNU General Public License, version 3, by MetaCubeX and contributors.\n'
-        f'Its source code: https://github.com/MetaCubeX/mihomo/tree/v{version}'), parts)
+        f'Its source code: https://github.com/MetaCubeX/mihomo/tree/v{version}\n'
+        'Its authors build it with .github/workflows/build.yml of that source. Before that they fill the empty file component/ca/ca-certificates.crt\n'
+        'with the certificate authorities that Ubuntu trusts. That list comes from Mozilla and is under the MPL-2.0.'), parts)
 
 
 def main(argv=None):

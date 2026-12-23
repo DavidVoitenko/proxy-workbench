@@ -5569,7 +5569,7 @@ const messages = {
     'workspace.licences.hint': "What you may do with the app and whose work is inside",
     'workspace.licences.open': "Show licenses",
     'workspace.licences.own': "The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the license stays with each copy.",
-    'workspace.licences.warranty': "Nobody is liable for damage: the app comes as it is, without a warranty.",
+    'workspace.licences.warranty': "There is no warranty: the app comes as it is, and its authors are not liable for damage.",
     'workspace.licences.core': "Mihomo {version} keeps the connection. It is a separate program of other authors under the GPL-3.0.",
     'workspace.licences.coreSource': "Its source code",
     'workspace.licences.android': "The Android app is under the GPL-3.0 as a whole, because Mihomo is built into it.",

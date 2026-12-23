@@ -36,11 +36,11 @@ python -m proxy_workbench --version
 
 ## Лицензия вашего изменения
 
-Изменение получает лицензию папки, в которой сделано: GPL-3.0-only в `native/android-vpn`, MIT во всех остальных. То же сказано в [условиях GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license). Авторское право остаётся вашим, подписывать ничего не нужно.
+Изменение получает лицензию папки, в которой сделано: GPL-3.0-only в `native/android-vpn`, MIT во всех остальных. В [условиях GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license) такое же правило для любого репозитория: добавленное получает ту лицензию, которая там уже есть. Авторское право остаётся вашим, подписывать ничего не нужно.
 
 - Присылайте только то, что написали сами или вправе передать. Для чужого кода назовите автора, адрес и лицензию.
 - Не копируйте код из `native/android-vpn` в другие папки: вместе с ним придёт GPL. Наоборот — можно.
-- Из-за новой библиотеки сборка может остановиться со словами «no known licence». [Что тогда делать](docs/licences.ru.md#тем-кто-присылает-изменения).
+- Из-за новой библиотеки сборка может остановиться со словами «no known license». [Что тогда делать](docs/licences.ru.md#тем-кто-присылает-изменения).
 
 ## Правила для pull request
 

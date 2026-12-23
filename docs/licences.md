@@ -12,9 +12,9 @@ This page explains what that means in practice. It is not legal advice.
 | --- | --- | --- |
 | License | [MIT](../LICENSE) | [GPL-3.0](../native/android-vpn/LICENSE) |
 | Use it free of charge, at work too | Yes | Yes |
-| Give a copy to somebody | Yes | Yes. Tell him where the source code is |
+| Give a copy to somebody | Yes. Pass on the whole download: the license of Mihomo and the address of its source are in it | Yes. Say where the source code is |
 | Change it and keep the changes to yourself | Yes | Yes |
-| Pass on a changed version | Yes. Keep the text of the MIT License | Yes, under the GPL-3.0 and with the changed source code |
+| Pass on a changed version | Yes. Keep the text of the MIT License | Yes, under the GPL-3.0, with a note that you changed it and with the changed source code |
 | Build the code into a closed product | Yes. Keep the text of the MIT License | No |
 | Warranty | None | None |
 
@@ -41,10 +41,11 @@ The list of a package is written while it is built, from the files that are real
 | Runtime of the AppImage with libfuse | AppImage | MIT, LGPL-2.1 |
 | **Mihomo 1.19.35** | Beside the program in the downloads for Windows, macOS and Linux, as a separate program | GPL-3.0 |
 | **Mihomo 1.19.35** and its Go libraries | Inside the engine of the Android app | GPL-3.0, others that go together with it |
-| Servers for the first start and approved networks | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. The owner of each list is named |
-| Languages and clock zones of countries | All packages | Unicode License, public domain |
+| Servers for the first start and approved networks, from open lists | All packages | MIT and BSD-3-Clause, in the Android app also GPL-3.0. The owner of each list is named |
+| Networks of hosting companies, from [IPtoASN](https://iptoasn.com) | All packages | Public domain (PDDL 1.0) |
+| Languages and clock zones of countries | Programs for a computer, Python package, container | Unicode License, public domain |
 
-**Not inside:** the content of the open lists of proxies and servers. The catalogue holds only their addresses, the app downloads them itself, and their content belongs to their authors. The country database comes from [DB-IP](https://db-ip.com) under CC BY 4.0, and only when you download it.
+**Not inside:** the content of all other open lists of proxies and servers. The catalogue holds only their addresses, the app downloads them itself, and their content belongs to their authors. The databases of countries and providers come from [DB-IP](https://db-ip.com) under CC BY 4.0, and only when you download them.
 
 The pictures were made with an image generator for this project. As far as they can be protected by copyright at all, they are under the license of the program they belong to.
 
@@ -52,23 +53,25 @@ The pictures were made with an image generator for this project. As far as they 
 
 It is free of charge and needs no request.
 
-**Android app.** Everything is in the folder [native/android-vpn](../native/android-vpn) of the tag of your version, for example [v4.0.0](https://github.com/DavidVoitenko/proxy-workbench/tree/v4.0.0/native/android-vpn). The release also has it as `proxy-workbench-v4.0.0.tar.gz` with a checksum. Go, Java and one command make an app of your own:
+**Android app.** Its code is in the folder [native/android-vpn](../native/android-vpn) of the tag of your version, for example [v4.0.0](https://github.com/DavidVoitenko/proxy-workbench/tree/v4.0.0/native/android-vpn). The build also takes lists and one script from other folders of the same tag, so get all of it. The release has the same source as `proxy-workbench-v4.0.0.tar.gz` with a checksum. On macOS or Linux x86-64, with Go 1.27.5, JDK 21, Python 3 and curl:
 
 ```sh
 git clone --branch v4.0.0 https://github.com/DavidVoitenko/proxy-workbench.git
 OUT_DIR="$(mktemp -d)" proxy-workbench/native/android-vpn/build.sh
 ```
 
-`engine/go.mod` names the version of every library and `engine/go.sum` its checksum. Your build has another signature, so Android installs it only after the old app is removed. [More about the build](../native/android-vpn/README.md#build-and-test).
+`engine/go.mod` names the version of every library and `engine/go.sum` its checksum. The result is an APK without a signature. Android installs it only after you have signed it with a key of your own, for example with `apksigner` from the Android SDK. The published app has another key, so it must be removed first, and its keys and settings go with it: write down what you need. For a trial, `build.sh --test-only` makes a signed test app that `adb install -t` puts beside the published one. [More about the build](../native/android-vpn/README.md#build-and-test).
 
-**Mihomo.** The tag is [v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35), commit `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`.
+**Mihomo.** The tag is [v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35), commit `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`. GitHub shows the MIT License on the front page of that project, because its main branch holds another small program. The network component of this tag is under the [GPL-3.0](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE).
 
 | What | Checksum |
 | --- | --- |
 | Module `github.com/metacubex/mihomo v1.19.35`, which the Android app uses | `h1:rXnZaSUqbnq4DJ30zrYkatcN+y25HvyuRJJHy/OJKU0=` |
 | Archives of the authors in the downloads for a computer | SHA-256 in [vpn-cores.json](../proxy_workbench/vpn-cores.json) |
 
-The programs in these archives say that something was changed in the folder where their authors built them. The authors do not say what, and we cannot see it. We pass the archives on unchanged.
+The authors build these programs with [build.yml](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/.github/workflows/build.yml) of the same tag. Before that they fill the empty file `component/ca/ca-certificates.crt` with the certificate authorities that Ubuntu trusts. Their Go has [changes for older systems](https://github.com/MetaCubeX/go). We pass the archives on unchanged.
+
+If you publish a program of your own with Mihomo: its authors ask that its name does not contain the word `mihomo`.
 
 ## Another version of an LGPL library
 

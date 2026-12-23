@@ -50,6 +50,10 @@ https://github.com/MetaCubeX/mihomo/archive/{commit}.tar.gz
 Git commit of the source: {commit}
 The authors publish no checksum of a source archive. The commit identifies every
 file of the source. go.mod and go.sum in it name the libraries with their checksums.
+
+How the authors build it: .github/workflows/build.yml in that source. Before that
+they fill the empty file component/ca/ca-certificates.crt with the certificate
+authorities that Ubuntu trusts, and their Go is https://github.com/MetaCubeX/go
 '''
 
 
