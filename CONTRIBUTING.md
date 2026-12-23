@@ -96,6 +96,14 @@ The regular gateway tests supply a simulated interface and check the requested b
 
 For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.soak_api --seconds 900`.
 
+## Licence of your contribution
+
+What you send is under the licence of the folder that you change: GPL-3.0-only in `native/android-vpn`, MIT everywhere else. The [terms of GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license) say the same. You keep your copyright and sign nothing.
+
+- Send only what you wrote yourself or may pass on. For code of somebody else, name the author, the address and the licence.
+- Do not copy code from `native/android-vpn` into other folders: the GPL would come along. The other direction is fine.
+- A new library may stop the build with "no known licence". [What to do then](docs/licences.md#for-contributors).
+
 ## Pull requests
 
 - Keep each pull request to one change, and add or update tests for it.

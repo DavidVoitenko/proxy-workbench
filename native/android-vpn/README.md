@@ -627,6 +627,11 @@ Russian where that is understood more often. `resources.arsc` holds all of it.
 - Physical phones and carrier networks remain untested (the signed `v3.3.3`
   candidate was verified on virtual Android 13 with install and reinstall).
 
+## Licence and source
+
+The app is under the [GPL-3.0](LICENSE), because the engine links Mihomo. This folder at the tag of a release is the complete source of its APK, together with the lists that `build.sh` takes from `proxy_workbench` and `packaging`, which are in the same repository.
+`packaging/notices.py` reads the names and versions of the Go libraries out of the finished `libowned.so`, takes their licence files from the module cache and writes `assets/THIRD_PARTY_NOTICES.txt`. The build ends when a licence is unknown or does not go together with the GPL-3.0. The page **More → Help → Licences** (`LicencesScreen`) shows that file. [The licences of the whole project](../../docs/licences.md).
+
 ## Build and test
 
 Use macOS or Linux x86-64 with Go 1.27.5, JDK 21, Python 3 and curl.

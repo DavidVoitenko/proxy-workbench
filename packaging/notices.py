@@ -516,7 +516,9 @@ def android(binary, seeds, networks, tor=None):
     modules = {name: tag for name, tag in go_modules(program).items() if not name.startswith('workbench.local/')}
     parts = [*go_parts(modules, _go_cache(), version=_go_version(program)), *_lists(seeds, networks)]
     if tor:
-        parts.append(Part('tor', '', 'BSD-3-Clause AND GPL-3.0-only', 'https://gitlab.torproject.org/tpo/core/tor', [_read(tor)]))
+        text = _read(tor)
+        version = re.match(r'tor (\d[\d.]*\d)', text)
+        parts.append(Part('tor', version[1] if version else '', 'BSD-3-Clause AND GPL-3.0-only', 'https://gitlab.torproject.org/tpo/core/tor', [text]))
     check(parts, 'gpl')
     return render(f'Workbench VPN {PRODUCT_VERSION} for Android: the parts of other authors', (
         f'The app is under the GNU General Public License, version 3, as a whole. Its complete source code:\n{licences.PROJECT}'

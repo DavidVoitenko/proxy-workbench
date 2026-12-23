@@ -1273,6 +1273,10 @@ Use **Sources → Suggest a source** in the source checkout. Check the catalog f
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
 
+### May I use the program at work, copy it or change it?
+
+Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licences** shows whose parts are inside your copy. [What each licence allows](licences.md)
+
 ### Which changes are available in my version?
 
 Compare your version with the [published releases](https://github.com/DavidVoitenko/proxy-workbench/releases). The [development matrix](implementation.ru.md) describes the checkout. The [roadmap discussion](https://github.com/DavidVoitenko/proxy-workbench/issues/17) is open to suggestions.

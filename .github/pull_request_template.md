@@ -12,4 +12,5 @@ What did a user see before this change, and what do they see now?
 - [ ] I ran the full suite with `python packaging/run_tests.py` (optional, CI runs it too)
 - [ ] I added a line under **Unreleased** in `CHANGELOG.md` if users will notice the change
 
+<!-- Your change gets the licence of its folder: GPL-3.0 in native/android-vpn, MIT everywhere else. See CONTRIBUTING.md. -->
 <!-- Adding a profile to examples/gallery/? Use the gallery template instead: add ?template=gallery.md to the pull request URL. -->

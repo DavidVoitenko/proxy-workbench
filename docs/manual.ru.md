@@ -1273,6 +1273,10 @@ proxy-workbench export --data ./my-run --top 20 --sort quality
 
 Оставьте поле репозитория пустым для GitHub проекта или [выберите репозиторий на GitHub либо Gitea](source-proposal.md#send-a-proposal-to-a-different-repository). При открытии формы сервер получит черновик. Отправьте его сами после проверки.
 
+### Можно ли пользоваться программой на работе, копировать и менять её?
+
+Да, бесплатно. Программа под лицензией MIT, приложение для Android под GPL-3.0. **Как это работает → Лицензии** показывает, чьи части есть в вашей копии. [Что разрешает каждая лицензия](licences.ru.md)
+
 ### Какие изменения есть в моей версии?
 
 Сравните свою версию со [списком выпусков](https://github.com/DavidVoitenko/proxy-workbench/releases). [Матрица разработки](implementation.ru.md) описывает рабочую ветку. Оставить предложение можно в [обсуждении плана №17](https://github.com/DavidVoitenko/proxy-workbench/issues/17).

@@ -48,7 +48,7 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest; do
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest LicencesTest QrTest TraceTest ServicesTest ProxyFinderTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -121,6 +121,10 @@ mkdir "$out/levels"
 javac -cp "$OUT_DIR/r8.jar" -d "$out/levels" tests/levels/Levels.java
 java -cp "$OUT_DIR/r8.jar:$out/levels" Levels "$out/android.jar" "$out/classes.jar" "$out/levels"
 python3 -I -B tests/levels/check.py "$out/classes" "$out/levels/classes.dex"
+# The licences of every library in the finished engine. One that is unknown, or does not go together with the GPL-3.0, ends the build.
+tor=
+if [ -f "$out/licenses-tor.txt" ]; then tor="--tor=$out/licenses-tor.txt"; fi
+python3 -I -B ../../packaging/notices.py android --binary "$out/libowned.so" --seeds "$seeds" ${tor:+"$tor"} --out "$out/THIRD_PARTY_NOTICES.txt"
 apk="$out/workbench-vpn-arm64-unsigned.apk"
 manifest=AndroidManifest.xml
 if [ "$mode" = test ]; then
@@ -150,6 +154,7 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     z.write(core, "lib/arm64-v8a/libowned.so")
     z.write(apk.parent / "classes.dex", "classes.dex")
     z.write("LICENSE", "assets/LICENSE")
+    z.write(apk.parent / "THIRD_PARTY_NOTICES.txt", "assets/THIRD_PARTY_NOTICES.txt")
     # The same catalog of open lists and the same approved subnets as on the desktop, one source for both.
     # The files of the computer, unchanged: the phone and it cannot differ.
     for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):

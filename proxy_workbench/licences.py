@@ -140,7 +140,7 @@ def facts_text():
             f"data/exit-regions.json is made from the IANA time zone database {regions['tzdb']}, which is in the public domain, "
             f"and from Unicode CLDR {regions['cldr']}:\n\n{UNICODE}\n"
             'The country database\n\nIt is not in the package. When you download it: IP geolocation by DB-IP, https://db-ip.com, '
-            'under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/')
+            'under CC BY 4.0 (Creative Commons Attribution 4.0 International).')
 
 
 def notices_file():
