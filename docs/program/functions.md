@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1155 functions of version 4.0.0, taken from its code. First those for everybody, then those for experienced people.
+1193 functions of version 4.0.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -78,9 +78,9 @@
 
 **Ways around blocks**
 
-- Open a website without a server. The app tries to get past name-based filtering while leaving your IP visible.
-- Connect Telegram without your own server. A local proxy link provides access to Telegram while the app runs.
-- Get a Cloudflare WARP key. After you accept the terms the app registers your computer, finds a working WARP endpoint and saves the key.
+- [Open a website without a server](../vpn/ways-around-blocks.md). The app tries to get past name-based filtering while leaving your IP visible.
+- [Connect Telegram without your own server](../vpn/ways-around-blocks.md). A local proxy link provides access to Telegram while the app runs.
+- [Get a Cloudflare WARP key](../vpn/ways-around-blocks.md). After you accept the terms the app registers your computer, finds a working WARP endpoint and saves the key.
 - [Download and verify Tor in the app](../vpn/tor-and-warp.md). The app can download and verify Tor ahead of time for use on restricted networks.
 - [Allow automatic Tor downloads during connection search](../vpn/tor-and-warp.md). If faster methods fail, the app can download Tor when missing and connect through it.
 - [Find Tor bridges for your network](../vpn/tor-and-warp.md). The app requests suitable bridges and tries different ways to reach Tor.
@@ -198,12 +198,12 @@
 
 **Phones**
 
-- Set up Workbench VPN on Android. The computer shows an app installation code followed by codes for your servers and available reserve.
-- Send a personal server to an iPhone. Scan a code to open a temporary page for installing a compatible app and adding the server.
-- Connect an iPhone through free servers. The phone gets a public server list that refreshes while the computer is on.
+- [Set up Workbench VPN on Android](../phone/phones-from-the-computer.md). The computer shows an app installation code followed by codes for your servers and available reserve.
+- [Send a personal server to an iPhone](../phone/phones-from-the-computer.md). Scan a code to open a temporary page for installing a compatible app and adding the server.
+- [Connect an iPhone through free servers](../phone/phones-from-the-computer.md). The phone gets a public server list that refreshes while the computer is on.
 - [Connect an iPhone without installing an app](../phone/other-devices.md). On the same Wi-Fi network the phone uses the connected computer's proxy.
 - [Connect several iPhones through one computer](../phone/other-devices.md). Each additional phone gets its own code while other devices remain connected.
-- Send keys to a chosen app. The app prepares a QR code, link or file and flags incompatible servers.
+- [Send keys to a chosen app](../phone/phones-from-the-computer.md). The app prepares a QR code, link or file and flags incompatible servers.
 
 <a id="simple-proxies"></a>
 
@@ -226,8 +226,8 @@
 - [Correct an address before import](guide.md). The corrected row is rechecked without changing the original file.
 - [Find duplicates and errors in a file](guide.md). You can filter problematic rows by rejection reason.
 - [Find a previous import report](guide.md). Find an import by list, status or batch ID.
-- Map columns during import. You can assign meanings to ambiguous table headings.
-- Append a file to a collection. New addresses are added while earlier entries stay in place.
+- [Map columns during import](../proxies/proxy-sources.md). You can assign meanings to ambiguous table headings.
+- [Append a file to a collection](../proxies/proxy-sources.md). New addresses are added while earlier entries stay in place.
 - [Check your own password-free list](../start/check-my-list.md). Paste one address per line and check them against your site.
 - [Preview a list before importing](guide.md). See usable rows, errors and duplicates in TXT, URI, CSV and JSON.
 - [Replace a collection from a file](guide.md). After confirmation the list contains the imported addresses.
@@ -236,7 +236,7 @@
 **History and comparison**
 
 - [Find differences from a baseline proxy](guide.md). Compare latency and success rates and hide identical rows.
-- Compare two export reports. See which figures changed between exports.
+- [Compare two export reports](../proxies/proxy-results.md). See which figures changed between exports.
 - [Compare two to five proxies](guide.md). Review recorded measurements for selected addresses side by side.
 - [Download check history without addresses](guide.md). The CSV contains time, outcome, latency and error category.
 - [Browse the check history of one proxy](guide.md). Review up to 200 comparable measurements filtered by outcome.
@@ -253,30 +253,30 @@
 - [Draft a feed suggestion](../development/source-proposal.md). The draft includes the URL, format and feed reading results.
 - [Collect addresses from 112 feeds](guide.md). All supported feeds in the built-in catalogue are enabled.
 - [Collect addresses without checking them](guide.md). Unique addresses are saved for later checks.
-- Add newly published feeds. You can add feeds published since your installed version came out.
+- [Add newly published feeds](../proxies/proxy-sources.md). You can add feeds published since your installed version came out.
 - [Disable public feed downloads](../start/check-my-list.md). Previously collected addresses stay available without new public downloads.
-- Preview a feed before adding it. You can test reachability and parsing without adding proxies to the database.
-- Remove feeds with no working addresses. Feeds with no working proxies among at least 20 addresses in the last export are removed.
+- [Preview a feed before adding it](../proxies/proxy-sources.md). You can test reachability and parsing without adding proxies to the database.
+- [Remove feeds with no working addresses](../proxies/proxy-sources.md). Feeds with no working proxies among at least 20 addresses in the last export are removed.
 - [Collect proxies from 13 feeds](guide.md). The quick set reduces collection time.
-- Review each feed download. See rejected and blocked lines and working addresses by feed.
-- Restore the built-in feed list. The editor is repopulated with built-in feeds.
-- Find a feed in the catalogue. You can search by publisher, name, format, protocol and status.
-- Choose a preset feed set. You can enable feeds for one protocol or purpose together.
-- See what was verified about a feed. You can distinguish a site response from format and freshness checks.
-- Check feed access terms. See the provider terms, review date and original link.
-- Choose individual feeds to collect. You decide which feeds supply addresses.
-- Update the built-in feed catalogue. The app identifies new, changed and retired entries.
-- Add your own feed by URL. The app will collect addresses from the specified feed.
+- [Review each feed download](../proxies/proxy-sources.md). See rejected and blocked lines and working addresses by feed.
+- [Restore the built-in feed list](../proxies/proxy-sources.md). The editor is repopulated with built-in feeds.
+- [Find a feed in the catalogue](../proxies/proxy-sources.md). You can search by publisher, name, format, protocol and status.
+- [Choose a preset feed set](../proxies/proxy-sources.md). You can enable feeds for one protocol or purpose together.
+- [See what was verified about a feed](../proxies/proxy-sources.md). You can distinguish a site response from format and freshness checks.
+- [Check feed access terms](../proxies/proxy-sources.md). See the provider terms, review date and original link.
+- [Choose individual feeds to collect](../proxies/proxy-sources.md). You decide which feeds supply addresses.
+- [Update the built-in feed catalogue](../proxies/proxy-sources.md). The app identifies new, changed and retired entries.
+- [Add your own feed by URL](../proxies/proxy-sources.md). The app will collect addresses from the specified feed.
 
 **Collections**
 
 - [Add addresses to a chosen collection](guide.md). Pasted entries are added only to the open list.
 - [Save collection comparison totals](guide.md). The CSV shows matches and differences before and after searching.
-- Create a separate proxy collection. Keep your list separate from the public database.
+- [Create a separate proxy collection](../proxies/proxy-results.md). Keep your list separate from the public database.
 - [Find an address or port in a collection](guide.md). Search covers every page of the list.
 - [Compare two collections](guide.md). See matches and differences by protocol, address and port.
 - [Remove an address from one collection](guide.md). Other lists containing this address stay intact.
-- Check just one collection. Only the selected list is checked.
+- [Check just one collection](../proxies/proxy-results.md). Only the selected list is checked.
 - [Build a collection from selected rows](guide.md). Save selections across pages to a new or existing list.
 - [Find unique and shared addresses](guide.md). See which entries also occur in other collections.
 
@@ -312,7 +312,7 @@
 
 **Notes and marks**
 
-- Fill only empty notes. Keep existing notes when editing in bulk.
+- [Fill only empty notes](../proxies/proxy-results.md). Keep existing notes when editing in bulk.
 - [Review result action history](guide.md). Find recent actions by date, name and status.
 - [Write a note about a proxy](guide.md). A comment stays with the address.
 - [Find addresses by personal marks](guide.md). Combine favourite status, exact tag and note text.
@@ -397,17 +397,17 @@
 
 **Results**
 
-- Restore previously excluded addresses. Addresses become available for results and export again.
-- Block selected proxies. Exclude selected addresses from further checks.
-- Cancel pending address rechecks. Checks that have not started are removed from the queue.
-- Choose result table columns. Keep only relevant measurements on screen.
+- [Restore previously excluded addresses](../proxies/proxy-results.md). Addresses become available for results and export again.
+- [Block selected proxies](../proxies/proxy-results.md). Exclude selected addresses from further checks.
+- [Cancel pending address rechecks](../proxies/proxy-results.md). Checks that have not started are removed from the queue.
+- [Choose result table columns](../proxies/proxy-results.md). Keep only relevant measurements on screen.
 - [Copy addresses from results](manual.en.md). Copy one page or a custom selection.
 - [Inspect connection attempts for a service](guide.md). Filter the measurement’s attempts by service and outcome.
-- Hide addresses from results and exports. Excluded rows remain in the database and collections.
+- [Hide addresses from results and exports](../proxies/proxy-results.md). Excluded rows remain in the database and collections.
 - [Jump to a results page](guide.md). Go directly to a page in a large table.
 - [Select matching addresses across all pages](guide.md). Act on the page, selected rows or every matching result.
 - [Compare rankings across pages](guide.md). Pin one result to compare its score with another.
-- Recheck selected results. Refresh measurements for chosen rows only.
+- [Recheck selected results](../proxies/proxy-results.md). Refresh measurements for chosen rows only.
 - [Refine a selection before a batch action](guide.md). Keep or remove selections across pages by address or port.
 - [Understand a proxy’s ranking](guide.md). See how quality, history and sources affect the rank.
 - [Rank proxies by a chosen measure](guide.md). Sort by quality, latency, stability, survival or download speed.
@@ -440,20 +440,20 @@
 **Services**
 
 - [Find proxies that work across several services](guide.md). One address must pass the selected service checks.
-- Find a service by check type. Search by name, site, category or what the check establishes.
-- Estimate requests to selected services. See requests per pass and the response size limit.
+- [Find a service by check type](../proxies/check-services.md). Search by name, site, category or what the check establishes.
+- [Estimate requests to selected services](../proxies/check-services.md). See requests per pass and the response size limit.
 - [Check which AI services let a proxy in](../start/ai-services.md). ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral, each on its own.
-- Check the Cloudflare diagnostics page. The app looks for the IP field in the Cloudflare response.
-- Delete a custom service set. Remove a custom set from the catalogue.
-- Check access to the Discord API. The response must contain the Discord gateway address.
-- Check whether well-known sites open. GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing and DuckDuckGo, each on its own.
-- Check the Google test endpoint. The check expects an empty response with status 204.
-- See when a service check passes. The card shows requests, success criteria and limitations.
-- Check the Microsoft sign-in service. The public service description must include an authorisation endpoint.
-- Check access to the OpenAI API. The expected rejection of a request without a key confirms that the API responds.
-- Apply a preset service set. Use preset check criteria for a specific task.
-- Check access to the Steam store. The check expects status 200 from the storefront.
-- Check YouTube connectivity. A 204 response confirms access to the test endpoint without testing playback.
+- [Check the Cloudflare diagnostics page](../proxies/check-services.md). The app looks for the IP field in the Cloudflare response.
+- [Delete a custom service set](../proxies/check-services.md). Remove a custom set from the catalogue.
+- [Check access to the Discord API](../proxies/check-services.md). The response must contain the Discord gateway address.
+- [Check whether well-known sites open](../proxies/check-services.md). GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing and DuckDuckGo, each on its own.
+- [Check the Google test endpoint](../proxies/check-services.md). The check expects an empty response with status 204.
+- [See when a service check passes](../proxies/check-services.md). The card shows requests, success criteria and limitations.
+- [Check the Microsoft sign-in service](../proxies/check-services.md). The public service description must include an authorisation endpoint.
+- [Check access to the OpenAI API](../proxies/check-services.md). The expected rejection of a request without a key confirms that the API responds.
+- [Apply a preset service set](../proxies/check-services.md). Use preset check criteria for a specific task.
+- [Check access to the Steam store](../proxies/check-services.md). The check expects status 200 from the storefront.
+- [Check YouTube connectivity](../proxies/check-services.md). A 204 response confirms access to the test endpoint without testing playback.
 
 **Speed and clean address**
 
@@ -481,20 +481,20 @@
 
 **Filters of the results**
 
-- Filter results by anonymity level. Show proxies that hide your IP or just elite proxies.
+- [Filter results by anonymity level](../proxies/proxy-results.md). Show proxies that hide your IP or just elite proxies.
 - [Find out why the export is empty](guide.md). The diagnostic shows which conditions excluded addresses.
-- Filter failures by cause. Isolate connection, login, blocking, rate limit or server errors.
+- [Filter failures by cause](../proxies/proxy-results.md). Isolate connection, login, blocking, rate limit or server errors.
 - [Find responses with a hash mismatch](../proxies/integrity.md). The filter shows checks with an unexpected SHA-256.
-- View results from one collection. See measurements for the selected list.
+- [View results from one collection](../proxies/proxy-results.md). See measurements for the selected list.
 - [Select proxies by network type](guide.md). Select mobile, residential, ISP or hosting addresses.
-- Filter results by success rate. Compare selections under different success requirements.
-- Filter results by latency. Set a limit in milliseconds or select responses under 300 ms.
-- Show proxies using a selected protocol. Limit the table to HTTP, HTTPS, SOCKS4 or SOCKS5.
-- Find a proxy in results. Find a row without paging through the table.
-- Find IPs confirmed clean. See saved results with a confirmed clean IP status.
-- Find addresses with measured speed. Keep rows with a download speed measurement.
+- [Filter results by success rate](../proxies/proxy-results.md). Compare selections under different success requirements.
+- [Filter results by latency](../proxies/proxy-results.md). Set a limit in milliseconds or select responses under 300 ms.
+- [Show proxies using a selected protocol](../proxies/proxy-results.md). Limit the table to HTTP, HTTPS, SOCKS4 or SOCKS5.
+- [Find a proxy in results](../proxies/proxy-results.md). Find a row without paging through the table.
+- [Find IPs confirmed clean](../proxies/proxy-results.md). See saved results with a confirmed clean IP status.
+- [Find addresses with measured speed](../proxies/proxy-results.md). Keep rows with a download speed measurement.
 - [Keep only stable proxies](../proxies/result-stability.md). Filter using recorded observations without new requests.
-- Limit the number of displayed results. Keep a set number of top-ranked rows.
+- [Limit the number of displayed results](../proxies/proxy-results.md). Keep a set number of top-ranked rows.
 - [Undo result filter changes](guide.md). Return to the previous tab and page of the same snapshot.
 
 **Progress of a check**
@@ -529,7 +529,7 @@
 
 **Change of the address**
 
-- View refusals and exit changes. Counters show each group’s activity without listing sites.
+- [View refusals and exit changes](../gateway/gateway-rotation.md). Counters show each group’s activity without listing sites.
 - [Change the exit immediately](../gateway/exit-rotation.md). The gateway closes old connections so clients reconnect.
 - [Save exit rotation rules](../gateway/exit-rotation.md). Saved settings persist across restarts.
 
@@ -558,103 +558,123 @@
 
 **Free proxies**
 
-- [Connect through a found free proxy](../phone/personal-vpn-android.md). Checks a selected proxy in full and saves it as a connection server.
-- [Copy or share found free proxies](../phone/personal-vpn-android.md). Copies an address, link, or the full list of working proxies for browsers and other apps.
-- [Filter free proxies by country and type](../phone/personal-vpn-android.md). Restricts the search and displayed list to a chosen country and HTTP or SOCKS5 protocol.
-- [Find working free proxies from public lists](../phone/personal-vpn-android.md). Reads public lists and displays proxies that opened a protected page twice.
-- [Recheck one found free proxy](../phone/personal-vpn-android.md). Retests availability and response time for one selected proxy.
-- [Filter free proxies by country and protocol](../phone/personal-vpn-android.md). Filters the free proxy search and list by a chosen country and HTTP or SOCKS5 protocol.
-- [Recheck a selected free proxy](../phone/personal-vpn-android.md). Tests one previously found proxy again to check whether it still answers and refresh its latency.
+- [Connect through a found free proxy](../phone/personal-vpn-android.md). Checks the selected proxy in full and saves it as a connection server.
+- [Copy or share found free proxies](../phone/personal-vpn-android.md). Copies an address, link, or full list of working proxies for browsers and other apps.
+- [Filter free proxies by country and type](../phone/personal-vpn-android.md). Limits the search and list to a chosen country and proxy type.
+- [Find working free proxies from public lists](../phone/personal-vpn-android.md). Reads public lists and shows proxies that opened a protected page twice.
+- [Recheck one found free proxy](../phone/personal-vpn-android.md). Tests again whether the chosen proxy works and how fast it responds.
+- [Create a picture with proxy search results](../phone/personal-vpn-android.md). Draws a card on your phone with working proxy count, countries, and search time without addresses.
+- [Filter free proxies by country and type](../phone/personal-vpn-android.md). Limits the free proxy search and list to a chosen country and proxy type.
+- [Recheck a selected free proxy](../phone/personal-vpn-android.md). Checks one found proxy again to see whether it still responds and what its delay is.
+- [Share a proxy search result picture](../phone/personal-vpn-android.md). Draws a picture with working proxy count, countries, and search time without addresses to save or share.
 
 **The reserve and difficult networks**
 
-- [Sign in to hotel or cafe Wi-Fi past VPN](../phone/personal-vpn-android.md). Opens the network sign-in page inside the app without keeping cookies or exposing other apps.
-- [Detect wrong device clock and open date settings](../phone/personal-vpn-android.md). Reports that a wrong phone clock breaks certificate checks and opens date settings.
-- [Connect from reserve in an allowed-sites-only network](../phone/personal-vpn-android.md). Keeps up to 100 working servers ahead of time and tries them automatically when only approved sites open.
+- [Sign in to hotel or cafe Wi-Fi](../phone/personal-vpn-android.md). Opens the network sign-in page past VPN without keeping page data while other apps stay protected.
+- [Detect wrong date and open time settings](../phone/personal-vpn-android.md). Warns when a wrong phone clock breaks site security checks and opens date settings.
+- [Connect from reserve in an allowed-sites network](../phone/personal-vpn-android.md). Keeps up to 100 checked servers ahead of time and tries them when only approved sites open.
 
 **Protection**
 
-- [Read who sees traffic and what is safe](../start/is-it-safe.md). Explains what each server type owner can see and what the app cannot guarantee.
+- [Read who sees traffic and what is safe](../start/is-it-safe.md). Explains what each server owner can see and what the app cannot promise.
 
 **Giving and receiving**
 
-- Accept an invitation from a relative with computer. Shows the setup steps and accepts an invite link or QR code shared from Proxy Workbench on a computer.
-- [Open a received bundle with servers and update](../phone/personal-vpn-android.md). Unlocks a `.pwopen` bundle, verifies the APK signature inside, and offers to add servers or install an update.
-- [Send the app APK file without internet](../phone/personal-vpn-android.md). Shares the installed APK file through Bluetooth, Quick Share, or a messenger.
-- [Share the app and servers over local Wi-Fi](../phone/personal-vpn-android.md). Starts a temporary 15-minute local page with a QR code to transfer the app and servers over Wi-Fi or hotspot.
-- [Share own servers password-protected by file or codes](../phone/personal-vpn-android.md). Seals selected own servers with a new one-time password into a `.pwb` file or a series of QR codes.
-- [Send app APK and servers as files offline](../phone/personal-vpn-android.md). Shares the installed APK via Bluetooth, Quick Share, or messenger and optionally encrypts selected own servers into a password-protected .pwb file.
-- Transfer own servers via QR code series. Encrypts selected own servers with a one-time password and displays them as one or more sequential QR codes for another phone to scan.
-- Open a received .pwopen or .pwb handoff file. Opens a .pwopen or .pwb file offline, unlocks password-protected servers, verifies any bundled APK signature, and offers to add servers or install an update.
+- [Accept an invitation from a relative](../phone/phone-networks.md). Shows the steps and accepts a link or QR code shared from Proxy Workbench on a computer.
+- [Open project pages for ideas and code](../phone/personal-vpn-android.md). Opens releases, source code, idea voting, translation fixes, and list submissions in your browser.
+- [Open a received servers and update file](../phone/personal-vpn-android.md). Unlocks a .pwopen file, verifies its update signature, and offers to add servers or update the app.
+- [Send the app installer file offline](../phone/personal-vpn-android.md). Sends the app installer file through Bluetooth, Quick Share, or a messenger.
+- [Share the app and servers over Wi-Fi](../phone/personal-vpn-android.md). Opens a 15-minute QR page to transfer the app and servers over Wi-Fi or hotspot.
+- [Share the app link or QR code](../phone/personal-vpn-android.md). Shows a QR code for the GitHub page and sends the link to another app.
+- [Share your servers by file or codes](../phone/personal-vpn-android.md). Protects chosen servers with a one-time password in a .pwb file or QR code series.
+- [Send the app and servers as files](../phone/personal-vpn-android.md). Sends the app installer offline and optionally chosen servers in a .pwb file under a one-time password.
+- [Transfer your servers via QR codes](../phone/phone-servers.md). Encrypts chosen servers with a one-time password and shows them as sequential QR codes for another phone.
+- [Open a received .pwopen or .pwb file](../phone/phone-servers.md). Opens .pwopen or .pwb files offline, unlocks servers, checks signatures, and offers to add them or update.
 
 **Connection**
 
-- [Set up always-on VPN and block without VPN](../phone/personal-vpn-android.md). Shows the steps and opens Android settings for always-on VPN and blocking connections outside it.
-- [Automatically reconnect and switch a dropped server](../phone/personal-vpn-android.md). Automatically finds a replacement and restores the connection when a server drops or degrades.
-- [Manage closed internet from notification on server loss](../phone/personal-vpn-android.md). Lets you open sites without a server or disconnect from the notification when all servers fail.
-- [Turn VPN on and off with one button](../phone/personal-vpn-android.md). Starts finding a working connection or stops the active VPN; asks about public servers on first tap.
-- [View session timer, traffic graphs, and address status](../phone/personal-vpn-android.md). Displays session duration, download and upload graphs, and whether sites see your address.
-- Fix disabled notifications and battery restrictions. Warns when notifications are off or battery optimization is active and opens the matching Android settings.
-- [Restore VPN after phone reboot or app update](../phone/personal-vpn-android.md). Automatically restores an active open-mode VPN after reboot or app update, or posts a notification with a Connect button.
+- [Set up always-on VPN and connection blocking](../phone/personal-vpn-android.md). Shows steps and opens Android settings for always-on VPN and blocking connections outside it.
+- [Reconnect and switch a dropped server automatically](../phone/personal-vpn-android.md). Finds a replacement and restores the connection on its own when a server drops or weakens.
+- [Manage blocked internet from the notification](../phone/personal-vpn-android.md). Lets you open sites without a server or turn off VPN from the notification when servers fail.
+- [Turn VPN on and off with one button](../phone/personal-vpn-android.md). Starts or stops the VPN and asks on first launch whether public servers may be used.
+- [View session timer, speed graphs, and address status](../phone/personal-vpn-android.md). Shows connection time, download and upload speed graphs, and whether your address is hidden from sites.
+- [Fix disabled notifications and battery limits](../phone/phone-networks.md). Warns when notifications are off or battery saving is active and opens those Android settings.
+- [Toggle VPN from Android quick settings](../phone/phone-extras.md). Adds a quick-settings button to switch VPN on or off in one tap without opening the app.
+- [Restore VPN after phone reboot or update](../phone/personal-vpn-android.md). Restores an active regular VPN after reboot or app update, or sends a notification with a button.
+- [Control the app with TV remote or keyboard](../phone/personal-vpn-android.md). Highlights the selected item, keeps focus on screen updates, and works without a touchscreen.
+- [Control the app with Android TV remote](../phone/personal-vpn-android.md). Launches from the TV home screen, highlights focus for remote arrows, and prevents accidental double OK presses.
 
 **Rules for sites and apps**
 
-- [Exclude selected apps such as banks from VPN](../phone/personal-vpn-android.md). Routes up to 50 selected apps directly past the VPN while all other apps stay covered.
-- Keep home printer, TV, and router reachable. Routes local network addresses past the VPN so home devices stay reachable.
+- [Keep selected apps outside the VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps, such as banks, directly past VPN while others use the server.
+- [Send only selected apps through VPN](../phone/personal-vpn-android.md). Sends up to 50 chosen apps through the VPN while all other apps connect directly.
+- [Keep printer, TV, and home devices reachable](../phone/phone-networks.md). Sends home-network traffic past the VPN so your printer, TV, and other home devices stay reachable.
 
 **Checks of the connection**
 
-- [Check whether nine AI services accept current address](../phone/personal-vpn-android.md). Checks ChatGPT, Claude, Gemini, and other AI services from your address or through the active server.
-- [Find a server that works with chosen AI services](../phone/personal-vpn-android.md). Finds and connects a server accepted by all AI services you selected.
-- Check whether network allows only approved sites. Tests whether the current network restricts traffic to an approved allowlist of sites.
-- [Check VPN speed, address cleanliness, and leaks](../phone/personal-vpn-android.md). Measures speed and latency, inspects exit address cleanliness, and checks for IPv4, IPv6, and DNS leaks.
-- [View and report an app crash log](../phone/personal-vpn-android.md). Keeps the last crash trace without sites or keys for 14 days so you can copy it or open a GitHub issue.
-- [Diagnose why a site fails and open it](../phone/personal-vpn-android.md). Tests a site through the server or directly, names the failure reason, and offers the action that helps.
-- [Check access to nine AI services](../phone/personal-vpn-android.md). Checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, and Mistral accept the current IP or refuse it.
-- [Find a server for selected AI services](../phone/personal-vpn-android.md). Finds and connects to a server accepted by all marked AI services and displays their status on the home screen.
-- [Check VPN server IP address cleanliness](../phone/personal-vpn-android.md). Shows how sites see the server IP: country, provider, network type, VPN/proxy/Tor status, and presence in three blacklists.
-- [Check VPN connection for traffic leaks](../phone/personal-vpn-android.md). Checks whether real IPv4, IPv6, or DNS queries leak past the VPN and whether Android routes all public traffic into it.
-- [Measure VPN download, upload, and delay](../phone/personal-vpn-android.md). Measures download, upload in Mbit/s, and latency through the active connection, explains what it is enough for, and saves the server's speed.
+- [Check access to nine AI services](../phone/personal-vpn-android.md). Checks whether ChatGPT, Claude, Gemini, and other AI services work from your address or active server.
+- [Find a server for chosen AI services](../phone/personal-vpn-android.md). Finds and connects a server that works with all AI services you marked.
+- [Check if network allows only approved sites](../phone/phone-networks.md). Checks whether the current network uses a strict list allowing only approved sites.
+- [Check server for calls and games](../phone/phone-extras.md). Checks connection support and delay for calls and games and offers to find another server.
+- [Check VPN speed, address cleanliness, and leaks](../phone/personal-vpn-android.md). Measures speed and delay, checks server address cleanliness, and tests whether traffic leaks outside VPN.
+- [View and send an app crash report](../phone/personal-vpn-android.md). Keeps the last crash report 14 days without sites or keys to copy or post on GitHub.
+- [Create a picture of connection check results](../phone/personal-vpn-android.md). Draws a square or wide picture with speed and optional country without your address or provider.
+- [Find out why a site fails](../phone/personal-vpn-android.md). Checks a site directly or through the server, explains why it failed, and suggests what helps.
+- [Check access to nine AI services](../phone/personal-vpn-android.md). Checks whether nine AI services, including ChatGPT, Claude, and Gemini, accept your current address or refuse it.
+- [Find a server for selected AI services](../phone/personal-vpn-android.md). Finds a server opening all chosen AI services, connects it, and shows status on the home screen.
+- [Check VPN server address cleanliness](../phone/personal-vpn-android.md). Shows the server address country, provider, network type, and whether it appears in three blacklists.
+- [Check VPN connection for traffic leaks](../phone/personal-vpn-android.md). Checks whether your real address or site lookups slip outside the VPN.
+- [Measure VPN speed and connection delay](../phone/personal-vpn-android.md). Measures current server speed and delay, notes if it fits video or calls, and saves the result.
+- [Find a server for calls and games](../phone/phone-extras.md). Looks for another server for calls and games when the current one cannot handle them.
+- [Share a connection check result card](../phone/personal-vpn-android.md). Draws a card on your phone with speed, address cleanliness, and optional country without personal data.
+- [Send a refusing site directly past VPN](../phone/phone-extras.md). Adds a site that refuses VPN to the direct-access list straight from its check screen.
 
 **Your own servers and subscriptions**
 
-- [Add your own server or proxy by link](../phone/personal-vpn-android.md). Accepts a link, seller proxy line, or server list, tests connectivity, and saves entries in encrypted storage.
-- Import and refresh a server subscription link. Downloads a server list from an `https://` subscription link and lets you refresh it later with one tap.
-- [Test an imported list and keep working servers](../phone/personal-vpn-android.md). Tests an imported list before saving and lets you keep only the servers that respond.
-- Open server links and files from other apps. Accepts server links and `.pwopen` or `.pwb` files via tap or Share menu and opens a review screen before saving.
-- Add servers via QR camera, image, or series. Scans a key, link, task, or encrypted QR code series with the camera or from a saved image.
+- [Add your own server or proxy](../phone/personal-vpn-android.md). Accepts a link, seller line, or server list, checks the connection, and saves them in secure storage.
+- [Add and refresh a server subscription](../phone/phone-servers.md). Downloads a server list from a link and lets you refresh it later with one tap.
+- [Check a list and keep working servers](../phone/personal-vpn-android.md). Checks a pasted list before saving and lets you keep only servers that respond.
+- [Open server links and files from apps](../phone/phone-servers.md). Opens server links and .pwopen or .pwb files from other apps and checks them before saving.
+- [Add servers from QR camera or picture](../phone/phone-servers.md). Reads a key, link, task, or QR code series with the camera or from a picture.
 
 **Countries and free servers**
 
-- [Choose a connection country or fastest server](../phone/personal-vpn-android.md). Finds a verified server in the chosen country or automatically picks the fastest one.
-- [Keep searching a country or pick nearby one](../phone/personal-vpn-android.md). Tests the next batch of servers in the chosen country or offers recently working nearby countries.
-- [Switch server in a country or star favourite](../phone/personal-vpn-android.md). Switches to another found server in the same country and stars one to try it first.
+- [Choose a country or the fastest server](../phone/personal-vpn-android.md). Finds a checked server in the chosen country or automatically picks the fastest one.
+- [Keep searching a country or pick nearby](../phone/personal-vpn-android.md). Checks the next batch of servers in that country or suggests recently working nearby countries.
+- [Switch server in country or star favourite](../phone/personal-vpn-android.md). Switches to another server in the same country and lets you star one to try first.
 - [Search countries by name, code, or city](../phone/personal-vpn-android.md). Filters the country list by name, two-letter code, common alias, or major city.
 
 **Language, theme and updates**
 
-- [Check, download, and install a signed update](../phone/personal-vpn-android.md). Checks for a newer release, verifies its checksum and developer signature, and installs the APK.
-- [Choose app language separately from phone language](../phone/personal-vpn-android.md). Switches the app interface between 18 languages or follows the phone system language.
-- [Switch between dark, light, or phone theme](../phone/personal-vpn-android.md). Sets the app interface to dark, light, or following the device theme.
-- [View GPL-3.0 licence and embedded third-party notices](licences.md). Opens the GPL-3.0 licence text, source link, and licences of embedded libraries and Mihomo.
-- [Enable or disable automatic app updates](../phone/personal-vpn-android.md). Checks GitHub daily and on startup, downloads over Wi-Fi, verifies signature and SHA-256, and installs while idle on Android 12+.
-- [Choose app interface language](../phone/personal-vpn-android.md). Switches the app language independently of the phone across 18 languages or follows the phone language.
+- [Check, download, and install a signed update](../phone/personal-vpn-android.md). Finds a new version, checks file integrity and developer signature, and starts Android installation.
+- [Choose app language separately from your phone](../phone/personal-vpn-android.md). Switches the app between 18 languages or follows your phone language.
+- [Switch dark, light, or phone theme](../phone/personal-vpn-android.md). Sets the app look to dark, light, or matching your phone theme.
+- [View GPL-3.0 licence and bundled parts](licences.md). Opens the GPL-3.0 licence, source code link, and licences of bundled libraries and engine.
+- [Turn automatic app updates on or off](../phone/personal-vpn-android.md). Checks GitHub for updates, downloads over Wi-Fi, verifies the signature, and installs while idle on Android 12+.
+- [Choose the app interface language](../phone/personal-vpn-android.md). Switches the app to one of 18 languages or follows your phone language.
 
 **Help**
 
-- [Read GPL-3.0 licence and open app source](licences.md). Shows the GPL-3.0 terms, full offline licence text, and a link to the app's source tree on GitHub.
-- [View licences of bundled libraries and Mihomo](licences.md). Lists all third-party components bundled in the APK with versions, full offline licence texts, and source links.
-- [View and copy local app crash report](../phone/personal-vpn-android.md). Saves Java, core, native crash, or ANR details locally for 14 days without sites or addresses, prompting on next launch and in Help so you can read and copy them.
-- [Open Android notification and battery settings](../phone/personal-vpn-android.md). Alerts when notifications are off or battery optimization can kill the VPN and opens the exact Android settings pages.
-- [Read built-in safety and risk guide](../start/is-it-safe.md). Explains offline who sees traffic for each connection type, what is protected, what is not, and five recovery steps if credentials were entered via a stranger's server.
-- View app version and help hub. Displays the installed Workbench VPN and Mihomo versions and groups links to safety advice, received files, entry checks, crash reports, and licences.
+- [Read GPL-3.0 licence and source code](licences.md). Shows the GPL-3.0 terms, full offline licence text, and a link to this version's source on GitHub.
+- [View licences of bundled libraries and engine](licences.md). Lists all bundled third-party parts with versions, offline licence texts, and links to source code.
+- [Send a short network report on GitHub](../phone/personal-vpn-android.md). Opens a short choice form on GitHub for countries or methods missing from the built-in report.
+- [Send a crash report on GitHub](../phone/personal-vpn-android.md). Opens the GitHub error form with app version and cleaned crash details after warning it is public.
+- [View and copy the app crash report](../phone/personal-vpn-android.md). Saves crash or freeze details for 14 days without sites or addresses to read and copy.
+- [Open Android notification and battery settings](../phone/personal-vpn-android.md). Warns if notifications are off or Android may stop VPN to save battery, and opens those settings.
+- [Read the offline safety and risk guide](../start/is-it-safe.md). Explains offline who sees traffic, protection limits, and steps after entering a password on a public server.
+- [View app version and the help hub](../phone/phone-networks.md). Shows the app and engine versions plus links to safety advice, received files, crash reports, and licences.
+- [Star the project and discuss ideas](../phone/personal-vpn-android.md). Opens the GitHub project page to star or discuss ideas, warning that actions are public.
+- [Send a translation fix, list, or bug](../phone/personal-vpn-android.md). Opens ready GitHub forms to fix a translation, suggest a server list, or report a problem.
+- [Open releases and source code on GitHub](../phone/personal-vpn-android.md). Opens new releases or source code in your browser without a GitHub account.
 
 **Messages and the quick button**
 
-- [Get notified when IP becomes visible or blocked](../phone/personal-vpn-android.md). Alerts in the notification shade on fallback without a server, via WARP/home address, or when traffic is held closed, with quick actions to Disconnect, Open without a server, or Connect.
-- [Receive notification when an update is ready](../phone/personal-vpn-android.md). Notifies once per release when an update is found on mobile data or downloaded and opens installation on tap.
-- [Receive alerts when VPN stops or after reboot](../phone/personal-vpn-android.md). Restores open VPN after phone reboot or app update, or posts a high-priority notification when VPN stops unexpectedly with a Connect action where allowed.
-- [View VPN status and disconnect from notification](../phone/personal-vpn-android.md). Displays a persistent notification with current VPN status or pool server number and a one-tap Disconnect button.
+- [Get alerts when your address becomes visible](../phone/personal-vpn-android.md). Alerts in notifications when traffic runs without a server, via WARP or home server, or stays blocked.
+- [Toggle VPN from the quick settings panel](../phone/phone-extras.md). Shows status and country in quick settings, starts VPN in one tap, and needs unlock to stop.
+- Get alerts on forged sites or outage. Alerts you if the app left a forging server or your server stopped and awaits your choice.
+- [Get notified when an update is ready](../phone/personal-vpn-android.md). Notifies you once per release about a found or downloaded update and opens installation on tap.
+- [Get alerts after a drop or reboot](../phone/personal-vpn-android.md). Restores regular VPN after reboot or update, or shows a notification with a Connect button on failure.
+- [View status and stop VPN from notification](../phone/personal-vpn-android.md). Shows a persistent notification with connection status or server number and a quick Disconnect button.
 
 <a id="simple-system"></a>
 
@@ -662,147 +682,147 @@
 
 **Start by itself**
 
-- Start the app at system login. Starts the background host without opening a browser via the Windows Run key, macOS LaunchAgent, or Linux XDG entry.
-- Handle computer sleep and network changes. Marks active jobs suspended on sleep, coalesces missed schedules on wake, and recovers the gateway when the network changes.
+- [Start the app with your computer](start-and-background.md). Starts the app in the background at login without opening a browser window.
+- [Recover work after sleep and network changes](start-and-background.md). Pauses jobs during sleep, merges missed runs on wake, and restores the gateway after network changes.
 
 **Look**
 
-- Choose the page opened at startup. Asks on first launch whether to open blocked sites or find proxies, and lets you change the start tab later.
-- Switch between simple and advanced views. Simple view keeps main screens minimal, while advanced mode reveals all tabs, tables, and detailed controls.
-- Use the narrow window sheet layout. Below 768 pixels wide, adapts navigation and moves settings and filters into dismissible bottom sheets.
-- Switch between dark and light themes. Switches all pages between the default dark theme and light theme and remembers the choice in the browser.
-- Choose one of twelve interface languages. Switches the interface, error messages, and tray menu to one of 12 languages.
+- [Choose which page opens at startup](look-and-reading.md). Asks for your main goal on first launch and lets you change the start tab later.
+- [Switch between simple and advanced views](look-and-reading.md). Simple view keeps only the main screens, while advanced view opens all tabs, tables, and settings.
+- [Use the interface in a narrow window](look-and-reading.md). In a narrow window, adapts the menu and moves settings and filters into sliding bottom panels.
+- [Switch between dark and light themes](look-and-reading.md). Switches all pages between dark and light themes and remembers your choice in the browser.
+- [Choose one of twelve interface languages](look-and-reading.md). Translates the interface, error messages, and tray menu into one of twelve languages.
 
 **Demo**
 
-- Explore the offline demo with sample data. Lets you filter, sort, inspect history, and compare five synthetic checks without installing the app or making network requests.
+- [Open the offline sample demo](look-and-reading.md). Lets you filter, sort, view history, and compare five sample checks without installing or going online.
 
 **Easier to read**
 
-- Navigate the interface by keyboard. Supports full keyboard control across tabs, menus, lists, and dialogs with a visible focus ring and focus restoration.
-- Disable animations via system motion preference. Turns off transitions, smooth scrolling, number animations, and sparkline motion when prefers-reduced-motion is set.
-- Use the interface with a screen reader. Labels dialogs, icon controls, and status regions while keeping background results table updates quiet.
-- [Tell connection state by tray icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states by distinct icon shapes in the menu bar and tray rather than colour alone.
+- [Navigate the interface using the keyboard](look-and-reading.md). Lets you move across tabs, menus, lists, and dialogs with a visible outline and restored focus.
+- [Disable animations using your system setting](look-and-reading.md). Turns off transitions, smooth scrolling, number motion, and chart animations when reduced motion is enabled.
+- [Use the app with screen readers](look-and-reading.md). Labels dialogs, icon buttons, and status updates without re-reading the whole results table on changes.
+- [Tell connection state by icon shape](../vpn/internet-connection.md). Shows connected, off, and lost states with distinct tray icon shapes rather than color alone.
 
 **The icon next to the clock**
 
-- Use the macOS menu bar item. Displays proxy counts, connection status, and a control menu in the top bar while the browser tab is closed.
-- [Enable the Windows and Linux tray icon](platform-tray.md). Shows a system tray icon with status tinting and menu, falling back to a minimized status window if Explorer rejects the icon.
-- [Control internet connection from the tray](../vpn/internet-connection.md). Lets you connect, switch to another server, disconnect, and turn off the system proxy without opening the browser.
-- [Control scans and gateway from the tray](platform-tray.md). Opens the web UI, pauses or starts a scan, starts or pauses the local gateway, and quits the app.
+- [Monitor the app from Mac menu bar](start-and-background.md). Shows proxy count, connection status, and a control menu in the top bar while browser is closed.
+- [Enable tray icon on Windows and Linux](platform-tray.md). Shows a status icon and menu in the tray, falling back to a minimized window if blocked.
+- [Control internet connection from the tray](../vpn/internet-connection.md). Lets you connect, switch servers, disconnect, and turn off the system proxy without opening the browser.
+- [Control checks and gateway from tray](platform-tray.md). Opens the interface, starts or pauses checks, starts or stops the local gateway, and quits the app.
 
 **Tools and search**
 
-- [Browse tasks on the All Tools page](all-tools.md). Lists features available on your system grouped by user goals, with a separate section for expert tools.
-- [Search tools by plain words or country](all-tools.md). Matches tool tiles and sections by plain words, synonyms, and country names, falling back to closest matches.
-- [Jump to a tool with hints and return bar](all-tools.md). Opens the target control or prerequisite step, temporarily borrows advanced mode when needed, and shows a return bar.
-- [Open Try More suggestions under simple pages](all-tools.md). Shows two related next-step tool tiles at the bottom of each simple page.
-- [Find any tool or section with Ctrl+K](all-tools.md). Opens a keyboard-navigable search dialog across tools, headings, guides, and About, revealing collapsed sections.
+- [Pick a task on All Tools page](all-tools.md). Lists functions available on your system grouped by task, with a separate section for experienced users.
+- [Search tools by plain words or country](all-tools.md). Finds matching tools and sections by everyday words, synonyms, and country names, showing closest matches.
+- [Open a tool with a return bar](all-tools.md). Opens the target section or prerequisite step, briefly enables advanced view, and keeps a return button.
+- [Open next-step suggestions below simple pages](all-tools.md). Shows two matching next-step tools at the bottom of each simple page.
+- [Find any section with Ctrl+K](all-tools.md). Opens keyboard search across tools, headings, guides, and About, automatically unfolding collapsed sections.
 
 **Licences**
 
-- [View app and bundled component licenses](licences.md). Displays the MIT and Android GPL-3.0 terms, third-party packages inside this copy, bundled list count, and source links.
-- [Open all license texts on one page](licences.md). Opens a single plain-text document with the full license texts of the app, Mihomo, and third-party libraries offline.
+- [View app and bundled library licenses](licences.md). Shows the app license terms, bundled libraries in this copy, bundled list count, and source code links.
+- [Open all license texts on one page](licences.md). Opens one plain-text page with every license for the app, bundled engine, and third-party libraries offline.
 
 **Updates**
 
-- [Automatically update the installed app](auto-update.md). Checks GitHub daily, downloads and verifies the release via SHA256SUMS, backs up data, and installs on quit or on click with rollback on failure.
-- [Check GitHub release notices without self-update](version-notice.md). When running without the desktop host, checks GitHub releases manually or daily, shows notes, and lets you skip a version.
+- [Update the installed app automatically](auto-update.md). Checks GitHub daily, verifies the update, backs up data, and installs it with rollback on failure.
+- [Check version notices without automatic updates](version-notice.md). Without background mode, checks GitHub manually or daily, shows release notes, and lets you skip a version.
 
 **Finding a fault**
 
-- Follow the interactive getting started guide. Walks step by step through four starter tasks and jumps focus directly to each relevant control.
-- [Read the workflow guide, FAQ, and privacy note](../privacy.md). Explains the four-step proxy workflow, answers common questions, and opens the bundled privacy document.
-- Open inline glossary explanations next to settings. The '?' button next to anonymity, judge, DNSBL, PAC, and session controls explains the term and links to local help.
-- [Read the “How safe is it?” safety guide](../start/is-it-safe.md). Explains who sees traffic for each connection type, what the app protects, its limits, and recovery steps after entering a password.
-- [Inspect recent interface errors with advice](../proxies/error-messages.md). Keeps up to 20 recent errors for 15 minutes without secrets, suggests next steps, and copies a safe JSON summary.
-- [Get safe advice on startup error or busy port](doctor.md). Shows fixed startup advice in the console or native dialog on launch failure, and offers retry or a free port on port conflict.
-- Check current installation health in UI. Displays version, database schema, scope, job, freshness and limit checks on the help page.
-- Inspect check funnel and zero results. Shows at which stage addresses were lost, names the zero-result cause and suggests an action per reason.
-- [Look up an error code offline](doctor.md). Prints a plain explanation and next step for any known terminal, API or startup error code offline.
-- [Show plain advice when startup fails](doctor.md). Prints a short plain cause and matching doctor command in the terminal or a native alert instead of a traceback.
-- [Draft a short report from failure](about-page.md). Shows the exact short text with version, area and error codes without addresses or keys to copy or open on GitHub.
-- [Prepare a redacted bug report draft](issue-report.md). Builds a bug report template with version, OS, run counts and error codes without addresses, paths, logs or passwords.
-- [Create an anonymized operator working report](about-page.md). Builds a closed-list report of country, operator, network type and working methods without addresses or keys for text, file, QR or GitHub.
-- [Inspect recent UI errors and copy](../proxies/error-messages.md). Keeps up to 20 recent errors for 15 minutes in the current tab with translated guidance and scrubbed JSON copy.
+- [Follow the step-by-step getting started guide](when-something-breaks.md). Walks step by step through four starter tasks and moves focus straight to each needed field.
+- [Read the guide, common questions, and privacy](../privacy.md). Shows the four proxy workflow steps, answers to common questions, and the built-in privacy note.
+- [Open term explanations next to settings](when-something-breaks.md). The question mark button next to technical settings explains the term and opens local help.
+- [Read the connection safety guide](../start/is-it-safe.md). Explains who sees traffic for each connection, what the app protects, and steps after entering a password.
+- [View recent interface errors with advice](../proxies/error-messages.md). Keeps up to twenty errors for fifteen minutes without secrets, gives advice, and copies a safe report.
+- [Get advice when app startup fails](doctor.md). Shows plain advice when startup fails, and offers to retry or pick a free port when busy.
+- [Check installation health on help page](when-something-breaks.md). Shows version, database, current job, result freshness, and limit checks directly on the help page.
+- [Inspect why no results appeared](when-something-breaks.md). Shows at which step addresses dropped, explains empty results, and suggests an action for each cause.
+- [Look up an error code offline](doctor.md). Shows a plain explanation and next step for any known app error code without internet access.
+- [Show a plain reason when startup fails](doctor.md). Shows a short plain reason for startup failure and a check suggestion instead of technical errors.
+- [Draft a short report from an error](about-page.md). Shows version, section, and error codes without addresses or keys to copy or open on GitHub.
+- [Prepare a scrubbed bug report draft](issue-report.md). Prepares a template with version, system, counts, and error codes without addresses, paths, logs, or passwords.
+- [Create an anonymized provider status report](about-page.md). Builds a preset-choice report of country, provider, network, and working methods without addresses or keys.
+- [Inspect recent errors and copy report](../proxies/error-messages.md). Keeps up to twenty errors for fifteen minutes in this tab with advice and scrubbed report copying.
 
 **The project on GitHub**
 
-- [Open the About the project dialog](about-page.md). Shows the version, release notes link, contributors, and actions to star, share, report, suggest ideas, translate, or submit lists.
-- [Share the project via link, QR, and text](about-page.md). Displays the GitHub link, QR code, and copyable share message without requiring a GitHub account.
-- Hand off the app without internet access. Packages the app and selected keys into a .pwopen file for a USB stick or shares over Wi-Fi when GitHub is blocked.
-- [Report what works with your ISP on GitHub](about-page.md). Builds a redacted report of country, ISP, network type, and working methods for copy, file save, QR code, or GitHub form.
-- [Send a short failure report to GitHub](about-page.md). Previews the exact redacted text (version, OS, Python, area, error codes) to copy or open in a prefilled GitHub issue form.
-- [Suggest an idea, vote, or fix a translation](about-page.md). Opens GitHub Discussions for ideas and the translation fix form; a local coverage script verifies dictionary edits.
-- [Generate a shareable result picture card](../vpn/speed-and-cleanliness.md). Draws a local 1080x1080 or 1200x630 PNG card with speed or proxy count, QR code, and editable text without personal addresses.
-- [See one-time star invite and post-update news](about-page.md). Offers a single GitHub star invitation after repeated successful use and shows a one-time “What is new” banner after an update.
+- [Open About dialog and ways to help](about-page.md). Shows the version, release notes, contributors, and quick links to reports, ideas, translations, lists, and sharing.
+- [Share project by link, QR, and text](about-page.md). Shows the GitHub link, a QR code, and a copyable message without needing a GitHub account.
+- [Pass the app to someone without internet](kits-and-safety.md). Builds a .pwopen USB file or Wi-Fi share with the app and keys when GitHub is unreachable.
+- [Report provider status on GitHub](about-page.md). Builds an anonymized report of country, provider, network, and working methods for copy, file, QR, or GitHub.
+- [Send a short failure report to GitHub](about-page.md). Shows version, system, and error codes without addresses or keys to copy or open a GitHub form.
+- [Suggest an idea, vote, or fix translations](about-page.md). Opens GitHub discussions for ideas and a form to fix wording in the interface translations.
+- [Create a shareable result picture card](../vpn/speed-and-cleanliness.md). Draws a square or wide image locally with speed or proxy count and QR code without personal addresses.
+- [Get one-time star invite and update news](about-page.md). Offers a one-time GitHub star invite after successful use and shows a one-time news line after updates.
 
 **Messages**
 
-- [Receive OS notices when connection drops](../vpn/internet-connection.md). Sends native OS notifications while the tab is closed if the connection drops, leaks your IP, or reconnects.
-- Receive OS notices when personal proxies drop. Sends an OS notification when too few of your personal proxies remain working and another when they recover.
+- [Receive system notices when connection drops](../vpn/internet-connection.md). Sends system notifications while the tab is closed if connection drops, real address shows, or connection returns.
+- [Receive notices when personal proxies run low](start-and-background.md). Sends a system notice when few of your personal proxies stay working and another when they recover.
 
 **Installing, moving, removing**
 
-- [Install the app on Windows with Setup](download-warnings.md). Installs the GUI, CLI, and bundled Mihomo without admin rights, adding a Start Menu shortcut and optional PATH entry.
-- [Run the Windows portable ZIP from a folder](portable.md). Runs from an extracted folder or USB drive without installation, keeping data, cache, and logs alongside the executables.
-- [Install the app on macOS from DMG or ZIP](download-warnings.md). Installs the self-contained Proxy Workbench.app for Apple Silicon (arm64) or Intel (x86_64) into Applications.
-- [Run the portable AppImage on Linux](portable.md). Runs from a single executable on Linux x86_64 or ARM64 without installing dependencies, storing its profile in a sibling .profile folder.
-- [Install Workbench VPN APK on Android](../start/phone-android.md). Installs the standalone Android 10+ app for phones, tablets, Android TV, and Chromebooks with built-in Mihomo and free proxy finder.
-- [Move servers and settings to another computer](uninstall.md). Exports servers, subscriptions, personal proxies, and settings into an encrypted workbench-*.pwopen file for another computer or Android.
-- [Undo system changes and erase all app data](uninstall.md). Reverts network, DNS, sharing, and login settings with re-verification, erases app folders and keyring passwords, and exits.
-- [Move Internet setup with one file](uninstall.md). Saves servers, subscriptions, My proxies, names and Internet settings into a password-protected .pwopen file for a new computer.
+- [Install the app on Windows with installer](download-warnings.md). Installs the app and built-in engine without admin rights, adds a Start Menu shortcut and terminal command.
+- [Run the portable Windows app from folder](portable.md). Runs from an extracted folder or USB drive without installing, keeping all data and logs alongside.
+- [Install the app on Mac from download](download-warnings.md). Installs the ready app on Apple or Intel Macs by dragging it into the Applications folder.
+- [Run the portable AppImage file on Linux](portable.md). Runs from a single file on Linux without extra packages and keeps its profile beside it.
+- [Install Workbench VPN app on Android](../start/phone-android.md). Installs a standalone app on Android 10 and newer devices with built-in connection engine and proxy finder.
+- [Move servers and settings to another computer](uninstall.md). Saves servers, subscriptions, personal proxies, and settings into a password-protected .pwopen file for another computer or Android.
+- [Revert system settings and erase all data](uninstall.md). Reverts network and startup settings step by step, erases app folders and saved passwords, and quits.
+- [Move Internet tab setup with one file](uninstall.md). Saves servers, subscriptions, your proxies, names, and Internet settings into a password-protected .pwopen file.
 
 **Safety of the page**
 
-- Verify downloaded app files offline. Checks SHA-256 hashes of downloaded release files in the browser against the built-in checksum list offline.
+- [Verify downloaded app files without internet](kits-and-safety.md). Compares checksums of downloaded release files in the browser against the built-in list without internet.
 
 **A full disk**
 
-- Keep active connection on full disk. Keeps a working connection and search running when disk writes fail, discards partial core files and halts volunteer bridging.
-- [Report a full disk on startup](doctor.md). Detects ENOSPC, EDQUOT and SQLITE_FULL at startup and displays STARTUP_DISK_FULL with recovery advice.
+- [Keep the connection alive on full disk](when-something-breaks.md). Keeps the working connection and search running when disk fills, discards partial downloads, and stops bridging.
+- [Warn about a full disk at startup](doctor.md). Detects a full disk on startup and advises freeing space or choosing another data folder.
 
 **A kit without internet**
 
-- Build a .pwopen file with app. Packages password-protected keys, verified Windows, Mac or Android installers and reserve servers into one file for USB transfer.
-- Check and open a received .pwopen. Verifies the passphrase, integrity and installer provenance of a received .pwopen file and imports its keys or settings.
-- Share app and keys over Wi-Fi. Starts a temporary local HTTPS page with a QR code, public-network warning and resumable downloads without internet.
-- [Share project link and QR code](about-page.md). Displays the GitHub link, QR code and ready message without a GitHub account, plus a link to offline handover.
+- [Pack the app and keys into .pwopen](kits-and-safety.md). Packs password-protected keys, verified installers, and backup servers into one .pwopen file for a USB drive.
+- [Verify and open a received .pwopen file](kits-and-safety.md). Checks the password, integrity, and installers inside a received .pwopen file and adds its keys or settings.
+- [Share app and keys over Wi-Fi](kits-and-safety.md). Opens a temporary local page with a QR code, public Wi-Fi warning, and resumable downloads without internet.
+- [Share project link and QR with friend](about-page.md). Shows the GitHub link, QR code, and ready text without an account, plus an offline handover link.
 
 **Damaged data**
 
-- [Set aside damaged files at startup](manual.en.md). Renames unreadable settings or SQLite database files to *.damaged-<timestamp> without deleting them so the app can start.
-- Restore computer network settings after crash. Displays a warning when computer network settings were not restored after a failure and restores them in one click.
+- [Set aside damaged files at startup](manual.en.md). Renames unreadable settings or database files without deleting them and starts the app with fresh files.
+- [Restore computer network settings after a crash](when-something-breaks.md). Warns when computer network settings stayed changed after a crash and restores them with one click.
 
 **Privacy**
 
-- [Work locally without account or telemetry](../privacy.md). Keeps settings, history and keys on this computer with no account, usage statistics or automatic crash reports.
-- [Turn off project address line everywhere](../development/project-sign.md). Removes the short GitHub attribution line from phone pages, HTML reports and config comments.
-- [View app and third-party licenses](licences.md). Lists MIT and GPL-3.0 terms, third-party components in this exact copy and full license texts at /licences.txt.
+- [Work locally without accounts or telemetry](../privacy.md). Keeps settings, history, and keys on your computer with no account, usage statistics, or automatic crash reports.
+- [Remove the project link line everywhere](../development/project-sign.md). Removes the short project link line from phone pages, reports, and exported settings files.
+- [View app and third-party license terms](licences.md). Displays the app license terms, third-party libraries inside this exact copy, and opens the full texts.
 
 **A look from the phone**
 
-- Use the interface on narrow screens. Adapts the local interface below 768 px with swipe-to-dismiss bottom sheets for settings and filters and compact cards.
+- [Use the app on narrow phone screens](look-and-reading.md). Adapts the interface for narrow screens with bottom panels for settings and filters dismissed by swiping.
 
 **Copies of your data**
 
-- [Create a local database backup](storage.md). Writes a consistent SQLite snapshot via the Backup API with a manifest and SHA-256 digest under backups/.
-- Back up and restore personal marks. Exports favorites, tags and optional notes to a separate JSON excluded from DB backups and restores selected fields after preview.
+- [Create a local database backup](storage.md). Saves a consistent local backup copy of the database with an integrity check in the backups folder.
+- [Back up and restore personal marks](when-something-breaks.md). Saves favorites, tags, and optional notes to a separate file and restores selected fields after preview.
 
 **Removing everything**
 
-- [Delete local results while keeping settings](guide.md). Previews files and byte sizes, then deletes the results database, profiles and exports while keeping settings and denylist.
-- [Revert settings and erase all data](uninstall.md). Reverts and re-verifies network, sharing, DNS, login and developer settings step by step, then erases app folders and keyring passwords.
+- [Delete local results while keeping settings](guide.md). Shows file names and sizes, then deletes results, profiles, and exports while keeping settings and exclusions.
+- [Revert settings and erase all data](uninstall.md). Reverts network, sharing, startup, and developer tool settings step by step, then erases app folders and passwords.
 
 **How data is stored**
 
-- [Review action history and undo edits](guide.md). Keeps the last 50 local actions (favorites, tags, notes, imports, exclusions, jobs) with search, filters and previewed undo.
-- [Choose private password storage mode](storage.md). Lets you store private proxies and passwords in the OS keyring, an encrypted personal.pwv file or session memory only.
+- [Review action history and undo edits](guide.md). Keeps the last fifty actions for marks, imports, exclusions, and jobs, with filtering and previewed undo.
+- [Choose how private passwords are stored](storage.md). Lets you store personal proxies and passwords in system keyring, an encrypted file, or only until exit.
 
 **Export and import of settings**
 
-- [Export and import saved table views](settings-transfer.md). Exports Results table filters and columns to JSON and imports them with a preview of additions and skips.
-- [Export and import check settings JSON](settings-transfer.md). Exports check settings to JSON and shows a before/after diff table before importing, warning about unsaved form edits.
+- [Export and import saved table views](settings-transfer.md). Exports results table filters and columns to a file and imports them with a preview of changes.
+- [Export and import check settings file](settings-transfer.md). Saves check settings to a file, previews before-and-after changes before import, and warns about unsaved edits.
 
 ## For experienced people
 
@@ -890,17 +910,17 @@
 
 **Ways around blocks**
 
-- Give an app a local bypass proxy. Use the selected bypass method in one app via a local proxy.
-- Connect through an installed copy of Tor. The app starts Tor on the computer and lets you choose an exit country.
-- Connect to Tor through bridges. If direct access is blocked, supply your own bridge addresses one per line.
+- [Give an app a local bypass proxy](../vpn/ways-around-blocks.md). Use the selected bypass method in one app via a local proxy.
+- [Connect through an installed copy of Tor](../vpn/ways-around-blocks.md). The app starts Tor on the computer and lets you choose an exit country.
+- [Connect to Tor through bridges](../vpn/ways-around-blocks.md). If direct access is blocked, supply your own bridge addresses one per line.
 - [Remove a Cloudflare WARP registration](uninstall.md). The command unregisters this computer from WARP.
-- Connect using your Psiphon client. Run the client with your configuration file and choose an exit country.
-- Get DNS tunnel setup instructions. Get setup steps for the domain and server based on the details you enter.
-- Find DNS resolvers for a tunnel. The test finds resolvers that work with the specified tunnel domain.
-- Connect through a DNS tunnel. The dnstt client carries data in DNS queries to your domain.
-- Route a connection through a call relay. Your TURN server can relay UDP traffic on networks that allow calls.
-- Request a new Tor circuit. A running Tor client will switch circuits and may get a different exit IP.
-- Request bridges from the Tor Project. Fetch and save bridge recommendations for a country for the next Tor launch.
+- [Connect using your Psiphon client](../vpn/ways-around-blocks.md). Run the client with your configuration file and choose an exit country.
+- [Get DNS tunnel setup instructions](../vpn/ways-around-blocks.md). Get setup steps for the domain and server based on the details you enter.
+- [Find DNS resolvers for a tunnel](../vpn/ways-around-blocks.md). The test finds resolvers that work with the specified tunnel domain.
+- [Connect through a DNS tunnel](../vpn/ways-around-blocks.md). The dnstt client carries data in DNS queries to your domain.
+- [Route a connection through a call relay](../vpn/ways-around-blocks.md). Your TURN server can relay UDP traffic on networks that allow calls.
+- [Request a new Tor circuit](../vpn/ways-around-blocks.md). A running Tor client will switch circuits and may get a different exit IP.
+- [Request bridges from the Tor Project](../vpn/ways-around-blocks.md). Fetch and save bridge recommendations for a country for the next Tor launch.
 
 **Passing on without internet**
 
@@ -1084,10 +1104,10 @@
 
 **Phones**
 
-- Install encrypted DNS on an iPhone. The command creates a temporary page with a DNS profile for installation in Safari.
-- Find an app for your keys and region. Recommendations account for server compatibility and the iPhone's App Store country.
-- Send a subscription URL to a phone. A compatible phone app can refresh servers directly from the provider.
-- Send a group of servers to a phone. Send personal servers, tested public addresses, proxies or the reserve for restricted networks.
+- [Install encrypted DNS on an iPhone](../phone/phones-from-the-computer.md). The command creates a temporary page with a DNS profile for installation in Safari.
+- [Find an app for your keys and region](../phone/phones-from-the-computer.md). Recommendations account for server compatibility and the iPhone's App Store country.
+- [Send a subscription URL to a phone](../phone/phones-from-the-computer.md). A compatible phone app can refresh servers directly from the provider.
+- [Send a group of servers to a phone](../phone/phones-from-the-computer.md). Send personal servers, tested public addresses, proxies or the reserve for restricted networks.
 - [Test an Android mobile proxy over USB](../phone/personal-vpn-android.md). Test your HTTPS service through a phone using temporary USB port forwarding.
 - [Transfer an encrypted server list to Android](../development/vpn-preview.ru.md). Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.
 
@@ -1118,10 +1138,10 @@
 
 **Import of lists**
 
-- Import proxies from a Clash configuration. Supported addresses from the Clash file are added to the collection.
+- [Import proxies from a Clash configuration](../proxies/proxy-sources.md). Supported addresses from the Clash file are added to the collection.
 - [Test a file without saving to the database](guide.md). A one-off test leaves the permanent database unchanged.
 - [Output only addresses that passed](guide.md). Working addresses can be passed to another program from the terminal.
-- Import proxies from a sing-box configuration. Supported addresses from the sing-box file are added to the collection.
+- [Import proxies from a sing-box configuration](../proxies/proxy-sources.md). Supported addresses from the sing-box file are added to the collection.
 
 **History and comparison**
 
@@ -1141,13 +1161,13 @@
 - [Investigate a decline in feed quality](../development/source-assessment.md). Saved reports help trace changes over time.
 - [Compare multiple proxy files](../development/source-assessment.md). The report shows overlaps and each list’s contribution.
 - [Limit each feed download](guide.md). You can cap file size, line length, addresses and redirects.
-- Test a feed on a local server. You can allow a local feed address for your test service.
+- [Test a feed on a local server](../proxies/proxy-sources.md). You can allow a local feed address for your test service.
 - [Collect proxies from a feed bundle](../proxies/source-bundle.md). A prepared file specifies the feeds for one run.
 - [Collect addresses across Geonode pages](guide.md). The collector reads successive API response pages.
 - [Prioritise the most productive feeds](guide.md). Priority reflects unique matches per second of download time.
 - [Compare proxy survival across feeds](guide.md). See how many addresses still work after 5, 15 and 60 minutes.
 - [Set a feed timeout](guide.md). Each attempt to read a slow feed has a time limit.
-- Compare two feed suppliers. You can assess both suppliers using the same sample.
+- [Compare two feed suppliers](../proxies/proxy-sources.md). You can assess both suppliers using the same sample.
 - [Extract proxies from a page or CSV](guide.md). The app finds IP and port pairs in text or tables.
 
 **Collections**
@@ -1258,9 +1278,9 @@
 
 **Services**
 
-- Save your own set of services. Copies of the check rules are saved with the set.
-- Set required and optional services. You can require all or a set number of optional services to pass.
-- Update checks in a saved set. Review changes against current catalogue definitions before updating.
+- [Save your own set of services](../proxies/check-services.md). Copies of the check rules are saved with the set.
+- [Set required and optional services](../proxies/check-services.md). You can require all or a set number of optional services to pass.
+- [Update checks in a saved set](../proxies/check-services.md). Review changes against current catalogue definitions before updating.
 
 **Speed and clean address**
 
@@ -1452,30 +1472,30 @@
 
 **Change of the address**
 
-- Refresh a mobile proxy address manually. Call the stored rotation link on demand.
-- Finish an interrupted cloud IP change. Resume the operation with the selected provider.
+- [Refresh a mobile proxy address manually](../gateway/gateway-rotation.md). Call the stored rotation link on demand.
+- [Finish an interrupted cloud IP change](../gateway/gateway-rotation.md). Resume the operation with the selected provider.
 - [Set the fallback order for proxy groups](../gateway/exit-rotation.md). Choose when to try personal, paid and public addresses.
-- Replace a cloud server IP. Request a new address after confirmation and optionally keep the old one.
+- [Replace a cloud server IP](../gateway/gateway-rotation.md). Request a new address after confirmation and optionally keep the old one.
 - [Request a new IP from a provider](../gateway/exit-rotation.md). The gateway calls the mobile provider’s rotation URL with a cooldown.
 - [Rotate exits at a set interval](../gateway/exit-rotation.md). A timer changes exits even without a refusal.
-- Find cloud server addresses. Find servers on Hetzner, DigitalOcean, Vultr, Lightsail or Scaleway.
-- Find an alternative address behind a CDN. Check for an alternative address for a saved connection.
-- Find interrupted address changes. List incomplete operations and dismiss a record.
-- Configure an address change link. Save the request method and cooldown for a provider URL or forget it.
-- Reconnect an Android mobile data link. A USB phone reconnects to the network via ADB.
+- [Find cloud server addresses](../gateway/gateway-rotation.md). Find servers on Hetzner, DigitalOcean, Vultr, Lightsail or Scaleway.
+- [Find an alternative address behind a CDN](../gateway/gateway-rotation.md). Check for an alternative address for a saved connection.
+- [Find interrupted address changes](../gateway/gateway-rotation.md). List incomplete operations and dismiss a record.
+- [Configure an address change link](../gateway/gateway-rotation.md). Save the request method and cooldown for a provider URL or forget it.
+- [Reconnect an Android mobile data link](../gateway/gateway-rotation.md). A USB phone reconnects to the network via ADB.
 - [Cap daily paid traffic](../gateway/exit-rotation.md). The gateway stops using paid exits when the UTC daily allowance runs out.
 - [Restrict rotation to selected sites](../gateway/exit-rotation.md). Automatic switching applies only to listed hosts.
 - [Cap daily paid connections](../gateway/exit-rotation.md). Set the daily number of connections through paid proxies in UTC.
 - [Delay reuse of an exit](../gateway/exit-rotation.md). The site avoids the previous exit for a set time.
-- Reconnect a modem and compare IPs. Check for an address change via ModemManager, HiLink or ZTE.
-- Reconnect a modem through a router. Request a reconnection on Keenetic or OpenWrt.
+- [Reconnect a modem and compare IPs](../gateway/gateway-rotation.md). Check for an address change via ModemManager, HiLink or ZTE.
+- [Reconnect a modem through a router](../gateway/gateway-rotation.md). Request a reconnection on Keenetic or OpenWrt.
 - [Load custom exit lists](../gateway/exit-rotation.md). The gateway reads personal and paid proxies with credentials from files.
-- Connect a cloud provider account. Store or remove cloud access in the system keyring.
+- [Connect a cloud provider account](../gateway/gateway-rotation.md). Store or remove cloud access in the system keyring.
 - [Switch proxies on HTTP status](../gateway/exit-rotation.md). Choose plain HTTP status codes that trigger a change.
 - [Switch proxies on matching page text](../gateway/exit-rotation.md). The gateway recognises a specified refusal message on an HTTP page.
 - [Switch proxy after a connection failure](../gateway/exit-rotation.md). The gateway looks for a different exit for the next connection.
-- Preview a modem reconnection. See which connections may be interrupted.
-- Preview the cost of changing a cloud IP. Review changes and available pricing before approval.
+- [Preview a modem reconnection](../gateway/gateway-rotation.md). See which connections may be interrupted.
+- [Preview the cost of changing a cloud IP](../gateway/gateway-rotation.md). Review changes and available pricing before approval.
 
 **Traffic of the gateway**
 
@@ -1527,64 +1547,82 @@
 
 ### The Android app
 
-**The reserve and difficult networks**
-
-- Test and turn on serverless blocking bypass. Checks YouTube, Discord, and Instagram directly and turns on hostname bypass without hiding your address.
-- [Run an entry-server check task from desktop](../phone/personal-vpn-android.md). Opens a pwb-entry:// task link or QR code, tests the requested address over mobile data without VPN, and produces a shareable text or QR answer without your IP.
-
 **Protection**
 
-- [Always hide your address and block unserved traffic](../phone/personal-vpn-android.md). Blocks internet access whenever no working server is confirmed to hide your address.
+- [Choose countries for first and second servers](../phone/personal-vpn-android.md). Lets you pick separate countries for the first and second servers in a chain.
+- [Connect for now through one server](../phone/personal-vpn-android.md). Lets you use one server when no pair is found and search for a pair later.
+- [Find another server pair for double protection](../phone/personal-vpn-android.md). Looks for a new server pair and keeps the current one if none is found.
+- [Choose your server position in a pair](../phone/personal-vpn-android.md). Sets whether your own server works as the first or second server in the chain.
+- [Turn on double protection through two servers](../phone/personal-vpn-android.md). Sends traffic via two countries: the first server cannot see sites, the second cannot see your address.
+- [Hide your address and block unserved traffic](../phone/personal-vpn-android.md). Blocks internet access until a working server is confirmed to hide your address.
+- [Ask before switching to a public server](../phone/personal-vpn-android.md). Waits for your permission before switching to a free public server when yours fails.
+- [Block unencrypted pages and mail on public servers](../phone/personal-vpn-android.md). Blocks unencrypted pages and mail on public servers and lets you allow them until disconnect.
+- [Leave a public server that forges sites](../phone/personal-vpn-android.md). Periodically checks the authenticity of six sites on a public server and leaves if forgery appears.
+- [View what is verified in this connection](../phone/personal-vpn-android.md). Shows timed checks for your visible address, site authenticity, unencrypted-page blocking, and Android settings.
+
+**The reserve and difficult networks**
+
+- [Test and enable blocking bypass without servers](../phone/phone-networks.md). Tests YouTube, Discord, and Instagram directly and turns on bypass without a server or hiding your address.
+- [Connect through Tor in a restricted network](../phone/personal-vpn-android.md). Routes traffic through three Tor volunteer relays using bridges when ordinary servers do not respond.
+- [Add your own bridges for Tor](../phone/personal-vpn-android.md). Saves your own Tor bridge lines and tries them before public ones.
+- [Connect through Cloudflare WARP with masking](../phone/personal-vpn-android.md). Registers your phone with Cloudflare WARP after you accept its terms and connects with masking.
+- [Leave WARP and delete your phone registration](../phone/personal-vpn-android.md). Withdraws consent for WARP and deletes your phone registration from Cloudflare.
+- [Check an entry server from a task](../phone/personal-vpn-android.md). Tests a task address on mobile data without VPN and creates a reply without your address.
 
 **A pool of your own servers**
 
-- [Check pool servers DNS without turning on VPN](../phone/personal-vpn-android.md). Sends a TCP DNS query through each pool server and lets you preselect a working one before connecting.
-- [Connect to Trojan pool and switch servers](../phone/personal-vpn-android.md). Maintains a pool connection with strict DNS checking and lets you switch servers without dropping the VPN.
-- [Reorder, remove a server, or delete the pool](../phone/personal-vpn-android.md). Moves a server first, removes it from the pool, or erases the whole pool and its encryption key.
-- [Import an encrypted or plain Trojan server pool](../phone/personal-vpn-android.md). Loads 1 to 8 private Trojan/TLS servers from a `.pwb` or `.txt` file and stores them with an Android Keystore key.
-- [Configure backup, mobile-only, and split apps for pool](../phone/personal-vpn-android.md). Enables fallback through other pool servers, mobile-data-only mode, or limiting the session to 1–8 apps.
-- [Run a mobile proxy over USB for computer](../phone/personal-vpn-android.md). Starts a loopback proxy with traffic and time caps to test your HTTPS service over mobile data via ADB.
-- [Set traffic and time limits for USB proxy](../phone/personal-vpn-android.md). Caps a USB proxy session to 1–8192 KiB and 1–300 seconds, displays byte counters, and keeps remaining quota when resuming after a network drop.
-- [Connect to pool with DNS check and failover](../phone/personal-vpn-android.md). Connects the chosen Trojan server with strict TCP DNS checks every 15 minutes, traffic blocking until verified, and optional failover across the pool.
-- [Delete saved pool and Keystore encryption key](../phone/personal-vpn-android.md). Erases all saved pool servers and their Android Keystore encryption key from the phone.
-- [Reorder or remove a server from pool](../phone/personal-vpn-android.md). Moves a selected server to the top of the saved pool or removes it and its password from the phone.
-- [Import a private Trojan server pool file](../phone/personal-vpn-android.md). Imports 1 to 8 Trojan/TLS servers from an encrypted .pwb or plain .txt file, sets your public IPv4 DNS resolver, and stores the pool encrypted in Keystore.
-- [Restrict pool VPN to mobile data only](../phone/personal-vpn-android.md). Pauses the pool tunnel while blocking covered traffic on every Wi-Fi network and resumes after DNS verification when cellular data returns.
-- [Choose specific apps for one pool session](../phone/personal-vpn-android.md). Routes only 1 to 8 specified app package names through the private pool for one session while other traffic uses ordinary networking.
-- [Switch pool server without disconnecting VPN](../phone/personal-vpn-android.md). Switches to another pool server or retries the current one without dropping the VPN interface, with an option to cancel the switch.
+- [Check your server set without starting VPN](../phone/personal-vpn-android.md). Checks site address lookups through each server in your set so you can pick a working one.
+- [Connect to your server set and switch](../phone/personal-vpn-android.md). Keeps the connection under strict site-lookup checks and lets you switch servers without dropping VPN.
+- [Reorder, remove a server, or delete set](../phone/personal-vpn-android.md). Moves a server first, removes it, or erases the whole server set and its encryption key.
+- [Load your own server set from file](../phone/personal-vpn-android.md). Loads 1 to 8 servers from a .pwb or .txt file and stores them encrypted.
+- [Configure backup, mobile data, and set apps](../phone/personal-vpn-android.md). Enables backup server switching, mobile-data-only mode, or limiting the session to 1 to 8 apps.
+- [Start a mobile proxy over USB](../phone/personal-vpn-android.md). Starts a USB proxy with data and time caps to test your own site over mobile data.
+- [Limit traffic and time for USB proxy](../phone/personal-vpn-android.md). Caps a USB proxy session up to 8 MB and 5 minutes, showing usage and saving remaining quota.
+- [Connect to your set with backup failover](../phone/personal-vpn-android.md). Connects a server with 15-minute checks, blocks traffic until verified, and can fail over to backup servers.
+- [Delete your saved server set and key](../phone/personal-vpn-android.md). Erases all saved servers in your set and their encryption key from the phone.
+- [Reorder or remove a server from set](../phone/personal-vpn-android.md). Moves a chosen server to the top of your set or removes it and its password.
+- [Load a private server set from file](../phone/personal-vpn-android.md). Loads 1 to 8 servers from an encrypted .pwb or plain .txt file and stores them encrypted.
+- [Limit your server set to mobile data](../phone/personal-vpn-android.md). Pauses the connection while blocking traffic on Wi-Fi and resumes it when mobile data returns.
+- [Choose apps for one server-set session](../phone/personal-vpn-android.md). Sends 1 to 8 chosen apps through your set for one session while others connect directly.
+- [Switch set server without dropping VPN](../phone/personal-vpn-android.md). Switches the active server or retries it without disconnecting VPN, with an option to cancel.
 
 **Giving and receiving**
 
-- [Check an address on mobile data by task](../phone/personal-vpn-android.md). Runs a check from a desktop wizard `pwb-entry://` task and outputs an answer as text or a QR code.
+- [Check an address on mobile data](../phone/personal-vpn-android.md). Checks an address from a computer task link or QR code and prepares a text or QR reply.
 
 **Rules for sites and apps**
 
-- [Choose all sites or only blocked sites through VPN](../phone/personal-vpn-android.md). Switches between routing all traffic or only blocked sites through the server.
-- List sites that always go through the server. Adds custom domains that always go through the VPN when using blocked-sites-only mode.
-- Enable or disable QUIC (UDP 443) traffic. Allows or blocks UDP 443 traffic for faster video start or more reliable serverless access.
+- [Block ads and tracking while VPN runs](../phone/phone-extras.md). Blocks connections to a built-in list of ad and tracking addresses without downloading anything.
+- [Set sites the server must open](../phone/phone-extras.md). Remembers up to four sites and chooses only a server through which all of them open.
+- [Choose all sites or only blocked ones](../phone/personal-vpn-android.md). Switches between sending all sites or only blocked sites through the server.
+- [List sites that always go through VPN](../phone/phone-networks.md). Adds your own sites that always open through VPN in blocked-sites-only mode.
+- [List sites that open directly without VPN](../phone/phone-extras.md). Opens chosen sites like banks or shops past VPN while always-hide-address mode is off.
+- [Turn fast QUIC mode on or off](../phone/phone-networks.md). Switches a mode where video starts sooner, though sites without a server may open less often.
+- [Block ads and tracking over VPN](../phone/phone-extras.md). Blocks apps using VPN from reaching a built-in list of ad and tracking addresses without downloads.
+- [Set required sites for server choice](../phone/phone-extras.md). Lets you list up to four sites so only a server opening all of them is chosen.
 
 **Checks of the connection**
 
-- [Compose and share a report of what works](../phone/personal-vpn-android.md). Builds a text summary without addresses or keys listing what worked for your carrier, ready to inspect and share manually.
-- [Test opening blocked sites without a server](../phone/personal-vpn-android.md). Tests whether YouTube, Discord, and Instagram open directly using local bypass without a server and lets you enable that mode.
+- [Compose a report on what works](../phone/personal-vpn-android.md). Prepares a list of working methods without your addresses or names to review and send.
+- [Test opening blocked sites without servers](../phone/personal-vpn-android.md). Tests whether YouTube, Discord, and Instagram open directly without a server and lets you enable that mode.
 
 **Your own servers and subscriptions**
 
-- Test all saved servers for response at once. Tests all saved servers and displays latency or failure status next to each entry.
-- Delete one saved server or clear all servers. Removes one selected server or clears all saved servers, the subscription URL, and the Android Keystore key.
-- Import WireGuard or AmneziaWG configuration from file. Parses WireGuard and AmneziaWG `.conf` files or pasted text and adds the peers as servers.
-- Pin one saved server or restore automatic choice. Pins the connection to a single saved server or switches back to automatic best-server selection.
-- Remove all non-working saved servers at once. Removes all servers that failed to respond during the last full check.
-- Allow or disallow free public servers in settings. Turns consent for finding and using free public servers on or off at any time.
+- [Check all saved servers at once](../phone/phone-servers.md). Tests all saved servers in turn and shows the delay or failure next to each one.
+- [Delete one saved server or the list](../phone/phone-servers.md). Removes one server or erases all saved servers, the subscription link, and the phone encryption key.
+- [Load WireGuard or AmneziaWG settings from file](../phone/phone-servers.md). Reads a WireGuard or AmneziaWG .conf file or pasted text and adds its servers.
+- [Pin one server or restore automatic choice](../phone/phone-servers.md). Locks the connection to one chosen server or switches back to picking the best automatically.
+- [Remove all non-working saved servers at once](../phone/phone-servers.md). Removes servers from the list that failed to respond during the last full check.
+- [Allow or disallow free public servers](../phone/phone-servers.md). Lets you allow or forbid finding and using free public servers at any time.
 
 **Language, theme and updates**
 
-- [Configure automatic updates and custom download mirror](../phone/personal-vpn-android.md). Turns daily automatic update checks on or off and configures an alternative HTTPS download mirror.
-- [Set a custom mirror URL for updates](../phone/personal-vpn-android.md). Configures a fallback HTTPS folder or GitLab mirror when GitHub is blocked while still enforcing the developers' APK signature.
+- [Configure automatic updates and backup mirror](../phone/personal-vpn-android.md). Turns daily update checks on or off and sets a backup secure download address.
+- [Set a backup mirror for app updates](../phone/personal-vpn-android.md). Sets a backup address or GitLab mirror when GitHub is blocked while still checking update signatures.
 
 **Help**
 
-- [Compose an anonymous network field report](../phone/personal-vpn-android.md). Builds a plain-text report with country, operator, and working methods without IPs or keys so you can inspect, copy, share, or open it on GitHub.
+- [Create an anonymous report on your network](../phone/personal-vpn-android.md). Builds a text with country, carrier, and working methods without addresses or keys to copy or share.
 
 <a id="expert-system"></a>
 
@@ -1592,131 +1630,131 @@
 
 **Start by itself**
 
-- [Start the local gateway at login](windows-login.md). On Windows and Linux, starts the proxy gateway on 127.0.0.1 during background login without LAN access.
-- Control the running instance from CLI. A second launch opens the existing window, and flags query status, quit the app, or start it in the background.
-- View background layer status and journal. Shows the PID, data and log paths, power and network state, and recent events of the background host.
+- [Start the local gateway at system login](windows-login.md). On Windows and Linux, starts the proxy gateway at background login for this computer only.
+- [Control the running app from command line](start-and-background.md). A second launch opens the existing window, while commands check status, quit, or start in background.
+- [View background mode status and journal](start-and-background.md). Shows data and log folders, power and network status, and recent background mode events.
 
 **Look**
 
-- [Choose the terminal output language](../proxies/error-messages.md). Sets CLI messages and help to Russian or English using the system locale or an environment variable.
-- [Enable shell tab completion for CLI](../automation/completion.md). Outputs a static Tab completion script for Bash, Zsh, Fish, and PowerShell, optionally with public profile and group names.
+- [Choose the terminal output language](../proxies/error-messages.md). Switches command-line messages and help between Russian and English via system language or environment variable.
+- [Enable tab completion in your shell](../automation/completion.md). Outputs a Tab completion script for popular shells, optionally including public profile and group names.
 
 **The icon next to the clock**
 
-- [Use a custom tray icon file](platform-tray.md). Loads a user-supplied image file instead of the packaged icon for the Windows or Linux system tray.
+- [Set a custom system tray icon](platform-tray.md). Displays your chosen image file instead of the built-in icon in Windows or Linux system tray.
 
 **Updates**
 
-- Verify downloaded release files offline. Hashes selected files in the browser with SHA-256 and compares names and digests against bundled release lists offline.
-- [Verify release provenance and checksums via CLI](../development/signing.md). Verifies release files using GitHub SLSA attestations online or offline, checksum lists, and asset inventories.
-- [Check and download updates via signed catalog](../development/update-preflight.md). Verifies an Ed25519-signed updates.json catalog locally or from GitHub Releases and downloads the attested installer.
-- [Install a signed update with encrypted rollback](../development/update-preflight.md). Verifies macOS or Windows signatures, creates an encrypted recovery point, hands off installation, and supports restoring the backup.
-- Fetch signed updates from custom mirrors. Downloads and resumes a signed catalog and installer from approved HTTPS, S3, GCS, or jsDelivr mirrors and stages them for Desktop.
-- [Upgrade a portable build keeping previous copy](portable.md). Upgrades a signed Windows portable kit or Linux AppImage side by side with a profile backup and rollback support.
-- [Update a pipx install from an offline mirror](pipx-update.md). Builds a second isolated pipx environment from a signed offline wheel mirror and switches the launcher symlink with rollback.
+- [Verify downloaded release files without internet](start-and-background.md). Computes SHA-256 of chosen files in the browser and compares names and sums with built-in lists offline.
+- [Verify release authenticity and sums in terminal](../development/signing.md). Verifies release files against GitHub build proofs, checksum lists, and file lists, either online or offline.
+- [Check and download updates via signed catalog](../development/update-preflight.md). Verifies the update catalog signature locally or on GitHub and downloads the verified installer.
+- [Install a verified update with encrypted rollback](../development/update-preflight.md). Verifies the OS installer signature, creates an encrypted recovery point, launches installation, and supports restoring data.
+- [Download signed updates from custom mirrors](start-and-background.md). Downloads and resumes a signed catalog and installer from approved mirrors and prepares them for desktop verification.
+- [Upgrade a portable build keeping previous copy](portable.md). Installs a signed Windows or Linux portable upgrade beside the old copy with profile backup and rollback.
+- [Update a pipx install from offline mirror](pipx-update.md). Builds a second isolated pipx environment from signed offline packages and switches the launcher with rollback.
 
 **Finding a fault**
 
-- Inspect loss funnel and save diagnostic bundle. Shows where addresses dropped by stage and installation health, and saves a redacted, editable diagnostic.json locally.
-- [Check installation and database migration with doctor](doctor.md). Checks dependencies, resources, permissions, database, and ports offline, rehearses migrations, and runs an optional direct HTTPS probe.
-- [Check direct internet access by command](doctor.md). Makes one explicit direct HTTPS request to www.google.com/generate_204 bypassing proxies to verify connectivity.
-- [Plan and rehearse a database upgrade](doctor.md). Previews upgrade steps and space for a stopped database and can rehearse migration on a disposable copy.
-- [Check installation, Python, database and ports](doctor.md). Checks Python version, dependencies, resources, data folder space and permissions, SQLite integrity and local ports offline.
-- [Check conflicts in local port assignments](../gateway/port-diagnostics.md). Compares requested UI, API and gateway ports against saved group ports and markers without probing other processes.
-- [Explain a failure with local AI](../development/local-explanation.md). Asks on-device Apple FoundationModels or a local running Ollama model to explain a known failure code without sending addresses.
-- [Review local check failures over time](../vpn/target-health.md). Groups failed attempts by cause and compares job histories, IPv4/IPv6 families and direct control checks.
-- Preview, edit and save diagnostic bundle. Builds a JSON bundle with versions, funnel counters and sample rows, scrubs secrets to "***", allows line removal and saves locally.
+- [Inspect check losses and save diagnostics](when-something-breaks.md). Shows where addresses dropped, checks installation health, and saves a scrubbed editable diagnostic file locally.
+- [Check installation and database upgrade via command](doctor.md). Checks dependencies, permissions, database, and ports offline, rehearses database upgrades, and optionally checks direct internet access.
+- [Check direct internet access by command](doctor.md). Makes one explicit direct network request bypassing proxies to check whether your internet connection works.
+- [Plan and rehearse a database upgrade](doctor.md). Estimates steps and space to upgrade a stopped database and can rehearse it on a temporary copy.
+- [Check installation, Python, database, and ports](doctor.md). Checks Python, packages, data folder permissions and free space, database integrity, and local ports offline.
+- [Find conflicts in local port settings](../gateway/port-diagnostics.md). Compares interface, API, and gateway ports with saved group settings without scanning other programs.
+- [Explain a failure with local AI](../development/local-explanation.md). Asks a local Apple or Ollama model to explain a known error code without sending addresses.
+- [Review local check failures over time](../vpn/target-health.md). Groups failed checks by reason and compares job histories, address types, and direct control checks.
+- [Preview, edit, and save diagnostic bundle](when-something-breaks.md). Builds a summary with versions, stages, and sample rows, masks secrets, allows edits, and saves locally.
 
 **The project on GitHub**
 
-- [Prepare a detailed bug report draft](issue-report.md). Creates an editable template with reproduction steps and a redacted last-run summary to copy into a blank GitHub issue.
-- [Suggest a public proxy or VPN list](../development/source-proposal.md). Checks for catalog duplicates, runs a bounded preview and optional 50-entry sample, and prepares an issue for GitHub or Gitea.
-- [Toggle the project address sign in exports](../development/project-sign.md). Controls whether a single project URL line is included in exported configs, reports, and shared pages (off by default in restricted time zones and UTC).
+- [Prepare a detailed bug report draft](issue-report.md). Creates an editable template with reproduction steps and a scrubbed run summary to copy into GitHub.
+- [Suggest a public proxy or VPN list](../development/source-proposal.md). Checks duplicates, previews and optionally samples fifty addresses, then prepares an issue for GitHub or Gitea.
+- [Toggle the project link line in exports](../development/project-sign.md). Turns the single project link line on or off in exported settings, reports, and shared pages.
 
 **Messages**
 
-- Configure browser alerts for scans and pools. Notifies in-app and via browser notifications on completion, failure, count or pass-rate drops below threshold, and missed schedules.
-- [Watch pool health from CLI with webhook and notices](../gateway/pool-alerts.md). Runs a standalone watcher over the active publication and schedules, delivering local loopback webhooks and native OS alerts.
+- [Set up alerts for checks and pools](start-and-background.md). Alerts in the interface and system notices on finish, failure, working proxy drops, and missed schedules.
+- [Watch pool health via terminal and webhook](../gateway/pool-alerts.md). Watches the active pool and schedules in the background and sends local webhooks or system notifications.
 
 **Installing, moving, removing**
 
-- [Run Windows ZIP with embedded Python](../development/windows-embedded.md). Standalone offline Windows x64 bundle built on official embeddable CPython without PyInstaller, installer, or first-run downloads.
-- [Install the Python package via pip or pipx](manual.en.md). Installs the CLI and local browser UI into a Python 3.11+ venv or pipx environment (with optional .[tray] extra).
-- [Launch the app directly from source checkout](manual.en.md). Creates a .venv, checks dependencies, and launches the app with the OS launcher script in the repository root.
-- [Run in Docker for home VPN or gateway](../automation/docker.md). Runs the container image either as a home VPN proxy (compose.vpn.yml) or as a scan, API, and rotating gateway stack (compose.yml).
-- [Enable portable mode and choose data folder](portable.md). Writes a portable marker beside the program, adopts an older profile, or redirects all data to a chosen directory.
-- [Build and install an offline kit without internet](../proxies/offline-kit.md). Creates and verifies offline Mihomo core kits (including compatible CPU builds) and locked Python wheelhouses with a local PEP 503 index.
-- [Prepare and validate WinGet, Scoop, and Homebrew packages](../development/package-managers.md). Generates and validates release manifests for WinGet, Scoop, and Homebrew Cask against verified checksums and attestations.
-- Migrate legacy data folder on installed build. Moves a legacy data folder with a backup on first launch of an installed build and can preview the migration plan first.
-- [Move workspace and vault via archive](workspace-transfer.md). Packs settings, collections, saved views and the sealed personal.pwv vault into an encrypted .pwbws archive, restores to a new folder and verifies it.
-- Preview migration from legacy data folders. Finds data folders from earlier versions and prints a read-only migration plan without modifying files.
-- [Copy data folder to empty folder](storage.md). Previews and copies the database, settings, saved views, denylist and staged TXT inputs into a new empty folder with a verified backup.
-- [Transfer settings between portable OS builds](portable.md). Exports and imports a portable build's workspace plan before normal startup to move between Windows portable ZIP and Linux AppImage.
-- [Back up, upgrade and verify portable](portable.md). Backs up, upgrades side-by-side with rollback and verifies a signed Windows portable kit or Linux AppImage without system Python.
-- [Run and carry app on USB](portable.md). Keeps data, cache and logs beside the program in portable mode with safe --quit shutdown and --print-paths inspection.
+- [Run the Windows bundle with embedded Python](../development/windows-embedded.md). Standalone Windows bundle with embedded Python that runs from a folder without an installer or downloads.
+- [Install the app via pip or pipx](manual.en.md). Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.
+- [Launch the app directly from source folder](manual.en.md). Creates a local Python environment, checks needed packages, and launches the app via your system script.
+- [Run in Docker as VPN or gateway](../automation/docker.md). Runs the Docker image as a home VPN proxy or a check, API, and rotating gateway stack.
+- [Enable portable mode and choose data folder](portable.md). Stores data beside the app, adopts an older profile, or redirects all data to a chosen folder.
+- [Build and install an offline kit](../proxies/offline-kit.md). Packages and verifies connection engine archives and Python packages for installing on a computer without internet.
+- [Prepare packages for WinGet, Scoop, and Homebrew](../development/package-managers.md). Generates and verifies release package files for WinGet, Scoop, and Homebrew using verified checksums.
+- [Move old data folder on first upgrade](kits-and-safety.md). Moves an older data folder with a backup on first launch and can preview the plan beforehand.
+- [Move workspace and vault by encrypted archive](workspace-transfer.md). Packs workspace settings, lists, views, and vault into encrypted .pwbws, restores to a new folder, and verifies.
+- [Preview moving data from older versions](kits-and-safety.md). Finds data folders from earlier versions and prints a move plan without changing any files.
+- [Copy data folder to an empty folder](storage.md). After preview, copies database, settings, views, exclusions, and text lists into a new empty folder with verification.
+- [Move settings between Windows and Linux portables](portable.md). Exports and imports a settings plan before launch to move between portable Windows and Linux builds.
+- [Back up, upgrade, and verify portable builds](portable.md). Backs up, upgrades beside the old folder with rollback, and verifies signed Windows or Linux portable builds.
+- [Run and carry the app on USB](portable.md). Keeps data, cache, and logs beside the app in portable mode with safe exit and path inspection.
 
 **Safety of the page**
 
-- [Issue the first administrator API key](guide.md). Creates the first administrator key for /v1 API access and shows its secret once.
-- [Issue an API key with chosen rights](guide.md). Creates a Bearer key for /v1 with selected read, write or admin rights and an expiry.
-- [Rotate, revoke and audit API keys](guide.md). Lets you rotate, disable or revoke an API key and review key operations without exposing secrets.
-- Protect the local page from other sites. Accepts requests only from 127.0.0.1 and checks Host, Origin, Fetch Metadata, CSP and a per-tab token without cookies.
+- [Issue the first administrator API key](guide.md). Creates the first administrator key for API access and displays its secret value only once.
+- [Issue an API key with chosen rights](guide.md). Creates an API key with chosen read, write, or admin rights and a set expiry date.
+- [Rotate, revoke, and review API keys](guide.md). Lets you replace the secret, disable or revoke an API key, and view actions without showing secrets.
+- [Protect the local page from other sites](kits-and-safety.md). Accepts requests only from this computer and checks the request source and one-time tab token.
 
 **Access for guests**
 
-- [Issue a read-only guest key](../gateway/team-access.md). Writes a scoped read-only API v1 key for chosen public collections and pools with rate limits and expiry into a private file.
-- [List and revoke guest access keys](../gateway/team-access.md). Lists issued guest keys and their states without secrets and revokes a chosen key without affecting owner keys.
-- [Preview guest key scope and rights](../gateway/team-access.md). Shows the chosen public collections and pools, read permissions and confirmation token without modifying the database.
+- [Issue a read-only guest API key](../gateway/team-access.md). Writes a private read-only API key for chosen public lists and pools with limits and expiry.
+- [List and revoke guest access keys](../gateway/team-access.md). Shows issued guest keys and statuses without secrets and revokes a chosen key without touching owner keys.
+- [Preview guest key scope and rights](../gateway/team-access.md). Shows the chosen public lists and pools, read rights, and confirmation code without changing the database.
 
 **A full disk**
 
-- [Check free space before heavy writes](storage.md). Checks free disk space before restore, archiving, migration, updates or core unpacking and stops safely when space is low.
+- [Check free space before large writes](storage.md). Checks free disk space before restores, archiving, upgrades, or updates and stops safely if space is low.
 
 **A kit without internet**
 
-- [Build and receive a family kit](../phone/family-kit.md). Combines an APK kit, core kit, encrypted profile and printable HTML or PDF sheet with a QR receipt for offline handover.
-- [Prepare, sign and install APK kit](../phone/mobile-kit.md). Creates and verifies an offline Android APK folder with license and optional Ed25519 signature, and installs it over USB with Android SDK.
-- [Create, verify and install core kit](../proxies/offline-kit.md). Packages and verifies official Mihomo archives (including compatible x86-64 builds) against bundled hashes and installs offline.
-- [Create and verify offline delivery folder](../proxies/offline-kit.md). Bundles a verified app package or portable ZIP, pinned core archives and bilingual instructions with SHA-256 verification.
-- [Sign and verify delivery with Ed25519](../proxies/offline-kit.md). Creates and verifies a detached Ed25519 signature over an offline delivery folder using an external sender public key.
-- [Create and verify Python wheels kit](../proxies/offline-kit.md). Selects matching local wheels for requirements.txt, writes a hash-pinned requirements.lock and verifies them before offline pip install.
+- [Build and receive an offline family kit](../phone/family-kit.md). Bundles the Android app, engines, encrypted profile, and printable sheet with a QR code for offline handover.
+- [Prepare, sign, and install Android kit](../phone/mobile-kit.md). Creates and verifies an offline Android app folder with license and digital signature, installing over USB.
+- [Build and install offline engine kit](../proxies/offline-kit.md). Packages and verifies official connection engine archives by SHA-256 and installs the engine without internet.
+- [Create and verify offline delivery folder](../proxies/offline-kit.md). Bundles a verified installer or portable build, engine archives, and bilingual guide with SHA-256 checks.
+- [Sign and verify offline delivery folder](../proxies/offline-kit.md). Creates and verifies a separate digital signature for an offline delivery folder using the sender's public key.
+- [Create and verify offline Python packages kit](../proxies/offline-kit.md). Collects local Python packages, records their checksums, and verifies the bundle before installing offline.
 
 **Damaged data**
 
-- Rebind secret references after restore. Checks and rebinds stored secret references in a restored database when vault identifiers changed.
-- Roll back a database migration backup. Restores a pre-migration database backup into a new empty folder after preview without overwriting current data.
-- [Find leftovers from interrupted writes](doctor.md). Scans a data folder read-only for stale SQLite journals, temp files, interrupted updates and proxy journals with advice per type.
-- [Restore data from pre-update backup](../development/update-preflight.md). Verifies, compares and restores into a separate folder the encrypted recovery point taken before a signed Desktop update.
-- Recover addresses removed during an import. Copies addresses removed by an earlier import into a new private collection if they still exist in the local database.
+- [Rebind password links after database restore](when-something-breaks.md). Checks and updates stored secret links in a restored database when vault identifiers have changed.
+- [Roll back a database upgrade from backup](when-something-breaks.md). Restores a pre-upgrade database backup into a new empty folder after preview without touching current data.
+- [Find leftovers from interrupted writes and crashes](doctor.md). Scans a data folder read-only for crash leftovers, temporary files, and interrupted updates with recovery advice.
+- [Restore data from pre-update recovery point](../development/update-preflight.md). Verifies, compares, and restores into a separate folder the encrypted backup made before a desktop update.
+- [Recover addresses removed during earlier import](when-something-breaks.md). Copies addresses removed by an earlier import into a new private list if still in the database.
 
 **Privacy**
 
-- [Screen backups and transfers for credentials](storage.md). Screens database backups, settings transfers and diagnostic bundles for recognizable passwords, tokens and keys before writing.
+- [Block accidental password leaks in exports](storage.md). Scans database backups, settings exports, and diagnostics for passwords, tokens, and keys, blocking writes or masking them.
 
 **A look from the phone**
 
-- [Let phone choose its subscription country](../phone/phone-control.md). Lets an activated phone pick a verified country for its refreshable subscription or revert to the owner's selection via a 5-minute QR.
-- [Allow phone revocation or withdraw access](../phone/phone-control.md). Lets the phone permanently revoke its subscription early, or lets the owner withdraw the temporary phone permission without ending the subscription.
-- [Let phone pause and resume port](../phone/phone-control.md). Lets the phone pause and resume its dedicated metered gateway port via a one-time QR while preserving limits.
-- [Let phone stop and start port](../phone/phone-control.md). Lets the phone stop TCP listening and start it again on its reserved metered port while keeping all restrictions.
-- [Let phone view subscription expiry and traffic](../phone/phone-control.md). Issues a 5-minute one-time QR so an activated phone can view its subscription expiry and measured gateway traffic.
+- [Let a phone pick its subscription country](../phone/phone-control.md). Gives a phone five-minute QR access to pick a verified subscription country or return to yours.
+- [Allow phone revocation or withdraw phone access](../phone/phone-control.md). Lets a phone end its subscription early, or lets you cancel temporary phone access without ending it.
+- [Let a phone pause and resume port](../phone/phone-control.md). Lets a phone pause and resume its dedicated gateway port via one-time QR while keeping limits.
+- [Let a phone stop and start port](../phone/phone-control.md). Lets a phone stop and restart its reserved gateway port via one-time QR while keeping all restrictions.
+- [Let phone view subscription expiry and usage](../phone/phone-control.md). Issues a five-minute QR code so an active phone can view its subscription expiry and counted traffic.
 
 **Copies of your data**
 
-- [Restore a database into new folder](storage.md). Previews and restores a chosen, last-good or before-date backup into a new empty folder without touching the active workspace.
-- [Verify and compare local database backups](storage.md). Checks manifests and SHA-256 of all local backups and compares dates, schema versions and counts of lists, entries, profiles and schedules.
-- [Verify an existing restored database](storage.md). Confirms that a restored database matches the selected backup's schema, rows and counters if the restore reply was lost.
+- [Restore a database into a new folder](storage.md). Previews and verifies SHA-256, then restores a chosen or earlier good backup into a new empty folder.
+- [Verify and compare local database backups](storage.md). Verifies SHA-256 of all backups and compares dates, versions, lists, entries, profiles, and schedules.
+- [Verify a restored database against its backup](storage.md). Re-checks that a restored database matches the backup structure, entries, and counts if the reply was lost.
 
 **How data is stored**
 
-- [Configure reversible check history archiving](../development/orphans.md). Moves completed measurements older than 90 days into a separate archive with preview, active DB compaction and batch undo.
-- [Review pre-partition history recovery snapshots](../development/retention-year.md). Verifies saved history recovery points and estimates retained storage on stopped copies without deleting files.
-- [Trim old measurements and compact database](../development/retention-year.md). Previews and deletes measurements older than a set age and expired results (or only unreferenced archived rows) with optional SQLite compaction.
-- [Configure weekly archiving of unlisted addresses](../development/orphans.md). Archives public addresses absent from feeds and failing checks once or weekly, with preview, journal and batch undo.
+- [Configure reversible check history archiving](../development/orphans.md). Moves finished checks older than ninety days into a separate archive after preview, with compaction and undo.
+- [Review database copies from history splits](../development/retention-year.md). Verifies saved history recovery copies and estimates disk space used on stopped copies without deleting files.
+- [Remove old checks and compact database](../development/retention-year.md). After preview, deletes checks older than a chosen age and expired results, with optional database compaction.
+- [Archive unlisted failing addresses each week](../development/orphans.md). Archives failing addresses missing from public lists once or weekly, with preview, journal, and undo.
 
 **Export and import of settings**
 
-- [Encrypt, decrypt and merge settings files](settings-transfer.md). Encrypts and decrypts settings or saved-view exports as .pwsettings with secret screening and merges views from two computers.
-- [Import views from encrypted .pwsettings file](settings-transfer.md). Decrypts a .pwsettings file with a passphrase, previews entries and selectively adds saved views without changing existing ones.
-- [Bind transferred account limits to logins](../automation/workspace-plan.md). Matches transferred provider schedule and traffic-limit templates to local system-store logins after a side-by-side comparison.
-- [Export and restore declarative workspace plan](../automation/workspace-plan.md). Exports sources, profiles, pools, schedules and group rules to JSON or YAML and builds a new isolated data folder after preview.
+- [Encrypt, decrypt, and merge .pwsettings files](settings-transfer.md). Encrypts and decrypts settings or views as .pwsettings, screens out passwords, and merges views from two computers.
+- [Import views from encrypted .pwsettings file](settings-transfer.md). Decrypts a .pwsettings file with a password, previews entries, and adds chosen views without changing existing ones.
+- [Match transferred limits to local logins](../automation/workspace-plan.md). Matches transferred schedule and traffic-limit templates to local provider logins after a side-by-side review.
+- [Export and restore a workspace plan](../automation/workspace-plan.md). Exports sources, profiles, pools, schedules, and rules to a file and builds a new folder after preview.

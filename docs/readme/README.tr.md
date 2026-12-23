@@ -150,19 +150,20 @@ Birinin GitHub’a erişimi yok mu? [Uygulamayı internet olmadan ulaştırın](
 | Ücretsiz proxy bulun ve kendi sitelerinizde kontrol edin | ✓ | ✓ |
 | Bir sitenin neden açılmadığını öğrenin | ✓ | ✓ |
 | Bankanızı VPN dışında bırakın | ✓ | ✓ |
+| Yalnızca ihtiyacınız olan siteleri açan sunucuyla bağlanın | ✓ | ✓ |
+| Arka arkaya iki sunucu kullanın; hiçbiri hem sizi hem sitelerinizi görmesin | ✓ | ✓ |
+| Sahte site gösteren sunucuyu durdurun, şifresiz sayfaları o sunucudan uzak tutun | ✓ | ✓ |
+| Bağlıyken reklamları ve izleyicileri engelleyin | ✓ | ✓ |
+| Oyunların ve aramaların bağlanıp bağlanmadığını öğrenin | ✓ | ✓ |
 | Yalnızca izin verilen sitelerin açıldığı ağlar için sunucu yedeği tutun | ✓ | ✓ |
 | Uygulamayı internet olmadan ulaştırın | ✓ | ✓ |
 | Yeniden başlatınca yeniden bağlanın | ✓ | ✓ |
+| Android TV veya Google TV’li televizyonlarda kendi uygulamamız | – | ✓ |
 | Sunucusuz Telegram’ı yeniden kullanın | ✓ | – |
-| Bağlıyken reklamları ve izleyicileri engelleyin | ✓ | – |
 | Bulunmak istemediğiniz ülkeleri devre dışı bırakın | ✓ | – |
 | Oyun konsolu, televizyon veya yönlendirici bağlayın | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Uygulamayı kaldırmadan önce tüm ayarları sıfırlayın | ✓ | – |
-| Arka arkaya iki sunucu kullanın; hiçbiri hem sizi hem sitelerinizi görmesin | ✓ | – |
-| Sahte site gösteren sunucuyu durdurun, şifresiz sayfaları o sunucudan uzak tutun | ✓ | – |
-| Yalnızca ihtiyacınız olan siteleri açan sunucuyla bağlanın | ✓ | – |
-| Oyunların ve aramaların bağlanıp bağlanmadığını öğrenin | ✓ | – |
 
 The same and more, each function with its guide:
 
@@ -206,7 +207,7 @@ The same and more, each function with its guide:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>9</b></summary>
+<summary><b>Android</b> · <b>16</b></summary>
 
 - [Telefonda da aynı düğme](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.
 - [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one or any country of the free lists.
@@ -215,7 +216,14 @@ The same and more, each function with its guide:
 - [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). Up to 30 that work now, by country. Copy them or connect through one.
 - [VPN’i hangi uygulamalar kullanıyor?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Banka ve diğer uygulamaları VPN dışında bırakın.
 - [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
+- [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
 - [Bir site açılmıyor mu?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) Telefon nedeni kendi bulur.
+- [Sites that must open](../phone/phone-extras.md)<sup>EN</sup>. Name up to four, and the app takes only a server that opens them all.
+- [Block ads and trackers](../phone/phone-extras.md)<sup>EN</sup>. The list comes with the app. Ads inside videos may stay.
+- [Calls and games](../phone/phone-extras.md)<sup>EN</sup>. After connecting, the app says whether they get through this server.
+- [A button in the quick settings](../phone/phone-extras.md)<sup>EN</sup>. One tap turns the VPN on and off.
+- [Android TV and Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. The same app, with the remote.
 - [Yakınınızla paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.tr.html). İnternet olmasa bile uygulamayı telefondan telefona aktarın.
 
 </details>
@@ -283,8 +291,8 @@ You do not need this to begin.
 - [Yeni sunucuyu baştan kurun](https://davidvoitenko.github.io/proxy-workbench/start/own-server.tr.html). Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
 - [İnternetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.tr.html). Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.
 - [Kendi giriş sunucunuz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.tr.html). Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, on a computer and on Android, after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Kendi getirdiğiniz Psiphon konsol istemcisiyle ve ayar dosyasıyla çalışır.
 - [Başka hiçbir yol işe yaramadığında](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS üzerinden tünel veya aramalar için bir sunucu (TURN).
 - [Yabancıların Tor’a erişmesine yardım edin](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.

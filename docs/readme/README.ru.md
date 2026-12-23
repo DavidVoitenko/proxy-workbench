@@ -150,19 +150,20 @@ Linux · `sha256sum 'FILE'`
 | Найти бесплатные прокси по странам и подключиться через них | ✓ | ✓ |
 | Узнать, почему не открывается сайт | ✓ | ✓ |
 | Оставить банк и другие программы вне VPN | ✓ | ✓ |
+| Подключиться только через сервер, который открывает названные сайты | ✓ | ✓ |
+| Два сервера подряд: никто не знает и вас, и ваши сайты | ✓ | ✓ |
+| Отключить чужой сервер, который подделывает сайты | ✓ | ✓ |
+| Блокировать рекламу и слежку | ✓ | ✓ |
+| Узнать, проходят ли звонки и игры | ✓ | ✓ |
 | Запас для сетей, где открыты не все сайты | ✓ | ✓ |
 | Передать программу без интернета | ✓ | ✓ |
 | Включиться после перезагрузки | ✓ | ✓ |
+| Наше приложение на Android TV и Google TV | – | ✓ |
 | Вернуть Telegram без сервера | ✓ | – |
-| Блокировать рекламу и слежку | ✓ | – |
 | Исключить страны, которые вам не нужны | ✓ | – |
 | Подключить приставку, телевизор или роутер | ✓ | – |
 | Проверить прокси на своём сайте | ✓ | – |
 | Увидеть скорость прокси и чёрные списки | ✓ | – |
-| Два сервера подряд: никто не знает и вас, и ваши сайты | ✓ | – |
-| Отключить чужой сервер, который подделывает сайты | ✓ | – |
-| Подключиться только через сервер, который открывает названные сайты | ✓ | – |
-| Узнать, проходят ли звонки и игры | ✓ | – |
 
 То же и остальное, у каждой функции своя инструкция:
 
@@ -206,16 +207,23 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>9</b></summary>
+<summary><b>Android</b> · <b>16</b></summary>
 
 - [Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Своё приложение, без компьютера и регистрации, на 18 языках.
 - [Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html). Самая быстрая или любая из бесплатных списков.
 - [Проверить подключение](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html). Скорость, чистота адреса и утечки.
 - [Нейросети](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html). Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.
 - [Бесплатные прокси](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html). До 30 рабочих прямо сейчас, по странам. Скопируйте их или подключитесь через один.
-- [Какие приложения через VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Банк и другие можно оставить снаружи.
+- [Какие приложения через VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Все, кроме выбранных, например банка, или только выбранные.
 - [Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Вставьте строку от продавца или отсканируйте код.
+- [Двойная защита](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html). Два сервера в двух странах: первый знает вас, но не сайты, второй наоборот.
+- [Защита от чужих серверов](../vpn/strangers-servers.ru.md). Пока вы подключены, приложение снова проверяет сертификаты известных сайтов и отключает сервер, который их подделал.
 - [Сайт не открывается?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) Телефон сам найдёт причину.
+- [Сайты, которые должны открываться](../phone/phone-extras.ru.md). Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.
+- [Блокировка рекламы и слежки](../phone/phone-extras.ru.md). Список лежит в приложении. Реклама внутри видео может остаться.
+- [Звонки и игры](../phone/phone-extras.ru.md). После подключения приложение скажет, проходят ли они через этот сервер.
+- [Кнопка в быстрых настройках](../phone/phone-extras.ru.md). Одно нажатие включает и выключает VPN.
+- [Android TV и Google TV](../phone/other-devices.ru.md#android-tv). То же приложение, с пультом.
 - [Поделиться с близким](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html). Приложение передаётся с телефона на телефон даже без интернета.
 
 </details>
@@ -283,8 +291,8 @@ Linux · `sha256sum 'FILE'`
 - [Новый сервер за один заход](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ru.html). Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.
 - [Поделиться своим интернетом](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ru.html). Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.
 - [Свой сервер входа](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ru.html). Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.
-- [Tor](../vpn/tor-and-warp.ru.md). Нужен Tor Browser на вашем компьютере. Есть мосты для сетей, которые блокируют Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.ru.md). Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.
+- [Tor](../vpn/tor-and-warp.ru.md). На компьютере нужен Tor Browser, на Android он уже в приложении. Есть мосты для сетей, которые блокируют Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.ru.md), на компьютере и на Android, когда вы примете условия Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open). Работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.
 - [Когда не проходит ничего другое](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open). Туннель через DNS или сервер для звонков (TURN).
 - [Помочь незнакомым людям попасть в Tor](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open). Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.

@@ -44,7 +44,7 @@ Native clients, optional dependencies and system services have separate installa
 | Свой VPN: что купить · A VPN of your own: what to buy | [Серверы, прокси, цены](start/buy-own-vpn.ru.md) · [Servers, proxies, prices](start/buy-own-vpn.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](phone/other-devices.ru.md) · [Other devices](phone/other-devices.md) |
-| VPN и устройства · VPN and devices | [Подключение](development/vpn-preview.ru.md) · [Device profiles](vpn/vpn-devices.md) · [Android Workbench VPN](phone/personal-vpn-android.md) |
+| VPN и устройства · VPN and devices | [Подключение](development/vpn-preview.ru.md) · [Device profiles](vpn/vpn-devices.md) · [Android Workbench VPN](phone/personal-vpn-android.md) · [Что ещё умеет телефон](phone/phone-extras.ru.md) · [Phone extras](phone/phone-extras.md) |
 | Провайдеры · Providers | [Accounts](proxies/provider-adapters.md) · [Compare costs](proxies/provider-trial-ui.md) |
 | Экспорт · Export | [Выгрузка](program/manual.ru.md#export) · [Антидетект-браузеры](gateway/antidetect.ru.md) · [Antidetect browsers](gateway/antidetect.md) · [Templates](proxies/export-templates.md) |
 | Автоматизация · Automation | [API](automation/api.md) · [GitHub Action](automation/github-action.md) · [GitHub Action, по-русски](automation/github-action.ru.md) · [Docker](automation/docker.ru.md) · [Docker in English](automation/docker.md) · [Сервер без экрана](vpn/linux-server.ru.md) · [Linux server](vpn/linux-server.md) · [Python](automation/clients.md) · [aiohttp](automation/clients-other-languages.md) |
@@ -413,22 +413,34 @@ Native clients, optional dependencies and system services have separate installa
 - [Ключи и подписки](vpn/keys-and-subscriptions.ru.md) · [Keys and subscriptions](vpn/keys-and-subscriptions.md)
 - [Всё о подключении](vpn/connection-control.ru.md) · [Everything about the connection](vpn/connection-control.md)
 - [Бесплатные серверы и прокси для подключения](vpn/free-servers.ru.md) · [Free servers and proxies for the connection](vpn/free-servers.md)
+- [Обход блокировок](vpn/ways-around-blocks.ru.md) · [Ways around blocks](vpn/ways-around-blocks.md)
 - [Сменить IP-адрес](vpn/change-ip.ru.md) · [Change the IP address](vpn/change-ip.md)
 - [Дать доступ другим](vpn/access-for-others.ru.md) · [Give others access](vpn/access-for-others.md)
 - [Что идёт через подключение](vpn/connection-rules.ru.md) · [What goes through the connection](vpn/connection-rules.md)
 - [Проверить подключение подробно](vpn/connection-checks.ru.md) · [Check the connection in detail](vpn/connection-checks.md)
 - [Сети с ограничениями](vpn/networks-with-limits.ru.md) · [Networks with limits](vpn/networks-with-limits.md)
 - [Передать серверы и программу](vpn/pass-on-in-detail.ru.md) · [Pass servers and the app on](vpn/pass-on-in-detail.md)
+- [Подключить телефоны с компьютера](phone/phones-from-the-computer.ru.md) · [Connect phones from the computer](phone/phones-from-the-computer.md)
 - [Ухаживать за своим сервером](vpn/server-care.ru.md) · [Look after your own server](vpn/server-care.md)
 - [Защищённый DNS](vpn/protected-dns.ru.md) · [Protected DNS](vpn/protected-dns.md)
+- [Проверить прокси для сервиса](proxies/check-services.ru.md) · [Check proxies for a service](proxies/check-services.md)
+- [Списки прокси: выбрать, добавить, импортировать](proxies/proxy-sources.ru.md) · [Lists of proxies: choose, add, import](proxies/proxy-sources.md)
+- [Отобрать, отметить и сравнить результаты](proxies/proxy-results.ru.md) · [Sort, mark and compare results](proxies/proxy-results.md)
 - [Настроить проверку прокси](proxies/proxy-check-settings.ru.md) · [Set up a check of proxies](proxies/proxy-check-settings.md)
 - [Шлюз на каждый день](gateway/gateway-daily.ru.md) · [The gateway from day to day](gateway/gateway-daily.md)
+- [Менять адрес шлюза](gateway/gateway-rotation.ru.md) · [Change the address of the gateway](gateway/gateway-rotation.md)
 - [Сеансы и своя сеть IPv6](gateway/gateway-sessions.ru.md) · [Sessions and your own IPv6 network](gateway/gateway-sessions.md)
 - [Доступ к API](automation/api-access.ru.md) · [Access to the API](automation/api-access.md)
 - [Пулы и коллекции через API](automation/api-pools.ru.md) · [Pools and collections over the API](automation/api-pools.md)
 - [Источники через API](automation/api-sources.ru.md) · [Sources over the API](automation/api-sources.md)
 - [Профили, задания и расписания через API](automation/api-jobs.ru.md) · [Profiles, jobs and schedules over the API](automation/api-jobs.md)
 - [Результаты и экспорт через API](automation/api-results.ru.md) · [Results and export over the API](automation/api-results.md)
+- [Автозапуск, значок и сообщения](program/start-and-background.ru.md) · [Start by itself, tray icon, messages](program/start-and-background.md)
+- [Вид, язык и удобство чтения](program/look-and-reading.ru.md) · [Look, language, reading aids](program/look-and-reading.md)
+- [Если сломались данные или кончилось место](program/when-something-breaks.ru.md) · [When data or the disk fail](program/when-something-breaks.md)
+- [Комплекты без интернета и безопасность страницы](program/kits-and-safety.ru.md) · [Kits without internet and the safety of the page](program/kits-and-safety.md)
+- [Свои серверы на телефоне](phone/phone-servers.ru.md) · [Your servers on the phone](phone/phone-servers.md)
+- [Сети, правила и уведомления на телефоне](phone/phone-networks.ru.md) · [Networks, rules and messages on the phone](phone/phone-networks.md)
 
 ## New in this checkout
 

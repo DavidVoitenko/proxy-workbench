@@ -33,8 +33,8 @@ Where you see `PASSWORD`, the copy includes the real gateway password. Keep it o
 2. Open **More settings**.
 3. Beside **Gateway traffic**, press **Refresh** to include the latest activity.
 4. Under **Pool gateway** or **Private gateway**, press **Requests and errors**.
-5. Set **Period** to **Last 24 hours · hours** to find the busiest hour for errors.
-6. For a problem in the past hour, choose **Last hour · minutes**. Compare **Requests** and **Errors** in local time. A connection can fail later than it started.
+5. Set **Period** to **Last 24 hours** · hours to find the busiest hour for errors.
+6. For a problem in the past hour, choose **Last hour** · minutes. Compare **Requests** and **Errors** in local time. A connection can fail later than it started.
 
 The counters reset when the gateway restarts. Use the same panel for more detail.
 

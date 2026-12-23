@@ -272,8 +272,8 @@
   "what_ru": "Поддерживаемые адреса файла Clash добавятся в коллекцию.",
   "what_en": "Supported addresses from the Clash file are added to the collection.",
   "where": "proxy-workbench import commit --collection work --input config.yaml --import-format clash",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "input-errors",
@@ -344,8 +344,8 @@
   "what_ru": "Можно вручную разобрать таблицу с неоднозначными заголовками.",
   "what_en": "You can assign meanings to ambiguous table headings.",
   "where": "Источники → Импорт списка из файла, с предпросмотром → Какая колонка что значит",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "input-merge",
@@ -356,8 +356,8 @@
   "what_ru": "Новые адреса добавятся с сохранением прежних.",
   "what_en": "New addresses are added while earlier entries stay in place.",
   "where": "Источники → В какой список → Режим → Дополнить → Применить к списку",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "input-once",
@@ -440,8 +440,8 @@
   "what_ru": "Поддерживаемые адреса файла sing-box добавятся в коллекцию.",
   "what_en": "Supported addresses from the sing-box file are added to the collection.",
   "where": "proxy-workbench import commit --collection work --input config.json --import-format singbox",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "cmp-delta",
@@ -464,8 +464,8 @@
   "what_ru": "Видно, какие показатели изменились между выгрузками.",
   "what_en": "See which figures changed between exports.",
   "where": "Результаты → Сравнить отчёты экспорта → До / После",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "cmp-proxies",
@@ -788,8 +788,8 @@
   "what_ru": "Для собственной тестовой службы можно разрешить локальный адрес источника.",
   "what_en": "You can allow a local feed address for your test service.",
   "where": "Источники → Каталог источников → Разрешить локальные адреса (только для собственных тестовых служб) → Предпросмотр",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-new",
@@ -800,8 +800,8 @@
   "what_ru": "Можно подключить списки, опубликованные после выхода установленной версии.",
   "what_en": "You can add feeds published since your installed version came out.",
   "where": "Источники → Публичные списки → Новые источники",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-off",
@@ -848,8 +848,8 @@
   "what_ru": "Можно проверить доступность и разбор данных без добавления прокси в базу.",
   "what_en": "You can test reachability and parsing without adding proxies to the database.",
   "where": "Источники → Каталог источников → Добавить свой адрес списка → Предпросмотр",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-priority",
@@ -872,8 +872,8 @@
   "what_ru": "Из списка убираются источники с нулём рабочих из хотя бы 20 адресов последнего экспорта.",
   "what_en": "Feeds with no working proxies among at least 20 addresses in the last export are removed.",
   "where": "Источники → Публичные списки → Убрать мёртвые источники",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-quick",
@@ -896,8 +896,8 @@
   "what_ru": "Видно, сколько строк отклонено, заблокировано и дало рабочие адреса.",
   "what_en": "See rejected and blocked lines and working addresses by feed.",
   "where": "Источники → Показать отчёт источников → Отчёт по источникам",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-reset",
@@ -908,8 +908,8 @@
   "what_ru": "Редактор снова заполнится встроенными источниками.",
   "what_en": "The editor is repopulated with built-in feeds.",
   "where": "Источники → Публичные списки → Встроенные источники",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-search",
@@ -920,8 +920,8 @@
   "what_ru": "Можно искать по издателю, названию, формату, протоколу и состоянию.",
   "what_en": "You can search by publisher, name, format, protocol and status.",
   "where": "Источники → Каталог источников → Название, ID, издатель или хост",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-sets",
@@ -932,8 +932,8 @@
   "what_ru": "Можно включить вместе списки одного протокола или назначения.",
   "what_en": "You can enable feeds for one protocol or purpose together.",
   "where": "Источники → Каталог источников → Наборы → Взять этот набор",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-status",
@@ -944,8 +944,8 @@
   "what_ru": "Можно отличить ответ сайта от подтверждения формата и обновления данных.",
   "what_en": "You can distinguish a site response from format and freshness checks.",
   "where": "Источники → Каталог источников → Состояние",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-survive",
@@ -968,8 +968,8 @@
   "what_ru": "Видны условия поставщика, дата сверки и ссылка на оригинал.",
   "what_en": "See the provider terms, review date and original link.",
   "where": "Источники → Каталог источников → Условия доступа",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-time",
@@ -992,8 +992,8 @@
   "what_ru": "Вы сами определяете, с каких списков брать адреса.",
   "what_en": "You decide which feeds supply addresses.",
   "where": "Источники → Каталог источников → Ваш выбор",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-update",
@@ -1004,8 +1004,8 @@
   "what_ru": "Программа покажет новые, изменённые и ушедшие записи.",
   "what_en": "The app identifies new, changed and retired entries.",
   "where": "Источники → Каталог источников → Обновить каталог",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-url",
@@ -1016,8 +1016,8 @@
   "what_ru": "Программа будет брать адреса из указанного источника.",
   "what_en": "The app will collect addresses from the specified feed.",
   "where": "Источники → Каталог источников → Добавить свой адрес списка → Добавить в мой набор",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-vendors",
@@ -1028,8 +1028,8 @@
   "what_ru": "Можно оценить вклад двух источников на общей выборке.",
   "what_en": "You can assess both suppliers using the same sample.",
   "where": "proxy-workbench source compare --suppliers ID1,ID2 --json",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-sources.md",
+  "guide_ok": true
  },
  {
   "id": "feeds-web",
@@ -1076,8 +1076,8 @@
   "what_ru": "Свой список можно хранить отдельно от публичной базы.",
   "what_en": "Keep your list separate from the public database.",
   "where": "Источники → Коллекции и область проверки → Название новой коллекции → Создать",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "list-fill",
@@ -1136,8 +1136,8 @@
   "what_ru": "Проверка ограничится выбранным списком.",
   "what_en": "Only the selected list is checked.",
   "where": "Источники → Коллекции и область проверки → Область проверки → Проверка → Найти и проверить",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "list-selection",
@@ -1784,8 +1784,8 @@
   "what_ru": "При массовой правке можно сохранить прежние записи.",
   "what_en": "Keep existing notes when editing in bulk.",
   "where": "Результаты → Заметка → Существующие заметки → Заполнить только пустые",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "mark-log",
@@ -3080,8 +3080,8 @@
   "what_ru": "Адреса снова будут доступны для выдачи и экспорта.",
   "what_en": "Addresses become available for results and export again.",
   "where": "Источники → Каталог источников → Исключённые адреса…",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-ban",
@@ -3092,8 +3092,8 @@
   "what_ru": "Отмеченные адреса можно исключить из дальнейших проверок.",
   "what_en": "Exclude selected addresses from further checks.",
   "where": "Результаты → В бан-лист",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-cancel",
@@ -3104,8 +3104,8 @@
   "what_ru": "Из очереди убираются ещё не начатые проверки.",
   "what_en": "Checks that have not started are removed from the queue.",
   "where": "Результаты → Отменить ожидающие перепроверки",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-columns",
@@ -3116,8 +3116,8 @@
   "what_ru": "Можно оставить на экране только нужные показатели.",
   "what_en": "Keep only relevant measurements on screen.",
   "where": "Результаты → Колонки",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-copy",
@@ -3152,8 +3152,8 @@
   "what_ru": "Исключённые строки сохранятся в базе и коллекциях.",
   "what_en": "Excluded rows remain in the database and collections.",
   "where": "Результаты → Исключить из моего списка",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-page",
@@ -3200,8 +3200,8 @@
   "what_ru": "Можно обновить замеры только для нужных строк.",
   "what_en": "Refresh measurements for chosen rows only.",
   "where": "Результаты → Выделенное → Перепроверить",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "results-review",
@@ -3536,8 +3536,8 @@
   "what_ru": "Можно искать по названию, сайту, категории и тому, что подтверждает проверка.",
   "what_en": "Search by name, site, category or what the check establishes.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Что доказывает",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-budget",
@@ -3548,8 +3548,8 @@
   "what_ru": "Видны число запросов за проход и верхний предел объёма ответа.",
   "what_en": "See requests per pass and the response size limit.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Проверять выбранное",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-chatgpt",
@@ -3572,8 +3572,8 @@
   "what_ru": "Программа ищет поле IP в ответе Cloudflare.",
   "what_en": "The app looks for the IP field in the Cloudflare response.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Cloudflare: диагностический trace → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-delete",
@@ -3584,8 +3584,8 @@
   "what_ru": "Ненужный пользовательский набор исчезнет из каталога.",
   "what_en": "Remove a custom set from the catalogue.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Наборы → Удалить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-discord-gateway",
@@ -3596,8 +3596,8 @@
   "what_ru": "В ответе должен быть адрес шлюза Discord.",
   "what_en": "The response must contain the Discord gateway address.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Discord: публичный API шлюза → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-github-home",
@@ -3608,8 +3608,8 @@
   "what_ru": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing и DuckDuckGo, каждый отдельно.",
   "what_en": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing and DuckDuckGo, each on its own.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → GitHub: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-google-204",
@@ -3620,8 +3620,8 @@
   "what_ru": "Проверка ждёт пустой ответ с кодом 204.",
   "what_en": "The check expects an empty response with status 204.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Google: контрольный 204-эндпоинт → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-info",
@@ -3632,8 +3632,8 @@
   "what_ru": "В карточке видны запросы, признаки успеха и ограничения проверки.",
   "what_en": "The card shows requests, success criteria and limitations.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Сервис → Условие прохождения",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-microsoft-oidc-discovery",
@@ -3644,8 +3644,8 @@
   "what_ru": "В открытом описании службы должен присутствовать адрес авторизации.",
   "what_en": "The public service description must include an authorisation endpoint.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Microsoft identity platform: OIDC discovery → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-openai-models",
@@ -3656,8 +3656,8 @@
   "what_ru": "Ожидаемый отказ в доступе без ключа подтверждает ответ API.",
   "what_en": "The expected rejection of a request without a key confirms that the API responds.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → OpenAI: контракт ошибки /v1/models без ключа → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-own",
@@ -3668,8 +3668,8 @@
   "what_ru": "Копии условий сохранятся вместе с набором.",
   "what_en": "Copies of the check rules are saved with the set.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Сохранить свой набор → Сохранить набор",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-rule",
@@ -3680,8 +3680,8 @@
   "what_ru": "Можно потребовать успеха для всех или заданного числа дополнительных сервисов.",
   "what_en": "You can require all or a set number of optional services to pass.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Сохранить свой набор → Правило → Не менее K из дополнительных",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-set",
@@ -3692,8 +3692,8 @@
   "what_ru": "Можно взять готовые условия проверки для одной задачи.",
   "what_en": "Use preset check criteria for a specific task.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Наборы",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-steam-store-home",
@@ -3704,8 +3704,8 @@
   "what_ru": "Проверка ждёт код 200 от витрины магазина.",
   "what_en": "The check expects status 200 from the storefront.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Steam: витрина магазина → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-update",
@@ -3716,8 +3716,8 @@
   "what_ru": "Перед обновлением видны отличия от новых определений каталога.",
   "what_en": "Review changes against current catalogue definitions before updating.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Наборы → Обновить определения → Применить обновление",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "svc-youtube-204",
@@ -3728,8 +3728,8 @@
   "what_ru": "Ответ 204 подтверждает доступ к служебному адресу без проверки видео.",
   "what_en": "A 204 response confirms access to the test endpoint without testing playback.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → YouTube: контрольный 204-эндпоинт → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/check-services.md",
+  "guide_ok": true
  },
  {
   "id": "anon-judge",
@@ -4064,8 +4064,8 @@
   "what_ru": "Можно показать адреса, скрывающие ваш IP, или только элитные.",
   "what_en": "Show proxies that hide your IP or just elite proxies.",
   "where": "Результаты → Фильтры → Скрывает ваш адрес",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-empty",
@@ -4088,8 +4088,8 @@
   "what_ru": "Можно выделить проблемы соединения, входа, блокировки, код 429 или ошибки 5xx.",
   "what_en": "Isolate connection, login, blocking, rate limit or server errors.",
   "where": "Результаты → Показать только → Ошибка соединения / Авторизация прокси / Лимит запросов (429) / HTTP 5xx",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-hash",
@@ -4112,8 +4112,8 @@
   "what_ru": "Вы увидите замеры для выбранного списка.",
   "what_en": "See measurements for the selected list.",
   "where": "Результаты → Фильтры → Список",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-net",
@@ -4136,8 +4136,8 @@
   "what_ru": "Можно сравнить выборки при разных требованиях к числу удачных попыток.",
   "what_en": "Compare selections under different success requirements.",
   "where": "Результаты → Фильтры → Удачных проверок",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-ping",
@@ -4148,8 +4148,8 @@
   "what_ru": "Можно задать предел в миллисекундах или выбрать ответы быстрее 300 мс.",
   "what_en": "Set a limit in milliseconds or select responses under 300 ms.",
   "where": "Результаты → Фильтры → Самый медленный ответ, мс (0: любой)",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-protocol",
@@ -4160,8 +4160,8 @@
   "what_ru": "В таблице останутся HTTP, HTTPS, SOCKS4 или SOCKS5.",
   "what_en": "Limit the table to HTTP, HTTPS, SOCKS4 or SOCKS5.",
   "where": "Результаты → Протокол",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-query",
@@ -4172,8 +4172,8 @@
   "what_ru": "Строку можно найти без перелистывания всей таблицы.",
   "what_en": "Find a row without paging through the table.",
   "where": "Результаты → Найти в списке",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-repu",
@@ -4184,8 +4184,8 @@
   "what_ru": "Видны только сохранённые результаты с подтверждённой чистотой IP.",
   "what_en": "See saved results with a confirmed clean IP status.",
   "where": "Результаты → Показать только → Проверенно чистый IP",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-speed",
@@ -4196,8 +4196,8 @@
   "what_ru": "Останутся строки с результатом замера загрузки.",
   "what_en": "Keep rows with a download speed measurement.",
   "where": "Результаты → Показать только → Со скоростью",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-stable",
@@ -4220,8 +4220,8 @@
   "what_ru": "Останется заданное число первых строк рейтинга.",
   "what_en": "Keep a set number of top-ranked rows.",
   "where": "Результаты → Фильтры → Сколько показать (0: все)",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-results.md",
+  "guide_ok": true
  },
  {
   "id": "filter-undo",

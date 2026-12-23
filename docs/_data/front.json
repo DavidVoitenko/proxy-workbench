@@ -51,7 +51,14 @@
     "android.proxies",
     "android.apps",
     "android.own",
+    "android.double",
+    "android.guard",
     "android.site",
+    "android.must",
+    "android.ads",
+    "android.calls",
+    "android.tile",
+    "android.tv",
     "android.share"
    ],
    "note": false,
@@ -351,9 +358,37 @@
     "Your own proxy",
     "start/phone-android.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "A site does not open?",
     "start/phone-android.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Share with someone close",
@@ -729,9 +764,37 @@
     "Свой прокси",
     "start/phone-android.ru.html"
    ],
+   "android.double": [
+    "Двойная защита",
+    "start/phone-android.ru.html"
+   ],
+   "android.guard": [
+    "Защита от чужих серверов",
+    "strangers-servers.ru.html"
+   ],
    "android.site": [
     "Сайт не открывается?",
     "start/phone-android.ru.html"
+   ],
+   "android.must": [
+    "Сайты, которые должны открываться",
+    "phone-extras.ru.html"
+   ],
+   "android.ads": [
+    "Блокировка рекламы и слежки",
+    "phone-extras.ru.html"
+   ],
+   "android.calls": [
+    "Звонки и игры",
+    "phone-extras.ru.html"
+   ],
+   "android.tile": [
+    "Кнопка в быстрых настройках",
+    "phone-extras.ru.html"
+   ],
+   "android.tv": [
+    "Android TV и Google TV",
+    "other-devices.ru.html#android-tv"
    ],
    "android.share": [
     "Поделиться с близким",
@@ -1107,9 +1170,37 @@
     "Ваш власний проксі",
     "start/phone-android.uk.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.uk.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Сайт не відкривається?",
     "start/phone-android.uk.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Поділитися з близькою людиною",
@@ -1485,9 +1576,37 @@
     "Własne proxy",
     "start/phone-android.pl.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.pl.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Strona się nie otwiera?",
     "start/phone-android.pl.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Przekaż aplikację bliskiej osobie",
@@ -1863,9 +1982,37 @@
     "Ihr eigener Proxy",
     "start/phone-android.de.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.de.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Eine Website öffnet sich nicht?",
     "start/phone-android.de.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Mit einer nahestehenden Person teilen",
@@ -2241,9 +2388,37 @@
     "Votre propre proxy",
     "start/phone-android.fr.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.fr.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Un site ne s’ouvre pas ?",
     "start/phone-android.fr.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Partager avec un proche",
@@ -2619,9 +2794,37 @@
     "Su propio proxy",
     "start/phone-android.es.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.es.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "¿No se abre un sitio?",
     "start/phone-android.es.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Compartir con alguien cercano",
@@ -2997,9 +3200,37 @@
     "Seu próprio proxy",
     "start/phone-android.pt.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.pt.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Um site não abre?",
     "start/phone-android.pt.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Compartilhar com alguém próximo",
@@ -3375,9 +3606,37 @@
     "Il tuo proxy",
     "start/phone-android.it.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.it.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Un sito non si apre?",
     "start/phone-android.it.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Condividere con una persona vicina",
@@ -3753,9 +4012,37 @@
     "Kendi proxy’niz",
     "start/phone-android.tr.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.tr.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "Bir site açılmıyor mu?",
     "start/phone-android.tr.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "Yakınınızla paylaşın",
@@ -4131,9 +4418,37 @@
     "自分のプロキシ",
     "start/phone-android.ja.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.ja.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "サイトが開かないとき",
     "start/phone-android.ja.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "身近な人に渡す",
@@ -4509,9 +4824,37 @@
     "自己的代理",
     "start/phone-android.zh-CN.html"
    ],
+   "android.double": [
+    "Double protection",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.guard": [
+    "Protection from strangers’ servers",
+    "strangers-servers.html"
+   ],
    "android.site": [
     "网站打不开？",
     "start/phone-android.zh-CN.html"
+   ],
+   "android.must": [
+    "Sites that must open",
+    "phone-extras.html"
+   ],
+   "android.ads": [
+    "Block ads and trackers",
+    "phone-extras.html"
+   ],
+   "android.calls": [
+    "Calls and games",
+    "phone-extras.html"
+   ],
+   "android.tile": [
+    "A button in the quick settings",
+    "phone-extras.html"
+   ],
+   "android.tv": [
+    "Android TV and Google TV",
+    "other-devices.html#android-tv"
    ],
    "android.share": [
     "分享给身边的人",
@@ -4842,9 +5185,16 @@
    "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
    "android.ai": "**[AI services](start/ai-services.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
    "android.proxies": "**[Free proxies](start/find-free-proxies.html).** Up to 30 that work now, by country. Copy them or connect through one.",
-   "android.apps": "**[Which apps use the VPN](start/phone-android.html).** Leave the bank and others outside.",
+   "android.apps": "**[Which apps use the VPN](start/phone-android.html).** All except the chosen ones, such as the bank, or only the chosen ones.",
    "android.own": "**[Your own proxy](start/phone-android.html).** Paste the line from the seller or scan a code.",
+   "android.double": "**[Double protection](start/phone-android.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[A site does not open?](start/phone-android.html)** The phone finds the reason by itself.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Share with someone close](start/without-internet.html).** The app goes from phone to phone even without internet.",
    "iphone.title": "iPhone, three ways",
    "iphone.free": "**[Without anything of your own](start/phone-iphone.html).** The computer finds free servers and gives the phone a list that renews itself.",
@@ -4922,8 +5272,8 @@
    "ways.setup": "**[A new server in one go](start/own-server.html).** Rent one with Debian or Ubuntu. The app shows every change and then sets it up.",
    "ways.share": "**[Share your internet](start/help-relatives.html).** Someone close goes online through your computer, with a limit per day that you set.",
    "ways.entry": "**[Your own entry server](start/own-entry-server.html).** Seven steps, and the address is tested before you pay for more.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Works with the console client of Psiphon and its settings file, which you bring yourself.",
    "ways.last": "**[When nothing else gets through](manual.en.html#open).** A tunnel through DNS or a server for calls (TURN).",
    "ways.volunteer": "**[Help strangers reach Tor](manual.en.html#open).** Your computer passes encrypted traffic on in the hours you choose.",
@@ -5037,9 +5387,16 @@
    "android.check": "**[Проверить подключение](start/check-connection.ru.html).** Скорость, чистота адреса и утечки.",
    "android.ai": "**[Нейросети](start/ai-services.ru.html).** Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.",
    "android.proxies": "**[Бесплатные прокси](start/find-free-proxies.ru.html).** До 30 рабочих прямо сейчас, по странам. Скопируйте их или подключитесь через один.",
-   "android.apps": "**[Какие приложения через VPN](start/phone-android.ru.html).** Банк и другие можно оставить снаружи.",
+   "android.apps": "**[Какие приложения через VPN](start/phone-android.ru.html).** Все, кроме выбранных, например банка, или только выбранные.",
    "android.own": "**[Свой прокси](start/phone-android.ru.html).** Вставьте строку от продавца или отсканируйте код.",
+   "android.double": "**[Двойная защита](start/phone-android.ru.html).** Два сервера в двух странах: первый знает вас, но не сайты, второй наоборот.",
+   "android.guard": "**[Защита от чужих серверов](strangers-servers.ru.html).** Пока вы подключены, приложение снова проверяет сертификаты известных сайтов и отключает сервер, который их подделал.",
    "android.site": "**[Сайт не открывается?](start/phone-android.ru.html)** Телефон сам найдёт причину.",
+   "android.must": "**[Сайты, которые должны открываться](phone-extras.ru.html).** Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.",
+   "android.ads": "**[Блокировка рекламы и слежки](phone-extras.ru.html).** Список лежит в приложении. Реклама внутри видео может остаться.",
+   "android.calls": "**[Звонки и игры](phone-extras.ru.html).** После подключения приложение скажет, проходят ли они через этот сервер.",
+   "android.tile": "**[Кнопка в быстрых настройках](phone-extras.ru.html).** Одно нажатие включает и выключает VPN.",
+   "android.tv": "**[Android TV и Google TV](other-devices.ru.html#android-tv).** То же приложение, с пультом.",
    "android.share": "**[Поделиться с близким](start/without-internet.ru.html).** Приложение передаётся с телефона на телефон даже без интернета.",
    "iphone.title": "iPhone, три способа",
    "iphone.free": "**[Если своего ничего нет](start/phone-iphone.ru.html).** Компьютер найдёт бесплатные серверы и даст телефону список, который обновляется сам.",
@@ -5117,8 +5474,8 @@
    "ways.setup": "**[Новый сервер за один заход](start/own-server.ru.html).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.",
    "ways.share": "**[Поделиться своим интернетом](start/help-relatives.ru.html).** Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.",
    "ways.entry": "**[Свой сервер входа](start/own-entry-server.ru.html).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.",
-   "ways.tor": "**[Tor](tor-and-warp.ru.html).** Нужен Tor Browser на вашем компьютере. Есть мосты для сетей, которые блокируют Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.ru.html).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.ru.html).** На компьютере нужен Tor Browser, на Android он уже в приложении. Есть мосты для сетей, которые блокируют Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.ru.html),** на компьютере и на Android, когда вы примете условия Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.ru.html#open).** Работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.",
    "ways.last": "**[Когда не проходит ничего другое](manual.ru.html#open).** Туннель через DNS или сервер для звонков (TURN).",
    "ways.volunteer": "**[Помочь незнакомым людям попасть в Tor](manual.ru.html#open).** Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.",
@@ -5234,7 +5591,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.uk.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Які програми використовують VPN](start/phone-android.uk.html).** Банк та інші програми можна залишити поза ним.",
    "android.own": "**[Ваш власний проксі](start/phone-android.uk.html).** Вставте рядок від продавця або відскануйте код.",
+   "android.double": "**[Double protection](start/phone-android.uk.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Сайт не відкривається?](start/phone-android.uk.html)** Телефон сам знайде причину.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Поділитися з близькою людиною](start/without-internet.uk.html).** Застосунок можна передати з телефона на телефон навіть без інтернету.",
    "iphone.title": "iPhone: три способи",
    "iphone.free": "**[Якщо у вас немає нічого свого](start/phone-iphone.uk.html).** Комп’ютер знайде безкоштовні сервери й дасть телефону список, який сам оновлюється.",
@@ -5312,8 +5676,8 @@
    "ways.setup": "**[Новий сервер за один раз](start/own-server.uk.html).** Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.",
    "ways.share": "**[Поділитися інтернетом](start/help-relatives.uk.html).** Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.",
    "ways.entry": "**[Власний вхідний сервер](start/own-entry-server.uk.html).** Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Працює з консольним клієнтом Psiphon і його файлом налаштувань, які ви маєте принести самі.",
    "ways.last": "**[Коли більше нічого не проходить](manual.en.html#open).** Тунель через DNS або сервер для дзвінків (TURN).",
    "ways.volunteer": "**[Допомогти незнайомим людям підключитися до Tor](manual.en.html#open).** Ваш комп’ютер передає зашифрований трафік у вибраний вами час.",
@@ -5429,7 +5793,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.pl.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Które aplikacje korzystają z VPN](start/phone-android.pl.html).** Bank i inne aplikacje możesz zostawić poza VPN.",
    "android.own": "**[Własne proxy](start/phone-android.pl.html).** Wklej wiersz od sprzedawcy albo zeskanuj kod.",
+   "android.double": "**[Double protection](start/phone-android.pl.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Strona się nie otwiera?](start/phone-android.pl.html)** Telefon sam znajdzie przyczynę.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Przekaż aplikację bliskiej osobie](start/without-internet.pl.html).** Można ją wysłać z telefonu na telefon nawet bez internetu.",
    "iphone.title": "iPhone — trzy sposoby",
    "iphone.free": "**[Bez własnego serwera](start/phone-iphone.pl.html).** Komputer znajduje darmowe serwery i przekazuje telefonowi samoodświeżającą się listę.",
@@ -5507,8 +5878,8 @@
    "ways.setup": "**[Nowy serwer w jednym kroku](start/own-server.pl.html).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje.",
    "ways.share": "**[Udostępnij swój internet](start/help-relatives.pl.html).** Bliska osoba połączy się przez Twój komputer. Ustawisz dzienny limit.",
    "ways.entry": "**[Własny serwer wejściowy](start/own-entry-server.pl.html).** Siedem kroków; zanim zapłacisz za więcej, adres zostanie sprawdzony.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Działa z konsolową wersją Psiphona i jej plikiem ustawień, które musisz mieć.",
    "ways.last": "**[Gdy nic innego nie działa](manual.en.html#open).** Tunel przez DNS lub serwer do rozmów (TURN).",
    "ways.volunteer": "**[Pomóż nieznajomym korzystać z Tora](manual.en.html#open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach.",
@@ -5624,7 +5995,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.de.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Welche Apps das VPN nutzen](start/phone-android.de.html).** Lassen Sie Ihre Bank und andere Apps außen vor.",
    "android.own": "**[Ihr eigener Proxy](start/phone-android.de.html).** Fügen Sie die Zeile des Anbieters ein oder scannen Sie einen Code.",
+   "android.double": "**[Double protection](start/phone-android.de.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Eine Website öffnet sich nicht?](start/phone-android.de.html)** Das Telefon findet den Grund selbst heraus.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Mit einer nahestehenden Person teilen](start/without-internet.de.html).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.",
    "iphone.title": "iPhone: drei Wege",
    "iphone.free": "**[Ohne etwas Eigenes](start/phone-iphone.de.html).** Der Computer findet kostenlose Server und gibt dem Telefon eine Liste, die sich selbst erneuert.",
@@ -5702,8 +6080,8 @@
    "ways.setup": "**[Einen neuen Server auf einmal einrichten](start/own-server.de.html).** Mieten Sie einen mit Debian oder Ubuntu. Die App zeigt jede Änderung und richtet ihn dann ein.",
    "ways.share": "**[Ihr Internet teilen](start/help-relatives.de.html).** Eine nahestehende Person geht über Ihren Computer ins Internet. Sie legen das Tageslimit fest.",
    "ways.entry": "**[Ihr eigener Eingangsserver](start/own-entry-server.de.html).** In sieben Schritten. Die App prüft die Adresse, bevor Sie mehr dafür bezahlen.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Funktioniert mit dem Psiphon-Konsolenprogramm und seiner Einstellungsdatei, die Sie selbst mitbringen.",
    "ways.last": "**[Wenn sonst nichts durchkommt](manual.en.html#open).** Ein Tunnel über DNS oder ein Server für Anrufe (TURN).",
    "ways.volunteer": "**[Fremden den Zugang zu Tor erleichtern](manual.en.html#open).** Ihr Computer leitet verschlüsselten Datenverkehr zu den von Ihnen gewählten Zeiten weiter.",
@@ -5819,7 +6197,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.fr.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Quelles applications utilisent le VPN](start/phone-android.fr.html).** Vous pouvez laisser votre banque et d’autres applications en dehors.",
    "android.own": "**[Votre propre proxy](start/phone-android.fr.html).** Collez la ligne du vendeur ou scannez un code.",
+   "android.double": "**[Double protection](start/phone-android.fr.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Un site ne s’ouvre pas ?](start/phone-android.fr.html)** Le téléphone cherche lui-même la cause.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Partager avec un proche](start/without-internet.fr.html).** L’application passe d’un téléphone à l’autre, même sans internet.",
    "iphone.title": "iPhone, trois façons",
    "iphone.free": "**[Sans rien à vous](start/phone-iphone.fr.html).** L’ordinateur trouve des serveurs gratuits et fournit au téléphone une liste qui se renouvelle.",
@@ -5897,8 +6282,8 @@
    "ways.setup": "**[Installer un serveur en une fois](start/own-server.fr.html).** Louez-en un sous Debian ou Ubuntu. L’application montre chaque modification, puis l’installe.",
    "ways.share": "**[Partager votre internet](start/help-relatives.fr.html).** Un proche passe par votre ordinateur, avec une limite quotidienne que vous choisissez.",
    "ways.entry": "**[Votre serveur d’entrée](start/own-entry-server.fr.html).** Sept étapes, puis l’adresse est testée avant que vous payiez davantage.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Fonctionne avec le client en ligne de commande de Psiphon et son fichier de réglages, que vous devez fournir.",
    "ways.last": "**[Quand plus rien ne passe](manual.en.html#open).** Un tunnel via DNS ou un serveur pour les appels (TURN).",
    "ways.volunteer": "**[Aider des inconnus à accéder à Tor](manual.en.html#open).** Votre ordinateur relaie du trafic chiffré aux heures que vous choisissez.",
@@ -6014,7 +6399,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.es.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Qué aplicaciones usan la VPN](start/phone-android.es.html).** Deje fuera el banco y otras aplicaciones.",
    "android.own": "**[Su propio proxy](start/phone-android.es.html).** Pegue la línea del vendedor o escanee un código.",
+   "android.double": "**[Double protection](start/phone-android.es.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[¿No se abre un sitio?](start/phone-android.es.html)** El teléfono encuentra el motivo por sí solo.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Compartir con alguien cercano](start/without-internet.es.html).** La aplicación pasa de un teléfono a otro, incluso sin internet.",
    "iphone.title": "iPhone, tres formas",
    "iphone.free": "**[Sin nada propio](start/phone-iphone.es.html).** El ordenador encuentra servidores gratuitos y le da al teléfono una lista que se actualiza sola.",
@@ -6092,8 +6484,8 @@
    "ways.setup": "**[Configurar un servidor nuevo de una vez](start/own-server.es.html).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura.",
    "ways.share": "**[Compartir su conexión a internet](start/help-relatives.es.html).** Alguien cercano se conecta a través de su ordenador, con el límite diario que usted decida.",
    "ways.entry": "**[Su propio servidor de entrada](start/own-entry-server.es.html).** Son siete pasos y la dirección se comprueba antes de que pague más.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Funciona con el cliente de consola de Psiphon y su archivo de configuración, que debe aportar usted.",
    "ways.last": "**[Cuando nada más funciona](manual.en.html#open).** Un túnel por DNS o un servidor para llamadas (TURN).",
    "ways.volunteer": "**[Ayudar a otras personas a usar Tor](manual.en.html#open).** Su ordenador retransmite tráfico cifrado durante las horas que elija.",
@@ -6209,7 +6601,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.pt.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Quais aplicativos usam a VPN](start/phone-android.pt.html).** Deixe o banco e outros de fora.",
    "android.own": "**[Seu próprio proxy](start/phone-android.pt.html).** Cole a linha enviada pelo vendedor ou leia um código.",
+   "android.double": "**[Double protection](start/phone-android.pt.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Um site não abre?](start/phone-android.pt.html)** O celular procura o motivo sozinho.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Compartilhar com alguém próximo](start/without-internet.pt.html).** O aplicativo passa de um celular para outro até sem internet.",
    "iphone.title": "iPhone, três formas",
    "iphone.free": "**[Sem nada seu](start/phone-iphone.pt.html).** O computador encontra servidores grátis e dá ao celular uma lista que se atualiza sozinha.",
@@ -6287,8 +6686,8 @@
    "ways.setup": "**[Configurar um servidor novo de uma vez](start/own-server.pt.html).** Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.",
    "ways.share": "**[Compartilhe sua internet](start/help-relatives.pt.html).** Alguém próximo acessa a internet pelo seu computador, com um limite diário que você define.",
    "ways.entry": "**[Seu próprio servidor de entrada](start/own-entry-server.pt.html).** São sete passos. O endereço é testado antes de você pagar mais.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Funciona com o cliente de linha de comando do Psiphon e o arquivo de configurações, que você precisa trazer.",
    "ways.last": "**[Quando nada mais funciona](manual.en.html#open).** Um túnel por DNS ou um servidor para chamadas (TURN).",
    "ways.volunteer": "**[Ajude desconhecidos a acessar o Tor](manual.en.html#open).** Seu computador encaminha tráfego criptografado nos horários que você escolher.",
@@ -6404,7 +6803,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.it.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[Quali app usano la VPN](start/phone-android.it.html).** Puoi lasciare fuori la banca e altre app.",
    "android.own": "**[Il tuo proxy](start/phone-android.it.html).** Incolla la riga del venditore o scansiona un codice.",
+   "android.double": "**[Double protection](start/phone-android.it.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Un sito non si apre?](start/phone-android.it.html)** Il telefono ne cerca da solo il motivo.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Condividere con una persona vicina](start/without-internet.it.html).** L’app passa da un telefono all’altro anche senza internet.",
    "iphone.title": "iPhone, tre modi",
    "iphone.free": "**[Senza niente di tuo](start/phone-iphone.it.html).** Il computer trova server gratuiti e dà al telefono un elenco che si aggiorna da solo.",
@@ -6482,8 +6888,8 @@
    "ways.setup": "**[Un nuovo server, tutto in una volta](start/own-server.it.html).** Noleggiane uno con Debian o Ubuntu. L’app mostra ogni modifica e poi lo configura.",
    "ways.share": "**[Condividere la connessione](start/help-relatives.it.html).** Una persona vicina usa internet dal tuo computer, con un limite giornaliero scelto da te.",
    "ways.entry": "**[Un server d’ingresso tuo](start/own-entry-server.it.html).** Sette passaggi: l’indirizzo viene controllato prima che tu paghi altro.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Funziona con il client console di Psiphon e il suo file di impostazioni, che devi procurarti.",
    "ways.last": "**[Quando non funziona nient’altro](manual.en.html#open).** Un tunnel tramite DNS o un server per le chiamate (TURN).",
    "ways.volunteer": "**[Aiutare altre persone a raggiungere Tor](manual.en.html#open).** Il tuo computer inoltra traffico cifrato negli orari che scegli.",
@@ -6599,7 +7005,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.tr.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[VPN’i hangi uygulamalar kullanıyor?](start/phone-android.tr.html).** Banka ve diğer uygulamaları VPN dışında bırakın.",
    "android.own": "**[Kendi proxy’niz](start/phone-android.tr.html).** Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.",
+   "android.double": "**[Double protection](start/phone-android.tr.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[Bir site açılmıyor mu?](start/phone-android.tr.html)** Telefon nedeni kendi bulur.",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Yakınınızla paylaşın](start/without-internet.tr.html).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.",
    "iphone.title": "iPhone: üç yol",
    "iphone.free": "**[Kendinize ait bir şey olmadan](start/phone-iphone.tr.html).** Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.",
@@ -6677,8 +7090,8 @@
    "ways.setup": "**[Yeni sunucuyu baştan kurun](start/own-server.tr.html).** Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.",
    "ways.share": "**[İnternetinizi paylaşın](start/help-relatives.tr.html).** Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.",
    "ways.entry": "**[Kendi giriş sunucunuz](start/own-entry-server.tr.html).** Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open).** Kendi getirdiğiniz Psiphon konsol istemcisiyle ve ayar dosyasıyla çalışır.",
    "ways.last": "**[Başka hiçbir yol işe yaramadığında](manual.en.html#open).** DNS üzerinden tünel veya aramalar için bir sunucu (TURN).",
    "ways.volunteer": "**[Yabancıların Tor’a erişmesine yardım edin](manual.en.html#open).** Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.",
@@ -6794,7 +7207,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.ja.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[VPN を使うアプリ](start/phone-android.ja.html)。** 銀行アプリなどを VPN の対象外にできます。",
    "android.own": "**[自分のプロキシ](start/phone-android.ja.html)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。",
+   "android.double": "**[Double protection](start/phone-android.ja.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[サイトが開かないとき](start/phone-android.ja.html)** は、スマートフォンが理由を調べます。",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[身近な人に渡す](start/without-internet.ja.html)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。",
    "iphone.title": "iPhone、3 つの接続方法",
    "iphone.free": "**[自分のものを使わない](start/phone-iphone.ja.html)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。",
@@ -6872,8 +7292,8 @@
    "ways.setup": "**[新しいサーバーをまとめて設定](start/own-server.ja.html)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。",
    "ways.share": "**[インターネットを共有](start/help-relatives.ja.html)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。",
    "ways.entry": "**[自分の入口サーバー](start/own-entry-server.ja.html)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open)。** ご自身で用意した Psiphon のコンソール版と設定ファイルに対応しています。",
    "ways.last": "**[ほかの方法がすべて通じないとき](manual.en.html#open)。** DNS 経由のトンネルや通話用サーバー（TURN）を使います。",
    "ways.volunteer": "**[見知らぬ人が Tor を使えるように手伝う](manual.en.html#open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。",
@@ -6989,7 +7409,14 @@
    "android.proxies": "**[Free proxies](start/find-free-proxies.zh-CN.html).** Up to 30 that work now, by country. Copy them or connect through one.",
    "android.apps": "**[哪些应用使用 VPN](start/phone-android.zh-CN.html)。** 可以让银行应用等不经过 VPN。",
    "android.own": "**[自己的代理](start/phone-android.zh-CN.html)。** 粘贴卖家发来的那一行，或扫描二维码。",
+   "android.double": "**[Double protection](start/phone-android.zh-CN.html).** Two servers in two countries: the first knows you and not the sites, the second the other way round.",
+   "android.guard": "**[Protection from strangers’ servers](strangers-servers.html).** While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.",
    "android.site": "**[网站打不开？](start/phone-android.zh-CN.html)** 手机会自动查找原因。",
+   "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
+   "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
+   "android.calls": "**[Calls and games](phone-extras.html).** After connecting, the app says whether they get through this server.",
+   "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
+   "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[分享给身边的人](start/without-internet.zh-CN.html)。** 即使没有网络，也可以把应用从一部手机传到另一部。",
    "iphone.title": "iPhone：三种连接方式",
    "iphone.free": "**[不用自己的资源](start/phone-iphone.zh-CN.html)。** 电脑会查找免费服务器，并生成会自动更新的手机连接列表。",
@@ -7067,8 +7494,8 @@
    "ways.setup": "**[一次设置新服务器](start/own-server.zh-CN.html)。** 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。",
    "ways.share": "**[分享您的网络](start/help-relatives.zh-CN.html)。** 身边的人可以通过您的电脑上网；每天的使用时长由您设置。",
    "ways.entry": "**[自己的入口服务器](start/own-entry-server.zh-CN.html)。** 只需七步，付款之前还会先测试地址。",
-   "ways.tor": "**[Tor](tor-and-warp.html).** Needs Tor Browser on your computer. Has bridges for networks that block Tor.",
-   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html).** The app gets a free link for you after you accept the terms of Cloudflare.",
+   "ways.tor": "**[Tor](tor-and-warp.html).** On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.",
+   "ways.warp": "**[Cloudflare WARP](tor-and-warp.html),** on a computer and on Android, after you accept the terms of Cloudflare.",
    "ways.psiphon": "**[Psiphon](manual.en.html#open)。** 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。",
    "ways.last": "**[其他方法都行不通时](manual.en.html#open)。** 通过 DNS 建立隧道，或使用通话服务器（TURN）。",
    "ways.volunteer": "**[帮助陌生人连接 Tor](manual.en.html#open)。** 您可以选择时间，让电脑转发加密流量。",

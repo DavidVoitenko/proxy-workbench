@@ -98,7 +98,6 @@ can.avoid: "使いたくない国を対象外にする"
 can.calls: "ゲームや通話がつながるか確認する"
 can.devices: "ゲーム機、テレビ、ルーターを接続する"
 can.television: "Android TV または Google TV のテレビで専用アプリを使う"
-can.tile: "クイック設定のボタンで VPN をオンにする"
 can.clean: "アプリを削除する前に、設定をすべて元に戻す"
 
 vpn.title: "パソコンの VPN"

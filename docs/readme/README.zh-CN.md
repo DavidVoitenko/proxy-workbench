@@ -150,19 +150,20 @@ Did it help? A star on the [project page](https://github.com/DavidVoitenko/proxy
 | 查找免费代理，并在您指定的网站上检测 | ✓ | ✓ |
 | 查明网站为什么打不开 | ✓ | ✓ |
 | 让银行网站不经过 VPN | ✓ | ✓ |
+| 只通过能打开您所需网站的服务器连接 | ✓ | ✓ |
+| 依次经过两台服务器，没有任何一位运营者能同时看到您和您访问的网站 | ✓ | ✓ |
+| 拦截伪造网站的陌生人服务器，并避免通过它访问未加密的网页 | ✓ | ✓ |
+| 连接时屏蔽广告和跟踪器 | ✓ | ✓ |
+| 检查游戏和通话能否正常连接 | ✓ | ✓ |
 | 为只能访问获准网站的网络预存服务器 | ✓ | ✓ |
 | 不用互联网也能把应用传给别人 | ✓ | ✓ |
 | 重启后重新连接 | ✓ | ✓ |
+| 在 Android TV 或 Google TV 上使用我们的应用 | – | ✓ |
 | 不经过服务器，恢复 Telegram | ✓ | – |
-| 连接时屏蔽广告和跟踪器 | ✓ | – |
 | 排除您不想使用的国家/地区 | ✓ | – |
 | 连接游戏机、电视或路由器 | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | 卸载应用前恢复所有设置 | ✓ | – |
-| 依次经过两台服务器，没有任何一位运营者能同时看到您和您访问的网站 | ✓ | – |
-| 拦截伪造网站的陌生人服务器，并避免通过它访问未加密的网页 | ✓ | – |
-| 只通过能打开您所需网站的服务器连接 | ✓ | – |
-| 检查游戏和通话能否正常连接 | ✓ | – |
 
 The same and more, each function with its guide:
 
@@ -206,7 +207,7 @@ The same and more, each function with its guide:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>9</b></summary>
+<summary><b>Android</b> · <b>16</b></summary>
 
 - [手机上也能按一下连接](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 使用我们的应用，不需要电脑，也不用注册账号。
 - [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one or any country of the free lists.
@@ -215,7 +216,14 @@ The same and more, each function with its guide:
 - [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html). Up to 30 that work now, by country. Copy them or connect through one.
 - [哪些应用使用 VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可以让银行应用等不经过 VPN。
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 粘贴卖家发来的那一行，或扫描二维码。
+- [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
 - [网站打不开？](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) 手机会自动查找原因。
+- [Sites that must open](../phone/phone-extras.md)<sup>EN</sup>. Name up to four, and the app takes only a server that opens them all.
+- [Block ads and trackers](../phone/phone-extras.md)<sup>EN</sup>. The list comes with the app. Ads inside videos may stay.
+- [Calls and games](../phone/phone-extras.md)<sup>EN</sup>. After connecting, the app says whether they get through this server.
+- [A button in the quick settings](../phone/phone-extras.md)<sup>EN</sup>. One tap turns the VPN on and off.
+- [Android TV and Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. The same app, with the remote.
 - [分享给身边的人](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。
 
 </details>
@@ -283,8 +291,8 @@ You do not need this to begin.
 - [一次设置新服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html)。 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)。 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
 - [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html)。 只需七步，付款之前还会先测试地址。
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, on a computer and on Android, after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
 - [其他方法都行不通时](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 通过 DNS 建立隧道，或使用通话服务器（TURN）。
 - [帮助陌生人连接 Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 您可以选择时间，让电脑转发加密流量。

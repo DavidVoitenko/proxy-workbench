@@ -150,19 +150,20 @@ O GitHub não abre para alguém? [Passe o aplicativo sem internet](https://david
 | Encontrar proxies grátis e testá-los nos seus sites | ✓ | ✓ |
 | Descobrir por que um site não abre | ✓ | ✓ |
 | Deixar o banco fora da VPN | ✓ | ✓ |
+| Conectar só por um servidor que abre os sites de que você precisa | ✓ | ✓ |
+| Dois servidores em sequência: nenhum deles vê ao mesmo tempo quem você é e quais sites acessa | ✓ | ✓ |
+| Bloquear servidores de desconhecidos que falsificam sites e impedir que acessem páginas sem criptografia | ✓ | ✓ |
+| Bloquear anúncios e rastreadores enquanto você está conectado | ✓ | ✓ |
+| Verificar se jogos e chamadas funcionam | ✓ | ✓ |
 | Guardar servidores de reserva para redes que só abrem sites autorizados | ✓ | ✓ |
 | Passar o aplicativo sem internet | ✓ | ✓ |
 | Conectar de novo depois de reiniciar | ✓ | ✓ |
+| Nosso aplicativo em uma TV com Android TV ou Google TV | – | ✓ |
 | Fazer o Telegram funcionar de novo sem servidor | ✓ | – |
-| Bloquear anúncios e rastreadores enquanto você está conectado | ✓ | – |
 | Excluir os países em que você não quer estar | ✓ | – |
 | Conectar um console, uma TV ou um roteador | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Restaurar todos os ajustes antes de remover o aplicativo | ✓ | – |
-| Dois servidores em sequência: nenhum deles vê ao mesmo tempo quem você é e quais sites acessa | ✓ | – |
-| Bloquear servidores de desconhecidos que falsificam sites e impedir que acessem páginas sem criptografia | ✓ | – |
-| Conectar só por um servidor que abre os sites de que você precisa | ✓ | – |
-| Verificar se jogos e chamadas funcionam | ✓ | – |
 
 The same and more, each function with its guide:
 
@@ -206,7 +207,7 @@ The same and more, each function with its guide:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>9</b></summary>
+<summary><b>Android</b> · <b>16</b></summary>
 
 - [O mesmo botão no celular](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Um aplicativo nosso, sem computador nem cadastro.
 - [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one or any country of the free lists.
@@ -215,7 +216,14 @@ The same and more, each function with its guide:
 - [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.pt.html). Up to 30 that work now, by country. Copy them or connect through one.
 - [Quais aplicativos usam a VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Deixe o banco e outros de fora.
 - [Seu próprio proxy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Cole a linha enviada pelo vendedor ou leia um código.
+- [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
 - [Um site não abre?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html) O celular procura o motivo sozinho.
+- [Sites that must open](../phone/phone-extras.md)<sup>EN</sup>. Name up to four, and the app takes only a server that opens them all.
+- [Block ads and trackers](../phone/phone-extras.md)<sup>EN</sup>. The list comes with the app. Ads inside videos may stay.
+- [Calls and games](../phone/phone-extras.md)<sup>EN</sup>. After connecting, the app says whether they get through this server.
+- [A button in the quick settings](../phone/phone-extras.md)<sup>EN</sup>. One tap turns the VPN on and off.
+- [Android TV and Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. The same app, with the remote.
 - [Compartilhar com alguém próximo](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.pt.html). O aplicativo passa de um celular para outro até sem internet.
 
 </details>
@@ -283,8 +291,8 @@ You do not need this to begin.
 - [Configurar um servidor novo de uma vez](https://davidvoitenko.github.io/proxy-workbench/start/own-server.pt.html). Alugue um com Debian ou Ubuntu. O aplicativo mostra cada mudança e faz a configuração.
 - [Compartilhe sua internet](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.pt.html). Alguém próximo acessa a internet pelo seu computador, com um limite diário que você define.
 - [Seu próprio servidor de entrada](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.pt.html). São sete passos. O endereço é testado antes de você pagar mais.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, on a computer and on Android, after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Funciona com o cliente de linha de comando do Psiphon e o arquivo de configurações, que você precisa trazer.
 - [Quando nada mais funciona](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Um túnel por DNS ou um servidor para chamadas (TURN).
 - [Ajude desconhecidos a acessar o Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Seu computador encaminha tráfego criptografado nos horários que você escolher.

@@ -1364,8 +1364,8 @@
   "what_ru": "Команда вызывает сохранённую ссылку по запросу.",
   "what_en": "Call the stored rotation link on demand.",
   "where": "python -m proxy_workbench unblock address change",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "cloud-recover",
@@ -1376,8 +1376,8 @@
   "what_ru": "Можно продолжить операцию выбранного провайдера.",
   "what_en": "Resume the operation with the selected provider.",
   "where": "python -m proxy_workbench unblock cloud recover --provider PROVIDER",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-order",
@@ -1400,8 +1400,8 @@
   "what_ru": "После подтверждения можно запросить новый адрес и при желании сохранить старый.",
   "what_en": "Request a new address after confirmation and optionally keep the old one.",
   "where": "python -m proxy_workbench unblock cloud rotate --provider PROVIDER --server ID --keep-old",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-mobile",
@@ -1436,8 +1436,8 @@
   "what_ru": "Можно выбрать сервер Hetzner, DigitalOcean, Vultr, Lightsail или Scaleway.",
   "what_en": "Find servers on Hetzner, DigitalOcean, Vultr, Lightsail or Scaleway.",
   "where": "python -m proxy_workbench unblock cloud servers --provider PROVIDER",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "cdn-ip",
@@ -1448,8 +1448,8 @@
   "what_ru": "Проверка ищет другой адрес для сохранённого подключения.",
   "what_en": "Check for an alternative address for a saved connection.",
   "where": "python -m proxy_workbench unblock cdn ID",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "cloud-pending",
@@ -1460,8 +1460,8 @@
   "what_ru": "Список показывает незавершённые операции и позволяет закрыть запись.",
   "what_en": "List incomplete operations and dismiss a record.",
   "where": "python -m proxy_workbench unblock cloud unfinished",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "mobile-link",
@@ -1472,8 +1472,8 @@
   "what_ru": "Можно сохранить метод запроса и паузу для ссылки провайдера или забыть её.",
   "what_en": "Save the request method and cooldown for a provider URL or forget it.",
   "where": "python -m proxy_workbench unblock address save / address forget",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "android-change",
@@ -1484,8 +1484,8 @@
   "what_ru": "Подключённый по USB телефон заново выходит в сеть через ADB.",
   "what_en": "A USB phone reconnects to the network via ADB.",
   "where": "python -m proxy_workbench unblock modem change android",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-mb",
@@ -1544,8 +1544,8 @@
   "what_ru": "Можно проверить смену адреса через ModemManager, HiLink или ZTE.",
   "what_en": "Check for an address change via ModemManager, HiLink or ZTE.",
   "where": "python -m proxy_workbench unblock modem change modemmanager / hilink / zte",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "router-change",
@@ -1556,8 +1556,8 @@
   "what_ru": "Можно запросить переподключение на Keenetic или OpenWrt.",
   "what_en": "Request a reconnection on Keenetic or OpenWrt.",
   "where": "python -m proxy_workbench unblock modem change keenetic / openwrt --interface NAME",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-lists",
@@ -1580,8 +1580,8 @@
   "what_ru": "Доступ для смены адреса можно сохранить в системной связке ключей или удалить.",
   "what_en": "Store or remove cloud access in the system keyring.",
   "where": "python -m proxy_workbench unblock cloud token --provider PROVIDER",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-counters",
@@ -1592,8 +1592,8 @@
   "what_ru": "Счётчики показывают работу каждой группы без раскрытия сайтов.",
   "what_en": "Counters show each group’s activity without listing sites.",
   "where": "Ротирующий шлюз → Менять выход автоматически → Счётчики",
-  "guide": "docs/exit-rotation.ru.md",
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-now",
@@ -1664,8 +1664,8 @@
   "what_ru": "Видно, какие подключения могут прерваться.",
   "what_en": "See which connections may be interrupted.",
   "where": "python -m proxy_workbench unblock modem preview KIND",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "cloud-preview",
@@ -1676,8 +1676,8 @@
   "what_ru": "Перед подтверждением видны изменения и доступные сведения о цене.",
   "what_en": "Review changes and available pricing before approval.",
   "where": "python -m proxy_workbench unblock cloud preview --provider PROVIDER --server ID",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/gateway/gateway-rotation.md",
+  "guide_ok": true
  },
  {
   "id": "gw-end",

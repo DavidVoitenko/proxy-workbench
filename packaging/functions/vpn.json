@@ -1136,8 +1136,8 @@
   "what_ru": "Программа подбирает способ пройти фильтр по имени сайта, оставляя ваш адрес видимым.",
   "what_en": "The app tries to get past name-based filtering while leaving your IP visible.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Открыть сайт без сервера → Подобрать способ",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-direct-port",
@@ -1148,8 +1148,8 @@
   "what_ru": "Через локальный прокси можно применить подобранный способ в отдельной программе.",
   "what_en": "Use the selected bypass method in one app via a local proxy.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Открыть сайт без сервера → Копировать адрес",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-telegram",
@@ -1160,8 +1160,8 @@
   "what_ru": "Ссылка на локальный прокси возвращает доступ к Telegram, пока приложение работает.",
   "what_en": "A local proxy link provides access to Telegram while the app runs.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Telegram → Включить для Telegram → Открыть в Telegram",
-  "guide": "docs/start/telegram.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tor",
@@ -1172,8 +1172,8 @@
   "what_ru": "Программа запускает Tor на компьютере и позволяет указать страну выхода.",
   "what_en": "The app starts Tor on the computer and lets you choose an exit country.",
   "where": "Интернет → Все способы и настройки → Для опытных → Tor → Страна выхода → Включить → Подключить",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-bridges",
@@ -1184,8 +1184,8 @@
   "what_ru": "Если прямой доступ закрыт, можно указать свои адреса мостов по одному на строку.",
   "what_en": "If direct access is blocked, supply your own bridge addresses one per line.",
   "where": "Интернет → Все способы и настройки → Для опытных → Tor → Tor здесь тоже заблокирован",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-warp",
@@ -1196,8 +1196,8 @@
   "what_ru": "После принятия условий программа регистрирует компьютер, ищет рабочий адрес WARP и сохраняет ключ.",
   "what_en": "After you accept the terms the app registers your computer, finds a working WARP endpoint and saves the key.",
   "where": "Интернет → Все способы и настройки → Для опытных → Cloudflare WARP → Я принимаю условия Cloudflare → Получить ключ",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-warp-delete",
@@ -1220,8 +1220,8 @@
   "what_ru": "Можно запустить клиент со своим файлом настроек и выбрать страну выхода.",
   "what_en": "Run the client with your configuration file and choose an exit country.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Psiphon → Страна выхода → Включить",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tunnel-setup",
@@ -1232,8 +1232,8 @@
   "what_ru": "Программа составит шаги настройки домена и сервера по введённым данным.",
   "what_en": "Get setup steps for the domain and server based on the details you enter.",
   "where": "Интернет → Все способы и настройки → Для опытных → Туннели для сильно закрытых сетей → Через запросы имён сайтов (DNS) → Как подготовить сервер → Показать шаги",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tunnel-dns",
@@ -1244,8 +1244,8 @@
   "what_ru": "Проверка отбирает серверы DNS, через которые работает заданный домен туннеля.",
   "what_en": "The test finds resolvers that work with the specified tunnel domain.",
   "where": "proxy-workbench unblock tunnel resolvers DOMAIN",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tunnel",
@@ -1256,8 +1256,8 @@
   "what_ru": "Клиент dnstt передаёт данные через запросы DNS к вашему домену.",
   "what_en": "The dnstt client carries data in DNS queries to your domain.",
   "where": "Интернет → Все способы и настройки → Для опытных → Туннели для сильно закрытых сетей → Через запросы имён сайтов (DNS) → Включить",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-turn",
@@ -1268,8 +1268,8 @@
   "what_ru": "Свой сервер TURN может передать трафик UDP там, где разрешены звонки.",
   "what_en": "Your TURN server can relay UDP traffic on networks that allow calls.",
   "where": "Интернет → Все способы и настройки → Для опытных → Туннели для сильно закрытых сетей → Через сервер для звонков (TURN) → Включить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tor-get",
@@ -1328,8 +1328,8 @@
   "what_ru": "Запущенный Tor сменит цепочку, при этом адрес выхода тоже может измениться.",
   "what_en": "A running Tor client will switch circuits and may get a different exit IP.",
   "where": "Локальный сеанс Desktop → POST /api/unblock {\"action\":\"tor.identity\"}",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-tor-fetch",
@@ -1340,8 +1340,8 @@
   "what_ru": "Можно получить и сохранить рекомендованные для страны мосты для следующего запуска Tor.",
   "what_en": "Fetch and save bridge recommendations for a country for the next Tor launch.",
   "where": "Локальный сеанс Desktop → POST /api/unblock {\"action\":\"tor.bridges\",\"country\":\"DE\"} → POST /api/unblock {\"action\":\"tor.start\",\"bridges\":\"saved\"}",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/ways-around-blocks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-bundle",
@@ -4004,8 +4004,8 @@
   "what_ru": "Компьютер показывает код для установки приложения, затем коды ваших серверов и доступного запаса.",
   "what_en": "The computer shows an app installation code followed by codes for your servers and available reserve.",
   "where": "Интернет → Телефон и другие устройства → Телефон Android → Приложение установлено",
-  "guide": "docs/start/phone-android.ru.md",
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-iphone",
@@ -4016,8 +4016,8 @@
   "what_ru": "По коду откроется временная страница с установкой подходящего приложения и добавлением сервера.",
   "what_en": "Scan a code to open a temporary page for installing a compatible app and adding the server.",
   "where": "Интернет → Телефон и другие устройства → iPhone → Через мой сервер",
-  "guide": "docs/start/phone-iphone.ru.md",
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-iphone-free",
@@ -4028,8 +4028,8 @@
   "what_ru": "Телефон получит список чужих серверов, который обновляется, пока компьютер включён.",
   "what_en": "The phone gets a public server list that refreshes while the computer is on.",
   "where": "Интернет → Телефон и другие устройства → iPhone → Через бесплатные серверы → Найти серверы и показать код",
-  "guide": "docs/other-devices.ru.md",
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-iphone-wifi",
@@ -4064,8 +4064,8 @@
   "what_ru": "Команда создаёт временную страницу с профилем DNS для установки через Safari.",
   "what_en": "The command creates a temporary page with a DNS profile for installation in Safari.",
   "where": "proxy-workbench unblock share --dns cloudflare",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-iphone-app",
@@ -4076,8 +4076,8 @@
   "what_ru": "Подбор учитывает совместимость серверов и страну App Store на iPhone.",
   "what_en": "Recommendations account for server compatibility and the iPhone's App Store country.",
   "where": "proxy-workbench unblock share --advise --country RU",
-  "guide": "docs/start/phone-iphone.ru.md",
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-phone-app",
@@ -4088,8 +4088,8 @@
   "what_ru": "Программа подготовит QR-код, ссылку или файл и отметит несовместимые серверы.",
   "what_en": "The app prepares a QR code, link or file and flags incompatible servers.",
   "where": "Интернет → Телефон и другие устройства → Выбрать другое приложение → Приложение на телефоне → Показать QR-код",
-  "guide": "docs/start/phone-iphone.ru.md",
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-phone-sub",
@@ -4100,8 +4100,8 @@
   "what_ru": "Совместимое приложение на телефоне сможет обновлять серверы у поставщика самостоятельно.",
   "what_en": "A compatible phone app can refresh servers directly from the provider.",
   "where": "proxy-workbench unblock share --subscription ID --page",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-phone-group",
@@ -4112,8 +4112,8 @@
   "what_ru": "Можно выдать свои серверы, проверенные чужие адреса, прокси или запас для ограниченных сетей.",
   "what_en": "Send personal servers, tested public addresses, proxies or the reserve for restricted networks.",
   "where": "proxy-workbench unblock share --group reserve --agree --page",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/phone/phones-from-the-computer.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-android-usb",

@@ -150,19 +150,20 @@ GitHub が開けない人には、[インターネットなしでアプリを渡
 | 無料プロキシを探し、自分のサイトでチェックする | ✓ | ✓ |
 | サイトが開かない理由を調べる | ✓ | ✓ |
 | 銀行は VPN の対象外にする | ✓ | ✓ |
+| 必要なサイトが開けるサーバーだけを使って接続する | ✓ | ✓ |
+| サーバーを 2 つ経由し、あなたと閲覧先の両方を知る持ち主が出ないようにする | ✓ | ✓ |
+| サイトを偽装するサーバーを止め、暗号化されていないページを通さない | ✓ | ✓ |
+| 接続中に広告と追跡をブロックする | ✓ | ✓ |
+| ゲームや通話がつながるか確認する | ✓ | ✓ |
 | 許可されたサイトだけ開けるネットワークに備えて、サーバーを保存する | ✓ | ✓ |
 | インターネットなしでアプリを渡す | ✓ | ✓ |
 | 再起動後にもう一度接続する | ✓ | ✓ |
+| Android TV または Google TV のテレビで専用アプリを使う | – | ✓ |
 | サーバーなしで Telegram を使えるようにする | ✓ | – |
-| 接続中に広告と追跡をブロックする | ✓ | – |
 | 使いたくない国を対象外にする | ✓ | – |
 | ゲーム機、テレビ、ルーターを接続する | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | アプリを削除する前に、設定をすべて元に戻す | ✓ | – |
-| サーバーを 2 つ経由し、あなたと閲覧先の両方を知る持ち主が出ないようにする | ✓ | – |
-| サイトを偽装するサーバーを止め、暗号化されていないページを通さない | ✓ | – |
-| 必要なサイトが開けるサーバーだけを使って接続する | ✓ | – |
-| ゲームや通話がつながるか確認する | ✓ | – |
 
 The same and more, each function with its guide:
 
@@ -206,7 +207,7 @@ The same and more, each function with its guide:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>9</b></summary>
+<summary><b>Android</b> · <b>16</b></summary>
 
 - [スマートフォンでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも使わず、専用アプリで接続できます。
 - [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one or any country of the free lists.
@@ -215,7 +216,14 @@ The same and more, each function with its guide:
 - [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html). Up to 30 that work now, by country. Copy them or connect through one.
 - [VPN を使うアプリ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 銀行アプリなどを VPN の対象外にできます。
 - [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 販売元から届いた情報を貼り付けるか、コードを読み取ります。
+- [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
 - [サイトが開かないとき](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) は、スマートフォンが理由を調べます。
+- [Sites that must open](../phone/phone-extras.md)<sup>EN</sup>. Name up to four, and the app takes only a server that opens them all.
+- [Block ads and trackers](../phone/phone-extras.md)<sup>EN</sup>. The list comes with the app. Ads inside videos may stay.
+- [Calls and games](../phone/phone-extras.md)<sup>EN</sup>. After connecting, the app says whether they get through this server.
+- [A button in the quick settings](../phone/phone-extras.md)<sup>EN</sup>. One tap turns the VPN on and off.
+- [Android TV and Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. The same app, with the remote.
 - [身近な人に渡す](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。
 
 </details>
@@ -283,8 +291,8 @@ You do not need this to begin.
 - [新しいサーバーをまとめて設定](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ja.html)。 Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。
 - [インターネットを共有](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ja.html)。 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。
 - [自分の入口サーバー](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ja.html)。 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, on a computer and on Android, after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 ご自身で用意した Psiphon のコンソール版と設定ファイルに対応しています。
 - [ほかの方法がすべて通じないとき](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 DNS 経由のトンネルや通話用サーバー（TURN）を使います。
 - [見知らぬ人が Tor を使えるように手伝う](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 時間を決めて、暗号化された通信をパソコン経由で中継できます。

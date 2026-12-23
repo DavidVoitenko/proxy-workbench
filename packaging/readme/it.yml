@@ -96,7 +96,6 @@ can.avoid: "Escludere i paesi in cui non vuoi risultare"
 can.calls: "Scoprire se passano le chiamate e il traffico dei giochi"
 can.devices: "Connettere una console, una TV o un router"
 can.television: "La nostra app su una TV con Android TV o Google TV"
-can.tile: "Attivare la VPN con un pulsante nelle impostazioni rapide"
 can.clean: "Ripristinare tutte le impostazioni prima di rimuovere l’app"
 
 vpn.title: "VPN sul computer"

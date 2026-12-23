@@ -15,7 +15,7 @@ You can find a free proxy that opens a site, use a saved address or give a brows
 
 After the search, the first button shows how many proxies are available. Here is what you see with 20.
 
-- **Connect through the 20 already checked**. The app checks up to 50 previous results again without searching for new ones. To check a different site, use **Find and connect**.
+- **Connect through the ones already checked**. The button shows how many there are. The app checks up to 50 previous results again without searching for new ones. To check a different site, use **Find and connect**.
 - **Copy the addresses**. Paste them into another app. The list includes enabled public HTTP and SOCKS5 proxies, working ones first. Untested addresses can follow. Failed checks and addresses with logins are left out.
 - **Delete the found proxies**. Removes the group from the connection. Your own proxies stay. The last search results can still be used again.
 

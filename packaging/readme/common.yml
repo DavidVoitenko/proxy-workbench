@@ -43,21 +43,20 @@ can:
   find: computer phone
   why: computer phone
   bank: computer phone
+  mustopen: computer phone
+  double: computer phone
+  guard: computer phone
+  ads: computer phone
+  calls: computer phone
   reserve: computer phone
   pass: computer phone
   start: computer phone
+  television: phone
   telegram: computer
-  ads: computer
   avoid: computer
   devices: computer
   site: computer
   clean: computer
-  double: computer
-  guard: computer
-  mustopen: computer
-  calls: computer
-  television: later
-  tile: later
 
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
@@ -192,6 +191,11 @@ links:
     default: docs/program/functions.md
   double:
     default: docs/vpn/double-protection.md
+  phoneextras:
+    default: docs/phone/phone-extras.md
+  tv:
+    default: "docs/phone/other-devices.md#android-tv"
+    ru: "docs/phone/other-devices.ru.md#android-tv"
   start_country:
     default: docs/start/choose-country.md
   start_check:
