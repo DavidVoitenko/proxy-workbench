@@ -29,7 +29,7 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Un code et un numéro à saisir sur l’autre appareil" width="440">
 
-C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Partager l’application** et **Partager par Wi-Fi**. Le Wi-Fi n’a pas besoin d’internet : le point d’accès d’un téléphone suffit.
+C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Partager l’application**, **GitHub ne s’ouvre pas ?** et **Partager par Wi-Fi**. Le Wi-Fi n’a pas besoin d’internet : le point d’accès d’un téléphone suffit.
 
 ## Vous l’apportez sur une clé USB
 

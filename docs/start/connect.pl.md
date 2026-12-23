@@ -43,7 +43,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Co jeszcze możesz zrobić
 
 - **Wybrać kraj.** Naciśnij **Kraj**. Na początku wybrany jest **Najszybszy**. Gdy masz połączenie, naciśnij kartę z nazwą kraju.
-- **Nie robić nic, gdy serwer przestanie działać.** Aplikacja sama przejdzie do następnego. Jeśli zezwolisz na darmowe serwery, może wybrać serwer innej osoby, nawet gdy połączenie zaczęło się od Twojego proxy.
+- **Nie robić nic, gdy serwer przestanie działać.** Aplikacja sama przejdzie do następnego. Jeśli nie odpowiada żaden z Twoich serwerów ani proxy, aplikacja najpierw zapyta, zanim użyje serwera obcej osoby. Dopóki nie odpowiesz, żadna strona się nie otworzy.
 - **Zamknąć stronę.** Połączenie pozostanie aktywne. Aby się rozłączyć, ponownie otwórz Proxy Workbench. Na Macu możesz to zrobić również z menu obok zegara.
 - **Uruchomić komputer ponownie.** Włącz **Łącz po uruchomieniu komputera** w sekcji **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**. Aplikacja uruchomi się wtedy i połączy ponownie. Gdy włączony jest **Cały komputer**, naciśnij **Połącz** samodzielnie: system za każdym razem poprosi o zgodę.
 - **Wskazać strony, które muszą się otwierać.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Ustaw strony, które muszą się otwierać** i **Które strony muszą się otwierać?** Wpisz maksymalnie osiem adresów i naciśnij **Zapisz**. Aplikacja połączy się tylko przez sposób, który otwiera je wszystkie.
@@ -51,7 +51,7 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ## Dla zaawansowanych
 
-- **Tor.** Zainstaluj Tor Browser z [torproject.org](https://www.torproject.org/). Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Tor**. Naciśnij **Włącz**, wróć na pierwszą stronę i naciśnij **Połącz**. Tor działa wolno. Dostawca internetu może widzieć, że z niego korzystasz, ale nie zobaczy, jakie strony otwierasz.
+- **Tor.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Tor**. Naciśnij **Pobierz Tor**, jeśli aplikacja to oferuje, potem **Włącz**, wróć na pierwszą stronę i naciśnij **Połącz**. Tor działa wolno. Dostawca internetu może widzieć, że z niego korzystasz, ale nie zobaczy, jakie strony otwierasz.
 - **Cloudflare WARP.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Cloudflare WARP**. Zaznacz **Akceptuję warunki Cloudflare** i naciśnij **Pobierz klucz**.
 - **Więcej.** [Podłącz własny serwer](i-have-a-key.pl.md) lub [udostępnij swój internet](help-relatives.pl.md).
 

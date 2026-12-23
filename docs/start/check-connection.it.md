@@ -25,7 +25,7 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 
 ## Su un telefono Android
 
-1. In [Workbench VPN](phone-android.it.md), aspetta **Connesso** e tocca **Velocità e indirizzo**. Trovi la stessa pagina anche in **Altro**.
+1. In [Workbench VPN](phone-android.it.md), aspetta **Connesso**, poi tocca **Altro** e **Velocità e indirizzo**. La scheda con il traffico nella pagina principale apre la stessa pagina.
 2. Tocca **Controlla**. Ci vuole circa mezzo minuto e fino a 25 MB. Con la rete mobile l’app chiede prima il permesso.
 3. Il risultato non va bene? Tocca **Un altro server** e scegli un altro paese o server.
 

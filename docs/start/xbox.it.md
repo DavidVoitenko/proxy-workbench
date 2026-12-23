@@ -34,7 +34,7 @@ In alcune versioni di Windows, l’hotspot mobile condivide direttamente l’ada
 
 ## Un router
 
-È il modo più affidabile per Xbox e il computer può restare spento. Serve [un tuo server](i-have-a-key.it.md). In Proxy Workbench apri **Telefono e altri dispositivi** → **Router** e salva un file per WireGuard o OpenClash. Vedi [TV, console o router](tv-console-router.it.md) e [configurare il router](../phone/other-devices.md#router).
+È il modo più affidabile per Xbox e il computer può restare spento. Serve [un tuo server](i-have-a-key.it.md). In Proxy Workbench apri **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router** → **Router** e salva un file per WireGuard o OpenClash. Vedi [TV, console o router](tv-console-router.it.md) e [configurare il router](../phone/other-devices.md#router).
 
 ## Come verificare che funzioni
 

@@ -15,31 +15,30 @@ The extension is for a computer where nothing can be installed. It changes the a
 
 **The button you need: Connect**
 
-## Build the archive
+## Download the archive
 
-Build the reproducible ZIP files from source:
+- For Chrome, Edge, Brave and Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
+- For Firefox 109 or newer: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
 
-```sh
-python3 packaging/build_extension.py --target all --out dist/extension --unpack
-```
-
-This creates archives for Chrome and Firefox in `dist/extension`, `.sha256` sidecars, and unpacked folders `chrome` and `firefox`. Verify the checksum before loading.
+The stores of the browsers do not have the extension yet, so you load it by hand. You need no Python and no other program. If the download does not start, take the same files [from GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
 ## Install in Chrome, Edge, Brave and Opera
 
-1. Unzip `proxy-workbench-extension-chrome-*.zip` into a folder (or use `dist/extension/chrome`).
+1. Unpack the archive into a folder that will stay in its place, for example in your documents. The browser reads the extension from there, so do not delete or move the folder.
 2. Open the extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions` or `opera://extensions`.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder containing `manifest.json`.
 5. Pin Proxy Workbench to the toolbar.
 
+A new version does not come by itself. Download the archive again, replace the files in the same folder and click the round arrow on the card of the extension.
+
 ## Install in Firefox
 
-1. Unzip `proxy-workbench-extension-firefox-*.zip` into a folder (or use `dist/extension/firefox`).
+1. Unpack the archive into a folder.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on** and choose `manifest.json` from that folder.
 
-Until the extension is published in the stores, Firefox forgets temporary add-ons after every restart. Load `manifest.json` again after reopening Firefox.
+Firefox keeps an add-on loaded this way only until you close the browser. After every start load `manifest.json` again. It stays like this until the extension is in the store.
 
 ## How to use it
 
@@ -70,11 +69,20 @@ Open **Settings** inside the popup:
 
 ## If it did not work
 
+- **Developer mode cannot be turned on.** Whoever manages this computer has forbidden it, and the extension cannot be loaded there.
 - **No working proxy found.** The extension tried up to 12 addresses and turned the proxy off. Try another country, click **Refresh list**, or try again later.
 - **Could not load the proxy list from GitHub or its mirrors.** This network blocks GitHub and its mirrors. Use **My proxy** or **Gateway**.
 - **A proxy died while in use.** For free proxies, the extension tries the next candidate and updates the badge (`...` while searching, `ON` when connected, `X` on failure). Your own proxy and the local gateway never fall back to a stranger's server.
 - **Your bank or a local site fails.** Add its domain to **Bypass proxy** and click **Save**.
 - **Your own proxy with a password fails.** Check the login and password and click **Allow proxy login**.
 - **You need a VPN for the whole computer.** Use the desktop Proxy Workbench app: [Open blocked sites with one button](connect.md).
+
+## Build it yourself
+
+The archives are made from the folder [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). If you want to build them yourself, take the source code and run this command with Python 3.11 or newer. It gives the same files:
+
+```sh
+python3 packaging/build_extension.py --target all --out dist/extension --unpack
+```
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -7,8 +7,7 @@ local artifacts offline.
 
 ## Built-in regional run (`region-run`)
 
-For a live run use the Python installation with [Playwright and Chrome or
-Chromium](browser-check.md). The desktop viewer and the offline command
+For a live run use the Python installation with [Playwright and Chrome or Chromium](browser-check.md). The desktop viewer and the offline command
 preview do not require Playwright. Confirm only a domain you control and
 supply your own echo service. Ownership confirmation alone is a declaration.
 Use an owner meta marker to check for a specific deployment.

@@ -37,7 +37,11 @@ Whole files to copy: [a daily check with a badge](https://github.com/DavidVoiten
 | `working-file` | Write the proxies that answered to this file. | No file |
 | `badge-file` | Write the numbers for a badge to this file. | No file |
 
+<!-- {% raw %} -->
+
 **Results** for the next steps: `total`, `checked`, `working` and `share` (per cent). For example `${{ steps.check.outputs.working }}`, when the step has `id: check`.
+
+<!-- {% endraw %} -->
 
 ## A badge with real numbers
 

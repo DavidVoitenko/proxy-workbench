@@ -28,8 +28,8 @@ Proxy Workbench работает на Windows, macOS, Linux и Android (для i
 | Учётная запись и статистика | Нет аккаунта, нет аналитики использования, нет отчётов о сбоях ([Конфиденциальность](privacy.ru.md)) |
 | Свои серверы или платные тарифы | Нет. Проект не держит своих серверов и не продаёт ключи |
 | Первый коммит | 24 сентября 2026 года |
-| Языки | 12 на компьютере и в документации, 18 на Android |
-| Следующая версия в наборе запуска | 4.1 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Языки | 12 на компьютере, 24 на Android, на сайте и в расширении для браузера |
+| Текущая версия | 4.1.0 (подробности в [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Важные ограничения, о которых стоит сказать прямо
 
@@ -87,7 +87,7 @@ Proxy Workbench работает на Windows, macOS, Linux и Android (для i
 
 ## Лицензия
 
-- Код программы для компьютера: [MIT](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)
+- Программа для компьютера и расширение для браузера: [AGPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE). Версии до 4.0.0 включительно остаются под MIT: [COPYRIGHT.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/COPYRIGHT.md#ru)
 - Приложение для Android целиком (с движком Mihomo внутри): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
 - Сторонние компоненты и их лицензии: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
 
@@ -99,7 +99,7 @@ Proxy Workbench работает на Windows, macOS, Linux и Android (для i
 - **Ошибки и предложения:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Уязвимости безопасности (закрыто):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Рассказать, где работает у вас (4 выбора, автоматический подсчёт):** [Форма отчёта о сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
-- **Подробные заметки по сетям:** [Discussions: Networks](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/networks)
+- **Подробные заметки по сетям:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 
 ## Напишите о нас
 

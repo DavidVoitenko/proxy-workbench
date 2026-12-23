@@ -10,7 +10,7 @@
 
 ### 무료 VPN, 무료 프록시, 작동 여부를 확인하는 무료 검색 기능.<br>계정 없이 앱 하나로 이용하세요.
 
-VPN: 버튼 하나로 작동하는 서버를 찾아 연결해요. 연결되면 사이트가 열려요.
+VPN: 버튼 하나로 작동하는 서버를 찾고, 그 서버를 통해 페이지가 열릴 때 연결해요.
 
 프록시: 앱이 공개 목록 113개를 확인하고 지금 응답하는 프록시만 남겨요.
 
@@ -18,7 +18,7 @@ Windows, macOS, Linux, Android를 지원해요. iPhone은 컴퓨터를 통해 �
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%EB%B2%84%EC%A0%84&amp;color=0f9d6b" alt="버전" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C&amp;color=0f9d6b" alt="다운로드" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="라이선스" height="20"></a>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="인터넷 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="앱이 작동하는 프록시를 찾아 복사 버튼을 표시한 화면" width="410"></picture></a>
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet 페이지에 연결 상태와 국가, 큰 원형 버튼이 표시된 화면" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="앱이 작동하는 프록시를 찾아 Copy 버튼을 표시해요" width="410"></picture></a>
 
 <sub>예시 데이터가 있는 앱</sub>
 
@@ -34,8 +34,8 @@ Windows, macOS, Linux, Android를 지원해요. iPhone은 컴퓨터를 통해 �
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="현재 작동 중인 서버" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="국가" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3시간마다 확인" height="20"></a><br>
-<sub>확인된 목록: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">지도와 함께 보는 실시간 페이지</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">국가별 파일</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">서버</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">프록시</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="현재 작동 중인 서버" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="국가" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3시간마다 확인" height="20"></a><br>
+<sub>확인된 목록: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ko.html">지도와 함께 보는 실시간 페이지</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">국가별 파일</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">서버</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">프록시</a></sub>
 
 </div>
 
@@ -43,21 +43,21 @@ Windows, macOS, Linux, Android를 지원해요. iPhone은 컴퓨터를 통해 �
 
 ## 무료 VPN
 
-1. 앱을 여세요. 컴퓨터에서는 <b>인터넷</b>을 선택하세요.
-2. <b>연결</b>을 누르고 무료 서버 사용에 동의하세요.
-3. <b>연결됐어요</b>가 표시될 때까지 기다리세요. 휴대전화에서는 <b>연결됨</b>이라고 표시돼요. 그런 다음 사이트를 여세요.
+1. 앱을 여세요. 컴퓨터에서는 <b>Internet</b>을 선택하세요.
+2. 컴퓨터에서는 <b>Connect</b>, 휴대전화에서는 <b>연결</b>을 누르고 무료 서버 사용에 동의하세요.
+3. 컴퓨터에서 <b>You are connected</b>, 휴대전화에서 <b>연결됨</b>이 표시될 때까지 기다린 다음 사이트를 여세요.
 
 [연결 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN 휴대폰 화면: 연결 상태, 국가, 속도" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 국가 페이지: 막대가 각 국가 서버의 응답 속도를 보여 줘요" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN 내 프록시 페이지: 연결 확인 버튼" width="31%"></a><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN 휴대폰 화면: 연결 상태, 국가, 속도" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 국가 페이지: 막대가 각 국가 서버의 응답 속도를 보여 줘요" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN ‘내 서버 또는 프록시’ 페이지: ‘확인하고 연결’ 버튼" width="31%"></a><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요.</sub></p>
 
 <a id="free-proxies"></a>
 
 ## 무료 프록시
 
-1. <b>확인</b>을 선택하고 프록시로 열 사이트를 입력하세요. 입력란을 비워 둬도 돼요.
-2. <b>찾기</b>를 누르고 첫 결과가 나올 때까지 기다리세요.
-3. <b>복사</b>를 누른 다음 프록시를 사용할 앱에 붙여넣으세요.
+1. <b>Check</b>를 선택하고 프록시로 열 사이트를 입력하세요. 입력란을 비워 둬도 돼요.
+2. <b>Find</b>를 누르고 첫 결과가 나올 때까지 기다리세요.
+3. <b>Copy</b>를 누른 다음 프록시를 사용할 앱에 붙여넣으세요.
 
 작동하는 프록시 20개를 4~5초 만에 찾았어요. 버전 3.3.3에서는 10~31초가 걸렸어요 (가정용 네트워크에서 측정).
 
@@ -75,7 +75,7 @@ Android 휴대전화에서는 <b>더보기 → 무료 프록시 → 프록시 �
 | <b>내 프록시</b><br><sub>판매자 가격</sub> | 판매자와 인터넷 제공업체 | 매일 사용<br><b>사용하지 마세요:</b> HTTPS가 아닌 곳에서 비밀번호 입력 |
 | <b>내 서버</b><br><sub>서버 대여료</sub> | 호스팅 업체만 | 메일과 계정, 매일 사용<br><b>사용하지 마세요:</b> 모르는 사람에게 링크 보내기 |
 
-주소가 항상 숨겨지는 것은 아니에요. 화면에 <b>켜짐, 서버 없음</b>이라고 표시되면 사이트에서 실제 주소를 볼 수 있어요. [항상 내 주소 숨기기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>를 켜면 이를 방지할 수 있어요. [누가 무엇을 보는지 자세히 알아보기](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+주소가 항상 숨겨지는 것은 아니에요. 컴퓨터 화면에 <b>On, without a server</b>, 휴대전화 화면에 <b>켜짐, 서버 없음</b>이라고 표시되면 사이트에서 실제 주소를 볼 수 있어요. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>(항상 내 주소 숨기기)를 켜면 이를 방지할 수 있어요. [누가 무엇을 보는지 자세히 알아보기](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>알아 두면 좋은 점</b></summary>
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | <b>Windows</b> (x64, 대부분의 PC) | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>, Apple 칩 (M1 이상) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <b>Linux</b> (속성에서 실행을 허용한 다음 여세요) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [설치](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [모든 다운로드](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [소스 코드](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,51 +165,52 @@ Linux · `sha256sum 'FILE'`
 | 허용된 사이트만 열리는 네트워크에 쓸 서버를 저장 | ✓ | ✓ |
 | 인터넷 없이 앱 전달 | ✓ | ✓ |
 | 다시 시작한 뒤 자동으로 연결 | ✓ | ✓ |
+| 게임기 또는 TV 연결 | ✓ | ✓ |
 | Android TV와 Google TV에서 앱 사용 | – | ✓ |
 | 서버 없이 Telegram 다시 사용 | ✓ | – |
 | 원하지 않는 국가 제외 | ✓ | – |
-| 게임기, TV 또는 라우터 연결 | ✓ | – |
 | 내 사이트에서 프록시 확인 | ✓ | – |
 | 프록시 속도와 차단 목록 확인 | ✓ | – |
 
 이 기능 외에도 여러 기능이 있고, 각각 사용 안내가 있어요.
 
 <details>
-<summary><b>컴퓨터 VPN</b> · <b>20</b></summary>
+<summary><b>컴퓨터 VPN</b> · <b>21</b></summary>
 
 - [버튼 하나](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 앱이 알아서 연결 방법을 찾아요. 서버 없이 연결하거나, 무료 서버 또는 확인된 무료 프록시를 사용할 수 있어요.
 - [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요. 앱이 해당 국가의 서버를 찾고 사이트에서 실제로 그 국가로 인식하는지 확인해요.
 - 원하지 않는 국가, 예를 들어 내 국가에 [연결되지 않게 제외할 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
 - [속도와 주소 상태](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. 버튼 하나로 속도, 사이트에 표시되는 주소, VPN을 거치지 않는 연결이 있는지 확인할 수 있어요.
-- [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>연결 확인</b>을 누르세요.
-- [서버가 응답하지 않으면](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 무료 서버를 허용했다면 그중 하나로 연결될 수 있어요.
+- [내 프록시](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 판매자가 보낸 한 줄을 붙여넣고 <b>Check and connect</b>를 누르세요.
+- [서버가 응답하지 않으면](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, 앱이 작동하는 다음 서버로 전환해요. 직접 운영하는 서버가 있는데 모두 응답하지 않으면, 다른 사람의 서버를 사용하기 전에 물어봐요.
 - [컴퓨터 전체 또는 브라우저](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 스위치 하나로 모든 앱이 VPN을 사용해요. 끄면 브라우저와 대부분의 앱만 VPN을 사용해요.
 - [게임기, TV 또는 라우터](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 휴대전화나 컴퓨터로 PlayStation, Switch, Apple TV, Samsung, LG, Xbox를 연결할 수 있고, 컴퓨터에서는 라우터용 파일을 만들어요.
 - [VPN을 사용할 사이트](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 모든 사이트, 목록에 있는 사이트만, 또는 은행처럼 목록에 있는 사이트를 제외한 모든 사이트 중에서 선택하세요.
 - [VPN을 사용하지 않을 앱](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. 앱 파일을 선택하세요. Snap, Flatpak, AppImage에서는 이 방법을 사용할 수 없어요. macOS 27을 사용하는 Mac에서는 앱 대신 사이트를 지정하세요.
 - [광고와 추적기 차단](../vpn/internet-connection.md)<sup>EN</sup>. 처음에는 꺼져 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
-- [항상 내 주소 숨기기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>컴퓨터 전체</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
+- [항상 내 주소 숨기기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 이 옵션을 켜면 서버 없이 연결하는 방법은 사용하지 않아요. <b>Entire computer</b>를 켜지 않으면 브라우저 통화와 일부 앱은 VPN을 거치지 않을 수 있어요.
 - [모르는 사람의 서버로부터 보호](../vpn/strangers-servers.md)<sup>EN</sup>. 인증서를 바꾸거나 페이지를 위조하는 무료 서버는 연결을 끊어요. 암호화되지 않은 페이지는 해당 서버를 거치지 않아요.
+- [봉인 보호](../vpn/double-protection.md)<sup>EN</sup>. 서버 뒤에 Cloudflare WARP를 연결해요. 서버 운영자는 방문한 사이트를 볼 수 없고, Cloudflare는 내 주소를 볼 수 없어요.
 - [이중 보호](../vpn/double-protection.md)<sup>EN</sup>. 두 국가의 서버 두 대를 연달아 사용해요. 중간에 있는 누구도 내 주소와 방문 사이트를 모두 알 수 없어요. 속도는 느려져요.
-- [연결이 끊기면 인터넷 사용 중지](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 처음에는 꺼져 있어요. 켜면 연결이 끊겼을 때 브라우저의 사이트가 VPN을 우회해 열리지 않고 연결을 기다려요. 모든 앱에 적용하려면 <b>컴퓨터 전체</b>도 켜세요.
+- [연결이 끊기면 인터넷 사용 중지](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. 처음에는 꺼져 있어요. 켜면 연결이 끊겼을 때 브라우저의 사이트가 VPN을 우회해 열리지 않고 연결을 기다려요. 모든 앱에 적용하려면 <b>Entire computer</b>도 켜세요.
 - 페이지를 닫은 동안에도 [연결이 끊기면 알림을 받을 수 있어요](../vpn/internet-connection.md)<sup>EN</sup>.
-- [컴퓨터를 다시 시작한 뒤 연결](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>하려면 <b>컴퓨터를 켤 때 연결</b>을 체크하세요. <b>컴퓨터 전체</b>를 켰다면 직접 <b>연결</b>을 누르세요. 시스템에서 매번 권한을 요청해요.
+- [컴퓨터를 다시 시작한 뒤 연결](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>하려면 <b>Connect when the computer starts</b>를 체크하세요. <b>Entire computer</b>를 켰다면 직접 <b>Connect</b>를 누르세요. 시스템에서 매번 권한을 요청해요.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. 서버나 새 계정 없이 메시지를 다시 사용할 수 있어요.
 - [사이트가 열리지 않는 이유](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. 주소를 입력하면 알기 쉬운 설명과 도움이 될 수 있는 버튼을 보여 줘요.
-- [브라우저 확장 프로그램](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. 컴퓨터에 앱을 설치할 수 없을 때 Chrome, Edge, Brave, Opera 또는 Firefox에서 버튼 하나로 사용하세요.
+- [브라우저 확장 프로그램](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. 프로그램을 설치할 수 없을 때 Chrome, Edge, Brave, Opera 또는 Firefox에서 버튼 하나로 사용할 수 있어요. 웹사이트에 바로 쓸 수 있는 ZIP 파일이 있고 브라우저 스토어에는 아직 없어요.
 
 </details>
 
 <details>
 <summary><b>프록시</b> · <b>8</b></summary>
 
-- [무료 목록](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. <b>찾기</b>를 누르면 빠르게 시작할 수 있도록 골라 둔 목록 14개를 확인해요. <b>추가 설정</b>에서 <b>사용 가능한 출처 모두</b>를 체크하면 113개를 전부 확인해요. 내 목록도 추가할 수 있어요.
+- [무료 목록](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b>를 누르면 빠르게 시작할 수 있도록 골라 둔 목록 14개를 확인해요. <b>More settings</b>에서 <b>All enabled sources</b>를 체크하면 113개를 전부 확인해요. 내 목록도 추가할 수 있어요.
 - [어떤 형식이든 내 프록시 추가](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. 한 줄, 표, 판매자가 보낸 메시지 또는 링크를 붙여넣으세요.
 - [무료 프록시로 VPN 사용](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. 내 사이트가 프록시를 통해 열릴 때만 연결해요.
 - [내 사이트에서 확인](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>. 원하는 만큼 실제 요청을 보내고 기대한 응답이 오는지 확인해요.
 - 작동하는 프록시를 검색할 때마다 [각 프록시의 응답 시간](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>도 확인해요.
-- 출처 페이지에서 국가 데이터베이스를 한 번 무료로 다운로드하면 <b>[국가](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup></b>를 확인할 수 있어요.
-- [속도와 차단 목록](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>을 <b>속도와 상태 확인</b> 버튼으로 살펴보세요. 검색 전에 <b>빠른 프록시만</b> 또는 <b>깨끗한 프록시만</b>을 체크할 수도 있어요.
+- Sources 페이지에서 국가 데이터베이스를 한 번 무료로 다운로드하면 <b>[국가](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup></b>를 확인할 수 있어요.
+- [속도와 차단 목록](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>을 <b>Check speed and cleanliness</b> 버튼으로 살펴보세요. 검색 전에 <b>Only fast</b> 또는 <b>Only clean</b>을 체크할 수도 있어요.
 - [실패 이유](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. 응답 없음, 잘못된 비밀번호, 사이트에서 거부됨 등 실패한 이유를 설명해요.
 
 </details>
@@ -217,7 +218,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>27</b></summary>
 
-- [휴대폰에서도 같은 버튼](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 18개 언어를 지원해요.
+- [휴대폰에서도 같은 버튼](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 24개 언어를 지원해요.
 - [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 원하는 국가를 선택하고 정렬할 수 있어요. 국가마다 작동하는 서버를 최대 20개까지 보여 줘요.
 - [연결 확인](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. 속도, 주소 상태, 정보 유출을 확인해요.
 - [접속 가능한 서비스](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). YouTube, Telegram, Instagram, AI 서비스 등을 확인하고, 접속되지 않는 서비스에 맞는 서버를 찾아요.
@@ -235,7 +236,7 @@ Linux · `sha256sum 'FILE'`
 - [광고와 추적기 차단](../phone/phone-extras.md)<sup>EN</sup>. 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
 - [게임과 통화](../phone/phone-extras.md)<sup>EN</sup>. 통화와 게임에 맞춰 서버 응답 속도를 확인하고 더 빠른 서버를 찾아요. 선택한 게임만 VPN으로 연결할 수도 있어요.
 - [용도에 맞는 서버](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 동영상, 통화, 게임, AI 중 필요한 작업을 고르면 앱이 여러 서버를 확인해 가장 잘 맞는 서버를 선택해요.
-- [VPN 연결 공유](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. TV, 게임기, 컴퓨터 또는 다른 휴대전화로 화면의 QR 코드를 열면 해당 기기에 맞는 안내가 표시돼요.
+- [VPN 공유](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. 다른 휴대전화나 태블릿이 QR 코드를 스캔하면 자기 기기에 맞는 단계를 봐요. TV, 게임 콘솔 또는 컴퓨터에서는 주소와 포트를 입력하세요.
 - [일시 중지와 빠른 제어](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 5분, 15분 또는 60분 동안 일시 중지하거나 한 시간 뒤 자동으로 끌 수 있어요. 알림 버튼과 홈 화면 위젯도 제공해요.
 - [정해진 시간마다 새 주소](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 연결을 끊지 않고 10분, 30분 또는 60분마다 다른 작동 중인 서버로 바꿔요.
 - [낯선 Wi-Fi에서 자동 연결](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 원하면 모르는 네트워크에서는 VPN을 켜고 집에서는 꺼요.
@@ -250,7 +251,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>iPhone에서 사용하는 세 가지 방법</b> · <b>3</b></summary>
 
-- [내 프록시가 없어도](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 무료 서버를 찾아 자동으로 갱신되는 목록을 휴대폰에 보내요.
+- [내 프록시가 없어도](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 무료 서버를 찾아 휴대전화에 목록을 보내요. 컴퓨터가 켜져 있고 둘 다 같은 Wi-Fi에 있으면 목록은 저절로 갱신돼요.
 - [앱 없이 사용](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone을 같은 Wi-Fi에 연결하면 컴퓨터를 통해 인터넷을 사용할 수 있어요.
 - [내 프록시 사용](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. 컴퓨터에서 코드를 한 번 받으면 그다음부터는 컴퓨터 없이 휴대폰을 사용할 수 있어요.
 
@@ -286,7 +287,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>편리한 기능과 개인정보 보호</b> · <b>7</b></summary>
 
-- 컴퓨터에서는 12개 언어, 휴대전화에서는 18개 언어를 지원하며 어두운 테마와 밝은 테마를 제공해요.
+- 컴퓨터에서는 12개 언어, 휴대전화에서는 24개 언어를 지원하며 어두운 테마와 밝은 테마를 제공해요.
 - [모든 도구를 한 페이지에서](../program/all-tools.md)<sup>EN</sup> 보고, 원하는 기능을 검색할 수 있어요.
 - [앱이 자동으로 업데이트돼요](../program/auto-update.md)<sup>EN</sup>. GitHub에서 업데이트를 받고 먼저 파일을 확인해요. Mac에서는 마지막 단계에서 직접 설치해야 하고, Android에서는 확인을 요청할 수 있어요. 이 기능은 끌 수 있어요.
 - 계정이 필요 없고 사용 통계도 수집하지 않아요.
@@ -310,7 +311,7 @@ Linux · `sha256sum 'FILE'`
 - [새 서버 한 번에 설정하기](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. Debian 또는 Ubuntu 서버를 임대하세요. 앱에서 변경 내용을 하나씩 보여 준 뒤 설정해요.
 - [인터넷 공유하기](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. 가까운 사람이 내 컴퓨터를 통해 인터넷을 사용할 수 있어요. 하루 사용량은 직접 정할 수 있어요.
 - [내 진입 서버](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. 일곱 단계로 설정하고, 추가 비용을 내기 전에 주소가 작동하는지 확인해요.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. 컴퓨터에서는 Tor Browser가 필요하고, Android에서는 앱에 포함돼 있어요. Tor를 차단하는 네트워크에서는 브리지를 사용할 수 있어요.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. 컴퓨터에서는 동의하면 앱이 Tor를 내려받아요 (19–34 MB). Android에서는 앱 안에 들어 있어요. Tor를 차단하는 네트워크에서는 브리지도 사용할 수 있어요.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>는 컴퓨터와 Android에서 사용할 수 있어요. 먼저 Cloudflare 약관에 동의해야 해요.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 직접 준비한 Psiphon 콘솔 클라이언트와 설정 파일을 사용해요.
 - [다른 방법이 모두 막혔을 때](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS 터널이나 통화용 서버(TURN)를 사용할 수 있어요.
@@ -323,7 +324,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>VPN 자세히 보기</b> · <b>5</b></summary>
 
 - [꼭 열려야 하는 사이트](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. 최대 여덟 개를 지정하면 앱이 모두 열리는 방법으로만 연결해요.
-- Mac의 [시계 옆 메뉴](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows에서는 먼저 <b>고급 모드</b>를 켠 뒤 <b>작동 방식 → 백그라운드 레이어 → 시스템 트레이 아이콘 표시</b>를 선택하고 <b>적용</b>을 누르세요.
+- Mac의 [시계 옆 메뉴](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows에서는 먼저 <b>Advanced mode</b>를 켠 뒤 <b>How it works → The background layer → Show the system tray icon</b>을 선택하고 <b>Apply</b>를 누르세요.
 - [서버 없이 사이트 열기](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. 앱이 사이트 이름을 나누어 보내므로 일부 차단을 피할 수 있어요.
 - [암호화된 DNS](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 앱이 보호된 연결을 통해 사이트 주소를 확인해요. 응답이 없으면 이전처럼 네트워크에 물어봐요.
 - [다른 주소](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. 다른 서버를 사용하거나 모뎀, 모바일 프록시 또는 클라우드 서버에 새 주소를 받으세요.
@@ -334,7 +335,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>프록시를 자세히 확인하기</b> · <b>7</b></summary>
 
 - [내 프록시 여러 개](../proxies/own-proxies.md)<sup>EN</sup>. 판매자가 준 목록을 모두 붙여 넣으세요. 주소는 몇 분마다 바뀔 수 있고, 브라우저 프로필마다 다른 프록시를 사용할 수 있어요.
-- [익명성](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>고급 모드</b>에서 프록시가 내 주소를 사이트에 전달하는지 확인할 수 있어요.
+- [익명성](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b>에서 프록시가 내 주소를 사이트에 전달하는지 확인할 수 있어요.
 - [위조된 인증서](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. 확인한 사이트의 인증서를 바꿔치기한 프록시는 제외해요.
 - [기록](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. 이전 확인 결과도 남아 있어 어떤 프록시가 오래 작동하는지 볼 수 있어요.
 - [예약 확인](../automation/schedule-cli.md)<sup>EN</sup>. 집에 있는 서버에서도 설정한 시간에 앱이 다시 확인해요.
@@ -347,7 +348,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>프로그램마다 같은 주소 사용하기</b> · <b>7</b></summary>
 
 - [하나의 주소](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, 로그인 이름과 비밀번호가 있는 `127.0.0.1:8899`에서 HTTP와 SOCKS5를 받고, 연결할 때마다 작동하는 프록시를 사용해요.
-- [자동으로 바꾸기](../gateway/exit-rotation.md)<sup>EN</sup> 기능을 켜 두면 연결이 끊겼을 때나 몇 분마다 주소를 바꿔요. https:// 사이트에서 거부되면 <b>지금 바꾸기</b>를 누르거나 스크립트에서 요청하세요.
+- [자동으로 바꾸기](../gateway/exit-rotation.md)<sup>EN</sup> 기능을 켜 두면 연결이 끊겼을 때나 몇 분마다 주소를 바꿔요. https:// 사이트에서 거부되면 <b>Change now</b>를 누르거나 스크립트에서 요청하세요.
 - [내 프록시와 유료 프록시](../gateway/exit-rotation.md)<sup>EN</sup>도 사용할 수 있어요. 유료 프록시는 하루 사용량이 제한돼요.
 - [모바일 프록시](../gateway/exit-rotation.md)<sup>EN</sup>. 앱이 제공업체 링크를 호출하고 새 주소가 나올 때까지 기다려요.
 - [주소 하나 유지하기](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. 로그인 이름에 세션 이름을 넣으면 설정한 시간 동안 같은 프록시를 사용해요.
@@ -382,13 +383,13 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>GitHub에서 목록을 바로 가져오면 안 되나요?</b></summary>
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="프록시 페이지에 주소 20개와 각 프록시의 국가, 종류, 응답 속도가 표시된 화면" width="100%"></picture></a><br><sub>예시 데이터</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies 페이지에 주소 20개와 각 프록시의 국가, 종류, 응답 속도가 표시된 화면" width="100%"></picture></a><br><sub>예시 데이터</sub></p>
 
 주소는 같고 앱에서도 이런 목록을 읽을 수 있어요. 확인 방법이 달라요.
 
 |  | 미리 만든 목록 | 앱 |
 | --- | --- | --- |
-| <b>확인 시점</b> | 파일을 만든 시점: 몇 분, 몇 시간 또는 며칠 전 | <b>찾기</b>를 누른 직후 |
+| <b>확인 시점</b> | 파일을 만든 시점: 몇 분, 몇 시간 또는 며칠 전 | <b>Find</b>를 누른 직후 |
 | <b>확인 위치</b> | 목록 작성자의 컴퓨터 | 내 컴퓨터와 네트워크 |
 | <b>확인 대상</b> | 작성자가 선택한 사이트 (있는 경우) | 내가 입력한 사이트 |
 | <b>프록시가 끊기면</b> | 스크립트에서 오류가 나요 | 앱이 다음 프록시로 바꿔요 |
@@ -398,9 +399,9 @@ Linux · `sha256sum 'FILE'`
 <b>각 프록시에서 확인할 수 있는 정보</b>
 
 - <b>검색할 때마다:</b> 사이트가 열리는지, 응답 속도는 어떤지, 작동하지 않으면 이유가 무엇인지 확인해요.
-- <b>버튼을 한 번 더 눌러</b> <b>속도와 안전성 확인:</b> 속도(Mbit/s)와 차단 목록에 주소가 있는지 확인해요.
-- <b>무료로 한 번 다운로드하면:</b> 프록시마다 국가를 확인할 수 있어요. <b>국가 데이터베이스</b>는 <b>출처</b> 페이지에 있어요.
-- <b>고급 모드에서는:</b> 프록시가 내 주소를 전달하는지, 공개 스팸 목록(DNSBL)에 등록됐는지 확인해요.
+- <b>버튼을 한 번 더 눌러</b> <b>Check speed and cleanliness:</b> 속도(Mbit/s)와 차단 목록에 주소가 있는지 확인해요.
+- <b>무료로 한 번 다운로드하면:</b> 프록시마다 국가를 확인할 수 있어요. <b>Country database</b>는 <b>Sources</b> 페이지에 있어요.
+- <b>Advanced mode에서는:</b> 프록시가 내 주소를 전달하는지, 공개 스팸 목록(DNSBL)에 등록됐는지 확인해요.
 
 </details>
 
@@ -476,6 +477,7 @@ EN 표시가 있는 페이지는 영어로 되어 있어요.
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## 개발자를 위한 정보
 

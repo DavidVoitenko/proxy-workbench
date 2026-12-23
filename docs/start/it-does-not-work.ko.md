@@ -13,6 +13,11 @@ order: 30
 
 왼쪽에서 **인터넷**을 선택하고 큰 글씨로 표시된 줄을 확인하세요. 현재 상황이 적혀 있어요. 왼쪽에 **인터넷**이 없나요? [다운로드 페이지](https://davidvoitenko.github.io/proxy-workbench/download.html)에서 4.0.0 이상 버전을 받으세요.
 
+컴퓨터 프로그램은 아직 한국어를 지원하지 않아 영어로 표시됩니다. 이 안내서의 이름은 프로그램에서 다음과 같이 보입니다:
+
+- 큰 문구: **Not connected** (연결 안 됨), **Looking for a server** (서버 찾는 중), **You are connected** (연결됨), **On, without a server** (켜짐, 서버 없음), **Weak connection** (연결이 약함), **Not yet** (아직 연결되지 않음), **No internet** (인터넷 없음)
+- 버튼과 다른 단어: **Internet** (인터넷), **Try again** (다시 시도), **All ways and settings** (모든 방법 및 설정), **Find out why a site does not open** (사이트가 열리지 않는 이유 확인), **For experienced people** (고급 사용자용), **My servers** (내 서버), **Check all** (모두 확인), **Does not work** (작동하지 않음), **Connect** (연결), **Disconnect** (연결 끊기), **Details** (세부 정보), **Restore the settings** (설정 복원), **Advanced mode** (고급 모드), **How it works** (작동 방식), **Report a problem** (문제 신고), **Copy report** (보고서 복사)
+
 **눌러야 할 버튼: 다시 시도**
 
 ## 표시된 문구별 해결 방법

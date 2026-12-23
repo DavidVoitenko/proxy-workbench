@@ -24,6 +24,7 @@ Native VPN clients require separate builds. Expand the details at the end of eac
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it.
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
 
 Back up your workspace before installing. On Windows 11 ARM64 the tray icon may be missing at login. Press **Alt+Tab** to select the Proxy Workbench window or launch the app again.
@@ -35,7 +36,7 @@ python -m pip install ./proxy_workbench-4.1.0-py3-none-any.whl
 proxy-workbench
 ```
 
-On Linux, or on another computer with Python 3.11+, Git and pipx, install the tagged source and start the desktop app.
+On a computer with Python 3.11+, Git and pipx you can also install the tagged source and start the desktop app.
 
 ```sh
 pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0
@@ -229,7 +230,7 @@ If the [first launch after an update](../development/update-preflight.md#first-l
 
 [The same with every step explained](../start/connect.md) · [Not sure where to begin?](../start/choose.md)
 
-The app tries the ways in this order: your own servers, a way without a server, public servers, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
+The app tries the ways in this order: your own servers, public servers if you allowed them, a way without a server, Cloudflare WARP if you accepted its terms, checked free proxies, the saved reserve and Tor. It connects only through one that opens your sites. When a way stops working, it moves to the next one.
 
 > Free servers belong to strangers. The owner sees which sites you open. Do not type passwords or open your bank through them. With a free proxy or without a server, your internet provider still sees which sites you open.
 
@@ -245,17 +246,17 @@ The app tries the ways in this order: your own servers, a way without a server, 
 | The connection back after a restart | **All ways and settings → Choose which sites go through the connection**, then **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself |
 | Your own proxy | **I have my own proxy**: paste the line from the seller and press **Check and connect**. [Guide](../start/own-proxy.md) |
 | ChatGPT and other AI services | **All ways and settings → For AI services: ChatGPT, Claude, Gemini**. [Guide](../start/ai-services.md) |
-| The reason why a site does not open | **A site does not open?** [Guide](../start/site-does-not-open.md) |
+| The reason why a site does not open | **All ways and settings → Find out why a site does not open**. [Guide](../start/site-does-not-open.md) |
 | Telegram | **All ways and settings → Free ways: without a server, Telegram → Telegram**. After each start of the app, turn it on again. [Guide](../start/telegram.md) |
 
 ### On a phone
 
-- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console and a computer](../start/tv-console-router.md) by a QR code, turns it on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
-- **iPhone:** press **Connect a phone** on the computer. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
+- **Android** has its own app, Workbench VPN, with the same button. It shares the VPN with [a TV, a console, a computer or another phone](../start/tv-console-router.md): another phone scans a QR code, the others take an address and a port. It turns the VPN on by itself in a strange Wi-Fi, hides behind another sign and moves to a new phone. [Guide](../start/phone-android.md)
+- **iPhone:** on the computer press **All ways and settings → Connect a phone, a TV, a console or a router**, then **iPhone**. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy. [Guide](../start/phone-iphone.md)
 
 ### With other people
 
-[Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app**.
+[Pass the app on](../start/without-internet.md) without internet: **All ways and settings → Share the app → GitHub does not open? → Give it without internet**.
 
 ### More ways and settings
 
@@ -271,7 +272,7 @@ You do not need any of this to begin. Most of it is under **All ways and setting
 - **Your own server.** The field of **I have my own proxy** takes links such as `vless://…` too. [Connect it](../start/i-have-a-key.md) · [Set up a new one](../start/own-server.md)
 - **Your internet for somebody close.** [Share it](../start/help-relatives.md) under **Share my internet**. The other person pastes the invitation under **Internet from somebody close**.
 - **Only a few sites open here.** Under **Find out why a site does not open**. The reserve and your own entry server. The reserve is tried in every network with limits. The check knows the approved sites of three countries, the entry server works so far in one country only. [Guide](../start/allowed-sites-only.md)
-- **Tor.** Needs Tor Browser on your computer. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
+- **Tor.** The app downloads Tor itself: press **Download Tor**. If you have a Tor of your own, it is used first. Where Tor is blocked, open **Tor is blocked here too** and get bridges.
 - **Cloudflare WARP.** Free after you accept the terms of Cloudflare. Networks that block VPNs often block it too.
 - **Psiphon.** Under **Free ways: without a server, Telegram**. A free network that helps people get past blocks. The app does not include it: you need the console client of Psiphon and its settings file.
 - **Tunnels for strictly closed networks.** Two slow ways: a tunnel through name lookups (DNS), which needs a server, a domain and the program `dnstt`, and a server for calls (TURN).
@@ -305,7 +306,7 @@ If the gateway is on but there are no working proxies now, its page says so and 
 
 From here on the manual uses the names of the advanced mode: **Scan** for **Check**, **Results** for **Proxies** and **Rotating Gateway** for **Gateway**. An app that has worked before opens in that mode by itself.
 
-1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use **My proxies** in a [source checkout](../proxies/personal.md).
+1. Use a list you control. In **Sources** add an address without a password. For accounts with credentials use [**My proxies**](../proxies/personal.md) on the same page.
 2. In **Scan** choose an HTTPS page you have permission to check. Pick the expected status. If the page can return an error with HTTP 200, also require a short piece of text that appears only on a successful response.
 3. Start the check. Open **Results → Fresh** and expand one response. Confirm that the service responded as expected. A successful connection alone is insufficient.
 4. Copy a match or export it. Free proxies often die within minutes: search again right before you need them. If the list is short, review failures and the country filter before adding more work.
@@ -643,7 +644,7 @@ On macOS or Linux, [verify your own HTTPS service over a temporary Android USB f
 
 In **Android pool**, [**Encrypt the Android pool (pool.pwb)**](../proxies/personal-nodes.md#send-approved-rows-to-workbench-vpn-for-android) is enabled by default. Enter the phrase twice at final confirmation; plaintext `pool.txt` is available after explicitly turning it off. For [existing Linux client bundles](../phone/device-bundle.md#recheck-several-bundles-through-one-running-server), `--confirm-running-protocols` checks SOCKS5 alongside the required HTTP CONNECT exchange in an isolated setup.
 
-On Android, use [Check the pool before connecting](../phone/personal-vpn-android.md#check-the-pool-before-connecting) to compare up to two servers at once. After the last result, select any passing row and tap **Выбрать №…**. This changes the current selection. Start VPN separately.
+On Android, use [Check the pool before connecting](../phone/personal-vpn-android.md#check-the-pool-before-connecting) to compare up to two servers at once. After the last result, select any passing row and tap **Select No. …**. This changes the current selection. Start VPN separately.
 
 To [transfer an encrypted pool to Android from the CLI](../phone/personal-vpn-android.md#export-an-encrypted-pool), include `--encrypt-android-pool` in the preview and confirmation. Send `pool.pwb` and its passphrase separately. For a live subscription, a [temporary ten-minute timer](../vpn/vpn-personal.md#recheck-only-during-this-links-lifetime) can recheck your original exits before their checks expire.
 
@@ -751,7 +752,7 @@ On an unstable connection, set [SSH connection attempts](../gateway/ssh-port.md#
 
 To run two temporary inputs for one service on your own Linux server, [review `ssh-port host`](../gateway/ssh-port.md#start-a-temporary-private-server). Check the server key and ports before approving the transfer. The HTTPS subscription and QR link grant access. Keep the command running while using them.
 
-To test your HTTPS service over your own phone’s mobile network, open [**Мобильный прокси по USB**](../phone/personal-vpn-android.md#mobile-proxy-over-usb) in the Android test client. Review the name, IPv4 address and mobile data costs. Use [`trusted-networks android-usb`](../phone/personal-vpn-android.md#verify-a-forward-from-the-computer) to verify the existing forward and send one HTTPS HEAD. Stop the session on the phone and remove the ADB forward after use.
+To test your HTTPS service over your own phone’s mobile network, open [**Mobile proxy over USB**](../phone/personal-vpn-android.md#mobile-proxy-over-usb) in the Android test client. Review the name, IPv4 address and mobile data costs. Use [`trusted-networks android-usb`](../phone/personal-vpn-android.md#verify-a-forward-from-the-computer) to verify the existing forward and send one HTTPS HEAD. Stop the session on the phone and remove the ADB forward after use.
 
 On Linux, open [one authenticated local HTTPS port per active USB modem](../gateway/trusted-networks.md#run-a-private-https-port-per-usb-modem). Check the slot and pin your own service name and IPv4. Each port has a time limit and a shared byte limit. Data charges may apply.
 
@@ -934,7 +935,7 @@ On Linux, open **Trusted networks → USB modems on Linux** to [observe up to fo
 
 After manually forwarding the phone port, choose [Check Android over USB](../phone/personal-vpn-android.md#verify-a-manual-forward-in-desktop) under **Sources → VPN setup**. Match the service with the phone screen and confirm one check. Desktop leaves the forward in place. Remove it when finished.
 
-In [Mobile proxy over USB](../phone/personal-vpn-android.md#mobile-proxy-over-usb), lower **Лимит, КиБ** or **Время, с** to keep one allowance across interruptions. A new approval changes the session password. The original deadline and unused bytes carry over. The counter covers forwarded TLS data in both directions.
+In [Mobile proxy over USB](../phone/personal-vpn-android.md#mobile-proxy-over-usb), lower **Limit, KiB** or **Time, s** to keep one allowance across interruptions. A new approval changes the session password. The original deadline and unused bytes carry over. The counter covers forwarded TLS data in both directions.
 
 After [mobile data returns on Android](../phone/personal-vpn-android.md#after-a-mobile-interruption), remove the old USB forward. Confirm a fresh session on the phone and use the new port and password. On macOS an administrator can [pair a signed helper with a signed Desktop](../development/vpn-macos-service.md#pair-the-helper-with-signed-desktop) before installation.
 
@@ -1317,7 +1318,7 @@ Under **Results**, open **Regional redirect review (HAR)** and select [**Compare
 
 ### How safe are free servers and proxies?
 
-Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. In versions newer than 4.1.0 the same page is in the app: **Internet → All ways and settings**.
+Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. The same page is in the app: **Internet → All ways and settings → How safe is it?**
 
 ### How do I filter by country offline?
 
@@ -1331,7 +1332,7 @@ For a Linux server that you reach over SSH, see [a server without a screen](../v
 
 ### How do I connect a TV, a console, several iPhones or a router?
 
-Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
+Open **Internet → All ways and settings → Connect a phone, a TV, a console or a router** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
 
 ### Where can I buy a server for a VPN of my own?
 
@@ -1482,7 +1483,7 @@ Leave the speed URL blank for the first pass. Measure only a small selection aga
 
 ### What is the line with the GitHub address in my files?
 
-Pages for a phone, reports and files with comments can end with one line that says what made them. It tells nothing about you. To turn it off everywhere, open the **Internet** page, then **All ways and settings** → **Phone and other people**, or set `PROXY_WORKBENCH_SIGN=off`. Plain lists of proxies never have it. [Where it appears](../development/project-sign.md)
+Pages for a phone, reports and files with comments can end with one line that says what made them. It tells nothing about you. To turn it off everywhere, open the **Internet** page, then **All ways and settings** → **Connect a phone, a TV, a console or a router**, press the arrow at the top left and clear **Show the address of the project on pages and in files for others**, or set `PROXY_WORKBENCH_SIGN=off`. Plain lists of proxies never have it. [Where it appears](../development/project-sign.md)
 
 ### How do I change the terminal language?
 

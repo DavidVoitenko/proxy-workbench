@@ -46,7 +46,7 @@ Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inser
 5. In fondo, apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
 6. Torna alla pagina e tocca **Controlla**.
 
-Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Funziona su un solo telefono e scade dopo due ore, oppure dopo circa un minuto e mezzo dalla disconnessione del computer. L’iPhone non te lo segnala: poi si collega direttamente a internet e i siti vedono il tuo indirizzo. Per continuare, mostra un nuovo codice e inserisci il nuovo indirizzo.
+Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Funziona finché non disattivi la condivisione sul computer, su un massimo di otto dispositivi alla volta: per il telefono successivo, premi **Un altro telefono**. Se il computer è spento o resta senza connessione per circa un minuto e mezzo, l’iPhone non te lo segnala: si collega direttamente a internet e i siti vedono il tuo vero indirizzo. Quando la connessione torna, lo stesso indirizzo funziona di nuovo. Ti servono un nuovo codice e un nuovo indirizzo solo se il router ne ha assegnato un altro al computer.
 
 **Quando hai finito,** scegli **Spento** nella stessa schermata. Altrimenti, quando il computer è spento, i siti saranno molto lenti o non si apriranno.
 

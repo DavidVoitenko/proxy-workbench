@@ -6,7 +6,7 @@
 
 ## すぐにできること
 
-- **不具合を報告する：** [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) を作成し、OS、アプリのバージョン、期待していた動作を書いてください。**動作のしくみ**にある診断情報も役立ちます。
+- **不具合を報告する：** [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) を作成し、OS、アプリのバージョン、期待していた動作を書いてください。**使い方**にある診断情報も役立ちます。
 - **プロキシ一覧を提案する：** URL と提供される形式を添えて、[issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) に追加してください。
 - **翻訳を改善する：** [1 ページの翻訳ガイド](../development/translating.md)に沿ってください。`python packaging/locale_coverage.py --summary` を実行すると、12 個の UI 翻訳のうち手助けが必要なものを確認できます。
 - **作業に参加する：** [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) または [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) のラベルが付いた issue、または[ロードマップ](https://github.com/DavidVoitenko/proxy-workbench/issues/17)から選んでください。
@@ -68,6 +68,12 @@ node --check proxy_workbench/ui/app.js
 
 制御 API を変更する場合は、対応するルートと配布用の [OpenAPI ドキュメント](../../proxy_workbench/openapi.json)も一緒に更新します。API は `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` で確認してください。任意の API 負荷テストは、macOS と Linux で `python -m tests.support.soak_api --seconds 900` を実行します。
 
+## 貢献のライセンス
+
+新しい貢献には、変更するフォルダーのライセンスが適用されます。`native/android-vpn` は GPL-3.0-only、`integrations/n8n`、`integrations/home-assistant`、`examples/` と `integrations/` 内の連携レシピは MIT、その他すべてのフォルダーは AGPL-3.0-only です。
+
+貢献を送ることで、プロジェクト作者 (Davyd Voitenko) がそれを他の条件でも公開することも許可します。著作権と、自分のコードをどこでも使う権利は保持されます。署名は必要ありません。[英語のセクション全文](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## プルリクエスト
 
 - 1 つのプルリクエストにつき変更は 1 つにし、テストを追加または更新してください。
@@ -81,4 +87,4 @@ node --check proxy_workbench/ui/app.js
 
 ## 責任ある利用
 
-貢献内容は、技術実験、利用可能性の測定、品質確認というプロジェクトの目的に沿う必要があります。[README](../readme/README.ja.md) の **責任ある利用**を確認してください。
+貢献内容は、技術実験、利用可能性の測定、品質確認というプロジェクトの目的に沿う必要があります。[Privacy and responsible use](../privacy.md#before-your-first-check)をご覧ください（英語）。

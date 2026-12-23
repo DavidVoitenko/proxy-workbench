@@ -5,7 +5,7 @@
 Use the **Windows x64 portable kit ZIP** or the **Linux AppImage** for your
 architecture. Compare the download's SHA-256 with the value from a trusted
 release channel. Use your normal account and a private writable directory.
-Neither package installs a service or includes a VPN core. Features requiring
+Neither package installs a service. Both bring the network component Mihomo along. Features requiring
 a privileged system helper still require their own setup.
 
 | Platform | Start | Carry together |

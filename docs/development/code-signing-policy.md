@@ -3,9 +3,9 @@
 This policy covers the Windows programs that the Proxy Workbench project
 publishes on its [releases page](https://github.com/DavidVoitenko/proxy-workbench/releases).
 
-**Status on 22 December 2026: no release is signed yet.** The project has not
+**Status on 24 December 2026: no release is signed yet.** The project has not
 been accepted by SignPath Foundation, and every Windows download up to and
-including 4.0.0 has no publisher signature. The rules below apply from the first signed
+including 4.1.0 has no publisher signature. The rules below apply from the first signed
 release. Until then, [compare SHA-256 and the build origin](signing.md#verify-a-download)
 before you open a file.
 

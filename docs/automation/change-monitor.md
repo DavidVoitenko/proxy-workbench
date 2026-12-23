@@ -19,8 +19,7 @@ To check two to five approved pages on one host, use a
 
 Use this mode from a trusted integration that already owns a Desktop
 session. For a manually copied port, use [manual readiness](#manual-readiness).
-In **My proxies**, select one checked access and start a [metered
-grant](../gateway/listener-usage.md) allowing exactly the lowercase DNS name of your
+In **My proxies**, select one checked access and start a [metered grant](../gateway/listener-usage.md) allowing exactly the lowercase DNS name of your
 own service. Review the allowance and charges. Leave
 `PROXY_WORKBENCH_GATEWAY_TOKEN` unset.
 
@@ -312,11 +311,15 @@ is powerful. Do not grant it to untrusted users. Review the
 Containerfiles first. Building fetches dependencies. Monitoring uses only
 a matching local image and never downloads a replacement.
 
+<!-- {% raw %} -->
+
 ```sh
 docker compose -f integrations/compose.monitors.yaml build crawl4ai firecrawl
 crawl_id="$(docker image inspect --format '{{.Id}}' localhost/workbench-crawl4ai:0.9.0)"
 fire_id="$(docker image inspect --format '{{.Id}}' localhost/workbench-firecrawl:1af9901a5d61)"
 ```
+
+<!-- {% endraw %} -->
 
 Review the two image IDs. Store approved values with your private job
 settings. Do not rediscover a mutable image tag on each scheduled check.
@@ -441,6 +444,8 @@ first GET counts toward the limit. Each later GET waits for the previous
 check to finish, then waits another 300 to 3600 seconds (`--reuse-seconds`,
 default 300). Review the metered allowance for the full series first.
 
+<!-- {% raw %} -->
+
 Use the [Desktop helper](#select-the-approved-port-through-desktop), the
 [ownership marker](#compare-one-page), a new empty private directory
 `monitor` and the [Linux Compose setup](#run-locally-with-compose). Your
@@ -448,6 +453,8 @@ non-root account needs access to the trusted local Docker socket. Verify
 the installed image and keep its approved full `sha256:` ID as `image_id`.
 To see the local ID, run
 `docker image inspect --format '{{.Id}}' dgtlmoon/changedetection.io:0.71.3`.
+
+<!-- {% endraw %} -->
 
 ```python
 reply = run_monitor("--compose-dir", monitor, "--changedetection", page,

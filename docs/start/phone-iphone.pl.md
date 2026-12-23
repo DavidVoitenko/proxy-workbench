@@ -46,7 +46,7 @@ Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj 
 5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
 6. Wróć na stronę i naciśnij **Sprawdź**.
 
-Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. Ta metoda działa na jednym telefonie i kończy się po dwóch godzinach albo po około półtorej minuty od utraty połączenia przez komputer. iPhone Cię o tym nie powiadomi: połączenie przejdzie wtedy bezpośrednio do internetu, a strony zobaczą Twój adres. Aby korzystać dalej, pokaż nowy kod i wpisz nowy adres.
+Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. To działa, dopóki nie wyłączysz udostępniania na komputerze, na maksymalnie ośmiu urządzeniach jednocześnie: aby dodać kolejny telefon, naciśnij **Jeszcze jeden telefon**. Jeśli komputer jest wyłączony albo przez około półtorej minuty nie ma połączenia, iPhone Cię o tym nie powiadomi: połączy się bezpośrednio z internetem, a strony zobaczą Twój prawdziwy adres. Gdy połączenie wróci, ten sam adres znów będzie działać. Nowy kod i nowy adres są potrzebne tylko wtedy, gdy router przydzieli komputerowi inny adres.
 
 **Gdy skończysz,** w tym samym miejscu wybierz **Wyłączona.**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się bardzo wolno albo wcale.
 

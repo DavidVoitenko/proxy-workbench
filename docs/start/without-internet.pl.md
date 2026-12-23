@@ -28,7 +28,7 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Kod i numer dla drugiego urządzenia" width="440">
 
-Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem **Udostępnij aplikację** i **Udostępnij przez Wi-Fi**. Sieć Wi-Fi nie musi mieć internetu. Wystarczy hotspot telefonu.
+Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem **Udostępnij aplikację**, **GitHub się nie otwiera?** i **Udostępnij przez Wi-Fi**. Sieć Wi-Fi nie musi mieć internetu. Wystarczy hotspot telefonu.
 
 ## Przenosisz aplikację na pendrivie
 

@@ -17,13 +17,15 @@ Beberapa situs hanya terbuka bagi pengunjung dari negara tertentu. Pilih negara,
 
 ## Di komputer
 
-1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Tekan **Negara**. Sudah terhubung? Tekan kartu dengan nama negara.
-3. Ketik nama negara dalam bahasa Anda atau bahasa Inggris. Dua huruf kodenya juga cukup.
-4. Tekan negara itu. Aplikasi akan memeriksa server di sana, proses ini memerlukan waktu hingga satu menit. Koneksi saat ini tetap aktif sampai saat itu.
-5. Saat melihat **Terhubung**, buka situsnya.
+Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
 
-Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, masing-masing dengan kecepatannya dan waktu terakhir diperiksa. Tekan server untuk beralih ke server itu, ikon bintang agar server dicoba lebih dulu, atau ikon larangan agar server tidak digunakan lagi. **Cari server lain di sini** tidak memutus koneksi Anda.
+1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Tekan **Country** (Negara). Sudah terhubung? Tekan kartu dengan nama negara.
+3. Ketik nama negara dalam bahasa Inggris. Dua huruf kodenya juga cukup.
+4. Tekan negara itu. Aplikasi akan memeriksa server di sana, proses ini memerlukan waktu hingga satu menit. Koneksi saat ini tetap aktif sampai saat itu.
+5. Saat melihat **You are connected** (Terhubung), buka situsnya.
+
+Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, masing-masing dengan kecepatannya dan waktu terakhir diperiksa. Tekan server untuk beralih ke server itu, ikon bintang agar server dicoba lebih dulu, atau ikon larangan agar server tidak digunakan lagi. **Find more servers here** (Cari server lain di sini) tidak memutus koneksi Anda.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Daftar negara dengan kecepatan masing-masing" width="440">
 
@@ -45,19 +47,19 @@ Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, mas
 - **Dalam daftar.** Jumlah server yang menyebutkan bahwa server berada di negara ini. Belum diketahui berapa banyak yang berfungsi.
 - **Berfungsi.** Jumlah server yang sudah berhasil membuka situs di komputer atau ponsel Anda.
 - **Bilah.** Makin banyak bilah, makin cepat negara merespons. Server di sana sudah berfungsi, dan aplikasi telah memastikan bahwa server itu memang berada di negara tersebut.
-- **Cari server.** Daftar hari ini tidak mencantumkan server di negara ini. Tekan negara itu di komputer agar aplikasi memeriksanya lagi. Ponsel tidak menampilkan negara seperti ini.
+- **We will look for a server there** (Cari server). Daftar hari ini tidak mencantumkan server di negara ini. Tekan negara itu di komputer agar aplikasi memeriksanya lagi. Ponsel tidak menampilkan negara seperti ini.
 - **Bintang.** Komputer atau ponsel Anda mencoba server berbintang lebih dulu. Anda yang memberi bintang.
 
-Tidak ingin menggunakan negara tertentu, misalnya negara Anda sendiri? Di komputer, tekan **Jangan hubungkan melalui…** di bagian akhir daftar, lalu tandai negara itu.
+Tidak ingin menggunakan negara tertentu, misalnya negara Anda sendiri? Di komputer, tekan **Don’t connect through…** (Jangan hubungkan melalui…) di bagian akhir daftar, lalu tandai negara itu.
 
-Untuk kembali, pilih **Tercepat**.
+Untuk kembali, pilih **The fastest one** (Tercepat), di ponsel Android **Tercepat**.
 
 **Yang perlu diketahui.** Server ini dikelola orang lain. Mereka dapat melihat situs yang Anda buka. Jangan gunakan server ini untuk kata sandi atau perbankan.
 
 ## Jika tidak berhasil
 
-- **Tidak ada server yang berfungsi di sana.** Tekan **Cari lagi**. Atau pilih salah satu negara di dekatnya yang sedang berfungsi.
-- **Server lambat.** Tekan **Server lain** untuk menggunakan server berikutnya di negara yang sama.
+- **Tidak ada server yang berfungsi di sana.** Tekan **Search for more** (Cari lagi), di ponsel Android **Cari lagi**. Atau pilih salah satu negara di dekatnya yang sedang berfungsi.
+- **Server lambat.** Tekan **Another server** (**Server lain**) untuk menggunakan server berikutnya di negara yang sama.
 - **Anda perlu menggunakan satu negara setiap hari.** Server gratis bisa tersedia lalu hilang. [Proxy sendiri](own-proxy.md) di negara itu lebih stabil.
 
 Ada yang tidak berfungsi? Tanyakan kepada kecerdasan buatan atau [hubungi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).

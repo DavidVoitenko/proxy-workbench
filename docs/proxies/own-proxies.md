@@ -6,13 +6,13 @@ For people who bought a list of proxies or run several servers. Everything here 
 
 ## Add the whole list
 
-Open **Internet → I have a proxy of my own** and paste all lines at once, as the seller gave them. The app asks each proxy for its kind and keeps the ones it understands. If your proxies are already in **Sources → My proxies**, choose **All** there: every row is checked, not only the first 200, and the page shows how many work.
+Open **Internet → I have my own proxy** and paste all lines at once, as the seller gave them. The app asks each proxy for its kind and keeps the ones it understands. If your proxies are already in **Sources → My proxies**, choose **All** there: every row is checked, not only the first 200, and the page shows how many work.
 
 A connection made from a list longer than 200 keeps about 30 working servers ready and takes others from the list when they are needed.
 
 ## Change the address every N minutes
 
-Open **Internet → All ways and settings → Change IP address**, set the minutes next to **Change the address every** and press **Turn on**.
+Open **Internet → All ways and settings → Get another IP address**, set the minutes next to **Change the address every** and press **Turn on**.
 
 - The connection moves to the next of your servers that works. Servers that failed their check are skipped.
 - Connections that are still open get a few seconds to finish, then they close. A download may break off.
@@ -24,7 +24,7 @@ For scripts that need a new address for each connection use the [rotating gatewa
 
 ## Separate address for a browser profile
 
-For several accounts, each with an address of its own. Open **Internet → All ways and settings → Separate address for a browser profile**, choose your server and press **Give it an address**. The app opens a port such as `127.0.0.1:19101` that always goes out through this one server. There can be 20 of them.
+For several accounts, each with an address of its own. Open **Internet → All ways and settings → Get another IP address**, press the arrow at the top left and then **Separate address for a browser profile**. Choose your server and press **Give it an address**. The app opens a port such as `127.0.0.1:19101` that always goes out through this one server. There can be 20 of them.
 
 - **Open a browser** starts Chrome, Chromium or Edge in a window with its own folder and this address. Accounts and cookies of that window stay apart from your usual browser and are kept for the next time, in the folder `unblock/browsers` of the app data. **Remove** closes the port and leaves this folder, so delete it yourself if you no longer need the accounts.
 - In your own browser enter the address as an HTTP proxy. It needs no login, also when the proxy itself has one. Firefox has this setting in each profile. Chrome uses the settings of the computer for all its profiles, so take **Open a browser** there.
@@ -40,7 +40,7 @@ Programs on this computer can use these ports without a password. Other devices 
 
 ## Check by the clock
 
-Open **Internet → All ways and settings → Check my proxies by the clock**. In the advanced mode the same card is at the top of **Pools and schedules**. Set how often to check and the smallest number that should work, then press **Turn on**. The first check starts at once.
+Open **Internet → All ways and settings → Get another IP address**, press the arrow at the top left and then **Check my proxies by the clock**. In the advanced mode the same card is at the top of **Pools and schedules**. Set how often to check and the smallest number that should work, then press **Turn on**. The first check starts at once.
 
 - Your proxies from the Internet page and from **My proxies** are checked. Keys of other kinds are not.
 - When fewer work than you set, a message appears on the screen of this computer. The silent ones are asked a second time before that. The next message comes when enough work again, or when none is left. If you have fewer proxies than you set, the message comes when one of them stops working.

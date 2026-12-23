@@ -960,7 +960,7 @@ higher **Last request #** on the desktop. If the number stays unchanged,
 the client may be showing a saved copy. Reopening an existing profile can
 leave that copy intact. A one-hour interval in the profile is a suggestion.
 
-The `profile` command of [Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases/tag/v6.1.0) prints the private URL and can end
+The `profile` command of [Hiddify Core 6.1.0](https://github.com/hiddify/hiddify-core/releases) prints the private URL and can end
 without an error on a refused import. Repeating it with the same database returns the old record. Keep real device URLs out of commands and logs.
 
 For a **Base64** subscription, the core’s linked-subscription reader

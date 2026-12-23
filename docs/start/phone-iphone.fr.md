@@ -46,7 +46,7 @@ Ces serveurs appartiennent à des inconnus, qui voient les sites que vous ouvrez
 5. Tout en bas, ouvrez **Configurer le proxy**, choisissez **Automatique**, collez l’adresse dans **URL** et touchez **Enregistrer**.
 6. Revenez à la page et touchez **Vérifier**.
 
-Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, les e-mails et certaines messageries ne passent pas par l’ordinateur. Telegram a son propre bouton sur la même page. Cette méthode fonctionne pour un seul téléphone et s’arrête au bout de deux heures, ou environ une minute et demie après la coupure de l’ordinateur. L’iPhone ne vous prévient pas : il se connecte alors directement et les sites voient votre adresse. Pour continuer, affichez un nouveau code et saisissez la nouvelle adresse.
+Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, les e-mails et certaines messageries ne passent pas par l’ordinateur. Telegram a son propre bouton sur la même page. Cette connexion fonctionne jusqu’à ce que vous désactiviez le partage sur l’ordinateur, pour huit appareils au maximum à la fois : appuyez sur **Un autre téléphone** pour ajouter le suivant. Si l’ordinateur est éteint ou n’a plus de connexion depuis environ une minute et demie, l’iPhone ne vous prévient pas : il se connecte directement à Internet et les sites voient votre propre adresse. Quand la connexion revient, la même adresse fonctionne de nouveau. Vous n’avez besoin d’un nouveau code et d’une nouvelle adresse que si le routeur en a donné une autre à l’ordinateur.
 
 **Quand vous avez fini,** choisissez **Désactivée** au même endroit. Sinon, les sites s’ouvriront très lentement, ou pas du tout, quand l’ordinateur sera éteint.
 

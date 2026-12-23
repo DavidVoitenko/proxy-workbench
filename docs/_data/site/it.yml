@@ -20,7 +20,7 @@ footer:
   demo: "Demo"
   manual: "Guida utente"
   privacy: "Privacy"
-  press: "Press"
+  press: "Stampa"
   changelog: "Cronologia delle versioni"
   ask: "Fai una domanda"
   problem: "Segnala un problema"
@@ -40,7 +40,7 @@ home:
   phones:
     heading: "Sul telefono"
   shot:
-    alt: "La tabella dei risultati: per ogni proxy il tempo di risposta, il tasso di successo e il paese"
+    alt: "La pagina Proxy: per ogni indirizzo la velocità di risposta, il tipo e il paese"
     caption: "Proxy che hanno superato una verifica. Sono dati di esempio."
   developers:
     heading: "Per gli sviluppatori"
@@ -162,7 +162,7 @@ open:
         sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
         hides: "No, vedono quello del server"
         price: "Noleggio mensile"
-      - way: "Tor, se Tor Browser è installato"
+      - way: "Tor"
         sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo provider può accorgersi che usi Tor."
         hides: "No, vedono quello di un server Tor"
         price: "Gratis, lento"
@@ -332,8 +332,8 @@ download:
   older: "Versioni precedenti"
 
 try:
-  title: "Demo della verifica dei proxy: i risultati nel browser · Proxy Workbench"
-  description: "Prova la schermata dei risultati di Proxy Workbench senza installare niente. Filtra, ordina e confronta verifiche di esempio. La demo non fa richieste di rete."
+  title: "Demo: prova l’app nel browser · Proxy Workbench"
+  description: "Premi Connetti, scegli un paese, cerca proxy: le vere pagine di Proxy Workbench con dati inventati. Niente da installare, nessuna connessione reale."
 
 guides:
   title: "Guide: VPN gratuita, telefono, proxy tuo, proxy gratuiti · Proxy Workbench"

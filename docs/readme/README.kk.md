@@ -18,7 +18,7 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%BD%D2%B1%D1%81%D2%9B%D0%B0&amp;color=0f9d6b" alt="нұсқа" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D0%BF%20%D0%B0%D0%BB%D1%83&amp;color=0f9d6b" alt="жүктеп алу" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Интернет беті: қосылым бар, ел және үлкен дөңгелек түйме көрсетілген" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Қолданба жұмыс істейтін проксилерді тауып, «Көшіру» түймесін көрсетіп тұр" width="410"></picture></a>
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet беті: қосылым бар, ел және үлкен дөңгелек түйме көрсетілген" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Қолданба жұмыс істейтін проксилерді тауып, «Copy» түймесін көрсетіп тұр" width="410"></picture></a>
 
 <sub>Мысал деректері бар қолданба.</sub>
 
@@ -34,8 +34,8 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="қазір жұмыс істейтін сервер" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ел" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="әр 3 сағат сайын тексеріледі" height="20"></a><br>
-<sub>Тексерілген тізім: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">картасы бар тікелей бет</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">елдер бойынша файлдар</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">серверлер</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">проксилер</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="қазір жұмыс істейтін сервер" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ел" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="әр 3 сағат сайын тексеріледі" height="20"></a><br>
+<sub>Тексерілген тізім: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html">картасы бар тікелей бет</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">елдер бойынша файлдар</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">серверлер</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">проксилер</a></sub>
 
 </div>
 
@@ -43,21 +43,21 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 ## Тегін VPN
 
-1. Қолданбаны ашыңыз. Компьютерде **Интернет** бөлімін таңдаңыз.
-2. **Қосылу** түймесін басып, тегін серверлерді пайдалануға келісіңіз.
-3. **Қосылды** деген жазу шыққанша күтіңіз, телефонда **Қосылған** деп көрсетіледі, содан соң сайтты ашыңыз.
+1. Қолданбаны ашыңыз. Компьютерде **Internet** бөлімін таңдаңыз.
+2. Компьютерде **Connect**, телефонда **Қосылу** түймесін басып, тегін серверлерді пайдалануға келісіңіз.
+3. Компьютерде **You are connected** немесе телефонда **Қосылған** деген жазу шыққанша күтіңіз, содан соң сайтты ашыңыз.
 
 [Кезең-кезеңімен қосылу жолы](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Телефондағы Workbench VPN: қосылғаны, елі және жылдамдығы" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: «Елдер» беті, жолақтар әрқайсысының жауап беру жылдамдығын көрсетеді" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: «Өз проксиім» беті және «Тексеру және қосылу» түймесі" width="31%"></a><br><sub>Android телефонындағы дәл сол түйме.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Телефондағы Workbench VPN: қосылғаны, елі және жылдамдығы" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: «Елдер» беті, жолақтар әрқайсысының жауап беру жылдамдығын көрсетеді" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: «Өз серверіңіз немесе прокси» беті және «Тексеру және қосылу» түймесі" width="31%"></a><br><sub>Android телефонындағы дәл сол түйме.</sub></p>
 
 <a id="free-proxies"></a>
 
 ## Тегін проксилер
 
-1. **Тексеру** бөлімін таңдап, проксилер ашуы керек сайтты жазыңыз немесе өрісті бос қалдырыңыз.
-2. **Прокси табу** түймесін басып, алғашқы проксилер шыққанша күтіңіз.
-3. **Мекенжайды көшіру** түймесін басып, оларды бағдарламаңызға қойыңыз.
+1. **Check** бөлімін таңдап, проксилер ашуы керек сайтты жазыңыз немесе өрісті бос қалдырыңыз.
+2. **Find** түймесін басып, алғашқы проксилер шыққанша күтіңіз.
+3. **Copy** түймесін басып, оларды бағдарламаңызға қойыңыз.
 
 20 жұмыс істейтін прокси 4–5 секундта табылды, 3.3.3 нұсқасында бұған 10–31 секунд кететін (үйдегі интернетпен өлшегеніміз).
 
@@ -75,7 +75,7 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 | **Өз прок­сиі­ңіз**<br><sub>Сатушы қойған баға</sub> | Сатушы және интернет қызметін ұсы­ну­шы­ңыз | Күн­де­лікті қол­да­нуға<br>**Болмайды:** HTTPS-сіз құпия­сөз­дер |
 | **Өз сер­ве­рі­ңіз**<br><sub>Серверді жалға алу ақысы</sub> | Тек хостинг ком­па­ниясы | Пошта мен сайт­тарға кіру, күн­де­лікті қол­да­нуға<br>**Болмайды:** сіл­те­ме­сін бейтаныс адам­дарға беру |
 
-Мекенжайыңыз әрдайым жасырылмайды. Экранда **Қосулы, серверсіз** деп тұрса, сайттар нақты мекенжайыңызды көреді. [Мекенжайымды әрдайым жасыру](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> параметрі бұған жол бермейді. [Кім нені көретінін толық білу](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+Мекенжайыңыз әрдайым жасырылмайды. Компьютерде **On, without a server** немесе телефонда **Қосулы, серверсіз** деп тұрса, сайттар нақты мекенжайыңызды көреді. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Мекенжайымды әрдайым жасыру) параметрі бұған жол бермейді. [Кім нені көретінін толық білу](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>Тағы нені білу керек</b></summary>
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | **Windows** (x64, кез келген дерлік комп­ью­тер) | [Орнатқыш](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Орна­ту­сыз ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple чипі (M1 және жаңасы) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, Intel про­цес­соры | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| **Linux** (файл сипат­та­ры­нан іске қосуға рұқсат беріп, ашыңыз) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | Python 3.11+ орна­тыл­ған кез келген жүйе | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Орнату](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Барлық жүктеулер](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Бастапқы код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,51 +165,52 @@ Linux · `sha256sum 'FILE'`
 | Тек рұқсат етілген сайттар ашылатын желі­лерге сервер қорын сақтау | ✓ | ✓ |
 | Интер­нет­сіз қол­дан­баны басқаға беру | ✓ | ✓ |
 | Қайта іске қосыл­ған­нан кейін қайта қосылу | ✓ | ✓ |
+| Ойын консолін немесе теле­ди­дарды қосу | ✓ | ✓ |
 | Android TV мен Google TV-ге арналған қол­дан­ба­мыз | – | ✓ |
 | Telegram-ды сер­вер­сіз қайта қосу | ✓ | – |
 | Қажет емес елдерді алып тастау | ✓ | – |
-| Ойын консолін, теле­ди­дарды немесе роутерді қосу | ✓ | – |
 | Өз сай­ты­ңызда прок­си­лерді тексеру | ✓ | – |
 | Прокси жыл­дам­дығы мен қара тізім­дерді көру | ✓ | – |
 
 Осы және басқа мүмкіндіктер, әрқайсысына жеке нұсқаулық бар:
 
 <details>
-<summary><b>Компьютердегі VPN</b> · <b>20</b></summary>
+<summary><b>Компьютердегі VPN</b> · <b>21</b></summary>
 
 - [Бір түйме](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Қолданба қосылу жолын өзі іздейді: серверсіз, тегін серверлер немесе тексерілген тегін проксилер арқылы.
 - [Ел](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.kk.html). Ең жылдам елді не тегін тізімдердегі кез келген елді таңдаңыз. Қолданба сол жерден сервер іздеп, сайттар сізді шынымен сол елден көретінін тексереді.
 - [Елдерді алып тастау](../vpn/internet-connection.md)<sup>EN</sup> арқылы, мысалы, өзіңіз болғыңыз келмейтін елдерді таңдаңыз.
 - [Жылдамдық пен мекенжай тазалығы](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Бір түйме жылдамдықты, сайттар мекенжайыңызды қалай көретінін және деректің VPN-нен тыс кетіп жатқанын көрсетеді.
-- [Өз проксиіңіз](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Сатушы жіберген жолды қойып, **Тексеру және қосылу** түймесін басыңыз.
-- [Сервер істемей қалса](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, қолданба келесі жұмыс істейтін серверге ауысады. Тегін серверлерге рұқсат берсеңіз, солардың бірін таңдауы мүмкін.
+- [Өз проксиіңіз](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Сатушы жіберген жолды қойып, **Check and connect** түймесін басыңыз.
+- [Сервер істемей қалса](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, қолданба келесі жұмыс істейтін серверге ауысады. Өз серверлеріңіздің ешқайсысы жауап бермесе, бөтен серверді пайдаланбас бұрын сұрайды.
 - [Бүкіл компьютер немесе браузер](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Бір қосқыш барлық қолданбаны VPN арқылы өткізеді. Оны қоспасаңыз, VPN браузер мен көптеген қолданбаға ғана қолданылады.
 - [Ойын консолі, теледидар немесе роутер](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Телефон не компьютер PlayStation, Switch, Apple TV, Samsung, LG немесе Xbox құрылғысына көмектеседі; компьютер роутерге арналған файл дайындайды.
 - [Қай сайттар](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Барлығы, тек тізіміңіздегі сайттар немесе солардан басқасының бәрі, мысалы банк сайтын қоспай.
 - [VPN-сіз қолданбалар](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Қолданбаның өз файлын таңдаңыз: Snap, Flatpak және AppImage бұлай жұмыс істемейді. macOS 27 орнатылған Mac-та қолданбалардың орнына сайттарды көрсетіңіз.
 - [Жарнама мен бақылағыштарды бұғаттау](../vpn/internet-connection.md)<sup>EN</sup>. Әуелде өшірулі. Бейненің ішіндегі жарнама қалуы мүмкін.
-- [Мекенжайымды әрдайым жасыру](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Сонда қолданба серверсіз қосылу жолдарын өткізіп жібереді. **Бүкіл компьютер** режимін қоспасаңыз, браузердегі қоңыраулар мен кейбір қолданбалар VPN-нен тыс қалуы мүмкін.
+- [Мекенжайымды әрдайым жасыру](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Сонда қолданба серверсіз қосылу жолдарын өткізіп жібереді. **Entire computer** режимін қоспасаңыз, браузердегі қоңыраулар мен кейбір қолданбалар VPN-нен тыс қалуы мүмкін.
 - [Бейтаныс адамдардың серверлерінен қорғау](../vpn/strangers-servers.md)<sup>EN</sup>. Сертификатты не бетті алмастырған тегін сервер ажыратылады, ал шифрланбаған беттер ол арқылы ашылмайды.
+- [Жабық қорғаныс](../vpn/double-protection.md)<sup>EN</sup>. Артында Cloudflare WARP тұрған сервер: сервер иесі сайттарыңызды көрмейді, ал Cloudflare мекенжайыңызды көрмейді.
 - [Қосарлы қорғау](../vpn/double-protection.md)<sup>EN</sup>. Екі елдегі екі сервер бірінен соң бірі қолданылады: жолдағы ешкім сізді де, сайттарыңызды да білмейді. Жылдамдық төмендейді.
-- [Қосылым үзілсе, интернетке шықпау](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Әуелде өшірулі. Қосылсаңыз, VPN ажырағанда браузердегі сайттар VPN-сіз ашылмай, қайта қосылғанын күтеді. Барлық қолданбаға қолдану үшін **Бүкіл компьютер** режимін де қосыңыз.
+- [Қосылым үзілсе, интернетке шықпау](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Әуелде өшірулі. Қосылсаңыз, VPN ажырағанда браузердегі сайттар VPN-сіз ашылмай, қайта қосылғанын күтеді. Барлық қолданбаға қолдану үшін **Entire computer** режимін де қосыңыз.
 - [Қосылым үзілгенде хабарлау](../vpn/internet-connection.md)<sup>EN</sup>, бет жабық тұрса да.
-- [Қайта іске қосылғаннан кейін қосылады](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, егер **Компьютер қосылғанда қосылу** параметрін белгілесеңіз. **Бүкіл компьютер** қосулы болса, **Қосылу** түймесін өзіңіз басыңыз: жүйе әр жолы рұқсат сұрайды.
+- [Қайта іске қосылғаннан кейін қосылады](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, егер **Connect when the computer starts** параметрін белгілесеңіз. **Entire computer** қосулы болса, **Connect** түймесін өзіңіз басыңыз: жүйе әр жолы рұқсат сұрайды.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. Хабарламалар серверсіз және еш жерде тіркелгі ашпай-ақ қайта келеді.
 - [Сайт неге ашылмайды](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. Мекенжайды енгізіңіз: себебі қарапайым тілмен түсіндіріледі және көмектесуі мүмкін түйме көрсетіледі.
-- [Браузер кеңейтімі](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. Компьютерге қолданба орнату мүмкін болмағанда Chrome, Edge, Brave, Opera немесе Firefox үшін бір түйме.
+- [Браузер кеңейтімі](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. Қолданба орнату мүмкін болмағанда Chrome, Edge, Brave, Opera немесе Firefox үшін бір түйме. Дайын ZIP мұрағаты жоба сайтында бар, браузер дүкендерінде әзірге жоқ.
 
 </details>
 
 <details>
 <summary><b>Проксилер</b> · <b>8</b></summary>
 
-- [Тегін тізімдер](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. **Табу** жылдам бастау үшін таңдалған 14 тізімді оқиды. **Қосымша баптаулар** ішінен **Қосулы көздердің бәрі** параметрін белгілесеңіз, 113 тізімнің бәрін оқиды. Өз тізімдеріңізді де қоса аласыз.
+- [Тегін тізімдер](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. **Find** жылдам бастау үшін таңдалған 14 тізімді оқиды. **More settings** ішінен **All enabled sources** параметрін белгілесеңіз, 113 тізімнің бәрін оқиды. Өз тізімдеріңізді де қоса аласыз.
 - [Өз проксилеріңізді кез келген түрде қосу](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Жолды, кестені, сатушының хабарламасын немесе сілтемені қойыңыз.
 - [Тегін проксилер арқылы VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Қолданба тек прокси арқылы сайттарыңыз ашылғанда қосылады.
 - [Өз сайттарыңызда тексеру](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>. Нақты сұрауларды қалағаныңызша қайталап жіберіп, күткен жауаппен салыстыру.
 - [Жауап беру уақыты](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> әр іздеген сайын жұмыс істейтін әр прокси үшін көрсетіледі.
-- [Ел](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> елдер дерекқорын **Көздер** бетінен бір рет тегін жүктегеннен кейін көрінеді.
-- [Жылдамдық пен қара тізімдер](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> **Жылдамдық пен тазалықты тексеру** түймесімен тексеріледі. Немесе іздеудің алдында **Тек жылдам** не **Тек таза** параметрін белгілеңіз.
+- [Ел](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> елдер дерекқорын **Sources** бетінен бір рет тегін жүктегеннен кейін көрінеді.
+- [Жылдамдық пен қара тізімдер](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> **Check speed and cleanliness** түймесімен тексеріледі. Немесе іздеудің алдында **Only fast** не **Only clean** параметрін белгілеңіз.
 - [Себептері](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Әр ақаудың түсіндірмесі бар: жауап жоқ, құпиясөз қате, сайт бас тартты және басқалары.
 
 </details>
@@ -225,7 +226,7 @@ Linux · `sha256sum 'FILE'`
 - [Тегін проксилер](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Елдер бойынша қазір жұмыс істеп тұрған 30-ға дейін прокси. Көшіріңіз немесе біреуі арқылы қосылыңыз.
 - [Қай қолданбалар VPN қолданады](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Банк сияқты таңдалған қолданбалардан басқасының бәрі немесе тек таңдалғандары.
 - [Өз проксиіңіз](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Сатушы жіберген жолды қойыңыз немесе кодты сканерлеңіз.
-- [Құпия қорғау](../vpn/double-protection.md)<sup>EN</sup>. Артында Cloudflare WARP тұрған сервер: сервер иесі сайттарыңызды көрмейді, ал Cloudflare мекенжайыңызды көрмейді.
+- [Жабық қорғаныс](../vpn/double-protection.md)<sup>EN</sup>. Артында Cloudflare WARP тұрған сервер: сервер иесі сайттарыңызды көрмейді, ал Cloudflare мекенжайыңызды көрмейді.
 - [Қосарлы қорғау](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Екі елдегі екі сервер: біріншісі сізді біледі, бірақ сайттарды білмейді; екіншісі керісінше.
 - [Бейтаныс адамдардың серверлерінен қорғау](../vpn/strangers-servers.md)<sup>EN</sup>. Қосулы кезде қолданба белгілі сайттардың сертификаттарын қайта-қайта тексеріп, оларды қолдан жасайтын серверді ажыратады.
 - [Сайт ашылмай ма?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html) Телефон себебін өзі табады.
@@ -235,7 +236,7 @@ Linux · `sha256sum 'FILE'`
 - [Жарнама мен бақылағыштарды бұғаттау](../phone/phone-extras.md)<sup>EN</sup>. Тізім қолданбамен бірге келеді. Бейненің ішіндегі жарнама қалуы мүмкін.
 - [Ойындар мен қоңыраулар](../phone/phone-extras.md)<sup>EN</sup>. Қоңыраулар мен ойындарға сервердің жауап беру уақытын тексеріп, жылдамырағын табады және VPN арқылы тек таңдалған ойынды өткізеді.
 - [Мақсатқа сай таңдау](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Бейне, қоңыраулар, ойындар немесе ЖИ: қолданба бірнеше серверді тексеріп, лайықтысын таңдайды.
-- [VPN-ді бөлісу](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Теледидар, ойын консолі, компьютер не басқа телефон экрандағы QR кодын ашып, өзіне арналған қадамдарды көреді.
+- [VPN-ді бөлісу](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Басқа телефон не планшет QR кодын сканерлеп, өзіне арналған қадамдарды көреді. Теледидарда, ойын консолінде немесе компьютерде мекенжай мен портты енгізіңіз.
 - [Үзіліс және жылдам басқару](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). 5, 15 немесе 60 минутқа кідірту, бір сағаттан кейін өшіру, хабарландырудағы түймелер және басты экран виджеті.
 - [Мекенжайды уақыт сайын ауыстыру](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Қосылымды үзбей, әр 10, 30 немесе 60 минут сайын басқа жұмыс істейтін серверге ауысады.
 - [Бейтаныс Wi-Fi желісінде автоматты қосу](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html). Қаласаңыз, VPN бейтаныс желілерде қосылып, үйде өшеді.
@@ -250,7 +251,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>iPhone: үш жол</b> · <b>3</b></summary>
 
-- [Өз серверіңіз болмаса](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Компьютер тегін серверлерді тауып, телефонға өзі жаңарып тұратын тізім береді.
+- [Өз серверіңіз болмаса](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Компьютер тегін серверлерді тауып, телефонға тізім береді. Компьютер қосулы болып, екеуі бір Wi-Fi желісінде тұрса, тізім өзі жаңарып тұрады.
 - [Қолданбасыз](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone сол Wi-Fi арқылы компьютеріңізбен интернетке шығады.
 - [Өз проксиіңізбен](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Компьютерден бір код алған соң, телефон онсыз жұмыс істейді.
 
@@ -310,7 +311,7 @@ Linux · `sha256sum 'FILE'`
 - [Жаңа серверді бірден баптау](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. Debian не Ubuntu орнатылған серверді жалға алыңыз. Қолданба әр өзгерісті көрсетіп, серверді өзі баптайды.
 - [Интернетіңізді бөлісу](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. Жақыныңыз өзіңіз белгілеген күндік шекпен компьютеріңіз арқылы интернетке шыға алады.
 - [Өз кіру серверіңіз](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. Жеті қадам. Қосымша ақы төлемей тұрып мекенжай тексеріледі.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Компьютерде Tor Browser қажет, Android жүйесінде Tor қолданбаның ішінде бар. Tor бұғатталған желілерге арналған көпірлері де бар.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Компьютерде келіскеннен кейін қолданба Tor-ды жүктеп алады (19–34 МБ), ал Android-та ол қолданбаның ішінде бар. Tor-ды бұғаттайтын желілерге арналған көпірлер бар.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, компьютерде және Android жүйесінде Cloudflare шарттарын қабылдағаннан кейін қолданылады.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Өзіңіз әкелетін Psiphon консоль клиентімен және оның баптау файлы арқылы жұмыс істейді.
 - [Басқа ештеңе көмектеспесе](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS арқылы туннель немесе қоңырауға арналған сервер (TURN).
@@ -323,7 +324,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>VPN туралы толық мәлімет</b> · <b>5</b></summary>
 
 - [Ашылуы керек сайттар](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Сегіз сайтқа дейін атаңыз. Қолданба олардың бәрін ашатын тәсілмен ғана қосылады.
-- Mac жүйесіндегі [Сағат жанындағы мәзір](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows жүйесінде алдымен **Кеңейтілген режимді** қосыңыз, содан соң **Қалай жұмыс істейді → Фондық қабат → Жүйелік науа белгішесін көрсету** тармағын таңдап, **Қолдану** түймесін басыңыз.
+- Mac жүйесіндегі [Сағат жанындағы мәзір](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows жүйесінде алдымен **Advanced mode** режимін қосыңыз, содан соң **How it works → The background layer → Show the system tray icon** тармағын таңдап, **Apply** түймесін басыңыз.
 - [Серверсіз сайтқа кіру](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. Қолданба сайт атауын бөліктерге бөліп жібереді, сондықтан кейбір бұғаттаулар оны байқамай қалады.
 - [Шифрланған DNS](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Қолданба сайттардың мекенжайларын қорғалған арна арқылы сұрайды. Ол жақтан жауап болмаса, бұрынғыдай желіңізден сұрайды.
 - [Басқа мекенжай](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Басқа серверді таңдаңыз немесе өз модеміңізге, мобильді проксиіңізге не бұлттағы серверіңізге жаңа мекенжай алыңыз.
@@ -334,7 +335,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Прокси тексеруі туралы толық мәлімет</b> · <b>7</b></summary>
 
 - [Өз проксилеріңіз көп болса](../proxies/own-proxies.md)<sup>EN</sup>. Сатушы берген тізімді түгел қойыңыз. Мекенжай бірнеше минут сайын өзгеруі мүмкін, ал әр браузер профиліне жеке прокси тағайындауға болады.
-- [Анонимдік](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Кеңейтілген режимде** прокси өз мекенжайыңызды сайтқа беретін-бермейтінін көріңіз.
+- [Анонимдік](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** режимінде прокси өз мекенжайыңызды сайтқа беретін-бермейтінін көріңіз.
 - [Жалған сертификаттар](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Тексеріліп жатқан сайттың сертификатын ауыстырғаны анықталған прокси тізімнен алынады.
 - [Тарих](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Бұрынғы тексерулер сақталады, сонда қай проксилер ұзақ жұмыс істейтінін көресіз.
 - [Кесте](../automation/schedule-cli.md)<sup>EN</sup>. Қолданба өзіңіз белгілеген уақытта, үй серверінде де, қайта тексереді.
@@ -347,7 +348,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Бағдарламаларыңызға бір мекенжай</b> · <b>7</b></summary>
 
 - [Бір мекенжай](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` пайдаланушы аты мен құпиясөз арқылы HTTP және SOCKS5 қосылымдарын қабылдап, әр қосылымға жұмыс істейтін прокси тағайындайды.
-- [Өздігінен ауыстыру](../gateway/exit-rotation.md)<sup>EN</sup> қосылым үзілгенде немесе бірнеше минут сайын жүреді, тек оны қоссаңыз болды. https:// сайты қосылудан бас тартса, **Қазір ауыстыру** түймесін басыңыз немесе скриптіңізге сұратқызыңыз.
+- [Өздігінен ауыстыру](../gateway/exit-rotation.md)<sup>EN</sup> қосылым үзілгенде немесе бірнеше минут сайын жүреді, тек оны қоссаңыз болды. https:// сайты қосылудан бас тартса, **Change now** түймесін басыңыз немесе скриптіңізге сұратқызыңыз.
 - [Өз проксилеріңіз бен ақылы проксилер](../gateway/exit-rotation.md)<sup>EN</sup> де қолданылады. Ақылы проксилерге күндік шек қойылған.
 - [Мобильді прокси](../gateway/exit-rotation.md)<sup>EN</sup>. Қолданба провайдердің сілтемесіне сұрау жіберіп, жаңа мекенжайды күтеді.
 - [Бір мекенжайды сақтау](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. Логиндегі сеанс атауы өзіңіз белгілеген уақыт бойы бір проксиді бекітіп қояды.
@@ -382,13 +383,13 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>GitHub-тан дайын тізімді ала салуға неге болмайды?</b></summary>
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Проксилер беті: жиырма мекенжай, әрқайсысының елі, түрі және жауап беру жылдамдығы көрсетілген" width="100%"></picture></a><br><sub>Мысал деректері.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies беті: жиырма мекенжай, әрқайсысының елі, түрі және жауап беру жылдамдығы көрсетілген" width="100%"></picture></a><br><sub>Мысал деректері.</sub></p>
 
 Мекенжайлар бірдей, қолданба ондай тізімдерді де оқиды. Айырмасы тексеруінде.
 
 |  | Дайын тізім | Қолданба |
 | --- | --- | --- |
-| **Қашан** | Файл жасал­ғанда: бірнеше минут, сағат не күн бұрын | Қазір, **Іздеу** түймесін бас­қан­нан кейін |
+| **Қашан** | Файл жасал­ғанда: бірнеше минут, сағат не күн бұрын | Қазір, **Find** түймесін бас­қан­нан кейін |
 | **Қайдан** | Тізімді жасаған адамның комп­ью­те­рі­нен | Комп­ью­те­рі­ңіз бен желі­ңіз­ден |
 | **Нені тек­се­реді** | Автор таңдаған сайтты, егер таңдаса | Өзіңіз жазған сайтты |
 | **Біреуі істемей қалса** | Скрип­ті­ңіз қате береді | Шлюз келе­сі­сін алады |
@@ -398,9 +399,9 @@ Linux · `sha256sum 'FILE'`
 **Әр прокси туралы не білесіз**
 
 - **Әр іздеген сайын:** сайтыңызды аша ма, қаншалықты жылдам жауап береді және істемесе себебі қандай.
-- **Тағы бір түймені басқанда,** **Жылдамдық пен тазалықты тексеру:** жылдамдығы Мбит/с-пен және мекенжай қара тізімдерде бар-жоғы көрсетіледі.
-- **Бір рет тегін жүктегеннен кейін:** әр проксидің елі көрінеді. **Елдер дерекқоры** **Дереккөздер** бетінде.
-- **Кеңейтілген режимде:** прокси өз мекенжайыңызды өткізе ме және ашық спам тізімдерінде (DNSBL) бар ма.
+- **Тағы бір түймені басқанда,** **Check speed and cleanliness:** жылдамдығы Мбит/с-пен және мекенжай қара тізімдерде бар-жоғы көрсетіледі.
+- **Бір рет тегін жүктегеннен кейін:** әр проксидің елі көрінеді. **Country database** **Sources** бетінде.
+- **Advanced mode режимінде:** прокси өз мекенжайыңызды өткізе ме және ашық спам тізімдерінде (DNSBL) бар ма.
 
 </details>
 
@@ -435,7 +436,7 @@ EN белгісі бар беттер ағылшын тілінде.
 - **Мәселе:** [жұмыс істемейді](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.kk.html) · [сайт ашылмайды](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [бұл сервер жарай ма?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [тек бірнеше сайт ашылады](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.kk.html) · [жаңа компьютерге көшіру](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [қолданбаны өшіру](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
 - **Тәжірибелі пайдаланушыларға:** [жеке VPN: не сатып алу керек](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [өз серверіңіз](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [жаңа сервер](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [өз кіру серверіңіз](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [интернетіңізді бөлісу](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
 
-[Пайдаланушы нұсқаулығы](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Барлық құжат](https://davidvoitenko.github.io/proxy-workbench/guides.html) · [Веб-сайт](https://davidvoitenko.github.io/proxy-workbench/)
+[Пайдаланушы нұсқаулығы](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Барлық құжат](https://davidvoitenko.github.io/proxy-workbench/guides.kk.html) · [Веб-сайт](https://davidvoitenko.github.io/proxy-workbench/index.kk.html)
 
 <a id="where-it-works"></a>
 
@@ -476,6 +477,7 @@ EN белгісі бар беттер ағылшын тілінде.
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## Әзірлеушілерге
 

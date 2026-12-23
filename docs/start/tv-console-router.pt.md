@@ -27,7 +27,7 @@ Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switc
 ## PlayStation, Nintendo Switch ou TV com configuração de proxy (pelo computador)
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o app? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
-2. Pressione **Celular e outros dispositivos**, depois **TV e console** e **Console ou TV com configuração de proxy**.
+2. Pressione **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador**, depois **TV e console** e **Console ou TV com configuração de proxy**.
 3. Pressione **Mostrar endereço e porta**. Os campos **Endereço** e **Porta** aparecem nessa página (geralmente a porta `8888`, `8080` ou `3128`). Em uma rede Wi-Fi pública sem senha, o app pergunta antes, pois outras pessoas usam essa rede.
 4. No console ou na TV, abra as configurações de rede, escolha sua rede doméstica, ative o servidor proxy e digite esse endereço e essa porta. Deixe o nome de usuário e a senha em branco.
 5. Inicie o teste de internet no console. O computador pergunta se o aparelho é seu: pressione **Sim, permitir**.
@@ -70,7 +70,7 @@ O arquivo `/proxy.pac` envia os sites públicos pelo celular sem recorrer a uma 
 
 ## Para quem entende do assunto: um roteador
 
-O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuitos param com frequência e, nesse caso, a casa inteira fica sem internet. Em **Celular e outros dispositivos → Roteador**, o app cria um arquivo para um roteador com WireGuard ou OpenClash e explica o que fazer com ele.
+O roteador precisa de [um servidor seu](i-have-a-key.pt.md). Servidores gratuitos param com frequência e, nesse caso, a casa inteira fica sem internet. Em **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador → Roteador**, o app cria um arquivo para um roteador com WireGuard ou OpenClash e explica o que fazer com ele.
 
 ## Se não funcionou
 

@@ -34,7 +34,7 @@ Em algumas versões do Windows, o Hotspot móvel compartilha diretamente o adapt
 
 ## Um roteador
 
-Essa é a opção mais confiável para o Xbox, e o computador pode ficar desligado. Você precisa de [seu próprio servidor](i-have-a-key.pt.md). No Proxy Workbench, abra **Celular e outros dispositivos** → **Roteador** e salve um arquivo para WireGuard ou OpenClash. Veja [TV, videogame ou roteador](tv-console-router.pt.md) e [configuração do roteador](../phone/other-devices.md#router).
+Essa é a opção mais confiável para o Xbox, e o computador pode ficar desligado. Você precisa de [seu próprio servidor](i-have-a-key.pt.md). No Proxy Workbench, abra **Todos os métodos e ajustes → Conectar um celular, uma TV, um console ou um roteador** → **Roteador** e salve um arquivo para WireGuard ou OpenClash. Veja [TV, videogame ou roteador](tv-console-router.pt.md) e [configuração do roteador](../phone/other-devices.md#router).
 
 ## Como verificar se está funcionando
 

@@ -13,6 +13,11 @@ order: 30
 
 از سمت چپ **اینترنت** را انتخاب کنید و به نوشتهٔ بزرگ نگاه کنید. آن می‌گوید چه اتفاقی افتاده است. سمت چپ **اینترنت** را نمی‌بینید؟ نسخهٔ 4.0.0 یا جدیدتر را از [صفحهٔ بارگیری](https://davidvoitenko.github.io/proxy-workbench/download.html) بارگیری کنید.
 
+برنامهٔ رایانه هنوز زبان فارسی ندارد و متن را به انگلیسی نشان می‌دهد. نام‌های این راهنما در آن به این شکل دیده می‌شوند:
+
+- خط بزرگ: **Not connected** (وصل نیست)، **Looking for a server** (در حال پیدا کردن سرور)، **You are connected** (وصل هستید)، **On, without a server** (روشن، بدون سرور)، **Weak connection** (اتصال ضعیف است)، **Not yet** (هنوز نه)، **No internet** (اینترنت نیست)
+- دکمه‌ها و واژه‌های دیگر: **Internet** (اینترنت)، **Try again** (تلاش دوباره)، **All ways and settings** (همهٔ روش‌ها و تنظیمات)، **Find out why a site does not open** (پیدا کنید چرا سایت باز نمی‌شود)، **For experienced people** (برای کاربران باتجربه)، **My servers** (سرورهای من)، **Check all** (بررسی همه)، **Does not work** (کار نمی‌کند)، **Connect** (وصل شوید)، **Disconnect** (قطع اتصال)، **Details** (جزئیات)، **Restore the settings** (برگرداندن تنظیمات)، **Advanced mode** (حالت پیشرفته)، **How it works** (روش کار)، **Report a problem** (گزارش مشکل)، **Copy report** (کپی گزارش)
+
 **دکمه‌ای که باید بزنید: تلاش دوباره**
 
 ## نوشته چه می‌گوید

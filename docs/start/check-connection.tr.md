@@ -25,8 +25,8 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 
 ## Android telefonda
 
-1. [Workbench VPN](phone-android.tr.md) içinde **Bağlandı** yazmasını bekleyin ve **Hız ve adres**'e dokunun. Aynı sayfayı **Daha fazla** altında da bulabilirsiniz.
-2. **Kontrol et**'e dokunun. Yaklaşık yarım dakika sürer ve en fazla 25 MB veri kullanır. Mobil veri kullanıyorsanız uygulama önce sorar.
+1. [Workbench VPN](phone-android.tr.md) içinde **Bağlandı** yazmasını bekleyin, sonra **Daha fazla** ve **Hız ve adres**'e dokunun. Ana sayfadaki trafik kartı da aynı sayfayı açar.
+2. **Denetle**'ye dokunun. Yaklaşık yarım dakika sürer ve en fazla 25 MB veri kullanır. Mobil veri kullanıyorsanız uygulama önce sorar.
 3. Sonuç kötü mü? **Başka sunucu**'ya dokunun ve başka bir ülke ya da sunucu seçin.
 
 ## Bu ifadeler ne anlama geliyor?

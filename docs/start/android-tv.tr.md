@@ -23,7 +23,7 @@ Android 10 veya daha yeni bir sürüm gerekir. `android-arm64.apk` dosyasını i
 
 - **TV'deki tarayıcı veya Downloader ile.** TV'de tarayıcıyı ya da Downloader uygulamasını açın, [indirme sayfasına](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) gidin ve Android APK'sını indirin.
 - **USB belleğiyle.** APK'yı bilgisayara indirin, USB belleğe kopyalayın, belleği TV'ye takın ve dosya yöneticisinde açın.
-- **Android telefondan Wi-Fi ile paylaşarak.** Telefonda **Workbench VPN**'i açın, **Daha fazla → Uygulamayı paylaşın → Wi-Fi ile paylaş**'a dokunun. Aynı Wi-Fi ağındaki TV tarayıcısında veya Downloader'da telefonda gösterilen adresi açın, kodu girin ve internet bağlantısı olmasa bile APK'yı indirin.
+- **Android telefondan Wi-Fi ile paylaşarak.** Telefonda **Workbench VPN**'i açın, **Daha fazla → Uygulamayı paylaşın → GitHub açılmıyor mu? → Wi-Fi ile paylaş**'a dokunun. Aynı Wi-Fi ağındaki TV tarayıcısında veya Downloader'da telefonda gösterilen adresi açın, kodu girin ve internet bağlantısı olmasa bile APK'yı indirin.
 
 ### Kuruluma izin verin ve uzaktan kumandayla bağlanın
 
@@ -47,7 +47,7 @@ Uygulamayı yüklemek istemiyorsanız Android TV ve Google TV'de elle proxy ayar
 Ev tipi Samsung (Tizen) ve LG (webOS) TV'lerin çoğunda ağ menüsünde proxy ayarı yoktur, yalnızca IP ve DNS bulunur. Elle proxy ayarı yalnızca bazı eski veya ticari modellerde vardır.
 
 - **Apple TV (tvOS).** Ev tipi Apple TV modellerinde Wi-Fi veya Ağ ayarları altında elle proxy menüsü yoktur (tvOS'te proxy'ler yalnızca MDM veya Apple Configurator yapılandırma profilleriyle ayarlanır). [Kendi sunucunuz](i-have-a-key.tr.md) ile çalışan bir yönlendirici, VPN'e bağlı bilgisayar veya telefondan AirPlay ile ekranın tamamını yansıtma ya da bilgisayardan HDMI kablosu kullanın.
-- **TV'de proxy ayarı varsa.** VPN'i Android telefondan (**Daha fazla → VPN'i paylaş**) veya bilgisayardan (**Telefon ve diğer cihazlar → TV ve oyun konsolu**) paylaşın. TV'nin proxy menüsüne adresi ve bağlantı noktasını girin, kullanıcı adı ile parola alanlarını boş bırakın ve **Evet**'e dokunun. Proxy üzerinden mağaza, video ve indirmeler geçer (yalnızca TCP). UDP kullanan çevrimiçi oyunlar ve TV proxy'sini kullanmayan uygulamalar bu bağlantıdan geçmez. Paylaşım durduğunda TV'nin yeniden internete bağlanabilmesi için TV'deki proxy'yi kapatın.
+- **TV'de proxy ayarı varsa.** VPN'i Android telefondan (**Daha fazla → VPN'i paylaş**) veya bilgisayardan (**Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın → TV ve oyun konsolu**) paylaşın. TV'nin proxy menüsüne adresi ve bağlantı noktasını girin, kullanıcı adı ile parola alanlarını boş bırakın ve **Evet**'e dokunun. Proxy üzerinden mağaza, video ve indirmeler geçer (yalnızca TCP). UDP kullanan çevrimiçi oyunlar ve TV proxy'sini kullanmayan uygulamalar bu bağlantıdan geçmez. Paylaşım durduğunda TV'nin yeniden internete bağlanabilmesi için TV'deki proxy'yi kapatın.
 - **HDMI kablosu veya ekranın tamamını yansıtma.** Proxy Workbench çalıştıran bilgisayarı HDMI kablosuyla TV'ye bağlayın ve videoyu bilgisayarda açın. Video oynatıcıdaki yayın veya AirPlay düğmesi işe yaramaz, çünkü videoyu TV kendisi VPN'i kullanmadan yükler. Bunun yerine ekranın tamamını yansıtın (bazı ücretli hizmetler yansıtmayı yasaklar).
 - **Yönlendirici.** WireGuard veya OpenClash kullanan bir yönlendirici ve [kendi sunucunuz](i-have-a-key.tr.md), bilgisayar kapalıyken de çalışır. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) kılavuzuna bakın.
 

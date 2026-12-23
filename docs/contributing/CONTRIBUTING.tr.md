@@ -68,6 +68,12 @@ Normal ağ geçidi testleri taklit edilmiş bir arayüz sağlar ve dinleyici loo
 
 Kontrol API’sindeki değişikliklerde ilgili rotaları ve paketlenmiş [OpenAPI belgesini](../../proxy_workbench/openapi.json) birlikte güncelleyin. API’yi `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` komutuyla doğrulayın. İsteğe bağlı API dayanıklılık testi macOS ve Linux'ta `python -m tests.support.soak_api --seconds 900` komutuyla çalışır.
 
+## Katkınızın lisansı
+
+Yeni katkılar, değiştirdiğiniz klasörün lisansına tabi olur: `native/android-vpn` içinde GPL-3.0-only, `integrations/n8n`, `integrations/home-assistant`, `examples/` ve `integrations/` içindeki entegrasyon tariflerinde MIT, diğer tüm klasörlerde AGPL-3.0-only.
+
+Bir katkı göndererek proje yazarının (Davyd Voitenko) bunu başka koşullar altında da yayımlamasına izin vermiş olursunuz. Telif hakkınızı ve kendi kodunuzu istediğiniz yerde kullanma hakkınızı korursunuz. Hiçbir şey imzalamanız gerekmez. [Bölümün tamamı İngilizce](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull request'ler
 
 - Her pull request'i tek değişiklikle sınırlayın; test ekleyin veya mevcut testleri güncelleyin.
@@ -81,4 +87,4 @@ Güvenlik açıklarını herkese açık issue yerine [GitHub güvenlik bildiriml
 
 ## Sorumlu kullanım
 
-Katkılar projenin amacına uygun olmalı: mühendislik deneyleri, erişilebilirlik ölçümleri ve kalite kontrolleri. [README](../../README.md) dosyasındaki **Sorumlu kullanım** bölümüne bakın.
+Katkılar projenin amacına uygun olmalı: mühendislik deneyleri, erişilebilirlik ölçümleri ve kalite kontrolleri. [Privacy and responsible use](../privacy.md#before-your-first-check) bölümüne bakın (İngilizce).

@@ -37,15 +37,17 @@ Bir neçə saytdan başqa hər şey sizə bağlıdırsa, heç kim şəbəkədən
 
 ## Kompüterdə
 
+Kompüterdəki proqram hələ Azərbaycan dilində mövcud deyil və ingiliscə göstərilir. Buna görə onun düymələrinin adları burada mötərizədə mənası ilə birlikdə ingiliscə verilir.
+
 1. Telefonda Wi-Fi-ni və VPN-i söndürün, sonra giriş nöqtəsini yandırın (iPhone-da **Şəxsi giriş nöqtəsi**). Kompüteri telefona qoşun. İndi kompüter mobil internetdən istifadə edir.
-2. Proxy Workbench-i açın və solda **İnternet** bölməsini seçin. Tətbiq hələ quraşdırılmayıb? [Yükləyin](https://davidvoitenko.github.io/proxy-workbench/download.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Bütün üsullar və ayarlar**, sonra **Saytın niyə açılmadığını öyrənin** düyməsinə basın.
-4. **Burada yalnız icazə verilən saytların açılıb-açılmadığını yoxlayın** düyməsinə basın və cavabı oxuyun.
-   - **“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”** [Bir düymə](connect.md) kifayətdir.
-   - **“Bu şəbəkədə indi yalnız icazə verilən siyahıdakı saytlar açılır.”** 5-ci addıma keçin.
+2. Proxy Workbench-i açın və solda **Internet** (İnternet) bölməsini seçin. Tətbiq hələ quraşdırılmayıb? [Yükləyin](https://davidvoitenko.github.io/proxy-workbench/download.html) və [təhlükəsiz açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. **All ways and settings** (Bütün üsullar və ayarlar), sonra **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin) düyməsinə basın.
+4. **Check whether only allowed sites open here** (Burada yalnız icazə verilən saytların açılıb-açılmadığını yoxlayın) düyməsinə basın və cavabı oxuyun.
+   - **“This network has no allowed list.”** (“Bu şəbəkədə icazə verilən saytların siyahısı yoxdur.”) [Bir düymə](connect.md) kifayətdir.
+   - **“Only sites from an allowed list open on this network now.”** (“Bu şəbəkədə indi yalnız icazə verilən siyahıdakı saytlar açılır.”) 5-ci addıma keçin.
    - **Aydın cavab yoxdur.** Hələlik tətbiq üç ölkənin icazə verilən saytlarını tanıyır. Başqa yerlərdə əllə yoxlayın: bankınız açılır, amma `wikipedia.org` və `github.com` açılmırsa, 5-ci addıma keçin.
-5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Qoşulun** düyməsinə basın. Ev internetində çox vaxt belə siyahı olmur.
-6. Başqa şəbəkə yoxdur? Elə buradaca **Qoşulun** düyməsinə basın. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
+5. Ev Wi-Fi-si kimi başqa şəbəkəyə qoşulun və **Connect** (Qoşulun) düyməsinə basın. Ev internetində çox vaxt belə siyahı olmur.
+6. Başqa şəbəkə yoxdur? Elə buradaca **Connect** (Qoşulun) düyməsinə basın. Tətbiq əvvəlcədən saxladığı serverləri yoxlayacaq.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="İcazə verilən saytların siyahısının yoxlanma cavabı" width="440">
 
@@ -55,7 +57,7 @@ Yanınızda kompüter yoxdur, yalnız iPhone var? Telefonda bankınız açılır
 
 Belə şəbəkədə artıq heç nə yükləmək olmur. Buna görə kompüterdəki tətbiq serverləri əvvəlcədən saxlayır.
 
-1. Bir dəfə **Qoşulun** düyməsinə basın və **Aydındır, qoşul** düyməsi ilə pulsuz serverlərə icazə verin.
+1. Bir dəfə **Connect** (Qoşulun) düyməsinə basın və **Got it, connect** (Aydındır, qoşul) düyməsi ilə pulsuz serverlərə icazə verin.
 2. Tətbiqi arabir işlədin. O, gündə bir dəfə işlək 200 serverədək ehtiyatı yeniləyib kompüterinizdə saxlayır.
 3. Ehtiyatı yaxınlarınıza da verin: [tətbiqi internetsiz paylaşın](without-internet.md).
 

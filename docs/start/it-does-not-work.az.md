@@ -13,6 +13,11 @@ order: 30
 
 Solda **İnternet** bölməsini seçin və iri yazıya baxın. Orada nə baş verdiyi göstərilir. Solda **İnternet** yoxdur? [Yükləmə səhifəsindən](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 və ya daha yeni versiyanı endirin.
 
+Kompüter proqramında hələ Azərbaycan dili yoxdur və o, ingilis dilini göstərir. Bu təlimatdakı adlar orada belə görünür:
+
+- Böyük sətir: **Not connected** (Qoşulmayıb), **Looking for a server** (Server axtarılır), **You are connected** (Qoşulmusunuz), **On, without a server** (Aktivdir, serversiz), **Weak connection** (Zəif bağlantı), **Not yet** (Hələ yox), **No internet** (İnternet yoxdur)
+- Düymələr və digər sözlər: **Internet** (İnternet), **Try again** (Yenidən yoxla), **All ways and settings** (Bütün üsullar və ayarlar), **Find out why a site does not open** (Saytın niyə açılmadığını öyrənin), **For experienced people** (Təcrübəli istifadəçilər üçün), **My servers** (Serverlərim), **Check all** (Hamısını yoxlayın), **Does not work** (İşləmir), **Connect** (Qoşulun), **Disconnect** (Bağlantını kəsin), **Details** (Ətraflı), **Restore the settings** (Ayarları bərpa edin), **Advanced mode** (Təkmil rejim), **How it works** (Necə işləyir), **Report a problem** (Problem barədə məlumat verin), **Copy report** (Hesabatı kopyalayın)
+
 **Lazım olan düymə: Yenidən yoxla**
 
 ## Yazıda nə göstərilir

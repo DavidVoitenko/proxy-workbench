@@ -197,7 +197,7 @@ Tahmin yürütmedik: “bulunamadı”, incelediğimiz sayfalarda o fiyata rastl
 ### Büyük siparişten önce kontrol edin
 
 1. En küçük ürünü alın: bir adres, bir GB veya bir gün.
-2. Bilgisayarda **Kendi proxy’m var**'a basın; Android'de **Daha fazla → Kendi sunucum veya proxy** bölümünü açın. Satıcının verdiği satırı yapıştırıp **Denetleyin ve bağlanın**'a basın.
+2. Bilgisayarda **Kendi proxy’m var**'a basın; Android'de **Daha fazla → Kendi sunucum veya proxy** bölümünü açın. Satıcının verdiği satırı yapıştırın. Bilgisayarda **Denetleyin ve bağlanın**'a, Android'de **Denetle ve bağlan**'a basın.
 3. [Hız ve adres temizliği](../vpn/speed-and-cleanliness.md) sayfasında ülkeyi, hızı ve adresin bulunduğu listeleri kontrol edin.
 4. İhtiyacınız olan siteyi açın. Bir iki gün sorunsuz çalışıyor mu? O zaman daha fazlasını alın.
 

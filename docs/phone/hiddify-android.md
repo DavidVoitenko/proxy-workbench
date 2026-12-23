@@ -9,8 +9,7 @@ blocking, use the corresponding structured profile in its intended client.
 If you only want to open blocked sites, start with
 [Workbench VPN](personal-vpn-android.md#open-blocked-sites). It takes a key from a
 link, a QR code or a file, chooses a working one itself and also works without
-a server. It does not take the HTTPS exits of this page: its **Add a key** skips
-them.
+a server.
 
 ## Add one device
 
@@ -57,7 +56,7 @@ separately in Hiddify. Change any exposed proxy credentials as well.
 
 Android runs one VPN at a time. Connecting in Hiddify stops Workbench VPN, and the
 other way round. The profiles and keys of both apps stay. While Hiddify is
-connected, **Why does this site not open?** in Workbench VPN asks you to turn
+connected, **A site does not open?** in Workbench VPN asks you to turn
 the other VPN off, because the answer would describe its route.
 
 ## Проверка на Android

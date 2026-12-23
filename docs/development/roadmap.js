@@ -125,7 +125,13 @@ function row(item) {
     body.append(node('h3', subhead), node('p', item.todo));
   }
   const refs = node('div', '', 'references');
-  if (item.guide) refs.append(link('Инструкция ↗', item.guide));
+  if (item.guide) {
+    // On the site only the guides of docs/start keep their folder.
+    const early = /^(ai-services|allowed-sites-only|check-connection|choose-country|extension|find-free-proxies|own-proxy|phone-android|phone-iphone|site-does-not-open|tv-console-router|without-internet)\./;
+    const guide = node('a', 'Инструкция');
+    guide.href = (early.test(item.guide) ? 'start/' : '') + item.guide.replace(/\.md$/, '.html');
+    refs.append(guide);
+  }
   refs.append(link(sources[code][0] + ' · ' + item.number + ' ↗', sources[code][1] + '#feature-' + item.id),
               button('Ссылка на пункт', event => copyLink(item.id, event.currentTarget)));
   body.append(refs);

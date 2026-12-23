@@ -4,8 +4,10 @@ Use `proxy-workbench mobile-kit` or `python -m proxy_workbench.mobile_kit` on
 a trusted computer. Carry the folder separately from the [core kit](../proxies/offline-kit.md).
 The tool works with one local APK supplied by the operator. Creation,
 signing and verification leave Android devices alone. Only an explicitly
-confirmed `install` requests installation. Workbench supplies no Android
-client of its own. It never downloads, launches or repackages the APK.
+confirmed `install` requests installation. The tool brings no
+APK of its own and never downloads, launches or repackages one. The project has its own Android app,
+[Workbench VPN](personal-vpn-android.md). You can [pass it on without internet](../start/without-internet.md)
+without this tool.
 
 ## Prepare a folder
 

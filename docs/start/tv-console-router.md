@@ -27,7 +27,7 @@ Short guides by device: [PlayStation](playstation.md) · [Nintendo Switch](ninte
 ## PlayStation, Nintendo Switch, a TV with a proxy setting (from a computer)
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
-2. Press **Phone and other devices**, then **TV and console** and **Console, or a TV with a proxy setting**.
+2. Press **All ways and settings → Connect a phone, a TV, a console or a router**, then **TV and console** and **Console, or a TV with a proxy setting**.
 3. Press **Show the address and the port**. The **Address** and **Port** appear on that page (usually port `8888`, `8080` or `3128`). On a public Wi-Fi without a password, the app asks first because strangers share that network.
 4. On the console or TV, open the network settings, choose your home network, turn on the proxy server and type this address and port. Leave the name and the password empty.
 5. Start the internet check on the console. The computer asks whether the device is yours: press **Yes, allow**.
@@ -70,7 +70,7 @@ The `/proxy.pac` file sends public sites through the phone without falling back 
 
 ## For experienced people: a router
 
-The router needs [a server of your own](i-have-a-key.md). Free servers stop often, and then the whole home would be offline. Under **Phone and other devices → Router** the app makes a file for a router with WireGuard or OpenClash and says what to do with it.
+The router needs [a server of your own](i-have-a-key.md). Free servers stop often, and then the whole home would be offline. Under **All ways and settings → Connect a phone, a TV, a console or a router → Router** the app makes a file for a router with WireGuard or OpenClash and says what to do with it.
 
 ## If it did not work
 

@@ -34,7 +34,7 @@ Selon la version de Windows, le point d’accès mobile peut partager directemen
 
 ## Routeur
 
-C’est la méthode la plus fiable pour la Xbox, et l’ordinateur peut rester éteint. Il vous faut [votre propre serveur](i-have-a-key.fr.md). Dans Proxy Workbench, ouvrez **Téléphone et autres appareils** → **Routeur** et enregistrez un fichier pour WireGuard ou OpenClash. Voir [télé, console ou routeur](tv-console-router.fr.md) et [configurer un routeur](../phone/other-devices.md#router).
+C’est la méthode la plus fiable pour la Xbox, et l’ordinateur peut rester éteint. Il vous faut [votre propre serveur](i-have-a-key.fr.md). Dans Proxy Workbench, ouvrez **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur** → **Routeur** et enregistrez un fichier pour WireGuard ou OpenClash. Voir [télé, console ou routeur](tv-console-router.fr.md) et [configurer un routeur](../phone/other-devices.md#router).
 
 ## Comment vérifier que cela fonctionne
 

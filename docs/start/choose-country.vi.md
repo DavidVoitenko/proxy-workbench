@@ -17,13 +17,15 @@ Một số trang web chỉ mở cho khách truy cập từ một số quốc gia
 
 ## Trên máy tính
 
-1. Mở Proxy Workbench rồi chọn **Trang chủ** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Nhấn **Quốc gia**. Đã kết nối? Nhấn vào thẻ có tên quốc gia.
-3. Nhập tên quốc gia bằng ngôn ngữ của bạn hoặc tiếng Anh. Bạn cũng có thể nhập mã gồm hai chữ cái.
-4. Nhấn vào quốc gia đó. Ứng dụng kiểm tra máy chủ ở đó, mất tối đa một phút. Kết nối hiện tại vẫn hoạt động trong lúc chờ.
-5. Khi thấy **Đã kết nối**, hãy mở trang web.
+Chương trình trên máy tính chưa có bằng tiếng Việt và hiển thị bằng tiếng Anh. Vì vậy, tên các nút của chương trình ở đây được viết bằng tiếng Anh, kèm nghĩa trong ngoặc.
 
-Mũi tên cạnh quốc gia mở trang của quốc gia đó. Trang này hiển thị tối đa 50 máy chủ đã tìm thấy, cùng tốc độ và thời điểm kiểm tra gần nhất của từng máy chủ. Nhấn vào máy chủ để chuyển sang máy chủ đó, nhấn ngôi sao để ưu tiên thử máy chủ đó trước, hoặc nhấn biểu tượng vòng tròn có dấu gạch chéo để không dùng máy chủ đó nữa. **Tìm thêm máy chủ ở đây** không ngắt kết nối.
+1. Mở Proxy Workbench rồi chọn **Internet** ở bên trái. Chưa có ứng dụng? [Tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi [mở an toàn](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Nhấn **Country** (Quốc gia). Đã kết nối? Nhấn vào thẻ có tên quốc gia.
+3. Nhập tên quốc gia bằng tiếng Anh. Bạn cũng chỉ cần nhập hai chữ cái mã của quốc gia.
+4. Nhấn vào quốc gia đó. Ứng dụng kiểm tra máy chủ ở đó, mất tối đa một phút. Kết nối hiện tại vẫn hoạt động trong lúc chờ.
+5. Khi thấy **You are connected** (Đã kết nối), hãy mở trang web.
+
+Mũi tên cạnh quốc gia mở trang của quốc gia đó. Trang này hiển thị tối đa 50 máy chủ đã tìm thấy, cùng tốc độ và thời điểm kiểm tra gần nhất của từng máy chủ. Nhấn vào máy chủ để chuyển sang máy chủ đó, nhấn ngôi sao để ưu tiên thử máy chủ đó trước, hoặc nhấn biểu tượng vòng tròn có dấu gạch chéo để không dùng máy chủ đó nữa. **Find more servers here** (Tìm thêm máy chủ ở đây) không ngắt kết nối.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Danh sách quốc gia và tốc độ của từng quốc gia" width="440">
 
@@ -45,19 +47,19 @@ Mũi tên cạnh quốc gia mở trang của quốc gia đó. Trang này hiển 
 - **Trong danh sách.** Số máy chủ được ghi là thuộc quốc gia này. Chưa biết có bao nhiêu máy chủ hoạt động.
 - **Đang hoạt động.** Số máy chủ đã mở trang web trên máy tính hoặc điện thoại của bạn.
 - **Các vạch.** Càng nhiều vạch, quốc gia phản hồi càng nhanh. Máy chủ ở đó đã hoạt động và ứng dụng xác nhận máy chủ thực sự ở quốc gia này.
-- **Đang tìm máy chủ ở đó.** Danh sách hôm nay không có máy chủ nào ghi là ở quốc gia này. Nhấn vào quốc gia trên máy tính để ứng dụng tìm lại. Điện thoại không hiển thị các quốc gia như vậy.
+- **We will look for a server there** (Đang tìm máy chủ ở đó). Danh sách hôm nay không có máy chủ nào ghi là ở quốc gia này. Nhấn vào quốc gia trên máy tính để ứng dụng tìm lại. Điện thoại không hiển thị các quốc gia như vậy.
 - **Ngôi sao.** Điện thoại hoặc máy tính sẽ ưu tiên thử máy chủ có ngôi sao. Bạn tự chọn máy chủ đó.
 
-Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của bạn? Trên máy tính, nhấn **Không kết nối qua…** ở cuối danh sách rồi đánh dấu quốc gia đó.
+Không muốn dùng một quốc gia nào đó, chẳng hạn quốc gia của bạn? Trên máy tính, nhấn **Don’t connect through…** (Không kết nối qua…) ở cuối danh sách rồi đánh dấu quốc gia đó.
 
-Để quay lại, chọn **Nhanh nhất**. Trên điện thoại Android, chọn **Nhanh nhất**.
+Để quay lại, chọn **The fastest one** (Nhanh nhất). Trên điện thoại Android, chọn **Nhanh nhất**.
 
 **Điều cần biết.** Người lạ vận hành các máy chủ này và thấy bạn mở trang web nào. Đừng dùng chúng cho mật khẩu hoặc ngân hàng.
 
 ## Nếu không hoạt động
 
-- **Không tìm thấy máy chủ hoạt động ở đó.** Nhấn **Tìm thêm**. Trên điện thoại Android, nhấn **Tìm tiếp**. Bạn cũng có thể chọn quốc gia bên cạnh đang hoạt động.
-- **Máy chủ chậm.** Nhấn **Máy chủ khác** để chuyển sang máy chủ tiếp theo trong cùng quốc gia.
+- **Không tìm thấy máy chủ hoạt động ở đó.** Nhấn **Search for more** (Tìm thêm). Trên điện thoại Android, nhấn **Tìm tiếp**. Bạn cũng có thể chọn quốc gia bên cạnh đang hoạt động.
+- **Máy chủ chậm.** Nhấn **Another server** (**Máy chủ khác**) để chuyển sang máy chủ tiếp theo trong cùng quốc gia.
 - **Bạn cần dùng một quốc gia mỗi ngày.** Máy chủ miễn phí thường xuất hiện rồi biến mất. [Proxy riêng của bạn](own-proxy.md) ở quốc gia đó ổn định hơn.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).

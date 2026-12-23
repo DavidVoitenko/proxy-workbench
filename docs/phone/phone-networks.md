@@ -6,10 +6,10 @@ Workbench VPN on Android has extra network checks, site and traffic rules, notif
 ## Check whether my network opens only approved sites
 
 1. Open [Workbench VPN](../start/phone-android.md) on your phone and tap **More** at the bottom.
-2. Under **Check**, tap **A site does not open?** (You can also open it through **More** → **Help**.)
+2. Under **Check**, tap **A site does not open?**
 3. Tap **More details**.
 4. Tap **Check whether only allowed sites open here**.
-5. If **Always hide my address** is on, the app asks **Sites will see your real address. Check anyway?** Tap **Check** to continue.
+5. If you are connected through a server, or if **Always hide my address**, sealed or double protection is on, the app first says: **This check bypasses the VPN, so the site will see your address and your provider will know which site you’re checking.** Tap **Check** to continue.
 6. Read the result: the app tells you whether only approved sites open and lists which sites opened or stayed silent. If the phone clock is wrong, it shows **The date or time of this phone is wrong, so sites do not open.** with the button **Open date settings**.
 
 The check contacts sites directly outside the VPN, so your real IP address is visible during it. If the network allows only approved sites, try another network or read [Only approved sites open](../start/allowed-sites-only.md).
@@ -96,12 +96,14 @@ The other person’s computer must stay on with sharing turned on, and their int
 3. Scroll to the bottom to see the installed **Workbench VPN** version and the core version (**Core: Mihomo 1.19.35.**).
 
 - **The app has closed because of an error.** Appears only after a crash; shows error details with no sites, servers or addresses so you can copy them if needed.
-- **A site does not open?** Checks why a specific site fails to open or whether the network opens only approved sites.
+- **Is everything all right.** Checks the phone, the network and the app in one tap and shows what to fix first.
 - **How safe is it?** Explains who sees your sites for each kind of connection and what to do if you entered a password through a stranger’s server.
 - **I was given a file.** Opens a received file with servers or an app update without internet.
+- **Move to another phone.** Moves your own servers, starred servers and settings, protected with a one-time phrase.
 - **Somebody asked me to check.** Runs a network check task someone sent you and prepares an answer.
-- **Share what works here.** Builds a short report without your addresses or names and lets you review it before opening the GitHub form.
 - **Licenses.** Shows the GPL-3.0 license, the source code link and third-party notices.
+
+**A site does not open?** is in **More** under **Check**, and **Share what works here** is in **More → For experienced people**.
 
 ## If it did not work
 

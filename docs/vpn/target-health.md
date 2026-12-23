@@ -466,8 +466,7 @@ auxiliary probes. Ordinary checks must leave fresh-result reuse off. The
 [existing retry for completed refusals](../proxies/outage-retry.md) is a separate
 action that creates a bounded new job.
 
-**After 3.2.0, from source.** The same setting protects a [private
-stored-only run](../automation/api.md#inspect-a-private-interruption) with `no_sources: true` and `reuse_fresh: false`. Use an ordinary HTTPS profile without
+**After 3.2.0, from source.** The same setting protects a [private stored-only run](../automation/api.md#inspect-a-private-interruption) with `no_sources: true` and `reuse_fresh: false`. Use an ordinary HTTPS profile without
 a search goal. A saved digest binds the fixed queue to that run.
 Reopening the job checks the remaining budget, current profile and
 the original entries again. A new member will not join that queue.

@@ -583,7 +583,7 @@
   "en": "Pass the app to someone without internet",
   "what_ru": "Готовит файл .pwopen для флешки или раздачу по Wi-Fi с приложением и ключами, если GitHub недоступен.",
   "what_en": "Builds a .pwopen USB file or Wi-Fi share with the app and keys when GitHub is unreachable.",
-  "where": "О проекте → Рассказать другу → GitHub не открывается? → Передать без интернета; либо Интернет → Телефон и другие люди → Передать приложение без интернета",
+  "where": "О проекте → Рассказать другу → GitHub не открывается? → Передать без интернета; либо Интернет → Все способы и настройки → Поделиться программой",
   "guide": "docs/program/kits-and-safety.md",
   "guide_ok": true
  },
@@ -667,7 +667,7 @@
   "en": "Toggle the project link line in exports",
   "what_ru": "Включает или убирает строку со ссылкой на проект в файлах настроек, отчётах и общих страницах.",
   "what_en": "Turns the single project link line on or off in exported settings, reports, and shared pages.",
-  "where": "Интернет → Все способы и настройки → Телефон и другие люди → Показывать адрес проекта на страницах и в файлах для других; либо PROXY_WORKBENCH_SIGN=on|off",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → стрелка слева вверху → Показывать адрес проекта на страницах и в файлах для других; либо PROXY_WORKBENCH_SIGN=on|off",
   "guide": "docs/project-sign.ru.md",
   "guide_ok": true
  },
@@ -811,7 +811,7 @@
   "en": "Install the app via pip or pipx",
   "what_ru": "Ставит командную строку и локальный веб-интерфейс в окружение Python 3.11 или новее, при желании со значком трея.",
   "what_en": "Installs the command line and local web interface into Python 3.11 or newer, optionally with tray support.",
-  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.0.0",
+  "where": "python -m pip install ./proxy_workbench-*.whl или pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0",
   "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
@@ -1207,7 +1207,7 @@
   "en": "Create an anonymized provider status report",
   "what_ru": "Собирает отчёт из готовых списков о стране, операторе, сети и рабочих способах без адресов и ключей.",
   "what_en": "Builds a preset-choice report of country, provider, network, and working methods without addresses or keys.",
-  "where": "Интернет → Телефон и другие люди → Рассказать, что работает у моего оператора (или О проекте → Сообщить, работает ли у вас; или proxy-workbench unblock report)",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → стрелка слева вверху → Рассказать, что работает у моего оператора (или О проекте → Сообщить, работает ли у вас; или proxy-workbench unblock report)",
   "guide": "docs/about-page.ru.md",
   "guide_ok": true
  },
@@ -1243,7 +1243,7 @@
   "en": "Pack the app and keys into .pwopen",
   "what_ru": "Упаковывает ключи под паролем, проверенные установщики и запас серверов в один файл .pwopen для флешки.",
   "what_en": "Packs password-protected keys, verified installers, and backup servers into one .pwopen file for a USB drive.",
-  "where": "Интернет → Телефон и другие люди → Передать приложение без интернета → Сделать файл (или proxy-workbench unblock handoff create)",
+  "where": "Интернет → Все способы и настройки → Поделиться программой → Сделать файл (или proxy-workbench unblock handoff create)",
   "guide": "docs/program/kits-and-safety.md",
   "guide_ok": true
  },
@@ -1267,7 +1267,7 @@
   "en": "Share app and keys over Wi-Fi",
   "what_ru": "Открывает временную страницу в локальной сети с QR-кодом, предупреждением для открытого Wi-Fi и докачкой без интернета.",
   "what_en": "Opens a temporary local page with a QR code, public Wi-Fi warning, and resumable downloads without internet.",
-  "where": "Интернет → Телефон и другие люди → Передать приложение без интернета → Раздать по Wi-Fi",
+  "where": "Интернет → Все способы и настройки → Поделиться программой → Раздать по Wi-Fi",
   "guide": "docs/program/kits-and-safety.md",
   "guide_ok": true
  },
@@ -1531,7 +1531,7 @@
   "en": "Remove the project link line everywhere",
   "what_ru": "Убирает короткую строку со ссылкой на проект из страниц для телефона, отчётов и файлов настроек.",
   "what_en": "Removes the short project link line from phone pages, reports, and exported settings files.",
-  "where": "Интернет → Все способы и настройки → Телефон и другие люди → Показывать адрес проекта на страницах и в файлах для других (или PROXY_WORKBENCH_SIGN=off)",
+  "where": "Интернет → Все способы и настройки → Подключить телефон, телевизор, приставку или роутер → стрелка слева вверху → Показывать адрес проекта на страницах и в файлах для других (или PROXY_WORKBENCH_SIGN=off)",
   "guide": "docs/project-sign.ru.md",
   "guide_ok": true
  },

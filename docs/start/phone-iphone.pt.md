@@ -46,7 +46,7 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 5. No fim da página, abra **Configurar Proxy**, escolha **Automático**, cole o endereço no campo **URL** e toque em **Salvar**.
 6. Volte à página e toque em **Verificar**.
 
-Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Este método funciona em um celular e termina depois de duas horas, ou cerca de um minuto e meio depois que o computador perde a conexão. O iPhone não avisa: ele passa a acessar a internet diretamente, e os sites veem seu próprio endereço. Para continuar, mostre um código novo e informe o novo endereço.
+Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Isso funciona até você desligar o compartilhamento no computador, em até oito dispositivos ao mesmo tempo: toque em **Mais um celular** para adicionar o próximo. Se o computador estiver desligado ou ficar sem conexão por cerca de um minuto e meio, o iPhone não avisa: ele acessa a internet diretamente, e os sites veem seu endereço real. Quando a conexão voltar, o mesmo endereço funcionará novamente. Você só precisa de um código novo e de um endereço novo se o roteador tiver dado outro ao computador.
 
 **Quando terminar,** escolha **Desligado** no mesmo lugar. Caso contrário, quando o computador estiver desligado, os sites vão abrir muito devagar ou nem vão abrir.
 

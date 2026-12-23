@@ -18,7 +18,7 @@ layout: base
 
   <div class="site-wrap site-svc-chips site-svc-center" aria-hidden="true">
     {%- assign px_svcs = "youtube:YouTube,telegram:Telegram,discord:Discord,instagram:Instagram,x:X,chatgpt:ChatGPT,claude:Claude" | split: "," -%}
-    {%- for pair in px_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc-chip">{% include service-sign.html id=kv[0] %}<span>{{ kv[1] }}</span></span>{% endfor -%}
+    {%- for pair in px_svcs %}{% assign kv = pair | split: ":" %}{% assign sign = kv[0] %}<span class="site-svc-chip">{% include service-sign.html id=sign %}<span>{{ kv[1] }}</span></span>{% endfor -%}
   </div>
 
   <ol class="walk site-wrap">
@@ -37,7 +37,7 @@ layout: base
     <h2 id="uses-title">{{ p.uses.heading }}</h2>
     <ul class="rows">
       {%- for item in p.uses.items %}
-      {%- include link.html path=item.path %}{% assign item_prefix = item.path | slice: 0, 6 %}
+      {%- if item.path == "export-templates" %}{% include link.html path="manual" %}{% assign url = url | append: "#export" %}{% else %}{% include link.html path=item.path %}{% endif %}{% assign item_prefix = item.path | slice: 0, 6 %}
       <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<a href="{{ url }}">{{ item.title }}</a>{% if url_foreign and item_prefix == "start/" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% endif %}<span>{% include text.html s=item.text %}</span></li>
       {%- endfor %}
     </ul>

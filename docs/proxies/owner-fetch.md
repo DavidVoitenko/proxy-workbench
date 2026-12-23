@@ -1,8 +1,7 @@
 # One signed HTTPS request through a running group
 
 Use this desktop feature for a fixed read-only page on a service you operate
-or have permission to test. The page must accept your [Web Bot Auth
-agent](../automation/web-bot-auth.md). The service must verify the signature against the
+or have permission to test. The page must accept your [Web Bot Auth agent](../automation/web-bot-auth.md). The service must verify the signature against the
 public directory it trusts. The desktop opens the tunnel and verifies the
 site's TLS certificate before sending a signed GET. The private key stays
 on the desktop.

@@ -2,6 +2,7 @@
 # is a copy of this file with the same keys, plus the <page>.<code>.html stubs.
 # {version} and {sources} come from _config.yml. **bold** and `code` work in every text.
 # Button names in bold are the ones the app shows: check frontend/app/en.mjs before changing them.
+# The computer program has 12 languages. The other files name its buttons in English, as it shows them.
 locale: en_US
 
 # The two parts of the app. The menu, the headings and the filters take the names from here.
@@ -167,7 +168,7 @@ open:
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s"
         price: "Monthly rent"
-      - way: "Tor, if Tor Browser is installed"
+      - way: "Tor"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
         hides: "No, they see a Tor server’s"
         price: "Free, slow"

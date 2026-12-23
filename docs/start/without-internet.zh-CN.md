@@ -28,7 +28,7 @@ order: 11
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="供另一台设备使用的验证码和数字" width="440">
 
-用 Android 手机操作更简单：点按 **更多**，再点按 **分享应用** 和 **通过 Wi-Fi 分享**。Wi-Fi 不需要连接互联网，使用手机热点就够了。
+用 Android 手机操作更简单：点按 **更多**，再点按 **分享应用**、**无法打开 GitHub？** 和 **通过 Wi-Fi 分享**。Wi-Fi 不需要连接互联网，使用手机热点就够了。
 
 ## 用 U 盘传递
 

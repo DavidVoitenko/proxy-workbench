@@ -34,7 +34,7 @@ Windowsの一部のバージョンでは、モバイル ホットスポットが
 
 ## ルーター
 
-Xboxにはこの方法が最も安定しており、パソコンの電源を切っても使えます。[自分のサーバー](i-have-a-key.ja.md)が必要です。Proxy Workbenchで<b>スマートフォンなどの端末</b> → <b>ルーター</b>を開き、WireGuardまたはOpenClash用のファイルを保存します。[テレビ、ゲーム機、ルーターで使う](tv-console-router.ja.md)と[ルーターの設定](../phone/other-devices.md#router)もご覧ください。
+Xboxにはこの方法が最も安定しており、パソコンの電源を切っても使えます。[自分のサーバー](i-have-a-key.ja.md)が必要です。Proxy Workbenchで<b>すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続</b> → <b>ルーター</b>を開き、WireGuardまたはOpenClash用のファイルを保存します。[テレビ、ゲーム機、ルーターで使う](tv-console-router.ja.md)と[ルーターの設定](../phone/other-devices.md#router)もご覧ください。
 
 ## 動作を確認する
 

@@ -28,7 +28,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Código e número para o outro aparelho" width="440">
 
-Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar o app** e **Compartilhar por Wi-Fi**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
+Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar o app**, **O GitHub não abre?** e **Compartilhar por Wi-Fi**. O Wi-Fi não precisa ter internet; o ponto de acesso do celular basta.
 
 ## Leve num pendrive
 

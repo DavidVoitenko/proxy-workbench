@@ -41,7 +41,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 ## Qué más puede hacer
 
 - **Elegir un país.** Pulse **País**. Al principio está seleccionado **El más rápido**. Mientras está conectado, pulse la tarjeta con el nombre del país.
-- **No hacer nada si un servidor deja de responder.** La aplicación pasa al siguiente por sí sola. Si ha permitido servidores gratuitos, puede usar uno de otra persona aunque empezara con su propio proxy.
+- **No hacer nada si un servidor deja de responder.** La aplicación pasa al siguiente por sí sola. Si no responde ninguno de sus servidores o proxies, le preguntará antes de usar el servidor de otra persona. Hasta que responda, no se abrirá ningún sitio.
 - **Cerrar la página.** La conexión seguirá activa. Para desconectarse, vuelva a abrir Proxy Workbench. En Mac, también puede hacerlo desde el menú junto al reloj.
 - **Reiniciar el ordenador.** Marque **Conectar al encender el ordenador** en **Todas las opciones y ajustes → Elegir qué sitios pasan por la conexión**. La aplicación se iniciará y volverá a conectarse. Si está activado **Todo el ordenador**, pulse **Conectar** usted mismo: el sistema le pedirá permiso cada vez.
 - **Indicar qué sitios deben abrirse.** Pulse **Todas las opciones y ajustes**, después **Indicar qué sitios deben abrirse** y **¿Qué sitios deben abrirse?**. Escriba hasta ocho y pulse **Guardar**. La aplicación solo se conecta mediante una opción que abra todos esos sitios.
@@ -49,7 +49,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 
 ## Para usuarios con experiencia
 
-- **Tor.** Instale Tor Browser desde [torproject.org](https://www.torproject.org/). Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Tor**. Pulse **Activar**, vuelva a la primera página y pulse **Conectar**. Tor es lento, y su proveedor puede ver que lo usa, pero no qué sitios abre.
+- **Tor.** Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Tor**. Pulse **Descargar Tor** si la aplicación se lo ofrece y, después, **Activar**. Vuelva a la primera página y pulse **Conectar**. Tor es lento, y su proveedor puede ver que lo usa, pero no qué sitios abre.
 - **Cloudflare WARP.** Pulse **Todas las opciones y ajustes**, después **Para usuarios con experiencia** y **Cloudflare WARP**. Marque **Acepto las condiciones de Cloudflare** y pulse **Obtener una clave**.
 - **Más.** [Conecte su propio servidor](i-have-a-key.es.md) o [comparta su conexión a internet](help-relatives.es.md).
 

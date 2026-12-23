@@ -6,7 +6,7 @@
 
 ## 快速参与
 
-- **报告问题：**提交一个 [issue](https://github.com/DavidVoitenko/proxy-workbench/issues)，写明您的操作系统、应用版本以及预期结果。**工作原理**中的诊断信息会很有帮助。
+- **报告问题：**提交一个 [issue](https://github.com/DavidVoitenko/proxy-workbench/issues)，写明您的操作系统、应用版本以及预期结果。**使用说明**中的诊断信息会很有帮助。
 - **推荐来源：**在 [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) 中提供网址和该来源提供的数据格式。
 - **改进翻译：**按照[单页翻译指南](../development/translating.md)操作。运行 `python packaging/locale_coverage.py --summary`，查看 12 个界面语言文件中哪些需要帮助。
 - **认领任务：**查看带有 [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 或 [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) 标签的问题，也可以查看[路线图](https://github.com/DavidVoitenko/proxy-workbench/issues/17)。
@@ -68,6 +68,12 @@ node --check proxy_workbench/ui/app.js
 
 如果修改控制 API，请同时更新对应路由和打包的 [OpenAPI 文档](../../proxy_workbench/openapi.json)。运行 `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` 验证 API。可选的 API 长时间运行测试支持 macOS 和 Linux，运行命令为 `python -m tests.support.soak_api --seconds 900`。
 
+## 您的贡献所适用的许可证
+
+新贡献适用您所修改文件夹的许可证：`native/android-vpn` 中为 GPL-3.0-only，`integrations/n8n`、`integrations/home-assistant`、`examples/` 和 `integrations/` 中的集成方案为 MIT，其他所有文件夹均为 AGPL-3.0-only。
+
+提交贡献即表示您也允许项目作者 (Davyd Voitenko) 在其他条款下发布该贡献。您保留版权以及在任何地方使用自己代码的权利。您无需签署任何文件。[英文版完整章节](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull request
 
 - 每个 pull request 只包含一项修改，并为修改添加或更新测试。
@@ -81,4 +87,4 @@ node --check proxy_workbench/ui/app.js
 
 ## 负责任地使用
 
-贡献内容应符合项目用途：工程实验、可用性基准测试和质量检查。请参阅[README](../readme/README.zh-CN.md)中的**负责任地使用**。
+贡献内容应符合项目用途：工程实验、可用性基准测试和质量检查。请参阅[Privacy and responsible use](../privacy.md#before-your-first-check)（英文）。

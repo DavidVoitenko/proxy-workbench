@@ -190,7 +190,7 @@ Tap a country. The app reads the lists when they are older than a day, asks up t
 and shows how far it is, for example **Checking servers: 12 of 200**. A list can be wrong, so a server counts only after
 sites have seen that country through it. Your present connection stays on until then. A search usually ends within two minutes.
 
-* **Another server** takes the next one in the same country. The page keeps up to six servers with their speed. Tap one to use it.
+* **Another server** takes the next one in the same country. The page keeps up to 20 servers with their speed. Tap one to use it.
 * The **star** makes a server the first one to try there.
 * When nothing answers, **Keep looking** asks the next servers. Below it are countries where a server
   has answered in the last three days, the nearest one first.
@@ -246,9 +246,9 @@ you then, so do not go on past that warning.
 | Status | Meaning |
 | --- | --- |
 | Connected | A page came through. Below it you see the server or **No server**, its speed, and whether sites see your address |
-| Finding a way | The app tries one way after another and names the present one |
+| Finding a server | The app tries one way after another and names the present one |
 | Weak connection | A connection that worked is being brought back. There is nothing to do |
-| Couldn’t connect | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own server or proxy** |
+| Couldn’t connect yet | One sentence says why: no network, a network without internet, only approved sites, silent keys or a network that blocks every way. **Try again** starts a new search. If the VPN is still on, **Turn off the VPN** ends it. Until then it may keep the internet closed, so that sites do not see your address, and the page says so. Below are the other ways, such as another network or **My own server or proxy** |
 
 If Android did not show its permission window at all, another VPN is probably set as always-on:
 tap **Open the settings** and turn that off.
@@ -413,7 +413,9 @@ server, so connect first. Free proxies often stop within hours. Then search agai
 ### Your own network
 
 **Hotspot.** Android sends the devices that use this phone as a hotspot past every VPN app. The main page says so while you
-share your internet. The cast button does not help either: the TV loads the video itself. Mirror the whole screen instead.
+share your internet. To let those devices use the VPN, tap **Share the VPN** there or in **More** and turn on sharing.
+[How to connect a device](../start/tv-console-router.md#from-an-android-phone). The cast button inside a video does not
+help: the TV loads the video itself. Mirror the whole screen instead.
 
 **TV, printer and router.** Devices of your own network stay reachable directly while the
 VPN is on.
@@ -509,7 +511,7 @@ Android tells a file from a download only since version 13. Before it, the line 
 | VPN | Android asks once before the first connection |
 | Camera | Only on the page that scans codes. No pictures are saved. A picture with a code works without it |
 | Notifications | The state, the button **Disconnect** and a word when the VPN is off without you |
-| Start after a restart | Only to tell that the VPN is off. Android gives it without a question |
+| Start after a restart | To bring the VPN back if it was on, or to tell that it is off. Android gives it without a question |
 | Installing apps | Only for updates of this app. Android 10 and 11 ask every time |
 | Updating without a question | Since Android 12, for this app alone. Android gives it without a question |
 
@@ -628,8 +630,6 @@ phone, and every control has a name for TalkBack.
 и не открывайте банк. Близкий, у которого сайты открываются свободно, может поделиться своим интернетом:
 **Ещё → Для опытных → Попросить близкого поделиться**.
 
-По умолчанию все сайты идут через сервер и видят его адрес. В **Ещё → Для опытных → Какие сайты через VPN** можно выбрать
-
 **Ещё → Для опытных → Что защищено сейчас** показывает, что проверено в этом подключении и когда: какой адрес видят сайты, настоящие
 ли известные сайты, останавливаются ли незащищённые страницы и открываются ли YouTube, Discord и Instagram. Нет проверки —
 нет и галочки. Остальное работает само и только на чужих серверах, ваш собственный сервер не затрагивается:
@@ -680,6 +680,7 @@ phone, and every control has a name for TalkBack.
 незнакомые люди. Выбор — на странице **Ещё → Защита**:
 
 * **Обычная** — один сервер. Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.
+* **Закрытая** — сервер и за ним сеть Cloudflare WARP. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес. Работает медленнее одного сервера. [Подробнее](../vpn/double-protection.ru.md)
 * **Двойная** — два сервера в двух странах. Первый знает вас, но не сайты. Второй — наоборот. Работает медленнее.
 
 Выбор действует, пока вы его не измените. Если менять его при включённом VPN, приложение сначала найдёт новый путь и

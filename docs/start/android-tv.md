@@ -23,7 +23,7 @@ You need Android 10 or newer. Take `android-arm64.apk`. If the TV refuses it, ta
 
 - **Through a browser or Downloader on the TV.** Open a browser or the Downloader app on the TV, go to the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html), and download the Android APK.
 - **On a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV, and open the file with a file manager.
-- **From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN**, tap **More → Share the app → Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone, enter the code number, and download the APK even without internet.
+- **From an Android phone with Share over Wi-Fi.** On the phone open **Workbench VPN**, tap **More → Share the app → GitHub does not open? → Share over Wi-Fi**. In the TV browser or Downloader on the same Wi-Fi, open the address shown on the phone, enter the code number, and download the APK even without internet.
 
 ### Allow installation and connect with the remote
 
@@ -47,7 +47,7 @@ If you do not want to install the app, Android TV and Google TV also have a manu
 Most home Samsung (Tizen) and LG (webOS) TVs have no proxy setting in their network menu: only IP and DNS are available. A manual proxy appears only on some older or commercial models.
 
 - **Apple TV (tvOS).** Consumer Apple TV models have no manual proxy menu under Wi-Fi or Network settings (proxies on tvOS are set only with MDM or Apple Configurator configuration profiles). Use a router with [your own server](i-have-a-key.md), AirPlay whole-screen mirroring from a computer or phone connected to VPN, or an HDMI cable from a computer.
-- **If a TV has a proxy setting.** Share the VPN from an Android phone (**More → Share the VPN**) or from a computer (**Phone and other devices → TV and console**). Enter the address and port in the TV proxy menu, leave login and password empty, and tap **Yes, allow**. Through a proxy, the store, video and downloads go through the VPN (TCP only); online play over UDP and apps that ignore the TV proxy go past it. When sharing stops, turn the proxy off on the TV so it has internet again.
+- **If a TV has a proxy setting.** Share the VPN from an Android phone (**More → Share the VPN**) or from a computer (**All ways and settings → Connect a phone, a TV, a console or a router → TV and console**). Enter the address and port in the TV proxy menu, leave login and password empty, and tap **Yes, allow**. Through a proxy, the store, video and downloads go through the VPN (TCP only); online play over UDP and apps that ignore the TV proxy go past it. When sharing stops, turn the proxy off on the TV so it has internet again.
 - **HDMI cable or whole-screen mirror.** Connect a computer running Proxy Workbench to the TV with an HDMI cable and open the video on the computer. The cast or AirPlay button inside a video player does not help because the TV loads the video itself, past the VPN. Mirror the whole screen instead (some paid services forbid mirroring).
 - **A router.** A router with WireGuard or OpenClash and [your own server](i-have-a-key.md) works with the computer turned off. See [a TV, a console or a router](tv-console-router.md).
 

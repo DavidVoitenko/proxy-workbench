@@ -34,7 +34,7 @@ Xbox Series X|S 和 Xbox One 的网络菜单没有代理设置。在 **设置 �
 
 ## 使用路由器
 
-这是 Xbox 最可靠的连接方式，而且电脑可以关机。您需要[自己的服务器](i-have-a-key.zh-CN.md)。在 Proxy Workbench 中打开 **手机和其他设备 → 路由器**，然后保存 WireGuard 或 OpenClash 配置文件。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)和[路由器设置](../phone/other-devices.md#router)。
+这是 Xbox 最可靠的连接方式，而且电脑可以关机。您需要[自己的服务器](i-have-a-key.zh-CN.md)。在 Proxy Workbench 中打开 **所有方式与设置 → 连接手机、电视、游戏机或路由器 → 路由器**，然后保存 WireGuard 或 OpenClash 配置文件。另请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)和[路由器设置](../phone/other-devices.md#router)。
 
 ## 如何确认连接正常
 

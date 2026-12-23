@@ -13,6 +13,11 @@ order: 30
 
 Chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html).
 
+Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằng tiếng Anh. Các tên trong hướng dẫn này trông như sau:
+
+- Dòng chữ lớn: **Not connected** (Đã ngắt kết nối), **Looking for a server** (Đang tìm máy chủ), **You are connected** (Đã kết nối), **On, without a server** (Đang bật, không dùng máy chủ), **Weak connection** (Kết nối yếu), **Not yet** (Chưa được), **No internet** (Không có Internet)
+- Các nút và từ khác: **Try again** (Thử lại), **All ways and settings** (Tất cả cách và cài đặt), **Find out why a site does not open** (Tìm hiểu vì sao trang web không mở được), **For experienced people** (Dành cho người có kinh nghiệm), **My servers** (Máy chủ của tôi), **Check all** (Kiểm tra tất cả), **Does not work** (Không hoạt động), **Connect** (Kết nối), **Disconnect** (Ngắt kết nối), **Details** (Chi tiết), **Restore the settings** (Khôi phục cài đặt), **Advanced mode** (Chế độ nâng cao), **How it works** (Cách hoạt động), **Report a problem** (Báo cáo sự cố), **Copy report** (Sao chép báo cáo)
+
 **Nút cần nhấn: Thử lại**
 
 ## Dòng chữ cho biết gì
@@ -28,7 +33,7 @@ Chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho bi�
 
 ## Proxy riêng không phản hồi
 
-1. Nhấn **Tất cả cách và cài đặt**, rồi **Dành cho người có kinh nghiệm** và **Proxy của tôi**.
+1. Nhấn **Tất cả cách và cài đặt**, rồi **Dành cho người có kinh nghiệm** và **Máy chủ của tôi**.
 2. Nhấn **Kiểm tra tất cả**. Proxy hoặc máy chủ đang hoạt động sẽ hiện thời gian, chẳng hạn **84 ms**.
 3. Tất cả đều báo **Không hoạt động**? Hỏi người bán xin proxy khác, hoặc xóa chúng rồi nhấn **Kết nối**: ứng dụng sẽ tìm máy chủ miễn phí.
 

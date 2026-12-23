@@ -124,7 +124,7 @@ class ReadmeBuild(unittest.TestCase):
                         self.assertTrue((ROOT / picture).is_file(), picture)
                 self.assertEqual(sum(picture.startswith(BUILD['BADGES'] + '/') for picture in pictures), 3)
                 self.assertEqual(sum(picture.startswith(BUILD['LIVE_BADGES']) for picture in pictures), 3)
-                expected_page = 'servers.ru.html' if code == 'ru' else 'servers.html'
+                expected_page = 'servers.html' if code == 'en' else f'servers.{code}.html'
                 self.assertIn(expected_page, text)
                 self.assertIn('https://github.com/DavidVoitenko/proxy-workbench/tree/servers', text)
                 self.assertIn(BUILD['LIVE_RAW'] + 'fresh.txt', text)

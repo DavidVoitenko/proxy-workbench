@@ -20,7 +20,7 @@ footer:
   demo: "在线演示"
   manual: "用户手册"
   privacy: "隐私"
-  press: "Press"
+  press: "媒体资料"
   changelog: "更新记录"
   ask: "提问"
   problem: "报告问题"
@@ -40,14 +40,14 @@ home:
   phones:
     heading: "在手机上"
   shot:
-    alt: "结果表：每个代理的响应时间、成功率和国家"
+    alt: "“代理”页面：每个地址的响应速度、类型和国家/地区"
     caption: "通过检测的代理。图中是示例数据。"
   developers:
     heading: "面向开发者"
     items:
       - name: "API"
         path: api
-        text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
+        text: "通过本地 HTTP 启动检测、读取结果。"
       - name: "MCP"
         path: mcp-status
         text: "供 AI 智能体使用的本地服务器。在您允许更多操作之前，它只能读取。"
@@ -66,7 +66,7 @@ open:
   title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
   description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
   heading: "一个按钮的免费 VPN"
-  lead: "免费。Windows 和 Mac 只需安装一个文件。VPN 所需的开源程序 Mihomo 已经包含在里面。"
+  lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
   download: "下载应用"
   steps:
     heading: "使用过程"
@@ -162,7 +162,7 @@ open:
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "每月付租金"
-      - way: "Tor（需要已安装 Tor Browser）"
+      - way: "Tor"
         sees: "没有哪一台服务器能同时看到您和网站。您的运营商可能会发现您在使用 Tor。"
         hides: "看不到，网站看到的是 Tor 服务器的地址"
         price: "免费，速度慢"
@@ -254,7 +254,7 @@ download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
   description: "免费下载 Proxy Workbench {version}：Windows 安装程序，适用于 Apple 芯片和 Intel Mac 的 DMG，还有 Linux、Android 和 Docker。附文件核对方法。"
   heading: "下载 Proxy Workbench {version}"
-  lead: "免费。在 Windows 和 Mac 上只需安装一个文件。首次按下**连接**时，应用会从 GitHub 再下载一个自己的组件，约 20 MB。"
+  lead: "免费。在 Windows 和 Mac 上只需安装一个文件。负责 VPN 连接的开源程序 Mihomo 已经包含在里面。"
   recommended: "适合这台设备"
   notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的。请先核对文件，再打开它。这两步本页都会帮您。"
   notice_link: "核对文件"
@@ -332,8 +332,8 @@ download:
   older: "旧版本"
 
 try:
-  title: "代理检测在线演示：在浏览器里查看结果 · Proxy Workbench"
-  description: "不用安装，就能试用 Proxy Workbench 的结果页面。筛选、排序和比较示例代理的检测结果。演示不会发出任何网络请求。"
+  title: "在线演示：在浏览器中试用应用 · Proxy Workbench"
+  description: "按“连接”、选择国家/地区、查找代理：这是 Proxy Workbench 的真实页面，数据是虚构的。无需安装，也不会真正连接。"
 
 guides:
   title: "指南：免费 VPN、手机、自己的代理、免费代理 · Proxy Workbench"

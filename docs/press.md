@@ -28,8 +28,8 @@ Every three hours a GitHub Actions workflow probes open server and proxy lists a
 | Account and analytics | No account, no usage statistics, no crash reports ([Privacy](privacy.md)) |
 | Own servers or paid tier | None. The project runs no servers and sells no keys |
 | First commit | 24 September 2026 |
-| Languages | 12 on desktop and documentation, 18 on Android |
-| Next release covered in launch kit | 4.1 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
+| Languages | 12 on the desktop, 24 on Android, on the website and in the browser extension |
+| Current version | 4.1.0 (details in [CHANGELOG.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)) |
 
 ### Important limits to state plainly
 
@@ -89,7 +89,7 @@ Please label screenshots marked "sample data" accordingly.
 
 ## Licence
 
-- Desktop application code: [MIT](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)
+- Desktop application and browser extension: [AGPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE). Versions up to and including 4.0.0 stay under MIT: [COPYRIGHT.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/COPYRIGHT.md)
 - Android application as a whole (includes Mihomo engine): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
 - Bundled third-party components and licences: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
 
@@ -101,7 +101,7 @@ All public contact goes through GitHub (posts are visible to everyone next to yo
 - **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
-- **Detailed network notes:** [Discussions: Networks](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/networks)
+- **Detailed network notes:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 
 ## Write about us
 

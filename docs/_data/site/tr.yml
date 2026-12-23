@@ -20,7 +20,7 @@ footer:
   demo: "Demo"
   manual: "Kullanım kılavuzu"
   privacy: "Gizlilik"
-  press: "Press"
+  press: "Basın"
   changelog: "Değişiklikler"
   ask: "Soru sorun"
   problem: "Sorun bildirin"
@@ -40,7 +40,7 @@ home:
   phones:
     heading: "Telefonunuzda"
   shot:
-    alt: "Sonuç tablosu: her proxy’nin yanıt süresi, başarı oranı ve ülkesi"
+    alt: "Proxy sayfası: her adresin yanıt hızı, türü ve ülkesi"
     caption: "Kontrolden geçen proxy’ler. Veriler örnektir."
   developers:
     heading: "Geliştiriciler için"
@@ -79,11 +79,11 @@ open:
     items:
       - id: own
         title: "Bir proxy satın aldınız"
-        text: "**Kendi proxy’m var** düğmesine basın, satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur ve sitelerin açıldığını kontrol eder. Birkaçını birden ekleyebilirsiniz; en hızlısını kullanır."
+        text: "**Kendi proxy’m var** düğmesine basın, satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın. Uygulama proxy türünü bulur ve sitelerin açıldığını kontrol eder. Birkaçını birden ekleyebilirsiniz; en hızlısını kullanır."
         path: start/own-proxy
       - id: ai
         title: "Bir yapay zekâ hizmeti sizi kabul etmiyor"
-        text: "ChatGPT, Claude, Gemini veya başka bir hizmeti işaretleyin. Uygulama her birine adresinizi kabul edip etmediğini sorar ve kabul eden bir adres arar."
+        text: "ChatGPT, Claude, Gemini veya başka bir hizmeti işaretleyin. Uygulama her birine adresinizi kabul edip etmediğini sorar ve kabul edilen bir adres arar."
         path: start/ai-services
       - id: telegram
         title: "Yalnızca Telegram engelli"
@@ -162,7 +162,7 @@ open:
         sees: "Siz. Sunucuyu kiraladığınız şirket, kiracının kim olduğunu bilir ve sunucu trafiğinin nereye gittiğini görür."
         hides: "Hayır, sunucunun adresini görürler"
         price: "Aylık kira"
-      - way: "Tor, Tor Browser kuruluysa"
+      - way: "Tor"
         sees: "Hiçbir sunucu sizi ve siteyi aynı anda görmez. İnternet sağlayıcınız Tor kullandığınızı fark edebilir."
         hides: "Hayır, bir Tor sunucusunun adresini görürler"
         price: "Ücretsiz, yavaş"
@@ -332,8 +332,8 @@ download:
   older: "Eski sürümler"
 
 try:
-  title: "Proxy kontrolü demosu: sonuçları tarayıcıda inceleyin · Proxy Workbench"
-  description: "Proxy Workbench’in sonuç ekranını hiçbir şey kurmadan deneyin. Örnek proxy kontrollerini filtreleyin, sıralayın ve karşılaştırın. Demo ağa hiçbir istek göndermez."
+  title: "Demo: uygulamayı tarayıcıda deneyin · Proxy Workbench"
+  description: "Bağlan düğmesine basın, ülke seçin, proxy arayın: uydurma verilerle Proxy Workbench’in gerçek sayfaları. Kurulacak bir şey yok, gerçek bağlantı kurulmaz."
 
 guides:
   title: "Kılavuzlar: ücretsiz VPN, telefon, kendi proxy’niz · Proxy Workbench"

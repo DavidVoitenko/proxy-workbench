@@ -23,7 +23,7 @@ Alguns sites só abrem para visitantes de determinados países. Escolha um, e o 
 4. Pressione o país. O aplicativo verifica os servidores de lá; isso pode levar até um minuto. Sua conexão atual continua ativa enquanto isso.
 5. Quando aparecer **Você está conectado**, abra o site.
 
-A seta ao lado de um país abre a página dele: até 50 servidores encontrados, cada um com a velocidade e o horário da última verificação. Pressione um servidor para trocar para ele, a estrela para que seja testado primeiro ou o círculo cortado para nunca mais usá-lo. **Encontrar mais servidores aqui** não interrompe sua conexão.
+A seta ao lado de um país abre a página dele: até 50 servidores encontrados, cada um com a velocidade e o horário da última verificação. Pressione um servidor para trocar para ele, a estrela para que seja testado primeiro ou o círculo cortado para nunca mais usá-lo. **Buscar mais servidores aqui** não interrompe sua conexão.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Lista de países e a velocidade de cada um" width="440">
 

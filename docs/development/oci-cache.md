@@ -502,12 +502,14 @@ Use a direct route and a clean Docker CLI configuration without login
 credentials. Keep certificate verification enabled. Do not mark the
 registry insecure. Have CI stop if the pull or digest check fails.
 
+<!-- {% raw %} -->
 ```sh
 REPO=10.20.0.5:5443/ci/build/base
 docker pull "$REPO@$DIGEST" &&
   docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO@$DIGEST" |
   grep -Fx "$REPO@$DIGEST"
 ```
+<!-- {% endraw %} -->
 
 ### Private listener failures
 
@@ -575,21 +577,25 @@ Start the offline listener above. In another shell set `PORT` to the port
 in the startup receipt and `DIGEST` to the reviewed manifest digest.
 The image reference omits the HTTP scheme and the `/v2/` API path.
 
+<!-- {% raw %} -->
 ```sh
 REPO="127.0.0.1:$PORT/ci/build/base"
 docker pull "$REPO@$DIGEST"
 docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO@$DIGEST" |
   grep -Fx "$REPO@$DIGEST"
 ```
+<!-- {% endraw %} -->
 
 If you started the listener with the explicit `stable` binding above,
 you can also pull the same image by tag and check its immutable reference.
 
+<!-- {% raw %} -->
 ```sh
 docker pull "$REPO:stable"
 docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$REPO:stable" |
   grep -Fx "$REPO@$DIGEST"
 ```
+<!-- {% endraw %} -->
 
 Both checks should print the exact repository and manifest digest. Docker
 stores the image locally and unpacks its layers. These commands do not

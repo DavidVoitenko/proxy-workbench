@@ -28,7 +28,7 @@ The other person cannot open the download page. Give them the app and working se
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="A code and a number for the other device" width="440">
 
-From an Android phone it is shorter: tap **More**, then **Share the app** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
+From an Android phone it is shorter: tap **More**, then **Share the app**, **GitHub does not open?** and **Share over Wi-Fi**. The Wi-Fi does not need internet, the hotspot of a phone is enough.
 
 ## You carry it on a USB stick
 

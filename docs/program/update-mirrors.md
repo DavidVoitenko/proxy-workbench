@@ -411,13 +411,11 @@ catalog, leave the image closed and consult the publisher.
 
 ## Preview for a manual installation
 
-**Before any manual installation**, complete [the separate release and platform
-checks](../development/signing.md). Mirror fetch does not check GitHub attestations,
+**Before any manual installation**, complete [the separate release and platform checks](../development/signing.md). Mirror fetch does not check GitHub attestations,
 Authenticode or Apple notarization. For [origin verification](../development/signing.md#verify-the-build-origin),
 obtain the matching release's `SHA256SUMS` separately. Use
 `proxy-workbench verify-release vVERSION FILE` with that list beside the
-installer and its original filename intact. Desktop's [GitHub download and verification
-workflow](../development/update-preflight.md#signed-catalog-notifications) is unchanged.
+installer and its original filename intact. Desktop's [GitHub download and verification workflow](../development/update-preflight.md#signed-catalog-notifications) is unchanged.
 Stop Desktop and all database writers, then preview the two saved files against
 the stopped data directory. Replace the sample data path with your own.
 

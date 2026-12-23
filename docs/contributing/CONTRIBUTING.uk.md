@@ -6,7 +6,7 @@
 
 ## Як допомогти
 
-- **Повідомити про помилку:** створіть [issue](https://github.com/DavidVoitenko/proxy-workbench/issues), зазначивши операційну систему, версію програми та очікувану поведінку. Діагностика в розділі **How it works** дуже допоможе.
+- **Повідомити про помилку:** створіть [issue](https://github.com/DavidVoitenko/proxy-workbench/issues), зазначивши операційну систему, версію програми та очікувану поведінку. Діагностика в розділі **Як це працює** дуже допоможе.
 - **Запропонувати джерело:** додайте його до [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6), указавши URL-адресу та формат даних.
 - **Покращити переклад:** дотримуйтеся [короткого посібника з перекладу](../development/translating.md). Запустіть `python packaging/locale_coverage.py --summary`, щоб побачити, яким із 12 словників інтерфейсу потрібна допомога.
 - **Взяти завдання:** перегляньте issue з мітками [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) або [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), а також [дорожню карту](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
@@ -68,6 +68,12 @@ node --check proxy_workbench/ui/app.js
 
 Для змін API керування одночасно оновлюйте відповідні маршрути та пакетований [документ OpenAPI](../../proxy_workbench/openapi.json). Перевірте API командою `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Необов’язковий тривалий тест API запускається в macOS і Linux командою `python -m tests.support.soak_api --seconds 900`.
 
+## Ліцензія вашого внеску
+
+Нові внески поширюються за ліцензією папки, яку ви змінюєте: GPL-3.0-only у `native/android-vpn`, MIT у `integrations/n8n`, `integrations/home-assistant`, `examples/` і рецептах інтеграцій у `integrations/`, AGPL-3.0-only в усіх інших папках.
+
+Надсилаючи внесок, ви дозволяєте автору проєкту (Davyd Voitenko) публікувати його також на інших умовах. Ви зберігаєте авторські права та право використовувати власний код будь-де. Нічого підписувати не потрібно. [Увесь розділ англійською](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull request
 
 - Обмежуйте кожен pull request однією зміною та додавайте або оновлюйте тести.
@@ -81,4 +87,4 @@ node --check proxy_workbench/ui/app.js
 
 ## Відповідальне використання
 
-Внески мають відповідати призначенню проєкту: інженерні експерименти, оцінювання доступності та перевірки якості. Дивіться розділ **Responsible use** у [README](../../README.md).
+Внески мають відповідати призначенню проєкту: інженерні експерименти, оцінювання доступності та перевірки якості. Дивіться [Privacy and responsible use](../privacy.md#before-your-first-check) (англійською).

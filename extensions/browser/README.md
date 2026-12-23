@@ -18,7 +18,7 @@ Nothing is collected or sent anywhere. There are no external fonts and no remote
 - `shared/machine.js`: state machine for consent, search (up to 12 candidates, 6 s per check), cancel, failover when a free proxy stops answering, and badge states.
 - `shared/runtime.js`: storage, mirror fetch with 30 min cache, message handling, and health alarm.
 - `shared/popup.html`, `shared/popup.css`, `shared/popup.js`: 360 px popup with dark and light themes, keyboard navigation, and screen reader labels.
-- `_locales/en/messages.json` and `_locales/ru/messages.json`: English and Russian UI strings.
+- `_locales/`: the texts of the popup in 24 languages. `_locales/en/messages.json` is the original.
 - `icons/`: 16, 32, 48, and 128 px application icons.
 - `tests/extension.test.mjs`: offline JavaScript tests (`node --test`).
 
@@ -54,9 +54,15 @@ python3 packaging/build_extension.py --target all --out dist/extension --unpack
 
 This writes deterministic ZIP files with sorted entries and fixed timestamps (`1980-01-01 00:00:00`), plus `.sha256` sidecars and `SHA256SUMS`.
 
+The website offers ready archives from [docs/assets/extension](../../docs/assets/extension). After a change here, or with a new version of the program, build again and put the two ZIP files there as `proxy-workbench-extension-chrome.zip` and `proxy-workbench-extension-firefox.zip`. `tests.delivery.test_extension_archives` fails while they differ from the sources.
+
 ## Run tests
 
 ```sh
 node --test extensions/browser/tests/extension.test.mjs
-python3 -m unittest -v tests.project.test_build_extension
+python3 -m unittest -v tests.project.test_build_extension tests.delivery.test_extension_archives
 ```
+
+## License
+
+[AGPL-3.0-only](../../LICENSE), like the program for a computer.

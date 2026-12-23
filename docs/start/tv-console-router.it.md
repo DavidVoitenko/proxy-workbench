@@ -27,7 +27,7 @@ Guide brevi per dispositivo: [PlayStation](playstation.it.md) · [Nintendo Switc
 ## PlayStation, Nintendo Switch o TV con impostazione proxy (da un computer)
 
 1. Apri Proxy Workbench e scegli **Internet** a sinistra. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Premi **Connetti**.
-2. Premi **Telefono e altri dispositivi**, poi **TV e console** e **Console o TV con impostazione proxy**.
+2. Premi **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router**, poi **TV e console** e **Console o TV con impostazione proxy**.
 3. Premi **Mostra indirizzo e porta**. In quella pagina compaiono **Indirizzo** e **Porta** (di solito `8888`, `8080` o `3128`). Su una rete Wi-Fi pubblica senza password, l’app chiede prima il permesso perché la rete è condivisa con estranei.
 4. Sulla console o sulla TV apri le impostazioni di rete, scegli la rete di casa, attiva il server proxy e inserisci questo indirizzo e questa porta. Lascia vuoti il nome utente e la password.
 5. Avvia il controllo della connessione sulla console. Il computer chiede se il dispositivo è tuo: premi **Sì, consenti**.
@@ -46,7 +46,7 @@ Su una Android TV, Google TV o un box TV, installa Workbench VPN direttamente su
 3. Sulla TV, console o tablet apri le impostazioni di rete, connettiti alla stessa rete Wi-Fi o all’hotspot, scegli un proxy manuale e inserisci quell’indirizzo e quella porta. Lascia vuoti nome utente e password.
 4. Quando il dispositivo si connette, il telefono chiede se è tuo. Tocca **Sì**. Il dispositivo compare in **Dispositivi autorizzati** e resta autorizzato solo per questa sessione.
 
-Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi condivisione** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
+Il negozio, i video e i download passano dal telefono (solo TCP). I giochi online e le app che ignorano il proxy del dispositivo lo aggirano. La condivisione si interrompe automaticamente se cade la VPN o il Wi-Fi. Puoi toccare **Disconnetti** accanto a qualsiasi dispositivo autorizzato o **Interrompi** in qualsiasi momento. Poi disattiva il proxy sulla TV o sulla console per ripristinare l’accesso a internet.
 
 ## Condividere la VPN con qualsiasi dispositivo tramite codice QR
 
@@ -70,7 +70,7 @@ Il file `/proxy.pac` invia i siti pubblici attraverso il telefono senza passare 
 
 ## Per chi se ne intende: un router
 
-Il router ha bisogno di [un tuo server](i-have-a-key.it.md). I server gratuiti si fermano spesso e allora tutta casa resterebbe senza internet. In **Telefono e altri dispositivi → Router** l’app crea un file per un router con WireGuard o OpenClash e spiega cosa farne.
+Il router ha bisogno di [un tuo server](i-have-a-key.it.md). I server gratuiti si fermano spesso e allora tutta casa resterebbe senza internet. In **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router → Router** l’app crea un file per un router con WireGuard o OpenClash e spiega cosa farne.
 
 ## Se non ha funzionato
 

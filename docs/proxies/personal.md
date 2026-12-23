@@ -2,7 +2,7 @@
 
 [Русский](personal.ru.md) · [Privacy](../privacy.md)
 
-This feature is in development after 3.1.0. From a checkout with the project dependencies installed, run `python -m proxy_workbench`. Open **Sources**.
+**My proxies** is in the app itself: open **Sources**. In the simple view press **More settings** there first.
 
 ## Import and check
 

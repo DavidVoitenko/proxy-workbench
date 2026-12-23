@@ -38,7 +38,7 @@ Escolha **Internet** à esquerda e veja a mensagem grande. Ela explica o que est
 
 Tire uma foto desta parte agora: sem internet, você não vai conseguir abri-la.
 
-1. Abra o Proxy Workbench e escolha **Internet**. A mensagem diz que as configurações de rede do computador não foram restauradas? Pressione **Mais detalhes** e depois **Restaurar os ajustes**. Se o botão grande disser **Desconectar**, pressione-o.
+1. Abra o Proxy Workbench e escolha **Internet**. A mensagem diz que as configurações de rede do computador não foram restauradas? Pressione **Detalhes** e depois **Restaurar os ajustes**. Se o botão grande disser **Desconectar**, pressione-o.
 2. O aplicativo não inicia? Desative o proxy manualmente.
    - **Windows:** abra **Configurações → Rede e Internet → Proxy**. Em **Configuração manual de proxy**, desative **Usar um servidor proxy**. No Windows 11, primeiro toque no botão ao lado e, no fim, toque em **Salvar**.
    - **Mac:** abra **Ajustes do Sistema → Rede**, escolha sua conexão e depois **Detalhes → Proxies**. Desative **Proxy da web (HTTP)** e **Proxy seguro da web (HTTPS)** e toque em **OK**.

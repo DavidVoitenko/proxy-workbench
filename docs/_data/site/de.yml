@@ -21,7 +21,7 @@ footer:
   demo: "Demo"
   manual: "Benutzerhandbuch"
   privacy: "Datenschutz"
-  press: "Press"
+  press: "Presse"
   changelog: "Änderungen"
   ask: "Frage stellen"
   problem: "Problem melden"
@@ -41,7 +41,7 @@ home:
   phones:
     heading: "Auf Ihrem Telefon"
   shot:
-    alt: "Die Ergebnistabelle: zu jedem Proxy die Antwortzeit, die Erfolgsquote und das Land"
+    alt: "Die Seite Proxys: zu jeder Adresse, wie schnell sie antwortet, ihre Art und ihr Land"
     caption: "Proxys, die eine Prüfung bestanden haben. Das sind Beispieldaten."
   developers:
     heading: "Für Entwickler"
@@ -163,7 +163,7 @@ open:
         sees: "Sie selbst. Die Firma, die den Server vermietet, weiß, wer ihn mietet, und sieht, wohin seine Daten gehen."
         hides: "Nein, sie sehen die des Servers"
         price: "Monatliche Miete"
-      - way: "Tor, wenn der Tor Browser installiert ist"
+      - way: "Tor"
         sees: "Kein einzelner Server sieht sowohl Sie als auch die Website. Ihr Internetanbieter bemerkt möglicherweise, dass Sie Tor benutzen."
         hides: "Nein, sie sehen die eines Tor-Servers"
         price: "Kostenlos, langsam"
@@ -333,8 +333,8 @@ download:
   older: "Ältere Versionen"
 
 try:
-  title: "Demo der Proxy-Prüfung: Ergebnisse im Browser ansehen · Proxy Workbench"
-  description: "Probieren Sie die Ergebnisansicht von Proxy Workbench ohne Installation aus: Beispieldaten filtern, sortieren und vergleichen. Die Demo stellt keine Netzwerkanfragen."
+  title: "Demo: die App im Browser ausprobieren · Proxy Workbench"
+  description: "Klicken Sie auf Verbinden, wählen Sie ein Land, suchen Sie Proxys: die echten Seiten von Proxy Workbench mit erfundenen Daten. Nichts zu installieren, keine echte Verbindung."
 
 guides:
   title: "Anleitungen: gratis VPN, Telefon, eigener Proxy, kostenlose Proxys · Proxy Workbench"

@@ -40,7 +40,7 @@
   <p>{{ p.reference_text }}</p>
   <ul class="plain links columns">
     {%- for item in p.items %}{% include link.html path=item.path %}
-    <li><a href="{{ url }}">{{ item.title }}</a>{% if url_foreign %} <span class="small">{{ t.common.foreign }}</span>{% endif %}</li>
+    <li><a href="{% if url == "" %}{{ repo }}/blob/main/docs/{{ item.path }}.md{% else %}{{ url }}{% endif %}">{{ item.title }}</a>{% if url_foreign %} <span class="small">{{ t.common.foreign }}</span>{% endif %}</li>
     {%- endfor %}
   </ul>
 </section>

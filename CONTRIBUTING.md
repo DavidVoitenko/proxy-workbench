@@ -140,4 +140,4 @@ Please report vulnerabilities privately through [GitHub security advisories](htt
 
 ## Responsible use
 
-Contributions must fit the project's purpose: engineering experiments, availability benchmarking and quality checks. See **Responsible use** in the [README](README.md).
+Contributions must fit the project's purpose: engineering experiments, availability benchmarking and quality checks. See [Privacy and responsible use](docs/privacy.md#before-your-first-check).

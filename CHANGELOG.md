@@ -12,7 +12,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Все серверы страны.** До 20 найденных серверов с откликом и временем проверки. Можно перейти на любой, поставить звёздочку, отключить или найти ещё, не прерывая подключение.
 - **Что открывается.** Приложение проверит YouTube, Telegram, Instagram, ChatGPT и другие через текущий сервер, а для закрытого поищет подходящий.
 - **Закрытые сети.** Видно, открывает ли сеть только разрешённые сайты и готов ли запас серверов. Запас собирается одной кнопкой.
-- **Раздать VPN одним кодом.** Второй телефон, планшет, телевизор, приставка или компьютер открывает QR-код с экрана и видит шаги для себя на своём языке. На втором телефоне с приложением работают и звонки с играми. Только те устройства, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
+- **Раздать VPN одним кодом.** Второй телефон или планшет сканирует QR-код с экрана и видит шаги для себя на своём языке. На телевизоре, приставке или компьютере впишите адрес и порт. На втором телефоне с приложением работают и звонки с играми. Только те устройства, которые вы разрешили, и только через сервер. [Как подключить](docs/start/tv-console-router.ru.md)
 - **Игры и звонки.** Видно, как быстро отвечает сервер и сколько пакетов теряется. Одна кнопка сравнивает несколько серверов и берёт самый быстрый. Через VPN можно пустить только игру.
 - **Выбор по задаче.** Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий, не обрывая подключение.
 - **Пауза** на 5, 15 или 60 минут для банка или магазина: VPN включится сам. Ещё можно отключить его через час.
@@ -45,10 +45,11 @@ The format follows Keep a Changelog and semantic versioning.
 - **Много людей сразу.** У каждого телефона и компьютера свой порядок серверов, поэтому люди не толпятся на одном.
 - **Новый вид.** Светлая тема сделана заново: утреннее озеро, белая бумага, глубокий изумруд. Тёмная стала глубже и спокойнее. На компьютере, на телефоне, на сайте и в расширении.
 - **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты. Регистрация WARP, сделанная через сервер, и удаляется только через сервер.
-- **24 языка везде:** в приложении, на сайте, на главной странице GitHub и в расширении. Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
+- **24 языка** в приложении для Android, на сайте, на главной странице GitHub и в расширении (в программе для компьютера их 12). Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
 - **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
-- **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
+- **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы. Готовый архив лежит на сайте, в магазинах браузеров расширения пока нет.
 - **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
+- **Пример для истории проверок.** [Блокнот Jupyter](examples/notebooks/history.ipynb) на выдуманных данных рисует долю успешных проверок, время ответа и проверки без ясного результата.
 
 
 **You see what is going on: which countries and servers there are, what is being checked and what opens.**
@@ -59,7 +60,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **All servers of a country.** Up to 20 servers with their speed and the time of the check. Change to any of them, give it a star, switch it off, or find more without interrupting the connection.
 - **What opens.** The app checks YouTube, Telegram, Instagram, ChatGPT and others through the present server and looks for another one when something does not open.
 - **Closed networks.** You see whether the network opens only approved sites and whether the reserve of servers is ready. One button collects it.
-- **Share the VPN with one code.** Another phone, a tablet, a TV, a console or a computer opens the QR code from the screen and sees the steps for itself in its own language. A second phone with the app gets calls and games as well. Only devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
+- **Share the VPN with one code.** Another phone or a tablet scans the QR code from the screen and sees the steps for itself in its own language. On a TV, a console or a computer, type the address and the port. A second phone with the app gets calls and games as well. Only devices that you allow, and only through the server. [How to connect](docs/start/tv-console-router.md)
 - **Games and calls.** You see how fast the server answers and how many packets are lost. One button compares several servers and takes the fastest. You can send only the game through the VPN.
 - **What for.** Video, calls, games or AI: the app checks several servers and takes the one that fits, without interrupting the connection.
 - **A pause** of 5, 15 or 60 minutes for a bank or a shop: the VPN comes back by itself. It can also turn off in an hour.
@@ -92,12 +93,11 @@ The format follows Keep a Changelog and semantic versioning.
 - **Many people at once.** Each phone and computer has its own order of servers, so people do not crowd on one.
 - **A new look.** The light theme is made anew: a lake in the morning, white paper, deep emerald. The dark one is deeper and calmer. On the computer, on the phone, on the website and in the extension.
 - **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed. A WARP registration that was made through a server is also deleted only through a server.
-- **24 languages everywhere:** in the app, on the site, on the front page of GitHub and in the extension. New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
+- **24 languages** in the Android app, on the site, on the front page of GitHub and in the extension (the computer program has 12). New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
 - **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
-- **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
+- **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed. A ready archive is on the website, the browser stores do not have it yet.
 - **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
-
-- Added a notebook with invented history data showing pass rates, latency distributions and unknown outcomes.
+- **An example for the history of checks.** [A Jupyter notebook](examples/notebooks/history.ipynb) with invented data draws pass rates, response times and checks without a clear result.
 
 ## [4.0.0] — 2026-12-23
 

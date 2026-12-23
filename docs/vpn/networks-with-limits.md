@@ -25,7 +25,7 @@ With your permission to use public servers, the running app tries to refresh the
 
 ## Find out whether I need two servers
 
-1. Open **Only a few sites open here** under **A site does not open?** on the network with limits.
+1. On the network with limits, open **All ways and settings** → **Find out why a site does not open** → **Only a few sites open here**.
 2. Turn off all VPNs.
 3. Under **Check the network**, press **Check from this computer**. If the app says an ordinary key with an approved site name is enough, stop here.
 4. Under **A server abroad**, paste the key for your own server abroad. The connection to it must be encrypted.

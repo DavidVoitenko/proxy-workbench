@@ -4,7 +4,7 @@
 
 Free servers belong to people you do not know. The app does not take their word: it checks them while you are connected.
 
-Open **Internet → All ways and settings → Protection from strangers’ servers**. The top shows what was checked in this connection and when. If a check has not finished, the page says so.
+Open **Internet → All ways and settings → Protection: usual, sealed or double**. The block **What is protected now** shows what was checked in this connection and when. If a check has not finished, the page says so.
 
 ## Pages without encryption
 
@@ -36,7 +36,7 @@ If your own server forges sites, the app warns you and stays on it. You decide.
 
 ## Your own server stops answering
 
-A stranger’s server does not replace yours without asking, even if you allowed strangers’ servers before. Sites do not open, and the app asks: connect a free server or wait for yours. When yours answers again, the connection returns by itself. **Do not ask again** always allows the replacement. You can turn that off on the same page.
+A stranger’s server does not replace yours without asking, even if you allowed strangers’ servers before. Sites do not open, and the app asks: connect a free server or wait for yours. When yours answers again, the connection returns by itself. The tick **Next time connect a free one without asking** always allows the replacement. You can turn that off on the same page.
 
 The app also asks when your server works but a site you need no longer opens through it. You then stay connected to your server until you answer.
 

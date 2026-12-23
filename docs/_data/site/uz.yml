@@ -65,32 +65,32 @@ open:
   title: "Bepul VPN: kompyuter va telefonda saytlarni oching · Proxy Workbench"
   description: "Bitta tugma bilan ilova ishlaydigan yo‘lni qidiradi. Hisob kerak emas. O‘z proksi, telefon, Telegram va AI xizmatlari uchun."
   heading: "Bitta tugmali bepul VPN"
-  lead: "**Ulanish** tugmasini bosing, ilova saytlaringizni ochadigan yo‘lni qidiradi. Bu yo‘l ishlamay qolsa, keyingisiga o‘tadi. Hisob ham, o‘z serveringiz ham kerak emas."
+  lead: "Kompyuterda **Connect** tugmasini, telefonda **Ulanish** tugmasini bosing, shunda ilova saytlaringizni ochadigan yo‘lni qidiradi. Bu yo‘l ishlamay qolsa, keyingisiga o‘tadi. Hisob ham, o‘z serveringiz ham kerak emas."
   download: "Ilovani yuklab olish"
   steps:
     heading: "Qanday ishlaydi"
     notes:
       - "Bepul serverlar begona odamlarniki, ularning egasi qaysi saytlarni ochayotganingizni ko‘radi. Saytlar va videolar uchun mayli. Parollar va bank uchun ulardan foydalanmaganingiz ma’qul."
-      - "Ilova ishdan chiqib yoki elektr o‘chib, hech narsa ochilmayaptimi? Ilovani qayta ishga tushiring, **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing."
+      - "Ilova ishdan chiqib yoki elektr o‘chib, hech narsa ochilmayaptimi? Ilovani qayta ishga tushiring, **Details**, keyin **Restore the settings** tugmasini bosing."
     more: "Har bir tugma nima qilishi va ishlamasa nima qilish haqida"
   ways:
     heading: "Sizga mos holat"
     items:
       - id: own
         title: "Proksi sotib olgansiz"
-        text: "**O‘z serverlaringiz** tugmasini bosing, sotuvchi bergan qatorni joylang va **Tekshirib ulanish** tugmasini bosing. Ilova proksi turini aniqlab, saytlar u orqali ochilishini tekshiradi. Bir nechta proksi bo‘lsa ham bo‘ladi: eng tezini tanlaydi."
+        text: "**I have my own proxy** tugmasini bosing, sotuvchi bergan qatorni joylang va **Check and connect** tugmasini bosing. Ilova proksi turini aniqlab, saytlar u orqali ochilishini tekshiradi. Bir nechta proksi bo‘lsa ham bo‘ladi: eng tezini tanlaydi."
         path: start/own-proxy
       - id: ai
         title: "AI xizmati sizni kiritmayapti"
-        text: "ChatGPT, Claude, Gemini yoki boshqa xizmatni belgilang. Ilova har bir xizmatdan manzilingizni qabul qilishini so‘raydi va qabul qiladiganini izlaydi."
+        text: "ChatGPT, Claude, Gemini yoki boshqa xizmatni belgilang. Ilova har bir xizmatdan manzilingizni qabul qilishini so‘raydi va qabul qilinadigan manzilni izlaydi."
         path: start/ai-services
       - id: telegram
         title: "Telegram bloklangan"
-        text: "Ilova ishlab turganda server ishlatmay, shu kompyuterda Telegram xabarlarini qayta ochadi. Tarmog‘ingiz Telegram saytini ham bloklasa, bu usul ishlamasligi mumkin: unda **Ulanish** tugmasini bosing."
+        text: "Ilova ishlab turganda server ishlatmay, shu kompyuterda Telegram xabarlarini qayta ochadi. Tarmog‘ingiz Telegram saytini ham bloklasa, bu usul ishlamasligi mumkin: unda **Connect** tugmasini bosing."
         path: start/telegram
       - id: whole
         title: "Brauzer emas, barcha dasturlar"
-        text: "Bitta tugma, **Butun kompyuter**. Faqat ayrim saytlarni tanlashingiz yoki bankingizni chetda qoldirishingiz ham mumkin."
+        text: "Bitta tugma, **Entire computer**. Faqat ayrim saytlarni tanlashingiz yoki bankingizni chetda qoldirishingiz ham mumkin."
         path: start/whole-computer
       - id: phone
         title: "Telefonda kerak"
@@ -161,7 +161,7 @@ open:
         sees: "Siz. Hosting kompaniyasi uni kim ijaraga olganini biladi va trafigi qayerga ketayotganini ko‘radi."
         hides: "Yo‘q, server manzilini ko‘radi"
         price: "Oylik ijara"
-      - way: "Tor, Tor Browser o‘rnatilgan bo‘lsa"
+      - way: "Tor"
         sees: "Hech bir server sizni ham, saytni ham birga ko‘rmaydi. Provayderingiz Tor ishlatayotganingizni sezishi mumkin."
         hides: "Yo‘q, Tor serveri manzilini ko‘radi"
         price: "Bepul, sekin"
@@ -316,7 +316,7 @@ download:
       sums: "{version} versiyasining nazorat yig‘indilari"
     open:
       title: "Ochish"
-      windows: "Faylni ishga tushiring. Ko‘k oynada **Batafsil**, keyin **Baribir ishga tushirish** ni tanlang. O‘rnatuvchida **Keyingi**, **O‘rnatish** va **Tugatish** tugmalarini bosing. Ilova brauzeringizda sahifa sifatida ochiladi. Keyin uni Start menyusidan topasiz."
+      windows: "Faylni ishga tushiring. Ko‘k oynada **Batafsil**, keyin **Baribir ishga tushirish** ni tanlang. O‘rnatuvchida **Next**, **Install** va **Finish** tugmalarini bosing. Ilova brauzeringizda sahifa sifatida ochiladi. Keyin uni Start menyusidan topasiz."
       mac: "Yuklab olingan tasvirni oching va Proxy Workbench’ni **Applications** ichiga sudrab olib boring. Uni shu yerdan oching. Ogohlantirishda **Chiqindi qutisiga ko‘chirish** emas, **Tayyor** tugmasini bosing. Keyin **Tizim sozlamalari → Maxfiylik va xavfsizlik** ni ochib, pastga tushing va **Baribir ochish** ni tanlang. Parolni Mac so‘raydi. Ilova uni ko‘rmaydi."
       more: "Har bir bosqich batafsil va tizim baribir ruxsat bermasa nima qilish haqida"
       path: download-warnings
@@ -332,7 +332,7 @@ download:
 
 try:
   title: "Namoyish: Proxy Workbench’ni sinang"
-  description: "Ulanish tugmasini bosing, mamlakat va proksilarni tanlang: Proxy Workbench sahifalari, uydirma ma’lumot bilan. O‘rnatilmaydi va ulanmaydi."
+  description: "Connect tugmasini bosing, mamlakat va proksilarni tanlang: Proxy Workbench sahifalari, uydirma ma’lumot bilan. O‘rnatilmaydi va ulanmaydi."
 
 guides:
   title: "VPN, telefon va proksilar qo‘llanmalari · Proxy Workbench"

@@ -13,6 +13,11 @@ order: 30
 
 Chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
+Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
+
+- Katta satr: **Not connected** (Ulanmagan), **Looking for a server** (Server qidirilmoqda), **You are connected** (Ulandingiz), **On, without a server** (Yoqilgan, serversiz), **Weak connection** (Ulanish sust, qayta ulanmoqda), **Not yet** (Hali emas), **No internet** (Internet yo‘q)
+- Tugmalar va boshqa so‘zlar: **Try again** (Qayta urinib ko‘ring), **All ways and settings** (Barcha usullar va sozlamalar), **Find out why a site does not open** (Sayt nima uchun ochilmayotganini aniqlash), **For experienced people** (Tajribali foydalanuvchilar uchun), **My servers** (Serverlarim), **Check all** (Hammasini tekshirish), **Does not work** (Ishlamayapti), **Connect** (Ulanish), **Disconnect** (Uzish), **Details** (Batafsil), **Restore the settings** (Sozlamalarni tiklash), **Advanced mode** (Kengaytirilgan rejim), **How it works** (Qanday ishlaydi), **Report a problem** (Muammo haqida xabar berish), **Copy report** (Hisobotni nusxalash)
+
 **Sizga kerakli tugma: Qayta urinib ko‘ring**
 
 ## Yozuvda nima deyilgan

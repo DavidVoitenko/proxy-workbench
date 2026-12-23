@@ -41,7 +41,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 ## What else you can do here
 
 - **Choose a country.** Press **Country**. At the start it is **The fastest one**. While you are connected, press the card with the name of the country.
-- **Do nothing when a server dies.** The app moves to the next one by itself. If you have allowed free servers, it can be a server of a stranger even when you began with your own proxy.
+- **Do nothing when a server dies.** The app moves to the next one by itself. If none of your own servers or proxies answers, it asks you before a server of a stranger takes over. Until you answer, no site opens.
 - **Close the page.** The connection stays. To disconnect, open Proxy Workbench again. On a Mac, the menu next to the clock can do it too.
 - **Restart the computer.** Tick **Connect when the computer starts** in **All ways and settings → Choose which sites go through the connection**, and the app starts and connects again. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - **Name the sites that must open.** Press **All ways and settings**, then **Set which sites must open** and **Which sites must open?** Type up to eight and press **Save**. The app connects only through a way that opens all of them.
@@ -49,7 +49,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 ## For experienced people
 
-- **Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
+- **Tor.** Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Download Tor** if the app offers it, then **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
 - **Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.
 - **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).
 

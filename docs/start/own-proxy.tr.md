@@ -13,26 +13,26 @@ order: 4
 
 Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıcı adı ve parola gönderdi. Satıcının mesajını düzenlemenize gerek yok. Uygulama tek satırı, tabloyu, “Login: … Password: …” yazan e-postayı ve Telegram bağlantısını anlayabilir.
 
-**Size gereken düğme: Denetle ve bağlan**
+**Size gereken düğme: Denetleyin ve bağlanın**
 
 ## Bilgisayarda
 
 1. Satıcının gönderdiği her şeyi kopyalayın.
 2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **Kendi proxy’m var** düğmesine basıp bilgileri yapıştırın.
-4. **Denetle ve bağlan** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
+4. **Denetleyin ve bağlanın** düğmesine basın. Uygulama proxy türünü bulur, sitelerin açıldığını denetler ve bağlanır.
 5. **Bağlandınız** yazısını görünce ülkeye bakın. Satıcının söylediği ülke değilse uygulama size bildirir.
 
-<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Satıcının mesajı alanda, altında Denetle ve bağlan düğmesi" width="440">
+<img src="../assets/screenshots/open/own-proxy-checked.webp" alt="Satıcının mesajı alanda, altında Denetleyin ve bağlanın düğmesi" width="440">
 
 ## Telefonda
 
-- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi sunucum veya proxy** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetleyin ve bağlanın** düğmesine dokunun.
+- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi sunucum veya proxy** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun.
 - **iPhone:** Proxy'yi bilgisayara ekleyin, ardından [bir kodla telefona aktarın](phone-iphone.tr.md#3-kendi-proxym).
 
 ## Tek adres veya birden fazla adres
 
-- **Birden fazla proxy.** Hepsini, her satıra bir tane gelecek şekilde yapıştırın. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer. Ücretsiz sunuculara izin verdiyseniz, sizinkilerden hiçbiri yanıt vermediğinde bunlardan birini kullanır.
+- **Birden fazla proxy.** Hepsini, her satıra bir tane gelecek şekilde yapıştırın. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer. Sizinkilerden hiçbiri yanıt vermezse uygulama ücretsiz bir sunucuyu kullanmadan önce size sorar.
 - **Her zaman aynı adres.** **Tüm yöntemler ve ayarlar → Deneyimli kullanıcılar için → Sunucularım** bölümünü açıp proxy'nin yanındaki **Kullan** düğmesine basın. Uygulama onu kullanmaya devam eder.
 - **Her bağlantıda yeni adres.** Bu, tarayıcılar için değil programlar içindir: [Programım için tek adres](one-address.tr.md).
 - **Uzun bir listeyi kendi sitenizde denetleyin.** [Kendi listemi denetle](check-my-list.tr.md) sayfasına bakın.

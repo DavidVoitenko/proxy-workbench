@@ -19,7 +19,7 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Puerta** a la izquierda.
+1. Abra Proxy Workbench y elija **Pasarela** a la izquierda.
 2. Abra **Más ajustes**. Al final de la página, busque la línea **API para tus programas:** y pulse **Copiar**.
 3. Pegue en el navegador la dirección copiada. Verá un proxy que funciona. Recargue la página para recibir otro.
 4. Use la misma dirección en su script:

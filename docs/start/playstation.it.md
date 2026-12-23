@@ -15,12 +15,12 @@ Non puoi installare un’app VPN sulla PlayStation, ma nelle impostazioni di ret
 
 **Cosa ti serve:** una PS5 o una PS4 e un telefono Android o un computer collegato alla stessa rete Wi-Fi di casa o all’hotspot del telefono (oppure allo stesso router tramite cavo). Una rete Wi-Fi ospiti tiene separati i dispositivi e non funziona.
 
-**Il pulsante che ti serve: Condividi la VPN con una TV** (Android)
+**Il pulsante che ti serve: Condividi la VPN** (Android)
 
 ## Con un telefono Android
 
 1. Connetti **Workbench VPN** sul telefono tramite un server. La modalità diretta senza server non può essere condivisa. Ecco [come installare l’app](phone-android.it.md).
-2. Apri **Altro → Condividi la VPN con una TV** e tocca **Condividi**. Lascia aperta questa pagina: **Indirizzo** e **Porta** si trovano subito sotto i passaggi (di solito la porta è `8899`).
+2. Apri **Altro → Condividi la VPN** e tocca **Condividi**. Lascia aperta questa pagina: **Indirizzo** e **Porta** si trovano subito sotto i passaggi (di solito la porta è `8899`).
 3. Collega la PlayStation allo stesso Wi-Fi, all’hotspot del telefono oppure allo stesso router di casa con un cavo LAN.
 4. Apri le impostazioni del proxy sulla console:
    - Su PS5 vai in Impostazioni → Rete → Impostazioni → Configura connessione Internet. Evidenzia la rete Wi-Fi o LAN, premi il tasto Opzioni sul controller DualSense, scegli Impostazioni avanzate e apri Server proxy.
@@ -34,7 +34,7 @@ Non puoi installare un’app VPN sulla PlayStation, ma nelle impostazioni di ret
 ## Con un computer
 
 1. Apri Proxy Workbench sul computer e scegli **Internet** a sinistra. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Premi **Connetti**.
-2. Premi **Telefono e altri dispositivi**, poi **TV e console**, **Console o TV con impostazione proxy** e **Mostra indirizzo e porta**. Su quella pagina compaiono **Indirizzo** e **Porta** (di solito la porta è `8888`, `8080` o `3128`). Su una rete Wi-Fi pubblica senza password, l’app chiede prima conferma perché la rete è condivisa con estranei.
+2. Premi **Tutti i metodi e le impostazioni → Connetti un telefono, una TV, una console o un router**, poi **TV e console**, **Console o TV con impostazione proxy** e **Mostra indirizzo e porta**. Su quella pagina compaiono **Indirizzo** e **Porta** (di solito la porta è `8888`, `8080` o `3128`). Su una rete Wi-Fi pubblica senza password, l’app chiede prima conferma perché la rete è condivisa con estranei.
 3. Inserisci l’indirizzo e la porta sulla PS5 o PS4, nello stesso menu Server proxy, e scegli Usa.
 4. Avvia Verifica connessione Internet sulla PlayStation. Premi **Sì, consenti** sul computer, poi ripeti Verifica connessione Internet sulla console.
 

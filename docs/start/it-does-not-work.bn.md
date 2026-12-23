@@ -13,6 +13,11 @@ order: 30
 
 বাঁ দিকে **ইন্টারনেট** বেছে নিয়ে বড় লেখাটি দেখুন। সেখানে কী হচ্ছে তা বলা আছে। বাঁ দিকে **ইন্টারনেট** নেই? [ডাউনলোড পাতাটি](https://davidvoitenko.github.io/proxy-workbench/download.html) থেকে 4.0.0 বা পরের সংস্করণ নামান।
 
+কম্পিউটার প্রোগ্রামটিতে এখনও বাংলা নেই, তাই এটি ইংরেজি দেখায়। এই নির্দেশিকায় থাকা নামগুলো সেখানে এভাবে দেখা যায়:
+
+- বড় লাইন: **Not connected** (সংযোগ নেই), **Looking for a server** (সার্ভার খোঁজা হচ্ছে), **You are connected** (সংযুক্ত), **On, without a server** (চালু, কোনো সার্ভার নেই), **Weak connection** (সংযোগ দুর্বল), **Not yet** (এখনও হয়নি), **No internet** (ইন্টারনেট নেই)
+- বোতাম ও অন্যান্য শব্দ: **Internet** (ইন্টারনেট), **Try again** (আবার পরীক্ষা করুন), **All ways and settings** (সব উপায় ও সেটিংস), **Find out why a site does not open** (কোন সাইট খুলছে না তা খুঁজুন), **For experienced people** (অভিজ্ঞদের জন্য), **My servers** (আমার সার্ভার), **Check all** (সব পরীক্ষা করুন), **Does not work** (কাজ করছে না), **Connect** (সংযোগ করুন), **Disconnect** (সংযোগ বিচ্ছিন্ন করুন), **Details** (আরও তথ্য), **Restore the settings** (সেটিংস ফিরিয়ে আনুন), **Advanced mode** (উন্নত মোড), **How it works** (যেভাবে কাজ করে), **Report a problem** (সমস্যা জানান), **Copy report** (প্রতিবেদন কপি করুন)
+
 **আপনার দরকারি বোতাম: আবার পরীক্ষা করুন**
 
 ## লেখায় কী বলা আছে

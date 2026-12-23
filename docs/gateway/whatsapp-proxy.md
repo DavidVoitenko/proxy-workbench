@@ -35,10 +35,14 @@ configures the firewall or adds a user to the Docker group.
    `IMAGE_REFERENCE` below with the complete `image` field including its
    platform manifest digest. This separate Docker action contacts Docker Hub.
 
+   <!-- {% raw %} -->
+
    ```sh
    docker pull IMAGE_REFERENCE
    docker image inspect --format '{{.Id}}' IMAGE_REFERENCE
    ```
+
+   <!-- {% endraw %} -->
 
    Compare the result with `image_id`. Stop if it differs. Workbench uses
    the local image ID and refuses to pull an image automatically.

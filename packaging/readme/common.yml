@@ -78,10 +78,10 @@ can:
   reserve: computer phone
   pass: computer phone
   start: computer phone
+  devices: computer phone
   television: phone
   telegram: computer
   avoid: computer
-  devices: computer
   site: computer
   clean: computer
 
@@ -107,6 +107,12 @@ links:
     id: "https://davidvoitenko.github.io/proxy-workbench/index.id.html"
     vi: "https://davidvoitenko.github.io/proxy-workbench/index.vi.html"
     ko: "https://davidvoitenko.github.io/proxy-workbench/index.ko.html"
+    ur: "https://davidvoitenko.github.io/proxy-workbench/index.ur.html"
+    bn: "https://davidvoitenko.github.io/proxy-workbench/index.bn.html"
+    uz: "https://davidvoitenko.github.io/proxy-workbench/index.uz.html"
+    kk: "https://davidvoitenko.github.io/proxy-workbench/index.kk.html"
+    az: "https://davidvoitenko.github.io/proxy-workbench/index.az.html"
+    my: "https://davidvoitenko.github.io/proxy-workbench/index.my.html"
   features:
     default: "https://davidvoitenko.github.io/proxy-workbench/features.html"
     ru: "https://davidvoitenko.github.io/proxy-workbench/features.ru.html"
@@ -126,6 +132,12 @@ links:
     id: "https://davidvoitenko.github.io/proxy-workbench/features.id.html"
     vi: "https://davidvoitenko.github.io/proxy-workbench/features.vi.html"
     ko: "https://davidvoitenko.github.io/proxy-workbench/features.ko.html"
+    ur: "https://davidvoitenko.github.io/proxy-workbench/features.ur.html"
+    bn: "https://davidvoitenko.github.io/proxy-workbench/features.bn.html"
+    uz: "https://davidvoitenko.github.io/proxy-workbench/features.uz.html"
+    kk: "https://davidvoitenko.github.io/proxy-workbench/features.kk.html"
+    az: "https://davidvoitenko.github.io/proxy-workbench/features.az.html"
+    my: "https://davidvoitenko.github.io/proxy-workbench/features.my.html"
   demo:
     default: "https://davidvoitenko.github.io/proxy-workbench/demo.html"
     ru: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ru"
@@ -150,6 +162,28 @@ links:
   live_servers:
     default: "https://davidvoitenko.github.io/proxy-workbench/servers.html"
     ru: "https://davidvoitenko.github.io/proxy-workbench/servers.ru.html"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/servers.uk.html"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/servers.pl.html"
+    de: "https://davidvoitenko.github.io/proxy-workbench/servers.de.html"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/servers.fr.html"
+    es: "https://davidvoitenko.github.io/proxy-workbench/servers.es.html"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/servers.pt.html"
+    it: "https://davidvoitenko.github.io/proxy-workbench/servers.it.html"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/servers.tr.html"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"
+    fa: "https://davidvoitenko.github.io/proxy-workbench/servers.fa.html"
+    ar: "https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"
+    hi: "https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"
+    id: "https://davidvoitenko.github.io/proxy-workbench/servers.id.html"
+    vi: "https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"
+    ko: "https://davidvoitenko.github.io/proxy-workbench/servers.ko.html"
+    ur: "https://davidvoitenko.github.io/proxy-workbench/servers.ur.html"
+    bn: "https://davidvoitenko.github.io/proxy-workbench/servers.bn.html"
+    uz: "https://davidvoitenko.github.io/proxy-workbench/servers.uz.html"
+    kk: "https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"
+    az: "https://davidvoitenko.github.io/proxy-workbench/servers.az.html"
+    my: "https://davidvoitenko.github.io/proxy-workbench/servers.my.html"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:
@@ -290,6 +324,12 @@ links:
     id: "https://davidvoitenko.github.io/proxy-workbench/guides.id.html"
     vi: "https://davidvoitenko.github.io/proxy-workbench/guides.vi.html"
     ko: "https://davidvoitenko.github.io/proxy-workbench/guides.ko.html"
+    ur: "https://davidvoitenko.github.io/proxy-workbench/guides.ur.html"
+    bn: "https://davidvoitenko.github.io/proxy-workbench/guides.bn.html"
+    uz: "https://davidvoitenko.github.io/proxy-workbench/guides.uz.html"
+    kk: "https://davidvoitenko.github.io/proxy-workbench/guides.kk.html"
+    az: "https://davidvoitenko.github.io/proxy-workbench/guides.az.html"
+    my: "https://davidvoitenko.github.io/proxy-workbench/guides.my.html"
   privacy:
     default: docs/privacy.md
   api:

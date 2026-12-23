@@ -13,8 +13,7 @@ O objetivo: **um botão para abrir a internet em todos os aparelhos da casa.** P
 | **Aplicativo próprio para iPhone e Apple TV** | Para não precisar procurar outros aplicativos | Primeiro, será necessária uma conta paga de desenvolvedor da Apple. |
 | **Aplicativos assinados para Windows e Mac** | Instalar sem avisos do sistema | Instaladores assinados para Windows e Mac, além de WinGet, Microsoft Store e Homebrew. |
 | **Google Play e F-Droid** | Instalar e atualizar o aplicativo Android em uma etapa | Publicar o Workbench VPN no Google Play e no F-Droid. |
-| **UDP e voz quando o celular compartilha a VPN** | Jogos online e conversa por voz pelo celular, sem roteador | Transmitir UDP e conversa por voz ao compartilhar a VPN do Android (a loja, os vídeos e os downloads já passam pelo proxy). |
-| **Perda de pacotes no teste para jogos** | Identificar servidores instáveis antes da partida | Medir a perda de pacotes UDP junto com o tempo de resposta no Android e no computador. |
+| **Jogo online e voz no videogame pelo celular** | Jogar online e conversar por voz no videogame, sem roteador | Um segundo celular com o aplicativo já recebe UDP, chamadas e jogos. Os videogames só aceitam proxy HTTP, então o UDP para eles ainda falta. |
 | **Só estes programas pela VPN** | Navegador pela VPN, banco e jogos diretamente | Um botão no computador, como no Android. |
 | **Mapa do que funciona em cada lugar** | Saber de antemão qual opção funciona com sua operadora | Relatos voluntários sem endereços nem nomes, com um resumo por país. |
 | **Servidor para a família** | Um servidor perto de todos, sem precisar configurar nada | Convite por link, limites e um endereço novo quando o antigo for bloqueado. |

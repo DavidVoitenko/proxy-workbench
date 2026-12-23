@@ -13,6 +13,11 @@ order: 30
 
 اختر **الإنترنت** على اليسار وانظر إلى السطر الكبير. يوضح ما يحدث. لا يظهر **الإنترنت** على اليسار؟ نزّل الإصدار 4.0.0 أو إصدارًا أحدث من [صفحة التنزيل](https://davidvoitenko.github.io/proxy-workbench/download.html).
 
+برنامج الكمبيوتر لا يتوفر باللغة العربية بعد ويعرض النصوص بالإنجليزية. تظهر أسماء هذا الدليل فيه هكذا:
+
+- السطر الكبير: **Not connected** (غير متصل)، **Looking for a server** (جارٍ البحث عن خادم)، **You are connected** (متصل)، **On, without a server** (دون خادم)، **Weak connection** (الاتصال ضعيف)، **Not yet** (لم ينجح بعد)، **No internet** (لا توجد شبكة)
+- الأزرار والكلمات الأخرى: **Internet** (الإنترنت)، **Try again** (حاول مجددًا)، **All ways and settings** (كل الطرق والإعدادات)، **Find out why a site does not open** (اعرف سبب عدم فتح الموقع)، **For experienced people** (للمتمرسين)، **My servers** (خوادمي)، **Check all** (تحقق من الكل)، **Does not work** (لا يعمل)، **Connect** (اتصل)، **Disconnect** (قطع الاتصال)، **Details** (التفاصيل)، **Restore the settings** (استعد الإعدادات)، **Advanced mode** (الوضع المتقدم)، **How it works** (كيف يعمل)، **Report a problem** (أبلغ عن مشكلة)، **Copy report** (نسخ التقرير)
+
 **الزر المطلوب: حاول مجددًا**
 
 ## ماذا يقول السطر
