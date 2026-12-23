@@ -292,6 +292,10 @@ def tell(service, before):
     names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
+    if before['allow_public'] and not now['allow_public']:
+        service.jobs.cancel_all('countries_more')
+        if service._lists is not None:
+            service._lists._found.clear()
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
@@ -314,6 +318,9 @@ def stop(service):
 
 async def _stopped(service):
     service.returning, service.coming = None, False
+    service.jobs.cancel_all('countries_more')
+    if service._lists is not None:
+        service._lists._found.clear()
     service.promise.disconnect()                # The one word that gives the direct way back.
     await service.auto.leave()
     await service.connection.stop()
@@ -538,7 +545,9 @@ async def public_collect(service, job, consent, restore):
     """Servers the person removed stay away, and `removed` tells how many. `restore` brings them back."""
     from ..nodes import public_nodes
     agreed(consent)
-    away = frozenset() if restore else await blocking(service.store.unwanted)
+    away = frozenset() if restore else await blocking(service_countries._banned_keys, service)
+    if restore:
+        service.private.forget('banned')
     found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)

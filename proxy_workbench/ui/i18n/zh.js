@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "服务器：{count}，尚未检查",
     'workspace.unblock.countries.working': "{speed} · 可用：{working}",
     'workspace.unblock.countries.reading': "正在读取服务器列表，需要几秒钟。",
+    'workspace.unblock.countries.hidden': "未连接时不会自动读取列表，因为列表网站会看到你的地址。",
+    'workspace.unblock.countries.readNow': "读取列表",
     'workspace.unblock.countries.ask': "允许使用免费服务器后，就能看到每个国家/地区的服务器数量。",
     'workspace.unblock.countries.nameless': "另有 {count} 台服务器未标明国家/地区，也会尝试连接。",
     'workspace.unblock.countries.servers': "服务器：{country}",

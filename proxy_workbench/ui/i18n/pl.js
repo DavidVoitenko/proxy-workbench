@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "Serwery: {count}, jeszcze niesprawdzone",
     'workspace.unblock.countries.working': "{speed} · działają: {working}",
     'workspace.unblock.countries.reading': "Wczytywanie list serwerów. To potrwa kilka sekund.",
+    'workspace.unblock.countries.hidden': "Bez połączenia listy nie są wczytywane samodzielnie, ponieważ ich strony zobaczyłyby Twój adres.",
+    'workspace.unblock.countries.readNow': "Wczytaj listy",
     'workspace.unblock.countries.ask': "Liczbę serwerów w każdym kraju zobaczysz po zezwoleniu na korzystanie z bezpłatnych serwerów.",
     'workspace.unblock.countries.nameless': "Jeszcze {count} serwerów nie podaje kraju. Też je sprawdzimy.",
     'workspace.unblock.countries.servers': "Serwery: {country}",

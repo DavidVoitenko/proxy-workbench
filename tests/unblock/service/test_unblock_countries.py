@@ -519,3 +519,402 @@ class PlacesTests(auto.Case):
             self.assertEqual(self.job('countries.more', country='NL')['code'], 'shield_on')
         with mock.patch.object(self.service.connection, 'captured', return_value=True):
             self.assertEqual(self.job('countries.more', country='NL')['code'], 'not_allowed')
+
+    # -- Finding 2: countries.read / fetch strict leak when hidden and not connected
+
+    def test_finding2_hidden_disconnected_does_not_auto_read_and_asks_first(self):
+        asked = []
+
+        async def collect(fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
+            asked.append(await fetch('https://list.test/nodes.txt'))
+            return public_nodes.Collected((server('🇳🇱 a', 1),), (public_nodes.Report('one', 'ok', None, 1, {}),))
+
+        def fetcher(proxy=None, partial=False):
+            async def fetch(url):
+                return b'direct'
+            return fetch
+
+        for changes in (dict(hide_address=True), dict(shield='two')):
+            with self.subTest(changes=changes):
+                opts = dict(allow_public=True, hide_address=False, shield='one') | changes
+                self.ok('save_options', **opts)
+                reply = self.ok('countries')
+                self.assertFalse(reply['due'])
+                self.assertTrue(reply['read_asks'])
+                with mock.patch.object(public_nodes, 'collect', collect), \
+                     mock.patch.object(public_nodes, 'fetcher', fetcher):
+                    self.assertEqual(self.job('countries.read')['code'], 'shows_address')
+                    self.assertEqual(asked, [])
+                    with self.assertRaises(UnblockError) as ctx:
+                        self.service.loop.run(self.service.fetch(partial=True, strict=True)('https://list.test/'))
+                    self.assertEqual(ctx.exception.code, 'download_failed')
+                    # Search (strict=False) keeps its present rule.
+                    self.assertEqual(self.service.loop.run(self.service.fetch(partial=True, strict=False)('https://list.test/')), b'direct')
+                    # Explicit consent allows reading lists.
+                    done = self.job('countries.read', agree=True)
+                    self.assertEqual(done['state'], 'done', done)
+                    self.assertEqual(asked, [b'direct'])
+                    asked.clear()
+                    self.service.lists.nodes, self.service.lists.at = (), None
+                    self.service.lists._saved = None
+                    self.service.lists.path.unlink(missing_ok=True)
+
+    def test_finding2_fetch_strict_blocks_non_connected_session(self):
+        asked = []
+
+        def fetcher(proxy=None, partial=False):
+            async def fetch(url):
+                asked.append(proxy)
+                return b'direct'
+            return fetch
+
+        fake_session = SimpleNamespace(state=lambda: dict(state='restarting', code=None, current=None, nodes=[], traffic={}, started_at=0))
+        view = dict(phase='reconnecting', port=1)
+        with mock.patch.object(self.service.connection, 'session', fake_session), \
+             mock.patch.object(self.service.connection, 'view', lambda: view), \
+             mock.patch.object(public_nodes, 'fetcher', fetcher):
+            with self.assertRaises(UnblockError) as ctx:
+                self.service.loop.run(self.service.fetch(partial=True, strict=True)('https://list.test/'))
+            self.assertEqual(ctx.exception.code, 'download_failed')
+            self.assertEqual(asked, [])
+
+    # -- Finding 3: countries.more obeys shield, guard, shield.met, exits
+
+    def test_finding3_more_obeys_one_time_shield_and_excludes_guard_bad(self):
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.40')
+        bad = auto.stranger('🇳🇱 Bad', 445, host='203.0.113.41')
+        good = auto.stranger('🇳🇱 Good', 446, host='203.0.113.42')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One'})
+        self.start(allow_public=True, country='NL')
+        # One-time shield (saved option remains 'one', promise/connection are 'two').
+        self.service.promise.press({'shield': 'two'}, once=True)
+        self.assertFalse(self.ok('countries.servers', country='NL')['can_more'])
+        self.assertEqual(self.job('countries.more', country='NL')['code'], 'shield_on')
+        self.service.promise.press({'shield': 'one'}, once=True)
+        self.service.lists.nodes, self.service.lists.at = (bad, good), int(time.time())
+        with mock.patch.object(self.service.guard, 'bad', lambda node: node.key == bad.key):
+            self.assertEqual([n.name for n in service_countries._more_candidates(self.service, 'NL')], ['🇳🇱 Good'])
+
+    def test_finding3_more_records_spoken_and_checks_exit_under_hide_address(self):
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.50')
+        own_ip_exit = auto.stranger('🇳🇱 OwnExit', 445, host='203.0.113.51')
+        good_exit = auto.stranger('🇳🇱 GoodExit', 446, host='203.0.113.52')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One'})
+        self.start(allow_public=True, country='NL', hide_address=True)
+        self.service.lists.nodes, self.service.lists.at = (first, own_ip_exit, good_exit), int(time.time())
+        checked_spoken = []
+        scan_hidden = []
+        met_asked = []
+        kept_exits = []
+
+        def fake_check(data, nodes, want=24, dns=None, cancelled=None, on_result=None, cores=None, spoken=None, **url):
+            checked_spoken.append(spoken)
+            rows = []
+            for n in nodes:
+                if spoken is not None:
+                    spoken[n.key] = n
+                r = controller.Result(n, 60)
+                rows.append(r)
+                if on_result:
+                    on_result(r)
+            return rows
+
+        def fake_scan_run(scan, nodes):
+            scan_hidden.append(scan.hidden)
+            for n in nodes:
+                if scan.spoken is not None:
+                    scan.spoken[n.key] = n
+                addr = service_auto.Address('198.51.100.1' if n.key == own_ip_exit.key else '203.0.113.99')
+                addr.country = 'NL'
+                verdict = 'address_visible' if n.key == own_ip_exit.key else None
+                seen_row = service_sites.Seen(n, {'a.test': None}, place='NL', wanted='NL', exit=verdict, address=(addr,))
+                scan.results[n.key] = seen_row
+                scan.on_result(seen_row)
+
+        class FakeCores:
+            def __init__(self, data):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+
+        async def fake_own():
+            return service_auto.Address('198.51.100.1')
+
+        def fake_keep(way, seen_addr, asked=None):
+            kept_exits.append((way[0].name, seen_addr))
+
+        orig_ask = self.service.shield.met.ask
+
+        def track_ask(nodes):
+            met_asked.extend(n.name for n in nodes)
+            return orig_ask(nodes)
+
+        with mock.patch.object(controller, 'Cores', FakeCores), \
+             mock.patch.object(controller, 'check', fake_check), \
+             mock.patch.object(service_sites._Scan, 'run', fake_scan_run), \
+             mock.patch.object(self.service.exits, 'own', fake_own), \
+             mock.patch.object(self.service.exits, 'keep', fake_keep), \
+             mock.patch.object(self.service.shield.met, 'ask', track_ask):
+            reply = self.job('countries.more', country='NL')
+        self.assertEqual(reply['state'], 'done', reply)
+        self.assertIsNotNone(checked_spoken[0], 'controller.check must receive spoken dict')
+        self.assertIsNotNone(scan_hidden[0], '_Scan must receive hidden callback when hide_address is on')
+        self.assertIn('🇳🇱 OwnExit', met_asked)
+        self.assertIn('🇳🇱 GoodExit', met_asked)
+        self.assertEqual(sorted(name for name, _ in kept_exits), ['🇳🇱 GoodExit', '🇳🇱 OwnExit'])
+        self.assertEqual([n['node'].name for n in self.service.lists._found.values()], ['🇳🇱 GoodExit'])
+        self.assertEqual(reply['result']['found'], 1)
+
+    # -- Finding 6: ban rejects personal servers and blocks extra/reserve/collect
+
+    def test_finding6_ban_rejects_personal_and_excludes_extra_everywhere(self):
+        self.ok('add', text=link('MyPersonal', 443, host='198.51.100.9'))
+        mine = next(row for row in self.ok('state')['nodes'] if row['source'] == 'personal')
+        self.assertEqual(self.act('countries.ban', id=mine['id'])['code'], 'not_allowed')
+        self.assertIn(mine['id'], {row['id'] for row in self.ok('state')['nodes']})
+        # Ban an extra server not in store
+        extra = auto.stranger('🇳🇱 ExtraBan', 447, host='203.0.113.60')
+        self.service.lists._found[extra.key] = dict(node=extra, latency_ms=55, at=int(time.time()))
+        self.service.reserve.save([extra], time.time())
+        self.ok('save_options', allow_public=True)
+        self.assertEqual(self.ok('countries.ban', id=extra.key[:16])['banned'], 1)
+        # Re-saving via save_public directly simulates a stale store, usable/_rows/reserve must still filter it.
+        self.service.store.save_public([extra], replace=False)
+        self.assertNotIn(extra.key, {n.key for n in self.service.usable(True)})
+        self.assertNotIn(extra.key, {n.key for n in self.service.usable(True, only='reserve')})
+        nl_row = next((r for r in self.ok('countries')['countries'] if r['country'] == 'NL'), None)
+        self.assertIsNone(nl_row)
+        # public.collect passes banned keys in exclude
+        seen_exclude = []
+
+        async def fake_collect(fetch, *, consent, limit=0, exclude=(), sources=None, early=None):
+            seen_exclude.append(set(exclude))
+            return public_nodes.Collected((), (public_nodes.Report('one', 'ok', None, 0, {}),))
+
+        with mock.patch.object(public_nodes, 'collect', fake_collect):
+            self.job('public.collect', consent=True)
+        self.assertIn(extra.key, seen_exclude[0])
+
+    # -- Finding 7: ban current server & pick validation / country update
+
+    def test_finding7_pick_validates_before_promoting_and_updates_country(self):
+        first = auto.stranger('🇩🇪 One', 444, host='203.0.113.70')
+        extra_fr = auto.stranger('🇫🇷 Two', 445, host='203.0.113.71')
+        self.lists = [first]
+        self.opens.update({'🇩🇪 One'})
+        self.start(allow_public=True, country='DE')
+        self.service.lists._found[extra_fr.key] = dict(node=extra_fr, latency_ms=40, at=int(time.time()))
+        service_countries.seen(self.service, {extra_fr.key[:16]: 'FR'})
+        # Shield on must fail without mutating store or popping _found
+        with mock.patch.object(self.service, 'options', return_value={**self.service.options(), 'shield': 'two'}):
+            self.assertEqual(self.act('countries.pick', id=extra_fr.key[:16])['code'], 'shield_on')
+        self.assertIn(extra_fr.key, self.service.lists._found)
+        self.assertNotIn(extra_fr.key[:16], {r['id'] for r in self.ok('state')['nodes']})
+        # Valid pick of FR server while connected to DE updates country so auto doesn't undo it
+        self.ok('countries.pick', id=extra_fr.key[:16])
+        self.assertEqual(self.service.connection.settings['country'], 'FR')
+        self.assertEqual(self.service.auto._settings['country'], 'FR')
+        self.assertEqual(self.service.options()['country'], 'FR')
+        self.assertFalse(self.service.auto._elsewhere())
+
+    def test_finding7_ban_current_server_switches_once(self):
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.72')
+        second = auto.stranger('🇳🇱 Two', 445, host='203.0.113.73')
+        self.lists = [first, second]
+        self.opens.update({'🇳🇱 One', '🇳🇱 Two'})
+        self.start(allow_public=True, country='NL')
+        current_id = self.view()['current']['id']
+        self.ok('countries.ban', id=current_id)
+        until(lambda: self.view()['current'] is not None and self.view()['current']['id'] != current_id)
+        self.assertEqual(self.view()['phase'], 'connected')
+
+    # -- Finding 8: stop cancels more, skips note/_found when stopped, _turn doesn't abort, clears _found
+
+    def test_finding8_stop_cancels_more_skips_note_and_clears_found(self):
+        import threading
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.80')
+        cand = auto.stranger('🇳🇱 Cand', 445, host='203.0.113.81')
+        stale = auto.stranger('🇳🇱 Stale', 446, host='203.0.113.89')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One', '🇳🇱 Cand'})
+        self.start(allow_public=True, country='NL')
+        self.service.lists.nodes, self.service.lists.at = (first, cand), int(time.time())
+        self.service.lists._found[stale.key] = dict(node=stale, latency_ms=10, at=int(time.time()))
+        started = threading.Event()
+        release = threading.Event()
+        noted = []
+
+        def fake_check(data, nodes, want=24, dns=None, cancelled=None, on_result=None, cores=None, spoken=None, **url):
+            started.set()
+            release.wait(2)
+            rows = [controller.Result(n, None, 'timeout') for n in nodes]
+            for r in rows:
+                if on_result:
+                    on_result(r)
+            return rows
+
+        class FakeCores:
+            def __init__(self, data):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+
+        orig_note = self.service.lists.note
+
+        def track_note(nodes):
+            noted.extend(n.name for n in nodes)
+            return orig_note(nodes)
+
+        with mock.patch.object(controller, 'Cores', FakeCores), \
+             mock.patch.object(controller, 'check', fake_check), \
+             mock.patch.object(self.service.lists, 'note', track_note):
+            job_id = self.ok('countries.more', country='NL')['job']
+            self.assertTrue(started.wait(2))
+            self.ok('stop')
+            release.set()
+            job_obj = self.service.jobs.get(job_id)
+            self.service.jobs.wait(job_obj, 5)
+        self.assertEqual(job_obj.state, 'cancelled')
+        self.assertEqual(noted, [])
+        self.assertEqual(self.service.lists._found, {})
+
+    def test_finding8_more_survives_connection_turn_lock_and_clears_found_on_network_change(self):
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.82')
+        cand = auto.stranger('🇳🇱 Cand', 445, host='203.0.113.83')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One', '🇳🇱 Cand'})
+        self.start(allow_public=True, country='NL')
+        self.service.lists.nodes, self.service.lists.at = (first, cand), int(time.time())
+        lock_seen = []
+
+        def fake_check(data, nodes, want=24, dns=None, cancelled=None, on_result=None, cores=None, spoken=None, **url):
+            async def hold_turn():
+                async with self.service.connection._turn:
+                    lock_seen.append(cancelled())
+            self.service.loop.run(hold_turn())
+            rows = [controller.Result(n, 50) for n in nodes]
+            for r in rows:
+                if on_result:
+                    on_result(r)
+            return rows
+
+        def fake_scan_run(scan, nodes):
+            for n in nodes:
+                seen_row = service_sites.Seen(n, {'a.test': None}, place='NL', wanted='NL')
+                scan.results[n.key] = seen_row
+                scan.on_result(seen_row)
+
+        class FakeCores:
+            def __init__(self, data):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+
+        with mock.patch.object(controller, 'Cores', FakeCores), \
+             mock.patch.object(controller, 'check', fake_check), \
+             mock.patch.object(service_sites._Scan, 'run', fake_scan_run):
+            reply = self.job('countries.more', country='NL')
+        self.assertEqual(lock_seen, [False], 'connection._turn must not abort countries.more')
+        self.assertEqual(reply['state'], 'done', reply)
+        self.assertEqual(reply['result']['found'], 1)
+        # Network event clears _found
+        self.service._session_event(dict(event='network_changed', name='x'))
+        self.assertEqual(self.service.lists._found, {})
+        # Turning off allow_public clears _found
+        self.service.lists._found[cand.key] = dict(node=cand, latency_ms=50, at=int(time.time()))
+        self.ok('save_options', allow_public=False)
+        self.assertEqual(self.service.lists._found, {})
+
+    def test_finding8_more_finally_does_not_clear_newer_run(self):
+        import threading
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.84')
+        cand = auto.stranger('🇳🇱 Cand', 445, host='203.0.113.85')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One'})
+        self.start(allow_public=True, country='NL')
+        self.service.lists.nodes, self.service.lists.at = (first, cand), int(time.time())
+        entered = threading.Event()
+        release = threading.Event()
+        call_no = [0]
+
+        def fake_check(data, nodes, want=24, dns=None, cancelled=None, on_result=None, cores=None, spoken=None, **url):
+            call_no[0] += 1
+            if call_no[0] == 1:
+                entered.set()
+                release.wait(2)
+            rows = [controller.Result(n, 50) for n in nodes]
+            for r in rows:
+                if on_result:
+                    on_result(r)
+            return rows
+
+        def fake_scan_run(scan, nodes):
+            for n in nodes:
+                seen_row = service_sites.Seen(n, {'a.test': None}, place='NL', wanted='NL')
+                scan.results[n.key] = seen_row
+                scan.on_result(seen_row)
+
+        class FakeCores:
+            def __init__(self, data):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+
+        with mock.patch.object(controller, 'Cores', FakeCores), \
+             mock.patch.object(controller, 'check', fake_check), \
+             mock.patch.object(service_sites._Scan, 'run', fake_scan_run):
+            j1 = self.ok('countries.more', country='NL')['job']
+            self.assertTrue(entered.wait(2))
+            self.ok('cancel', job=j1)
+            j2 = self.ok('countries.more', country='NL')['job']
+            # Give j2 a moment to set _more to its progress dict
+            until(lambda: self.service.lists._more is not None and self.service.lists._more['country'] == 'NL')
+            j2_progress = self.service.lists._more
+            release.set()
+            self.service.jobs.wait(self.service.jobs.get(j1), 5)
+            # j2 runs sequentially behind _more_lock and finishes cleanly
+            self.service.jobs.wait(self.service.jobs.get(j2), 5)
+        self.assertEqual(self.service.jobs.get(j1).state, 'cancelled')
+        self.assertEqual(self.service.jobs.get(j2).state, 'done')
+        self.assertIsNotNone(j2_progress)
+        self.assertEqual(call_no[0], 2)
+
+    # -- Finding 9: stale widened/step/done/total and pure untried()
+
+    def test_finding9_search_resets_widened_and_untried_is_pure(self):
+        lists = self.service.lists
+        de_node = auto.stranger('🇩🇪 Named', 444, host='203.0.113.90')
+        nameless = auto.stranger('Plain', 445, host='203.0.113.91')
+        lists.nodes, lists.at = (de_node, nameless), int(time.time())
+        lists._step, lists._widened, lists._last_done, lists._last_total = 'rest', True, 17, 30
+        seen_at_start = []
+        orig_climb = service_auto.Auto._climb
+
+        async def capture_climb(auto_self, first=None):
+            seen_at_start.append((lists._step, lists._widened, lists._last_done, lists._last_total))
+            return await orig_climb(auto_self, first)
+
+        with mock.patch.object(service_auto.Auto, '_climb', capture_climb):
+            self.start(allow_public=True, country='FR')
+        self.assertEqual(seen_at_start[0], ('', False, 0, 0))
+        # Calling left()/portion() while auto is searching must NOT mutate _widened/_step.
+        self.service.auto.running = True
+        self.service.auto._settings = {**self.service.options(), 'country': 'DE'}
+        try:
+            lists._step, lists._widened, lists._last_done, lists._last_total = 'rest', True, 5, 10
+            lists.left('DE')
+            lists.portion('DE')
+            self.assertEqual((lists._step, lists._widened, lists._last_done, lists._last_total), ('rest', True, 5, 10))
+        finally:
+            self.service.auto.running = False
+            self.service.auto._settings = None

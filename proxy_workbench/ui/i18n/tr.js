@@ -10482,6 +10482,8 @@
     'workspace.unblock.countries.unchecked': "Sunucu: {count}, henüz denetlenmedi",
     'workspace.unblock.countries.working': "{speed} · çalışan: {working}",
     'workspace.unblock.countries.reading': "Sunucu listeleri okunuyor. Birkaç saniye sürer.",
+    'workspace.unblock.countries.hidden': "Bağlantı yokken listeler kendiliğinden okunmaz, çünkü siteleri adresinizi görür.",
+    'workspace.unblock.countries.readNow': "Listeleri oku",
     'workspace.unblock.countries.ask': "Ücretsiz sunuculara izin verdiğinizde her ülkedeki sunucu sayısını görebilirsiniz.",
     'workspace.unblock.countries.nameless': "Ülke bilgisi olmayan {count} sunucuyu da deniyoruz.",
     'workspace.unblock.countries.servers': "Sunucular: {country}",

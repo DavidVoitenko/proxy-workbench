@@ -564,8 +564,10 @@ class Service:
         saved, "" for every country. By default it is the saved one.
         """
         from . import countries as service_countries
+        banned = service_countries._banned_keys(self)
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
+            return service_countries.only(
+                self, [node for node in self.reserve.nodes(packed=True) if node.key not in banned], country) if public else []
         if only == 'warp':
             return [self.warp] if self.warp is not None else []
         if only == 'tor':
@@ -576,7 +578,8 @@ class Service:
             entries.sort(key=lambda entry: 1 if entry.check is None else 0 if entry.check['ok'] else 2)
         else:                               # Strangers are the reserve, whenever somebody added a key of his own.
             entries.sort(key=lambda entry: entry.node.source != 'personal')
-        nodes = [entry.node for entry in entries if not self.guard.bad(entry.node)] + [
+        nodes = [entry.node for entry in entries if not self.guard.bad(entry.node) and (
+            entry.node.source == 'personal' or entry.node.key not in banned)] + [
             tool.node for name, tool in list(self.tools.items())
             if tool.node and (only is None or only == 'keys' and name != 'tor')]
         if not public:
@@ -692,6 +695,10 @@ class Service:
                     raise UnblockError('download_failed')
                 return closed
         if view['phase'] != 'connected':
+            if strict and (self.connection.session is not None or self.promise.hidden_wish()):
+                async def closed(url):
+                    raise UnblockError('download_failed')
+                return closed
             return direct
         through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
 
@@ -720,11 +727,14 @@ class Service:
         if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):
             if self._shield is not None:
                 self._shield.invalidate()
-            if self._auto is not None and row['event'] in ('offline', 'network_changed', 'woke'):
-                self._auto._direct = None       # The next network can have the same local address.
-                self.exits.moved()
-                self._auto.unmeasured()
-                self.guard.seen.pop('address', None)
+            if row['event'] in ('offline', 'network_changed', 'woke'):
+                if self._lists is not None:
+                    self._lists._found.clear()
+                if self._auto is not None:
+                    self._auto._direct = None       # The next network can have the same local address.
+                    self.exits.moved()
+                    self._auto.unmeasured()
+                    self.guard.seen.pop('address', None)
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
