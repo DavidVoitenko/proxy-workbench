@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Ui;
 
 /** One country for the free proxies or for the first of two servers, in the same rows as the page of all countries. */
 public final class PlacesScreen extends Screen {
@@ -85,13 +86,15 @@ public final class PlacesScreen extends Screen {
             then.accept(code);
             app.onBackPressed();
         });
-        if (on) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
-        p.flag(row, code, p.narrow() ? 38 : 44);
+        if (on) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
+        p.flag(row, code, p.large() ? 36 : Parts.TILE);
         LinearLayout words = p.text(row, name, detail);
         if (on) p.bright(words);
         View mark = new View(app);
         if (on) mark.setBackground(new Parts.Mark(p, true));
-        row.addView(mark, new LinearLayout.LayoutParams(p.dp(28), p.dp(28)));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
+        mp.setMarginStart(p.dp(12));
+        row.addView(mark, mp);
         Parts.radio(row, on);
     }
 

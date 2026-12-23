@@ -35,6 +35,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 public final class CountriesScreen extends Screen {
     /** Rows of the first frame, and of every frame behind it: a hundred at once would hold the page for too long. */
     private static final int AT_ONCE = 7, LATER = 6;
+    private Parts p;
     private LinearLayout rows, sorts;
     private TextView status;
     private Runnable rest = () -> { };
@@ -55,24 +56,28 @@ public final class CountriesScreen extends Screen {
     }
 
     @Override public void build() {
-        int width = app.getResources().getConfiguration().screenWidthDp;
-        int edge = ui.dp(Math.max(16,(width-530)/2));
-        page.setPadding(edge,ui.top(),edge,ui.dp(14));
-        ui.brand(page);
+        p = new Parts(this, false);
+        edges(app.getResources().getDisplayMetrics().widthPixels);
+        page.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (oldR > oldL && r - l != oldR - oldL) page.post(() -> edges(r - l));
+        });
         TextView title = Face.title(ui,page,title());
         title.setGravity(Gravity.START);
-        title.setPadding(ui.dp(4),ui.dp(18),ui.dp(4),ui.dp(10));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setPadding(0,ui.dp(8),0,ui.dp(12));
         search = ui.field(page,"",Face.word("find"),1);
         search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        search.setCompoundDrawablesRelative(ui.icon("find",23,ui.ink()),null,null,null);
+        search.setCompoundDrawablesRelative(ui.icon("find",22,ui.ink()),null,null,null);
         search.setCompoundDrawablePadding(ui.dp(12));
-        search.setTextSize(18);
-        search.setMinHeight(ui.dp(52));
+        search.setTextSize(17);
+        search.setMinHeight(ui.dp(56));
         search.setPadding(ui.dp(16),ui.dp(12),ui.dp(16),ui.dp(12));
-        Glass.apply(ui,search,Glass.CARD,24);
+        Glass.apply(ui,search,Glass.CARD,Ui.RADIUS_CARD);
         search.setText(query);
         status = ui.note(page, "");
-        status.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), 0);
+        status.setPadding(0, ui.dp(8), 0, ui.dp(4));
+        status.setMinLines(2);
+        status.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sorts = ui.column(page);
         sorts();
@@ -93,6 +98,13 @@ public final class CountriesScreen extends Screen {
         }
     }
 
+    private void edges(int widthPx) {
+        int edge = ui.edge(widthPx);
+        int bottom = ui.dp(28);
+        if (edge != page.getPaddingLeft() || edge != page.getPaddingRight() || page.getPaddingBottom() != bottom)
+            page.setPadding(edge, ui.top(), edge, bottom);
+    }
+
     @Override public void refresh() {
         if (rows == null) return;
         List<Countries.Country> list = Model.countries(app);
@@ -104,7 +116,8 @@ public final class CountriesScreen extends Screen {
         StringBuilder version = new StringBuilder(asked);
         for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item)).append(item.speed());
         if (version.toString().equals(snapshot)) return;
-        boolean reading = snapshot!=null && app.place()>0;
+        int prevY = app.place();
+        boolean reading = snapshot!=null && prevY>0;
         // A check tells something new every second. Nobody wants the rows to move under a finger.
         if (reading && asked.equals(told)) return;
         snapshot = version.toString();
@@ -113,6 +126,7 @@ public final class CountriesScreen extends Screen {
         rows.removeAllViews();
         boolean empty = list.isEmpty() && own==0;
         search.setVisibility(empty ? View.GONE : View.VISIBLE);
+        status.setVisibility(empty ? View.GONE : status.getText().length() == 0 ? View.INVISIBLE : View.VISIBLE);
         sorts.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             if (Model.loading()) {
@@ -120,12 +134,12 @@ public final class CountriesScreen extends Screen {
                 return;
             }
             android.widget.ImageView picture = Parts.picture(ui,"empty");
-            rows.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 232 : 300)));
+            rows.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() || ui.low() ? 160 : 216)));
             Parts.fit(page,picture,ui.dp(96)); // the button below it must be in sight
-            TextView info = ui.type(rows,Face.word("empty"),19,500);
+            TextView info = ui.type(rows,Face.word("empty"),18,500);
             info.setTextColor(ui.ink());
             info.setGravity(Gravity.CENTER);
-            info.setPadding(0,0,0,ui.dp(20));
+            info.setPadding(0,0,0,ui.dp(16));
             ui.button(rows,Face.word("discover"),Ui.PRIMARY,() -> {
                 if (!Model.asked(app)) app.open(new FirstScreen());
                 else if (Model.others(app)) {
@@ -148,13 +162,13 @@ public final class CountriesScreen extends Screen {
             Integer delay = KeysScreen.delay(node.key);
             Countries.Speed speed = Countries.Speed.of(delay == null ? Known.speed(node.key) : delay);
             String label = Lang.quoted(plain);
-            LinearLayout row = ui.pane(rows,9,67,() -> app.open(new KeyScreen(node.key)));
-            Flags.add(row,ui,code,ui.large() ? 33 : 44);
+            LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> app.open(new KeyScreen(node.key)));
+            Flags.add(row,ui,code,ui.large() ? 36 : Parts.TILE);
             LinearLayout words = Face.words(ui,row);
-            ui.type(words,label,19,600);
+            ui.type(words,label,18,600);
             String place = code == null ? Face.word("home_own") : Countries.name(code), pace = speed.word();
             String detail = pace.isEmpty() ? place : place + " · " + pace;
-            ui.type(words,detail,16,400).setTextColor(ui.muted());
+            ui.type(words,detail,15,400).setTextColor(ui.muted());
             ui.arrow(row);
             row.setContentDescription(Lang.join(label,detail));
         }
@@ -166,6 +180,7 @@ public final class CountriesScreen extends Screen {
         }
         add(found,0,reading || kept>0 ? found.size() : AT_ONCE); // a short page would lose its place
         if (kept>0) app.place(kept);
+        else if (prevY>0) app.place(prevY);
         kept = 0;
         appeared = true;
     }
@@ -186,20 +201,23 @@ public final class CountriesScreen extends Screen {
             text = Face.word("updated",android.text.format.DateUtils.formatDateTime(app,at,parts),list.size());
         }
         Ui.put(status,text);
-        status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        if (search.getVisibility() == View.VISIBLE)
+            status.setVisibility(text.isEmpty() ? View.INVISIBLE : View.VISIBLE);
     }
 
     private void sorts() {
         sorts.removeAllViews();
-        Parts p = new Parts(this);
         // One line that is moved sideways: on a small phone several lines of orders would leave no place for the countries.
         android.widget.HorizontalScrollView line = new android.widget.HorizontalScrollView(app);
         line.setHorizontalScrollBarEnabled(false);
         line.setHorizontalFadingEdgeEnabled(true);
-        line.setFadingEdgeLength(ui.dp(28));
+        line.setFadingEdgeLength(ui.dp(24));
+        line.setClipChildren(false);
         line.setClipToPadding(false);
+        line.setPadding(0,ui.dp(4),0,ui.dp(4));
         sorts.addView(line,Ui.wide(0));
         LinearLayout inside = new LinearLayout(app);
+        inside.setClipChildren(false);
         line.addView(inside,new android.widget.FrameLayout.LayoutParams(-2,-2));
         Parts.Flow flow = p.chips(inside);
         flow.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
@@ -222,22 +240,21 @@ public final class CountriesScreen extends Screen {
             Countries.Country item = list.get(i);
             Countries.Order order = Model.order(app);
             if (order==Countries.Order.REGION && (i==0 || Countries.Region.of(list.get(i-1).code)!=Countries.Region.of(item.code) || list.get(i-1).own && !item.own)) {
-                TextView part = ui.type(rows,Face.word("region_" + Countries.Region.of(item.code).name().toLowerCase(Locale.ROOT)),18,700);
-                part.setPadding(ui.dp(6),ui.dp(22),ui.dp(6),0);
+                TextView part = ui.type(rows,Face.word("region_" + Countries.Region.of(item.code).name().toLowerCase(Locale.ROOT)),17,700);
+                part.setPadding(0,ui.dp(24),0,ui.dp(8));
                 part.setAccessibilityHeading(true);
             }
             if (order==Countries.Order.SPEED && !item.checked() && (i==0 || list.get(i-1).checked())) {
-                TextView part = ui.type(rows,Face.word("unchecked"),18,700);
-                part.setPadding(ui.dp(6),ui.dp(22),ui.dp(6),0);
+                TextView part = ui.type(rows,Face.word("unchecked"),17,700);
+                part.setPadding(0,ui.dp(24),0,ui.dp(8));
                 part.setAccessibilityHeading(true);
-                ui.note(rows,Face.word("unchecked_hint")).setPadding(ui.dp(6),ui.dp(4),ui.dp(6),ui.dp(2));
+                ui.note(rows,Face.word("unchecked_hint")).setPadding(0,0,0,ui.dp(8));
             }
             option(item);
         }
         if (end<list.size()) rows.postOnAnimation(rest = () -> add(list,end,LATER));
         else {
             if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
-            Parts p = new Parts(this);
             LinearLayout foot = p.column(rows);
             int bans = org.proxyworkbench.vpn.search.Known.bans(app);
             if (bans>0) p.quiet(foot,Face.word("pardon",bans),() -> {
@@ -265,7 +282,7 @@ public final class CountriesScreen extends Screen {
     private void option(String code,String name,Countries.Speed speed,String detail,boolean selected) {
         boolean auto = code == null;
         boolean small = ui.compact();
-        LinearLayout row = ui.pane(rows,auto ? 14 : 9,auto ? 63 : small ? 62 : 68,() -> {
+        LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> {
             if (code != null) {
                 CountryScreen.open(app,code);
                 return;
@@ -274,23 +291,28 @@ public final class CountriesScreen extends Screen {
             if (app.top()==this) app.home("",Ui.IDLE);
         });
         if (!appeared && rows.getChildCount()<=8) ui.enter(row,(rows.getChildCount()-1)*25,false);
-        if (selected) Glass.apply(ui,row,Glass.SELECTED,24);
+        if (selected) Glass.apply(ui,row,Glass.SELECTED,Ui.RADIUS_CARD);
         row.setSelected(selected);
-        int size = ui.dp(ui.large() ? 33 : 44);
-        if (auto) row.addView(ui.image("flash",34,selected ? ui.text() : ui.emerald()),new LinearLayout.LayoutParams(size,ui.dp(32)));
-        else Flags.add(row,ui,code,ui.large() ? 33 : 44);
+        int size = ui.dp(ui.large() ? 36 : Parts.TILE);
+        if (auto) row.addView(ui.image("flash",30,selected ? ui.text() : ui.emerald()),new LinearLayout.LayoutParams(size,ui.dp(30)));
+        else Flags.add(row,ui,code,ui.large() ? 36 : Parts.TILE);
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,auto && !small ? 21 : 19,auto ? 700 : 600);
-        if (!detail.isEmpty()) ui.type(text,detail,16,400).setTextColor(selected ? ui.text() : ui.muted());
+        ui.type(text,name,auto && !small ? 20 : 18,auto ? 700 : 600);
+        if (!detail.isEmpty()) ui.type(text,detail,15,400).setTextColor(selected ? ui.text() : ui.muted());
         row.setContentDescription(auto ? Lang.join(name,detail) : speed != null ? Lang.join(name + ".",speed.word() + ".",detail) : Lang.join(name + ".",detail + ".",Face.word("unchecked")));
         if (selected) {
-            View check = ui.image("complete",23,ui.dark ? 0xFF006442 : ui.good());
-            check.setBackground(ui.box(0xFFFFFFFF,0,18));
-            int pad = ui.dp(5);
+            View check = ui.image("complete",20,ui.dark ? 0xFF006442 : ui.good());
+            check.setBackground(ui.box(0xFFFFFFFF,0,Parts.MARK / 2));
+            int pad = ui.dp(4);
             check.setPadding(pad,pad,pad,pad);
-            row.addView(check,new LinearLayout.LayoutParams(ui.dp(28),ui.dp(28)));
-        } else if (speed != null) row.addView(new Signal(ui,speed),new LinearLayout.LayoutParams(ui.dp(32),ui.dp(25)));
-        else if (!auto) ui.arrow(row);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ui.dp(Parts.MARK),ui.dp(Parts.MARK));
+            cp.setMarginStart(ui.dp(12));
+            row.addView(check,cp);
+        } else if (speed != null) {
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(32),ui.dp(24));
+            sp.setMarginStart(ui.dp(12));
+            row.addView(new Signal(ui,speed),sp);
+        } else if (!auto) ui.arrow(row);
     }
 
     static final class Signal extends View {

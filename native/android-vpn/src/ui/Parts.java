@@ -50,6 +50,8 @@ import org.proxyworkbench.vpn.state.Lang;
  */
 public final class Parts {
     public static final int GREEN = 0, BLUE = 1, PURPLE = 2, PINK = 3, AZURE = 4, AMBER = 5, RED = 6;
+    public static final int TILE = 40, MARK = 24, ROW_MIN = 58;
+    private static final Object SECTION = new Object(), CARD = new Object();
     /** Top and bottom of a tile and its icon, on the dark page and on the light one. */
     private static final int[][] DARK = {{0xFF12594A, 0xFF072A26, 0xFF4BF0AE}, {0xFF174A66, 0xFF0B2435, 0xFF8FDCFF},
         {0xFF44305F, 0xFF20162F, 0xFFD5B8FF}, {0xFF5E2B50, 0xFF2C1428, 0xFFFFB3E6}, {0xFF1C4F8C, 0xFF0D2647, 0xFFA5D2FF},
@@ -65,8 +67,9 @@ public final class Parts {
     public final LinearLayout page;
     public final boolean dark, first;
     private final float scale;
+    private final boolean tab;
     private boolean stagger = true;
-    private int order;
+    private int order, headEnd;
 
     /** Called at the start of build(). */
     public Parts(Screen screen) { this(screen, true); }
@@ -77,6 +80,7 @@ public final class Parts {
         ui = screen.ui;
         page = screen.page;
         dark = ui.dark;
+        tab = Navigation.tab(screen) >= 0;
         scale = app.getResources().getConfiguration().fontScale;
         first = drawn != System.identityHashCode(screen);
         drawn = System.identityHashCode(screen);
@@ -88,10 +92,13 @@ public final class Parts {
         page.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> { if (oldR > oldL && r - l != oldR - oldL) page.post(() -> edges(r - l)); });
     }
 
-    /** No endless rows on a wide screen. */
+    /** Exact edge (16 dp under 400 dp, 20 dp above) and generous bottom room on tabs. */
     private void edges(int width) {
-        int edge = Math.max(dp(16), (width - dp(560)) / 2);
-        if (edge != page.getPaddingLeft()) page.setPadding(edge, page.getPaddingTop(), edge, page.getPaddingBottom());
+        int edge = ui.edge(width);
+        int top = page.getPaddingTop() == 0 ? ui.top() : page.getPaddingTop();
+        int bottom = Math.max(page.getPaddingBottom(), dp(tab ? 28 : 24));
+        if (edge != page.getPaddingLeft() || edge != page.getPaddingRight() || top != page.getPaddingTop() || bottom != page.getPaddingBottom())
+            page.setPadding(edge, top, edge, bottom);
     }
 
     public int dp(float value) { return Math.round(value * app.getResources().getDisplayMetrics().density); }
@@ -107,41 +114,93 @@ public final class Parts {
     public boolean shortScreen() { return app.getResources().getConfiguration().screenHeightDp < 700; }
     public boolean flat() { return app.getResources().getConfiguration().screenHeightDp < 520; }
 
+    private View lastVisible(LinearLayout parent) {
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View child = parent.getChildAt(i);
+            if (child.getVisibility() != View.GONE) return child;
+        }
+        return null;
+    }
+
+    private View lastVisibleBefore(LinearLayout parent, View before) {
+        boolean found = false;
+        for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+            View child = parent.getChildAt(i);
+            if (child == before) { found = true; continue; }
+            if (found && child.getVisibility() != View.GONE) return child;
+        }
+        return null;
+    }
+
+    private boolean isHead(View view) {
+        return view != null && page.indexOfChild(view) >= 0 && page.indexOfChild(view) < headEnd;
+    }
+
+    private int gap(LinearLayout parent, int normalDp) {
+        View prev = lastVisible(parent);
+        if (prev == null) return parent.getTag() == CARD ? 0 : dp(normalDp == 24 ? 16 : 12);
+        if (prev.getTag() == SECTION) return dp(8);
+        if (isHead(prev)) return dp(normalDp == 24 ? 16 : 12);
+        return dp(normalDp);
+    }
+
     // ---- The top of a page ----
 
-    /** The bar with the way back, the sign of the app and the headline. The message line of the shell stays below. */
+    /** One unified head: back bar with title beside it on child pages, big left title on tabs. No Workbench sign here. */
     public TextView head(String title, boolean centred, boolean back) {
         View window = (View) page.getParent();
         boolean sheet = window != null && window.getParent() instanceof Sheet;
         int from = sheet ? 1 : 0;       // the grip of a sheet
         while (page.getChildCount() > from + 1) page.removeViewAt(from);
 
-        LinearLayout bar = new LinearLayout(app);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setClipChildren(false);
-        page.addView(bar, from, Ui.wide(0));
-        View side = back ? square(bar, "back", Lang.t("back"), 48, app::onBackPressed) : new View(app);
-        if (back) side.setId(android.R.id.home);
-        else bar.addView(side, new LinearLayout.LayoutParams(0, dp(48)));
-        LinearLayout sign = new LinearLayout(app);
-        sign.setGravity(Gravity.CENTER);
-        bar.addView(sign, new LinearLayout.LayoutParams(0, dp(Ui.BAR), 1));
-        ui.sign(sign);
-        if (back) bar.addView(new View(app), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        if (back) {
+            LinearLayout bar = new LinearLayout(app);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setMinimumHeight(dp(48));
+            bar.setClipChildren(false);
+            View side = square(bar, "back", Lang.t("back"), 48, app::onBackPressed);
+            side.setId(android.R.id.home);
 
-        TextView head = headline(title, narrow() ? 28 : shortScreen() ? 29 : 32);
-        head.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
-        if (!centred) head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        head.setPadding(dp(4), dp(shortScreen() ? 10 : 14), dp(4), dp(centred ? 4 : 8));
-        page.addView(head, from + 1, Ui.wide(0));
+            float size = (narrow() ? 20 : 22) / Math.max(1f, scale / 1.2f);
+            TextView head = plain(title, size, 700, ui.text());
+            float room = Math.max(dp(120), app.getResources().getDisplayMetrics().widthPixels - dp(96));
+            float widest = 0;
+            for (String word : head.getText().toString().split("[ \\u00A0\\n]")) widest = Math.max(widest, head.getPaint().measureText(word));
+            if (widest > room) head.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, head.getTextSize() * room / widest);
+            head.setMaxLines(2);
+            head.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            head.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            head.setLetterSpacing(Lang.spacing(-.015f));
+            head.setLineSpacing(0, 1.08f);
+            head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+            head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+            head.setAccessibilityHeading(true);
+            LinearLayout.LayoutParams lp = Ui.share();
+            lp.setMarginStart(dp(12));
+            bar.addView(head, lp);
+
+            LinearLayout.LayoutParams bp = Ui.wide(0);
+            bp.bottomMargin = dp(4);
+            page.addView(bar, from, bp);
+            headEnd = from + 2;
+            return head;
+        }
+
+        TextView head = headline(title, narrow() ? 28 : 30);
+        head.setGravity(Gravity.START);
+        head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        head.setPadding(0, dp(8), 0, dp(8));
+        page.addView(head, from, Ui.wide(0));
+        headEnd = from + 2;
         return head;
     }
 
     /** Whole words only: where the longest one is too wide for a small phone or a large font, the headline gets smaller. */
     private TextView headline(String text, float size) {
         TextView view = plain(text, size / Math.max(1, scale / 1.35f), 800, ui.text());
-        float wide = app.getResources().getDisplayMetrics().widthPixels - dp(52), widest = 0;
-        for (String word : text.split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+        float wide = app.getResources().getDisplayMetrics().widthPixels - dp(48), widest = 0;
+        for (String word : view.getText().toString().split("[ \\u00A0\\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
         if (widest > wide) view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, view.getTextSize() * wide / widest);
         view.setLetterSpacing(Lang.spacing(-.025f));
         view.setLineSpacing(0, 1.04f);
@@ -159,7 +218,7 @@ public final class Parts {
         view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             float room = r - l - view.getCompoundPaddingLeft() - view.getCompoundPaddingRight(), widest = 0;
             if (room <= 0 || r - l == oldR - oldL) return;
-            for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+            for (String word : view.getText().toString().split("[ \\u00A0\\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
             float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
             boolean divided = widest * .7f > room; // a word that is too long even then
             if (widest > room) view.post(() -> {
@@ -172,17 +231,17 @@ public final class Parts {
     /** A headline further down, such as the one of a result. */
     public TextView headline(LinearLayout parent, String text, float size) {
         TextView view = headline(text, narrow() ? size - 2 : size);
-        view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, dp(6), 0, dp(4));
-        parent.addView(view, Ui.wide(0));
+        view.setGravity(Gravity.START);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        view.setPadding(0, 0, 0, 0);
+        parent.addView(view, Ui.wide(gap(parent, 12)));
         return view;
     }
 
-    /** A short page: what is left of the height goes above and below, so nothing hangs at the top. Called at the end of build(). */
+    /** A short empty-state page: what is left of the height goes above and below, so nothing hangs at the top. */
     public void calm() {
-        int at = 0;
-        while (at < page.getChildCount() && !(page.getChildAt(at) instanceof TextView)) at++;   // the headline
-        page.addView(new View(app), Math.min(page.getChildCount(), at + 2), new LinearLayout.LayoutParams(1, 0, 1));
+        int at = Math.max(0, Math.min(page.getChildCount(), headEnd));
+        page.addView(new View(app), at, new LinearLayout.LayoutParams(1, 0, 1));
         page.addView(new View(app), new LinearLayout.LayoutParams(1, 0, 2));
     }
 
@@ -248,53 +307,52 @@ public final class Parts {
         LinearLayout box = new LinearLayout(app);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClipChildren(false);
-        box.setPadding(dp(18), dp(20), dp(18), dp(18));
-        box.setBackground(new Pane(this, Pane.LIT, 28, null));
+        box.setPadding(dp(16), dp(16), dp(16), dp(16));
+        box.setBackground(new Pane(this, Pane.LIT, Ui.RADIUS_CARD, null));
+        box.setTag(CARD);
         android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
-        int side = Math.min(dp(296), Math.min(screen.widthPixels - dp(96), Math.max(dp(200), screen.heightPixels - dp(130))));
+        int side = flat() ? Math.min(dp(160), screen.heightPixels - dp(180))
+            : shortScreen() ? Math.min(dp(188), screen.widthPixels - dp(96))
+            : Math.min(dp(240), screen.widthPixels - dp(96));
         QrView code = new QrView(this, Qr.draw(text));
         code.setContentDescription(description);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(side, side);
         place.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(code, place);
-        TextView line = words(box, words, 18, 600, ui.text());
+        TextView line = words(box, words, 17, 600, ui.text());
         line.setGravity(Gravity.CENTER_HORIZONTAL);
         line.setLineSpacing(0, 1.12f);
-        line.setPadding(dp(4), dp(16), dp(4), 0);
+        line.setPadding(0, dp(12), 0, 0);
         line.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         if (words.indexOf(' ') < 0) { // an address that somebody types from the screen
             line.setMaxLines(1);
-            line.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(44)));
-            line.setAutoSizeTextTypeUniformWithConfiguration(10, 18, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            line.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(40)));
+            line.setAutoSizeTextTypeUniformWithConfiguration(10, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         }
-        android.widget.FrameLayout.LayoutParams middle = new android.widget.FrameLayout.LayoutParams(side + dp(44), -2, Gravity.CENTER_HORIZONTAL);
-        frame.addView(box, middle);
-        LinearLayout.LayoutParams wide = Ui.wide(dp(24));
-        wide.bottomMargin = dp(12);
-        parent.addView(frame, wide);
+        frame.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        parent.addView(frame, Ui.wide(gap(parent, 12)));
         appear(frame);
-        if (!love) return box;
+        if (!love || narrow() || shortScreen()) return box;
         ImageView heart = new Floating(app, dp(2));
         heart.setImageDrawable(app.getDrawable(id("art_heart")));
         heart.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // Over the corner of the pane, on the side where a text ends.
-        android.widget.FrameLayout corner = new android.widget.FrameLayout(app);
-        corner.setClipChildren(false);
-        android.widget.FrameLayout.LayoutParams end = new android.widget.FrameLayout.LayoutParams(dp(74), dp(74), Gravity.TOP | Gravity.END);
-        end.topMargin = -dp(30);
-        end.setMarginEnd(-dp(28));
-        corner.addView(heart, end);
-        frame.addView(corner, new android.widget.FrameLayout.LayoutParams(side + dp(44), dp(60), Gravity.CENTER_HORIZONTAL));
+        android.widget.FrameLayout.LayoutParams end = new android.widget.FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP | Gravity.END);
+        end.topMargin = -dp(16);
+        end.setMarginEnd(-dp(8));
+        frame.addView(heart, end);
         return box;
     }
 
     /** At most two short sentences under the headline or the picture. */
     public TextView lead(LinearLayout parent, String text, boolean centred) {
-        TextView view = words(parent, text, 18, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
-        view.setLineSpacing(0, 1.16f);
-        view.setBreakStrategy(centred ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        TextView view = words(parent, text, 17, 400, dark ? 0xFFC9D8D5 : 0xFF3B544D);
+        view.setLineSpacing(0, 1.18f);
+        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         view.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
-        view.setPadding(dp(centred ? 10 : 4), dp(2), dp(centred ? 10 : 4), dp(14));
+        if (!centred) view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        view.setPadding(0, 0, 0, dp(4));
+        view.setLayoutParams(Ui.wide(gap(parent, 8)));
         return view;
     }
 
@@ -302,7 +360,7 @@ public final class Parts {
 
     private TextView plain(String text, float size, int weight, int color) {
         TextView view = new TextView(app);
-        view.setText(text);
+        view.setText(Ui.tidy(text));
         view.setTextSize(size);
         view.setTextColor(color);
         view.setIncludeFontPadding(false);
@@ -319,44 +377,64 @@ public final class Parts {
 
     /** Quiet text, for what is behind "more". */
     public TextView note(LinearLayout parent, String text) {
-        TextView view = words(parent, text, 16, 400, ui.muted());
+        TextView view = words(parent, text, 15, 400, ui.muted());
         view.setLineSpacing(0, 1.2f);
-        view.setPadding(dp(4), dp(5), dp(4), dp(5));
+        view.setGravity(Gravity.START);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        view.setBreakStrategy(text != null && text.length() <= 220 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        view.setPadding(0, 0, 0, 0);
+        view.setLayoutParams(Ui.wide(gap(parent, 8)));
         return view;
     }
 
     public TextView section(LinearLayout parent, String text) {
         TextView view = words(parent, text, 17, 700, dark ? 0xFFD9E6E3 : 0xFF23443A);
-        view.setPadding(dp(6), dp(shortScreen() ? 14 : 18), dp(6), dp(4));
+        view.setGravity(Gravity.START);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        view.setPadding(0, 0, 0, 0);
+        View prev = lastVisibleBefore(parent, view);
+        int top = prev == null || isHead(prev) ? dp(16) : dp(24);
+        view.setLayoutParams(Ui.wide(top));
+        view.setTag(SECTION);
         view.setAccessibilityHeading(true);
         return view;
     }
 
     /** What strangers can see, in one sentence. The card leads to the page about safety. */
     public void risk(LinearLayout parent, String text) {
-        TextView words = hint(parent, "lock", text, AMBER);
-        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(text).append("\n").append(Lang.t("risk_title"));
-        line.setSpan(new android.text.style.UnderlineSpan(), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        line.setSpan(new android.text.style.ForegroundColorSpan(tints()[AMBER][2]), text.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        String clean = Ui.tidy(text);
+        TextView words = hint(parent, "lock", clean, AMBER);
+        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(clean).append("\n").append(Lang.t("risk_title"));
+        line.setSpan(new android.text.style.UnderlineSpan(), clean.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        line.setSpan(new android.text.style.ForegroundColorSpan(tints()[AMBER][2]), clean.length() + 1, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         words.setText(line);
         LinearLayout row = (LinearLayout) words.getParent();
-        press(row, 20, () -> app.open(new RiskScreen()));
+        press(row, Ui.RADIUS_CARD, () -> app.open(new RiskScreen()));
         button(row);
     }
 
-    /** One sentence that matters, on its own warm or green glass. */
+    /** One sentence that matters. Inside a card it has no frame or fill of its own — only its icon and colour. */
     public TextView hint(LinearLayout parent, String icon, String text, int tint) {
+        boolean inside = parent.getTag() == CARD;
         LinearLayout row = new LinearLayout(app);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(12), dp(16), dp(12));
         int[] colours = tints()[tint];
-        row.setBackground(new Pane(this, Pane.TINTED, 20, dark ? new int[]{colours[1], blend(colours[1], 0xFF0A1014, .5f), colours[2]}
-            : new int[]{colours[1], 0xFFFFFFFF, colours[2]}));
-        parent.addView(row, Ui.wide(dp(12)));
+        if (inside) {
+            row.setPadding(0, dp(4), 0, dp(4));
+            parent.addView(row, Ui.wide(gap(parent, 8)));
+        } else {
+            row.setPadding(dp(16), dp(12), dp(16), dp(12));
+            row.setBackground(new Pane(this, Pane.TINTED, Ui.RADIUS_CARD, dark ? new int[]{colours[1], blend(colours[1], 0xFF0A1014, .5f), colours[2]}
+                : new int[]{colours[1], 0xFFFFFFFF, colours[2]}));
+            parent.addView(row, Ui.wide(gap(parent, 12)));
+        }
         ImageView sign = image(icon, 24, colours[2]);
-        row.addView(sign, new LinearLayout.LayoutParams(dp(26), dp(26)));
-        TextView view = words(row, text, 16, 500, ui.text());
+        row.addView(sign, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        TextView view = words(row, text, 16, inside ? 600 : 500, inside ? colours[2] : ui.text());
         view.setLineSpacing(0, 1.15f);
+        view.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         view.setPaddingRelative(dp(12), 0, 0, 0);
         view.setLayoutParams(Ui.share());
         view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -371,9 +449,10 @@ public final class Parts {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setClipChildren(false);
         box.setClipToPadding(false);
-        box.setPadding(dp(18), dp(16), dp(18), dp(18));
-        box.setBackground(new Pane(this, Pane.CARD, 24, null));
-        parent.addView(box, Ui.wide(dp(12)));
+        box.setPadding(dp(16), dp(16), dp(16), dp(16));
+        box.setBackground(new Pane(this, Pane.CARD, Ui.RADIUS_CARD, null));
+        box.setTag(CARD);
+        parent.addView(box, Ui.wide(gap(parent, 12)));
         appear(box);
         return box;
     }
@@ -388,7 +467,7 @@ public final class Parts {
     public ImageView tile(LinearLayout row, String icon, int tint, int size) {
         ImageView view = image(icon, size * 3 / 5, tints()[tint][2]);
         view.setScaleType(ImageView.ScaleType.CENTER);
-        view.setBackground(new Pane(this, Pane.TILE, size * .31f, tints()[tint]));
+        view.setBackground(new Pane(this, Pane.TILE, size <= 46 ? Ui.RADIUS_TILE : size * .3f, tints()[tint]));
         row.addView(view, new LinearLayout.LayoutParams(dp(size), dp(size)));
         return view;
     }
@@ -439,19 +518,19 @@ public final class Parts {
         row.setClipChildren(false);
         row.setClipToPadding(false);
         boolean own = parent == page || parent.getTag() == page;
-        row.setMinimumHeight(dp(60));
-        row.setPadding(dp(narrow() ? 13 : 16), dp(10), dp(narrow() ? 13 : 16), dp(10));
-        if (own) row.setBackground(new Pane(this, Pane.CARD, 24, null));
+        row.setMinimumHeight(dp(ROW_MIN));
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        if (own) row.setBackground(new Pane(this, Pane.CARD, Ui.RADIUS_CARD, null));
         else if (parent.getChildCount() > 0) {
             View line = new View(app);
             line.setBackgroundColor(dark ? 0x1AD6FFF2 : 0x1A0B5A41);
             LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, Math.max(1, dp(.8f)));
-            place.setMarginStart(dp(18));
-            place.setMarginEnd(dp(18));
+            place.setMarginStart(dp(16));
+            place.setMarginEnd(dp(16));
             parent.addView(line, place);
         }
-        if (action != null) press(row, 24, action);
-        parent.addView(row, Ui.wide(own ? dp(9) : 0));
+        if (action != null) press(row, Ui.RADIUS_CARD, action);
+        parent.addView(row, Ui.wide(own ? gap(parent, 12) : 0));
         if (own) appear(row);
         return row;
     }
@@ -471,16 +550,16 @@ public final class Parts {
         LinearLayout text = new LinearLayout(app);
         text.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams place = Ui.share();
-        place.setMarginStart(dp(narrow() ? 12 : 16));
-        place.setMarginEnd(dp(8));
+        place.setMarginStart(row.getChildCount() == 0 ? 0 : dp(12));
+        place.setMarginEnd(0);
         row.addView(text, place);
-        TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
+        TextView head = words(text, title, narrow() ? 17 : 18, 600, ui.text());
         head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
         if (hint.isEmpty()) return text;
-        TextView more = words(text, hint, 16, 400, ui.muted());
+        TextView more = words(text, hint, 15, 400, ui.muted());
         more.setPadding(0, dp(4), 0, 0);
         more.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         more.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
@@ -489,14 +568,17 @@ public final class Parts {
 
     public LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
-        tile(row, icon, tint, narrow() ? 40 : 44);
+        tile(row, icon, tint, large() ? 36 : TILE);
         LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : hint.isEmpty() ? value : hint + " · " + value);
         if (!value.isEmpty() && !large()) {
-            TextView now = words(row, value, 17, 400, ui.muted());
+            TextView now = words(row, value, 16, 400, ui.muted());
+            now.setSingleLine(true);
+            now.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
-            place.setMarginEnd(dp(6));
+            place.setMarginStart(dp(8));
+            place.setMarginEnd(0);
             now.setLayoutParams(place);
-            now.setMaxWidth(dp(130));
+            now.setMaxWidth(dp(120));
         }
         arrow(row);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
@@ -504,9 +586,9 @@ public final class Parts {
         return row;
     }
 
-    /** More air for a row of its own with several lines. */
+    /** Consistent vertical air for a row with several lines. */
     public LinearLayout tall(LinearLayout row) {
-        row.setPadding(row.getPaddingLeft(), dp(13), row.getPaddingRight(), dp(13));
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
         return row;
     }
 
@@ -521,8 +603,23 @@ public final class Parts {
 
     public void arrow(LinearLayout row) {
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(20), dp(20));
-        place.setMarginStart(dp(8));
+        place.setMarginStart(dp(12));
         row.addView(image("next", 20, ui.ink()), place);
+    }
+
+    /** Lightweight icon button inside a row card (ripple only, no card-in-card border or fill). */
+    public ImageView iconButton(LinearLayout row, String icon, String title, Runnable action) {
+        ImageView view = image(icon, 22, ui.text());
+        view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        view.setContentDescription(title);
+        view.setTooltipText(title);
+        view.setScaleType(ImageView.ScaleType.CENTER);
+        view.setBackground(null);
+        press(view, Ui.RADIUS_SMALL, action);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(48), dp(48));
+        place.setMarginStart(dp(4));
+        row.addView(view, place);
+        return view;
     }
 
     /** TalkBack reads the whole row once and calls it a button. */
@@ -540,8 +637,10 @@ public final class Parts {
     /** A row with a switch. The whole row turns it. */
     public Toggle toggle(LinearLayout row, boolean on, Turn turn) {
         Toggle toggle = new Toggle(this, on);
-        row.addView(toggle, new LinearLayout.LayoutParams(dp(54), dp(32)));
-        press(row, 24, () -> {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(52), dp(32));
+        place.setMarginStart(dp(12));
+        row.addView(toggle, place);
+        press(row, Ui.RADIUS_CARD, () -> {
             boolean wanted = !toggle.on;
             if (turn.to(wanted)) {
                 Ui.haptic(row, true);
@@ -559,29 +658,20 @@ public final class Parts {
         return toggle;
     }
 
-    /** One of a few big answers. TalkBack reads them as radio buttons. */
+    /** One of a few answers with a standard tile icon (never oversized pictures inside rows). */
     public LinearLayout answer(LinearLayout parent, String icon, String picture, String title, String hint, boolean chosen, Runnable action) {
         LinearLayout row = bare(parent, action);
-        if (chosen) row.setBackground(new Pane(this, Pane.SELECTED, 24, null));
-        row.setPadding(dp(picture == null ? 15 : 12), dp(16), dp(14), dp(16));
-        boolean small = narrow() || large();
-        if (picture == null) {
-            tile(row, icon, GREEN, small ? 48 : 62);
-        } else {
-            ImageView view = new ImageView(app);
-            view.setImageDrawable(app.getDrawable(id("art_" + picture)));
-            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int side = dp(small ? 64 : app.getResources().getConfiguration().screenWidthDp < 380 ? 78 : 98); // the words beside it need their place
-            row.addView(view, new LinearLayout.LayoutParams(side, side));
-        }
+        if (chosen) row.setBackground(new Pane(this, Pane.SELECTED, Ui.RADIUS_CARD, null));
+        tile(row, icon, chosen ? GREEN : AZURE, large() ? 36 : TILE);
         LinearLayout words = text(row, title, hint);
         if (chosen) bright(words);
         Drawable mark = chosen ? new Mark(this, true) : null;
         View place = new View(app);
         if (mark != null) place.setBackground(mark);
-        else place.setBackground(ui.box(0, dark ? 0x669DB5AF : 0x88527168, 14));
-        row.addView(place, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        else place.setBackground(ui.box(0, dark ? 0x669DB5AF : 0x88527168, MARK / 2));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(MARK), dp(MARK));
+        mp.setMarginStart(dp(12));
+        row.addView(place, mp);
         radio(row, chosen);
         return row;
     }
@@ -600,11 +690,12 @@ public final class Parts {
     /** One line of a list from which one is chosen, with the tick at its end. */
     public void choice(LinearLayout list, String name, boolean chosen, Runnable action) {
         LinearLayout row = bare(list, action);
-        row.setMinimumHeight(dp(60));
         text(row, name, "");
         View mark = new View(app);
         if (chosen) mark.setBackground(new Mark(this));
-        row.addView(mark, new LinearLayout.LayoutParams(dp(26), dp(26)));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(MARK), dp(MARK));
+        mp.setMarginStart(dp(12));
+        row.addView(mark, mp);
         radio(row, chosen);
     }
 
@@ -616,16 +707,19 @@ public final class Parts {
     /** A step that the person does, with its number in the place of an icon. */
     public void step(LinearLayout parent, int number, String text) {
         LinearLayout row = bare(parent, null);
-        row.setMinimumHeight(dp(58));
-        TextView sign = plain(Lang.number(number), 19, 700, tints()[GREEN][2]);
+        TextView sign = plain(Lang.number(number), 18, 700, tints()[GREEN][2]);
         sign.setGravity(Gravity.CENTER);
-        sign.setBackground(new Pane(this, Pane.TILE, 19, tints()[GREEN]));
-        int side = dp(large() ? 46 : 38);
+        int sideDp = large() ? 36 : TILE;
+        sign.setBackground(new Pane(this, Pane.TILE, sideDp / 2f, tints()[GREEN]));
+        int side = dp(sideDp);
         row.addView(sign, new LinearLayout.LayoutParams(side, side));
-        TextView words = words(row, text, 17, 500, ui.text());
-        words.setLineSpacing(0, 1.12f);
+        TextView words = words(row, text, 16, 500, ui.text());
+        words.setLineSpacing(0, 1.15f);
+        words.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        words.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        words.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams place = Ui.share();
-        place.setMarginStart(dp(14));
+        place.setMarginStart(dp(12));
         words.setLayoutParams(place);
     }
 
@@ -634,24 +728,25 @@ public final class Parts {
     /** The bright one. A page has exactly one. */
     public Button main(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
-        button.setTextSize(narrow() ? 18 : 19);
-        button.setMinHeight(dp(shortScreen() || narrow() ? 54 : 58));
-        button.setMinimumHeight(dp(shortScreen() || narrow() ? 54 : 58));
+        button.setTextSize(narrow() ? 17 : 18);
+        int h = dp(shortScreen() || narrow() ? 54 : 56);
+        button.setMinHeight(h);
+        button.setMinimumHeight(h);
         button.setTextColor(0xFF03150F);
         button.setFocusedByDefault(true);
-        button.setBackground(new Pane(this, Pane.MAIN, 24, null));
-        button.setLayoutParams(Ui.wide(dp(14)));
+        button.setBackground(new Pane(this, Pane.MAIN, Ui.RADIUS_BUTTON, null));
+        button.setLayoutParams(Ui.wide(gap(parent, 12)));
         return button;
     }
 
     /** A second way, on glass. */
     public Button second(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
-        button.setTextSize(17);
-        button.setMinHeight(dp(54));
-        button.setMinimumHeight(dp(54));
-        button.setBackground(new Pane(this, Pane.CARD, 24, null));
-        button.setLayoutParams(Ui.wide(dp(10)));
+        button.setTextSize(16);
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
+        button.setBackground(new Pane(this, Pane.CARD, Ui.RADIUS_BUTTON, null));
+        button.setLayoutParams(Ui.wide(gap(parent, 12)));
         return button;
     }
 
@@ -666,27 +761,30 @@ public final class Parts {
         Button button = make(parent, text, action);
         button.setTextSize(16);
         button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
         button.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
         button.setTextColor(dark ? 0xFFB9CBC7 : 0xFF3F5B53);
         button.setBackground(null);
-        button.setLayoutParams(Ui.wide(dp(6)));
+        button.setLayoutParams(Ui.wide(gap(parent, 8)));
         return button;
     }
 
     private Button make(LinearLayout parent, String text, Runnable action) {
         Button button = new Button(app);
-        button.setText(text);
+        button.setText(Ui.tidy(text));
         button.setAllCaps(false);
-        button.setTextSize(18);
+        button.setTextSize(17);
         button.setTextColor(ui.text());
         button.setTypeface(Typeface.create(Typeface.DEFAULT, 700, false));
         button.setLetterSpacing(0);
-        button.setLineSpacing(0, 1.05f);
+        button.setLineSpacing(0, 1.08f);
+        button.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        button.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         button.setGravity(Gravity.CENTER);
-        button.setMinHeight(dp(58));
-        button.setMinimumHeight(dp(52));
+        button.setMinHeight(dp(48));
+        button.setMinimumHeight(dp(48));
         button.setPadding(dp(16), dp(10), dp(16), dp(10));
-        press(button, 24, action);
+        press(button, Ui.RADIUS_BUTTON, action);
         parent.addView(button);
         return button;
     }
@@ -698,21 +796,25 @@ public final class Parts {
         if (Integer.valueOf(now).equals(button.getTag())) return;
         button.setTag(now);
         boolean bright = style == Ui.PRIMARY && on;
+        int h = dp(style == Ui.PRIMARY ? (shortScreen() || narrow() ? 54 : 56) : 48);
+        button.setMinHeight(h);
+        button.setMinimumHeight(h);
         button.setFocusedByDefault(bright);
         button.setAlpha(on ? 1 : .5f);
         button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
             : style == Ui.TONAL ? ui.accent() : ui.text());
-        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, 24, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, 24, null));
+        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, Ui.RADIUS_BUTTON, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, Ui.RADIUS_BUTTON, null));
     }
 
     public ImageView square(LinearLayout row, String icon, String title, int size, Runnable action) {
-        ImageView view = image(icon, size > 50 ? 30 : 24, ui.text());
+        int radius = size > 50 ? Ui.RADIUS_BUTTON : Ui.RADIUS_SMALL;
+        ImageView view = image(icon, size > 50 ? 26 : 24, ui.text());
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         view.setContentDescription(title);
         view.setTooltipText(title);
         view.setScaleType(ImageView.ScaleType.CENTER);
-        view.setBackground(new Pane(this, Pane.CARD, size > 50 ? 24 : 16, null));
-        press(view, size > 50 ? 24 : 16, action);
+        view.setBackground(new Pane(this, Pane.CARD, radius, null));
+        press(view, radius, action);
         row.addView(view, new LinearLayout.LayoutParams(dp(size), dp(size)));
         return view;
     }
@@ -722,14 +824,14 @@ public final class Parts {
         LinearLayout row = new LinearLayout(app);
         row.setClipChildren(false);
         row.setBaselineAligned(false);
-        parent.addView(row, Ui.wide(dp(18)));
+        parent.addView(row, Ui.wide(gap(parent, 12)));
         Button main = main(row, text, action);
         LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, -1, 1);
         main.setLayoutParams(wide);
-        ImageView side = square(row, icon, title, 64, other);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(66), -1);
+        ImageView side = square(row, icon, title, 56, other);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(56), -1);
         place.setMarginStart(dp(12));
-        side.setMinimumHeight(dp(64));
+        side.setMinimumHeight(dp(54));
         side.setLayoutParams(place);
         return row;
     }
@@ -822,19 +924,19 @@ public final class Parts {
 
         public Field(LinearLayout parent, String sign, String name, String example, boolean lines) {
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(8), dp(10), dp(8));
-            row.setMinimumHeight(dp(lines ? 76 : 68));
-            row.setBackground(new Pane(Parts.this, Pane.FIELD, 24, null));
-            parent.addView(row, Ui.wide(dp(12)));
-            icon = image(sign, 28, tints()[GREEN][2]);
-            row.addView(icon, new LinearLayout.LayoutParams(dp(32), dp(32)));
+            row.setPadding(dp(16), dp(8), dp(8), dp(8));
+            row.setMinimumHeight(dp(lines ? 68 : 56));
+            row.setBackground(new Pane(Parts.this, Pane.FIELD, Ui.RADIUS_CARD, null));
+            parent.addView(row, Ui.wide(gap(parent, 12)));
+            icon = image(sign, 24, tints()[GREEN][2]);
+            row.addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
             edit.setBackground(null);
             edit.setHint(example);
             edit.setContentDescription(name);
-            edit.setTextSize(20);
+            edit.setTextSize(17);
             edit.setTextColor(ui.text());
             edit.setHintTextColor(dark ? 0xFF8FA39F : 0xFF5B736B);
-            edit.setPadding(dp(14), dp(8), dp(6), dp(8));
+            edit.setPadding(dp(12), dp(8), dp(8), dp(8));
             edit.setMinimumHeight(dp(48));
             edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | (lines
                 ? InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD : InputType.TYPE_TEXT_VARIATION_URI));
@@ -901,8 +1003,8 @@ public final class Parts {
         public void search() {
             edit.setTextDirection(View.TEXT_DIRECTION_LOCALE); // names in the language of the person
             row.setMinimumHeight(dp(52));
-            row.setPadding(dp(16), dp(2), dp(6), dp(2));
-            edit.setTextSize(18);
+            row.setPadding(dp(16), dp(4), dp(8), dp(4));
+            edit.setTextSize(17);
         }
 
         public void password() {
@@ -913,24 +1015,26 @@ public final class Parts {
 
     /** Small answers that flow into as many lines as they need. */
     public Flow chips(LinearLayout parent) {
-        Flow flow = new Flow(app, dp(9));
-        parent.addView(flow, Ui.wide(dp(12)));
+        Flow flow = new Flow(app, dp(8));
+        parent.addView(flow, Ui.wide(gap(parent, 12)));
         return flow;
     }
 
     public TextView chip(Flow flow, Drawable sign, String text, boolean chosen, Runnable action) {
-        TextView chip = plain(text, 17, 500, ui.text());
+        TextView chip = plain(text, 16, 500, ui.text());
         chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setPaddingRelative(dp(sign == null ? 16 : 12), dp(9), dp(16), dp(9));
+        chip.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        chip.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        chip.setPaddingRelative(dp(sign == null ? 16 : 12), dp(8), dp(16), dp(8));
         chip.setMinHeight(dp(48));
         if (sign != null) {
             sign.setBounds(0, 0, dp(24), dp(24));
             chip.setCompoundDrawablesRelative(sign, null, null, null);
-            chip.setCompoundDrawablePadding(dp(9));
+            chip.setCompoundDrawablePadding(dp(8));
         }
-        chip.setBackground(new Pane(this, chosen ? Pane.CHOSEN : Pane.CARD, 24, null));
+        chip.setBackground(new Pane(this, chosen ? Pane.CHOSEN : Pane.CARD, Ui.RADIUS_BUTTON, null));
         chip.setSelected(chosen);
-        press(chip, 24, action);
+        press(chip, Ui.RADIUS_BUTTON, action);
         button(chip);
         flow.addView(chip);
         return chip;
@@ -938,33 +1042,66 @@ public final class Parts {
 
     // ---- Work and its end ----
 
-    /** Work in progress: a ring of light and one line. Returns the line, which TalkBack reads when it changes. */
+    /** Work in progress: inside a card it is flat with no nested frame; standalone it sits in its own card. */
     public TextView busy(LinearLayout parent, String text, Runnable cancel) {
+        if (parent.getTag() == CARD) {
+            LinearLayout row = new LinearLayout(app);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(54));
+            row.setPadding(0, dp(8), 0, dp(4));
+            Ring ring = new Ring(this);
+            row.addView(ring, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            TextView words = words(row, text, 16, 600, ui.text());
+            words.setLineSpacing(0, 1.15f);
+            words.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+            words.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+            words.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            LinearLayout.LayoutParams place = Ui.share();
+            place.setMarginStart(dp(12));
+            words.setLayoutParams(place);
+            words.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            if (cancel != null) iconButton(row, "close", Lang.t("cancel"), cancel);
+            parent.addView(row, Ui.wide(gap(parent, 8)));
+            return words;
+        }
         LinearLayout box = card(parent);
-        box.setPadding(dp(18), dp(20), dp(18), dp(12));
+        box.setPadding(dp(16), dp(16), dp(16), dp(cancel != null ? 8 : 16));
         Ring ring = new Ring(this);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(96), dp(96));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(72), dp(72));
         place.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(ring, place);
-        TextView words = words(box, text, 19, 600, ui.text());
+        TextView words = words(box, text, 17, 600, ui.text());
         words.setGravity(Gravity.CENTER_HORIZONTAL);
-        words.setLineSpacing(0, 1.12f);
-        words.setPadding(0, dp(14), 0, dp(8));
+        words.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        words.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        words.setLineSpacing(0, 1.15f);
+        words.setPadding(0, dp(12), 0, dp(4));
         words.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (cancel != null) quiet(box, Lang.t("cancel"), cancel);
         return words;
     }
 
-    /** What came out: a picture, a few words and one sentence. The button that solves it belongs inside. */
+    /** What came out: a compact tinted card with an icon tile, title and sentence (no large decorative picture). */
     public LinearLayout result(LinearLayout parent, String picture, String title, String text) {
         LinearLayout box = card(parent);
-        box.setPadding(dp(16), dp(14), dp(16), dp(16));
         boolean warm = picture.equals("blocked");
-        box.setBackground(new Pane(this, warm ? Pane.WARM : Pane.FRESH, 26, null));
-        art(box, picture, 124);
-        TextView head = headline(box, title, 25);
+        box.setBackground(new Pane(this, warm ? Pane.WARM : Pane.FRESH, Ui.RADIUS_CARD, null));
+        LinearLayout headRow = new LinearLayout(app);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        tile(headRow, warm ? "warned" : "check", warm ? AMBER : GREEN, large() ? 36 : TILE);
+        TextView head = plain(title, 20, 700, ui.text());
+        head.setGravity(Gravity.START);
+        head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        head.setLineSpacing(0, 1.1f);
+        head.setAccessibilityHeading(true);
         head.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        if (!text.isEmpty()) lead(box, text, true).setPadding(dp(6), dp(4), dp(6), dp(4));
+        LinearLayout.LayoutParams lp = Ui.share();
+        lp.setMarginStart(dp(12));
+        headRow.addView(head, lp);
+        box.addView(headRow, Ui.wide(0));
+        if (!text.isEmpty()) lead(box, text, false);
         return box;
     }
 

@@ -17,7 +17,6 @@ public final class SafetyScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, true);
         Guard.rows(app, page);
-        p.calm();
     }
 
     @Override public void refresh() {

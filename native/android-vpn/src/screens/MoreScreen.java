@@ -82,34 +82,34 @@ public final class MoreScreen extends Screen {
     /** The emerald card. The phones lie on it and reach a little over its edge. */
     private void share(Parts p) {
         LinearLayout card = new LinearLayout(app);
-        boolean stack = p.large();
+        boolean stack = p.large() || (p.narrow() && app.getResources().getConfiguration().fontScale >= 1.25f);
         boolean tight = p.narrow() || p.shortScreen();
         card.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPaddingRelative(p.dp(18), p.dp(tight ? 12 : 16), p.dp(stack ? 18 : 12), p.dp(tight ? 12 : 16));
-        card.setMinimumHeight(p.dp(tight ? 128 : 144));
-        card.setBackground(new Parts.Pane(p, Parts.Pane.PROMO, 26, null));
+        card.setPadding(p.dp(16), p.dp(16), p.dp(16), p.dp(16));
+        card.setMinimumHeight(p.dp(tight ? 112 : 128));
+        card.setBackground(new Parts.Pane(p, Parts.Pane.PROMO, Ui.RADIUS_CARD, null));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         LinearLayout words = new LinearLayout(app);
         words.setOrientation(LinearLayout.VERTICAL);
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
-        TextView title = p.words(words, t("share_title"), tight ? 20 : 22, 700, 0xFFFFFFFF);
+        TextView title = p.words(words, t("share_title"), tight ? 19 : 21, 700, 0xFFFFFFFF);
         title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         Parts.whole(title);
-        TextView hint = p.words(words, t("share_hint"), tight ? 15 : 16, 400, 0xFFD5F7E8);
-        hint.setPadding(0, p.dp(6), 0, 0);
-        hint.setLineSpacing(0, 1.12f);
+        TextView hint = p.words(words, t("share_hint"), 15, 400, 0xFFD5F7E8);
+        hint.setPadding(0, p.dp(8), 0, 0);
+        hint.setLineSpacing(0, 1.15f);
         hint.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
-        int artH = tight ? 96 : 124;
+        int artH = tight ? 88 : 104;
         ImageView phones = p.art(card, "share", artH);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(tight ? 104 : 128), p.dp(artH));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(tight ? 96 : 112), p.dp(artH));
+        if (!stack) place.setMarginStart(p.dp(12));
+        else place.topMargin = p.dp(12);
         phones.setLayoutParams(place);
-        p.press(card, 26, () -> app.open(new LinkScreen()));
-        LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));
-        wide.bottomMargin = p.dp(6);
-        page.addView(card, wide);
+        p.press(card, Ui.RADIUS_CARD, () -> app.open(new LinkScreen()));
+        page.addView(card, Ui.wide(p.dp(12)));
         card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         card.setContentDescription(Lang.join(t("share_title") + ".", t("share_hint")));
     }

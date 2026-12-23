@@ -52,13 +52,9 @@ final class CountryScreen extends Screen {
 
     @Override public void build() {
         p = new Parts(this);
-        p.head(title(), true, true);
-        LinearLayout flag = new LinearLayout(app);
-        flag.setGravity(Gravity.CENTER);
-        flag.setPadding(0, p.dp(4), 0, p.dp(12));
-        page.addView(flag, Ui.wide(0));
-        p.flag(flag, code, p.flat() ? 36 : 48); // the servers matter more than the picture
+        p.head(title(), false, true);
         state = part();
+        state.setMinimumHeight(p.dp(156));
         list = p.column(page);
         shape = rows = null;
     }
@@ -111,21 +107,41 @@ final class CountryScreen extends Screen {
     }
 
     private void works(Countries.Place now) {
-        busy = p.busy(state, "", () -> AutoRun.cancel(app));
-        if (now.widened) p.lead(state, Face.word("widened"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
-        if (now.keeps) p.lead(state, Face.word("keeps"), true).setPadding(p.dp(10), p.dp(14), p.dp(10), 0);
+        LinearLayout card = p.card(state);
+        LinearLayout row = new LinearLayout(app);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(p.dp(54));
+        row.addView(new Parts.Ring(p), new LinearLayout.LayoutParams(p.dp(44), p.dp(44)));
+        busy = p.words(row, "", 16, 600, ui.text());
+        busy.setLineSpacing(0, 1.15f);
+        busy.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        busy.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        busy.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        busy.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams bp = Ui.share();
+        bp.setMarginStart(p.dp(12));
+        busy.setLayoutParams(bp);
+        p.iconButton(row, "close", t("cancel"), () -> AutoRun.cancel(app));
+        card.addView(row, Ui.wide(0));
+        if (now.widened) p.note(card, Face.word("widened"));
+        if (now.keeps) p.note(card, Face.word("keeps"));
     }
 
     private void here(Countries.Place now) {
-        TextView word = p.headline(state, t("health_connected"), 26);
-        word.setTextColor(ui.good());
+        LinearLayout head = new LinearLayout(app);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        p.flag(head, code, 32);
+        TextView word = p.words(head, t("health_connected"), 20, 700, ui.good());
         word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        if (now.hidden) p.lead(state, t("address_hidden"), true); // the headline has the country already
+        LinearLayout.LayoutParams wp = Ui.share();
+        wp.setMarginStart(p.dp(12));
+        word.setLayoutParams(wp);
+        state.addView(head, Ui.wide(p.dp(12)));
+        if (now.hidden) p.lead(state, t("address_hidden"), false); // the headline has the country already
         if (now.vain) p.hint(state, "help", Face.word("no_other"), Parts.AMBER);
         p.second(state, Face.word("other"), () -> Model.hunt(app, code, null, true));
         if (now.extra != null) {
-            extra = p.lead(state, "", true);
-            extra.setPadding(p.dp(10), p.dp(10), p.dp(10), 0);
+            extra = p.lead(state, "", false);
         } else if (now.more && now.servers.size() < SERVERS) p.quiet(state, Face.word("more"), () -> {
             asked = true;
             Model.more(app, code);
@@ -134,9 +150,17 @@ final class CountryScreen extends Screen {
     }
 
     private void rest(Countries.Place now) {
+        LinearLayout head = new LinearLayout(app);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        p.flag(head, code, 32);
+        TextView place = p.words(head, Countries.name(code), 17, 600, ui.muted());
+        LinearLayout.LayoutParams pp = Ui.share();
+        pp.setMarginStart(p.dp(12));
+        place.setLayoutParams(pp);
+        state.addView(head, Ui.wide(p.dp(12)));
         if (now.trouble != null) {
-            p.lead(state, now.trouble.text(), true).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            if (now.keeps) p.lead(state, Face.word("kept"), true);
+            p.lead(state, now.trouble.text(), false).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            if (now.keeps) p.lead(state, Face.word("kept"), false);
         }
         p.main(state, Face.word("seek"), () -> Model.hunt(app, code, null, false));
         if (now.help != null) p.second(state, now.help.text(), () -> take(now.help));
@@ -149,9 +173,9 @@ final class CountryScreen extends Screen {
     }
 
     private void vain(Countries.Place now) {
-        TextView why = p.lead(state, now.asked > 0 ? Face.word("silent", now.asked) : t("trouble_country_silent"), true);
+        TextView why = p.lead(state, now.asked > 0 ? Face.word("silent", now.asked) : t("trouble_country_silent"), false);
         why.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        if (now.keeps) p.lead(state, Face.word("kept"), true);
+        if (now.keeps) p.lead(state, Face.word("kept"), false);
         if (now.near.isEmpty()) {
             p.main(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
             if (!now.keeps) p.second(state, t("help_fastest"), () -> take(Trouble.Help.FASTEST));
@@ -161,7 +185,7 @@ final class CountryScreen extends Screen {
         LinearLayout near = p.column(state);
         for (Countries.Country item : now.near) {
             LinearLayout row = p.bare(near, () -> open(app, item.code));
-            p.flag(row, item.code, p.narrow() ? 38 : 44);
+            p.flag(row, item.code, p.large() ? 36 : Parts.TILE);
             p.text(row, item.name(), item.speed().word());
             p.arrow(row);
         }
@@ -174,6 +198,7 @@ final class CountryScreen extends Screen {
         int count = Math.min(SERVERS, now.servers.size());
         for (Finds.Found row : now.servers.subList(0, count)) version.append(':').append(row.node.key, 0, 16).append(row.star).append(pace(row));
         if (version.toString().equals(rows)) return;
+        int prevY = app.place();
         rows = version.toString();
         list.removeAllViews();
         if (count == 0) return;
@@ -183,18 +208,19 @@ final class CountryScreen extends Screen {
             String key = item.node.key, name = Face.word("server", i + 1);
             boolean used = key.equals(now.using);
             LinearLayout row = p.bare(list, used ? null : () -> Model.hunt(app, code, key, false));
-            if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, 24, null));
+            if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
             row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN),
-                new LinearLayout.LayoutParams(p.dp(32), p.dp(25)));
+                new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
             LinearLayout words = p.text(row, name, pace(item));
             if (used) p.bright(words);
-            ImageView star = p.square(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), 48, () -> {
+            ImageView star = p.iconButton(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), () -> {
                 Known.star(app, key, !item.star);
                 refresh();
             });
             star.setSelected(item.star);
-            p.square(row, "dots", Face.word("about", name), 48, () -> app.open(new ServerScreen(code, key, name)));
+            p.iconButton(row, "dots", Face.word("about", name), () -> app.open(new ServerScreen(code, key, name)));
         }
+        if (prevY > 0) app.place(prevY);
     }
 
     /** "340 ms · checked 5 min ago" */

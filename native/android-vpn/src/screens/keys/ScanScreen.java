@@ -42,7 +42,7 @@ public final class ScanScreen extends Screen {
 
     @Override public void build() {
         Parts p = new Parts(this);
-        p.head(title(), true, true);
+        p.head(title(), false, true);
         if (seed != null) {
             series.add(seed);
             seed = null;
@@ -52,11 +52,11 @@ public final class ScanScreen extends Screen {
             view.setContentDescription(t("scan_view"));
             android.util.DisplayMetrics screen = app.getResources().getDisplayMetrics();
             boolean upright = screen.heightPixels >= screen.widthPixels;
-            int wide = upright ? screen.widthPixels - ui.dp(32) : Math.min(screen.widthPixels - ui.dp(32), screen.heightPixels);
+            int wide = upright ? screen.widthPixels - ui.edge() * 2 : Math.min(screen.widthPixels - ui.edge() * 2, screen.heightPixels);
             // The corners of the picture are round, and the bright ones above it show where the code belongs.
             android.widget.FrameLayout frame = new android.widget.FrameLayout(app);
             frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override public void getOutline(android.view.View v, android.graphics.Outline outline) { outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), ui.dp(26)); }
+                @Override public void getOutline(android.view.View v, android.graphics.Outline outline) { outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), ui.dp(Ui.RADIUS_CARD)); }
             });
             frame.setClipToOutline(true);
             frame.addView(view, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -64,16 +64,14 @@ public final class ScanScreen extends Screen {
             corners.setBackground(p.line("scan", 240, 0xFF4BF0AE));
             frame.addView(corners, new android.widget.FrameLayout.LayoutParams(wide * 3 / 5, wide * 3 / 5, android.view.Gravity.CENTER));
             LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(wide, upright ? wide * 11 / 10 : wide * 3 / 4);
-            place.topMargin = ui.dp(8);
+            place.topMargin = ui.dp(12);
             place.gravity = android.view.Gravity.CENTER_HORIZONTAL;
             page.addView(frame, place);
             camera = new CodeCamera(view, this::read, () -> app.say(t("scan_broken"), Ui.BAD));
         } else if (!Remote.camera(app)) {
-            p.emblem(page, "scan", Parts.GREEN);
-            p.lead(page, t("scan_no_camera"), true);
+            p.lead(page, t("scan_no_camera"), false);
         } else {
-            p.emblem(page, "scan", Parts.GREEN);
-            p.lead(page, t(refused ? "scan_refused" : "scan_permission"), true);
+            p.lead(page, t(refused ? "scan_refused" : "scan_permission"), false);
             if (refused) {
                 p.main(page, t("scan_settings"), () -> app.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", app.getPackageName(), null)), -1, "error_generic"));
@@ -85,14 +83,14 @@ public final class ScanScreen extends Screen {
                 }
             }
         }
-        words = p.lead(page, "", true);
+        words = p.lead(page, "", false);
+        words.setMinLines(1);
         words.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        words.setPadding(p.dp(8), p.dp(16), p.dp(8), p.dp(4));
+        words.setPadding(0, p.dp(12), 0, p.dp(4));
         tell(progress(), Ui.IDLE);
         LinearLayout other = p.group(page);
         p.row(other, "picture", Parts.PURPLE, t("scan_picture"), () -> pick("image/*"));
         p.row(other, "file", Parts.BLUE, t("add_file"), () -> pick("*/*"));
-        p.calm();
     }
 
     private boolean picture;
@@ -103,7 +101,7 @@ public final class ScanScreen extends Screen {
     }
 
     private void tell(String text, int tone) {
-        words.setVisibility(text.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+        words.setVisibility(text.isEmpty() ? android.view.View.INVISIBLE : android.view.View.VISIBLE);
         Ui.put(words, text);
         words.setTextColor(ui.tone(tone));
     }

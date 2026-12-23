@@ -31,9 +31,9 @@ public final class StepTrack extends LinearLayout {
         this.ui = ui;
         setOrientation(VERTICAL);
         setWillNotDraw(false);
-        Glass.apply(ui, this, Glass.CARD, 24);
-        int hPad = ui.dp(compact ? 12 : 16);
-        int vPad = ui.dp(compact ? 6 : 8);
+        Glass.apply(ui, this, Glass.CARD, Ui.RADIUS_CARD);
+        int hPad = ui.dp(16);
+        int vPad = ui.dp(12);
         setPadding(hPad, vPad, hPad, vPad);
         railPaint.setStrokeCap(Paint.Cap.ROUND);
         railPaint.setStrokeWidth(Math.max(1.5f, ui.dp(2)));

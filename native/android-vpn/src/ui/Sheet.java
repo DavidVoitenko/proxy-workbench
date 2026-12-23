@@ -47,7 +47,8 @@ public final class Sheet extends FrameLayout {
         page.setClickable(true);
         page.setFocusable(false);
         page.setFilterTouchesWhenObscured(true);
-        page.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(28));
+        int edge = ui.edge();
+        page.setPadding(edge, 0, edge, ui.dp(24));
         FrameLayout handle = new FrameLayout(app);
         View stripe = new View(app);
         stripe.setBackground(ui.box(ui.muted(), 0, 3));
@@ -61,7 +62,7 @@ public final class Sheet extends FrameLayout {
     /** The height of the bar below the last button. */
     public void foot(int bar) {
         View page = scroll.getChildAt(0);
-        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(28) + bar);
+        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), ui.dp(24) + bar);
     }
 
     private boolean drag(View view, MotionEvent event) {
