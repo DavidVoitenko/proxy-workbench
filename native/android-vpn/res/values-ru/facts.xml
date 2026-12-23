@@ -16,7 +16,7 @@
     <string name="home_proving">Проверяем, что адрес скрыт</string>
     <string name="health_unproven">Нельзя подтвердить, что ваш адрес скрыт</string>
     <string name="health_visible">С этим сервером сайты увидят ваш адрес</string>
-    <string name="trouble_unproven_own">Не удалось сравнить адреса. Это ваш сервер. Подключиться?</string>
+    <string name="trouble_unproven_own">Не удалось сравнить адреса. Это ваш сервер. Если этот сервер стоит у вас дома, сайты увидят ваш адрес. Подключиться?</string>
     <string name="trouble_visible">С этим сервером сайты увидели бы ваш собственный адрес. Включено «Всегда скрывать мой адрес», поэтому всё закрыто.</string>
     <string name="help_trust">Подключиться</string>
     <string name="help_wait">Ждать</string>

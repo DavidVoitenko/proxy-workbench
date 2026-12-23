@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -13,8 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
+	"github.com/miekg/dns"
 )
 
 // anApp opens a connection as an app of the phone does, by the TUN and not like the core itself. It tells whether anything came.
@@ -214,5 +217,80 @@ func TestMappedAddress(t *testing.T) {
 		if got := mapped(row.rows); got != row.want {
 			t.Error(row.name, got)
 		}
+	}
+}
+
+// The core passes most kinds of questions about names on to a resolver by itself. While the way is closed the questions of apps stay
+// in the phone.
+func TestNamesOfAppsWaitToo(t *testing.T) {
+	list, robbers := strangersServers(t, 1)
+	hiding(t, namesMe(t, exitOfThem, 2*late), namesMe(t, "", 2*late))
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Hide: true})
+	s.until("the question", func(event any) bool { r, ok := event.(report); return ok && r.Proving })
+	for _, kind := range []uint16{dns.TypeA, dns.TypeAAAA, dns.TypeHTTPS, dns.TypeTXT, dns.TypeSRV, dns.TypeMX, dns.TypePTR} {
+		ctx, stop := context.WithTimeout(t.Context(), 100*time.Millisecond)
+		resolver.ServeMsg(ctx, new(dns.Msg).SetQuestion("bank.example.", kind))
+		stop()
+		if veiled.Load().lifted(0) {
+			t.Fatal("the way is open already, so this proves nothing")
+		}
+		for _, server := range []string{"1.1.1.1:443", "8.8.8.8:443", "9.9.9.9:443"} {
+			if robbers[0].visited(server) {
+				t.Fatal("a question of an app has gone through the server", dns.TypeToString[kind], server)
+			}
+		}
+	}
+	s.stop()
+}
+
+// Said yes to while nobody could compare. When a later look sees the phone behind the server, the way closes.
+func TestYesEndsWhenThePhoneIsSeen(t *testing.T) {
+	list, robbers := strangersServers(t, 1)
+	hiding(t, namesMe(t, "", 0), namesMe(t, "", 0))
+	good := namesMe(t, exitOfThem, 0)
+	traceURL = "http://closed.example:1/cdn-cgi/trace" // neither the phone nor the server gets an answer
+	s := start(t, openRequest{Nodes: list, Pick: 0, Everything: true, Hide: true, Sure: []int{0}})
+	s.until("open", func(event any) bool { return event == byte('+') })
+	if anApp(t, "before.example"); !settledVisit(robbers[0], "before.example:8000") {
+		t.Fatal("the yes does not count")
+	}
+	traceURL = "http://trace.example:" + good + "/cdn-cgi/trace"
+	nudge <- struct{}{}
+	last := s.until("the refusal", func(event any) bool { r, ok := event.(report); return ok && r.Why != "" }).(report)
+	anApp(t, "after.example")
+	time.Sleep(100 * time.Millisecond)
+	if last.Why != seenOpen || veiled.Load().lifted(0) || robbers[0].visited("after.example:8000") {
+		t.Fatal("sites see the phone, and the way is open", last.Why, veiled.Load().lifted(0))
+	}
+}
+
+// A check opens the sites that the person has named. For somebody who always hides none of them may see the phone behind a server.
+func TestCheckShowsNoSiteThePhone(t *testing.T) {
+	for _, row := range []struct {
+		name  string
+		phone string // empty: nobody tells
+		sure  []int
+		opens bool
+	}{{"another address", "192.0.2.1", nil, true}, {"the phone", exitOfThem, nil, false}, {"nobody tells", "", nil, false}, {"nobody tells, and a yes", "", []int{0}, true}} {
+		list, robbers := strangersServers(t, 1)
+		hiding(t, namesMe(t, row.phone, 0), namesMe(t, "", 0))
+		issued(t, robbers[0])
+		near, away := net.Pipe()
+		go io.Copy(io.Discard, near)
+		openRequest{Nodes: list, Pick: -1, Hide: true, Sure: row.sure, Services: []need{{ID: "bank.example", Site: "bank.example"}}}.serve(away, checkOnly)
+		near.Close()
+		if robbers[0].visited("bank.example:443") != row.opens {
+			t.Fatal(row.name, robbers[0].targets)
+		}
+	}
+}
+
+func TestHidingIsWhole(t *testing.T) {
+	r := openRequest{Nodes: []map[string]any{{}}, Hide: true, Direct: []string{"bank.example"}}.strict()
+	if rules := r.rules(); rules[len(rules)-1] != "MATCH,REJECT" || len(r.chosen()) != 0 {
+		t.Fatal("a rule leads past the server", rules[len(rules)-1], r.chosen())
+	}
+	if r = (openRequest{Direct: []string{"bank.example"}}).strict(); r.Everything || len(r.Direct) != 1 {
+		t.Fatal("a choice without that promise has changed")
 	}
 }

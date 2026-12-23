@@ -88,25 +88,28 @@ final class Where {
         if (after != before) memory(context).edit().putString("learned", all.put(id, after).save()).apply();
     }
 
-    /** The answer of the person about an own server of which nobody can tell in this network whether it hides the address. */
-    static void trust(Context context, String key) {
-        String sign = sign(context, key);
-        if (sign == null) return;
-        java.util.List<String> all = new java.util.ArrayList<>(java.util.Arrays.asList(memory(context).getString("trusted", "").split(" ")));
-        all.removeIf(old -> old.isEmpty() || old.equals(sign));
-        all.add(0, sign);
-        memory(context).edit().putString("trusted", String.join(" ", all.subList(0, Math.min(40, all.size())))).apply();
+    private static Network trustedIn;
+    private static final java.util.Set<String> TRUSTED = new java.util.HashSet<>();
+
+    /**
+     * The person uses this own server although nobody can tell whether it hides the address. That holds until the phone leaves the
+     * network, and is never written down: two networks can look the same, and at home the answer would be a wrong one.
+     */
+    static synchronized void trust(Context context, String key) {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null) return;
+        if (!here.equals(trustedIn)) TRUSTED.clear();
+        trustedIn = here;
+        TRUSTED.add(key);
     }
 
-    static boolean trusts(Context context, String key) {
-        String sign = sign(context, key);
-        return sign != null && java.util.Arrays.asList(memory(context).getString("trusted", "").split(" ")).contains(sign);
-    }
-
-    /** Names neither the network nor the server. */
-    private static String sign(Context context, String key) {
-        String here = id(context, true, false);
-        return here == null ? null : here + key.substring(0, 12);
+    static synchronized boolean trusts(Context context, String key) {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null || !here.equals(trustedIn)) {
+            trustedIn = null; // back in it later, the question comes again
+            TRUSTED.clear();
+        }
+        return TRUSTED.contains(key);
     }
 
     static void cleared(Context context) { memory(context).edit().clear().apply(); }

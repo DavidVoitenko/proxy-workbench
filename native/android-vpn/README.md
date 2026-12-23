@@ -410,8 +410,8 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 session with `Hide` begins closed: `relay` refuses every connection that is not one of the core itself, questions about names too.
 `myself()` asks for the address of the phone at two pages and two servers of STUN, `ownAddress()` compares, and only a server
 behind which sites see another address opens the way. A refused one gives its place to the next. When none is left the report says
-`visible` or `unproven`, and the tunnel stays. `Sure` names servers of the person that may be used here without a comparison,
-see `Where.trusts()`.
+`visible` or `unproven`, and the tunnel stays. `Sure` names servers of the person that may be used without a comparison
+until the phone leaves this network, see `Where.trusts()`. A check that opens sites of the person follows the same rule.
 
 **WARP and Tor** are two ways with a question of their own. `OpenNodes.Mode.SERVICE` holds what carries the traffic then: it is in
 no list, so it is never shared, exported or taken for a server of the person. `Moment` offers both after a search in vain, and the

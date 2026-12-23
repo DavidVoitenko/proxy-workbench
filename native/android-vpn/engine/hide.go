@@ -20,6 +20,7 @@ import (
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/miekg/dns"
 )
 
 var errVeiled = errors.New("the address is not compared yet")
@@ -44,6 +45,12 @@ func (v *veil) lift(at int) {
 	v.good[at] = true
 }
 
+func (v *veil) drop(at int) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	delete(v.good, at)
+}
+
 func (v *veil) lifted(at int) bool {
 	if v == nil {
 		return true
@@ -53,8 +60,8 @@ func (v *veil) lifted(at int) bool {
 	return v.good[at]
 }
 
-// passes tells whether a connection may go through this node. Only the requests of the core itself are of the kind INNER. The
-// questions about names that apps have asked are not, and they wait like the apps.
+// passes tells whether a connection may go through this node. Only the requests of the core itself are of the kind INNER, and
+// its questions about names, see curtained.
 func (v *veil) passes(at int, m *C.Metadata) bool {
 	return v == nil || m.Type == C.INNER || v.lifted(at)
 }
@@ -62,6 +69,21 @@ func (v *veil) passes(at int, m *C.Metadata) bool {
 // through is the same for the nodes that have really carried a connection. The group may have moved in between.
 func (v *veil) through(chains []string, m *C.Metadata) bool {
 	return !slices.ContainsFunc(chains, func(name string) bool { at := position(name); return at >= 0 && !v.passes(at, m) })
+}
+
+// curtained answers the questions of apps about names. The core has answers of its own for A, AAAA, SVCB and HTTPS. All others it
+// passes on to a resolver, through the server and with the same mark as its own requests, so they have to stop here.
+type curtained struct {
+	resolver.Service
+	group relay
+}
+
+func (w curtained) ServeMsg(ctx context.Context, m *dns.Msg) (*dns.Msg, error) {
+	local := len(m.Question) == 1 && slices.Contains([]uint16{dns.TypeA, dns.TypeAAAA, dns.TypeSVCB, dns.TypeHTTPS}, m.Question[0].Qtype)
+	if !local && !veiled.Load().lifted(w.group.current()) {
+		return nil, errVeiled
+	}
+	return w.Service.ServeMsg(ctx, m)
 }
 
 // ---- The address of the phone itself ----
@@ -170,7 +192,7 @@ func reflected(servers []string, through string) (found []*exit) {
 	}
 	for range servers {
 		if address := <-answers; address != "" {
-			found = append(found, &exit{Address: address})
+			found = append(found, &exit{Address: address, hint: true})
 		}
 	}
 	if len(found) == 1 {
@@ -288,7 +310,10 @@ func (r openRequest) distant(at int, found *exit) bool {
 func (p *pilot) decide(at int, view *exit) {
 	v := veiled.Load()
 	if v.lifted(at) {
-		return
+		if v == nil || view == nil || view.Own == nil || !*view.Own {
+			return
+		}
+		v.drop(at) // sites see the phone after all, also when the person has said yes
 	}
 	switch {
 	case view == nil && p.blind < 1:
@@ -297,7 +322,8 @@ func (p *pilot) decide(at int, view *exit) {
 		return
 	case view != nil && !view.Settled:
 		return
-	case view != nil && view.Own != nil && !*view.Own, (view == nil || view.Own == nil) && (p.request.distant(at, view) || slices.Contains(p.request.Sure, at)):
+	case view != nil && view.Own != nil && !*view.Own,
+		(view == nil || view.Own == nil) && (view != nil && view.Apart || p.request.distant(at, view) || slices.Contains(p.request.Sure, at)):
 		p.blind = 0
 		v.lift(at)
 		return
@@ -332,4 +358,20 @@ func (p *pilot) proven() bool {
 	}
 	p.now.Proving = false
 	return true
+}
+
+// harmless is the same rule for a check, which visits sites that the person has named: they must not see the phone either.
+func (r openRequest) harmless(at int, found *exit, here []*exit) bool {
+	if own := ownAddress(found, here...); own != nil {
+		return !*own
+	}
+	return r.distant(at, found) || slices.Contains(r.Sure, at)
+}
+
+// strict makes the promise whole, whatever else a request says.
+func (r openRequest) strict() openRequest {
+	if r.Hide {
+		r.Everything, r.Direct = true, nil
+	}
+	return r
 }

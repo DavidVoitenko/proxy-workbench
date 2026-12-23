@@ -190,14 +190,26 @@ final class CoreSession implements Runnable {
         Map<String, Object> more = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
         if (form > 0) more.put("Form", (long) form);
+        if (open.hide && !open.tor()) sure(more);
+        return more;
+    }
+
+    /** Servers of the person that may be used in this network without a comparison. */
+    private void sure(Map<String, Object> request) {
         List<Object> sure = new java.util.ArrayList<>();
-        if (open.hide && !open.tor()) for (int i = 0; i < open.nodes.size(); i++) {
+        for (int i = 0; i < open.nodes.size(); i++) {
             OpenNodes.Node node = open.nodes.get(i);
-            boolean own = !open.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(open, node);
+            boolean own = quest != null ? quest.mine(i) : !open.strangers.contains(node.key) || Pairs.pair(node) && Pairs.ownLater(open, node);
             if (own && Where.trusts(context, node.key)) sure.add((long) i);
         }
-        if (!sure.isEmpty()) more.put("Sure", sure);
-        return more;
+        if (!sure.isEmpty()) request.put("Sure", sure);
+    }
+
+    /** A check that opens sites the person has named, for somebody who always hides: none of them may see the phone either. */
+    CoreSession hiding() {
+        wanted.put("Hide", true);
+        sure(wanted);
+        return this;
     }
 
     private byte[] request() throws Exception {

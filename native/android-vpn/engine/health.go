@@ -120,7 +120,8 @@ type exit struct {
 	// call the address hidden because of it. Only the search for somebody who always hides decides by it.
 	Apart   bool `json:"apart,omitempty"`
 	Settled bool `json:"settled,omitempty"` // nothing more will be known about this server
-	weak    bool // of the phone itself: only one server of STUN has told it
+	hint    bool // of the phone itself: told by STUN, which nothing protects on the way
+	weak    bool // and by one server only
 }
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
@@ -395,7 +396,11 @@ func (p *pilot) locate() {
 	go func() {
 		direct := make(chan []*exit, 1)
 		if !silent {
-			go func() { direct <- myself("n"+strconv.Itoa(at), p.request.Double == nil) }()
+			through := "n" + strconv.Itoa(at)
+			if p.request.Double != nil {
+				through = "" // or one resolver would hear from both ends
+			}
+			go func() { direct <- myself(through, p.request.Double == nil) }()
 		}
 		// The automatic group can switch while the question is in flight.
 		dial := throughCore("n" + strconv.Itoa(at))
@@ -413,7 +418,12 @@ func (p *pilot) locate() {
 		// because one service would learn both ends.
 		last := view
 		if last.Settled = true; !silent {
-			last.Own = ownAddress(found, (<-direct)...)
+			here := <-direct
+			last.Own = ownAddress(found, here...)
+			// Two servers of STUN are enough to open the way, but not to call the address hidden: the network could have written both.
+			if last.Own != nil && !*last.Own && !slices.ContainsFunc(here, func(one *exit) bool { return !one.hint }) {
+				last.Own, last.Apart = nil, true
+			}
 		}
 		p.exits <- located{at, round, &last}
 	}()

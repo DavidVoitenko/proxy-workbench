@@ -43,7 +43,11 @@ class Service(unittest.TestCase):
             self.assertLess(body.index('v.passes(r.current()'), body.index('ward.Load().'))
             self.assertIn('!v.through(conn.Chains()', body)
         way = (PHONE / 'src/AutoWay.java').read_text('utf-8')
-        self.assertIn('(held || code.equals(UNPROVEN)) && !code.equals("consent_required")', way)
+        self.assertIn('void hold() { held = true; }', way)
+        run = (PHONE / 'src/AutoRun.java').read_text('utf-8')
+        refuse = run[run.index('private void refuse() {'):]
+        self.assertLess(refuse.index('search.hold();'), refuse.index('use(search.current())'))
+        self.assertEqual(run.count('run.hiding();'), 2)  # single servers and pairs
 
     def test_nobody_is_asked_for_a_star_where_it_could_harm(self):
         """The terminal, the page of the computer and the phone leave out the same places."""

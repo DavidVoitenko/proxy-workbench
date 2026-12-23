@@ -387,14 +387,16 @@ final class AutoWay {
         next();
     }
 
+    /** The core has refused a server because of the address. From now on no end of this search switches the VPN off. */
+    void hold() { held = true; }
+
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
         given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
-        Way session = (held || code.equals(UNPROVEN)) && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
+        Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
         if (session != null) {
-            held = true; // a server that was refused never ends the VPN: without it everything would go out directly
             if (running()) marks.put(current, Mark.FAILED);
             left.clear();
             current = null;

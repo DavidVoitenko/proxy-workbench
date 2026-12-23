@@ -248,6 +248,9 @@ func (r openRequest) install() (names, sites *ordered) {
 // serve answers a check with a report and one result. A session continues until
 // the parent ends it or asks for a new selection with '!'.
 func (r openRequest) serve(conn io.Writer, fd int) {
+	if fd != checkOnly {
+		r = r.strict()
+	}
 	names, sites := r.install()
 	if r.Double != nil && len(r.Nodes) == 0 { // the person has chosen two servers, so there is no way without any
 		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
@@ -487,6 +490,9 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 	cfg.General.Tun.Enable, cfg.Providers = false, nil
 	executor.ApplyConfig(cfg, true)
 	resolver.ProxyServerHostResolver, resolver.DirectHostResolver = r.afar(names), sites
+	if group, ok := cfg.Proxies[autoGroup].(*adapter.Proxy); ok && r.Hide && resolver.DefaultService != nil {
+		resolver.DefaultService = curtained{resolver.DefaultService, group.ProxyAdapter.(relay)}
+	}
 	if !r.Everything {
 		// WireGuard resolves the names of sites itself and has no other way when the encrypted
 		// servers are blocked. In the full mode the profile already asks them through the node.

@@ -16,7 +16,7 @@
     <string name="home_proving">Checking that your address is hidden</string>
     <string name="health_unproven">It is not certain that your address is hidden</string>
     <string name="health_visible">This server shows sites your own address</string>
-    <string name="trouble_unproven_own">Could not compare the addresses. This is your server. Connect?</string>
+    <string name="trouble_unproven_own">Could not compare the addresses. This is your server. If this server stands at your home, sites will see your address. Connect?</string>
     <string name="trouble_visible">With this server sites would see your own address. “Always hide my address” is on, so everything stays closed.</string>
     <string name="help_trust">Connect</string>
     <string name="help_wait">Wait</string>

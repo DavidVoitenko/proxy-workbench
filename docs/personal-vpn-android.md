@@ -90,7 +90,7 @@ at all, and nothing of an app passes before the app has compared your address wi
 says **Checking that your address is hidden**, for some seconds. This holds for every start, also after a change of network. When
 sites would see your own address, everything stays closed and the page says why. Some networks close every way to learn your
 address. Then the app takes no server of a stranger, unless sites see exactly the address at which the phone reaches it. About a
-server of your own it asks you once: **Connect** holds for this server in this network, **Wait** leaves everything closed. **More details** adds sites that always go through the server.
+server of your own it asks you once: **Connect** holds for this server until the phone leaves the network, **Wait** leaves everything closed. **More details** adds sites that always go through the server.
 
 **ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
 what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
@@ -562,8 +562,8 @@ phone, and every control has a name for TalkBack.
 сайты. Несколько секунд на странице написано **Проверяем, что адрес скрыт**. Так при каждом подключении и после смены сети. Если
 сайты увидели бы ваш собственный адрес, всё остаётся закрытым, и страница говорит почему. Некоторые сети закрывают все способы
 узнать ваш адрес. Тогда чужой сервер берётся, только если сайты видят ровно тот адрес, по которому к нему подключается телефон. О
-вашем собственном сервере приложение спросит один раз: **Подключиться** действует для этого сервера в этой сети, **Ждать**
-оставляет всё закрытым.
+вашем собственном сервере приложение спросит один раз: **Подключиться** действует для этого сервера, пока телефон не вышел из этой
+сети, **Ждать** оставляет всё закрытым.
 
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с

@@ -574,6 +574,9 @@ func (s *search) try(first, second *half) (*couple, int) {
 	if unknown && len(addresses) == 0 || !known || whole == 0 || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
 		return nil, 0
 	}
+	if s.Hide && slices.Contains(s.Double.Own, second.at) && s.self() == nil && !slices.Contains(s.Sure, second.at) {
+		return nil, 0 // it may stand where the phone is, and nobody can tell
+	}
 	if (len(s.Services) > 0 || s.Proof) && !s.serves(consult(via(proxy))) {
 		return nil, 0 // the wish of the person counts for two servers as for one
 	}

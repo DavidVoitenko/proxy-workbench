@@ -450,6 +450,28 @@ public final class AutoWayTest {
     }
 
     /** The amber words come between a connection that worked and either another one or a failure, never before the first. */
+    /** "Always hide my address", the first press: the own server was refused. However the others fail, the VPN stays and stays closed. */
+    private static void refused() {
+        for (String end : new String[]{"subscription_unreachable", "unclear", "no_key", AutoWay.UNPROVEN}) for (boolean others : new boolean[]{true, false}) {
+            Phone phone = new Phone(true, others, false, null, p -> p.hide = true);
+            phone.trying(OWN);
+            phone.run.hold(); // AutoRun.refuse()
+            phone.run.fail(AutoWay.UNPROVEN);
+            if (others) {
+                phone.trying(PUBLIC);
+                if (end.equals("subscription_unreachable")) phone.run.collected(0);
+                else {
+                    phone.run.collected(5);
+                    phone.run.fail(end);
+                }
+            }
+            expect(!phone.run.running() && phone.stops == 0 && phone.rests == 1 && !phone.run.failed());
+        }
+        Phone phone = new Phone(true, false, false, null, p -> p.hide = true); // nothing was refused, so nothing has begun to hide
+        phone.run.fail("no_key");
+        expect(phone.stops == 1 && phone.run.failed());
+    }
+
     private static void recovers() {
         Phone p = new Phone(true, false);
         expect(!p.run.recovering());
@@ -1106,6 +1128,7 @@ public final class AutoWayTest {
         watch();
         betrayed();
         rests();
+        refused();
         recovers();
         hidden();
         country();

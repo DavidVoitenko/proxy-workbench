@@ -872,6 +872,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
 
     /** The core has closed itself: sites would see the phone behind this server, or nobody can tell. The next one gets its turn. */
     private void refuse() {
+        search.hold(); // however the others fail: without the tunnel everything would go out directly
         doubt = true;
         Set<String> all = new HashSet<>();
         if (saved.state.picked == null) for (OpenNodes.Node node : saved.state.nodes) all.add(node.key); // it has tried every one of them
@@ -1707,6 +1708,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         Map<String, Object> question = ServiceDesk.catalog(context).question(services);
         question.put("Proof", AutoWay.strange(way));
         run.needs(question);
+        if (!services.isEmpty() && saved.state.hide) run.hiding();
         new Thread(run, "test-pairs").start();
     }
 
@@ -1798,6 +1800,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             Map<String, Object> question = ServiceDesk.catalog(context).question(services);
             question.put("Proof", strange);
             run.needs(question);
+            if (!services.isEmpty() && saved.state.hide) run.hiding();
         }
         if (wanted != null) run.places();
         new Thread(run, "test-keys").start();

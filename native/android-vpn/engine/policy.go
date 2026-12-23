@@ -368,6 +368,7 @@ func position(name string) int {
 
 // config builds the whole profile. The nodes are already cleaned and tested.
 func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, error) {
+	r = r.strict()
 	if r.Double != nil && (len(nodes) == 0 || !r.Everything) {
 		return nil, errNode
 	}
