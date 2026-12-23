@@ -701,6 +701,7 @@
      "unblock/elevated_linux": "elevated_linux",
      "unblock/elevated_windows": "elevated_windows",
      "unblock/local_ports": "local_ports",
+     "unblock/pins": "pins",
      "unblock/plain_gate": "plain_gate",
      "unblock/remote_access": "remote_access",
      "unblock/runtime": "runtime",
