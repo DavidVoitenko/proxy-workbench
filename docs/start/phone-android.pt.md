@@ -40,7 +40,7 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 - **Seu proxy.** Toque em **Mais** e depois em **Meu servidor ou proxy**. Cole a linha do vendedor e toque em **Verificar e conectar**. [Saiba mais](own-proxy.pt.md).
 - **ChatGPT e outros serviços de IA.** Toque em **Mais** e depois em **Para serviços de IA**. Escolha os que você precisa; o aplicativo procura um servidor que permita acessar todos eles. [Saiba mais](ai-services.pt.md).
 - **Proxies gratuitos para outro aplicativo.** Toque em **Mais** e depois em **Proxies gratuitos**. [Saiba mais](find-free-proxies.pt.md#em-um-celular-android).
-- **Seu idioma.** O aplicativo fala 18 idiomas e acompanha o idioma do celular. **Mais → Idioma** muda apenas o aplicativo.
+- **Seu idioma.** O aplicativo fala 24 idiomas e acompanha o idioma do celular. **Mais → Idioma** muda apenas o aplicativo.
 - **Conectar automaticamente.** Toque em **Mais** e depois em **Ativar automaticamente**. A página mostra duas etapas nas configurações do Android.
 - **Pausar e desativar automaticamente.** Enquanto estiver conectado, toque em **Pausar** para desligar a VPN por 5 ou 15 minutos, ou por 1 hora, e reativá-la automaticamente. Você também pode escolher **Desativar em uma hora**.
 - **Botões na notificação.** Enquanto estiver conectado, a notificação mostra **Desconectar**, **Outro servidor** e **Pausar** (15 minutos).

@@ -60,6 +60,9 @@ public final class NetState {
             else if (mod10 == 1) key = "closed_servers_one";
             else if (mod10 >= 2 && mod10 <= 4) key = "closed_servers_few";
             else key = "closed_servers_many";
+        } else if ("pl".equals(code)) {
+            int mod100 = abs % 100, mod10 = abs % 10;
+            key = abs == 1 ? "closed_servers_one" : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? "closed_servers_few" : "closed_servers_many";
         } else {
             key = abs == 1 ? "closed_servers_one" : "closed_servers_many";
         }

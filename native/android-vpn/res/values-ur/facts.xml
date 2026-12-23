@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">مفت سرور</string>
+    <string name="home_bank">بینک، VPN کے بغیر</string>
+    <string name="home_hotspot">آپ انٹرنیٹ شیئر کر رہے ہیں۔ یہ ڈیوائسز VPN سے باہر چلتی ہیں۔</string>
+    <string name="home_partly">ہر ایپ میں آپ کا پتہ نہیں چھپا</string>
+    <string name="key_claimed">ملک سرور کے نام سے لیا گیا</string>
+    <string name="key_use_stranger">اگر وہ جواب دینا بند کرے تو ایپ دوسرا سرور لے گی۔</string>
+    <string name="why_cast">کاسٹ کا بٹن مدد نہیں کرے گا: ٹی وی خود ویڈیو لوڈ کرتا ہے، VPN سے باہر۔ اس کے بجائے پورے فون کی اسکرین دکھائیں۔</string>
+    <string name="routes_home">VPN چالو ہو تب بھی گھر کے پرنٹر، ٹی وی اور دوسری ڈیوائسز چلتی ہیں۔</string>
+    <string name="routes_home_locked">ایسی ڈیوائسز تلاش کرنا ناکام ہو سکتا ہے، کیونکہ Android اب VPN کے بغیر کنکشن روکتا ہے۔</string>
+    <string name="home_sees">ویب سائٹس دیکھتی ہیں: %1$s</string>
+    <string name="safe_address_unknown">آپ کے پتے کا ویب سائٹس کو نظر آنے والے پتے سے موازنہ نہیں ہو سکا، اس لیے یہ پکا نہیں کہ وہ چھپا ہے</string>
+    <string name="trouble_unproven">سرور جواب دیتا ہے، مگر یقین نہیں کہ وہ آپ کا پتہ چھپاتا ہے۔ «میرا پتہ ہمیشہ چھپائیں» چالو ہے، اس لیے سب بند ہے۔</string>
+    <string name="home_proving">جانچ رہے ہیں کہ آپ کا پتہ چھپا ہے</string>
+    <string name="health_unproven">یقین نہیں کہ آپ کا پتہ چھپا ہے</string>
+    <string name="health_visible">اس سرور سے ویب سائٹس کو آپ کا اپنا پتہ نظر آئے گا</string>
+    <string name="trouble_unproven_own">پتوں کا موازنہ نہیں ہو سکا۔ یہ آپ کا سرور ہے۔ اگر یہ آپ کے گھر میں ہے تو ویب سائٹس کو آپ کا پتہ نظر آئے گا۔ کنیکٹ کریں؟</string>
+    <string name="trouble_visible">اس سرور سے ویب سائٹس کو آپ کا اپنا پتہ نظر آئے گا۔ «میرا پتہ ہمیشہ چھپائیں» چالو ہے، اس لیے سب بند ہے۔</string>
+    <string name="help_trust">کنیکٹ کریں</string>
+    <string name="help_wait">انتظار کریں</string>
+    <string name="safe_address_pair">دو سروروں کے ساتھ پتوں کا موازنہ نہیں ہوتا، تاکہ کسی کو دونوں طرف کے پتے معلوم نہ ہوں</string>
+</resources>

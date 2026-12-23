@@ -209,7 +209,7 @@ public final class TextsTest {
                 expect(NAME.matcher(row.getKey()).matches() && !text.trim().isEmpty() && text.equals(text.trim()), language + " " + row.getKey());
                 expect(values(text).equals(values(original)), "Other values in " + language + " " + row.getKey());
                 expect(!text.contains("{") && !text.contains("  "), "Unfinished text in " + language + " " + row.getKey());
-                boolean cyrillic = language.equals("ru") || language.equals("uk");
+                boolean cyrillic = language.equals("ru") || language.equals("uk") || language.equals("kk");
                 expect(cyrillic || !CYRILLIC.matcher(text).find(), "Russian words in " + language + " " + row.getKey());
                 // The same shape and another letter: a search or a screen reader would not know the word.
                 expect(!language.equals("fa") || !text.matches("(?s).*[يكة٠-٩].*"), "Arabic letters in fa " + row.getKey());

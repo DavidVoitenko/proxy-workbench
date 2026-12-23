@@ -654,11 +654,11 @@
 **Language, theme and updates**
 
 - [Check, download, and install a signed update](../phone/personal-vpn-android.md). Finds a new version, checks file integrity and developer signature, and starts Android installation.
-- [Choose app language separately from your phone](../phone/personal-vpn-android.md). Switches the app between 18 languages or follows your phone language.
+- [Choose app language separately from your phone](../phone/personal-vpn-android.md). Switches the app between 24 languages or follows your phone language.
 - [Switch dark, light, or phone theme](../phone/personal-vpn-android.md). Sets the app look to dark, light, or matching your phone theme.
 - [View GPL-3.0 licence and bundled parts](licences.md). Opens the GPL-3.0 licence, source code link, and licences of bundled libraries and engine.
 - [Turn automatic app updates on or off](../phone/personal-vpn-android.md). Checks GitHub for updates, downloads over Wi-Fi, verifies the signature, and installs while idle on Android 12+.
-- [Choose the app interface language](../phone/personal-vpn-android.md). Switches the app to one of 18 languages or follows your phone language.
+- [Choose the app interface language](../phone/personal-vpn-android.md). Switches the app to one of 24 languages or follows your phone language.
 - [Use one unified layout across all pages](../start/phone-android.md). Shared spacing, cards, rows and buttons keep pages readable and easy to tap on different screen sizes.
 
 **Help**

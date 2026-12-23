@@ -48,7 +48,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
 - **Free proxies for another app.** Tap **More**, then **Free proxies**. [More about it](find-free-proxies.md#on-an-android-phone)
-- **Your language.** The app speaks 18 languages and follows the phone. **More → Language** changes only the app.
+- **Your language.** The app speaks 24 languages and follows the phone. **More → Language** changes only the app.
 
 **After the installation.** Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 

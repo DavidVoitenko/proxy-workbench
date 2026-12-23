@@ -13,7 +13,7 @@ import org.w3c.dom.NodeList;
 /** The texts of res/values* for tests on the JVM, read as Android reads them. */
 public final class Texts {
     public static final List<String> LANGUAGES = Arrays.asList("en", "ru", "de", "es", "fr", "it", "ja", "pl", "pt", "tr", "uk", "zh",
-        "ar", "fa", "hi", "in", "ko", "vi");
+        "ar", "fa", "hi", "in", "ko", "vi", "ur", "bn", "uz", "kk", "az", "my");
     /** Those that the computer speaks as well. */
     static final List<String> DESKTOP = LANGUAGES.subList(0, 12);
 

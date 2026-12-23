@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">কৃত্রিম বুদ্ধিমত্তার সেবার জন্য</string>
+    <string name="ai_few">শুধু দরকারি সেবাগুলো বাছুন। বেশি বাছলে সবার জন্য একটি সার্ভার পাওয়া কঠিন হবে।</string>
+    <string name="ai_from">আপনার ঠিকানা থেকে</string>
+    <string name="ai_through">সংযোগের মাধ্যমে</string>
+    <string name="ai_seek">সার্ভার খুঁজে সংযোগ করুন</string>
+    <string name="ai_move">এগুলোর জন্য সার্ভার খুঁজুন</string>
+    <string name="ai_ready">আপনার বাছা সব সেবা চলছে</string>
+    <string name="ai_free">এই সেবাগুলো প্রায়ই বিনামূল্যের ঠিকানা আটকায়। নিজের প্রক্সি বেশি ভরসার।</string>
+    <string name="ai_account">সমর্থিত দেশের ঠিকানা ব্যবহার করলেও সেবার শর্ত বদলায় না। তারা আপনার অ্যাকাউন্টে বাধা দিতে পারে।</string>
+    <string name="ai_means">“কাজ করে” মানে সেবাটি এই ঠিকানা দিয়ে ঢুকতে দেয়। অ্যাপটি আপনার অ্যাকাউন্টে ঢোকে না।</string>
+    <string name="ai_asking">সেবাগুলোর খোঁজ নেওয়া হচ্ছে…</string>
+</resources>

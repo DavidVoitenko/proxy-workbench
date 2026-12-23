@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">O‘chiq</string>
+    <string name="tile_search">Server qidirilmoqda…</string>
+    <string name="tile_failed">Ulanib bo‘lmadi</string>
+    <string name="tile_add">Tezkor sozlamalarga tugma qo‘shish</string>
+    <string name="tile_hint">Ilovani ochmay, bir bosishda VPNni yoqing yoki o‘chiring.</string>
+    <string name="tile_added">Tugma tezkor sozlamalarda.</string>
+    <string name="tile_step_open">Tezkor sozlamalarni ochib, qalamni bosing</string>
+    <string name="tile_step_drag">Workbench VPNni yuqoriga torting</string>
+    <string name="routes_direct">VPNsiz, to‘g‘ridan-to‘g‘ri</string>
+    <string name="routes_direct_hint">Bankingiz kabi, chet eldan kiruvchilarni qabul qilmaydigan saytlar uchun. Ular manzilingizni ko‘radi.</string>
+    <string name="routes_direct_waits">Bu ro‘yxat kutilmoqda: “Manzilimni doim yashirish” yoqilgan.</string>
+    <string name="exit_but">Siz tanlagan saytlardan boshqasi sizni %1$s deb ko‘radi</string>
+    <string name="address_hidden_but">Siz tanlagan saytlardan boshqasidan manzilingiz yashiriladi</string>
+    <string name="site_past">VPNsiz ochish</string>
+    <string name="site_past_added">%1$s endi VPNsiz ochiladi va manzilingizni ko‘radi. Sayt sahifasini yangilang.</string>
+    <string name="ads_title">Reklama va kuzatuvni to‘sish</string>
+    <string name="ads_hint">VPN yoqilganida ishlaydi. Videolardagi reklamalar qolishi mumkin.</string>
+    <string name="ads_on">VPN yoqilganida ishlaydi. Sayt noto‘g‘ri ishlayaptimi? Buni o‘chirib, sahifani yangilang.</string>
+    <string name="calls_good">Qo‘ng‘iroq va o‘yinlar uchun yaxshi · javob %1$s millisoniya</string>
+    <string name="calls_slow">Qo‘ng‘iroqlar kechikishi mumkin · javob %1$s millisoniya</string>
+    <string name="calls_none">Bu yerda qo‘ng‘iroq va o‘yinlar ishlamasligi mumkin</string>
+    <string name="calls_vain">Tekshirilgan serverlarning hech biri mos kelmadi.</string>
+    <string name="calls_find">Qo‘ng‘iroqlar uchun server topish</string>
+    <string name="must_title">Albatta ochilishi kerak bo‘lgan saytlar</string>
+    <string name="must_lead">Ko‘pi bilan 4 ta sayt. Faqat ularning barchasini ochadigan server orqali ulanamiz.</string>
+    <string name="must_find">Ularni ochadigan server topish</string>
+    <string name="must_many">4 tadan ortiq sayt bo‘lmasin</string>
+    <string name="must_opens">Tekshirildi, ochiladi: %1$s</string>
+    <string name="must_closed">Hozir ochilmaydi: %1$s</string>
+    <string name="must_none">%1$s ni ochadigan server topilmadi</string>
+</resources>

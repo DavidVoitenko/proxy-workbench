@@ -48,7 +48,7 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 - **Ocultar siempre su dirección.** Pulse **Más** y después **Sitios que usan la VPN**, y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. Para evitarlo, active **Bloquear conexiones sin VPN** en los ajustes de VPN de Android.
 - **Obtener nuevas versiones.** La aplicación se actualiza sola. A veces Android le pide confirmación. Encontrará todo lo relacionado en **Más → Actualización**.
 - **Proxies gratis para otra aplicación.** Pulse **Más** y después **Proxies gratis**. [Más información](find-free-proxies.es.md#en-un-teléfono-android)
-- **Su idioma.** La aplicación está en 18 idiomas y sigue el del teléfono. **Más → Idioma** solo cambia el de la aplicación.
+- **Su idioma.** La aplicación está en 24 idiomas y sigue el del teléfono. **Más → Idioma** solo cambia el de la aplicación.
 
 **Después de instalarla.** Quite el permiso del paso 2: en los ajustes del teléfono, busque «aplicaciones desconocidas», elija su navegador y desactívelo.
 

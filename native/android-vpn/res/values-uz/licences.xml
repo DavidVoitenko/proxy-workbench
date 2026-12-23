@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="licences_title">Litsenziyalar</string>
+    <string name="licences_own">Bu ilova GPL-3.0 litsenziyasi ostida. Undan foydalanish, nusxa olish, boshqalarga berish va o‘zgartirish mumkin. Uni boshqalarga bergan kishi manba kodini ham berishi kerak. Kafolat yo‘q.</string>
+    <string name="licences_source">Manba kodi</string>
+    <string name="licences_text">GPL-3.0 matni</string>
+    <string name="licences_parts">Boshqa mualliflar qismlari: %1$s</string>
+    <string name="licences_core">Ulanish Mihomo orqali ishlaydi, u GPL-3.0 litsenziyasi ostida. Mihomo ilovaga o‘rnatilgan, shuning uchun butun ilova ham shu litsenziya ostida.</string>
+</resources>

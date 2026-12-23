@@ -217,7 +217,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [手机上也能按同一个按钮](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 18 种语言。
+- [手机上也能按同一个按钮](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
 - [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。可选最快的服务器，也可从免费列表中选择任意国家/地区。
 - [检查连接](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)。 查看速度、地址是否干净，以及是否有流量泄漏。
 - [AI 服务](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.zh-CN.html)。 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。
@@ -275,7 +275,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>使用体验与隐私</b> · <b>7</b></summary>
 
-- 电脑支持 12 种语言，手机支持 18 种，并提供深色和浅色主题。
+- 电脑支持 12 种语言，手机支持 24 种，并提供深色和浅色主题。
 - [所有工具都在一个页面](../program/all-tools.md)<sup>EN</sup>，并可搜索您想做的事。
 - [应用会自动更新](../program/auto-update.md)<sup>EN</sup>，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。
 - 不用注册账号，也不统计使用情况。

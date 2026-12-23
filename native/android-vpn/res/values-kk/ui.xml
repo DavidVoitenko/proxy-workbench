@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Сервер ізделуде</string>
+    <string name="ui_step_site">Сайт ашылуда</string>
+    <string name="ui_step_ready">Дайын</string>
+    <string name="ui_today">Бүгін</string>
+    <string name="ui_traffic_quiet">Тыныш</string>
+    <string name="ui_traffic_idle">Беттер жүктелгенде жылдамдық көрінеді</string>
+    <string name="ui_size_gb">%1$s ГБ</string>
+    <string name="ui_other_ways">Басқа жолдар</string>
+    <string name="ui_other_ways_hide">Басқа жолдарды жасыру</string>
+    <string name="ui_more_purpose">Мақсатқа сай таңдау</string>
+</resources>

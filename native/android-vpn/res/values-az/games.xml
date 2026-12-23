@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Oyunlar və zənglər</string>
+    <string name="games_off">Hələ qoşulmayıb.</string>
+    <string name="games_connecting">Qoşulur…</string>
+    <string name="games_no_server">Serversiz qoşulub. Oyunlar birbaşa internetə çıxır.</string>
+    <string name="games_only_blocked">İndi VPN-dən yalnız bloklanmış saytlar keçir, oyunlar birbaşa gedə bilər.</string>
+    <string name="games_measuring">Serverin cavab müddəti ölçülür…</string>
+    <string name="games_udp_good">Oyunlar üçün yaxşıdır · %1$s ms</string>
+    <string name="games_udp_calls">Zənglər üçün uyğundur · %1$s ms</string>
+    <string name="games_udp_slow">Gecikmə hiss olunur · %1$s ms</string>
+    <string name="games_udp_none">Burada zənglər və oyunlar işləməyə bilər</string>
+    <string name="games_find">Oyunlar üçün server tapın</string>
+    <string name="games_searching">Serverlər cavab müddətinə görə müqayisə edilir…</string>
+    <string name="games_searching_count">%2$s serverdən %1$s-i müqayisə edildi…</string>
+    <string name="games_none_better">Daha yaxşı server tapılmadı</string>
+    <string name="games_two_servers">Ardıcıl iki server aktiv olduqda əlçatan deyil.</string>
+    <string name="games_apps_section">VPN-dən yalnız oyun istifadə etsin</string>
+    <string name="games_apps_changed">Tətbiq seçimi dəyişdi: indi VPN-dən yalnız işarələnmiş tətbiqlər istifadə edir.</string>
+    <string name="games_apps_restored">Əvvəlki tətbiq seçimi bərpa olundu.</string>
+    <string name="games_apps_all_again">İndi bütün tətbiqlər yenidən VPN-dən istifadə edir.</string>
+    <string name="games_no_installed">Bu telefonda oyun tapılmadı. Aşağıdan istənilən tətbiqi seçə bilərsiniz.</string>
+    <string name="games_all_apps">Bütün tətbiqlər</string>
+    <string name="games_honest_section">Bilmək yaxşıdır</string>
+    <string name="games_honest_ping">VPN gecikməni nadir hallarda azaldır. Oyun və ya serverləri bloklananda kömək edir.</string>
+    <string name="games_honest_own">Pulsuz serverlər tez-tez dəyişir. Uzun oyun üçün öz serveriniz daha sabitdir.</string>
+    <string name="games_own_hint">Uzun oyun üçün daha sabitdir</string>
+</resources>

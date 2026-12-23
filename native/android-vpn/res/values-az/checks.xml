@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Saytlar əsl ünvanınızı görəcək. Yenə də yoxlansın?</string>
+    <string name="site_server_opens">Bu serverlə açılır</string>
+    <string name="site_server_refuses">Bu serverin ünvanını qəbul etmir</string>
+    <string name="site_find">Bu saytı açan server tapın</string>
+    <string name="site_direct">Serversiz yoxlayın</string>
+    <string name="site_direct_opens">Serversiz də açılır</string>
+    <string name="trouble_site_silent">Bu sayt yoxladığımız serverlərin heç biri ilə açılmadı. Ev ünvanlı öz proxy-niz çox vaxt kömək edir.</string>
+    <string name="note_closed">Heç bir server cavab vermir, internet bağlıdır</string>
+    <string name="note_closed_more">Tətbiq axtarışa davam edir. Serversiz saytlar ünvanınızı görür.</string>
+    <string name="note_closed_search">Tətbiq axtarışa davam edir.</string>
+    <string name="note_open">Serversiz açın</string>
+    <string name="sign_in_past">VPN-dən yalnız bu səhifə yan keçir</string>
+    <string name="trouble_clock">Telefonun tarixi və ya vaxtı yanlışdır, buna görə saytlar açılmır.</string>
+    <string name="help_date">Tarix ayarlarını açın</string>
+    <string name="health_clock">Telefonun tarixi yanlışdır</string>
+    <string name="auto_step_block">Ünvanınızı hər an gizlətmək üçün “VPN-siz bağlantıları blokla” seçimini də yandırın</string>
+    <string name="auto_block_hint">VPN xaricində saxladığınız tətbiqlərin interneti olmayacaq. Bunu söndürmək üçün həmin yeri açın.</string>
+    <string name="auto_is_on">“Həmişə aktiv VPN” yanıb</string>
+    <string name="auto_is_locked">“Həmişə aktiv VPN” yanıb və VPN-dən heç nə yan keçmir</string>
+    <string name="auto_silent">Bildirişlər sönüb</string>
+    <string name="auto_silent_hint">VPN sönəndə bunu bilməyəcəksiniz</string>
+    <string name="auto_battery">VPN öz-özünə dayanır?</string>
+    <string name="auto_battery_hint">Bu tətbiqin batareya məhdudiyyəti olmadan işləməsinə icazə verin</string>
+    <string name="routes_lock">Tətbiq işləməyəndə də</string>
+    <string name="routes_lock_hint">Bunu yalnız Android edə bilər</string>
+    <string name="review_over">Siyahıya ən çox %1$s server yerləşir. Əlavə edilmədi: %2$s.</string>
+    <string name="review_add_alive">İşləyənləri əlavə edin: %1$s</string>
+    <string name="review_add_all">Hamısını əlavə edin: %1$s</string>
+    <string name="home_unproven">Ölkə təsdiqlənməyib</string>
+</resources>

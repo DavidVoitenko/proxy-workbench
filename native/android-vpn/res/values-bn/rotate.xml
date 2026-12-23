@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">নিজে থেকে ঠিকানা বদলান</string>
+    <string name="rotate_lead">সংযোগ থাকা অবস্থায় অ্যাপ সংযোগের পাশাপাশি আরেকটি সার্ভার খোঁজে এবং সেটি কাজ করলেই বদলায়।</string>
+    <string name="rotate_off">বন্ধ</string>
+    <string name="rotate_every">প্রতি %1$s মিনিটে</string>
+    <string name="rotate_next">%1$s মিনিটে নতুন ঠিকানা</string>
+    <string name="rotate_note">আপনার বেছে নেওয়া দেশ, পরিষেবা, সাইট ও দ্বৈত সুরক্ষা একই থাকে। সার্ভার না পেলে সংযোগ থাকবে এবং ৫ মিনিট পর আবার চেষ্টা করবে।</string>
+    <string name="rotate_waits_tv">টিভিতে VPN ভাগ করে দিলে এটি থেমে থাকে, যাতে টিভির সংযোগ না কাটে।</string>
+    <string name="rotate_waits_own">আপনার হাতে বেছে নেওয়া নিজের সার্ভার বদলায় না।</string>
+    <string name="rotate_waits_pause">VPN-এ বিরতির সময় থেমে থাকে।</string>
+</resources>

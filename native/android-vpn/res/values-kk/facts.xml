@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="home_free">Тегін сервер</string>
+    <string name="home_bank">Банкке VPN-сіз кіру</string>
+    <string name="home_hotspot">Интернетіңізді бөлісіп тұрсыз. Бұл құрылғылар VPN-сіз қосылады.</string>
+    <string name="home_partly">Мекенжайыңыз барлық қолданбада жасырын емес</string>
+    <string name="key_claimed">Ел сервер атауынан алынған</string>
+    <string name="key_use_stranger">Жауап бермесе, қолданба басқа серверді таңдайды.</string>
+    <string name="why_cast">Трансляция батырмасы көмектеспейді: теледидар бейнені VPN-сіз өзі жүктейді. Оның орнына телефон экранын түгел көрсетіңіз.</string>
+    <string name="routes_home">VPN қосулы болса да, үйдегі принтерлер, теледидарлар және басқа құрылғылар жұмыс істейді.</string>
+    <string name="routes_home_locked">Android VPN-сіз қосылымдарды бұғаттайтындықтан, ондай құрылғыларды іздеу істемеуі мүмкін.</string>
+    <string name="home_sees">Сайттар көретіні: %1$s</string>
+    <string name="safe_address_unknown">Мекенжайыңызды сайттар көретін мекенжаймен салыстыру мүмкін болмады, сондықтан оның жасырылғаны белгісіз</string>
+    <string name="trouble_unproven">Сервер жауап беріп тұр, бірақ мекенжайыңызды жасыратыны белгісіз. «Мекенжайымды әрдайым жасыру» қосулы, сондықтан ештеңеге жол ашылмайды.</string>
+    <string name="home_proving">Мекенжайыңыздың жасырылғаны тексерілуде</string>
+    <string name="health_unproven">Мекенжайыңыздың жасырылғаны белгісіз</string>
+    <string name="health_visible">Бұл сервер сайттарға өз мекенжайыңызды көрсетеді</string>
+    <string name="trouble_unproven_own">Мекенжайларды салыстыру мүмкін болмады. Бұл – өз серверіңіз. Егер сервер үйіңізде тұрса, сайттар мекенжайыңызды көреді. Қосыласыз ба?</string>
+    <string name="trouble_visible">Бұл сервермен сайттар өз мекенжайыңызды көреді. «Мекенжайымды әрдайым жасыру» қосулы, сондықтан ештеңеге жол ашылмайды.</string>
+    <string name="help_trust">Қосылу</string>
+    <string name="help_wait">Күту</string>
+    <string name="safe_address_pair">Екі сервер қолданылғанда мекенжайлар салыстырылмайды, сонда екі жақтағы ақпаратты ешкім біріктіре алмайды</string>
+</resources>

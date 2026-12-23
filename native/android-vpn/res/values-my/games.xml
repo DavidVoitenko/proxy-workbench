@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">ဂိမ်းများနှင့် ဖုန်းခေါ်ဆိုမှုများ</string>
+    <string name="games_off">မချိတ်ဆက်ရသေးပါ။</string>
+    <string name="games_connecting">ချိတ်ဆက်နေသည်…</string>
+    <string name="games_no_server">ဆာဗာမပါဘဲ ချိတ်ဆက်ထားသည်။ ဂိမ်းများက တိုက်ရိုက်ချိတ်ဆက်သည်။</string>
+    <string name="games_only_blocked">ယခု ပိတ်ထားသော ဝဘ်ဆိုက်များသာ VPN သုံးသဖြင့် ဂိမ်းများက တိုက်ရိုက်ချိတ်ဆက်နိုင်သည်။</string>
+    <string name="games_measuring">ဆာဗာတုံ့ပြန်ချိန်ကို တိုင်းတာနေသည်…</string>
+    <string name="games_udp_good">ဂိမ်းအတွက် ကောင်းသည် · %1$s မီလီစက္ကန့်</string>
+    <string name="games_udp_calls">ဖုန်းခေါ်ဆိုရန် သင့်တော်သည် · %1$s မီလီစက္ကန့်</string>
+    <string name="games_udp_slow">နှောင့်နှေးမှုကို ခံစားရသည် · %1$s မီလီစက္ကန့်</string>
+    <string name="games_udp_none">ဤနေရာတွင် ဖုန်းခေါ်ဆိုမှုနှင့် ဂိမ်းများ အလုပ်မလုပ်နိုင်ပါ</string>
+    <string name="games_find">ဂိမ်းကစားရန် ဆာဗာရှာရန်</string>
+    <string name="games_searching">တုံ့ပြန်ချိန်အလိုက် ဆာဗာများကို နှိုင်းယှဉ်နေသည်…</string>
+    <string name="games_searching_count">ဆာဗာ %1$s / %2$s ခုကို နှိုင်းယှဉ်ပြီး…</string>
+    <string name="games_none_better">ပိုကောင်းသော ဆာဗာ မတွေ့ပါ</string>
+    <string name="games_two_servers">ဆာဗာနှစ်ခုကို ဆက်တိုက်ဖွင့်ထားလျှင် မရနိုင်ပါ။</string>
+    <string name="games_apps_section">ဂိမ်းတစ်ခုတည်း VPN သုံးရန်</string>
+    <string name="games_apps_changed">အက်ပ်ရွေးချယ်မှု ပြောင်းသွားသည်။ ယခု အမှန်ခြစ်ထားသော အက်ပ်များသာ VPN သုံးသည်။</string>
+    <string name="games_apps_restored">ယခင်အက်ပ်ရွေးချယ်မှုကို ပြန်ထားသည်။</string>
+    <string name="games_apps_all_again">အက်ပ်အားလုံး VPN ကို ပြန်သုံးနေသည်။</string>
+    <string name="games_no_installed">ဤဖုန်းတွင် ဂိမ်းမတွေ့ပါ။ အောက်တွင် မည်သည့်အက်ပ်ကိုမဆို ရွေးနိုင်သည်။</string>
+    <string name="games_all_apps">အက်ပ်အားလုံး</string>
+    <string name="games_honest_section">သိထားသင့်သည်များ</string>
+    <string name="games_honest_ping">VPN က တုံ့ပြန်ချိန်ကို လျှော့ပေးခဲသည်။ ဂိမ်း သို့မဟုတ် ၎င်း၏ဆာဗာများ ပိတ်ထားချိန်တွင် ကူညီပေးသည်။</string>
+    <string name="games_honest_own">အခမဲ့ဆာဗာများ မကြာခဏပြောင်းသည်။ ကြာကြာကစားရန် ကိုယ်ပိုင်ဆာဗာက ပိုတည်ငြိမ်သည်။</string>
+    <string name="games_own_hint">ကြာကြာကစားရန် ပိုတည်ငြိမ်သည်</string>
+</resources>

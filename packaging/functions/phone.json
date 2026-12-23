@@ -1001,9 +1001,9 @@
   "level": "simple",
   "ru": "Выбрать язык приложения отдельно от телефона",
   "en": "Choose app language separately from your phone",
-  "what_ru": "Переключает язык приложения между 18 вариантами или оставляет язык телефона.",
-  "what_en": "Switches the app between 18 languages or follows your phone language.",
-  "where": "Ещё → Язык и тема → Язык (18 языков или Как в телефоне)",
+  "what_ru": "Переключает язык приложения между 24 вариантами или оставляет язык телефона.",
+  "what_en": "Switches the app between 24 languages or follows your phone language.",
+  "where": "Ещё → Язык и тема → Язык (24 языка или Как в телефоне)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -1601,8 +1601,8 @@
   "level": "simple",
   "ru": "Выбрать язык интерфейса приложения",
   "en": "Choose the app interface language",
-  "what_ru": "Переключает язык приложения на один из 18 вариантов или оставляет язык телефона.",
-  "what_en": "Switches the app to one of 18 languages or follows your phone language.",
+  "what_ru": "Переключает язык приложения на один из 24 вариантов или оставляет язык телефона.",
+  "what_en": "Switches the app to one of 24 languages or follows your phone language.",
   "where": "Ещё → Телефон → Язык и тема → Язык",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true

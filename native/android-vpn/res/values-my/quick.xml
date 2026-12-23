@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">ခဏရပ်ရန်</string>
+    <string name="quick_pause_hint">VPN သုံးလို့မရသော ဘဏ် သို့မဟုတ် ဆိုင်အတွက်</string>
+    <string name="quick_pause_5">၅ မိနစ်</string>
+    <string name="quick_pause_15">၁၅ မိနစ်</string>
+    <string name="quick_pause_60">၁ နာရီ</string>
+    <string name="quick_paused_until">%1$s အထိ ရပ်ထားသည်</string>
+    <string name="quick_resume_now">ယခုပြန်ဖွင့်ရန်</string>
+    <string name="quick_pause_hide_ask">ခဏရပ်ထားစဉ် ဝဘ်ဆိုက်များက ဤဖုန်း၏လိပ်စာကို မြင်ရမည်။ VPN ကို ခဏရပ်မလား။</string>
+    <string name="quick_off_hour">တစ်နာရီအတွင်း ပိတ်ရန်</string>
+    <string name="quick_off_at">%1$s တွင် ပိတ်မည်</string>
+    <string name="quick_off_cancel">အလိုအလျောက်ပိတ်ခြင်း ပယ်ဖျက်ရန်</string>
+    <string name="quick_widget_off">ပိတ်ထားသည်</string>
+    <string name="quick_widget_desc">ပင်မမျက်နှာပြင်မှ Workbench VPN ကို ဖွင့်၊ ပိတ်ရန်</string>
+    <string name="quick_widget_pin">ပင်မမျက်နှာပြင်တွင် ခလုတ်ထည့်ရန်</string>
+    <string name="quick_widget_manual">ပင်မမျက်နှာပြင်ရှိ နေရာလွတ်ကို ဖိထားပါ။ ဝစ်ဂျက်များကိုဖွင့်ပြီး Workbench VPN ကို ထည့်ပါ။</string>
+    <string name="quick_remove">ဖယ်ရှားရန်</string>
+    <string name="quick_recent_hide_ask">မကြာသေးမီက သုံးထားသော နိုင်ငံများကို ပင်မစာမျက်နှာမှ ဖျောက်မလား။</string>
+    <string name="quick_recent_connect">%1$s သို့ ချိတ်ဆက်ရန်</string>
+</resources>

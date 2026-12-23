@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="service_works">কাজ করে</string>
+    <string name="service_human">আপনাকে মানুষ বলে প্রমাণ করতে বলে</string>
+    <string name="service_country">এই ঠিকানার দেশের জন্য পাওয়া যায় না</string>
+    <string name="service_refused">এই ঠিকানা নিতে চায় না</string>
+    <string name="service_silent">কোনো উত্তর দেয় না</string>
+    <string name="trouble_services_silent">আপনার বেছে নেওয়া পরিষেবাগুলো চলে এমন কোনো সার্ভার পাওয়া যায়নি</string>
+    <string name="help_any_server">যেকোনো সার্ভার ব্যবহার করুন</string>
+</resources>

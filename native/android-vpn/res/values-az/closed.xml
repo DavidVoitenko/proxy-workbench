@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">Məhdud şəbəkələr</string>
+    <string name="closed_lead">Bəzi şəbəkələrdə bəzən yalnız icazə verilən saytlar açılır. Belə vaxtlarda heç nə yükləmək olmur, ona görə serverlər əvvəlcədən telefonda olmalıdır.</string>
+    <string name="closed_net_ordinary">Adi şəbəkə</string>
+    <string name="closed_net_approved">Burada yalnız icazə verilən saytlar açılır</string>
+    <string name="closed_net_offline">İnternet yoxdur</string>
+    <string name="closed_net_unknown">Bu şəbəkə hələ yoxlanmayıb</string>
+    <string name="closed_short_approved">Yalnız icazəli saytlar</string>
+    <string name="closed_short_offline">İnternet yoxdur</string>
+    <string name="closed_short_ordinary_ready">Adi, ehtiyat hazırdır</string>
+    <string name="closed_short_ordinary_empty">Adi, ehtiyat yoxdur</string>
+    <string name="closed_short_ready">Ehtiyat hazırdır</string>
+    <string name="closed_short_empty">Hələ ehtiyat yoxdur</string>
+    <string name="closed_short_preparing">Ehtiyat hazırlanır</string>
+    <string name="closed_net_section">Bu şəbəkə</string>
+    <string name="closed_check_now">İndi yoxlayın</string>
+    <string name="closed_reserve_section">Server ehtiyatı</string>
+    <string name="closed_reserve_ready">Ehtiyat hazırdır: %1$s</string>
+    <string name="closed_reserve_ready_at">Ehtiyat hazırdır: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">Hələ ehtiyat yoxdur</string>
+    <string name="closed_servers_one">%1$s server</string>
+    <string name="closed_servers_few">%1$s server</string>
+    <string name="closed_servers_many">%1$s server</string>
+    <string name="closed_updated_today">bu gün %1$s-da yenilənib</string>
+    <string name="closed_updated_yesterday">dünən %1$s-da yenilənib</string>
+    <string name="closed_updated_on">%1$s yenilənib</string>
+    <string name="closed_reserve_honest">Ehtiyat qoşulmaq ehtimalını artırır, amma zəmanət vermir.</string>
+    <string name="closed_mobile_data">Mobil internetdə bu, 1 MB-dan az məlumat sərf edir.</string>
+    <string name="closed_get_ready">Hazırlayın</string>
+    <string name="closed_progress_lists">Server siyahıları yüklənir…</string>
+    <string name="closed_progress_starting">Serverlər yoxlanır…</string>
+    <string name="closed_progress_testing">Serverlər yoxlanır: %1$s / %2$s</string>
+    <string name="closed_two_servers">Ardıcıl iki server aktiv olduqda əlçatan deyil.</string>
+    <string name="closed_prepare_empty">Bu şəbəkədə server siyahılarını yükləmək olmadı. Adi şəbəkədə sınayın.</string>
+    <string name="closed_prepare_none">Yoxlanmış serverlərin heç biri indi cavab vermir. Sonra və ya başqa şəbəkədə sınayın.</string>
+    <string name="closed_help_section">Daha nə kömək edir</string>
+    <string name="closed_help_entry">Məhdud şəbəkələr üçün öz serveriniz</string>
+    <string name="closed_help_entry_hint">Şəbəkənizdə şəxsi server axtarın</string>
+    <string name="closed_help_give">Tətbiqi internetsiz paylaşın</string>
+    <string name="closed_help_give_hint">Fayl kimi göndərin və ya Wi-Fi ilə paylaşın</string>
+</resources>

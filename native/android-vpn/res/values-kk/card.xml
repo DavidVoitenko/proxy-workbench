@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="card_share">Нәтижені бөлісу</string>
+    <string name="card_safe_vpn">Суретті көргендердің бәрі VPN қолданатыныңызды біледі. Оны өзіңізге қауіпсіз жерде ғана көрсетіңіз.</string>
+    <string name="card_safe_proxies">Суретті көргендердің бәрі прокси қолданатыныңызды біледі. Оны өзіңізге қауіпсіз жерде ғана көрсетіңіз.</string>
+    <string name="card_square">Шаршы</string>
+    <string name="card_wide">Көлденең</string>
+    <string name="card_country">Сервер елін көрсету</string>
+    <string name="card_save">Галереяға сақтау</string>
+    <string name="card_saved">Галереядағы «Workbench VPN» қалтасына сақталды.</string>
+    <string name="card_copy">Суретті көшіру</string>
+    <string name="card_copy_text">Мәтінді көшіру</string>
+    <string name="card_words">Хабарлама мәтіні</string>
+    <string name="card_note">Сурет телефонда жасалды, ешқайда жіберілген жоқ. Онда мекенжайыңыз, интернет жеткізушіңіз не қалаңыз көрсетілмейді.</string>
+    <string name="card_failed">Сурет жасалмады. Телефон жадынан орын босатып, қайталап көріңіз.</string>
+    <string name="card_clean">Мекенжай таза</string>
+    <string name="card_hidden">Ақпарат сыртқа шықпады</string>
+    <string name="card_free">Тегін</string>
+    <string name="card_countries">Елдер: %1$s</string>
+    <string name="card_working">Жұмыс істейтін проксилер</string>
+    <string name="card_seconds">%1$s с ішінде</string>
+    <string name="card_minutes">%1$s мин ішінде</string>
+    <string name="card_found">Жұмыс істейтін проксилер табылды: %1$s</string>
+    <string name="card_what">Тегін VPN және проксилер</string>
+    <string name="card_open">GitHub-тағы ашық бастапқы код</string>
+    <string name="card_mine">Қазір менің VPN-ім: %1$s</string>
+    <string name="card_about">Proxy Workbench: тегін, бастапқы коды ашық VPN және проксилер</string>
+</resources>

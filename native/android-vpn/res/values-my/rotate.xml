@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="rotate_title">လိပ်စာကို အလိုအလျောက်ပြောင်းရန်</string>
+    <string name="rotate_lead">ချိတ်ဆက်ထားစဉ် အက်ပ်က အခြားဆာဗာတစ်ခုကို ရှာပြီး အလုပ်လုပ်ကြောင်းသေချာမှ ပြောင်းပေးသည်။</string>
+    <string name="rotate_off">ပိတ်ထားသည်</string>
+    <string name="rotate_every">%1$s မိနစ်တိုင်း</string>
+    <string name="rotate_next">%1$s မိနစ်အတွင်း လိပ်စာအသစ်</string>
+    <string name="rotate_note">သင်ရွေးထားသော နိုင်ငံ၊ ဝန်ဆောင်မှုများ၊ ဝဘ်ဆိုက်များနှင့် နှစ်ဆကာကွယ်မှုကို ဆက်ထိန်းထားသည်။ ဆာဗာမတွေ့လျှင် လက်ရှိချိတ်ဆက်မှုကို ဆက်ထားပြီး ၅ မိနစ်အကြာတွင် ထပ်ရှာမည်။</string>
+    <string name="rotate_waits_tv">VPN ကို တီဗီနှင့် မျှဝေသုံးနေစဉ် တီဗီချိတ်ဆက်မှု မပြတ်စေရန် ခဏရပ်ထားသည်။</string>
+    <string name="rotate_waits_own">သင်ကိုယ်တိုင်ရွေးထားသော ကိုယ်ပိုင်ဆာဗာကို မပြောင်းပါ။</string>
+    <string name="rotate_waits_pause">VPN ခဏရပ်ထားစဉ် ရပ်ထားသည်။</string>
+</resources>

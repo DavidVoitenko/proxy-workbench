@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Ochilgan saytlar</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT va boshqalar</string>
+    <string name="opens_lead">Ilova saytlarning o‘zini ochadi. Hisobga kirish, qo‘ng‘iroqlar va video boshqacha ishlashi mumkin.</string>
+    <string name="opens_tip">Biror narsa ochilmayaptimi? Unga bosing, ilova uni ochadigan serverni qidiradi.</string>
+    <string name="opens_start">Qaysi saytlar ochilishini tekshirish</string>
+    <string name="opens_find">%1$s ni ochadigan server qidirilsinmi? Topilguncha hozirgi ulanish saqlanadi.</string>
+    <string name="opens_find_yes">Qidirish</string>
+</resources>

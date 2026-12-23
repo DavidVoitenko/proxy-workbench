@@ -217,7 +217,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、18 言語に対応しています。
+- [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選べます。
 - [接続を確認](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html)。 速度、安全なアドレス、漏れを確認します。
 - [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini などが使えるサーバーを探します。
@@ -275,7 +275,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>使いやすさとプライバシー</b> · <b>7</b></summary>
 
-- パソコンは 12 言語、スマホは 18 言語に対応。ダークテーマとライトテーマを選べます。
+- パソコンは 12 言語、スマホは 24 言語に対応。ダークテーマとライトテーマを選べます。
 - [すべてのツールを 1 ページに](../program/all-tools.md)<sup>EN</sup>まとめ、したいことを検索できます。
 - [アプリは自動で更新](../program/auto-update.md)<sup>EN</sup>し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。
 - アカウント不要。利用状況の統計も集めません。

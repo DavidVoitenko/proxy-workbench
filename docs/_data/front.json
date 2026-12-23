@@ -440,7 +440,7 @@
     "start/phone-iphone.html"
    ],
    "comfort.languages": [
-    "12 languages on the computer, 18 on the phone",
+    "12 languages on the computer, 24 on the phone",
     ""
    ],
    "comfort.tools": [
@@ -850,7 +850,7 @@
     "start/phone-iphone.ru.html"
    ],
    "comfort.languages": [
-    "12 языков на компьютере, 18 на телефоне",
+    "12 языков на компьютере, 24 на телефоне",
     ""
    ],
    "comfort.tools": [
@@ -1260,7 +1260,7 @@
     "start/phone-iphone.uk.html"
    ],
    "comfort.languages": [
-    "12 мов на комп’ютері, 18 на телефоні",
+    "12 мов на комп’ютері, 24 на телефоні",
     ""
    ],
    "comfort.tools": [
@@ -1670,7 +1670,7 @@
     "start/phone-iphone.pl.html"
    ],
    "comfort.languages": [
-    "12 języków na komputerze i 18 na telefonie",
+    "12 języków na komputerze i 24 na telefonie",
     ""
    ],
    "comfort.tools": [
@@ -2080,7 +2080,7 @@
     "start/phone-iphone.de.html"
    ],
    "comfort.languages": [
-    "12 Sprachen am Computer, 18 auf dem Handy",
+    "12 Sprachen am Computer, 24 auf dem Handy",
     ""
    ],
    "comfort.tools": [
@@ -2900,7 +2900,7 @@
     "start/phone-iphone.es.html"
    ],
    "comfort.languages": [
-    "12 idiomas en el ordenador y 18 en el teléfono",
+    "12 idiomas en el ordenador y 24 en el teléfono",
     ""
    ],
    "comfort.tools": [
@@ -3310,7 +3310,7 @@
     "start/phone-iphone.pt.html"
    ],
    "comfort.languages": [
-    "12 idiomas no computador e 18 no celular",
+    "12 idiomas no computador e 24 no celular",
     ""
    ],
    "comfort.tools": [
@@ -3720,7 +3720,7 @@
     "start/phone-iphone.it.html"
    ],
    "comfort.languages": [
-    "12 lingue sul computer, 18 sul telefono",
+    "12 lingue sul computer, 24 sul telefono",
     ""
    ],
    "comfort.tools": [
@@ -4130,7 +4130,7 @@
     "start/phone-iphone.tr.html"
    ],
    "comfort.languages": [
-    "Bilgisayarda 12, telefonda 18 dil;",
+    "Bilgisayarda 12, telefonda 24 dil;",
     ""
    ],
    "comfort.tools": [
@@ -4540,7 +4540,7 @@
     "start/phone-iphone.ja.html"
    ],
    "comfort.languages": [
-    "パソコンは 12 言語、スマホは 18 言語",
+    "パソコンは 12 言語、スマホは 24 言語",
     ""
    ],
    "comfort.tools": [
@@ -4950,7 +4950,7 @@
     "start/phone-iphone.zh-CN.html"
    ],
    "comfort.languages": [
-    "电脑支持 12 种语言，手机支持 18 种",
+    "电脑支持 12 种语言，手机支持 24 种",
     ""
    ],
    "comfort.tools": [
@@ -5230,7 +5230,7 @@
    "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
    "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
    "android.title": "Android",
-   "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account, in 18 languages.",
+   "android.button": "**[The same button on the phone](start/phone-android.html).** An app of our own, without a computer or an account, in 24 languages.",
    "android.countries": "**[Countries](start/choose-country.html).** The fastest one or any country of the free lists.",
    "android.check": "**[Check the connection](start/check-connection.html).** Speed, a clean address and leaks.",
    "android.ai": "**[AI services](start/ai-services.html).** The app looks for a server that ChatGPT, Claude, Gemini and others accept.",
@@ -5306,7 +5306,7 @@
    "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
    "auto.cli": "**[Command line](guide.html).** Nearly everything also works in a terminal: `proxy-workbench --help` with the Python package, `proxy-workbench-cli --help` with the Windows installer.",
    "comfort.title": "Comfort and privacy",
-   "comfort.languages": "**12 languages on the computer, 18 on the phone,** a dark and a light theme.",
+   "comfort.languages": "**12 languages on the computer, 24 on the phone,** a dark and a light theme.",
    "comfort.tools": "**[All tools on one page](all-tools.html),** with a search for what you want to do.",
    "comfort.update": "**[The app updates itself](auto-update.html)** from GitHub and checks the file first. On a Mac the last step is yours, and Android may ask you to confirm. You can turn this off.",
    "comfort.account": "**No account** and no usage statistics.",
@@ -5433,7 +5433,7 @@
    "phone.alt_countries": "Workbench VPN: страница «Страны», полоски показывают, как быстро отвечает каждая",
    "phone.alt_proxy": "Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»",
    "android.title": "Android",
-   "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Своё приложение, без компьютера и регистрации, на 18 языках.",
+   "android.button": "**[Та же кнопка на телефоне](start/phone-android.ru.html).** Своё приложение, без компьютера и регистрации, на 24 языках.",
    "android.countries": "**[Страны](start/choose-country.ru.html).** Самая быстрая или любая из бесплатных списков.",
    "android.check": "**[Проверить подключение](start/check-connection.ru.html).** Скорость, чистота адреса и утечки.",
    "android.ai": "**[Нейросети](start/ai-services.ru.html).** Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.",
@@ -5509,7 +5509,7 @@
    "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
    "auto.cli": "**[Командная строка](guide.ru.html).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.",
    "comfort.title": "Удобство и конфиденциальность",
-   "comfort.languages": "**12 языков на компьютере, 18 на телефоне,** тёмная и светлая тема.",
+   "comfort.languages": "**12 языков на компьютере, 24 на телефоне,** тёмная и светлая тема.",
    "comfort.tools": "**[Все инструменты на одной странице](all-tools.ru.html),** с поиском по тому, что вы хотите сделать.",
    "comfort.update": "**[Программа обновляется сама](auto-update.ru.html)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.",
    "comfort.account": "**Без учётной записи** и без сбора статистики.",
@@ -5636,7 +5636,7 @@
    "phone.alt_countries": "Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді",
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
    "android.title": "Android",
-   "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Власний застосунок, без комп’ютера й облікового запису, 18 мовами.",
+   "android.button": "**[Та сама кнопка на телефоні](start/phone-android.uk.html).** Власний застосунок, без комп’ютера й облікового запису, 24 мовами.",
    "android.countries": "**[Країни](start/choose-country.uk.html).** Найшвидша або будь-яка країна з безкоштовних списків.",
    "android.check": "**[Перевірити підключення](start/check-connection.uk.html).** Швидкість, чистота адреси й витоки.",
    "android.ai": "**[Сервіси ШІ](start/ai-services.uk.html).** Застосунок шукатиме сервер, який підходить для ChatGPT, Claude, Gemini та інших сервісів.",
@@ -5712,7 +5712,7 @@
    "auto.more": "**[Розширення для браузера](browser-extension.html)** для Chrome і Firefox. Також є готові файли для [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) та [Crawlee](crawlee.html).",
    "auto.cli": "**[Командний рядок](guide.html).** Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.",
    "comfort.title": "Зручність і приватність",
-   "comfort.languages": "**12 мов на комп’ютері, 18 на телефоні,** темна й світла теми.",
+   "comfort.languages": "**12 мов на комп’ютері, 24 на телефоні,** темна й світла теми.",
    "comfort.tools": "**[Усі інструменти на одній сторінці](all-tools.html),** з пошуком потрібної дії.",
    "comfort.update": "**[Застосунок оновлюється сам](auto-update.html)** з GitHub і спершу перевіряє файл. На Mac останній крок за вами, а Android може попросити підтвердження. Це можна вимкнути.",
    "comfort.account": "**Без облікового запису** й без статистики використання.",
@@ -5839,7 +5839,7 @@
    "phone.alt_countries": "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi",
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
    "android.title": "Android",
-   "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja bez komputera i konta, w 18 językach.",
+   "android.button": "**[Ten sam przycisk w telefonie](start/phone-android.pl.html).** Nasza aplikacja bez komputera i konta, w 24 językach.",
    "android.countries": "**[Kraje](start/choose-country.pl.html).** Najszybszy serwer albo dowolny kraj z darmowych list.",
    "android.check": "**[Sprawdź połączenie](start/check-connection.pl.html).** Szybkość, czysty adres i wycieki.",
    "android.ai": "**[Usługi AI](start/ai-services.pl.html).** Aplikacja szuka serwera akceptowanego przez ChatGPT, Claude, Gemini i inne usługi.",
@@ -5915,7 +5915,7 @@
    "auto.more": "**[Rozszerzenie do przeglądarki](browser-extension.html)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](home-assistant.html), [Grafany](group-metrics.html) i [Crawlee](crawlee.html).",
    "auto.cli": "**[Wiersz poleceń](guide.html).** Prawie wszystko działa też w terminalu: `proxy-workbench --help` w pakiecie Pythona, `proxy-workbench-cli --help` w instalatorze Windows.",
    "comfort.title": "Wygoda i prywatność",
-   "comfort.languages": "**12 języków na komputerze i 18 na telefonie,** ciemny lub jasny motyw.",
+   "comfort.languages": "**12 języków na komputerze i 24 na telefonie,** ciemny lub jasny motyw.",
    "comfort.tools": "**[Wszystkie narzędzia na jednej stronie](all-tools.html),** z wyszukiwarką funkcji.",
    "comfort.update": "**[Aplikacja aktualizuje się sama](auto-update.html)** z GitHuba i najpierw sprawdza plik. Na Macu ostatni krok wykonujesz samodzielnie, a Android może poprosić o potwierdzenie. Możesz to wyłączyć.",
    "comfort.account": "**Bez konta** i bez statystyk użycia.",
@@ -6042,7 +6042,7 @@
    "phone.alt_countries": "Workbench VPN: die Seite Länder; Balken zeigen, wie schnell jedes Land antwortet",
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
    "android.title": "Android",
-   "android.button": "**[Derselbe Knopf auf dem Handy](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto, in 18 Sprachen.",
+   "android.button": "**[Derselbe Knopf auf dem Handy](start/phone-android.de.html).** Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.",
    "android.countries": "**[Länder](start/choose-country.de.html).** Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen.",
    "android.check": "**[Verbindung prüfen](start/check-connection.de.html).** Geschwindigkeit, eine saubere Adresse und Datenlecks.",
    "android.ai": "**[KI-Dienste](start/ai-services.de.html).** Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.",
@@ -6118,7 +6118,7 @@
    "auto.more": "**[Browser-Erweiterung](browser-extension.html)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) und [Crawlee](crawlee.html).",
    "auto.cli": "**[Kommandozeile](guide.html).** Fast alles geht auch im Terminal: mit dem Python-Paket `proxy-workbench --help`, mit dem Windows-Installationsprogramm `proxy-workbench-cli --help`.",
    "comfort.title": "Komfort und Datenschutz",
-   "comfort.languages": "**12 Sprachen am Computer, 18 auf dem Handy,** ein dunkles und ein helles Design.",
+   "comfort.languages": "**12 Sprachen am Computer, 24 auf dem Handy,** ein dunkles und ein helles Design.",
    "comfort.tools": "**[Alle Werkzeuge auf einer Seite](all-tools.html),** mit einer Suche nach dem, was Sie tun möchten.",
    "comfort.update": "**[Die App aktualisiert sich selbst](auto-update.html)** von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.",
    "comfort.account": "**Kein Konto** und keine Nutzungsstatistik.",
@@ -6448,7 +6448,7 @@
    "phone.alt_countries": "Workbench VPN: la página Países, con barras que indican la rapidez de respuesta de cada país",
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
    "android.title": "Android",
-   "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta, en 18 idiomas.",
+   "android.button": "**[El mismo botón en el teléfono](start/phone-android.es.html).** Una aplicación nuestra, sin ordenador ni cuenta, en 24 idiomas.",
    "android.countries": "**[Países](start/choose-country.es.html).** El más rápido o cualquier país de las listas gratuitas.",
    "android.check": "**[Comprobar la conexión](start/check-connection.es.html).** Velocidad, una dirección limpia y posibles fugas.",
    "android.ai": "**[Servicios de IA](start/ai-services.es.html).** La aplicación busca un servidor que acepten ChatGPT, Claude, Gemini y otros servicios.",
@@ -6524,7 +6524,7 @@
    "auto.more": "**[Extensión para el navegador](browser-extension.html)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) y [Crawlee](crawlee.html).",
    "auto.cli": "**[Línea de comandos](guide.html).** Casi todo funciona también en una terminal: `proxy-workbench --help` con el paquete de Python, `proxy-workbench-cli --help` con el instalador de Windows.",
    "comfort.title": "Comodidad y privacidad",
-   "comfort.languages": "**12 idiomas en el ordenador y 18 en el teléfono,** tema oscuro y tema claro.",
+   "comfort.languages": "**12 idiomas en el ordenador y 24 en el teléfono,** tema oscuro y tema claro.",
    "comfort.tools": "**[Todas las herramientas en una página](all-tools.html),** con un buscador para encontrar lo que quiere hacer.",
    "comfort.update": "**[La aplicación se actualiza sola](auto-update.html)** desde GitHub y comprueba el archivo primero. En Mac, el último paso lo hace usted; Android puede pedirle confirmación. Puede desactivar esta opción.",
    "comfort.account": "**Sin cuenta** ni estadísticas de uso.",
@@ -6727,7 +6727,7 @@
    "auto.more": "**[Extensão para navegador](browser-extension.html)** no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Linha de comando](guide.html).** Quase tudo também funciona no terminal: `proxy-workbench --help` no pacote Python ou `proxy-workbench-cli --help` no instalador para Windows.",
    "comfort.title": "Conforto e privacidade",
-   "comfort.languages": "**12 idiomas no computador e 18 no celular,** tema escuro e claro.",
+   "comfort.languages": "**12 idiomas no computador e 24 no celular,** tema escuro e claro.",
    "comfort.tools": "**[Todas as ferramentas em uma página](all-tools.html),** com busca pelo que você quer fazer.",
    "comfort.update": "**[O aplicativo se atualiza sozinho](auto-update.html)** pelo GitHub e verifica o arquivo antes. No Mac, você faz a última etapa; no Android, talvez seja preciso confirmar. Você pode desativar isso.",
    "comfort.account": "**Sem cadastro** e sem estatísticas de uso.",
@@ -6854,7 +6854,7 @@
    "phone.alt_countries": "Workbench VPN: la pagina Paesi, con barre che mostrano la velocità di risposta",
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
    "android.title": "Android",
-   "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account, in 18 lingue.",
+   "android.button": "**[Lo stesso pulsante sul telefono](start/phone-android.it.html).** Un’app nostra, senza computer né account, in 24 lingue.",
    "android.countries": "**[Paesi](start/choose-country.it.html).** Il più veloce oppure un paese qualsiasi degli elenchi gratuiti.",
    "android.check": "**[Controlla la connessione](start/check-connection.it.html).** Velocità, indirizzo pulito e fughe di dati.",
    "android.ai": "**[Servizi di IA](start/ai-services.it.html).** L’app cerca un server accettato da ChatGPT, Claude, Gemini e dagli altri servizi.",
@@ -6930,7 +6930,7 @@
    "auto.more": "Anche un’**[estensione per il browser](browser-extension.html)** per Chrome e Firefox. Ci sono file pronti anche per [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
    "auto.cli": "**[Riga di comando](guide.html).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows.",
    "comfort.title": "Comodità e privacy",
-   "comfort.languages": "**12 lingue sul computer, 18 sul telefono,** tema scuro e chiaro.",
+   "comfort.languages": "**12 lingue sul computer, 24 sul telefono,** tema scuro e chiaro.",
    "comfort.tools": "**[Tutti gli strumenti in una pagina](all-tools.html),** con una ricerca per trovare quello che vuoi fare.",
    "comfort.update": "**[L’app si aggiorna da sola](auto-update.html)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione.",
    "comfort.account": "**Nessun account** e nessuna statistica d’uso.",
@@ -7133,7 +7133,7 @@
    "auto.more": "Chrome ve Firefox için **[tarayıcı eklentisi](browser-extension.html)**. [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) ve [Crawlee](crawlee.html) için de hazır dosyalar var.",
    "auto.cli": "**[Komut satırı](guide.html).** Neredeyse her şey terminalde de çalışır: Python paketiyle `proxy-workbench --help`, Windows yükleyicisiyle `proxy-workbench-cli --help`.",
    "comfort.title": "Kolaylık ve gizlilik",
-   "comfort.languages": "**Bilgisayarda 12, telefonda 18 dil;** koyu ve açık tema.",
+   "comfort.languages": "**Bilgisayarda 12, telefonda 24 dil;** koyu ve açık tema.",
    "comfort.tools": "**[Tüm araçlar tek sayfada](all-tools.html),** yapmak istediğinizi arayabilirsiniz.",
    "comfort.update": "**[Uygulama kendini günceller](auto-update.html)**: önce dosyayı kontrol ederek GitHub’dan günceller. Mac’te son adımı siz tamamlarsınız; Android onay isteyebilir. Bu özelliği kapatabilirsiniz.",
    "comfort.account": "**Hesap gerekmez** ve kullanım istatistiği tutulmaz.",
@@ -7260,7 +7260,7 @@
    "phone.alt_countries": "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示",
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
    "android.title": "Android",
-   "android.button": "**[スマホでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも不要の専用アプリで、18 言語に対応しています。",
+   "android.button": "**[スマホでも同じボタン](start/phone-android.ja.html)。** パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。",
    "android.countries": "**[国](start/choose-country.ja.html)。** 最速の国、または無料リストにある好きな国を選べます。",
    "android.check": "**[接続を確認](start/check-connection.ja.html)。** 速度、安全なアドレス、漏れを確認します。",
    "android.ai": "**[AI サービス](start/ai-services.ja.html)。** ChatGPT、Claude、Gemini などが使えるサーバーを探します。",
@@ -7336,7 +7336,7 @@
    "auto.more": "Chrome と Firefox 用の**[ブラウザー拡張機能](browser-extension.html)**もあります。[Home Assistant](home-assistant.html)、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)用のファイルも用意しています。",
    "auto.cli": "**[コマンドライン](guide.html)。** ほとんどの機能を端末からも使えます。Python パッケージでは `proxy-workbench --help`、Windows インストーラー版では `proxy-workbench-cli --help` を実行します。",
    "comfort.title": "使いやすさとプライバシー",
-   "comfort.languages": "**パソコンは 12 言語、スマホは 18 言語**に対応。ダークテーマとライトテーマを選べます。",
+   "comfort.languages": "**パソコンは 12 言語、スマホは 24 言語**に対応。ダークテーマとライトテーマを選べます。",
    "comfort.tools": "**[すべてのツールを 1 ページに](all-tools.html)**まとめ、したいことを検索できます。",
    "comfort.update": "**[アプリは自動で更新](auto-update.html)**し、ファイルも事前に確認します。Mac では最後の操作が必要で、Android では確認を求められることがあります。この機能はオフにもできます。",
    "comfort.account": "**アカウント不要**。利用状況の統計も集めません。",
@@ -7463,7 +7463,7 @@
    "phone.alt_countries": "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度",
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",
    "android.title": "Android",
-   "android.button": "**[手机上也能按同一个按钮](start/phone-android.zh-CN.html)。** 我们自己的应用，无需电脑或账号，支持 18 种语言。",
+   "android.button": "**[手机上也能按同一个按钮](start/phone-android.zh-CN.html)。** 我们自己的应用，无需电脑或账号，支持 24 种语言。",
    "android.countries": "**[国家/地区](start/choose-country.zh-CN.html)。**可选最快的服务器，也可从免费列表中选择任意国家/地区。",
    "android.check": "**[检查连接](start/check-connection.zh-CN.html)。** 查看速度、地址是否干净，以及是否有流量泄漏。",
    "android.ai": "**[AI 服务](start/ai-services.zh-CN.html)。** 应用会寻找 ChatGPT、Claude、Gemini 等服务接受的服务器。",
@@ -7539,7 +7539,7 @@
    "auto.more": "适用于 Chrome 和 Firefox 的**[浏览器扩展](browser-extension.html)**。也提供 [Home Assistant](home-assistant.html)、[Grafana](group-metrics.html) 和 [Crawlee](crawlee.html) 的现成文件。",
    "auto.cli": "**[命令行](guide.html)。** 几乎所有功能都能在终端中使用：安装 Python 包后运行 `proxy-workbench --help`；使用 Windows 安装程序时运行 `proxy-workbench-cli --help`。",
    "comfort.title": "使用体验与隐私",
-   "comfort.languages": "**电脑支持 12 种语言，手机支持 18 种，**并提供深色和浅色主题。",
+   "comfort.languages": "**电脑支持 12 种语言，手机支持 24 种，**并提供深色和浅色主题。",
    "comfort.tools": "**[所有工具都在一个页面](all-tools.html)，**并可搜索您想做的事。",
    "comfort.update": "**[应用会自动更新](auto-update.html)**，从 GitHub 下载后会先检查文件。Mac 上最后一步由您确认，Android 也可能要求确认。您可以关闭自动更新。",
    "comfort.account": "**不用注册账号**，也不统计使用情况。",

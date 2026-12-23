@@ -217,7 +217,7 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [Derselbe Knopf auf dem Handy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Unsere eigene App, ohne Computer und ohne Konto, in 18 Sprachen.
+- [Derselbe Knopf auf dem Handy](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html). Unsere eigene App, ohne Computer und ohne Konto, in 24 Sprachen.
 - [Länder](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.de.html). Das schnellste Land oder ein beliebiges Land aus den kostenlosen Listen.
 - [Verbindung prüfen](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.de.html). Geschwindigkeit, eine saubere Adresse und Datenlecks.
 - [KI-Dienste](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.de.html). Die App sucht einen Server, den ChatGPT, Claude, Gemini und andere akzeptieren.
@@ -275,7 +275,7 @@ Niemand kann versprechen, dass es einen Weg aus so einem Netz gibt. Das hängt v
 <details>
 <summary><b>Komfort und Datenschutz</b> · <b>7</b></summary>
 
-- 12 Sprachen am Computer, 18 auf dem Handy, ein dunkles und ein helles Design.
+- 12 Sprachen am Computer, 24 auf dem Handy, ein dunkles und ein helles Design.
 - [Alle Werkzeuge auf einer Seite](../program/all-tools.md)<sup>EN</sup>, mit einer Suche nach dem, was Sie tun möchten.
 - [Die App aktualisiert sich selbst](../program/auto-update.md)<sup>EN</sup> von GitHub und prüft die Datei zuerst. Auf dem Mac ist der letzte Schritt Ihre Sache, und Android fragt vielleicht nach einer Bestätigung. Sie können das ausschalten.
 - Kein Konto und keine Nutzungsstatistik.

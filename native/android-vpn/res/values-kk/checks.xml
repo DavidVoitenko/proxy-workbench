@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Сайттар нақты мекенжайыңызды көреді. Сонда да тексерейік пе?</string>
+    <string name="site_server_opens">Бұл сервер арқылы ашылады</string>
+    <string name="site_server_refuses">Бұл сервердің мекенжайын қабылдамайды</string>
+    <string name="site_find">Осы сайтты ашатын сервер табу</string>
+    <string name="site_direct">Серверсіз тексеру</string>
+    <string name="site_direct_opens">Серверсіз де ашылады</string>
+    <string name="trouble_site_silent">Бұл сайт біз тексерген серверлердің ешқайсысы арқылы ашылмады. Үй мекенжайы бар өз проксиіңіз көмектесуі мүмкін.</string>
+    <string name="note_closed">Серверлер жауап бермейді, интернет бұғатталған</string>
+    <string name="note_closed_more">Қолданба іздеуді жалғастырады. Серверсіз сайттар мекенжайыңызды көреді.</string>
+    <string name="note_closed_search">Қолданба іздеуді жалғастырады.</string>
+    <string name="note_open">Серверсіз ашу</string>
+    <string name="sign_in_past">VPN-нен тыс тек осы бет өтеді</string>
+    <string name="trouble_clock">Телефонның күні не уақыты қате, сондықтан сайттар ашылмайды.</string>
+    <string name="help_date">Күн баптауларын ашу</string>
+    <string name="health_clock">Телефонның күні қате</string>
+    <string name="auto_step_block">Мекенжайыңыз еш сәтте көрінбеуі үшін «VPN-сіз қосылымдарды бұғаттау» параметрін де қосыңыз</string>
+    <string name="auto_block_hint">VPN-нен тыс қалдырған қолданбаларыңыз интернетке қосыла алмайды. Мұны өшіру үшін сол жерді ашыңыз.</string>
+    <string name="auto_is_on">«Әрдайым қосулы VPN» қосулы</string>
+    <string name="auto_is_locked">«Әрдайым қосулы VPN» қосулы, VPN-нен тыс ештеңе өтпейді</string>
+    <string name="auto_silent">Хабарландырулар өшірулі</string>
+    <string name="auto_silent_hint">VPN өшіп қалса, оны білмей қаласыз</string>
+    <string name="auto_battery">VPN өздігінен өше ме?</string>
+    <string name="auto_battery_hint">Бұл қолданбаға батарея шектеуінсіз жұмыс істеуге рұқсат беру</string>
+    <string name="routes_lock">Қолданба жабық кезде де</string>
+    <string name="routes_lock_hint">Мұны тек Android өзі істей алады</string>
+    <string name="review_over">Тізімге %1$s серверге дейін сияды. Қосылмады: %2$s.</string>
+    <string name="review_add_alive">Жұмыс істейтіндерін қосу: %1$s</string>
+    <string name="review_add_all">Барлығын қосу: %1$s</string>
+    <string name="home_unproven">Ел расталмады</string>
+</resources>

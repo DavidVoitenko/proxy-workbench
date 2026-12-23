@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">کیا کھلتا ہے</string>
+    <string name="opens_hint">YouTube، Telegram، ChatGPT اور دیگر</string>
+    <string name="opens_lead">ایپ ویب سائٹس خود کھولتی ہے۔ اکاؤنٹ میں داخلہ، کالز اور ویڈیو الگ طرح سے کام کر سکتے ہیں۔</string>
+    <string name="opens_tip">کچھ نہیں کھل رہا؟ اسے دبائیں، ایپ ایسا سرور ڈھونڈے گی جس سے یہ کھل جائے۔</string>
+    <string name="opens_start">دیکھیں کیا کھلتا ہے</string>
+    <string name="opens_find">%1$s? کھولنے والا سرور ڈھونڈیں؟ ملنے تک موجودہ کنکشن برقرار رہے گا۔</string>
+    <string name="opens_find_yes">ڈھونڈیں</string>
+</resources>

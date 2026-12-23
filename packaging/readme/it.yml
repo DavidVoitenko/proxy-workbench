@@ -200,7 +200,7 @@ phone.alt_countries: "Workbench VPN: la pagina Paesi, con barre che mostrano la 
 phone.alt_proxy: "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti"
 
 android.title: "Android"
-android.button: "**[Lo stesso pulsante sul telefono](@start_android).** Un’app nostra, senza computer né account, in 18 lingue."
+android.button: "**[Lo stesso pulsante sul telefono](@start_android).** Un’app nostra, senza computer né account, in 24 lingue."
 android.countries: "**[Paesi](@start_country).** Il più veloce oppure un paese qualsiasi degli elenchi gratuiti."
 android.check: "**[Controlla la connessione](@start_check).** Velocità, indirizzo pulito e fughe di dati."
 android.ai: "**[Servizi di IA](@start_ai).** L’app cerca un server accettato da ChatGPT, Claude, Gemini e dagli altri servizi."
@@ -287,7 +287,7 @@ auto.more: "Anche un’**[estensione per il browser](@extension)** per Chrome e 
 auto.cli: "**[Riga di comando](@cli).** Quasi tutto funziona anche dal terminale: `proxy-workbench --help` con il pacchetto Python, `proxy-workbench-cli --help` con il programma di installazione per Windows."
 
 comfort.title: "Comodità e privacy"
-comfort.languages: "**12 lingue sul computer, 18 sul telefono,** tema scuro e chiaro."
+comfort.languages: "**12 lingue sul computer, 24 sul telefono,** tema scuro e chiaro."
 comfort.tools: "**[Tutti gli strumenti in una pagina](@tools),** con una ricerca per trovare quello che vuoi fare."
 comfort.update: "**[L’app si aggiorna da sola](@update)** da GitHub e controlla prima il file. Su Mac l’ultimo passaggio spetta a te; Android potrebbe chiederti conferma. Puoi disattivare questa funzione."
 comfort.account: "**Nessun account** e nessuna statistica d’uso."

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="quick_pause">বিরতি</string>
+    <string name="quick_pause_hint">যে ব্যাংক বা দোকান VPN নিতে চায় না, তার জন্য</string>
+    <string name="quick_pause_5">৫ মিনিট</string>
+    <string name="quick_pause_15">১৫ মিনিট</string>
+    <string name="quick_pause_60">১ ঘণ্টা</string>
+    <string name="quick_paused_until">%1$s পর্যন্ত বিরতি</string>
+    <string name="quick_resume_now">এখনই চালু করুন</string>
+    <string name="quick_pause_hide_ask">বিরতির সময় সাইটগুলো এই ফোনের ঠিকানা দেখতে পাবে। VPN-এ বিরতি দেবেন?</string>
+    <string name="quick_off_hour">এক ঘণ্টা পর বন্ধ করুন</string>
+    <string name="quick_off_at">%1$s-এ বন্ধ হবে</string>
+    <string name="quick_off_cancel">নিজে থেকে বন্ধ হওয়া বাতিল করুন</string>
+    <string name="quick_widget_off">বন্ধ</string>
+    <string name="quick_widget_desc">হোম স্ক্রিন থেকে Workbench VPN চালু ও বন্ধ করুন</string>
+    <string name="quick_widget_pin">হোম স্ক্রিনে বোতাম রাখুন</string>
+    <string name="quick_widget_manual">হোম স্ক্রিনের খালি জায়গায় চেপে ধরে রাখুন, উইজেট খুলুন এবং Workbench VPN যোগ করুন।</string>
+    <string name="quick_remove">সরান</string>
+    <string name="quick_recent_hide_ask">মূল পৃষ্ঠা থেকে সাম্প্রতিক দেশগুলো সরাবেন?</string>
+    <string name="quick_recent_connect">%1$s-এ সংযোগ করুন</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">گیم اور کال</string>
+    <string name="games_off">ابھی کنیکٹ نہیں ہے۔</string>
+    <string name="games_connecting">کنیکٹ ہو رہا ہے…</string>
+    <string name="games_no_server">سرور کے بغیر کنیکٹ ہے۔ گیم براہ راست چلتی ہے۔</string>
+    <string name="games_only_blocked">ابھی صرف بند ویب سائٹس VPN استعمال کرتی ہیں، اس لیے گیم براہ راست چل سکتی ہے۔</string>
+    <string name="games_measuring">سرور کا جواب ناپ رہے ہیں…</string>
+    <string name="games_udp_good">گیم کے لیے اچھا · %1$s ملی سیکنڈ</string>
+    <string name="games_udp_calls">کال کے لیے ٹھیک · %1$s ملی سیکنڈ</string>
+    <string name="games_udp_slow">دیر محسوس ہوگی · %1$s ملی سیکنڈ</string>
+    <string name="games_udp_none">یہاں کال اور گیم شاید نہ چلیں</string>
+    <string name="games_find">گیم کے لیے سرور تلاش کریں</string>
+    <string name="games_searching">جواب کے وقت سے سروروں کا موازنہ ہو رہا ہے…</string>
+    <string name="games_searching_count">%1$s از %2$s سروروں کا موازنہ ہوا…</string>
+    <string name="games_none_better">اس سے بہتر سرور نہیں ملا</string>
+    <string name="games_two_servers">لگاتار دو سرور چالو ہوں تو دستیاب نہیں۔</string>
+    <string name="games_apps_section">صرف گیم VPN استعمال کرے</string>
+    <string name="games_apps_changed">ایپس کا انتخاب بدلا: اب صرف نشان لگی ایپس VPN استعمال کرتی ہیں۔</string>
+    <string name="games_apps_restored">پہلے والا ایپس کا انتخاب واپس آ گیا۔</string>
+    <string name="games_apps_all_again">اب سب ایپس پھر VPN استعمال کرتی ہیں۔</string>
+    <string name="games_no_installed">اس فون میں کوئی گیم نہیں ملی۔ نیچے کوئی بھی ایپ منتخب کر سکتے ہیں۔</string>
+    <string name="games_all_apps">سب ایپس</string>
+    <string name="games_honest_section">جاننا اچھا ہے</string>
+    <string name="games_honest_ping">VPN سے پنگ شاذ ہی کم ہوتی ہے۔ یہ تب مدد کرتا ہے جب گیم یا اس کے سرور بند ہوں۔</string>
+    <string name="games_honest_own">مفت سرور اکثر بدلتے ہیں۔ دیر تک کھیلنے کے لیے اپنا سرور زیادہ پکا ہے۔</string>
+    <string name="games_own_hint">دیر تک کھیلنے کے لیے زیادہ پکا</string>
+</resources>

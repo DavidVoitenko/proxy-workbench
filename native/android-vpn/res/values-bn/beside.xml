@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">টিভিতে VPN শেয়ার করুন</string>
+    <string name="beside_lead">এই ফোনের VPN একই Wi-Fi বা ফোনের হটস্পট দিয়ে টিভি, PlayStation, Switch বা ট্যাবলেটে ব্যবহার করুন।</string>
+    <string name="beside_android_tv">Android TV বা টিভি বক্স</string>
+    <string name="beside_android_tv_hint">ভালো উপায়: টিভিতেই এই অ্যাপ বসান</string>
+    <string name="beside_need_vpn">VPN এখনো সংযুক্ত নয়। শেয়ার করতে আগে সংযোগ করুন।</string>
+    <string name="beside_vpn_starting">VPN এখনো সংযোগ হচ্ছে। একটু অপেক্ষা করুন।</string>
+    <string name="beside_need_server">শেয়ার করতে চালু সার্ভার দরকার। সরাসরি চলার মোডে শেয়ার করা যায় না।</string>
+    <string name="beside_no_wifi">কাছের যন্ত্রগুলোকে এই ফোনে যুক্ত করতে Wi-Fi বা ফোনের হটস্পট চালু করুন।</string>
+    <string name="beside_open_network">নেটওয়ার্ক সেটিংস খুলুন</string>
+    <string name="beside_ready_hint">আপনার অনুমতি দেওয়া যন্ত্রগুলোই শুধু যুক্ত হতে পারবে। VPN বা Wi-Fi বন্ধ হলে শেয়ারও নিজে থেকে বন্ধ হবে।</string>
+    <string name="beside_turn_on">শেয়ার চালু করুন</string>
+    <string name="beside_turn_off">শেয়ার বন্ধ করুন</string>
+    <string name="beside_starting">শেয়ার চালু হচ্ছে…</string>
+    <string name="beside_address">ঠিকানা</string>
+    <string name="beside_port">পোর্ট</string>
+    <string name="beside_copy_hint">কপি করতে চাপ দিন</string>
+    <string name="beside_steps_title">টিভি, গেম কনসোল বা ট্যাবলেটে</string>
+    <string name="beside_step_one">নেটওয়ার্ক সেটিংস খুলে একই Wi-Fi বা হটস্পটে যুক্ত করুন।</string>
+    <string name="beside_step_two">প্রক্সি নিজে সেট করার বিকল্প বাছুন।</string>
+    <string name="beside_step_three">উপরে দেখানো ঠিকানা ও পোর্ট লিখুন। লগইন ও পাসওয়ার্ড খালি রাখুন।</string>
+    <string name="beside_ask_device">নতুন যন্ত্র %1$s। এটা কি আপনার?</string>
+    <string name="beside_allow">হ্যাঁ, অনুমতি দিন</string>
+    <string name="beside_deny">না</string>
+    <string name="beside_allowed_title">অনুমতি দেওয়া যন্ত্র</string>
+    <string name="beside_allowed_empty">এই সেশনে এখনো কোনো যন্ত্রকে অনুমতি দেওয়া হয়নি।</string>
+    <string name="beside_disconnect">সংযোগ বিচ্ছিন্ন করুন</string>
+    <string name="beside_honest_title">VPN দিয়ে কী যায়</string>
+    <string name="beside_honest_text">দোকান, ভিডিও ও ডাউনলোড এই ফোন দিয়ে যায়। অনলাইন খেলা এবং যেসব অ্যাপ যন্ত্রের প্রক্সি মানে না, সেগুলো এড়িয়ে যায়। যন্ত্রগুলোকে শুধু এই সেশনের জন্য অনুমতি দেওয়া হয়।</string>
+    <string name="beside_honest_off">শেয়ার বন্ধ হলে টিভি বা গেম কনসোলে প্রক্সি বন্ধ করুন, তাহলে ইন্টারনেট আবার চলবে।</string>
+    <string name="beside_note_on">শেয়ার হচ্ছে %1$s:%2$s</string>
+    <string name="beside_note_ask">নতুন যন্ত্র %1$s</string>
+    <string name="beside_short_off">বন্ধ</string>
+    <string name="beside_short_starting">চালু হচ্ছে…</string>
+    <string name="beside_short_on">চালু · %1$s</string>
+    <string name="beside_short_ask">নতুন যন্ত্র</string>
+    <string name="beside_err_no_server">আগে সার্ভারের মাধ্যমে সংযোগ করুন।</string>
+    <string name="beside_err_no_wifi">স্থানীয় Wi-Fi বা হটস্পটের ঠিকানা পাওয়া যায়নি।</string>
+    <string name="beside_err_port">স্থানীয় পোর্ট খোলা যায়নি। আবার চেষ্টা করুন।</string>
+</resources>
