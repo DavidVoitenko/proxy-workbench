@@ -18,6 +18,7 @@ order: 0
 ## 1. Хочу відкривати сайти
 
 - **На цьому комп’ютері:** [натиснути одну кнопку](connect.uk.md).
+- **Лише в браузері, без установлення:** [розширення для браузера](extension.uk.md).
 - **На телефоні Android:** [та сама кнопка на телефоні](phone-android.uk.md).
 - **На iPhone:** [три способи](phone-iphone.uk.md).
 - **Куплений проксі:** [підключитися через власний проксі](own-proxy.uk.md).
@@ -25,7 +26,7 @@ order: 0
 - **Telegram:** [повернути листування](telegram.uk.md).
 - **Для всіх програм чи лише деяких сайтів:** [обрати, що йде через VPN](whole-computer.uk.md).
 - **Лише одна програма або всі, крім однієї:** [одна програма через VPN](one-program.uk.md).
-- **Телевізор, ігрова приставка чи весь дім:** [перенести VPN туди](tv-console-router.uk.md).
+- **Телевізор, ігрова приставка чи весь дім:** [перенести VPN туди](tv-console-router.uk.md) ([PlayStation](playstation.uk.md), [Nintendo Switch](nintendo-switch.uk.md), [Xbox](xbox.uk.md), [Android TV та інші телевізори](android-tv.uk.md)).
 - **Певна країна:** [обрати країну](choose-country.uk.md).
 - **Чи добрий цей сервер?** [Перевірити швидкість і адресу](check-connection.uk.md).
 

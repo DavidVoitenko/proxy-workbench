@@ -11,13 +11,16 @@ order: 18
 
 [English](tv-console-router.md)
 
-Nem sempre dá para instalar uma VPN em um videogame ou uma TV. Seu computador ou roteador pode ajudar. Encontre seu aparelho.
+Nem sempre dá para instalar uma VPN em um videogame ou uma TV. Seu computador, celular Android ou roteador pode ajudar. Encontre seu aparelho.
 
 | Aparelho | O que ajuda | O computador precisa ficar ligado? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, TV com configuração de proxy | Um endereço do computador | Sim |
-| Xbox, outras TVs | Um cabo ligado ao computador ou um roteador | Sim, ou use um roteador |
+| [PlayStation (PS5, PS4)](playstation.pt.md), [Nintendo Switch e Switch 2](nintendo-switch.pt.md), TV com configuração de proxy | Um endereço do celular Android ou do computador | Sim (ou um celular) |
+| [Android TV, Google TV, aparelhos e Fire TV](android-tv.pt.md) | Nosso aplicativo direto na TV | Não |
+| [Xbox](xbox.pt.md), [TVs sem Android (Samsung, LG)](android-tv.pt.md#tvs-sem-android-samsung-lg-e-outras) | Um ponto de acesso do Windows, um cabo ligado ao computador ou um roteador | Sim, ou use um roteador |
 | Tudo em casa | Um roteador e seu próprio servidor | Não |
+
+Guias rápidos por aparelho: [PlayStation](playstation.pt.md) · [Nintendo Switch](nintendo-switch.pt.md) · [Xbox](xbox.pt.md) · [Android TV, Samsung e LG](android-tv.pt.md).
 
 ## PlayStation, Nintendo Switch ou TV com configuração de proxy
 
@@ -29,6 +32,17 @@ Nem sempre dá para instalar uma VPN em um videogame ou uma TV. Seu computador o
 6. Faça o teste mais uma vez no videogame.
 
 A loja, os vídeos e os downloads passam a usar o computador. Na maioria dos casos, os jogos online não passam por ele; para isso, você precisa de um roteador. Quando desligar o computador, desative também o proxy no videogame, ou ele ficará sem internet.
+
+## Usar um celular Android
+
+Em uma Android TV ou caixa de TV, instale o Workbench VPN direto na TV. Para um PlayStation, Switch, outra TV ou tablet na mesma rede Wi-Fi ou no ponto de acesso do celular, o celular pode compartilhar a VPN:
+
+1. Conecte o Workbench VPN no celular a um servidor. O modo de desvio direto não permite compartilhar.
+2. Abra **Compartilhar VPN com a TV** e ative o compartilhamento. A página mostra um endereço e uma porta locais.
+3. Na TV, no videogame ou no tablet, abra as configurações de rede, conecte-se à mesma rede Wi-Fi ou ao ponto de acesso, escolha um proxy manual e informe o endereço e a porta. Deixe o nome de usuário e a senha em branco.
+4. Quando o aparelho se conectar, o celular perguntará se ele é seu. Toque em **Sim, permitir**. O aparelho só fica autorizado durante esta sessão.
+
+A loja, os vídeos e os downloads passam pelo celular. Os jogos online e os aplicativos que ignoram o proxy do aparelho não passam por ele. O compartilhamento para automaticamente quando a VPN ou o Wi-Fi cai. Você também pode desconectar qualquer aparelho autorizado a qualquer momento. Depois, desative o proxy na TV ou no videogame para que volte a ter internet.
 
 ## Outra TV ou um Xbox
 

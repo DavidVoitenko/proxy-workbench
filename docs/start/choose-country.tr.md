@@ -23,19 +23,28 @@ Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir 
 4. Ülkeyi seçin. Uygulama oradaki sunucuları kontrol eder; bu işlem bir dakikaya kadar sürebilir. O sırada mevcut bağlantınız kesilmez.
 5. **Bağlandınız** yazısını görünce siteyi açın.
 
+Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Burada daha fazla sunucu bul** mevcut bağlantınızı kesmez.
+
 <img src="../assets/screenshots/open/countries.webp" alt="Ülkelerin ve her birinin hızının yer aldığı liste" width="440">
 
 ## Android telefonda
 
 1. [Workbench VPN](phone-android.tr.md)'i açın ve alttaki **Ülkeler**'e dokunun.
 2. Ülkeyi bulun ve adına dokunun. **Henüz denetlenmedi** başlığı altındaki bir ülkeyi de seçebilirsiniz.
-3. Bekleyin. Kaç sunucunun kontrol edildiğini görürsünüz. Yeni bir sunucu bulunana kadar mevcut bağlantınız kesilmez.
+3. Bekleyin. Bu ülkenin kaç sunucusunun kontrol edildiğini görürsünüz. Yeni bir sunucu bulunana kadar mevcut bağlantınız kesilmez.
 4. **Bağlandı** yazısını görünce siteyi açın.
+
+**Listenin sırası.** Ülkelerin üstünden **Önce en hızlı**, **Ada göre**, **En çok sunucu** veya **Bölgeye göre** seçeneklerinden birini seçin.
+
+**Bir ülkenin tüm sunucuları.** Bağlı olduğunuz ülkeye dokunun. Bulunan en fazla 20 sunucu, her birinin hızı ve son denetim zamanı görünür. Sunucuya geçmek için sunucuya dokunun. Yanındaki üç nokta, o sunucu üzerinden açılanları gösterir, yıldız ekler veya sunucuyu kapatır. Sunucu sayısı az mı? **Burada daha fazla sunucu bul** seçeneğine dokunun; bağlantınız kesilmez.
+
+**Neden daha fazla ülke görünür?** Bazı sunucular uygulamayla birlikte gelir, büyük listeler ise ilk bağlantıdan sonra indirilir. Bu nedenle liste ilk dakikalarda büyür. Sayfanın sonunda **Nasıl çalışır** bölümü bulunur.
 
 ## Listedeki bilgiler
 
-- **Sunucu sayısı.** Bu kadar sunucunun o ülkede olduğu belirtiliyor. Kaçının çalıştığı henüz bilinmiyor.
-- **Hız ifadesi.** Uygulama orada bir sunucuyu daha önce kullanmış ve sunucunun gerçekten bu ülkede olduğunu doğrulamış.
+- **Listelerde.** Bu kadar sunucunun o ülkede olduğu belirtiliyor. Kaçının çalıştığı henüz bilinmiyor.
+- **Çalışan.** Bu kadar sunucu bilgisayarınızda veya telefonunuzda siteleri açtı.
+- **Çubuklar.** Sayı arttıkça ülke daha hızlı yanıt verir. Uygulama orada bir sunucuyu daha önce kullanmış ve sunucunun gerçekten bu ülkede olduğunu doğrulamış.
 - **Orada sunucu arayacağız.** Bugünün listelerinde bu ülkede sunucu yok. Bilgisayarda buna basın, uygulama bir kez daha arar. Telefonda böyle ülkeler gösterilmez.
 - **Yıldız.** Telefonunuz ya da bilgisayarınız önce yıldızlı sunucuyu dener. Yıldızı siz koyarsınız.
 

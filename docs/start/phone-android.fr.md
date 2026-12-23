@@ -33,10 +33,17 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 - **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**. [En savoir plus](choose-country.fr.md).
 - **Ce serveur est-il correct ?** Touchez **Vitesse et adresse**, puis **Vérifier**. [Explication des mots](check-connection.fr.md).
+- **Ce qui s’ouvre avec ce serveur.** Touchez **Vitesse et adresse**, puis **Sites accessibles**. L’application teste YouTube, Telegram, Instagram, les services d’IA et d’autres sites. Touchez-en un qui ne s’est pas ouvert pour que l’application cherche un serveur qui l’ouvre.
+- **Réseaux où seuls les sites autorisés s’ouvrent.** Touchez **Plus**, puis **Réseaux restreints**. Vous voyez si le réseau est de ce type et si la réserve de serveurs est prête. [En savoir plus](allowed-sites-only.fr.md).
 - **Laisser la banque en dehors du VPN.** Touchez **Plus**, puis **Applications utilisant le VPN**, et désactivez la banque dans la liste.
+- **Jeux et appels.** Touchez **Plus**, puis **Jeux et appels**. Vous voyez le temps de réponse du serveur pour les appels et les jeux, pouvez chercher un serveur avec une latence plus faible et laisser un jeu choisi utiliser le VPN. Un VPN réduit rarement la latence ; il aide quand un jeu ou ses serveurs sont bloqués.
 - **Votre propre proxy.** Touchez **Plus**, puis **Mon serveur ou proxy**. Collez la ligne du vendeur et touchez **Vérifier et se connecter**. [En savoir plus](own-proxy.fr.md).
 - **ChatGPT et autres services d’IA.** Touchez **Plus**, puis **Pour les services d’IA**. Choisissez ceux dont vous avez besoin ; l’application cherche un serveur qu’ils acceptent. [En savoir plus](ai-services.fr.md).
 - **Activer la connexion automatiquement.** Touchez **Plus**, puis **Activer automatiquement**.
+- **Pause et désactivation automatique.** Une fois connecté, touchez **Pause** pour désactiver le VPN pendant 5 minutes, 15 minutes ou 1 heure, puis le réactiver automatiquement. Vous pouvez aussi choisir **Désactiver dans une heure**.
+- **Boutons de la notification.** Une fois connecté, la notification affiche **Déconnecter**, **Autre serveur** et **Pause** (15 minutes).
+- **Widget d’écran d’accueil.** Ajoutez le bouton 2 × 1 depuis **Plus → Activer automatiquement → Ajouter un bouton à l’écran d’accueil** pour voir l’état du VPN et l’activer ou le désactiver.
+- **Pays récents.** Sur la page principale, touchez l’un des drapeaux des trois derniers pays pour vous y connecter. Faites un appui long pour le retirer.
 - **Donner l’application à un proche.** Touchez **Plus**, puis **Partager l’application**. Le code nécessite internet sur l’autre téléphone. Sans internet, utilisez **Partager par Wi-Fi** ou **Envoyer en fichier**.
 - **Toujours masquer votre adresse.** Touchez **Plus**, puis **Sites utilisant le VPN**, et activez **Toujours masquer mon adresse**. Les sites s’ouvrent alors uniquement par un serveur. Si Android ferme l’application, ils voient de nouveau votre adresse. Activez **Bloquer les connexions sans VPN** dans les réglages VPN d’Android pour éviter cela.
 - **Obtenir les nouvelles versions.** L’application se met à jour toute seule. Android vous demande parfois de confirmer. Tout se trouve sous **Plus → Mise à jour**.
@@ -58,6 +65,7 @@ Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’ave
 
 ## Pour les utilisateurs avertis
 
+- **Changer d’adresse automatiquement.** Dans **Plus → Pour les utilisateurs avertis → Change the address by itself**, choisissez un intervalle de 10, 30 ou 60 minutes. L’application cherche un autre serveur en parallèle de la connexion et ne bascule que s’il fonctionne.
 - **Votre propre serveur.** Le champ sous **Plus → Mon serveur ou proxy** accepte aussi ses liens, comme `vless://…`. [Votre propre serveur](i-have-a-key.fr.md).
 - **Récupérer les serveurs de votre ordinateur.** Sur l’ordinateur, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, choisissez **Android** et présentez le code à l’appareil photo : il transfère l’application. Appuyez sur **L’application est installée**. Dans l’application, scannez le code suivant, celui de vos serveurs : **Plus → Mon serveur ou proxy → Scanner un code QR**.
 

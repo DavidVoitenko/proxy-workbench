@@ -34,8 +34,8 @@ Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servers working now" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="countries" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="checked every 3 hours" height="20"></a><br>
-<sub>Checked list: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">live page with map</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">files by country</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servers</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="servidores activos ahora" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="países" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="comprobación cada 3 horas" height="20"></a><br>
+<sub>Lista comprobada: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">página en directo con mapa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">archivos por país</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">servidores</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxies</a></sub>
 
 </div>
 
@@ -500,4 +500,4 @@ Python 3.11 o posterior, una interfaz web local y una aplicación nativa para An
 
 ## Licencia
 
-Código del programa: [AGPL-3.0](../../LICENSE). La aplicación Android completa: [GPL-3.0](../../native/android-vpn/LICENSE), con el motor Mihomo integrado. [Todos los componentes y sus licencias](../../THIRD_PARTY_NOTICES.md) · [Name and logo](../../TRADEMARKS.md) · [Closed and paid products](../../COMMERCIAL.md)
+Código del programa: [AGPL-3.0](../../LICENSE). La aplicación Android completa: [GPL-3.0](../../native/android-vpn/LICENSE), con el motor Mihomo integrado. [Todos los componentes y sus licencias](../../THIRD_PARTY_NOTICES.md) · [Nombre y logotipo](../../TRADEMARKS.md) · [Productos cerrados y de pago](../../COMMERCIAL.md)

@@ -24,16 +24,16 @@ Gdy poza kilkoma stronami wszystko jest zablokowane, nikt nie wydostanie się z 
 Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośrednio w telefonie. Nie potrzebujesz komputera.
 
 1. Wyłącz Wi-Fi i każdy VPN: telefon będzie teraz korzystać z internetu komórkowego.
-2. Otwórz aplikację i naciśnij **Więcej**, potem **Strona się nie otwiera?**.
-3. Otwórz **Więcej** i naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony**.
-4. Przeczytaj odpowiedź.
-   - **„Inne strony też się otwierają. Ta sieć nie ma listy dozwolonych stron”.** Naciśnij **Początek** i **Połącz**: wystarczy jeden przycisk.
-   - **„W tej sieci otwierają się teraz tylko dozwolone strony. Spróbuj innej sieci, na przykład domowego Wi-Fi”.** Przejdź do kroku 5.
+2. Otwórz aplikację i naciśnij **Więcej**, potem **Sieci z ograniczeniami**.
+3. Naciśnij **Sprawdź**.
+4. Przeczytaj odpowiedź. Jest też widoczna na stronie głównej.
+   - **„Zwykła sieć”.** Naciśnij **Początek** i **Połącz**: wystarczy jeden przycisk.
+   - **„Otwierają się tylko dozwolone strony”.** Przejdź do kroku 5.
    - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listę dozwolonych stron dla trzech krajów. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
 5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**.
 6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć wcześniej zapisanych serwerów.
 
-**Przygotuj zawczasu.** Raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
+**Przygotuj zawczasu.** Na tej samej stronie widać, ile serwerów jest w zapasie i kiedy go odświeżono. Przycisk **Przygotuj** pobiera go od razu. Zrób to w zwykłej sieci. Aplikacja odświeża zapas także sama: raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
 
 ## Na komputerze
 

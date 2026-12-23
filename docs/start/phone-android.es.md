@@ -33,10 +33,17 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 - **Elegir otro país.** Pulse **Países** abajo y elija uno. Al principio está seleccionado **El más rápido**.
 - **¿Es bueno este servidor?** Pulse **Velocidad y dirección** y luego **Comprobar**. [Qué significan las palabras](check-connection.es.md)
+- **Qué se abre con este servidor.** Pulse **Velocidad y dirección** y luego **Qué se abre**. La aplicación comprueba YouTube, Telegram, Instagram, servicios de IA y otros. Pulse uno de los que no se abran para buscar un servidor que sí lo abra.
+- **Redes donde solo se abren los sitios permitidos.** Pulse **Más** y luego **Redes restringidas**. Verá si está en una de estas redes y si la reserva de servidores está lista. [Más información](allowed-sites-only.es.md)
 - **Dejar el banco fuera.** Pulse **Más** y después **Aplicaciones que usan la VPN**; desactive el banco en la lista.
+- **Juegos y llamadas.** Pulse **Más** y luego **Juegos y llamadas**. Verá el tiempo de respuesta del servidor para llamadas y juegos, podrá buscar un servidor con menos demora y hacer que solo un juego elegido use la VPN. Una VPN rara vez reduce la latencia; ayuda cuando un juego o sus servidores están bloqueados.
 - **Su propio proxy.** Pulse **Más** y después **Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Comprobar y conectar**. [Más información](own-proxy.es.md)
 - **ChatGPT y otros servicios de IA.** Pulse **Más** y después **Para servicios de IA**. Elija los que necesita; la aplicación busca un servidor que los acepte. [Más información](ai-services.es.md)
 - **Activar la conexión automática.** Pulse **Más** y después **Activar automáticamente**. La página muestra dos pasos en los ajustes de Android.
+- **Pausar y desactivar automáticamente.** Mientras esté conectado, pulse **Pausa** para desactivar la VPN durante 5 minutos, 15 minutos o 1 hora y volver a activarla automáticamente, o elija **Desactivar en una hora**.
+- **Botones en la notificación.** Mientras esté conectado, la notificación incluye **Desconectar**, **Otro servidor** y **Pausa** (15 minutos).
+- **Botón en la pantalla de inicio.** Añada el botón 2x1 desde **Más → Activar automáticamente → Añadir botón a la pantalla de inicio** para ver el estado y activar o desactivar la VPN.
+- **Países recientes.** En la página principal, pulse una de las banderas de los tres últimos países para conectarse allí. Manténgala pulsada para quitarla.
 - **Compartir la aplicación con alguien cercano.** Pulse **Más** y después **Compartir la aplicación**. El otro teléfono necesita internet para usar el código. Sin internet, use **Compartir por Wi-Fi** o **Enviar como archivo**.
 - **Ocultar siempre su dirección.** Pulse **Más** y después **Sitios que usan la VPN**, y active **Ocultar siempre mi dirección**. Así, los sitios solo se abren a través de un servidor. Si Android cierra la aplicación por su cuenta, volverán a ver su dirección. Para evitarlo, active **Bloquear conexiones sin VPN** en los ajustes de VPN de Android.
 - **Obtener nuevas versiones.** La aplicación se actualiza sola. A veces Android le pide confirmación. Encontrará todo lo relacionado en **Más → Actualización**.
@@ -58,6 +65,7 @@ El teléfono tiene su propia aplicación gratuita, Workbench VPN. No necesita or
 
 ## Para usuarios con experiencia
 
+- **Change the address by itself.** En **Más → Para usuarios con experiencia → Change the address by itself**, elija cada 10, 30 o 60 minutos. La aplicación busca otro servidor mientras mantiene la conexión y solo cambia si funciona.
 - **Su propio servidor.** El campo de **Más → Mi servidor o proxy** también admite enlaces, por ejemplo `vless://…`. [Su propio servidor](i-have-a-key.es.md)
 - **Sus servidores del ordenador.** En el ordenador, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**; elija **Android** y enfoque el código con la cámara: así se instala la aplicación. Pulse **La aplicación está instalada**. Escanee el siguiente código, el de sus servidores, desde la propia aplicación: **Más → Mi servidor o proxy → Escanear un código QR**.
 

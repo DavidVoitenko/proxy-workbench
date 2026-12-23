@@ -11,13 +11,16 @@ order: 18
 
 [English](tv-console-router.md)
 
-Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Bilgisayarınız veya yönlendiriciniz yardımcı olabilir. Cihazınızı bulun.
+Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Bilgisayarınız, Android telefonunuz veya yönlendiriciniz yardımcı olabilir. Cihazınızı bulun.
 
 | Cihaz | Gerekli olan | Bilgisayar açık kalmalı mı? |
 | --- | --- | --- |
-| PlayStation, Nintendo Switch, proxy ayarı bulunan TV | Bilgisayarınızdan bir adres | Evet |
-| Xbox, diğer TV'ler | Bilgisayardan kablo veya yönlendirici | Evet ya da yönlendirici |
+| [PlayStation (PS5, PS4)](playstation.tr.md), [Nintendo Switch ve Switch 2](nintendo-switch.tr.md), proxy ayarı bulunan TV | Android telefondan veya bilgisayarınızdan bir adres | Evet (veya telefon) |
+| [Android TV, Google TV, TV kutuları, Fire TV](android-tv.tr.md) | Uygulamamız doğrudan TV'de | Hayır |
+| [Xbox](xbox.tr.md), [Android olmayan TV'ler (Samsung, LG)](android-tv.tr.md#android-olmayan-tvler-samsung-lg-ve-diğerleri) | Windows erişim noktası, bilgisayardan kablo veya yönlendirici | Evet ya da yönlendirici |
 | Evdeki tüm cihazlar | Yönlendirici ve kendi sunucunuz | Hayır |
+
+Cihaza göre kısa kılavuzlar: [PlayStation](playstation.tr.md) · [Nintendo Switch](nintendo-switch.tr.md) · [Xbox](xbox.tr.md) · [Android TV, Samsung ve LG](android-tv.tr.md).
 
 ## PlayStation, Nintendo Switch veya proxy ayarı bulunan TV
 
@@ -29,6 +32,17 @@ Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Bilgisayarınız veya 
 6. Konsolda kontrolü bir kez daha başlatın.
 
 Mağaza, video ve indirmeler artık bilgisayar üzerinden geçer. Çevrimiçi oyunlar çoğunlukla bu yolu kullanmaz; bunun için yönlendirici gerekir. Bilgisayar kapalıyken konsoldaki proxy'yi de kapatın, yoksa internet bağlantısı olmaz.
+
+## Android telefondan
+
+Android TV veya TV kutusuna Workbench VPN'i doğrudan TV'ye yükleyin. PlayStation, Switch, başka bir TV veya aynı Wi-Fi'daki ya da telefonun erişim noktasına bağlı bir tablet için telefon VPN bağlantısını paylaşabilir:
+
+1. Telefonda Workbench VPN'i bir sunucuya bağlayın. Doğrudan geçiş modu paylaşım yapamaz.
+2. **VPN'yi TV ile paylaş** seçeneğini açıp paylaşımı başlatın. Sayfada yerel adres ve bağlantı noktası gösterilir.
+3. TV'de, konsolda veya tablette ağ ayarlarını açın, aynı Wi-Fi'ye ya da erişim noktasına bağlanın, el ile proxy seçip bu adresi ve bağlantı noktasını girin. Kullanıcı adı ve parolayı boş bırakın.
+4. Cihaz bağlanınca telefon bunun size ait olup olmadığını sorar. **Evet**'e dokunun. Cihaza yalnızca bu oturum için izin verilir.
+
+Mağaza, videolar ve indirmeler telefondan geçer. Çevrimiçi oyunlar ve cihaz proxy'sini kullanmayan uygulamalar bu yolu kullanmaz. VPN veya Wi-Fi kesilince paylaşım otomatik durur; izin verilen cihazların bağlantısını istediğiniz zaman kesebilirsiniz. Sonra TV veya konsoldaki proxy'yi kapatın, böylece interneti yeniden kullanabilir.
 
 ## Başka bir TV veya Xbox
 

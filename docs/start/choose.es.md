@@ -18,6 +18,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 ## 1. Quiero abrir sitios
 
 - **En este ordenador:** [pulse un botón](connect.es.md).
+- **Solo en el navegador, sin instalar nada:** [extensión para el navegador](extension.es.md).
 - **En un teléfono Android:** [el mismo botón en el teléfono](phone-android.es.md).
 - **En un iPhone:** [tres maneras](phone-iphone.es.md).
 - **He comprado un proxy:** [conéctese a través de su propio proxy](own-proxy.es.md).
@@ -25,7 +26,7 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **Telegram:** [recupere los mensajes](telegram.es.md).
 - **En todos los programas o solo para algunos sitios:** [elija qué pasa por la VPN](whole-computer.es.md).
 - **Solo en un programa, o en todos menos uno:** [pase un programa por la VPN](one-program.es.md).
-- **Un televisor, una consola o toda la casa:** [lleve allí la VPN](tv-console-router.es.md).
+- **Un televisor, una consola o toda la casa:** [lleve allí la VPN](tv-console-router.es.md) ([PlayStation](playstation.es.md), [Nintendo Switch](nintendo-switch.es.md), [Xbox](xbox.es.md), [Android TV y otros televisores](android-tv.es.md)).
 - **Un país concreto:** [elija un país](choose-country.es.md).
 - **¿Es bueno este servidor?** [Compruebe la velocidad y la dirección](check-connection.es.md).
 

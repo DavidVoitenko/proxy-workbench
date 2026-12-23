@@ -180,3 +180,869 @@ ru:
   use_curl_text: "Подставьте любую строку из proxies/http.txt или proxies/socks5.txt."
   noscript_text: "JavaScript выключен. Карта и поиск работают со скриптами, но все прямые ссылки ниже открываются и без них."
   caution_text: "Эти серверы и прокси принадлежат незнакомым людям. Они видят, какие сайты вы открываете, и могут читать трафик без HTTPS. Не вводите через них пароли, не открывайте почту и банк. Проверка с GitHub показывает только ответ с серверов GitHub в тот момент."
+de:
+  nav: Server
+  title: Live-Liste geprüfter VPN-Server und kostenloser Proxys · Proxy Workbench
+  description: GitHub prüft alle 3 Stunden offene VPN-Server und HTTP-/SOCKS5-Proxys sowie ihr tatsächliches Ausgangsland. Weltkarte, durchsuchbare Länderliste und direkte Links.
+  heading: Geprüfte öffentliche Server und kostenlose Proxys
+  lead: GitHub prüft alle 3 Stunden öffentliche Listen von Drittanbietern und übernimmt nur Einträge, die eine Seite geöffnet und ihr Ausgangsland angezeigt haben. Kopieren Sie einen Link für Ihre App oder laden Sie Proxy Workbench herunter.
+  btn_download: App herunterladen
+  btn_copy: Liste kopieren
+  btn_star: Auf GitHub einen Stern vergeben
+  copied: Kopiert
+  copy_failed: Automatisches Kopieren nicht möglich. Verwenden Sie den Link unten.
+  copy_url: Link kopieren
+  loading: Neueste Prüfergebnisse werden geladen ...
+  error_load: Die Live-Übersicht lässt sich gerade nicht laden. Die direkten Links unten funktionieren weiterhin.
+  from_mirror: Vom Spiegelserver geladen
+  checked_prefix: Geprüft
+  checked_proxies_prefix: Proxys
+  just_now: gerade eben
+  min_one: vor 1 Minute
+  min_many: vor {n} Minuten
+  hour_one: vor 1 Stunde
+  hour_many: vor {n} Stunden
+  day_one: vor 1 Tag
+  day_many: vor {n} Tagen
+  stat_servers: VPN-Server
+  stat_countries: Länder
+  stat_proxies: Kostenlose Proxys
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Standorte der geprüften Server
+  map_filter_label: Kartenebene
+  map_all: Alle
+  map_vpn: VPN
+  map_proxies: Proxys
+  map_aria: Punktkarte der Welt mit Ländern, in denen geprüfte VPN-Server und kostenlose Proxys verfügbar sind
+  map_legend_low: Weniger
+  map_legend_high: Mehr
+  map_tip_servers: '{n} VPN-Server'
+  map_tip_proxies: '{n} Proxys'
+  map_tip_best: 'beste Antwortzeit: {ms} ms'
+  map_tip_none: bei diesem Durchlauf keine
+  table_heading: Länder
+  search_placeholder: Land oder Ländercode suchen (DE, Japan ...)
+  search_label: Länder suchen
+  sort_label: Sortieren nach
+  sort_servers: Die meisten VPN-Server
+  sort_name: Ländername
+  sort_proxies: Die meisten Proxys
+  clear_filter: Alle anzeigen
+  found_label: 'Angezeigte Länder:'
+  no_matches: Kein Land entspricht Ihrer Suche.
+  col_country: Land
+  col_servers: VPN-Server
+  col_proxies: Proxys
+  col_best: Beste Antwortzeit
+  col_list: Liste
+  link_raw: raw
+  link_mirror: Spiegelserver
+  links_heading: Direkte Links
+  links_lead: Fügen Sie einen raw- oder jsDelivr-Link in Ihren Client ein. Alle Dateien liegen im Branch servers.
+  link_fresh_txt: Alle VPN-Server
+  link_fresh_desc: Ein Freigabelink pro Zeile, mit Flagge, Land und Antwortzeit als Titel.
+  link_proxies_txt: Alle kostenlosen Proxys
+  link_proxies_desc: Geprüfte HTTP- und SOCKS5-Proxys ohne Anmeldung.
+  link_http_txt: Nur HTTP-Proxys
+  link_http_desc: Gefiltert auf Zeilen mit http://.
+  link_socks5_txt: Nur SOCKS5-Proxys
+  link_socks5_desc: Gefiltert auf Zeilen mit socks5://.
+  link_fresh_json: JSON-Übersicht
+  link_fresh_json_desc: Zeitstempel, Anzahl, Werte pro Land und beste Antwortzeiten.
+  link_proxies_json: JSON mit Proxy-Zahlen
+  link_proxies_json_desc: Zeitstempel, Aufschlüsselung nach Protokoll und Länder der Proxys.
+  link_branch: README und Länderdateien im Branch
+  link_branch_desc: servers/DE.txt und alle generierten Dateien auf GitHub ansehen.
+  use_heading: So verwenden Sie diese Listen
+  use_app_title: Proxy Workbench
+  use_app_text: Liest diese Liste zuerst, wenn Sie auf „Verbinden“ oder „Suchen“ klicken, und prüft die Einträge anschließend erneut über Ihr eigenes Netzwerk.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Fügen Sie ein Abonnement hinzu und setzen Sie den raw- oder jsDelivr-Link zu fresh.txt oder einer Länderdatei wie servers/DE.txt ein.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Öffnen Sie „Abonnements“, fügen Sie einen Eintrag hinzu, setzen Sie den Link ein und aktualisieren Sie das Abonnement.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Öffnen Sie Proxy Workbench, prüfen Sie die Liste über Ihr Netzwerk und exportieren Sie ein Clash-Profil.
+  use_curl_title: curl für Proxys
+  use_curl_text: Verwenden Sie eine beliebige Zeile aus proxies/http.txt oder proxies/socks5.txt.
+  noscript_text: JavaScript ist ausgeschaltet. Karte und Suche benötigen JavaScript, aber alle direkten Links unten funktionieren auch ohne JavaScript.
+  caution_text: Diese Server und Proxys gehören fremden Personen. Sie können sehen, welche Websites Sie öffnen, und Datenverkehr ohne HTTPS mitlesen. Geben Sie dort keine Passwörter ein, öffnen Sie keine E-Mails und nutzen Sie darüber kein Onlinebanking. Eine Prüfung durch GitHub zeigt nur, wie ein Server zu diesem Zeitpunkt von GitHub aus geantwortet hat.
+es:
+  nav: Servidores
+  title: Lista en directo de servidores VPN comprobados y proxies gratis · Proxy Workbench
+  description: Cada 3 horas, GitHub comprueba servidores VPN abiertos y proxies HTTP/SOCKS5, y determina el país real de salida. Mapa del mundo, lista de países con búsqueda y enlaces directos.
+  heading: Servidores públicos comprobados y proxies gratis
+  lead: Cada 3 horas, GitHub comprueba listas públicas de terceros y conserva solo las direcciones que han abierto una página y mostrado su país de salida. Copie un enlace para su aplicación o descargue Proxy Workbench.
+  btn_download: Descargar la aplicación
+  btn_copy: Copiar la lista
+  btn_star: Dar una estrella en GitHub
+  copied: Copiado
+  copy_failed: No se ha podido copiar automáticamente. Use el enlace de abajo.
+  copy_url: Copiar enlace
+  loading: Cargando los resultados de la última comprobación...
+  error_load: No se puede cargar el resumen en directo ahora mismo. Los enlaces directos de abajo siguen funcionando.
+  from_mirror: Cargado desde un espejo
+  checked_prefix: Comprobado
+  checked_proxies_prefix: proxies
+  just_now: ahora mismo
+  min_one: hace 1 minuto
+  min_many: hace {n} minutos
+  hour_one: hace 1 hora
+  hour_many: hace {n} horas
+  day_one: hace 1 día
+  day_many: hace {n} días
+  stat_servers: Servidores VPN
+  stat_countries: Países
+  stat_proxies: Proxies gratis
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Dónde están las salidas comprobadas
+  map_filter_label: Capa del mapa
+  map_all: Todos
+  map_vpn: VPN
+  map_proxies: Proxies
+  map_aria: Mapa de puntos del mundo con países que tienen servidores VPN comprobados y proxies gratis
+  map_legend_low: Menos
+  map_legend_high: Más
+  map_tip_servers: '{n} servidores VPN'
+  map_tip_proxies: '{n} proxies'
+  map_tip_best: 'mejor: {ms} ms'
+  map_tip_none: ninguno en esta comprobación
+  table_heading: Países
+  search_placeholder: Buscar país o código (DE, Japón...)
+  search_label: Buscar países
+  sort_label: Ordenar por
+  sort_servers: Más servidores VPN
+  sort_name: Nombre del país
+  sort_proxies: Más proxies
+  clear_filter: Mostrar todos
+  found_label: 'Países mostrados:'
+  no_matches: No hay ningún país que coincida con su búsqueda.
+  col_country: País
+  col_servers: Servidores VPN
+  col_proxies: Proxies
+  col_best: Mejor respuesta
+  col_list: Lista
+  link_raw: raw
+  link_mirror: espejo
+  links_heading: Enlaces directos
+  links_lead: Pegue en su cliente cualquier enlace raw o de jsDelivr. Todos los archivos están en la rama servers.
+  link_fresh_txt: Todos los servidores VPN
+  link_fresh_desc: Un enlace para compartir por línea, con bandera, país y tiempo de respuesta en el título.
+  link_proxies_txt: Todos los proxies gratis
+  link_proxies_desc: Proxies HTTP y SOCKS5 comprobados, sin credenciales.
+  link_http_txt: Solo proxies HTTP
+  link_http_desc: Filtrado para mostrar líneas http://.
+  link_socks5_txt: Solo proxies SOCKS5
+  link_socks5_desc: Filtrado para mostrar líneas socks5://.
+  link_fresh_json: Resumen JSON
+  link_fresh_json_desc: Fecha y hora, cantidades, cifras por país y mejores tiempos de respuesta.
+  link_proxies_json: JSON con el recuento de proxies
+  link_proxies_json_desc: Fecha y hora, desglose por protocolo y países de los proxies.
+  link_branch: README de la rama y archivos por país
+  link_branch_desc: Explore servers/DE.txt y todos los archivos generados en GitHub.
+  use_heading: Cómo usar estas listas
+  use_app_title: Proxy Workbench
+  use_app_text: Lee esta lista al pulsar Conectar o Buscar y después vuelve a comprobar las direcciones desde su propia red.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Añada una suscripción y pegue el enlace raw o de jsDelivr a fresh.txt o a un archivo de país, como servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Abra Suscripciones, añada una entrada, pegue el enlace y actualice la suscripción.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Abra Proxy Workbench, compruebe la lista desde su red y exporte un perfil de Clash.
+  use_curl_title: curl para proxies
+  use_curl_text: Use cualquier línea de proxies/http.txt o proxies/socks5.txt.
+  noscript_text: JavaScript está desactivado. El mapa y la búsqueda necesitan JavaScript, pero todos los enlaces directos de abajo funcionan sin él.
+  caution_text: Estos servidores y proxies pertenecen a desconocidos. Pueden ver qué sitios abre y leer el tráfico que no use HTTPS. No introduzca contraseñas ni acceda al correo o al banco a través de ellos. La comprobación de GitHub solo refleja cómo respondió un servidor a GitHub en ese momento.
+fr:
+  nav: Serveurs
+  title: Liste en direct de serveurs VPN vérifiés et de proxys gratuits · Proxy Workbench
+  description: Toutes les 3 heures, GitHub vérifie des serveurs VPN publics et des proxys HTTP/SOCKS5, ainsi que leur pays de sortie réel. Carte du monde, liste de pays avec recherche et liens directs.
+  heading: Serveurs publics vérifiés et proxys gratuits
+  lead: Toutes les 3 heures, GitHub vérifie des listes publiques de tiers et ne garde que les adresses qui ont ouvert une page et indiqué leur pays de sortie. Copiez un lien pour votre programme ou téléchargez Proxy Workbench.
+  btn_download: Télécharger l’application
+  btn_copy: Copier la liste
+  btn_star: Ajouter une étoile sur GitHub
+  copied: Copié
+  copy_failed: La copie automatique a échoué. Utilisez le lien ci-dessous.
+  copy_url: Copier le lien
+  loading: Chargement des derniers résultats de vérification...
+  error_load: Impossible de charger le résumé en direct pour le moment. Les liens directs ci-dessous fonctionnent toujours.
+  from_mirror: Chargé depuis un miroir
+  checked_prefix: Vérifié
+  checked_proxies_prefix: proxys
+  just_now: à l’instant
+  min_one: il y a 1 minute
+  min_many: il y a {n} minutes
+  hour_one: il y a 1 heure
+  hour_many: il y a {n} heures
+  day_one: il y a 1 jour
+  day_many: il y a {n} jours
+  stat_servers: Serveurs VPN
+  stat_countries: Pays
+  stat_proxies: Proxys gratuits
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Pays des adresses de sortie vérifiées
+  map_filter_label: Couche de la carte
+  map_all: Tout
+  map_vpn: VPN
+  map_proxies: Proxys
+  map_aria: Carte du monde en points indiquant les pays avec des serveurs VPN vérifiés et des proxys gratuits
+  map_legend_low: Moins
+  map_legend_high: Plus
+  map_tip_servers: '{n} serveurs VPN'
+  map_tip_proxies: '{n} proxys'
+  map_tip_best: 'meilleur temps : {ms} ms'
+  map_tip_none: aucun lors de cette vérification
+  table_heading: Pays
+  search_placeholder: Rechercher un pays ou un code (DE, Japon...)
+  search_label: Rechercher des pays
+  sort_label: Trier par
+  sort_servers: Nombre de serveurs VPN
+  sort_name: Nom du pays
+  sort_proxies: Nombre de proxys
+  clear_filter: Tout afficher
+  found_label: 'Pays affichés :'
+  no_matches: Aucun pays ne correspond à votre recherche.
+  col_country: Pays
+  col_servers: Serveurs VPN
+  col_proxies: Proxys
+  col_best: Meilleur temps de réponse
+  col_list: Liste
+  link_raw: brut
+  link_mirror: miroir
+  links_heading: Liens directs
+  links_lead: Collez un lien raw ou jsDelivr dans votre client. Tous les fichiers se trouvent dans la branche servers.
+  link_fresh_txt: Tous les serveurs VPN
+  link_fresh_desc: Un lien par ligne, avec le drapeau, le pays et le temps de réponse dans le titre.
+  link_proxies_txt: Tous les proxys gratuits
+  link_proxies_desc: Proxys HTTP et SOCKS5 vérifiés, sans identifiant.
+  link_http_txt: Proxys HTTP uniquement
+  link_http_desc: Filtré pour ne garder que les lignes http://.
+  link_socks5_txt: Proxys SOCKS5 uniquement
+  link_socks5_desc: Filtré pour ne garder que les lignes socks5://.
+  link_fresh_json: Résumé JSON
+  link_fresh_json_desc: Horodatage, nombres par pays et meilleurs temps de réponse.
+  link_proxies_json: Nombre de proxys au format JSON
+  link_proxies_json_desc: Horodatage, répartition par protocole et pays des proxys.
+  link_branch: README de la branche et fichiers par pays
+  link_branch_desc: Parcourez servers/DE.txt et tous les fichiers générés sur GitHub.
+  use_heading: Comment utiliser ces listes
+  use_app_title: Proxy Workbench
+  use_app_text: L’application consulte d’abord cette liste quand vous appuyez sur Connecter ou Chercher, puis vérifie à nouveau les adresses depuis votre réseau.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Ajoutez un abonnement et collez le lien raw ou jsDelivr vers fresh.txt ou un fichier de pays, comme servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Ouvrez Abonnements, ajoutez un élément, collez le lien et actualisez l’abonnement.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Ouvrez Proxy Workbench, vérifiez la liste sur votre réseau et exportez un profil Clash.
+  use_curl_title: curl pour les proxys
+  use_curl_text: Utilisez une ligne de proxies/http.txt ou proxies/socks5.txt.
+  noscript_text: JavaScript est désactivé. La carte et la recherche en ont besoin, mais tous les liens directs ci-dessous fonctionnent sans lui.
+  caution_text: Ces serveurs et proxys appartiennent à des inconnus. Leurs propriétaires peuvent voir les sites que vous ouvrez et lire le trafic sans HTTPS. N’y saisissez pas de mots de passe, n’y ouvrez pas votre messagerie et n’utilisez pas votre banque par leur intermédiaire. Une vérification depuis GitHub indique seulement comment un serveur a répondu à GitHub à ce moment-là.
+it:
+  nav: Server
+  title: Elenco aggiornato di server VPN verificati e proxy gratuiti · Proxy Workbench
+  description: Ogni 3 ore GitHub verifica server VPN pubblici e proxy HTTP/SOCKS5, con il paese reale da cui escono. Mappa del mondo, ricerca per paese e link diretti.
+  heading: Server pubblici verificati e proxy gratuiti
+  lead: Ogni 3 ore GitHub controlla elenchi pubblici di terzi e conserva solo gli indirizzi che hanno aperto una pagina e mostrato il paese di uscita. Copia un link per la tua app o scarica Proxy Workbench.
+  btn_download: Scarica l’app
+  btn_copy: Copia elenco
+  btn_star: Metti una stella su GitHub
+  copied: Copiato
+  copy_failed: Impossibile copiare automaticamente. Usa il link qui sotto.
+  copy_url: Copia link
+  loading: Caricamento dei risultati dell’ultimo controllo...
+  error_load: Impossibile caricare il riepilogo aggiornato. I link diretti qui sotto funzionano comunque.
+  from_mirror: Caricato da uno specchio
+  checked_prefix: Controllato
+  checked_proxies_prefix: proxy
+  just_now: proprio ora
+  min_one: 1 minuto fa
+  min_many: '{n} minuti fa'
+  hour_one: 1 ora fa
+  hour_many: '{n} ore fa'
+  day_one: 1 giorno fa
+  day_many: '{n} giorni fa'
+  stat_servers: Server VPN
+  stat_countries: Paesi
+  stat_proxies: Proxy gratuiti
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Dove si trovano le uscite verificate
+  map_filter_label: Livello della mappa
+  map_all: Tutti
+  map_vpn: VPN
+  map_proxies: Proxy
+  map_aria: Mappa a punti del mondo con i paesi in cui sono presenti server VPN e proxy gratuiti verificati
+  map_legend_low: Meno
+  map_legend_high: Più
+  map_tip_servers: '{n} server VPN'
+  map_tip_proxies: '{n} proxy'
+  map_tip_best: 'migliore: {ms} ms'
+  map_tip_none: nessuno in questo controllo
+  table_heading: Paesi
+  search_placeholder: Cerca un paese o un codice (DE, Giappone...)
+  search_label: Cerca paesi
+  sort_label: Ordina per
+  sort_servers: Più server VPN
+  sort_name: Nome del paese
+  sort_proxies: Più proxy
+  clear_filter: Mostra tutti
+  found_label: 'Paesi mostrati:'
+  no_matches: Nessun paese corrisponde alla ricerca.
+  col_country: Paese
+  col_servers: Server VPN
+  col_proxies: Proxy
+  col_best: Risposta migliore
+  col_list: Elenco
+  link_raw: raw
+  link_mirror: specchio
+  links_heading: Link diretti
+  links_lead: Incolla nel tuo client un link raw o jsDelivr. Tutti i file si trovano nel branch servers.
+  link_fresh_txt: Tutti i server VPN
+  link_fresh_desc: Un link condivisibile per riga, con bandiera, paese e tempo di risposta nel titolo.
+  link_proxies_txt: Tutti i proxy gratuiti
+  link_proxies_desc: Proxy HTTP e SOCKS5 verificati, senza credenziali.
+  link_http_txt: Solo proxy HTTP
+  link_http_desc: Solo righe http://.
+  link_socks5_txt: Solo proxy SOCKS5
+  link_socks5_desc: Solo righe socks5://.
+  link_fresh_json: Riepilogo JSON
+  link_fresh_json_desc: Data e ora, conteggi, numeri per paese e migliori tempi di risposta.
+  link_proxies_json: Conteggio proxy JSON
+  link_proxies_json_desc: Data e ora, suddivisione per protocollo e paesi dei proxy.
+  link_branch: README del branch e file per paese
+  link_branch_desc: Sfoglia servers/DE.txt e tutti i file generati su GitHub.
+  use_heading: Come usare questi elenchi
+  use_app_title: Proxy Workbench
+  use_app_text: Quando premi Connetti o Cerca, legge prima questo elenco e poi ricontrolla gli indirizzi dalla tua rete.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Aggiungi un abbonamento e incolla il link raw o jsDelivr a fresh.txt o a un file del paese, per esempio servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Apri Abbonamenti, aggiungi una voce, incolla il link e aggiorna l’abbonamento.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Apri Proxy Workbench, controlla l’elenco dalla tua rete ed esporta un profilo Clash.
+  use_curl_title: curl per proxy
+  use_curl_text: Usa una riga qualsiasi di proxies/http.txt o proxies/socks5.txt.
+  noscript_text: JavaScript è disattivato. La mappa e la ricerca richiedono JavaScript, ma tutti i link diretti qui sotto funzionano anche senza.
+  caution_text: Questi server e proxy appartengono a sconosciuti. Possono vedere quali siti apri e leggere il traffico senza HTTPS. Non inserire password, non aprire la posta e non usare la banca tramite questi server. Un controllo da GitHub mostra solo come ha risposto un server a GitHub in quel momento.
+ja:
+  nav: サーバー
+  title: 確認済みVPNサーバーと無料プロキシの最新リスト · Proxy Workbench
+  description: GitHubが3時間ごとに、実際の接続元の国を確認できる公開VPNサーバーとHTTP/SOCKS5プロキシを調べます。世界地図、国名検索、直接リンクを利用できます。
+  heading: 確認済みの公開サーバーと無料プロキシ
+  lead: GitHubは3時間ごとに公開されている第三者のリストを調べ、ページが開き、接続元の国を確認できた項目だけを残します。アプリにリンクをコピーするか、Proxy Workbenchをダウンロードしてください。
+  btn_download: アプリをダウンロード
+  btn_copy: リストをコピー
+  btn_star: GitHubでスターを付ける
+  copied: コピーしました
+  copy_failed: 自動でコピーできませんでした。下のリンクを使ってください。
+  copy_url: リンクをコピー
+  loading: 最新の確認結果を読み込んでいます...
+  error_load: 現在、最新情報を読み込めません。下の直接リンクは引き続き使えます。
+  from_mirror: ミラーから読み込みました
+  checked_prefix: 確認日時
+  checked_proxies_prefix: プロキシ
+  just_now: たった今
+  min_one: 1分前
+  min_many: '{n}分前'
+  hour_one: 1時間前
+  hour_many: '{n}時間前'
+  day_one: 1日前
+  day_many: '{n}日前'
+  stat_servers: VPNサーバー
+  stat_countries: 国
+  stat_proxies: 無料プロキシ
+  stat_proxies_sub: HTTP {http} · SOCKS5 {socks5}
+  map_heading: 確認済みサーバーの接続先
+  map_filter_label: 地図の表示
+  map_all: すべて
+  map_vpn: VPN
+  map_proxies: プロキシ
+  map_aria: 確認済みのVPNサーバーと無料プロキシがある国を示す世界のドット地図
+  map_legend_low: 少ない
+  map_legend_high: 多い
+  map_tip_servers: VPNサーバー {n} 台
+  map_tip_proxies: プロキシ {n} 件
+  map_tip_best: 最速 {ms} ms
+  map_tip_none: 今回の確認ではありません
+  table_heading: 国
+  search_placeholder: 国名またはコードで検索（DE、日本など）
+  search_label: 国を検索
+  sort_label: 並べ替え
+  sort_servers: VPNサーバー数の多い順
+  sort_name: 国名順
+  sort_proxies: プロキシ数の多い順
+  clear_filter: すべて表示
+  found_label: 表示中の国：
+  no_matches: 検索に一致する国はありません。
+  col_country: 国
+  col_servers: VPNサーバー
+  col_proxies: プロキシ
+  col_best: 最速応答
+  col_list: リスト
+  link_raw: raw
+  link_mirror: ミラー
+  links_heading: 直接リンク
+  links_lead: rawまたはjsDelivrのリンクをクライアントに貼り付けてください。すべてのファイルはserversブランチにあります。
+  link_fresh_txt: すべてのVPNサーバー
+  link_fresh_desc: 1行に共有リンク1件。旗、国名、応答時間が表示されます。
+  link_proxies_txt: すべての無料プロキシ
+  link_proxies_desc: ログイン不要の確認済みHTTPおよびSOCKS5プロキシ。
+  link_http_txt: HTTPプロキシのみ
+  link_http_desc: http://で始まる行のみ。
+  link_socks5_txt: SOCKS5プロキシのみ
+  link_socks5_desc: socks5://で始まる行のみ。
+  link_fresh_json: 概要JSON
+  link_fresh_json_desc: 確認日時、件数、国別の数、最速の応答時間。
+  link_proxies_json: プロキシ件数JSON
+  link_proxies_json_desc: 確認日時、プロトコル別の内訳、プロキシの国。
+  link_branch: ブランチのREADMEと国別ファイル
+  link_branch_desc: servers/DE.txtやGitHub上の生成ファイルを表示します。
+  use_heading: リストの使い方
+  use_app_title: Proxy Workbench
+  use_app_text: 接続または検索を押すと、まずこのリストを読み込み、その後、お使いのネットワークから各項目を再確認します。
+  use_hiddify_title: Hiddify
+  use_hiddify_text: サブスクリプションを追加し、fresh.txtまたはservers/DE.txtのような国別ファイルのrawかjsDelivrリンクを貼り付けます。
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: サブスクリプションを開き、項目を追加してリンクを貼り付け、サブスクリプションを更新します。
+  use_clash_title: Clash (Mihomo、FlClash、Clash Verge)
+  use_clash_text: Proxy Workbenchを開き、お使いのネットワークからリストを確認して、Clashプロファイルを書き出します。
+  use_curl_title: プロキシ用curl
+  use_curl_text: proxies/http.txtまたはproxies/socks5.txtの行を使います。
+  noscript_text: JavaScriptが無効です。地図と検索にはJavaScriptが必要ですが、下の直接リンクはすべて使えます。
+  caution_text: これらのサーバーやプロキシは第三者が運営しています。アクセスしたサイトを知られたり、HTTPSでない通信を読まれたりする可能性があります。パスワードを入力したり、メールや銀行を利用したりしないでください。GitHubからの確認結果は、その時点でGitHubから見たサーバーの応答を示すものです。
+pl:
+  nav: Serwery
+  title: Aktualna lista sprawdzonych serwerów VPN i darmowych proxy · Proxy Workbench
+  description: Co 3 godziny GitHub sprawdza publiczne serwery VPN oraz proxy HTTP/SOCKS5 i ustala kraj ich wyjścia. Mapa świata, wyszukiwarka krajów i bezpośrednie linki.
+  heading: Sprawdzone serwery publiczne i darmowe proxy
+  lead: Co 3 godziny GitHub sprawdza publiczne listy innych osób i zostawia tylko wpisy, które otworzyły stronę i pokazały kraj wyjścia. Skopiuj link do swojej aplikacji lub pobierz Proxy Workbench.
+  btn_download: Pobierz aplikację
+  btn_copy: Kopiuj listę
+  btn_star: Dodaj gwiazdkę na GitHubie
+  copied: Skopiowano
+  copy_failed: Nie udało się skopiować automatycznie. Użyj linku poniżej.
+  copy_url: Kopiuj link
+  loading: Wczytywanie najnowszych wyników sprawdzania...
+  error_load: Nie udało się teraz wczytać podsumowania. Bezpośrednie linki poniżej nadal działają.
+  from_mirror: Wczytano z lustra
+  checked_prefix: Sprawdzono
+  checked_proxies_prefix: proxy
+  just_now: przed chwilą
+  min_one: 1 minutę temu
+  min_few: '{n} minuty temu'
+  min_many: '{n} minut temu'
+  hour_one: 1 godzinę temu
+  hour_few: '{n} godziny temu'
+  hour_many: '{n} godzin temu'
+  day_one: 1 dzień temu
+  day_few: '{n} dni temu'
+  day_many: '{n} dni temu'
+  stat_servers: Serwery VPN
+  stat_countries: Kraje
+  stat_proxies: Darmowe proxy
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Gdzie znajdują się sprawdzone serwery
+  map_filter_label: Warstwa mapy
+  map_all: Wszystkie
+  map_vpn: VPN
+  map_proxies: Proxy
+  map_aria: Mapa świata z krajami, w których są sprawdzone serwery VPN i darmowe proxy
+  map_legend_low: Mniej
+  map_legend_high: Więcej
+  map_tip_servers: 'Serwery VPN: {n}'
+  map_tip_proxies: 'Proxy: {n}'
+  map_tip_best: 'najlepszy wynik: {ms} ms'
+  map_tip_none: brak w tym sprawdzeniu
+  table_heading: Kraje
+  search_placeholder: Szukaj kraju lub kodu (DE, Japonia...)
+  search_label: Szukaj krajów
+  sort_label: Sortuj według
+  sort_servers: Liczby serwerów VPN
+  sort_name: Nazwy kraju
+  sort_proxies: Liczby proxy
+  clear_filter: Pokaż wszystkie
+  found_label: 'Pokazane kraje:'
+  no_matches: Brak krajów pasujących do wyszukiwania.
+  col_country: Kraj
+  col_servers: Serwery VPN
+  col_proxies: Proxy
+  col_best: Najlepszy czas odpowiedzi
+  col_list: Lista
+  link_raw: raw
+  link_mirror: lustro
+  links_heading: Bezpośrednie linki
+  links_lead: Wklej dowolny link raw lub jsDelivr do swojego klienta. Wszystkie pliki są w gałęzi servers.
+  link_fresh_txt: Wszystkie serwery VPN
+  link_fresh_desc: Jeden link w każdym wierszu, z flagą, krajem i czasem odpowiedzi.
+  link_proxies_txt: Wszystkie darmowe proxy
+  link_proxies_desc: Sprawdzone proxy HTTP i SOCKS5 bez logowania.
+  link_http_txt: Tylko proxy HTTP
+  link_http_desc: Tylko wiersze http://.
+  link_socks5_txt: Tylko proxy SOCKS5
+  link_socks5_desc: Tylko wiersze socks5://.
+  link_fresh_json: Podsumowanie JSON
+  link_fresh_json_desc: Czas sprawdzenia, liczby, dane dla krajów i najlepsze czasy odpowiedzi.
+  link_proxies_json: Liczby proxy w JSON
+  link_proxies_json_desc: Czas sprawdzenia, podział według protokołu i kraje dla proxy.
+  link_branch: README gałęzi i pliki krajów
+  link_branch_desc: Przeglądaj servers/DE.txt i wszystkie wygenerowane pliki na GitHubie.
+  use_heading: Jak korzystać z tych list
+  use_app_title: Proxy Workbench
+  use_app_text: Najpierw czyta tę listę po naciśnięciu Połącz lub Szukaj, a potem ponownie sprawdza wpisy w Twojej sieci.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Dodaj subskrypcję i wklej link raw lub jsDelivr do fresh.txt albo pliku kraju, na przykład servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Otwórz Subscriptions, dodaj pozycję, wklej link i zaktualizuj subskrypcję.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Otwórz Proxy Workbench, sprawdź listę w swojej sieci i wyeksportuj profil Clash.
+  use_curl_title: curl dla proxy
+  use_curl_text: Użyj dowolnego wiersza z proxies/http.txt lub proxies/socks5.txt.
+  noscript_text: JavaScript jest wyłączony. Mapa i wyszukiwanie wymagają JavaScriptu, ale wszystkie bezpośrednie linki poniżej działają bez niego.
+  caution_text: Te serwery i proxy należą do nieznajomych. Ich właściciele widzą, jakie strony otwierasz, i mogą czytać ruch bez HTTPS. Nie wpisuj przez nie haseł, nie otwieraj poczty ani banku. Sprawdzenie z GitHuba pokazuje tylko, jak serwer odpowiedział z GitHuba w danym momencie.
+pt:
+  nav: Servidores
+  title: Lista ao vivo de servidores VPN verificados e proxies grátis · Proxy Workbench
+  description: A cada 3 horas, o GitHub verifica servidores VPN públicos e proxies HTTP/SOCKS5 e identifica o país real de saída. Mapa-múndi, busca por país e links diretos.
+  heading: Servidores públicos verificados e proxies grátis
+  lead: A cada 3 horas, o GitHub verifica listas públicas de terceiros e mantém apenas os endereços que abriram uma página e mostraram o país real de saída. Copie um link para seu aplicativo ou baixe o Proxy Workbench.
+  btn_download: Baixar o aplicativo
+  btn_copy: Copiar lista
+  btn_star: Favoritar no GitHub
+  copied: Copiado
+  copy_failed: Não foi possível copiar automaticamente. Use o link abaixo.
+  copy_url: Copiar link
+  loading: Carregando os resultados da verificação mais recente...
+  error_load: Não foi possível carregar o resumo ao vivo agora. Os links diretos abaixo continuam funcionando.
+  from_mirror: Carregado do espelho
+  checked_prefix: Verificado
+  checked_proxies_prefix: proxies
+  just_now: agora mesmo
+  min_one: há 1 minuto
+  min_many: há {n} minutos
+  hour_one: há 1 hora
+  hour_many: há {n} horas
+  day_one: há 1 dia
+  day_many: há {n} dias
+  stat_servers: Servidores VPN
+  stat_countries: Países
+  stat_proxies: Proxies grátis
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Onde estão as saídas verificadas
+  map_filter_label: Camada do mapa
+  map_all: Todos
+  map_vpn: VPN
+  map_proxies: Proxies
+  map_aria: Mapa pontilhado do mundo com países que têm servidores VPN e proxies grátis verificados
+  map_legend_low: Menos
+  map_legend_high: Mais
+  map_tip_servers: '{n} servidores VPN'
+  map_tip_proxies: '{n} proxies'
+  map_tip_best: 'melhor: {ms} ms'
+  map_tip_none: nenhum nesta verificação
+  table_heading: Países
+  search_placeholder: Buscar país ou código (DE, Japão...)
+  search_label: Buscar países
+  sort_label: Ordenar por
+  sort_servers: Mais servidores VPN
+  sort_name: Nome do país
+  sort_proxies: Mais proxies
+  clear_filter: Mostrar todos
+  found_label: 'Países exibidos:'
+  no_matches: Nenhum país corresponde à sua busca.
+  col_country: País
+  col_servers: Servidores VPN
+  col_proxies: Proxies
+  col_best: Melhor resposta
+  col_list: Lista
+  link_raw: raw
+  link_mirror: espelho
+  links_heading: Links diretos
+  links_lead: Cole qualquer link raw ou jsDelivr no seu cliente. Todos os arquivos ficam na branch servers.
+  link_fresh_txt: Todos os servidores VPN
+  link_fresh_desc: Um link compartilhável por linha, com bandeira, país e tempo de resposta no título.
+  link_proxies_txt: Todos os proxies grátis
+  link_proxies_desc: Proxies HTTP e SOCKS5 verificados, sem login.
+  link_http_txt: Somente proxies HTTP
+  link_http_desc: Filtrado para linhas http://.
+  link_socks5_txt: Somente proxies SOCKS5
+  link_socks5_desc: Filtrado para linhas socks5://.
+  link_fresh_json: Resumo JSON
+  link_fresh_json_desc: Data e hora, totais, números por país e melhores tempos de resposta.
+  link_proxies_json: JSON com totais de proxies
+  link_proxies_json_desc: Data e hora, divisão por protocolo e países dos proxies.
+  link_branch: README da branch e arquivos por país
+  link_branch_desc: Veja servers/DE.txt e todos os arquivos gerados no GitHub.
+  use_heading: Como usar estas listas
+  use_app_title: Proxy Workbench
+  use_app_text: Lê esta lista primeiro quando você pressiona Conectar ou Buscar e depois verifica os endereços novamente na sua própria rede.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Adicione uma assinatura e cole o link raw ou jsDelivr de fresh.txt ou de um arquivo de país, como servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Abra Assinaturas, adicione um item, cole o link e atualize a assinatura.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Abra o Proxy Workbench, verifique a lista na sua rede e exporte um perfil do Clash.
+  use_curl_title: curl para proxies
+  use_curl_text: Use qualquer linha de proxies/http.txt ou proxies/socks5.txt.
+  noscript_text: O JavaScript está desativado. O mapa e a busca precisam de JavaScript, mas todos os links diretos abaixo funcionam sem ele.
+  caution_text: Esses servidores e proxies pertencem a desconhecidos. Eles podem ver quais sites você acessa e ler o tráfego sem HTTPS. Não digite senhas, não abra seu e-mail nem acesse seu banco por eles. Uma verificação feita pelo GitHub mostra apenas como o servidor respondeu ao GitHub naquele momento.
+tr:
+  nav: Sunucular
+  title: Kontrol edilmiş VPN sunucuları ve ücretsiz proxy’lerin canlı listesi · Proxy Workbench
+  description: GitHub, açık VPN sunucularını ve HTTP/SOCKS5 proxy’leri gerçek çıkış ülkeleriyle 3 saatte bir kontrol eder. Dünya haritası, aranabilir ülke listesi ve doğrudan bağlantılar.
+  heading: Kontrol edilmiş herkese açık sunucular ve ücretsiz proxy’ler
+  lead: GitHub, herkese açık üçüncü taraf listelerini 3 saatte bir kontrol eder; yalnızca bir sayfayı açıp çıkış ülkesini gösteren kayıtları tutar. Uygulamanızda kullanmak için bir bağlantı kopyalayın veya Proxy Workbench’i indirin.
+  btn_download: Uygulamayı indirin
+  btn_copy: Listeyi kopyalayın
+  btn_star: GitHub’da yıldız verin
+  copied: Kopyalandı
+  copy_failed: Otomatik olarak kopyalanamadı. Aşağıdaki bağlantıyı kullanın.
+  copy_url: Bağlantıyı kopyalayın
+  loading: Son kontrolün sonuçları yükleniyor...
+  error_load: Canlı özet şu anda yüklenemedi. Aşağıdaki doğrudan bağlantılar çalışıyor.
+  from_mirror: Aynadan yüklendi
+  checked_prefix: Kontrol zamanı
+  checked_proxies_prefix: proxy
+  just_now: az önce
+  min_one: '{n} dakika önce'
+  hour_one: '{n} saat önce'
+  day_one: '{n} gün önce'
+  stat_servers: VPN sunucusu
+  stat_countries: Ülke
+  stat_proxies: Ücretsiz proxy
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Kontrol edilmiş çıkışların bulunduğu yerler
+  map_filter_label: Harita katmanı
+  map_all: Tümü
+  map_vpn: VPN
+  map_proxies: Proxy’ler
+  map_aria: Kontrol edilmiş VPN sunucuları ve ücretsiz proxy’lerin bulunduğu ülkeleri gösteren noktalı dünya haritası
+  map_legend_low: Az
+  map_legend_high: Çok
+  map_tip_servers: '{n} VPN sunucusu'
+  map_tip_proxies: '{n} proxy'
+  map_tip_best: 'en iyi yanıt: {ms} ms'
+  map_tip_none: bu kontrolde yok
+  table_heading: Ülkeler
+  search_placeholder: Ülke veya kod arayın (DE, Japonya...)
+  search_label: Ülkelerde arayın
+  sort_label: Sıralama ölçütü
+  sort_servers: VPN sunucusu sayısı
+  sort_name: Ülke adı
+  sort_proxies: Proxy sayısı
+  clear_filter: Tümünü göster
+  found_label: 'Gösterilen ülkeler:'
+  no_matches: Aramanızla eşleşen ülke yok.
+  col_country: Ülke
+  col_servers: VPN sunucuları
+  col_proxies: Proxy’ler
+  col_best: En iyi yanıt süresi
+  col_list: Liste
+  link_raw: raw
+  link_mirror: ayna
+  links_heading: Doğrudan bağlantılar
+  links_lead: İstediğiniz raw veya jsDelivr bağlantısını istemcinize yapıştırın. Tüm dosyalar servers dalında bulunur.
+  link_fresh_txt: Tüm VPN sunucuları
+  link_fresh_desc: Her satırda bir paylaşım bağlantısı; başlığında bayrak, ülke ve yanıt süresi bulunur.
+  link_proxies_txt: Tüm ücretsiz proxy’ler
+  link_proxies_desc: Kontrol edilmiş, oturum açma gerektirmeyen HTTP ve SOCKS5 proxy’leri.
+  link_http_txt: Yalnızca HTTP proxy’leri
+  link_http_desc: Yalnızca http:// satırları.
+  link_socks5_txt: Yalnızca SOCKS5 proxy’leri
+  link_socks5_desc: Yalnızca socks5:// satırları.
+  link_fresh_json: Özet JSON’u
+  link_fresh_json_desc: Zaman damgası, sayılar, ülke başına kayıt sayısı ve en iyi yanıt süreleri.
+  link_proxies_json: Proxy sayıları JSON’u
+  link_proxies_json_desc: Proxy’ler için zaman damgası, protokol dağılımı ve ülkeler.
+  link_branch: Dal README’si ve ülke dosyaları
+  link_branch_desc: GitHub’da servers/DE.txt dosyasına ve oluşturulan tüm dosyalara göz atın.
+  use_heading: Bu listeleri kullanma
+  use_app_title: Proxy Workbench
+  use_app_text: Bağlan veya Bul’a bastığınızda önce bu listeyi okur, ardından kayıtları kendi ağınızdan yeniden kontrol eder.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Bir abonelik ekleyin ve fresh.txt veya servers/DE.txt gibi bir ülke dosyasının raw ya da jsDelivr bağlantısını yapıştırın.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Abonelikler’i açın, bir öğe ekleyin, bağlantıyı yapıştırın ve aboneliği güncelleyin.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Proxy Workbench’i açın, listeyi kendi ağınızda kontrol edin ve bir Clash profili dışa aktarın.
+  use_curl_title: Proxy’ler için curl
+  use_curl_text: proxies/http.txt veya proxies/socks5.txt dosyasındaki herhangi bir satırı kullanın.
+  noscript_text: JavaScript kapalı. Harita ve arama için JavaScript gerekir; aşağıdaki tüm doğrudan bağlantılar JavaScript olmadan çalışır.
+  caution_text: Bu sunucuların ve proxy’lerin sahipleri tanımadığınız kişilerdir. Hangi siteleri açtığınızı görebilir ve HTTPS kullanmayan bağlantıların trafiğini okuyabilirler. Bu bağlantılar üzerinden parola girmeyin, e-postanızı açmayın veya bankacılık işlemi yapmayın. GitHub’dan yapılan kontrol yalnızca sunucunun o sırada GitHub’a verdiği yanıtı gösterir.
+  min_many: '{n} dakika önce'
+  hour_many: '{n} saat önce'
+  day_many: '{n} gün önce'
+uk:
+  nav: Сервери
+  title: Список перевірених VPN-серверів і безкоштовних проксі · Proxy Workbench
+  description: Кожні 3 години GitHub перевіряє відкриті VPN-сервери та HTTP/SOCKS5-проксі й визначає країну виходу. Карта світу, пошук країн і прямі посилання.
+  heading: Перевірені публічні сервери та безкоштовні проксі
+  lead: Кожні 3 години GitHub перевіряє відкриті сторонні списки й залишає лише адреси, які відкрили сторінку та показали країну виходу. Скопіюйте посилання для своєї програми або завантажте Proxy Workbench.
+  btn_download: Завантажити застосунок
+  btn_copy: Скопіювати список
+  btn_star: Поставити зірочку на GitHub
+  copied: Скопійовано
+  copy_failed: Не вдалося скопіювати автоматично. Скористайтеся посиланням нижче.
+  copy_url: Скопіювати посилання
+  loading: Завантажуємо результати останньої перевірки...
+  error_load: Зараз не вдалося завантажити актуальну зведену інформацію. Прямі посилання нижче працюють.
+  from_mirror: Завантажено із дзеркала
+  checked_prefix: Перевірено
+  checked_proxies_prefix: проксі
+  just_now: щойно
+  min_one: 1 хвилину тому
+  min_few: '{n} хвилини тому'
+  min_many: '{n} хвилин тому'
+  hour_one: 1 годину тому
+  hour_few: '{n} години тому'
+  hour_many: '{n} годин тому'
+  day_one: 1 день тому
+  day_few: '{n} дні тому'
+  day_many: '{n} днів тому'
+  stat_servers: VPN-сервери
+  stat_countries: Країни
+  stat_proxies: Безкоштовні проксі
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: Де розташовані перевірені сервери
+  map_filter_label: Шар карти
+  map_all: Усі
+  map_vpn: VPN
+  map_proxies: Проксі
+  map_aria: Крапкова карта світу з країнами, де є перевірені VPN-сервери та безкоштовні проксі
+  map_legend_low: Менше
+  map_legend_high: Більше
+  map_tip_servers: '{n} VPN-серверів'
+  map_tip_proxies: '{n} проксі'
+  map_tip_best: 'найкраща відповідь: {ms} мс'
+  map_tip_none: у цій перевірці немає
+  table_heading: Країни
+  search_placeholder: Пошук за країною або кодом (DE, Японія...)
+  search_label: Пошук країн
+  sort_label: Сортувати за
+  sort_servers: Кількістю VPN-серверів
+  sort_name: Назвою країни
+  sort_proxies: Кількістю проксі
+  clear_filter: Показати всі
+  found_label: 'Показано країн:'
+  no_matches: За вашим запитом країн не знайдено.
+  col_country: Країна
+  col_servers: VPN-сервери
+  col_proxies: Проксі
+  col_best: Найкраща відповідь
+  col_list: Список
+  link_raw: raw
+  link_mirror: дзеркало
+  links_heading: Прямі посилання
+  links_lead: Вставте будь-яке посилання raw або jsDelivr у свій клієнт. Усі файли розміщені у гілці servers.
+  link_fresh_txt: Усі VPN-сервери
+  link_fresh_desc: Одне посилання в рядку, із прапором, країною та часом відповіді в назві.
+  link_proxies_txt: Усі безкоштовні проксі
+  link_proxies_desc: Перевірені HTTP- і SOCKS5-проксі без облікових даних.
+  link_http_txt: Лише HTTP-проксі
+  link_http_desc: Лише рядки http://.
+  link_socks5_txt: Лише SOCKS5-проксі
+  link_socks5_desc: Лише рядки socks5://.
+  link_fresh_json: Зведення JSON
+  link_fresh_json_desc: Час перевірки, кількість серверів, дані за країнами та найкращий час відповіді.
+  link_proxies_json: JSON зі статистикою проксі
+  link_proxies_json_desc: Час перевірки, розподіл за протоколами та країни проксі.
+  link_branch: README гілки й файли країн
+  link_branch_desc: Перегляньте servers/DE.txt та всі створені файли на GitHub.
+  use_heading: Як користуватися цими списками
+  use_app_title: Proxy Workbench
+  use_app_text: Спочатку читає цей список, коли ви натискаєте «Підключитися» або «Знайти», а потім ще раз перевіряє записи у вашій мережі.
+  use_hiddify_title: Hiddify
+  use_hiddify_text: Додайте підписку та вставте посилання raw або jsDelivr на fresh.txt чи файл країни, наприклад servers/DE.txt.
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: Відкрийте «Підписки», додайте запис, вставте посилання й оновіть підписку.
+  use_clash_title: Clash (Mihomo, FlClash, Clash Verge)
+  use_clash_text: Відкрийте Proxy Workbench, перевірте список у своїй мережі та експортуйте профіль Clash.
+  use_curl_title: curl для проксі
+  use_curl_text: Скористайтеся будь-яким рядком із proxies/http.txt або proxies/socks5.txt.
+  noscript_text: JavaScript вимкнено. Для карти й пошуку потрібен JavaScript, але всі прямі посилання нижче працюють і без нього.
+  caution_text: Ці сервери та проксі належать незнайомим людям. Вони можуть бачити, які сайти ви відкриваєте, і читати трафік без HTTPS. Не вводьте через них паролі, не відкривайте пошту й не користуйтеся банком. Перевірка з GitHub показує лише те, як сервер відповів із мережі GitHub у той момент.
+zh-CN:
+  nav: 服务器
+  title: 实时查看经过检测的 VPN 服务器和免费代理 · Proxy Workbench
+  description: GitHub 每 3 小时检查一次开放的 VPN 服务器和 HTTP/SOCKS5 代理，并确认其实际出口国家/地区。提供世界地图、可搜索的国家/地区列表和直达链接。
+  heading: 经过检测的公开服务器和免费代理
+  lead: GitHub 每 3 小时检查一次公开的第三方列表，只保留能打开网页并显示实际出口国家/地区的条目。复制链接到您的应用中，或下载 Proxy Workbench。
+  btn_download: 下载应用
+  btn_copy: 复制列表
+  btn_star: 在 GitHub 上点星
+  copied: 已复制
+  copy_failed: 无法自动复制，请使用下方链接。
+  copy_url: 复制链接
+  loading: 正在加载最新检测结果……
+  error_load: 暂时无法加载实时摘要，下方的直达链接仍可使用。
+  from_mirror: 从镜像加载
+  checked_prefix: 已检查
+  checked_proxies_prefix: 个代理
+  just_now: 刚刚
+  min_one: 1 分钟前
+  min_many: '{n} 分钟前'
+  hour_one: 1 小时前
+  hour_many: '{n} 小时前'
+  day_one: 1 天前
+  day_many: '{n} 天前'
+  stat_servers: VPN 服务器
+  stat_countries: 国家/地区
+  stat_proxies: 免费代理
+  stat_proxies_sub: '{http} HTTP · {socks5} SOCKS5'
+  map_heading: 已检测出口的位置
+  map_filter_label: 地图图层
+  map_all: 全部
+  map_vpn: VPN
+  map_proxies: 代理
+  map_aria: 世界点状地图，显示有经过检测的 VPN 服务器和免费代理的国家/地区
+  map_legend_low: 较少
+  map_legend_high: 较多
+  map_tip_servers: '{n} 台 VPN 服务器'
+  map_tip_proxies: '{n} 个代理'
+  map_tip_best: 最快 {ms} 毫秒
+  map_tip_none: 本次未检测到
+  table_heading: 国家/地区
+  search_placeholder: 搜索国家/地区或代码（DE、日本……）
+  search_label: 搜索国家/地区
+  sort_label: 排序方式
+  sort_servers: VPN 服务器数量从多到少
+  sort_name: 国家/地区名称
+  sort_proxies: 代理数量从多到少
+  clear_filter: 显示全部
+  found_label: 显示的国家/地区：
+  no_matches: 没有符合搜索条件的国家/地区。
+  col_country: 国家/地区
+  col_servers: VPN 服务器
+  col_proxies: 代理
+  col_best: 最快响应
+  col_list: 列表
+  link_raw: 原始链接
+  link_mirror: 镜像
+  links_heading: 直达链接
+  links_lead: 将任意 raw 或 jsDelivr 链接粘贴到客户端中。所有文件都在 servers 分支。
+  link_fresh_txt: 所有 VPN 服务器
+  link_fresh_desc: 每行一个分享链接，标题包含国旗、国家/地区和响应时间。
+  link_proxies_txt: 所有免费代理
+  link_proxies_desc: 经过检测的 HTTP 和 SOCKS5 代理，无需登录。
+  link_http_txt: 仅 HTTP 代理
+  link_http_desc: 仅包含 http:// 开头的行。
+  link_socks5_txt: 仅 SOCKS5 代理
+  link_socks5_desc: 仅包含 socks5:// 开头的行。
+  link_fresh_json: 摘要 JSON
+  link_fresh_json_desc: 检测时间、数量、各国家/地区的数量和最快响应时间。
+  link_proxies_json: 代理数量 JSON
+  link_proxies_json_desc: 检测时间、代理协议分类和所在国家/地区。
+  link_branch: 分支 README 和国家/地区文件
+  link_branch_desc: 在 GitHub 上浏览 servers/DE.txt 和所有生成的文件。
+  use_heading: 如何使用这些列表
+  use_app_title: Proxy Workbench
+  use_app_text: 点击“连接”或“查找”时，应用会先读取此列表，再通过您自己的网络重新检测条目。
+  use_hiddify_title: Hiddify
+  use_hiddify_text: 添加订阅，并粘贴 fresh.txt 或某个国家/地区文件（例如 servers/DE.txt）的 raw 或 jsDelivr 链接。
+  use_v2rayn_title: v2rayN
+  use_v2rayn_text: 打开“订阅”，添加一项，粘贴链接并更新订阅。
+  use_clash_title: Clash（Mihomo、FlClash、Clash Verge）
+  use_clash_text: 打开 Proxy Workbench，通过您的网络检查列表，然后导出 Clash 配置。
+  use_curl_title: 使用 curl 连接代理
+  use_curl_text: 使用 proxies/http.txt 或 proxies/socks5.txt 中的任意一行。
+  noscript_text: JavaScript 已关闭。地图和搜索需要 JavaScript，但下方所有直达链接仍可使用。
+  caution_text: 这些服务器和代理属于陌生人。他们能看到您访问了哪些网站，也能读取未使用 HTTPS 加密的流量。请勿通过它们输入密码、查看邮件或使用网银。GitHub 的检测结果只反映服务器当时从 GitHub 获得的响应。

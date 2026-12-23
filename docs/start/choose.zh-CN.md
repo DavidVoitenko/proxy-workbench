@@ -18,6 +18,7 @@ order: 0
 ## 1. 我想打开网站
 
 - **在这台电脑上：**[点一个按钮](connect.zh-CN.md)。
+- **只在浏览器中使用，不安装应用：**[浏览器扩展](browser-extension.md)。
 - **在 Android 手机上：**[在手机上点同一个按钮](phone-android.zh-CN.md)。
 - **在 iPhone 上：**[三种连接方法](phone-iphone.zh-CN.md)。
 - **通过买来的代理：**[连接自己的代理](own-proxy.zh-CN.md)。
@@ -25,7 +26,7 @@ order: 0
 - **Telegram：**[恢复消息连接](telegram.zh-CN.md)。
 - **让所有程序或部分网站通过 VPN：**[选择 VPN 接管哪些连接](whole-computer.zh-CN.md)。
 - **只让一个程序或除一个程序外的所有程序通过 VPN：**[让一个程序使用 VPN](one-program.zh-CN.md)。
-- **电视、游戏机或整个家庭网络：**[在那里使用 VPN](tv-console-router.zh-CN.md)。
+- **电视、游戏机或整个家庭网络：**[在那里使用 VPN](tv-console-router.zh-CN.md)（[PlayStation](playstation.zh-CN.md)、[Nintendo Switch](nintendo-switch.zh-CN.md)、[Xbox](xbox.zh-CN.md)、[Android TV 和其他电视](android-tv.zh-CN.md)）。
 - **指定国家：**[选择国家](choose-country.zh-CN.md)。
 - **这个服务器好用吗？**[检查速度和地址](check-connection.zh-CN.md)。
 

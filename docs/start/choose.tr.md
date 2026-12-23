@@ -18,13 +18,14 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 ## 1. Siteler açılsın istiyorum
 
 - **Bu bilgisayarda:** [tek bir düğmeye basın](connect.tr.md).
+- **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](browser-extension.md).
 - **Android telefonda:** [telefondaki aynı düğme](phone-android.tr.md).
 - **iPhone'da:** [üç yol](phone-iphone.tr.md).
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).
 - **Telegram:** [mesajlarınızı geri getirin](telegram.tr.md).
 - **Tüm programlar veya yalnızca bazı siteler:** [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md).
 - **Yalnızca bir program veya biri hariç tüm programlar:** [tek programı VPN üzerinden bağlayın](one-program.tr.md).
-- **Televizyon, oyun konsolu veya tüm ev:** [VPN'i oraya taşıyın](tv-console-router.tr.md).
+- **Televizyon, oyun konsolu veya tüm ev:** [VPN'i oraya taşıyın](tv-console-router.tr.md) ([PlayStation](playstation.tr.md), [Nintendo Switch](nintendo-switch.tr.md), [Xbox](xbox.tr.md), [Android TV ve diğer TV'ler](android-tv.tr.md)).
 - **Belirli bir ülke:** [ülke seçin](choose-country.tr.md).
 - **Bu sunucu iyi mi?** [Hızını ve adresini denetleyin](check-connection.tr.md).
 - **Satın aldığım bir proxy:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).

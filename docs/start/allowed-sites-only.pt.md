@@ -22,16 +22,16 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do próprio celular. Você não precisa de computador.
 
 1. Desligue o Wi-Fi e qualquer outra VPN: agora o celular usa a internet móvel.
-2. Abra o aplicativo e toque em **Mais**, depois em **Um site não abre?**.
-3. Abra **Mais detalhes** e toque em **Verificar se aqui só abrem sites permitidos**.
-4. Leia a resposta.
-   - **“Outros sites também abrem. Esta rede não tem lista de permitidos”** Toque em **Início** e **Conectar**: só isso basta.
-   - **“Nesta rede, agora só abrem sites autorizados. Tente outra rede, como o Wi-Fi de casa”** Continue no passo 5.
+2. Abra o aplicativo e toque em **Mais**, depois em **Redes bloqueadas**.
+3. Toque em **Ver agora**.
+4. Leia a resposta. Ela também fica na página principal.
+   - **“Rede comum.”** Toque em **Início** e **Conectar**: só isso basta.
+   - **“Aqui, só sites autorizados abrem.”** Continue no passo 5.
    - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e toque em **Conectar**.
 6. Não tem outra rede? Toque em **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 
-**Preparar com antecedência.** Permita servidores gratuitos uma vez com **Entendi, conectar** e abra o aplicativo de vez em quando usando o Wi-Fi. Uma vez por dia, ele renova uma reserva de até 100 servidores ativos, se houver listas para esse tipo de rede.
+**Preparar com antecedência.** Na mesma página, você vê quantos servidores há na reserva e quando ela foi atualizada. O botão **Preparar** reúne os servidores de uma vez: faça isso em uma rede comum. O aplicativo também atualiza a reserva sozinho: permita servidores gratuitos uma vez com **Entendi, conectar** e abra o aplicativo de vez em quando usando o Wi-Fi. Uma vez por dia, ele renova uma reserva de até 100 servidores ativos, se houver listas para esse tipo de rede.
 
 ## No computador
 

@@ -24,16 +24,16 @@ Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkam
 [Workbench VPN](phone-android.tr.md) uygulamamız telefonun ağını doğrudan denetler. Bilgisayar gerekmez.
 
 1. Wi-Fi'yi ve diğer VPN'leri kapatın; telefon artık mobil interneti kullanır.
-2. Uygulamayı açıp **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunun.
-3. **Ayrıntılar** bölümünü açıp **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine dokunun.
-4. Yanıtı okuyun.
-   - **“Bu ağda izin verilen site listesi yok.”** **Ana sayfa** ve **Bağlan** seçeneklerine dokunun; düğmeye basmanız yeterli.
-   - **“Bu ağda şu an yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
+2. Uygulamayı açıp **Daha fazla**, ardından **Kısıtlı ağlar** seçeneğine dokunun.
+3. **Şimdi bak** seçeneğine dokunun.
+4. Yanıtı okuyun. Ana sayfada da görünür.
+   - **“Normal ağ.”** **Ana sayfa** ve **Bağlan** seçeneklerine dokunun; düğmeye basmanız yeterli.
+   - **“Burada yalnızca izin verilen siteler açılıyor.”** 5. adıma geçin.
    - **Net yanıt yok.** Elle deneyin: bankanız açılıyor ama `wikipedia.org` ve `github.com` açılmıyorsa 5. adıma geçin.
 5. Ev Wi-Fi'si gibi başka bir ağa bağlanıp **Bağlan** düğmesine dokunun.
 6. Başka ağ yok mu? Buradayken **Bağlan** düğmesine dokunun. Uygulama önceden kaydettiği sunucuları dener.
 
-**Önceden hazırlanın.** **Anladım, bağlan** seçeneğiyle ücretsiz sunuculara bir kez izin verin ve Wi-Fi'deyken uygulamayı ara sıra açın. Böyle bir ağın listeleri varsa, uygulama günde bir kez çalışan en fazla 100 sunuculuk yedeğini yeniler.
+**Önceden hazırlanın.** Aynı sayfada yedekte kaç sunucu olduğu ve yedeğin ne zaman yenilendiği görünür. **Hazırla** düğmesi yedeği hemen toplar; bunu normal bir ağdayken yapın. Uygulama yedeği kendi kendine de yeniler: **Anladım, bağlan** seçeneğiyle ücretsiz sunuculara bir kez izin verin ve Wi-Fi'deyken uygulamayı ara sıra açın. Böyle bir ağın listeleri varsa, uygulama günde bir kez çalışan en fazla 100 sunuculuk yedeğini yeniler.
 
 ## Bilgisayarda
 

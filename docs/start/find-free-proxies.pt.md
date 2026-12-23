@@ -13,6 +13,8 @@ order: 20
 
 Um proxy é o computador de outra pessoa, que encaminha os seus pedidos. O site vê o endereço dele no lugar do seu. As listas abertas têm milhares de proxies gratuitos, mas a maioria não funciona. O aplicativo testa os endereços até encontrar uma quantidade que funcione.
 
+Primeiro, o aplicativo consulta uma lista de proxies HTTP e SOCKS5 verificados no GitHub a cada três horas. Se ela não estiver disponível, usa as outras listas abertas. Mesmo assim, cada proxy é verificado no seu próprio aparelho, com o mesmo consentimento e os mesmos avisos.
+
 > **Você só quer abrir sites bloqueados?** É mais fácil e rápido [pressionar um botão](connect.pt.md).
 
 Isso funciona no computador e [em um celular Android](#em-um-celular-android).

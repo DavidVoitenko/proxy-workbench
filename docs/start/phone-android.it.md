@@ -33,10 +33,17 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 
 - **Scegliere un altro paese.** Tocca **Paesi** in basso e scegli. All’inizio è selezionato **Il più veloce**. [Scopri di più](choose-country.it.md)
 - **Questo server è valido?** Tocca **Velocità e indirizzo**, poi **Verifica**. [Significato delle parole](check-connection.it.md)
+- **Cosa si apre con questo server.** Tocca **Velocità e indirizzo**, poi **Cosa si apre**. L’app verifica YouTube, Telegram, Instagram, i servizi di IA e altri. Tocca un servizio che non si è aperto per cercare un server che lo apra.
+- **Reti in cui si aprono solo i siti consentiti.** Tocca **Altro**, poi **Reti chiuse**. Vedrai se ti trovi in una rete di questo tipo e se la riserva di server è pronta. [Scopri di più](allowed-sites-only.it.md)
 - **Lasciare fuori la banca.** Tocca **Altro**, poi **App che usano la VPN** e disattiva la banca nell’elenco.
+- **Giochi e chiamate.** Tocca **Altro**, poi **Giochi e chiamate**. Vedrai il tempo di risposta del server per giochi e chiamate, potrai cercare un server con meno ritardo e lasciare che solo un gioco scelto usi la VPN. Una VPN raramente riduce il ping; aiuta quando un gioco o i suoi server sono bloccati.
 - **Il tuo proxy.** Tocca **Altro**, poi **Il mio server o proxy**. Incolla la riga del venditore e tocca **Verifica e connetti**. [Scopri di più](own-proxy.it.md).
 - **ChatGPT e altri servizi di IA.** Tocca **Altro**, poi **Per i servizi di IA**. Scegli quelli che ti servono: l’app cerca un server che li accetti. [Scopri di più](ai-services.it.md)
 - **Connetterti in automatico.** Tocca **Altro**, poi **Attiva automaticamente**.
+- **Pausa e spegnimento automatico.** Mentre sei connesso, tocca **Pausa** per spegnere la VPN per 5 o 15 minuti oppure un’ora e riattivarla automaticamente. Puoi anche scegliere **Disattiva tra un’ora**.
+- **Pulsanti nella notifica.** Mentre sei connesso, la notifica mostra **Disconnetti**, **Un altro server** e **Pausa** (15 minuti).
+- **Widget nella schermata principale.** Aggiungi il pulsante 2×1 da **Altro → Attiva automaticamente → Aggiungi un pulsante alla schermata principale** per vedere lo stato e attivare o disattivare la VPN.
+- **Paesi recenti.** Nella schermata principale, tocca una delle ultime tre bandiere per connetterti a quel Paese; tieni premuto per rimuoverla.
 - **Dare l’app a qualcuno vicino.** Tocca **Altro**, poi **Condividi l'app**. Il codice richiede internet sull’altro telefono. Senza internet usa **Condividi via Wi-Fi** o **Invia come file**.
 - **Nascondere sempre il tuo indirizzo.** Tocca **Altro**, poi **Quali siti usano la VPN** e attiva **Nascondi sempre il mio indirizzo**. I siti si apriranno solo tramite un server. Se Android chiude l’app da solo, vedranno di nuovo il tuo indirizzo. Per evitarlo, attiva **Blocca le connessioni senza VPN** nelle impostazioni VPN di Android.
 - **Ricevere nuove versioni.** L’app si aggiorna da sola. A volte Android ti chiede di confermare. Trovi tutto in **Altro → Aggiornamento**.
@@ -58,6 +65,7 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 
 ## Per chi se ne intende
 
+- **Cambio automatico dell’indirizzo.** In **Altro → Per chi se ne intende → Cambio automatico dell’indirizzo**, scegli ogni 10, 30 o 60 minuti. L’app cerca un altro server mentre sei connesso e passa a quello solo se funziona.
 - **Il tuo server.** Il campo in **Altro → Il mio server o proxy** accetta anche link come `vless://…`. [Il tuo server](i-have-a-key.it.md).
 - **I server del computer.** Sul computer premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, scegli **Android** e inquadra il codice: porta all’app. Premi **L’app è installata**. Scansiona il codice successivo, con i tuoi server, direttamente nell’app: **Altro → Il mio server o proxy → Inquadra un codice QR**.
 

@@ -13,6 +13,8 @@ order: 20
 
 Un proxy è il computer di qualcun altro che inoltra le tue richieste. Il sito vede il suo indirizzo al posto del tuo. Gli elenchi pubblici contengono migliaia di proxy gratuiti, ma la maggior parte non funziona. L’app li prova finché ne trova abbastanza.
 
+Prima l’app legge un elenco di proxy HTTP e SOCKS5 verificati su GitHub ogni tre ore. Se non è disponibile, passa agli altri elenchi pubblici. Ogni proxy viene comunque verificato sul tuo dispositivo, con lo stesso consenso e gli stessi avvisi.
+
 > **Vuoi solo aprire i siti bloccati?** È più semplice e veloce [premere un pulsante](connect.it.md).
 
 Funziona su un computer e [su un telefono Android](#su-un-telefono-android).

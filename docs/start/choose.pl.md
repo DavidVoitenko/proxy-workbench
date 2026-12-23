@@ -18,6 +18,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 ## 1. Chcę otwierać strony
 
 - **Na tym komputerze:** [połącz się jednym przyciskiem](connect.pl.md).
+- **Tylko w przeglądarce, bez instalowania:** [rozszerzenie do przeglądarki](extension.pl.md).
 - **Na telefonie z Androidem:** [ten sam przycisk w telefonie](phone-android.pl.md).
 - **Na iPhonie:** [trzy sposoby](phone-iphone.pl.md).
 - **Przez kupione proxy:** [połącz się przez własne proxy](own-proxy.pl.md).
@@ -25,7 +26,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Telegram:** [przywróć wiadomości](telegram.pl.md).
 - **We wszystkich programach albo tylko dla niektórych stron:** [wybierz, co przechodzi przez VPN](whole-computer.pl.md).
 - **Tylko w jednym programie albo we wszystkich oprócz jednego:** [jeden program przez VPN](one-program.pl.md).
-- **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md).
+- **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md) ([PlayStation](playstation.pl.md), [Nintendo Switch](nintendo-switch.pl.md), [Xbox](xbox.pl.md), [Android TV i inne telewizory](android-tv.pl.md)).
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
 

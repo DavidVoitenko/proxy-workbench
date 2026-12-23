@@ -13,6 +13,8 @@ order: 20
 
 Proxy to komputer innej osoby, który przekazuje Twoje zapytania dalej. Strona widzi wtedy jego adres zamiast Twojego. Na publicznych listach są tysiące darmowych proxy, ale większość nie działa. Aplikacja sprawdza je i zostawia te, które działają.
 
+Najpierw aplikacja pobiera listę proxy HTTP i SOCKS5 sprawdzaną co trzy godziny na GitHubie. Jeśli lista jest niedostępna, korzysta z pozostałych publicznych list. Każde proxy nadal sprawdza na Twoim urządzeniu, za Twoją zgodą i z tymi samymi ostrzeżeniami.
+
 > **Chcesz tylko otworzyć zablokowane strony?** [Naciśnij jeden przycisk](connect.pl.md). To prostsze i szybsze.
 
 **Potrzebny przycisk: Szukaj**

@@ -18,6 +18,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 ## 1. Quero abrir sites
 
 - **Neste computador:** [conectar com um botão](connect.pt.md).
+- **Só no navegador, sem instalar:** [extensão do navegador](browser-extension.md).
 - **Em um celular Android:** [o mesmo botão no celular](phone-android.pt.md).
 - **No iPhone:** [três maneiras](phone-iphone.pt.md).
 - **ChatGPT e outros serviços de IA:** [encontrar um endereço que eles aceitem](ai-services.pt.md).
@@ -25,7 +26,7 @@ Escolha a opção que combina com você. Cada página tem alguns passos curtos.
 - **Em todos os programas ou só em alguns sites:** [escolher o que passa pela VPN](whole-computer.pt.md).
 - **Só um programa, ou todos menos um:** [um programa pela VPN](one-program.pt.md).
 - **Um proxy que comprei:** [conectar pelo meu proxy](own-proxy.pt.md).
-- **Uma TV, um console ou a casa toda:** [levar a VPN para lá](tv-console-router.pt.md).
+- **Uma TV, um console ou a casa toda:** [levar a VPN para lá](tv-console-router.pt.md) ([PlayStation](playstation.pt.md), [Nintendo Switch](nintendo-switch.pt.md), [Xbox](xbox.pt.md), [Android TV e outras TVs](android-tv.pt.md)).
 - **Um país específico:** [escolher um país](choose-country.pt.md).
 - **Este servidor é bom?** [Verificar a velocidade e o endereço](check-connection.pt.md).
 
