@@ -8717,6 +8717,7 @@ const messages = {
     'workspace.own.turnNext': "Next change at {time}. Servers in turn: {count}.",
     'workspace.own.turnLater': "It starts after you connect.",
     'workspace.own.why.one_server': "There is nothing to change to: one more working server of yours is needed.",
+    'workspace.own.why.shield': "With double protection or Tor the address does not change by the clock.",
     'workspace.own.why.constant': "One constant server is chosen, so the address stays.",
     'workspace.own.why.chain': "Double protection is on, so the address does not change.",
     'workspace.own.why.without_server': "Sites open without a server now, so there is no address to change.",
@@ -9014,8 +9015,8 @@ const messages = {
     'workspace.unblock.programs.more': "If a program starts another one, such as a game, add that one too.",
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
-    'workspace.unblock.programs.chain': "The list waits: double protection is on.",
-    'workspace.unblock.programs.shield': "The list waits: double protection is on.",
+    'workspace.unblock.programs.chain': "The list waits: your own chain of servers is on.",
+    'workspace.unblock.programs.shield': "The list waits: double protection or Tor is chosen.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.ads.title': "Block ads and trackers",
@@ -9037,7 +9038,7 @@ const messages = {
     'workspace.unblock.strategy.fallback': "The first working one, in order",
     'workspace.unblock.strategy.balance': "Several at once",
     'workspace.unblock.strategy.manual': "I choose it myself",
-    'workspace.unblock.chain.title': "Double protection",
+    'workspace.unblock.chain.title': "Double protection with two servers you choose",
     'workspace.unblock.chain.hint': "The first one hides you from the second. Slower.",
     'workspace.unblock.chain.first': "First server",
     'workspace.unblock.chain.second': "Second server (sites see it)",
@@ -9915,6 +9916,7 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.guard.all': "What else protects you",
     'workspace.unblock.buy.few': "Do only some sites open?",
     'workspace.unblock.buy.own.text': "Nobody else uses it. Three steps, about ten minutes.",
     'workspace.unblock.buy.own': "A server of your own, safer",
@@ -10462,6 +10464,61 @@ const messages = {
     'workspace.unblock.step.servers': "Looking for working servers",
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
+    'workspace.unblock.shield.title': "Protection",
+    'workspace.unblock.shield.way': "Protection: usual, double or through Tor",
+    'workspace.unblock.shield.line.one': "Protection: usual",
+    'workspace.unblock.shield.line.two': "Protection: double",
+    'workspace.unblock.shield.line.tor': "Protection: through Tor",
+    'workspace.unblock.shield.now.one': "Usual protection",
+    'workspace.unblock.shield.now.two': "Double protection",
+    'workspace.unblock.shield.now.tor': "Protection through Tor",
+    'workspace.unblock.shield.route': "Double protection: {entry} → {exit}",
+    'workspace.unblock.shield.free': "Free servers",
+    'workspace.unblock.shield.less.one': "Only one server so far, not what you chose",
+    'workspace.unblock.shield.less.two': "Still two servers, not what you chose",
+    'workspace.unblock.shield.less.tor': "Still through Tor, not what you chose",
+    'workspace.unblock.shield.one.title': "Usual",
+    'workspace.unblock.shield.one.text': "Sites see the server and not you. The owner of the server sees the addresses of the sites you open.",
+    'workspace.unblock.shield.two.title': "Double",
+    'workspace.unblock.shield.two.text': "The first server knows you but not the sites. The second one is the other way round. It is slower.",
+    'workspace.unblock.shield.tor.title': "Through Tor",
+    'workspace.unblock.shield.tor.text': "Three servers of volunteers in a row, and none of them knows both you and the site. The slowest way.",
+    'workspace.unblock.shield.tor.missing': "Tor is not on this computer yet.",
+    'workspace.unblock.shield.tor.open': "How to get Tor",
+    'workspace.unblock.shield.limits': "If you sign in to an account, the site knows you with any protection. Two servers do not help if one person has both or watches both: the app takes different owners, but nobody can prove that completely.",
+    'workspace.unblock.shield.pick': "Choose the servers",
+    'workspace.unblock.shield.entry': "Country of the first server",
+    'workspace.unblock.shield.exit': "Country that sites see",
+    'workspace.unblock.shield.any': "Any",
+    'workspace.unblock.shield.own': "Your own server",
+    'workspace.unblock.shield.ownAny': "As it works best",
+    'workspace.unblock.shield.ownFirst': "First: it knows your address",
+    'workspace.unblock.shield.ownLast': "Last: sites see it",
+    'workspace.unblock.shield.ownIsFirst': "The first one is your server.",
+    'workspace.unblock.shield.ownIsLast': "The last one is your server.",
+    'workspace.unblock.shield.spare': "Spare pairs: {count}.",
+    'workspace.unblock.shield.noSpare': "No spare pair yet.",
+    'workspace.unblock.shield.other': "Another pair",
+    'workspace.unblock.shield.noneLeft': "There is no other pair now. The present one stays.",
+    'workspace.unblock.shield.one': "Connect through one server",
+    'workspace.unblock.shield.none': "No double protection yet: two servers that work together were not found. Try again, or take one server.",
+    'workspace.unblock.shield.noneKept': "No double protection yet: two servers that work together were not found. Try again.",
+    'workspace.unblock.shield.noTor': "Tor does not work here now, and nothing else was switched on instead.",
+    'workspace.unblock.shield.closed': "No pair of servers works now, so the connection is closed. The app looks for a new pair.",
+    'workspace.unblock.shield.closedWhole': "No pair of servers works now, so the connection is closed. A new pair needs a fresh start: press Disconnect, then Connect. Sites see your address in between.",
+    'workspace.unblock.shield.consent': "Double protection needs two servers. You have not allowed free servers of other people, and there are no two of your own yet.",
+    'workspace.unblock.shield.now.chain': "Through your own chain of servers. The app has not checked it as a pair",
+    'workspace.unblock.shield.proving': "Checking this pair of servers…",
+    'workspace.unblock.shield.met': "The second server may have seen your address in an earlier check, but not your sites.",
+    'workspace.unblock.shield.torAgain': "The protection “Through Tor” is chosen. When you turn Tor off, the connection closes and the app starts Tor again within seconds. To keep it off, choose another protection.",
+    'workspace.unblock.shield.ownKnown': "When your server is the first one, the second always sees its address. It does not learn your name, but it can tell that all visits come from one person.",
+    'workspace.unblock.shield.step.first': "Looking for the first server",
+    'workspace.unblock.shield.step.second': "Looking for the second server",
+    'workspace.unblock.auto.w.double': "Two servers",
+    'workspace.unblock.err.noPair': "Two servers that work together were not found. Nothing weaker was switched on.",
+    'workspace.unblock.err.shieldOn': "A stronger protection is chosen. For one server choose the usual one first.",
+    'workspace.unblock.err.ownPlain': "Your proxy has no encryption of its own, so it can only be the first one. Otherwise the first server would see the sites.",
+    'workspace.unblock.err.sameCountry': "Two servers need two different countries.",
     'workspace.unblock.flow.down': "Download",
     'workspace.unblock.flow.up': "Upload",
     'workspace.unblock.flow.unit': "Mbit/s",
@@ -10531,8 +10588,6 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
-    'workspace.unblock.guard.title': "Protection from strangers’ servers",
-    'workspace.unblock.guard.hint': "What the owner of a server cannot do",
     'workspace.unblock.guard.now': "What is protected now",
     'workspace.unblock.guard.off': "Connect first. Then only what has been checked appears here.",
     'workspace.unblock.guard.direct': "The browser goes past the connection now, and sites see your address",
@@ -19526,6 +19581,7 @@ const messages = {
     'workspace.own.turnNext': "Следующая смена в {time}. Серверов по кругу: {count}.",
     'workspace.own.turnLater': "Начнётся, когда вы подключитесь.",
     'workspace.own.why.one_server': "Менять не на что: нужен ещё один ваш рабочий сервер.",
+    'workspace.own.why.shield': "При двойной защите и через Tor адрес по времени не меняется.",
     'workspace.own.why.constant': "Выбран один постоянный сервер, поэтому адрес не меняется.",
     'workspace.own.why.chain': "Включена двойная защита, поэтому адрес не меняется.",
     'workspace.own.why.without_server': "Сайты сейчас открываются без сервера, менять нечего.",
@@ -19823,8 +19879,8 @@ const messages = {
     'workspace.unblock.programs.more': "Если программа запускает другую, например игру, добавьте и её.",
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
-    'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
-    'workspace.unblock.programs.shield': "Список пока не действует: включена двойная защита.",
+    'workspace.unblock.programs.chain': "Список пока не действует: включена ваша цепочка серверов.",
+    'workspace.unblock.programs.shield': "Список пока не действует: выбрана двойная защита или Tor.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.ads.title': "Блокировать рекламу и слежку",
@@ -19846,7 +19902,7 @@ const messages = {
     'workspace.unblock.strategy.fallback': "Первый рабочий по порядку",
     'workspace.unblock.strategy.balance': "Несколько сразу",
     'workspace.unblock.strategy.manual': "Выберу вручную",
-    'workspace.unblock.chain.title': "Двойная защита",
+    'workspace.unblock.chain.title': "Двойная защита из двух серверов на выбор",
     'workspace.unblock.chain.hint': "Первый скрывает вас от второго. Работает медленнее.",
     'workspace.unblock.chain.first': "Первый сервер",
     'workspace.unblock.chain.second': "Второй сервер (его видят сайты)",
@@ -20724,6 +20780,7 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.guard.all': "Что ещё вас защищает",
     'workspace.unblock.buy.few': "Открываются только некоторые сайты?",
     'workspace.unblock.buy.own.text': "Им пользуетесь только вы. Три шага, около десяти минут.",
     'workspace.unblock.buy.own': "Свой сервер, безопаснее",
@@ -21271,6 +21328,61 @@ const messages = {
     'workspace.unblock.step.servers': "Ищем рабочие серверы",
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
+    'workspace.unblock.shield.title': "Защита",
+    'workspace.unblock.shield.way': "Защита: обычная, двойная или через Tor",
+    'workspace.unblock.shield.line.one': "Защита: обычная",
+    'workspace.unblock.shield.line.two': "Защита: двойная",
+    'workspace.unblock.shield.line.tor': "Защита: через Tor",
+    'workspace.unblock.shield.now.one': "Обычная защита",
+    'workspace.unblock.shield.now.two': "Двойная защита",
+    'workspace.unblock.shield.now.tor': "Защита через Tor",
+    'workspace.unblock.shield.route': "Двойная защита: {entry} → {exit}",
+    'workspace.unblock.shield.free': "Бесплатные серверы",
+    'workspace.unblock.shield.less.one': "Пока работает один сервер, а не то, что выбрано",
+    'workspace.unblock.shield.less.two': "Пока работают два сервера, а не то, что выбрано",
+    'workspace.unblock.shield.less.tor': "Пока работает Tor, а не то, что выбрано",
+    'workspace.unblock.shield.one.title': "Обычная",
+    'workspace.unblock.shield.one.text': "Сайты видят сервер, а не вас. Владелец сервера видит адреса сайтов, которые вы открываете.",
+    'workspace.unblock.shield.two.title': "Двойная",
+    'workspace.unblock.shield.two.text': "Первый сервер знает вас, но не сайты. Второй — наоборот. Работает медленнее.",
+    'workspace.unblock.shield.tor.title': "Через Tor",
+    'workspace.unblock.shield.tor.text': "Три сервера добровольцев подряд, и ни один не знает сразу и вас, и сайт. Самый медленный способ.",
+    'workspace.unblock.shield.tor.missing': "Tor на этом компьютере пока нет.",
+    'workspace.unblock.shield.tor.open': "Как добавить Tor",
+    'workspace.unblock.shield.limits': "Если войти в свой аккаунт, сайт узнает вас при любой защите. Два сервера не помогут, если оба принадлежат одному человеку или за обоими следят: приложение подбирает разных владельцев, но доказать это до конца нельзя.",
+    'workspace.unblock.shield.pick': "Настроить пару",
+    'workspace.unblock.shield.entry': "Страна первого сервера",
+    'workspace.unblock.shield.exit': "Страна, которую видят сайты",
+    'workspace.unblock.shield.any': "Любая",
+    'workspace.unblock.shield.own': "Ваш сервер в паре",
+    'workspace.unblock.shield.ownAny': "Как лучше работает",
+    'workspace.unblock.shield.ownFirst': "Первый: знает ваш адрес",
+    'workspace.unblock.shield.ownLast': "Последний: его видят сайты",
+    'workspace.unblock.shield.ownIsFirst': "Первый — ваш сервер.",
+    'workspace.unblock.shield.ownIsLast': "Последний — ваш сервер.",
+    'workspace.unblock.shield.spare': "Пар в запасе: {count}.",
+    'workspace.unblock.shield.noSpare': "Запасной пары пока нет.",
+    'workspace.unblock.shield.other': "Другая пара",
+    'workspace.unblock.shield.noneLeft': "Другой пары сейчас нет. Осталась прежняя.",
+    'workspace.unblock.shield.one': "Подключиться через один сервер",
+    'workspace.unblock.shield.none': "Пока двойной защиты нет: не нашлись два сервера, которые работают вместе. Попробуйте ещё раз или возьмите один сервер.",
+    'workspace.unblock.shield.noneKept': "Пока двойной защиты нет: не нашлись два сервера, которые работают вместе. Попробуйте ещё раз.",
+    'workspace.unblock.shield.noTor': "Tor здесь сейчас не работает, и ничего другого вместо него не включено.",
+    'workspace.unblock.shield.closed': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Приложение ищет новую пару.",
+    'workspace.unblock.shield.closedWhole': "Ни одна пара серверов сейчас не работает, поэтому связь закрыта. Новую пару можно найти только заново: нажмите «Отключить», потом «Подключить». В промежутке сайты видят ваш адрес.",
+    'workspace.unblock.shield.consent': "Для двойной защиты нужны два сервера. Бесплатные серверы других людей вы не разрешили, а двух своих пока нет.",
+    'workspace.unblock.shield.now.chain': "Через вашу цепочку серверов. Как пару приложение её не проверяло",
+    'workspace.unblock.shield.proving': "Проверяем эту пару серверов…",
+    'workspace.unblock.shield.met': "Второй сервер мог узнать ваш адрес при прошлой проверке, но не ваши сайты.",
+    'workspace.unblock.shield.torAgain': "Выбрана защита «Через Tor». Если выключить Tor, связь закроется, а приложение через несколько секунд запустит его снова. Чтобы он не включался, выберите другую защиту.",
+    'workspace.unblock.shield.ownKnown': "Если ваш сервер первый, второй всегда видит его адрес. Имени вашего он не узнает, но может понять, что все посещения — от одного человека.",
+    'workspace.unblock.shield.step.first': "Ищем первый сервер",
+    'workspace.unblock.shield.step.second': "Ищем второй сервер",
+    'workspace.unblock.auto.w.double': "Два сервера",
+    'workspace.unblock.err.noPair': "Два сервера, которые работают вместе, не нашлись. Ничего слабее не включено.",
+    'workspace.unblock.err.shieldOn': "Выбрана защита сильнее. Чтобы подключиться через один сервер, сначала выберите обычную.",
+    'workspace.unblock.err.ownPlain': "У вашего прокси нет своего шифрования, поэтому он может быть только первым. Иначе первый сервер увидел бы сайты.",
+    'workspace.unblock.err.sameCountry': "Двум серверам нужны две разные страны.",
     'workspace.unblock.flow.down': "Загрузка",
     'workspace.unblock.flow.up': "Отдача",
     'workspace.unblock.flow.unit': "Мбит/с",
@@ -21340,8 +21452,6 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
-    'workspace.unblock.guard.title': "Защита от чужих серверов",
-    'workspace.unblock.guard.hint': "Чего не сможет владелец сервера",
     'workspace.unblock.guard.now': "Что защищено сейчас",
     'workspace.unblock.guard.off': "Сначала подключитесь. Здесь появится только то, что проверено.",
     'workspace.unblock.guard.direct': "Браузер сейчас идёт мимо подключения, и сайты видят ваш адрес",
@@ -25202,6 +25312,167 @@ function getCountryFlag(code) {
   return `<span class="flag-round${known ? '' : ' is-globe'}" aria-hidden="true">${known ? drawFlag(code.toUpperCase()).outerHTML : pwIcon('globe', 16)}</span>`;
 }
 
+// The page "Protection" of the Internet tab: how much one stranger may learn. unblock.js brings its
+// state and its commands, this file draws the choice, the pair and the way through the servers.
+
+const SHIELD_LEVELS = ['one', 'two', 'tor'];
+
+/** The way from this computer to a site: one glass sphere for each server, with a flag where the country is measured. */
+function drawShieldRoute(box, stops) {
+  const signature = JSON.stringify(stops);
+  if (box.dataset.route === signature) return;
+  box.dataset.route = signature;
+  const end = path => {
+    const icon = flagShape('svg', {viewBox: '0 0 24 24', class: 'ob-route-end'});
+    icon.append(flagShape('path', {d: path}));
+    return icon;
+  };
+  const spheres = stops.map(code => {
+    const sphere = document.createElement('span');
+    sphere.className = 'ob-sphere';
+    if (code) sphere.append(drawFlag(code));
+    return sphere;
+  });
+  const line = document.createElement('span');
+  line.className = 'ob-route-line';
+  line.append(document.createElement('i'));
+  box.replaceChildren(line, end('M4 5h16v11H4zM2 19.5h20'), ...spheres,
+    end('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18'));
+}
+
+function createShieldPage({el, label, state, options, act, work, notice, strangers, search, running, busy, open}) {
+  const shield = () => state()?.shield || null;
+  const known = () => Boolean(shield());
+  const level = () => SHIELD_LEVELS.includes(shield()?.level) ? shield().level : 'one';
+  const name = code => new Intl.DisplayNames([lang], {type: 'region'}).of(code);
+  const country = side => /^[A-Z]{2}$/.test(side?.country || '') ? side.country : '';
+  const write = (item, text) => { if (item.textContent !== text) item.textContent = text; };
+  /** The pair in use. Both countries are measured, or the service does not call it a pair. */
+  const pair = () => {
+    const found = shield()?.now === 'two' ? shield().pair : null;
+    return found && country(found.entry) && country(found.exit) ? found : null;
+  };
+  const lacking = () => level() !== 'one' && ['no_pair', 'no_first_server', 'second_server_seen', 'address_unknown', 'tor_missing', 'tor_failed', 'tor_bootstrap_timeout']
+    .includes(state()?.auto?.code) && !state()?.auto?.running;
+  /** This level turns "stay offline" on by itself, so a closed connection always needs its way out in sight. */
+  const closed = () => running() && state()?.session?.phase === 'blocked';
+  let places = null, wanted = null;
+
+  /** The choice is saved first, so nothing can start with less than it in between. */
+  function choose(next) {
+    if (next === level() && (!running() || shield().now === next)) return;
+    return work('guard', async () => {
+      wanted = next;
+      try { await act('save_options', {shield: next}); } finally { wanted = null; }
+    }).then(() => {
+      if (level() !== next) return;
+      // Two servers of strangers need the same yes as one.
+      if (next === 'two' && !options().allow_public && (shield().own || 0) < 2) return strangers();
+      if (running() || busy()) return search();
+    });
+  }
+  const another = () => work('guard', () => act('shield.other').then(async reply => {
+    open('');
+    try { await reply.done; } catch (error) {
+      if (error?.code !== 'no_pair') throw error;
+      notice('guard', {key: 'shield.noneLeft'});
+    }
+  }));
+  function change(values) {
+    return work('guard', () => act('save_options', values)).then(() => { if (running() && level() === 'two') return search(); });
+  }
+  async function load() {
+    if (places || !known()) return;
+    places = [];
+    try { places = (await act('shield.places')).places || []; } catch { places = null; }
+    render();
+  }
+
+  /** The line under the round button. It says what is on now, and what was chosen when that is something else. */
+  function home({on, searching, problem}) {
+    const line = el('level'), found = on ? pair() : null, now = shield()?.now, proving = on && shield()?.proving === true;
+    // A chain by hand is what the person has chosen, but at a stronger level it is not what that level promises.
+    const less = on && now && now !== level() && (now !== 'chain' || level() !== 'one');
+    // The usual protection needs no word. Another one, or less than was chosen, does.
+    line.hidden = !known() || searching || !less && !proving && level() === 'one' && now !== 'chain';
+    if (known()) {
+      line.classList.toggle('ob-open', Boolean(less));
+      write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
+        label((on && now ? 'shield.now.' : 'shield.line.') + (on && now ? now : level())));
+    }
+    el('route').hidden = !found;
+    line.classList.toggle('ob-glass', Boolean(found));
+    if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
+    // One server is never taken in silence. Whoever always hides his address is not even asked.
+    el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
+    const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
+      // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
+      running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+    return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
+      proving, told: found?.met === true ? label('shield.met') : ''};
+  }
+
+  function fill(select, chosen, taken, behind = false) {
+    const rows = (places || []).filter(row => row.country !== taken && (!behind || row.behind > 0)).map(row => [row.country, name(row.country)]);
+    if (chosen && !rows.some(row => row[0] === chosen)) rows.push([chosen, name(chosen)]);
+    rows.sort((a, b) => a[1].localeCompare(b[1], lang));
+    const signature = JSON.stringify([lang, rows]);
+    if (select.dataset.signature !== signature) {
+      select.dataset.signature = signature;
+      select.replaceChildren(new Option(label('shield.any'), ''), ...rows.map(([code, text]) => new Option(text, code)));
+    }
+    if (document.activeElement !== select) select.value = chosen || '';
+  }
+  function render() {
+    for (const part of ['guard-levels', 'guard-route']) el(part).hidden = !known();       // An older service has no levels.
+    if (!known()) return;
+    const chosen = wanted || level(), found = pair(), now = shield();
+    for (const item of SHIELD_LEVELS) {
+      const card = el('guard-' + item);
+      card.setAttribute('aria-checked', String(item === chosen));
+      card.tabIndex = item === chosen ? 0 : -1;
+    }
+    el('guard-tor').disabled = now.tor !== true && chosen !== 'tor';
+    write(el('guard-tor-text'), label(now.tor === true ? 'shield.tor.text' : 'shield.tor.missing'));
+    el('guard-tor-open').hidden = now.tor === true;
+    drawShieldRoute(el('guard-route'), found && chosen === 'two' ? [country(found.entry), country(found.exit)] : chosen === 'one' ? [''] : chosen === 'two' ? ['', ''] : ['', '', '']);
+    el('guard-pair').hidden = chosen !== 'two';
+    el('guard-now').hidden = !found;
+    if (found) {
+      write(el('guard-now-text'), label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}));
+      write(el('guard-spare'), [found.entry.own ? label('shield.ownIsFirst') : found.exit.own ? label('shield.ownIsLast') : '',
+        found.met === true ? label('shield.met') : '', label(now.spare > 0 ? 'shield.spare' : 'shield.noSpare', {count: now.spare})].filter(Boolean).join(' '));
+    }
+    fill(el('guard-entry'), now.entry_country, options().country);
+    fill(el('guard-exit'), options().country, now.entry_country, true);
+    el('guard-own').hidden = !(now.own > 0);
+    el('guard-own-note').hidden = !(now.own > 0) || now.own_place === 'exit';
+    if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
+  }
+
+  const group = el('guard-levels');
+  group.addEventListener('click', event => {
+    const card = event.target.closest('[role="radio"]');
+    if (card && !card.disabled) choose(card.dataset.level);
+  });
+  group.addEventListener('keydown', event => {
+    const step = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    // The arrows only move the focus: a choice begins a search, so it takes a press of its own.
+    const cards = [...group.querySelectorAll('[role="radio"]:not(:disabled)')], at = cards.indexOf(document.activeElement);
+    cards[(at + step + cards.length) % cards.length].focus();
+  });
+  el('guard-other').addEventListener('click', another);
+  el('guard-entry').addEventListener('change', event => change({entry_country: event.target.value}));
+  el('guard-exit').addEventListener('change', event => change({country: event.target.value}));
+  el('guard-own-place').addEventListener('change', event => change({own_place: event.target.value}));
+  el('level-one').addEventListener('click', () => work('main', () => act('save_options', {shield: 'one'})).then(() => search()));
+  /** A single server is no answer at this level. The page with the choice says so, where the choice can be changed. */
+  const refuse = () => { open('guard'); notice('guard', {key: 'err.shieldOn', tone: 'bad'}); };
+  return {home, render, load, level, refuse, another, paired: () => Boolean(pair())};
+}
+
 // The first launch asks once what the person came for. The answer chooses the page
 // that opens at start and can be changed at the bottom of the window.
 const START_TAB_KEY = 'proxy-workbench-start-tab-v1';
@@ -25354,7 +25625,7 @@ function setupStartChoice() {
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
       part('who', ...ways.map(row => way(...row)), make('p', 'pw-safe-note', label('who.note')), ...more),
       part('protects', shield('lock', 'lock'), shield('forged', 'checkCircle'), shield('plain', 'ban'), shield('two', 'layers'),
-        ...[$('ob-guard') && go('guard', 'unblock.guard.title')].filter(Boolean)),
+        ...[$('ob-guard') && go('guard', 'unblock.shield.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
       part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
       part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
@@ -26099,7 +26370,7 @@ const TOOL_TILES = {
   },
   safe: {
     kill: ['lock', 'violet', '#ob-kill'],
-    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
   },
   here: {
@@ -36475,7 +36746,7 @@ function setupDiagnosticsListeners() {
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
-  const boxes = new Set();
+  const boxes = new Map();                  // Place -> 'now', 'rows' or both.
   let state = null, busy = '', failed = '', always = false, dismissed = 0, drawn = '';
 
   function make(tag, cls = '', text = '') {
@@ -36688,8 +36959,8 @@ function setupDiagnosticsListeners() {
       session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
-    for (const box of boxes) {
-      if (box.isConnected) fill(box, [now(), ...rows()]);
+    for (const [box, part] of boxes) {
+      if (box.isConnected) fill(box, [...(part === 'rows' ? [] : [now()]), ...(part === 'now' ? [] : rows())]);
       else boxes.delete(box);
     }
     const hero = document.querySelector('#ob-hero .ob-hero-text');
@@ -36712,15 +36983,15 @@ function setupDiagnosticsListeners() {
     state = found;
     draw();
   };
-  globalThis.pwbGuardRows = box => {
+  globalThis.pwbGuardRows = (box, part = '') => {
     box.classList.add('pw-guard');
     if (!boxes.has(box)) drawn = '';
-    boxes.add(box);
+    boxes.set(box, part);
     draw();
   };
   document.addEventListener('pwb:language', draw);
-  const own = $('ob-guard-rows');
-  if (own) globalThis.pwbGuardRows(own);
+  if ($('ob-guard-rows')) globalThis.pwbGuardRows($('ob-guard-rows'), 'now');
+  if ($('ob-guard-details')) globalThis.pwbGuardRows($('ob-guard-details'), 'rows');
 })();
 
 // ---------------------------------------------------------------------------

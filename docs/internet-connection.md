@@ -77,6 +77,8 @@ The **Internet** page shows the country only after a check through the server. U
 
 The way without a server shows your own address, so this list says nothing about it. Turn on **Always hide my address** if you do not want that way.
 
+**Always hide my address** looks at a server before it gets your traffic. The app asks `1.1.1.1` through that server which address it sees. A server that shows your own address, for example one at your home, is not used, and neither is one without an answer. The same holds when the app changes the server by itself, takes one from the reserve or connects again after a restart. If no server is left, the page says why.
+
 ## The icon next to the clock
 
 With the page closed only the icon is left. Its shape changes with the connection:

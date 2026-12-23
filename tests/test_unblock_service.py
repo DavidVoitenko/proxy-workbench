@@ -31,7 +31,8 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_auto, service_guard, service_jobs, service_truth
+from proxy_workbench.unblock import (controller, runtime, seed, server, service, service_auto, service_exit,
+                                     service_guard, service_jobs, service_truth)
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -169,6 +170,18 @@ class Case(unittest.TestCase):
         self.sessions = []
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
+        self.exits, self.proved = {}, []        # What sites see behind a node; whose exit was looked at before it was used.
+
+        def prove(ways):
+            for way in ways:
+                self.proved.append(way[-1].name)
+                self.service.exits.keep(way, self.exits.get(way[-1].name, f'of {way[-1].name}'))
+
+        async def own(exits):
+            return self.exits.get(None, 'my own')
+        for name, stand_in in (('_apart', lambda exits, ways, *_: prove(ways)), ('own', own),
+                               ('_beside', lambda exits, session, ways: prove(ways))):
+            self.enterContext(mock.patch.object(service_exit.Exits, name, stand_in))
         self.truths = SimpleNamespace(passes=True, clock=False, other_vpn=False, address=None, asked=[])
 
         async def clock(*args, **options):
@@ -399,7 +412,7 @@ class RequestTests(Case):
         self.ok('add', text=link('One'))
         self.service.store.add_subscription('https://sub.example.org/very-secret-token')
         state = self.ok('state')
-        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'truth'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
+        self.assertEqual(state.keys() - {'recovery', 'restoring', 'returning', 'dns_recovery', 'saved', 'without_server', 'capabilities', 'auto', 'guard', 'reserve', 'many', 'truth', 'shield'}, {'ok', 'core', 'session', 'nodes', 'subscriptions', 'tools',
                                                                        'jobs', 'events', 'options'})
         self.assertLessEqual({'running', 'phase', 'mode', 'strategy', 'current', 'port', 'system_proxy',
                               'kill_switch', 'up', 'down', 'since'}, state['session'].keys())

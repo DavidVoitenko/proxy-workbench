@@ -16,7 +16,7 @@ from .service_jobs import blocking, report
 
 #: Seconds for the tests of one step. What the step needed to get ready ran before that, beside an earlier step.
 BUDGET = dict(network=15.0, own=20.0, without_server=20.0, public=25.0, warp=45.0, proxies=60.0, reserve=45.0,
-              tor=240.0)
+              tor=240.0, double=90.0)
 #: The same for public servers of one chosen country: most of them are silent, and nothing else will do.
 COUNTRY = 60.0
 #: Seconds of a search for proxies. What has been found by then is used.
@@ -27,6 +27,8 @@ LIMITED = 20.0
 LISTS = 5.0
 #: Public servers that are taken from the lists. With a choice of a country `Lists.portion` picks them.
 LISTED = 600
+#: For pairs: each server has one of two roles, and not every one can be the second.
+LISTED_FOR_PAIRS = 2000
 
 
 class _Skip(Exception):
@@ -243,12 +245,22 @@ class Steps:
         """Read the lists. For a chosen country its next servers are taken from all of them."""
         from . import public_nodes, service_countries
         service, store, country = self._service, self._service.store, self._settings['country']
+        pairs = self._settings['shield'] == 'two'
+        near = self._settings['entry_country'] if pairs else ''
         stay = await blocking(service_countries.kept, service)
 
         def listed():
             # From here on the saved servers are mostly those of this country, or of all again.
             with suppress(UnblockError):
-                service.private.set(listed=country or None)
+                service.private.set(listed=None if pairs else country or None)
+
+        def portion():
+            if not pairs:
+                return service.lists.portion(country)
+            # Both servers of a pair have a place of their own, and the first one is never where the second one is.
+            return [*(service.lists.portion(country, LISTED_FOR_PAIRS // 2) if country else ()), *(
+                service.lists.portion(near, LISTED_FOR_PAIRS // 2) if near else ()), *(
+                () if country and near else service.lists.elsewhere({country, near}, LISTED_FOR_PAIRS))]
 
         async def early(nodes):
             await blocking(store.save_public, nodes, replace=False)
@@ -257,15 +269,16 @@ class Steps:
             self._early.set()
 
         async def there():
-            await early(await blocking(service.lists.portion, country))
+            await early(await blocking(portion))
         try:
-            if country:
+            if country or near:
                 await blocking(service_countries.known_places, service)
                 await service.lists.read(there)
-                nodes, complete = await blocking(service.lists.portion, country), True
+                nodes, complete = await blocking(portion), True
             else:
                 away = await blocking(store.unwanted)
-                found = await public_nodes.collect(service.fetch(partial=True), consent=True, limit=LISTED,
+                found = await public_nodes.collect(service.fetch(partial=True), consent=True,
+                                                   limit=LISTED_FOR_PAIRS if pairs else LISTED,
                                                    exclude=away, early=early)
                 nodes, complete = found.nodes, found.complete
             await blocking(store.save_public, [*stay, *nodes], replace=complete)

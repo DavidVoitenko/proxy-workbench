@@ -40,21 +40,23 @@ _KNOWN = 600.0                                  # Seconds for which an answer ab
 #: A search that ended with one of these found no server. Everything else is a fault that the person has to see.
 NO_SERVER = frozenset(('nothing_worked', 'no_working_node', 'node_unavailable', 'sites_not_open', 'no_server_there',
                        'entry_needed', 'auth', 'offline', 'address_visible', 'address_unknown', 'own_silent',
-                       'server_forged', 'other_country', 'download_failed',
-                       'download_timeout'))
+                       'server_forged', 'other_country', 'download_failed', 'download_timeout',
+                       # The levels with two servers and with Tor, see `service_shield`.
+                       'no_pair', 'no_first_server', 'second_server_seen', 'tor_failed', 'tor_bootstrap_timeout',
+                       'tor_missing'))
 
 
 # -- always hide my address --------------------------------------------------
 
 def sealed(settings):
-    """The settings with everything that "always hide my address" promises.
+    """The settings with everything that "always hide my address" promises. Two servers in a row and Tor promise it too.
 
     A choice of a country hides the address too, but it is no wish to stay offline, so `service_auto` calls this
     with what the person has chosen. `Connection.hold` turns the wish into the lock of the session.
     """
-    if not settings['hide_address'] or settings.get('without_server'):
+    if settings.get('without_server') or not settings['hide_address'] and settings.get('shield', 'one') == 'one':
         return settings
-    return {**settings, 'sealed': True}         # The kill switch stays what the person has chosen.
+    return {**settings, 'hide_address': True, 'sealed': True}       # The kill switch stays what the person has chosen.
 
 
 def keeps_closed(code, reason):
@@ -258,7 +260,7 @@ class Truth:
             self._tries = [now + pause for pause in (0, 5, 20)]
         if connection.settings['device']:
             self.partly = False
-        if connection.starting or self._task is not None and not self._task.done():
+        if connection.starting or connection.door or self._task is not None and not self._task.done():
             return
         ident = seen[0]
         if now - self._looked > _OTHER and not connection.captured():

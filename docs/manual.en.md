@@ -1278,6 +1278,10 @@ You need the smallest server with Ubuntu or Debian and an IPv4 address of its ow
 
 Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
 
+### How do I hide the sites from the owner of a server?
+
+On the **Internet** page press the line with the shield and choose **Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](double-protection.md).
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).

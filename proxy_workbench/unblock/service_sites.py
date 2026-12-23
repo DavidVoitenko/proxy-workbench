@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from .. import ai_services, pace
 from . import blocked_sites, controller, diagnose_net
 from .model import Node, UnblockError, host
-from .profile import _encrypted
+from .profile import encrypted
 from .service_jobs import Reported, blocking, job
 
 
@@ -80,10 +80,12 @@ class Seen:
     behind: bool | None = None          # Whether `BEHIND` opened. It is no condition, only a better place.
     place: str | None = None            # The country in which sites see it. Asked only when one is `wanted`.
     wanted: str = ''
+    exit: str | None = None             # Why its exit does not hide the address, when that is promised.
+    address: tuple = ()                 # Private: what sites see behind it, in brackets when somebody has asked.
 
     @property
     def ok(self):
-        return bool(self.sites) and not any(self.sites.values()) and not self.elsewhere
+        return bool(self.sites) and not any(self.sites.values()) and not self.elsewhere and self.exit is None
 
     @property
     def elsewhere(self):
@@ -258,10 +260,12 @@ def _how(seen):
 class _Scan(controller._Scan):
     """The temporary cores of the ordinary test, with a visit of each site in the place of a ping."""
 
-    def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network, country=''):
+    def __init__(self, cores, sites, *, timeout, want, dns, cancelled, on_result, on_site, network, country='',
+                 hidden=None):
         super().__init__(cores, url=controller.TEST_URL, timeout=timeout, want=want, parallel=12, dns=dns,
                          cancelled=cancelled, on_result=on_result)
         self.sites, self.on_site, self.network, self.country = sites, on_site, network, country
+        self.hidden = hidden                # What `service_exit` says about (node, port, login), or None when nobody asks.
 
     def _run(self, core, nodes):
         password = secrets.token_urlsafe(24)
@@ -271,19 +275,24 @@ class _Scan(controller._Scan):
 
         def look(user, node):
             more = [BEHIND] if node.source == 'public' and BEHIND not in self.sites else []
-            network, place = self.network(port, (user, password)), None
+            network, place, code, seen = self.network(port, (user, password)), None, None, ()
             found = asyncio.run(visits(network, [*self.sites, *more], self.timeout,
                                        lambda site, code: site in self.sites and self.on_site(node, site, code)))
             sites = {site: found[site] for site in self.sites}
-            if self.country and not any(sites.values()):
-                place = asyncio.run(exit_country(network, self.timeout))
-            return Seen(node, sites, found[BEHIND] is None if more else None, place, self.country)
+            if not any(sites.values()):
+                if self.hidden is not None:
+                    address, code = self.hidden(node, port, user, password)
+                    place, seen = getattr(address, 'country', None), (address,)
+                if self.country and place is None:
+                    place = asyncio.run(exit_country(network, self.timeout))
+            return Seen(node, sites, found[BEHIND] is None if more else None, place, self.country, code, seen)
 
         def work(user):
             # The core opens one connection to the server for each site.
             node = named[user]
+            self.spoken[node.key] = node
             return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
-                                     len(self.sites) + bool(self.country))
+                                     len(self.sites) + bool(self.country or self.hidden))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
 
 
@@ -306,6 +315,7 @@ class Sites:
         self._service, self._lock = service, threading.Lock()
         self._known, self._sites = {}, ()       # (network, node key) -> (time, {site: code})
         self._country = ''                      # Where a node has to come out, or nowhere special.
+        self._hidden = None                     # Asks where it comes out, when the address has to stay hidden.
         self._behind = {}                       # node key -> whether `BEHIND` opened
         self._refused, self._deaf = {}, set()   # site -> nodes that it refused, and sites that refuse everybody
         self._rows, self._looks = {}, 0         # What the page shows: {site: [ok, code]}
@@ -367,6 +377,11 @@ class Sites:
         for node in nodes:
             if (found := self._recent(node)) is not None and not any(found.values()):
                 self.keep(node, dict.fromkeys(self._sites, code))
+
+    def refuse(self, node, code):
+        """It may open every site. It does not keep what was promised."""
+        if self._sites:
+            self.keep(node, dict.fromkeys(self._sites, code))
 
     def show(self, sites, found):
         """Rows of a way that has no node."""
@@ -472,6 +487,7 @@ class Sites:
         """
         self._sites = sites = self.wanted(settings)
         self._country = settings.get('country', '') if settings.get('ladder') else ''
+        self._hidden = self._service.exits.beside_the_sites(settings)
         chosen, stars = self._service.private.get('selected'), self._service.private.get('stars', {})
         nodes = self._nearest(self._service.ranked(nodes, settings))
         nodes.sort(key=lambda node: node.key[:16] not in stars)
@@ -524,6 +540,10 @@ class Sites:
         if settings['strategy'] == 'manual' and chosen:
             good = [node for node in good if node.key[:16] == chosen]
         if not good:
+            codes = {code for node in nodes for code in (self._recent(node, place) or {}).values()}
+            for code in ('address_visible', 'address_unknown'):
+                if code in codes:               # The sites have opened through it. That is the nearest miss.
+                    raise UnblockError(code)
             # In a network with an approved list only an address on that list helps: the wizard explains it.
             raise Reported('sites_not_open', 'whitelist_only' if self._service.limits() else
                            'site_refuses_all' if settings.get('must_open') and self.suspects() else None)
@@ -533,7 +553,15 @@ class Sites:
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         found = better if len(better) >= min(FEW, want) else good
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.
-        return tuple([node for node in found if node.source == 'personal' or _encrypted(node)] or found)
+        return tuple([node for node in found if node.source == 'personal' or encrypted(node)] or found)
+
+    @contextmanager
+    def _noted(self, spoken):
+        """These servers have seen the address of this computer, however the look at them ends."""
+        try:
+            yield
+        finally:
+            self._service.shield.met.ask(list(spoken.values()))
 
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime, service_countries
@@ -552,8 +580,10 @@ class Sites:
                 if row.place is not None:
                     places[row.node.key[:16]] = row.place
                 self.keep(row.node, row.sites)
-                if row.elsewhere:               # The sites have opened, and not in the country that was asked for.
-                    self.keep(row.node, dict.fromkeys(sites, 'other_country'))
+                if row.address:                 # Not of those that were cut off because the search had enough.
+                    self._service.exits.keep((row.node,), *row.address)
+                if row.exit or row.elsewhere:   # The sites have opened, and not as it was asked for.
+                    self.keep(row.node, dict.fromkeys(sites, row.exit or 'other_country'))
                 if country and not row.ok:
                     self._service.lists.note([row.node])
                 if row.behind is not None:
@@ -565,9 +595,11 @@ class Sites:
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
-        with controller.Cores(self._service.data) as cores:
+        spoken = {}
+        with self._noted(spoken), controller.Cores(self._service.data) as cores:
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
-                         on_site=site, network=self.network, country=country)
+                         on_site=site, network=self.network, country=country, hidden=self._hidden)
+            scan.spoken = spoken
 
             def nearer(node):                   # The favourites first, then those that are said to be in the country.
                 return node.key[:16] not in stars, bool(country) and service_countries.of(self._service, node) != country
@@ -606,7 +638,7 @@ class Sites:
         while part and not scan.stopped():
             # Those that answer first are the quick ones. With enough of them nobody waits for the silent rest.
             rows = controller.check(self._service.data, part, want=_ENOUGH, dns=dns, cancelled=scan.stopped,
-                                    on_result=tested, cores=cores, **url)
+                                    on_result=tested, cores=cores, spoken=scan.spoken, **url)
             self._service.remember(rows)
             memory.learn(rows)
             if self._country:                   # The lists hold back what is silent, so the next look asks others.
@@ -623,15 +655,17 @@ class Sites:
 
     # While connected
 
-    async def live(self, sites, port):
-        """The sites through the running connection, exactly as a browser of this computer gets them."""
+    async def live(self, sites, port, account=None):
+        """The sites through the running connection, exactly as a browser of this computer gets them. `account`: see
+        `Connection.door`.
+        """
         self.reset(sites)
 
         def found(site, code):
             with self._lock:
                 if site in self._rows:
                     self._rows[site] = code is None, code
-        return await visits(self.network(port), list(sites), 8.0, found)
+        return await visits(self.network(port, account) if account else self.network(port), list(sites), 8.0, found)
 
     def tick(self):
         """Called once a second. Starts a look when its time has come."""
@@ -680,7 +714,7 @@ class Sites:
             if not any(found.values()):
                 self.keep(node, found)
                 self._service.guard.opens()
-                if len(connection.health()) < FEW and not settings['chain'] and not connection.captured():
+                if len(connection.health()) < FEW and not (settings['chain'] or settings.get('pairs') or connection.captured()):
                     await self._more(connection, settings)
                 return self.rows()
             if set(found.values()) == {'site_unreachable'} and await self._silent(view['port']):
@@ -690,7 +724,9 @@ class Sites:
             self._service.event('site_stopped_opening', node.name, reason=code, site=site)
             if doubted := [site for site, code in found.items() if code == 'tls_intercepted']:
                 await self._service.guard.certificates(node, doubted)   # Is it these sites, or does the server forge?
-            if not settings['chain']:
+            if settings.get('pairs'):
+                self._service.auto.lost()       # Only the search knows how to find another pair.
+            elif not settings['chain']:
                 await connection.replace()
         return self.rows()
 

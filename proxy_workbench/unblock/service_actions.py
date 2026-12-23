@@ -18,7 +18,7 @@ import threading
 
 from . import (service_auto, service_check, service_countries, service_devices, service_files, service_guard,        # noqa: F401  (they register more)
                service_many, service_moving, service_network, service_programs, service_proxies,
-               service_servers, service_sites, service_truth, service_undo)
+               service_servers, service_shield, service_sites, service_truth, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
 from .service_connection import KEPT, WITHOUT_SERVER, everywhere
@@ -169,7 +169,10 @@ async def test(service, job, ids):
     nodes = service.usable(True) if ids is None else [service.find(ident) for ident in ids]
     if not nodes:
         raise UnblockError('no_nodes')
+    if not (nodes := service.shield.unseen(nodes)):
+        raise UnblockError('shield_on')
     job.progress(0, len(nodes))
+    await blocking(service.shield.met.ask, nodes)
     lock, fresh = threading.Lock(), []
 
     def found(row):
@@ -203,7 +206,8 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None))
+                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
+                 shield=(str, None), entry_country=(str, None), own_place=(str, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -238,9 +242,14 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
+    changes = service_shield.checked(service.options(), changes)
     asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
-    service.loop.run(service.auto.leave(closed=asked['hide_address'] and not without_server))
-    if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
+    # Two servers or Tor are found by the search alone. A command for one server or none would undo that in silence.
+    if asked['shield'] != 'one' and (without_server or only):
+        raise UnblockError('shield_on')
+    strong = asked['shield'] != 'one' and not (asked['shield'] == 'two' and changes.get('chain'))
+    service.loop.run(service.auto.leave(closed=not without_server and bool(service_truth.sealed(asked).get('sealed'))))
+    if strong or asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
@@ -253,6 +262,8 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
     settings = {**everywhere(service.options(changes)), **reached}
+    if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
+        settings = service_auto._tuned(settings)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
                               'loyal': loyal},
                              changes if remember else None)
@@ -267,7 +278,7 @@ def save_options(service, **changes):
     names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
-    if now['avoid_countries'] != before['avoid_countries']:
+    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 

@@ -22,6 +22,7 @@ Native clients, optional dependencies and system services have separate installa
 | Задача · Task | Руководства · Guides |
 | --- | --- |
 | Free proxy how-tos | [Python](python-requests-rotating-proxy.md) · [Scrapy](scrapy-rotating-proxies.md) · [Playwright](playwright-rotating-proxy.md) · [n8n](n8n-rotating-proxy.md) · [Android](free-proxies-android-clash.md) · [All](guides.md) |
+| Два сервера вместо одного · Two servers instead of one | [Двойная защита](double-protection.ru.md) · [Double protection](double-protection.md) |
 | Все инструменты · All tools | [Страница «Инструменты»](all-tools.ru.md) · [The Tools page](all-tools.md) |
 | Обновления · Updates | [Как это работает](auto-update.ru.md) · [Automatic updates](auto-update.md) |
 | О проекте · About the project | [Звезда, ссылка другу, сообщения](about-page.ru.md) · [Star, share, report](about-page.md) |
