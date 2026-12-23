@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Trò chơi và cuộc gọi</string>
+    <string name="games_off">Chưa kết nối.</string>
+    <string name="games_connecting">Đang kết nối…</string>
+    <string name="games_no_server">Đã kết nối không qua máy chủ. Trò chơi dùng mạng trực tiếp.</string>
+    <string name="games_only_blocked">VPN hiện chỉ dùng cho trang web bị chặn, nên trò chơi có thể dùng mạng trực tiếp.</string>
+    <string name="games_measuring">Đang đo thời gian phản hồi của máy chủ…</string>
+    <string name="games_udp_good">Tốt khi chơi · %1$s ms</string>
+    <string name="games_udp_calls">Gọi điện ổn · %1$s ms</string>
+    <string name="games_udp_slow">Có thể cảm nhận độ trễ · %1$s ms</string>
+    <string name="games_udp_none">Cuộc gọi và trò chơi có thể không hoạt động ở đây</string>
+    <string name="games_find">Tìm máy chủ cho trò chơi</string>
+    <string name="games_searching">Đang so sánh thời gian phản hồi của máy chủ…</string>
+    <string name="games_searching_count">Đã so sánh %1$s/%2$s máy chủ…</string>
+    <string name="games_none_better">Không tìm thấy máy chủ tốt hơn</string>
+    <string name="games_two_servers">Không dùng được khi đang bật hai máy chủ liên tiếp.</string>
+    <string name="games_apps_section">Chỉ trò chơi dùng VPN</string>
+    <string name="games_apps_changed">Đã đổi lựa chọn ứng dụng: giờ chỉ ứng dụng được đánh dấu mới dùng VPN.</string>
+    <string name="games_apps_restored">Đã khôi phục lựa chọn ứng dụng trước đó.</string>
+    <string name="games_apps_all_again">Tất cả ứng dụng lại dùng VPN.</string>
+    <string name="games_no_installed">Không tìm thấy trò chơi trên điện thoại này. Bạn có thể chọn ứng dụng bất kỳ bên dưới.</string>
+    <string name="games_all_apps">Tất cả ứng dụng</string>
+    <string name="games_honest_section">Điều cần biết</string>
+    <string name="games_honest_ping">VPN hiếm khi giảm ping. VPN hữu ích khi trò chơi hoặc máy chủ của trò chơi bị chặn.</string>
+    <string name="games_honest_own">Máy chủ miễn phí thường thay đổi. Dùng máy chủ riêng sẽ ổn định hơn khi chơi lâu.</string>
+    <string name="games_own_hint">Ổn định hơn khi chơi lâu</string>
+</resources>

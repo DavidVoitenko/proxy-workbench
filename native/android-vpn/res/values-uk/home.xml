@@ -24,7 +24,7 @@
     <string name="face_home_own">Свої сервери</string>
     <string name="face_cut">Мережа перериває довгі завантаження.</string>
     <string name="face_find">Знайти країну</string>
-    <string name="face_empty">Ще немає серверів</string>
+    <string name="face_empty">Тут з’являться країни з безплатними серверами</string>
     <string name="face_discover">Знайти сервери</string>
     <string name="face_nothing">Країну не знайдено</string>
     <string name="face_route_all">Усі сайти йдуть через сервер.</string>
@@ -50,9 +50,9 @@
     <string name="face_unstar">Більше не перевіряти спершу</string>
     <string name="face_updating">Списки оновлюються, країн стане більше. Зараз: %1$s</string>
     <string name="face_updated">Списки оновлено о %1$s · країн: %2$s</string>
-    <string name="face_counts">перевірено %1$s · у списках %2$s</string>
+    <string name="face_counts">працює: %1$s · у списках: %2$s</string>
     <string name="face_order_speed">Спершу швидкі</string>
-    <string name="face_order_name">Назвою</string>
+    <string name="face_order_name">За назвою</string>
     <string name="face_order_many">Більше серверів</string>
     <string name="face_order_region">За регіоном</string>
     <string name="face_region_europe">Європа</string>

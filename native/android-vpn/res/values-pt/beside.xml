@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Compartilhar VPN com a TV</string>
+    <string name="beside_lead">Use a VPN deste celular na TV, PlayStation, Switch ou tablet conectados à mesma rede Wi-Fi ou ao ponto de acesso do celular.</string>
+    <string name="beside_android_tv">Android TV ou aparelho de TV</string>
+    <string name="beside_android_tv_hint">Melhor opção: instale este app direto na TV</string>
+    <string name="beside_need_vpn">A VPN ainda não está conectada. Conecte-a primeiro para compartilhar.</string>
+    <string name="beside_vpn_starting">A VPN ainda está conectando. Aguarde um momento.</string>
+    <string name="beside_need_server">Para compartilhar, é preciso ter um servidor ativo. O modo sem servidor não permite isso.</string>
+    <string name="beside_no_wifi">Ative o Wi-Fi ou o ponto de acesso do celular para que os aparelhos próximos encontrem este celular.</string>
+    <string name="beside_open_network">Abrir configurações de rede</string>
+    <string name="beside_ready_hint">Só aparelhos autorizados podem se conectar. O compartilhamento é desligado automaticamente se a VPN ou o Wi-Fi cair.</string>
+    <string name="beside_turn_on">Ativar</string>
+    <string name="beside_turn_off">Desativar</string>
+    <string name="beside_starting">Iniciando compartilhamento…</string>
+    <string name="beside_address">Endereço</string>
+    <string name="beside_port">Porta</string>
+    <string name="beside_copy_hint">Toque para copiar</string>
+    <string name="beside_steps_title">Na TV, console ou tablet</string>
+    <string name="beside_step_one">Abra as configurações de rede e conecte-se à mesma rede Wi-Fi ou ao ponto de acesso.</string>
+    <string name="beside_step_two">Configure o proxy manualmente.</string>
+    <string name="beside_step_three">Digite o endereço e a porta acima. Deixe usuário e senha em branco.</string>
+    <string name="beside_ask_device">Novo aparelho %1$s. É seu?</string>
+    <string name="beside_allow">Sim, permitir</string>
+    <string name="beside_deny">Não</string>
+    <string name="beside_allowed_title">Aparelhos autorizados</string>
+    <string name="beside_allowed_empty">Nenhum aparelho autorizado nesta sessão ainda.</string>
+    <string name="beside_disconnect">Desconectar</string>
+    <string name="beside_honest_title">O que passa pela VPN</string>
+    <string name="beside_honest_text">A loja, os vídeos e os downloads passam por este celular. Jogos online e apps que ignoram o proxy do aparelho passam fora dele. Os aparelhos ficam autorizados só durante esta sessão.</string>
+    <string name="beside_honest_off">Quando parar de compartilhar, desative o proxy na TV ou no console para voltar a ter internet.</string>
+    <string name="beside_note_on">Compartilhando %1$s:%2$s</string>
+    <string name="beside_note_ask">Novo aparelho %1$s</string>
+    <string name="beside_short_off">Desl.</string>
+    <string name="beside_short_starting">Iniciando…</string>
+    <string name="beside_short_on">Ativ. · %1$s</string>
+    <string name="beside_short_ask">Novo aparelho</string>
+    <string name="beside_err_no_server">Conecte-se por um servidor primeiro.</string>
+    <string name="beside_err_no_wifi">Nenhum endereço de Wi-Fi local ou ponto de acesso encontrado.</string>
+    <string name="beside_err_port">Não foi possível abrir uma porta local. Tente de novo.</string>
+</resources>

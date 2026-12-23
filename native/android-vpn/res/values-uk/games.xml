@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Ігри та дзвінки</string>
+    <string name="games_off">Ще не підключено.</string>
+    <string name="games_connecting">Підключаємося…</string>
+    <string name="games_no_server">Підключено без сервера. Ігри працюють напряму.</string>
+    <string name="games_only_blocked">Зараз VPN використовують лише заблоковані сайти, тому ігри можуть працювати напряму.</string>
+    <string name="games_measuring">Вимірюємо час відгуку сервера…</string>
+    <string name="games_udp_good">Добре для ігор · %1$s мс</string>
+    <string name="games_udp_calls">Добре для дзвінків · %1$s мс</string>
+    <string name="games_udp_slow">Затримка відчутна · %1$s мс</string>
+    <string name="games_udp_none">Дзвінки та ігри тут можуть не працювати</string>
+    <string name="games_find">Знайти сервер для ігор</string>
+    <string name="games_searching">Порівнюємо сервери за часом відгуку…</string>
+    <string name="games_searching_count">Порівняно %1$s із %2$s серверів…</string>
+    <string name="games_none_better">Кращого сервера не знайдено</string>
+    <string name="games_two_servers">Недоступно, поки ввімкнено два сервери поспіль.</string>
+    <string name="games_apps_section">VPN використовує лише гра</string>
+    <string name="games_apps_changed">Вибір застосунків змінено: тепер VPN використовують лише позначені.</string>
+    <string name="games_apps_restored">Попередній вибір застосунків відновлено.</string>
+    <string name="games_apps_all_again">Тепер VPN знову використовують усі застосунки.</string>
+    <string name="games_no_installed">На цьому телефоні ігор не знайдено. Нижче можна вибрати будь-який застосунок.</string>
+    <string name="games_all_apps">Усі застосунки</string>
+    <string name="games_honest_section">Варто знати</string>
+    <string name="games_honest_ping">VPN рідко зменшує пінг. Він допомагає, якщо гру або її сервери заблоковано.</string>
+    <string name="games_honest_own">Безкоштовні сервери часто змінюються. Для довгих ігор надійніший власний сервер.</string>
+    <string name="games_own_hint">Надійніший для довгих ігор</string>
+</resources>

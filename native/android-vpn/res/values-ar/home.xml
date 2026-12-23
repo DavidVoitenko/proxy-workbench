@@ -24,7 +24,7 @@
     <string name="face_home_own">خوادمي</string>
     <string name="face_cut">تقطع هذه الشبكة التنزيلات الطويلة.</string>
     <string name="face_find">ابحث عن بلد</string>
-    <string name="face_empty">لا توجد خوادم بعد</string>
+    <string name="face_empty">ستظهر هنا البلدان التي فيها خوادم مجانية</string>
     <string name="face_discover">ابحث عن خوادم</string>
     <string name="face_nothing">لا يوجد بلد مطابق</string>
     <string name="face_route_all">تمر كل المواقع عبر الخادم.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">لا تجرّبه أولًا بعد الآن</string>
     <string name="face_updating">جارٍ تحديث القوائم، وستُضاف بلدان أخرى. الآن: %1$s</string>
     <string name="face_updated">حُدّثت القوائم في %1$s · البلدان: %2$s</string>
-    <string name="face_counts">تم التحقق من %1$s · في القوائم %2$s</string>
+    <string name="face_counts">العاملة %1$s · في القوائم %2$s</string>
     <string name="face_order_speed">الأسرع أولًا</string>
     <string name="face_order_name">حسب الاسم</string>
     <string name="face_order_many">الأكثر خوادم</string>

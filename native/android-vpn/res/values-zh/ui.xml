@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s GB</string>
     <string name="ui_other_ways">其他方式</string>
     <string name="ui_other_ways_hide">收起其他方式</string>
+    <string name="ui_more_purpose">按用途选择</string>
 </resources>

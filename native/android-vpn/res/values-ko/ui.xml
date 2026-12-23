@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s기가바이트</string>
     <string name="ui_other_ways">다른 방법</string>
     <string name="ui_other_ways_hide">다른 방법 숨기기</string>
+    <string name="ui_more_purpose">용도에 맞게 선택</string>
 </resources>

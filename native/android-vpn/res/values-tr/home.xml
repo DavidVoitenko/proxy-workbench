@@ -24,7 +24,7 @@
     <string name="face_home_own">Sunucularım</string>
     <string name="face_cut">Ağ uzun indirmeleri kesiyor.</string>
     <string name="face_find">Ülke ara</string>
-    <string name="face_empty">Henüz sunucu yok</string>
+    <string name="face_empty">Ücretsiz sunucusu olan ülkeler burada görünür</string>
     <string name="face_discover">Sunucu bul</string>
     <string name="face_nothing">Ülke bulunamadı</string>
     <string name="face_route_all">Tüm siteler sunucuyu kullanır.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">Artık önce bunu deneme</string>
     <string name="face_updating">Listeler güncelleniyor, yeni ülkeler eklenecek. Şu an: %1$s</string>
     <string name="face_updated">Listeler %1$s tarihinde güncellendi · ülkeler: %2$s</string>
-    <string name="face_counts">denetlenen %1$s · listelerde %2$s</string>
+    <string name="face_counts">çalışan %1$s · listelerde %2$s</string>
     <string name="face_order_speed">Önce en hızlı</string>
     <string name="face_order_name">Ada göre</string>
     <string name="face_order_many">En çok sunucu</string>

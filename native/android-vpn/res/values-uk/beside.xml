@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Поділитися VPN з телевізором</string>
+    <string name="beside_lead">Користуйтеся VPN телефона на телевізорі, PlayStation, Switch або планшеті в тій самій мережі Wi-Fi чи через точку доступу телефона.</string>
+    <string name="beside_android_tv">Android TV або ТВ-приставка</string>
+    <string name="beside_android_tv_hint">Краще встановити цей застосунок прямо на телевізор</string>
+    <string name="beside_need_vpn">VPN ще не підключено. Спершу підключіться, щоб поділитися ним.</string>
+    <string name="beside_vpn_starting">VPN ще підключається. Зачекайте трохи.</string>
+    <string name="beside_need_server">Для роздачі потрібен активний сервер. Без сервера роздати VPN не можна.</string>
+    <string name="beside_no_wifi">Увімкніть Wi-Fi або точку доступу телефона, щоб пристрої поруч могли з’єднатися з ним.</string>
+    <string name="beside_open_network">Налаштування мережі</string>
+    <string name="beside_ready_hint">Підключитися можуть лише дозволені вами пристрої. Усе вимкнеться автоматично, якщо зникне VPN або Wi-Fi.</string>
+    <string name="beside_turn_on">Увімкнути роздачу</string>
+    <string name="beside_turn_off">Вимкнути роздачу</string>
+    <string name="beside_starting">Запускаємо роздачу…</string>
+    <string name="beside_address">Адреса</string>
+    <string name="beside_port">Порт</string>
+    <string name="beside_copy_hint">Натисніть, щоб скопіювати</string>
+    <string name="beside_steps_title">На телевізорі, приставці чи планшеті</string>
+    <string name="beside_step_one">Відкрийте налаштування мережі й підключіться до тієї самої мережі Wi-Fi або точки доступу.</string>
+    <string name="beside_step_two">Виберіть ручне налаштування проксі.</string>
+    <string name="beside_step_three">Введіть адресу й порт, указані вище. Логін і пароль залиште порожніми.</string>
+    <string name="beside_ask_device">Новий пристрій %1$s. Це ваш?</string>
+    <string name="beside_allow">Так</string>
+    <string name="beside_deny">Ні</string>
+    <string name="beside_allowed_title">Дозволені пристрої</string>
+    <string name="beside_allowed_empty">У цьому сеансі ще немає дозволених пристроїв.</string>
+    <string name="beside_disconnect">Від’єднати</string>
+    <string name="beside_honest_title">Що проходить через VPN</string>
+    <string name="beside_honest_text">Магазин, відео й завантаження проходять через телефон. Онлайн-ігри та застосунки, які ігнорують проксі пристрою, оминають його. Дозвіл діє лише протягом цього сеансу.</string>
+    <string name="beside_honest_off">Коли роздачу вимкнено, вимкніть проксі на телевізорі чи приставці, щоб інтернет знову запрацював.</string>
+    <string name="beside_note_on">Роздача %1$s:%2$s</string>
+    <string name="beside_note_ask">Новий пристрій %1$s</string>
+    <string name="beside_short_off">Вимк.</string>
+    <string name="beside_short_starting">Запуск…</string>
+    <string name="beside_short_on">Вкл. · %1$s</string>
+    <string name="beside_short_ask">Новий</string>
+    <string name="beside_err_no_server">Спершу підключіться через сервер.</string>
+    <string name="beside_err_no_wifi">Не знайдено локальну адресу Wi-Fi або точки доступу.</string>
+    <string name="beside_err_port">Не вдалося відкрити локальний порт. Спробуйте ще раз.</string>
+</resources>

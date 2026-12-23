@@ -24,7 +24,7 @@
     <string name="face_home_own">Máy chủ của tôi</string>
     <string name="face_cut">Mạng này ngắt các lượt tải xuống dài.</string>
     <string name="face_find">Tìm quốc gia</string>
-    <string name="face_empty">Chưa có máy chủ</string>
+    <string name="face_empty">Các quốc gia có máy chủ miễn phí sẽ hiện ở đây</string>
     <string name="face_discover">Tìm máy chủ</string>
     <string name="face_nothing">Không có quốc gia phù hợp</string>
     <string name="face_route_all">Mọi trang web đều dùng máy chủ.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">Không ưu tiên thử nữa</string>
     <string name="face_updating">Đang cập nhật danh sách, sẽ có thêm quốc gia. Hiện có: %1$s</string>
     <string name="face_updated">Đã cập nhật danh sách lúc %1$s · số quốc gia: %2$s</string>
-    <string name="face_counts">đã kiểm tra %1$s · trong danh sách %2$s</string>
+    <string name="face_counts">đang hoạt động %1$s · trong danh sách %2$s</string>
     <string name="face_order_speed">Nhanh trước</string>
     <string name="face_order_name">Theo tên</string>
     <string name="face_order_many">Nhiều máy chủ</string>

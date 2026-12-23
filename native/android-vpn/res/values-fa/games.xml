@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">بازی و تماس</string>
+    <string name="games_off">هنوز وصل نشده‌اید.</string>
+    <string name="games_connecting">در حال اتصال…</string>
+    <string name="games_no_server">بدون سرور وصل شده‌اید. بازی‌ها مستقیم وصل می‌شوند.</string>
+    <string name="games_only_blocked">فعلاً فقط سایت‌های مسدودشده از VPN می‌گذرند؛ ممکن است بازی‌ها مستقیم وصل شوند.</string>
+    <string name="games_measuring">در حال سنجش پاسخ سرور…</string>
+    <string name="games_udp_good">مناسب بازی · %1$s میلی‌ثانیه</string>
+    <string name="games_udp_calls">مناسب تماس · %1$s میلی‌ثانیه</string>
+    <string name="games_udp_slow">تأخیر محسوس است · %1$s میلی‌ثانیه</string>
+    <string name="games_udp_none">ممکن است تماس و بازی اینجا کار نکنند</string>
+    <string name="games_find">سرور بازی</string>
+    <string name="games_searching">در حال مقایسهٔ زمان پاسخ سرورها…</string>
+    <string name="games_searching_count">%1$s از %2$s سرور مقایسه شد…</string>
+    <string name="games_none_better">سرور بهتری پیدا نشد</string>
+    <string name="games_two_servers">وقتی دو سرور پشت سر هم روشن‌اند، در دسترس نیست.</string>
+    <string name="games_apps_section">فقط بازی از VPN استفاده کند</string>
+    <string name="games_apps_changed">انتخاب برنامه‌ها عوض شد: حالا فقط برنامه‌های علامت‌خورده از VPN می‌گذرند.</string>
+    <string name="games_apps_restored">انتخاب قبلی برنامه‌ها برگشت.</string>
+    <string name="games_apps_all_again">حالا دوباره همهٔ برنامه‌ها از VPN می‌گذرند.</string>
+    <string name="games_no_installed">بازی‌ای در این گوشی پیدا نشد. می‌توانید هر برنامه‌ای را از پایین انتخاب کنید.</string>
+    <string name="games_all_apps">همهٔ برنامه‌ها</string>
+    <string name="games_honest_section">خوب است بدانید</string>
+    <string name="games_honest_ping">VPN به‌ندرت پینگ را کم می‌کند. وقتی بازی یا سرورهایش مسدود باشند، کمک می‌کند.</string>
+    <string name="games_honest_own">سرورهای رایگان زیاد عوض می‌شوند. برای بازی طولانی، سرور شخصی پایدارتر است.</string>
+    <string name="games_own_hint">پایدارتر برای بازی طولانی</string>
+</resources>

@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s जीबी</string>
     <string name="ui_other_ways">दूसरे तरीके</string>
     <string name="ui_other_ways_hide">दूसरे तरीके छिपाएँ</string>
+    <string name="ui_more_purpose">काम के हिसाब से चुनें</string>
 </resources>

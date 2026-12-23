@@ -24,7 +24,7 @@
     <string name="face_home_own">سرورهای من</string>
     <string name="face_cut">این شبکه دانلودهای طولانی را قطع می‌کند.</string>
     <string name="face_find">پیدا کردن کشور</string>
-    <string name="face_empty">هنوز سروری نیست</string>
+    <string name="face_empty">کشورهای دارای سرور رایگان اینجا می‌آیند</string>
     <string name="face_discover">پیدا کردن سرور</string>
     <string name="face_nothing">کشور موردنظر پیدا نشد</string>
     <string name="face_route_all">همه سایت‌ها از سرور استفاده می‌کنند.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">دیگر اول این را امتحان نکنید</string>
     <string name="face_updating">فهرست‌ها در حال به‌روزرسانی‌اند و کشورهای بیشتری اضافه می‌شوند. فعلاً: %1$s</string>
     <string name="face_updated">فهرست‌ها در %1$s به‌روز شدند · کشورها: %2$s</string>
-    <string name="face_counts">بررسی‌شده: %1$s · در فهرست‌ها: %2$s</string>
+    <string name="face_counts">فعال: %1$s · در فهرست‌ها: %2$s</string>
     <string name="face_order_speed">سریع‌ترین</string>
     <string name="face_order_name">نام</string>
     <string name="face_order_many">بیشترین سرور</string>
