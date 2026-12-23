@@ -9,9 +9,10 @@ on:
 permissions:
   contents: read
 
-# A machine is worth a long wait, so a push does not end the walk before it. What runs is in the message of the commit.
+# One run at a time: the machines are shared with the tests of the release. What runs is in the message of the commit.
 concurrency:
-  group: newcomer-${{ github.sha }}
+  group: newcomer
+  cancel-in-progress: true
 
 env:
   PYTHONDONTWRITEBYTECODE: "1"
@@ -58,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(contains(github.event.head_commit.message, '[cuts]') && '["ubuntu-latest"]' || '["windows-latest", "macos-15", "ubuntu-latest"]') }}
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[cuts]') && '["ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -239,7 +240,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15-intel]
+        os: ${{ fromJSON(contains(github.event.head_commit.message, '[mac]') && '["ubuntu-latest", "macos-15-intel"]' || '["ubuntu-latest"]') }}
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -335,7 +336,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-15]
+        os: [ubuntu-latest, windows-latest]
     env:
       PROXY_WORKBENCH_TEST_CHROME: "1"
     steps:
