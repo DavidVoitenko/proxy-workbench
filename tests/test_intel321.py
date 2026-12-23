@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packaging'))
 
 import build_macos as build
+import pack_core
 
 
 class MacOpenSSLTests(unittest.TestCase):
@@ -38,6 +39,7 @@ class MacOpenSSLTests(unittest.TestCase):
         with patch.object(sys, 'path', sys.path.copy()), \
                 patch.object(build.tray_helper, 'stage', return_value=(tray, 'fixture')), \
                 patch.object(build.platform, 'machine', return_value='x86_64'), \
+                patch.object(pack_core, 'pack'), patch.object(pack_core, 'packed_files', return_value=[]), \
                 patch.object(subprocess, 'run', side_effect=compile_swift):
             runpy.run_path(str(ROOT / 'packaging' / 'proxy-workbench-macos.spec'),
                            init_globals=dict(steps, SPECPATH=str(self.root / 'packaging')))
