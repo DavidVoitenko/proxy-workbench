@@ -79,7 +79,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const line = el('level'), found = on ? pair() : null, now = shield()?.now, proving = on && shield()?.proving === true;
     // A chain by hand is what the person has chosen, but at a stronger level it is not what that level promises.
     const less = on && now && now !== level() && (now !== 'chain' || level() !== 'one');
-    line.hidden = !known() || searching;
+    // The usual protection needs no word. Another one, or less than was chosen, does.
+    line.hidden = !known() || searching || !less && !proving && level() === 'one' && now !== 'chain';
     if (known()) {
       line.classList.toggle('ob-open', Boolean(less));
       write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
@@ -90,7 +91,6 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
     // One server is never taken in silence. Whoever always hides his address is not even asked.
     el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
-    el('level-off').hidden = !closed() || searching || on;
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
       // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
       running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
@@ -110,6 +110,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (document.activeElement !== select) select.value = chosen || '';
   }
   function render() {
+    for (const part of ['guard-levels', 'guard-route']) el(part).hidden = !known();       // An older service has no levels.
     if (!known()) return;
     const chosen = wanted || level(), found = pair(), now = shield();
     for (const item of SHIELD_LEVELS) {

@@ -35,7 +35,7 @@ const TOOL_TILES = {
   },
   safe: {
     kill: ['lock', 'violet', '#ob-kill'],
-    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
   },
   here: {

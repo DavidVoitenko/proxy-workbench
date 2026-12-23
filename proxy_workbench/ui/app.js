@@ -9038,7 +9038,7 @@ const messages = {
     'workspace.unblock.strategy.fallback': "The first working one, in order",
     'workspace.unblock.strategy.balance': "Several at once",
     'workspace.unblock.strategy.manual': "I choose it myself",
-    'workspace.unblock.chain.title': "Double protection",
+    'workspace.unblock.chain.title': "Double protection with two servers you choose",
     'workspace.unblock.chain.hint': "The first one hides you from the second. Slower.",
     'workspace.unblock.chain.first': "First server",
     'workspace.unblock.chain.second': "Second server (sites see it)",
@@ -9916,6 +9916,7 @@ const messages = {
     'shell.gatewayIsOn': "On",
     'shell.gatewayIsOff': "Off",
     'shell.moreDetails': "More details",
+    'workspace.unblock.guard.all': "What else protects you",
     'workspace.unblock.buy.few': "Do only some sites open?",
     'workspace.unblock.buy.own.text': "Nobody else uses it. Three steps, about ten minutes.",
     'workspace.unblock.buy.own': "A server of your own, safer",
@@ -10464,7 +10465,7 @@ const messages = {
     'workspace.unblock.step.open': "Opening sites",
     'workspace.unblock.step.component': "Downloading a part of the app",
     'workspace.unblock.shield.title': "Protection",
-    'workspace.unblock.shield.way': "Choose the protection: usual or double",
+    'workspace.unblock.shield.way': "Protection: usual, double or through Tor",
     'workspace.unblock.shield.line.one': "Protection: usual",
     'workspace.unblock.shield.line.two': "Protection: double",
     'workspace.unblock.shield.line.tor': "Protection: through Tor",
@@ -10587,8 +10588,6 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Give it even without internet",
     'workspace.unblock.why.here': "Your network blocks this site",
     'workspace.unblock.ev.addressOpen': "Sites now see your real address",
-    'workspace.unblock.guard.title': "Protection from strangers’ servers",
-    'workspace.unblock.guard.hint': "What the owner of a server cannot do",
     'workspace.unblock.guard.now': "What is protected now",
     'workspace.unblock.guard.off': "Connect first. Then only what has been checked appears here.",
     'workspace.unblock.guard.direct': "The browser goes past the connection now, and sites see your address",
@@ -19903,7 +19902,7 @@ const messages = {
     'workspace.unblock.strategy.fallback': "Первый рабочий по порядку",
     'workspace.unblock.strategy.balance': "Несколько сразу",
     'workspace.unblock.strategy.manual': "Выберу вручную",
-    'workspace.unblock.chain.title': "Двойная защита",
+    'workspace.unblock.chain.title': "Двойная защита из двух серверов на выбор",
     'workspace.unblock.chain.hint': "Первый скрывает вас от второго. Работает медленнее.",
     'workspace.unblock.chain.first': "Первый сервер",
     'workspace.unblock.chain.second': "Второй сервер (его видят сайты)",
@@ -20781,6 +20780,7 @@ const messages = {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.guard.all': "Что ещё вас защищает",
     'workspace.unblock.buy.few': "Открываются только некоторые сайты?",
     'workspace.unblock.buy.own.text': "Им пользуетесь только вы. Три шага, около десяти минут.",
     'workspace.unblock.buy.own': "Свой сервер, безопаснее",
@@ -21329,7 +21329,7 @@ const messages = {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Выбрать защиту: обычную или двойную",
+    'workspace.unblock.shield.way': "Защита: обычная, двойная или через Tor",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
@@ -21452,8 +21452,6 @@ const messages = {
     'workspace.unblock.ways.shareHint': "Передайте её даже без интернета",
     'workspace.unblock.why.here': "Ваша сеть блокирует этот сайт",
     'workspace.unblock.ev.addressOpen': "Сайты сейчас видят ваш настоящий адрес",
-    'workspace.unblock.guard.title': "Защита от чужих серверов",
-    'workspace.unblock.guard.hint': "Чего не сможет владелец сервера",
     'workspace.unblock.guard.now': "Что защищено сейчас",
     'workspace.unblock.guard.off': "Сначала подключитесь. Здесь появится только то, что проверено.",
     'workspace.unblock.guard.direct': "Браузер сейчас идёт мимо подключения, и сайты видят ваш адрес",
@@ -25395,7 +25393,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     const line = el('level'), found = on ? pair() : null, now = shield()?.now, proving = on && shield()?.proving === true;
     // A chain by hand is what the person has chosen, but at a stronger level it is not what that level promises.
     const less = on && now && now !== level() && (now !== 'chain' || level() !== 'one');
-    line.hidden = !known() || searching;
+    // The usual protection needs no word. Another one, or less than was chosen, does.
+    line.hidden = !known() || searching || !less && !proving && level() === 'one' && now !== 'chain';
     if (known()) {
       line.classList.toggle('ob-open', Boolean(less));
       write(el('level-text'), proving ? label('shield.proving') : on && now === 'chain' ? label('shield.now.chain') : less ? label('shield.less.' + now) : found ? label('shield.route', {entry: name(country(found.entry)), exit: name(country(found.exit))}) :
@@ -25406,7 +25405,6 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (found) drawShieldRoute(el('route'), [country(found.entry), country(found.exit)]);
     // One server is never taken in silence. Whoever always hides his address is not even asked.
     el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
-    el('level-off').hidden = !closed() || searching || on;
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
       // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
       running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
@@ -25426,6 +25424,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     if (document.activeElement !== select) select.value = chosen || '';
   }
   function render() {
+    for (const part of ['guard-levels', 'guard-route']) el(part).hidden = !known();       // An older service has no levels.
     if (!known()) return;
     const chosen = wanted || level(), found = pair(), now = shield();
     for (const item of SHIELD_LEVELS) {
@@ -25626,7 +25625,7 @@ function setupStartChoice() {
     box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
       part('who', ...ways.map(row => way(...row)), make('p', 'pw-safe-note', label('who.note')), ...more),
       part('protects', shield('lock', 'lock'), shield('forged', 'checkCircle'), shield('plain', 'ban'), shield('two', 'layers'),
-        ...[$('ob-guard') && go('guard', 'unblock.guard.title')].filter(Boolean)),
+        ...[$('ob-guard') && go('guard', 'unblock.shield.title')].filter(Boolean)),
       part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
       part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
       part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
@@ -26371,7 +26370,7 @@ const TOOL_TILES = {
   },
   safe: {
     kill: ['lock', 'violet', '#ob-kill'],
-    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    chain: ['layers', 'violet', '#ob-guard-two'],
     blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
   },
   here: {
@@ -36747,7 +36746,7 @@ function setupDiagnosticsListeners() {
   const label = (key, values) => uiLabel('unblock.guard.' + key, values);
   const quoted = name => '\u2068' + name + '\u2069';
   const time = stamp => new Date(stamp * 1000).toLocaleTimeString(lang, {hour: '2-digit', minute: '2-digit'});
-  const boxes = new Set();
+  const boxes = new Map();                  // Place -> 'now', 'rows' or both.
   let state = null, busy = '', failed = '', always = false, dismissed = 0, drawn = '';
 
   function make(tag, cls = '', text = '') {
@@ -36960,8 +36959,8 @@ function setupDiagnosticsListeners() {
       session.sites, session.running, options.device, options.kill_switch, boxes.size, Math.floor(Date.now() / 60000)]);
     if (key === drawn) return;
     drawn = key;
-    for (const box of boxes) {
-      if (box.isConnected) fill(box, [now(), ...rows()]);
+    for (const [box, part] of boxes) {
+      if (box.isConnected) fill(box, [...(part === 'rows' ? [] : [now()]), ...(part === 'now' ? [] : rows())]);
       else boxes.delete(box);
     }
     const hero = document.querySelector('#ob-hero .ob-hero-text');
@@ -36984,15 +36983,15 @@ function setupDiagnosticsListeners() {
     state = found;
     draw();
   };
-  globalThis.pwbGuardRows = box => {
+  globalThis.pwbGuardRows = (box, part = '') => {
     box.classList.add('pw-guard');
     if (!boxes.has(box)) drawn = '';
-    boxes.add(box);
+    boxes.set(box, part);
     draw();
   };
   document.addEventListener('pwb:language', draw);
-  const own = $('ob-guard-rows');
-  if (own) globalThis.pwbGuardRows(own);
+  if ($('ob-guard-rows')) globalThis.pwbGuardRows($('ob-guard-rows'), 'now');
+  if ($('ob-guard-details')) globalThis.pwbGuardRows($('ob-guard-details'), 'rows');
 })();
 
 // ---------------------------------------------------------------------------

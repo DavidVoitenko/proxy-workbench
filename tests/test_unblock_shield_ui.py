@@ -48,7 +48,12 @@ class ShieldTests(base.Desktop):
         self.stub.state['shield'].update(now=now, pair=PAIR if now == 'two' else None, spare=2 if now == 'two' else 0)
 
     def guard(self):
-        self.page.locator('#ob-level').click()
+        line = self.page.locator('#ob-level')
+        if line.is_visible():
+            line.click()
+        else:                                                   # The usual protection has no line on the start page.
+            self.page.locator('#ob-home-ways').click()
+            self.page.locator('#ob-ways [data-ob-open=guard]').click()
         self.until("document.querySelector('#ob-panel').open")
         return self.page.locator('#ob-guard')
 
@@ -56,7 +61,8 @@ class ShieldTests(base.Desktop):
         from playwright.sync_api import expect
         self.shielded()
         self.open()
-        expect(self.page.locator('#ob-level')).to_have_text('Protection: usual')
+        expect(self.page.locator('#ob-home-ways')).to_be_visible()
+        expect(self.page.locator('#ob-level')).to_be_hidden()    # Nothing out of the ordinary, so nothing is said.
         area = self.guard()
         expect(area.get_by_role('radio')).to_have_count(3)
         expect(area.locator('#ob-guard-one')).to_have_attribute('aria-checked', 'true')
@@ -192,14 +198,14 @@ class ShieldTests(base.Desktop):
         for device, text in ((False, 'The app looks for a new pair'), (True, 'press Disconnect, then Connect')):
             self.shielded('two', 'two', options=dict(device=device, hide_address=True))
             self.stub.state['session'].update(phase='blocked', way=None, code='no_pair', current=None, sites='closed', kill_switch=True)
-            self.stub.state['shield'].update(now=None, pair=None)
+            self.stub.state['shield'].update(now=None, pair=None, walled=device)     # Inside a closed card nothing can be tested.
             self.stub.state['auto'].update(code='no_pair')
             self.open() if not device else self.page.reload()
             expect(self.page.locator('#ob-note')).to_contain_text(text)
             expect(self.page.locator('#ob-level-one')).to_be_hidden()
             expect(self.page.locator('#ob-again')).to_be_visible(visible=not device)
-        self.page.locator('#ob-level-off').click()
-        self.page.wait_for_function("() => document.querySelector('#ob-level-off').hidden")
+        self.page.locator('#ob-open-anyway').click()             # The same way out as from every closed connection.
+        self.page.wait_for_function("() => document.querySelector('#ob-open-anyway').hidden")
         self.assertIn('stop', self.stub.actions())
 
     def test_a_single_own_server_is_refused_in_words(self):
@@ -254,7 +260,7 @@ class ShieldTests(base.Desktop):
                     self.page.wait_for_timeout(900)
                     self.page.screenshot(path=Path(PICTURES) / f'{name}-{lang}-{width}.png')
                     if name in ('home', 'pair', 'met'):
-                        self.page.locator('#ob-level').click()
+                        self.guard()
                         self.page.wait_for_timeout(500)
                         self.page.locator('#ob-guard-more').evaluate('fold => { fold.open = true; }')
                         self.page.screenshot(path=Path(PICTURES) / f'guard-{name}-{lang}-{width}.png')
