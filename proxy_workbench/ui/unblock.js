@@ -479,6 +479,7 @@
   }
   document.addEventListener('visibilitychange', pauseMotion);
   document.addEventListener('pwb:tab', pauseMotion);
+  queueMicrotask(pauseMotion);
 
   /* Offscreen animation pauser (used for repeating shimmers / spinners) */
   function observeOffscreen(el) {
@@ -928,19 +929,21 @@
     function currentSeconds() { return running ? baseSeconds + (Date.now() - startedAt) / 1000 : baseSeconds; }
     function scheduleNext() {
       clearTick();
-      if (!running || (typeof document !== 'undefined' && document.hidden)) return;
+      if (!running || !present()) return;
       const sec = currentSeconds();
       roller.set(Math.floor(sec));
       const wait = 1000 - ((sec * 1000) % 1000) + 12;
       timeoutId = setTimeout(scheduleNext, wait);
     }
-    const unVis = onVisibilityChange((hidden) => { if (hidden) clearTick(); else if (running) scheduleNext(); });
+    const unVis = onVisibilityChange((hidden) => { if (hidden || !present()) clearTick(); else if (running) scheduleNext(); });
+    const onTab = () => { if (!present()) clearTick(); else if (running) scheduleNext(); };
+    document.addEventListener('pwb:tab', onTab);
     if (opts.autoStart) start();
     function start() { if (running) return; running = true; startedAt = Date.now(); scheduleNext(); }
     function pause() { if (!running) return; baseSeconds = currentSeconds(); running = false; clearTick(); }
     function reset(sec = 0) { baseSeconds = sec; startedAt = Date.now(); roller.set(Math.floor(sec)); if (running) scheduleNext(); }
     return { start, pause, reset, isRunning: () => running, getSeconds: () => Math.floor(currentSeconds()),
-      destroy() { clearTick(); unVis(); roller.destroy(); } };
+      destroy() { clearTick(); unVis(); document.removeEventListener('pwb:tab', onTab); roller.destroy(); } };
   }
 
   // Parse backend share.qr_svg into exact module grid for center-outward QR assembly
@@ -976,7 +979,9 @@
   const DUR_NODE_SKIP_FADE = 420; // ms: skipped node fade out
   const DUR_CHOSEN_SPIRAL = 420;  // ms: chosen node spiral into lens
 
-  const STEADY_FRAME_MS = 34; // <= 30 fps (~29.4 fps) during steady states
+  const STEADY_FRAME_MS = 125; // ~8 fps during brief resting transitions
+  const SEARCH_FRAME_MS = 100; // ~10 fps while actively searching
+  const REST_MS = 4000; // halt rAF completely after 4 s of rest
 
   const SPRING_MASS = 1.0;
   const SPRING_K = 420.0;
@@ -1551,6 +1556,7 @@
       this._rafId = 0;
       this._lastTs = 0;
       this._lastDrawTs = 0;
+      this._idleSince = 0;
 
       // Visibility & reduced motion
       this._docVisible = document.visibilityState !== 'hidden';
@@ -1606,6 +1612,7 @@
       // Bind handlers
       this._onResize = this._handleResize.bind(this);
       this._onVisibility = this._handleVisibility.bind(this);
+      this._onTab = this._handleVisibility.bind(this);
       this._onReducedChange = this._handleReducedChange.bind(this);
       this._onPointerEnter = this._handlePointerEnter.bind(this);
       this._onPointerMove = this._handlePointerMove.bind(this);
@@ -1635,6 +1642,7 @@
         this._io.observe(button);
       }
       document.addEventListener('visibilitychange', this._onVisibility);
+      document.addEventListener('pwb:tab', this._onTab);
       if (this._reducedMq) {
         if (this._reducedMq.addEventListener) {
           this._reducedMq.addEventListener('change', this._onReducedChange);
@@ -1671,6 +1679,7 @@
       const prevLit = Math.max(prevConn, this._weights.trouble.value * 0.65);
 
       this._stateName = next;
+      this._idleSince = 0;
       this._host.setAttribute('data-state', next);
 
       const instant = this._reduced;
@@ -1794,6 +1803,7 @@
     ways(list) {
       if (this._destroyed || !Array.isArray(list)) return this;
       this._hasCustomWays = true;
+      this._idleSince = 0;
 
       // Remove ambient default nodes smoothly
       for (const [id, node] of this._nodes) {
@@ -1934,6 +1944,7 @@
 
     progress(value) {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       const instant = this._reduced;
       if (value === null || value === undefined || Number.isNaN(Number(value))) {
         this._progressTarget = null;
@@ -1955,6 +1966,7 @@
 
     press(point) {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       this._isPressed = true;
       this._scaleTarget = SPRING_PRESSED_SCALE;
 
@@ -1997,6 +2009,7 @@
 
     release() {
       if (this._destroyed) return this;
+      this._idleSince = 0;
       this._isPressed = false;
       this._scaleTarget = 1.0;
       if (this._reduced) {
@@ -2014,6 +2027,7 @@
       if (this._destroyed || (next !== 'dark' && next !== 'light')) return this;
       if (this._themeName === next) return this;
       this._themeName = next;
+      this._idleSince = 0;
       this._host.setAttribute('data-theme', next);
       const instant = this._reduced;
       this._themeMix.toTarget(next === 'light' ? 1 : 0, DUR_MEDIUM, instant);
@@ -2034,6 +2048,7 @@
     setVisible(visible) {
       this._hostVisible = Boolean(visible);
       if (this._hostVisible) {
+        this._idleSince = 0;
         this._resizeCanvas();
         this._render();
       }
@@ -2058,6 +2073,7 @@
         this._io = null;
       }
       document.removeEventListener('visibilitychange', this._onVisibility);
+      document.removeEventListener('pwb:tab', this._onTab);
       if (this._reducedMq) {
         if (this._reducedMq.removeEventListener) {
           this._reducedMq.removeEventListener('change', this._onReducedChange);
@@ -2156,6 +2172,7 @@
 
     _handleResize() {
       if (this._destroyed) return;
+      this._idleSince = 0;
       this._resizeCanvas();
       this._render();
     }
@@ -2174,12 +2191,13 @@
     }
 
     _handleVisibility() {
-      this._docVisible = document.visibilityState !== 'hidden';
+      this._docVisible = document.visibilityState !== 'hidden' && present();
       if (!this._docVisible && this._rafId) {
         cancelAnimationFrame(this._rafId);
         this._rafId = 0;
         this._lastTs = 0;
       } else if (this._docVisible) {
+        this._idleSince = 0;
         this._lastTs = 0;
         this._syncLoop();
       }
@@ -2196,6 +2214,7 @@
 
     _handlePointerEnter(e) {
       if (this._destroyed) return;
+      this._idleSince = 0;
       const pt = this._pointFromEvent(e);
       this._hoverTargetX = clamp(pt.x, -1, 1);
       this._hoverTargetY = clamp(pt.y, -1, 1);
@@ -2210,6 +2229,7 @@
 
     _handlePointerMove(e) {
       if (this._destroyed) return;
+      this._idleSince = 0;
       const pt = this._pointFromEvent(e);
       this._hoverTargetX = clamp(pt.x, -1, 1);
       this._hoverTargetY = clamp(pt.y, -1, 1);
@@ -2222,6 +2242,7 @@
 
     _handlePointerLeave() {
       if (this._destroyed) return;
+      this._idleSince = 0;
       this._hoverAlpha.toTarget(0, DUR_MEDIUM, this._reduced);
       if (this._isPressed) {
         this.release();
@@ -2287,7 +2308,7 @@
     /* Animation Loop & Frame Rate Budget                                       */
     /* ------------------------------------------------------------------------ */
 
-    _hasActiveTransient() {
+    _hasFastTransient() {
       if (this._themeMix.active) return true;
       for (const s of VALID_STATES) {
         if (this._weights[s].active) return true;
@@ -2305,9 +2326,11 @@
         return true;
       }
       if (this._progressValue.active || this._progressAlpha.active) return true;
-      if (this._stateName === 'searching') return true;
-      if (this._nodes.size > 0) return true;
       return false;
+    }
+
+    _hasActiveTransient() {
+      return this._hasFastTransient() || this._stateName === 'searching' || this._nodes.size > 0;
     }
 
     _syncLoop() {
@@ -2328,10 +2351,27 @@
       this._rafId = 0;
       if (this._destroyed || !this._docVisible || !this._hostVisible || !this._inView || this._reduced) return;
 
-      const highFps = this._hasActiveTransient();
-      if (!highFps && this._lastDrawTs > 0 && ts - this._lastDrawTs < STEADY_FRAME_MS) {
-        this._rafId = requestAnimationFrame(this._tick);
-        return;
+      const fast = this._hasFastTransient();
+      const searching = this._stateName === 'searching' || this._nodes.size > 0;
+      if (fast) {
+        this._idleSince = 0;
+      } else if (searching) {
+        this._idleSince = 0;
+        if (this._lastDrawTs > 0 && ts - this._lastDrawTs < SEARCH_FRAME_MS) {
+          this._rafId = requestAnimationFrame(this._tick);
+          return;
+        }
+      } else {
+        if (this._idleSince === 0) this._idleSince = ts;
+        if (ts - this._idleSince >= REST_MS) {
+          this._render();
+          this._lastTs = 0;
+          return;
+        }
+        if (this._lastDrawTs > 0 && ts - this._lastDrawTs < STEADY_FRAME_MS) {
+          this._rafId = requestAnimationFrame(this._tick);
+          return;
+        }
       }
 
       const rawDt = this._lastTs > 0 ? ts - this._lastTs : 16.67;
@@ -3347,7 +3387,10 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    for (const id of ['countries', 'country', 'how', 'ai', 'check', 'move', 'undo', 'torrents', 'safe', 'guard']) el(id).hidden = false;
+    sheets.get('country').parent = 'countries';
+    sheets.get('country').title = () => activeCountry ? countryName(activeCountry) : label('countries.title');
+    sheets.get('how').parent = 'countries';
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     guard = createShieldPage({el, label, state: () => view, options, work, notice, running, busy: () => Boolean(flow) || auto().running === true, open: id => goTo(id, false, true),
       act: async (...request) => {
@@ -3403,6 +3446,12 @@
     if (previous === 'phone' && previous !== id) leavePhone();
     if (previous === 'avoid' && previous !== id) leaveAvoid();
     if (previous === 'handoff' && previous !== id) forgetHandoff();
+    if (previous === 'country' && id !== 'country' && moreJobId) {
+      const stopId = moreJobId;
+      moreJobId = null;
+      moreCountry = '';
+      act('cancel', {job: stopId}).catch(() => {});
+    }
     inWays = ways;
     sheet = id;
     el('ways').hidden = !ways;
@@ -3437,6 +3486,8 @@
       else if (switched || previous) (ways ? el('ways-title') : el('connect')).focus({preventScroll: true});
     }
     if (id === 'avoid') renderAvoid();
+    if (id === 'country') renderCountrySheet();
+    if (id === 'how') renderHow();
     placeMainMessage();
     if (id === 'why' && !focus) el('host').focus({preventScroll: true});
     syncLens();
@@ -3555,10 +3606,11 @@
     } else if (flowSeen?.since === since) return;
     flowSeen = {up, down, since, at: now};
   }
-  let flowStarted = 0, flowTask = null;
+  let flowStarted = 0, flowLastPaint = 0, flowTask = null, flowShownAt = -1;
+  const FLOW_GLIDE_MS = 900, FLOW_STEP_MS = 150;
   const rate = value => new Intl.NumberFormat(lang, {maximumFractionDigits: value < 10 ? 1 : 0}).format(value);
   function drawFlow() {
-    const slide = isReducedMotion() ? 1 : clamp((performance.now() - flowStarted) / POLL_MS, 0, 1);
+    const slide = isReducedMotion() ? 1 : clamp((performance.now() - flowStarted) / FLOW_GLIDE_MS, 0, 1);
     const accent = getComputedStyle(page).getPropertyValue('--pw-accent').trim() || '#34d399';
     for (const name of ['down', 'up']) {
       const canvas = el('graph-' + name), width = canvas.clientWidth, height = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -3587,10 +3639,20 @@
   function renderFlow(on) {
     const show = on && session().sites !== 'direct' && Number.isFinite(session().down);
     el('flow').hidden = !show;
-    if (!show) { flowTask?.(); flowTask = null; return; }
+    if (!show) { flowTask?.(); flowTask = null; flowShownAt = -1; return; }
     for (const name of ['down', 'up']) write(el('flow-' + name), rate(flowRows[name].at(-1) || 0));
-    if (isReducedMotion()) return drawFlow();
-    flowTask ??= scheduleTask(() => { drawFlow(); return true; });
+    if (isReducedMotion() || !present()) { flowTask?.(); flowTask = null; return drawFlow(); }
+    if (flowShownAt === flowStarted) return;
+    flowShownAt = flowStarted;
+    flowLastPaint = 0;
+    flowTask?.();
+    drawFlow();
+    flowLastPaint = performance.now();
+    flowTask = scheduleTask((_, now) => {
+      if (now - flowStarted >= FLOW_GLIDE_MS) { drawFlow(); flowTask = null; return false; }
+      if (now - flowLastPaint >= FLOW_STEP_MS) { drawFlow(); flowLastPaint = now; }
+      return true;
+    });
   }
 
   // ---- Pictures. One is loaded only when its state is shown --------------------
@@ -3647,19 +3709,147 @@
   // Russian and Ukrainian names change their ending in "sites see ...". Abbreviations such as США do not.
   const seenName = name => !['ru', 'uk'].includes(lang) ? name : name.split(/([\s-]+)/).map(word =>
     word.length < 3 || word === word.toUpperCase() ? word : word.replace(/ая$/, 'ую').replace(/(?<=[^у])я$/, 'ю').replace(/а$/, 'у')).join('');
-  /** Three steps that everybody understands. The exact ways are in the details. */
+  let nowState = null, nowPending = false;
+  let searchSticky = {active: false, country: '', done: 0, total: 0, widened: false, step: ''};
+  function updateSearchSticky() {
+    if (!auto().running) {
+      searchSticky = {active: false, country: '', done: 0, total: 0, widened: false, step: ''};
+      return;
+    }
+    const country = searchCountry();
+    const trying = list(auto().steps).find(row => row.state === 'trying');
+    const widened = Boolean(nowState?.widened || trying?.stage === 'rest');
+    if (!searchSticky.active || searchSticky.country !== country) {
+      searchSticky = {active: true, country, done: 0, total: 0, widened: false, step: ''};
+    }
+    if (widened && !searchSticky.widened) {
+      searchSticky.widened = true;
+      searchSticky.done = 0;
+      searchSticky.total = 0;
+    }
+    const liveTotal = Number(nowState?.total) > 0 ? Number(nowState.total) : Number(trying?.total) > 0 && !trying?.stage ? Number(trying.total) : 0;
+    const liveDone = Number(nowState?.total) > 0 ? Number(nowState.done || 0) : Number(trying?.total) > 0 && !trying?.stage ? Number(trying.done || 0) : 0;
+    if (liveTotal > 0) {
+      searchSticky.total = liveTotal;
+      searchSticky.done = Math.min(liveDone, liveTotal);
+    }
+    if (nowState?.step) searchSticky.step = nowState.step;
+  }
+  function whatIsHappeningNow() {
+    const runningJobs = jobs().filter(item => item.state === 'running');
+    const readJob = runningJobs.find(item => item.action === 'countries.read');
+    if (readingLists || readJob || (auto().running && nowState?.reading)) return label('places.now.reading');
+    const moreJob = runningJobs.find(item => item.action === 'countries.more');
+    const liveMore = nowState?.more || (moreJob && moreCountry ? {country: moreCountry, done: moreJob.done || 0, total: moreJob.total || 0} : null);
+    if (liveMore && liveMore.country) {
+      const name = countryName(liveMore.country);
+      return Number(liveMore.total) > 0 ? label('places.now.moreBusy', {country: name, done: Math.min(Number(liveMore.done) || 0, Number(liveMore.total)), total: Number(liveMore.total)}) :
+        label('places.now.moreStart', {country: name});
+    }
+    if (auto().running) {
+      const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying');
+      const chosen = rows.some(row => row.state === 'chosen');
+      const country = searchCountry();
+      if (chosen || nowState?.step === 'opening') return label(country ? 'places.now.foundOpening' : 'places.now.opening');
+      const loading = !packedCore() && (auto().installing || !view?.core?.installed);
+      if (loading) {
+        const job = runningJobs.findLast(item => ['auto.start', 'core.install'].includes(item.action) && Number(item.total) > 0);
+        return job ? label('step.component') + ' · ' + label('progress', {done: size(job.done || 0), total: size(job.total)}) : label('step.component');
+      }
+      if (trying && ['tor', 'warp'].includes(trying.way)) {
+        const key = trying.way === 'tor' ? (trying.stage === 'download' ? 'step.torLoad' : 'step.tor') : 'step.warp';
+        return label(key);
+      }
+      const checking = Boolean((trying && ['public', 'own', 'proxies', 'reserve'].includes(trying.way)) || searchSticky.total > 0 || ['named', 'rest'].includes(nowState?.step));
+      if (checking) {
+        const hasCount = searchSticky.total > 0;
+        if (country) {
+          const name = countryName(country);
+          if (searchSticky.widened) return hasCount ? label('places.now.checkingRest', {country: name, done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingRestPlain', {country: name});
+          return hasCount ? label('places.now.checkingCountry', {country: name, done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingCountryPlain', {country: name});
+        }
+        return hasCount ? label('places.now.checking', {done: searchSticky.done, total: searchSticky.total}) : label('places.now.checkingPlain');
+      }
+      return label('step.network');
+    }
+    if (session().phase === 'checking' || runningJobs.some(item => ['sites.check', 'recheck'].includes(item.action))) return label('places.now.opening');
+    const reserveJob = runningJobs.find(item => item.action === 'reserve.refresh');
+    if (reserveJob || nowState?.reserve) {
+      return Number(reserveJob?.total) > 0 ? label('places.now.reserveCount', {done: Math.min(Number(reserveJob.done) || 0, Number(reserveJob.total)), total: Number(reserveJob.total)}) : label('places.now.reserve');
+    }
+    return '';
+  }
+  function renderNowLines() {
+    const text = view ? whatIsHappeningNow() : '';
+    for (const id of ['now', 'countries-now', 'country-now-line']) {
+      const box = el(id);
+      if (!box) continue;
+      write(box, text);
+      box.hidden = !text;
+    }
+  }
+  async function pollNow() {
+    if (nowPending || !view || !present()) return;
+    const countryBusy = (sheet === 'countries' || sheet === 'country') && (auto().running || readingLists || moreJobId !== null || jobs().some(item => item.action === 'reserve.refresh' && item.state === 'running'));
+    if (!((auto().running && Boolean(searchCountry())) || countryBusy)) {
+      if (!auto().running && !readingLists && moreJobId === null) nowState = null;
+      return;
+    }
+    nowPending = true;
+    try {
+      const reply = await api('/api/unblock', {action: 'countries.now'}, {timeoutMs: 8000});
+      if (reply?.ok === true) {
+        nowState = reply;
+        updateSearchSticky();
+        renderNowLines();
+        if (auto().running) renderSteps(true);
+      }
+    } catch { /* quiet snapshot */ } finally {
+      nowPending = false;
+    }
+  }
+  /** Steps that everybody understands. The exact ways are in the details. */
   function searchSteps() {
-    const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen');
+    updateSearchSticky();
+    const rows = list(auto().steps), trying = rows.find(row => row.state === 'trying'), chosen = rows.some(row => row.state === 'chosen') || nowState?.step === 'opening';
     const ended = row => ['failed', 'skipped', 'chosen'].includes(row.state);
     const servers = rows.some(row => ['public', 'proxies', 'reserve'].includes(row.way) && row.state === 'failed');
     const first = !trying || (trying.way === 'without_server' && !servers) || (trying.way === 'own' && !auto().network && !trying.total);
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
-    const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
     const far = serving === 'active' && {tor: trying?.stage === 'download' ? 'step.torLoad' : 'step.tor', warp: 'step.warp'}[trying?.way];
-    const count = !counted ? '' : trying.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
-      trying.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
+    const stickyCount = searchSticky.total > 0 ? {done: searchSticky.done, total: searchSticky.total} : null;
+    const rawCount = trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
+    const counted = serving === 'active' ? (trying?.stage ? rawCount : (stickyCount || rawCount)) : null;
+    const count = !counted ? '' : trying?.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
+      trying?.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
     // One number at a time: nothing can be tried before the missing part of the application is here.
     const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
+    const country = searchCountry();
+    const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
+    const share = ways.length ? (over + (counted ? counted.done / counted.total : 0)) / ways.length : 0;
+    const ring = chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share);
+    if (country && !far) {
+      const reading = Boolean(readingLists || nowState?.reading);
+      const widened = searchSticky.widened;
+      const name = countryName(country);
+      const items = [{id: 'network', status: network, label: label('step.network')}];
+      if (loading) {
+        const job = jobs().findLast(item => ['auto.start', 'core.install'].includes(item.action) && item.state === 'running' && Number(item.total) > 0);
+        items.push({id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null, statusText: partText(job)});
+      }
+      if (reading) items.push({id: 'reading', status: 'active', label: label('places.step.reading')});
+      const namedStatus = loading || reading ? 'waiting' : widened ? 'failed' : serving;
+      items.push({id: 'named', status: namedStatus, label: label('places.step.named', {country: name}),
+        statusText: widened ? label('places.step.noneNamed') : namedStatus === 'active' && counted ? count : '',
+        progress: namedStatus === 'active' && counted ? counted.done / counted.total : null});
+      if (widened) {
+        items.push({id: 'rest', status: loading || reading ? 'waiting' : serving, label: label('places.step.rest'),
+          statusText: serving === 'active' && counted ? count : '',
+          progress: serving === 'active' && counted ? counted.done / counted.total : null});
+      }
+      items.push({id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')});
+      return {items, ring};
+    }
     const items = [{id: 'network', status: network, label: label('step.network')},
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(['first', 'second'].includes(trying?.stage) ? 'shield.step.' + trying.stage : far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
@@ -3668,10 +3858,7 @@
       items.splice(1, 0, {id: 'component', status: 'active', label: label('step.component'), progress: job ? job.done / job.total : null,
         statusText: partText(job)});
     }
-    // The ring never runs back: each way that has ended counts as a whole one.
-    const ways = rows.filter(row => row.way !== 'without_server' && row.state !== 'skipped'), over = ways.filter(ended).length;
-    const share = ways.length ? (over + (counted ? counted.done / counted.total : 0)) / ways.length : 0;
-    return {items, ring: chosen ? .96 : network === 'active' ? .06 : .1 + .8 * Math.min(1, share)};
+    return {items, ring};
   }
   let friendly, friendlyOrder = '';
   const partText = job => Number(job?.total) > 0 ? label('progress', {done: size(job.done || 0), total: size(job.total)}) : downloadSize();
@@ -3771,7 +3958,7 @@
     else if (problem && !searching && shield.note && !networkWants()) text = shield.note;
     else if (problem && !searching) text = view?.recovery || view?.dns_recovery ? news?.key === 'recoverOurs' ? '' : label('recover') : news?.key === 'err.nothingWorked' || auto().code === 'nothing_worked' ? networkWants() ? label(networkWants(), clockNow()) : sealed() ? sealedText() : exposed ? nowText : strangersOff() ? label('home.strangersOff') : wantedCountry() ? [label('home.troubleCountry', {country: countryName(wantedCountry())}), looked && looked.known > looked.left && label('countries.tried', {done: amount(looked.known - looked.left), known: amount(looked.known)})].filter(Boolean).join(' ') : label('home.troubleWhy') : networkWants() ? message ? '' : label(networkWants(), clockNow()) :
       sealed() ? sealedText() : exposed ? nowText : message ? '' : full;
-    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
+    else if (searching) text = [searchCountry() ? label('countries.looking', {country: countryName(searchCountry())}) : label('home.momentHint'), searchCountry() && searchSticky.widened && label('places.step.widened'), auto().keeps && label('countries.keeps'), auto().running && (!flow || truth().sealed) && nowText].filter(Boolean).join(' ');
     // The page was opened anew in the middle of a search beside the connection.
     else if (on && auto().keeps) text = [searchCountry() && label('countries.looking', {country: countryName(searchCountry())}), label('countries.keeps')].filter(Boolean).join(' ');
     else if (on && nothingClosed) text = label('auto.open');
@@ -4811,19 +4998,37 @@
 
   // ---- Countries --------------------------------------------------------------
 
-  let places = null, servers = null, readingLists = false;
+  const COUNTRY_ORDERS = ['speed', 'name', 'many', 'region'];
+  const REGION_LIST = ['europe', 'asia', 'america', 'oceania', 'africa'];
+  const REGION_SETS = {
+    europe: new Set('AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SK SM UA VA XK'.split(' ')),
+    asia: new Set('AE AF AM AZ BD BH BN BT CN GE HK ID IL IN IQ IR JO JP KG KH KP KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK PS QA SA SG SY TH TJ TL TM TR TW UZ VN YE'.split(' ')),
+    america: new Set('AG AI AR AW BB BL BM BO BR BS BZ CA CL CO CR CU CW DM DO EC FK GD GF GL GP GT GY HN HT JM KN KY LC MF MQ MS MX NI PA PE PM PR PY SR SV SX TC TT US UY VC VE VG VI'.split(' ')),
+    oceania: new Set('AS AU CK FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TK TO TV VU WF WS'.split(' ')),
+  };
+  const regionOf = code => REGION_LIST.find(name => REGION_SETS[name]?.has(code)) || 'africa';
+  let places = null, servers = null, readingLists = false, countryOrder = 'speed', allHere = false;
+  let activeCountry = '', countryServers = null, moreJobId = null, moreCountry = '';
   async function loadCountries() {
-    await look('countries', async () => { places = await task('countries'); });
+    await look('countries', async () => {
+      places = await task('countries');
+      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
+    });
     renderCountries();
     loadServers();
     // The numbers come from the public lists. They are read again only when the last reading is old.
     if (!places?.due || readingLists) return;
     readingLists = true;
+    renderNowLines();
     renderCountries();
     // Without the lists the page still has every country, so a failure here is no news.
     // A search may run meanwhile. Its button has to cancel the search and not this reading.
-    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => { places = reply; }, () => {});
+    await act('countries.read').then(reply => reply.job ? follow(reply.job) : reply).then(reply => {
+      places = reply;
+      if (COUNTRY_ORDERS.includes(places?.order)) countryOrder = places.order;
+    }, () => {});
     readingLists = false;
+    renderNowLines();
     renderCountries();
   }
   /** The servers of the country that is on now or chosen, with what was measured. */
@@ -4831,6 +5036,32 @@
     const country = wantedCountry() || (session().phase === 'connected' ? countryOf(session().current) : '');
     servers = country ? await task('countries.servers', {country}).catch(() => null) : null;
     renderCountries();
+  }
+  async function loadCountryServers(code = activeCountry) {
+    if (!code) return;
+    countryServers = await task('countries.servers', {country: code}).catch(() => null);
+    if (sheet === 'country' && activeCountry === code) renderCountrySheet();
+  }
+  function openCountry(code) {
+    activeCountry = code;
+    countryServers = servers?.country === code ? servers : null;
+    notice('country');
+    goTo('country');
+    loadCountryServers(code);
+  }
+  function checkedAgo(at) {
+    if (!Number.isFinite(at) || at <= 0) return '';
+    const minutes = Math.max(0, Math.floor((Date.now() / 1000 - at) / 60));
+    if (minutes < 1) return label('places.checkedNow');
+    if (minutes < 60) return label('places.agoMin', {count: amount(minutes)});
+    if (minutes < 48 * 60) return label('places.agoHour', {count: amount(Math.floor(minutes / 60))});
+    return label('places.agoDay', {count: amount(Math.floor(minutes / 1440))});
+  }
+  function formatReadTime(at) {
+    if (!Number.isFinite(at) || at <= 0) return '';
+    const date = new Date(at * 1000), now = new Date();
+    const sameDay = date.toDateString() === now.toDateString();
+    return new Intl.DateTimeFormat(lang, sameDay ? {hour: '2-digit', minute: '2-digit'} : {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(date);
   }
   const englishNames = new Intl.DisplayNames(['en'], {type: 'region'}), plainText = text => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase(lang).trim();
   /** By the name on this page, by the English one or by the two letters. */
@@ -4854,12 +5085,28 @@
     line.addEventListener('click', run);
     return line;
   }
-  /** One checked server. The star is a button of its own beside the row, so that neither hides the other. */
-  function serverRow(item, number) {
-    const box = node('div', 'ob-server'), star = node('button', 'ob-star'), current = session().current?.id === item.id;
-    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms)].filter(Boolean).join(' · ') : label('countries.unproven', {speed: speedWord(item.latency_ms)}) : label(item.ok === null ? 'countries.new' : 'countries.silent');
-    const line = placeRow({code: servers.country, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
-      run: () => current ? goTo('', false, true) : work('countries', async () => { goTo('', false, true); await useKey(item.id); })});
+  function countryRow(item) {
+    const row = placeRow(item);
+    if (!item.open) return row;
+    const box = node('div', 'ob-country-row'), open = node('button', 'ob-country-open');
+    open.type = 'button';
+    open.title = label('places.openCountry', {country: item.title});
+    open.setAttribute('aria-label', label('places.openCountry', {country: item.title}));
+    const icon = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+    icon.append(elSvg('circle', {cx: 12, cy: 12, r: 1.6}), elSvg('circle', {cx: 12, cy: 5.5, r: 1.6}), elSvg('circle', {cx: 12, cy: 18.5, r: 1.6}));
+    open.append(icon);
+    open.addEventListener('click', item.open);
+    box.append(row, open);
+    return box;
+  }
+  /** One checked server. The star and ban are buttons beside the row, so none hides another. */
+  function serverRow(item, number, countryCode = servers?.country || '') {
+    const hasBan = !item.own;
+    const box = node('div', 'ob-server' + (hasBan ? ' ob-has-ban' : '')), star = node('button', 'ob-star'), current = session().current?.id === item.id;
+    const when = item.ok ? checkedAgo(item.at) : '';
+    const speedy = item.ok ? item.checked ? [speedWord(item.latency_ms), speed(item.latency_ms), when].filter(Boolean).join(' · ') : [label('countries.unproven', {speed: speedWord(item.latency_ms)}), speed(item.latency_ms), when].filter(Boolean).join(' · ') : label(item.ok === null ? 'countries.new' : 'countries.silent');
+    const line = placeRow({code: countryCode, title: item.own && item.name ? named(item.name) : label('countries.server', {number}), small: speedy, ms: item.ok ? item.latency_ms : NaN, chosen: current,
+      run: () => current ? goTo('', false, true) : work(sheet === 'country' ? 'country' : 'countries', async () => { goTo('', false, true); if (item.extra) await act('countries.pick', {id: item.id}); else await useKey(item.id); })});
     star.type = 'button';
     star.title = label('countries.star');
     star.setAttribute('aria-label', label('countries.star') + ': ' + label('countries.server', {number}));
@@ -4867,19 +5114,112 @@
     const mark = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
     mark.append(elSvg('path', {d: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'}));
     star.append(mark);
-    star.addEventListener('click', () => work('countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(loadServers));
+    star.addEventListener('click', () => work(sheet === 'country' ? 'country' : 'countries', async () => { await act('countries.star', {id: item.id, on: !item.star}); }).then(() => { loadServers(); if (sheet === 'country') loadCountryServers(countryCode); }));
     box.append(line, star);
+    if (hasBan) {
+      const ban = node('button', 'ob-ban');
+      ban.type = 'button';
+      ban.title = label('places.ban');
+      ban.setAttribute('aria-label', label('places.ban') + ': ' + label('countries.server', {number}));
+      const glyph = elSvg('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'});
+      glyph.append(elSvg('circle', {cx: 12, cy: 12, r: 9}), elSvg('path', {d: 'm5.6 5.6 12.8 12.8'}));
+      ban.append(glyph);
+      ban.addEventListener('click', async () => {
+        if (!window.confirm(label('places.banAsk'))) return;
+        const area = sheet === 'country' ? 'country' : 'countries';
+        await work(area, async () => {
+          await act('countries.ban', {id: item.id});
+          if (current) await otherServer();
+        });
+        await loadCountries();
+        if (sheet === 'country') await loadCountryServers(countryCode);
+      });
+      box.append(ban);
+    }
     return box;
+  }
+  async function findMoreHere(code, area = 'country') {
+    if (!code || moreJobId) return;
+    moreCountry = code;
+    notice(area);
+    renderNowLines();
+    if (area === 'country') renderCountrySheet();
+    else renderCountries();
+    try {
+      const reply = await act('countries.more', {country: code});
+      if (reply.job) {
+        moreJobId = reply.job;
+        renderNowLines();
+        if (area === 'country') renderCountrySheet();
+    else renderCountries();
+        const done = await follow(reply.job);
+        const found = Number(done?.found) || 0;
+        notice(area, found ? {key: 'places.moreDone', values: {count: amount(found)}, tone: 'good'} : {key: 'places.moreNone'});
+      }
+    } catch (error) {
+      if (error?.code !== 'cancelled') report(area, error);
+    } finally {
+      moreJobId = null;
+      moreCountry = '';
+      renderNowLines();
+      await loadServers();
+      if (sheet === 'country' && activeCountry === code) await loadCountryServers(code);
+    }
+  }
+  function countrySubtitle(item) {
+    if (item.working) {
+      const count = label('places.counts', {checked: amount(item.working), listed: amount(item.count || item.working)});
+      return [speedWord(item.latency_ms), count].filter(Boolean).join(' · ');
+    }
+    if (item.count) return label('places.listed', {count: amount(item.count)});
+    return label('countries.search');
+  }
+  function renderCountryOrders() {
+    const box = el('country-orders');
+    const show = Boolean(places && (list(places.countries).length || list(places.usual).length));
+    box.hidden = !show;
+    if (!show) return;
+    box.setAttribute('aria-label', label('places.order.label'));
+    const signature = lang + ':' + countryOrder;
+    if (box.dataset.signature === signature) return;
+    box.dataset.signature = signature;
+    box.replaceChildren(...COUNTRY_ORDERS.map(order => {
+      const chip = node('button', 'ob-sort-chip', label('places.order.' + order));
+      chip.type = 'button';
+      chip.dataset.order = order;
+      chip.setAttribute('aria-pressed', String(order === countryOrder));
+      chip.addEventListener('click', () => {
+        if (countryOrder === order) return;
+        countryOrder = order;
+        renderCountries();
+        act('countries.order', {order}).catch(() => {});
+      });
+      return chip;
+    }));
   }
   function renderCountries() {
     const wanted = wantedCountry(), typed = plainText(el('country-find').value), fits = title => !typed || plainText(title).includes(typed);
     const busy = working.has('main') || Boolean(flow);
     el('country-fastest').setAttribute('aria-pressed', String(!wanted));
+    const allowPublic = options().allow_public;
+    const totalCountries = list(places?.countries).length;
+    const meta = el('countries-meta');
+    if (allowPublic && (readingLists || places?.reading)) {
+      write(meta, label('places.updating', {count: amount(totalCountries)}));
+      meta.hidden = false;
+    } else if (allowPublic && Number.isFinite(places?.read_at) && places.read_at > 0) {
+      write(meta, label('places.updated', {time: formatReadTime(places.read_at), count: amount(totalCountries)}));
+      meta.hidden = false;
+    } else {
+      write(meta, '');
+      meta.hidden = true;
+    }
+    renderCountryOrders();
     const groups = [], own = ownKeys();
     const block = (key, rows) => { if (rows.length) groups.push(...(key ? [node('h3', '', label(key))] : []), lines(rows)); };
     const lines = rows => {
       const box = node('div', 'ob-lines');
-      box.append(...rows.map(placeRow));
+      box.append(...rows.map(countryRow));
       return box;
     };
     // Servers of the person come first and are named as the person knows them.
@@ -4894,26 +5234,105 @@
       })})));
     if (servers?.servers?.length && !typed) {
       const box = node('div', 'ob-lines'), foot = node('div', 'ob-actions'), here = session().phase === 'connected' && countryOf(session().current) === servers.country;
-      box.append(...servers.servers.slice(0, 5).map((item, at) => serverRow(item, at + 1)));
+      // The countries are what this panel is for: a long list of servers must not push them out of sight.
+      const few = allHere ? servers.servers : servers.servers.filter((item, at) => at < 3 || item.id === session().current?.id);
+      box.append(...few.map(item => serverRow(item, servers.servers.indexOf(item) + 1, servers.country)));
+      if (few.length < servers.servers.length) foot.append(button(() => label('places.showAll', {count: amount(servers.servers.length)}), () => { allHere = true; renderCountries(); }, 'ob-quiet'));
       if (here && session().current?.source === 'public') foot.append(button('home.tryAnother', otherServer));
+      if (servers.can_more && !moreJobId) foot.append(button('places.more', () => findMoreHere(servers.country, 'countries'), 'ob-quiet'));
       groups.push(node('h3', '', label('countries.servers', {country: countryName(servers.country)})), box, foot);
     }
-    const rows = list(places?.countries).map(item => ({...item, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
-    // An own server that nobody has looked at yet does not make its country a checked one.
-    const checked = rows.filter(item => item.working), others = rows.filter(item => !item.working);
-    block('countries.checked', checked.map(item => ({code: item.country, title: item.title, ms: item.latency_ms, chosen: wanted === item.country,
-      small: label('countries.working', {speed: speedWord(item.latency_ms), working: amount(item.working)}), run: () => chooseCountry(item.country, item.own > 0)})));
-    // All others by name: nobody looks for his country by the number of its servers.
-    const rest = [...others.map(item => ({code: item.country, title: item.title, own: item.own > 0, small: label('countries.unchecked', {count: amount(item.count)})})),
-      ...list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, title: countryName(code), small: label('countries.search')}))].sort((a, b) => a.title.localeCompare(b.title, lang));
-    block(checked.length || own.length ? 'countries.more' : 'countries.all', rest.map(item => ({...item, ms: NaN, chosen: wanted === item.code, run: () => chooseCountry(item.code, item.own === true)})));
-    if (places && !checked.length && !rest.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
-    write(el('country-hint'), readingLists ? label('countries.reading') : places && !options().allow_public ? label('countries.ask') : '');
+    const rows = list(places?.countries).map(item => ({...item, code: item.country, title: countryName(item.country)})).filter(item => countryFits(typed, item.country));
+    const usualRows = list(places?.usual).filter(code => countryFits(typed, code)).map(code => ({code, country: code, title: countryName(code), count: 0, working: 0, own: 0, latency_ms: null}));
+    const toRow = item => ({code: item.code, title: item.title, ms: item.working ? item.latency_ms : NaN, chosen: wanted === item.code,
+      small: countrySubtitle(item), run: () => chooseCountry(item.code, item.own > 0), open: item.count || item.working || item.own ? () => openCountry(item.code) : null});
+    const allMerged = [...rows, ...usualRows];
+    if (countryOrder === 'name') {
+      allMerged.sort((a, b) => a.title.localeCompare(b.title, lang));
+      block(own.length ? 'countries.all' : '', allMerged.map(toRow));
+    } else if (countryOrder === 'many') {
+      allMerged.sort((a, b) => (b.count || 0) - (a.count || 0) || (b.working || 0) - (a.working || 0) || a.title.localeCompare(b.title, lang));
+      block(own.length ? 'countries.all' : '', allMerged.map(toRow));
+    } else if (countryOrder === 'region') {
+      for (const region of REGION_LIST) {
+        const part = allMerged.filter(item => regionOf(item.code) === region)
+          .sort((a, b) => (Boolean(b.working) - Boolean(a.working)) || ((a.latency_ms ?? 1e9) - (b.latency_ms ?? 1e9)) || a.title.localeCompare(b.title, lang));
+        block('places.region.' + region, part.map(toRow));
+      }
+    } else {
+      // An own server that nobody has looked at yet does not make its country a checked one.
+      const checked = rows.filter(item => item.working).sort((a, b) => (a.latency_ms ?? 1e9) - (b.latency_ms ?? 1e9) || (b.working || 0) - (a.working || 0) || a.title.localeCompare(b.title, lang));
+      const others = [...rows.filter(item => !item.working), ...usualRows].sort((a, b) => a.title.localeCompare(b.title, lang));
+      block('countries.checked', checked.map(toRow));
+      block(checked.length || own.length ? 'countries.more' : 'countries.all', others.map(toRow));
+    }
+    if (places && !allMerged.length && !groups.length) groups.push(node('p', 'hint', label('countries.none')));
+    write(el('country-hint'), readingLists ? label('countries.reading') : places && !allowPublic ? label('countries.ask') : '');
     if (places?.unnamed && !typed) groups.push(node('p', 'hint ob-nameless', label('countries.nameless', {count: amount(places.unnamed)})));
-    const signature = JSON.stringify([lang, typed, wanted, busy, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy]);
+    const bannedCount = Number(places?.banned) || 0;
+    const footChildren = [];
+    if (bannedCount > 0) {
+      footChildren.push(button(() => label('places.pardon', {count: amount(bannedCount)}), () => work('countries', async () => {
+        await act('countries.pardon');
+        notice('countries', {key: 'places.pardoned', tone: 'good'});
+        await loadCountries();
+      }), 'ob-quiet'));
+    }
+    const howBtn = button('places.how.title', () => goTo('how'), 'ob-quiet');
+    footChildren.push(howBtn);
+    const footSig = JSON.stringify([lang, bannedCount]);
+    if (el('countries-foot').dataset.signature !== footSig) {
+      el('countries-foot').dataset.signature = footSig;
+      el('countries-foot').replaceChildren(...footChildren);
+    }
+    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
+  }
+  function renderCountrySheet() {
+    if (!activeCountry) return;
+    const name = countryName(activeCountry);
+    write(el('country-sheet-title'), name);
+    if (sheet === 'country') write(el('panel-title'), name);
+    const summary = list(places?.countries).find(item => item.country === activeCountry);
+    const data = countryServers?.country === activeCountry ? countryServers : null;
+    const head = el('country-head'), flag = node('span', 'ob-flag'), text = node('div', 'ob-country-head-text');
+    putFlag(flag, activeCountry);
+    const sub = summary ? countrySubtitle(summary) : data?.known ? label('places.listed', {count: amount(data.known)}) : label('countries.search');
+    text.append(node('b', '', name), node('small', '', sub));
+    head.replaceChildren(flag, text);
+    const actions = [];
+    const here = session().phase === 'connected' && countryOf(session().current) === activeCountry;
+    if (here && session().current?.source === 'public') actions.push(button('home.tryAnother', otherServer, 'ob-quiet'));
+    else if (!here) actions.push(button(() => label('places.connectCountry', {country: name}), () => chooseCountry(activeCountry, Boolean(summary?.own > 0)), 'ob-go'));
+    if (moreJobId && moreCountry === activeCountry) actions.push(button(() => t('common.cancel'), () => act('cancel', {job: moreJobId}).catch(() => {}), 'ob-quiet'));
+    else if (data?.can_more) actions.push(button('places.more', () => findMoreHere(activeCountry, 'country'), 'ob-quiet'));
+    el('country-actions').replaceChildren(...actions);
+    const listBox = el('country-servers'), rows = list(data?.servers);
+    if (rows.length) {
+      const box = node('div', 'ob-lines');
+      box.append(...rows.map((item, at) => serverRow(item, at + 1, activeCountry)));
+      listBox.replaceChildren(node('h3', '', label('places.found', {count: amount(rows.length)})), box);
+    } else if (data) {
+      listBox.replaceChildren(node('p', 'hint', label('places.noServersYet')));
+    } else {
+      listBox.replaceChildren();
+    }
+  }
+  function renderHow() {
+    const box = el('how-body');
+    if (box.dataset.signature === lang) return;
+    box.dataset.signature = lang;
+    const parts = ['from', 'grow', 'check', 'numbers', 'empty'].map(part => {
+      const sec = node('section', 'ob-how-part');
+      sec.append(node('h3', '', label('places.how.' + part)), node('p', '', label('places.how.' + part + 'Text')));
+      return sec;
+    });
+    const safeBtn = node('button', 'ob-quiet', label('safe.title'));
+    safeBtn.type = 'button';
+    safeBtn.dataset.obOpen = 'safe';
+    box.replaceChildren(...parts, safeBtn);
   }
   /** The choice is the connection as well: nobody opens this page to press another button afterwards. */
   async function chooseCountry(code, own) {
@@ -7164,6 +7583,10 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderMust();
     el('main-actions').hidden = [...el('main-actions').children].every(item => item.hidden);
     if (sheet === 'countries') renderCountries();
+    if (sheet === 'country') renderCountrySheet();
+    if (sheet === 'how') renderHow();
+    renderNowLines();
+    pollNow();
     if (sheet === 'ai') renderAi();
     if (sheet === 'guard') guard.render();
     if (sheet === 'check') window.pwbCheck?.draw();
@@ -7185,7 +7608,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
-      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard']) {
+      'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports', 'guard', 'country']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }

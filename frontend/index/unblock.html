@@ -42,6 +42,7 @@
           <div class="ob-stage">
             <button type="button" class="button primary large" id="ob-connect"><span id="ob-connect-label"><b id="ob-connect-word" data-i18n="workspace.unblock.connect">Connect</b><small id="ob-connect-size"></small></span></button>
             <img id="ob-picture" alt="" hidden>
+            <p class="ob-now" id="ob-now" role="status" aria-live="polite" hidden></p>
           </div>
           <div class="ob-hero-text">
             <p class="ob-pill" id="ob-pill"><i aria-hidden="true"></i><span id="ob-pill-text"></span></p>
@@ -316,13 +317,31 @@
 
       <details class="card ob-group" id="ob-countries" hidden>
         <summary><span><b data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <p class="ob-now ob-now-panel" id="ob-countries-now" role="status" aria-live="polite" hidden></p>
         <label class="ob-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.8 15.8 5 5"/></svg><span class="ob-sr" data-i18n="workspace.unblock.countries.find">Find a country</span><input id="ob-country-find" type="search" maxlength="60" spellcheck="false" autocomplete="off" data-i18n-placeholder="workspace.unblock.countries.find" placeholder="Find a country"></label>
         <button type="button" class="ob-fastest" id="ob-country-fastest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg><b data-i18n="workspace.unblock.home.fastest">The fastest one</b><i aria-hidden="true"></i></button>
+        <p class="hint ob-lists-meta" id="ob-countries-meta" role="status" hidden></p>
+        <div class="ob-sort-bar" id="ob-country-orders" role="group" hidden></div>
         <div class="ob-job" data-ob-job="countries" hidden></div>
         <div id="ob-countries-message" role="status"></div>
         <p class="hint" id="ob-country-hint" role="status"></p>
         <div id="ob-country-lists"></div>
         <button type="button" class="ob-row" id="ob-avoid-open" data-ob-open="avoid" hidden><span data-i18n="workspace.unblock.avoid.title">Don’t connect through…</span><span class="badge subtle" id="ob-avoid-count" hidden></span></button>
+        <div class="ob-countries-foot" id="ob-countries-foot"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-country" hidden>
+        <summary><span><b id="ob-country-sheet-title" data-i18n="workspace.unblock.countries.title">Countries</b></span></summary>
+        <p class="ob-now ob-now-panel" id="ob-country-now-line" role="status" aria-live="polite" hidden></p>
+        <div class="ob-country-head" id="ob-country-head"></div>
+        <div class="ob-actions" id="ob-country-actions"></div>
+        <div id="ob-country-message" role="status"></div>
+        <div id="ob-country-servers"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-how" hidden>
+        <summary><span><b data-i18n="workspace.unblock.places.how.title">How this works</b></span></summary>
+        <div id="ob-how-body"></div>
       </details>
 
       <details class="card ob-group" id="ob-avoid" hidden>
