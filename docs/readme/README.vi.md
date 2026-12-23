@@ -22,7 +22,7 @@ Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
 
 <sub>Ứng dụng với dữ liệu mẫu.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Tải xuống cho Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Tải xuống cho Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Chọn tệp cho Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Tải xuống cho Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Kết nối iPhone theo từng bước"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Tải xuống cho Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Tải xuống cho Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Chọn tệp cho Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Tải xuống cho Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Kết nối iPhone theo từng bước"></a>
 
 <sub>Các tệp chưa có chữ ký của nhà phát hành: [cách kiểm tra và mở tệp](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ Có sẵn [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), chương trìn
 
 <a id="download"></a>
 
-## Tải xuống 4.0.0
+## Tải xuống 4.1.0
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows hoặc macOS cảnh báo về tệp? Cách kiểm tra và mở tệp</summary>
 
-Các bản dựng 4.0.0 cho Mac và Windows chưa có chữ ký của nhà phát hành, nên hệ thống sẽ cảnh báo. Trước tiên, hãy chắc chắn rằng không ai thay tệp: mã SHA-256 gồm 64 ký tự phải khớp với dòng của tệp đó trong [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Đừng mở tệp** nếu không có mã kiểm tra, mã không khớp hoặc tệp lấy từ trang web bạn không biết. Mã kiểm tra khớp không xác nhận được nhà phát hành.
+Các bản dựng 4.1.0 cho Mac và Windows chưa có chữ ký của nhà phát hành, nên hệ thống sẽ cảnh báo. Trước tiên, hãy chắc chắn rằng không ai thay tệp: mã SHA-256 gồm 64 ký tự phải khớp với dòng của tệp đó trong [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS). **Đừng mở tệp** nếu không có mã kiểm tra, mã không khớp hoặc tệp lấy từ trang web bạn không biết. Mã kiểm tra khớp không xác nhận được nhà phát hành.
 
 Thay `FILE` bằng tên tệp:
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | Hệ thống | Tải xuống |
 | --- | --- |
-| **Android** 10 trở lên (ARM64, hầu hết điện thoại) | [Tải Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Cách cài đặt theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [TV, điện thoại đời cũ, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **Android** 10 trở lên (ARM64, hầu hết điện thoại) | [Tải Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Cách cài đặt theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [TV, điện thoại đời cũ, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Bạn cũng cần máy tính: 3 cách, hướng dẫn từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| **Windows** (x64, hầu hết máy tính) | [Trình cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Tệp ZIP dùng không cần cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, chip Apple (M1 trở lên) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, bộ xử lý Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Mọi hệ thống có Python 3.11 trở lên | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Cài đặt](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| **Windows** (x64, hầu hết máy tính) | [Trình cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Tệp ZIP dùng không cần cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Mac**, chip Apple (M1 trở lên) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| **Mac**, bộ xử lý Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Mọi hệ thống có Python 3.11 trở lên | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Cài đặt](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[Tất cả tệp tải xuống](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Mã nguồn](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[Tất cả tệp tải xuống](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Mã nguồn](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 Có ích không? Đánh dấu sao trên [trang dự án](https://github.com/DavidVoitenko/proxy-workbench) giúp mọi người dễ tìm ứng dụng hơn. Ai cũng thấy được người đã đánh dấu sao.
 

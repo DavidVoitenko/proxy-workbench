@@ -24,7 +24,7 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 <sub>برنامه با داده‌های نمونه.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="دانلود برای Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="دانلود برای Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="انتخاب فایل برای Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="دانلود برای Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="اتصال iPhone، قدم‌به‌قدم"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="دانلود برای Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="دانلود برای Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="انتخاب فایل برای Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="دانلود برای Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="اتصال iPhone، قدم‌به‌قدم"></a>
 
 <sub>فایل‌ها هنوز امضای ناشر ندارند: [روش بررسی و باز کردن آن‌ها](#check-the-file).</sub>
 
@@ -104,14 +104,14 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 <a id="download"></a>
 
-## دانلود 4.0.0
+## دانلود 4.1.0
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows یا macOS دربارهٔ فایل هشدار می‌دهد؟ روش بررسی و باز کردن آن</summary>
 
-نسخه‌های 4.0.0 برای Mac و Windows امضای ناشر ندارند، برای همین سیستم درباره‌شان هشدار می‌دهد. اول مطمئن شوید کسی فایل را عوض نکرده است: SHA-256 آن، یک شناسهٔ ۶۴ نویسه‌ای، باید با ردیف همان فایل در [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) یکی باشد. <b>اگر جمع بررسی موجود نیست یا مطابقت ندارد، یا فایل را از سایتی ناآشنا گرفته‌اید، آن را باز نکنید.</b> مطابقت جمع بررسی، ناشر را تأیید نمی‌کند.
+نسخه‌های 4.1.0 برای Mac و Windows امضای ناشر ندارند، برای همین سیستم درباره‌شان هشدار می‌دهد. اول مطمئن شوید کسی فایل را عوض نکرده است: SHA-256 آن، یک شناسهٔ ۶۴ نویسه‌ای، باید با ردیف همان فایل در [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) یکی باشد. <b>اگر جمع بررسی موجود نیست یا مطابقت ندارد، یا فایل را از سایتی ناآشنا گرفته‌اید، آن را باز نکنید.</b> مطابقت جمع بررسی، ناشر را تأیید نمی‌کند.
 
 به‌جای `FILE` نام فایل را بنویسید:
 
@@ -131,17 +131,17 @@ Linux · `sha256sum 'FILE'`
 
 | سیستم | دانلود |
 | --- | --- |
-| <b>Android</b> 10 یا جدیدتر (ARM64، بیشتر گوشی‌ها) | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [روش نصب، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <b>Android</b> 10 یا جدیدتر (ARM64، بیشتر گوشی‌ها) | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [روش نصب، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <b>iPhone</b> | [رایانه هم لازم است: سه روش، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| <b>Windows</b> (x64، تقریباً هر رایانه‌ای) | [نصب‌کننده](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP قابل‌حمل](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| <b>Mac</b>، تراشهٔ Apple (M1 و جدیدتر) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| <b>Mac</b>، پردازندهٔ Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| هر سیستمی با Python 3.11 یا جدیدتر | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [راه‌اندازی](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <b>Windows</b> (x64، تقریباً هر رایانه‌ای) | [نصب‌کننده](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ZIP قابل‌حمل](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <b>Mac</b>، تراشهٔ Apple (M1 و جدیدتر) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <b>Mac</b>، پردازندهٔ Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| هر سیستمی با Python 3.11 یا جدیدتر | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [راه‌اندازی](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 </div>
 
-[همهٔ دانلودها](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [کد منبع](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[همهٔ دانلودها](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [کد منبع](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 به کارتان آمد؟ ستاره‌ای در [صفحهٔ پروژه](https://github.com/DavidVoitenko/proxy-workbench) کمک می‌کند دیگران برنامه را راحت‌تر پیدا کنند. همه می‌توانند ببینند چه کسی ستاره داده است.
 

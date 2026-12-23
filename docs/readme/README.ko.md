@@ -22,7 +22,7 @@ Windows, macOS, Linux, Android를 지원해요. iPhone은 컴퓨터를 통해 �
 
 <sub>예시 데이터가 있는 앱</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android용 다운로드"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows용 다운로드"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac용 파일 선택"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux용 다운로드"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone 연결 방법 보기"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android용 다운로드"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows용 다운로드"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac용 파일 선택"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux용 다운로드"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone 연결 방법 보기"></a>
 
 <sub>파일에 아직 배포자 서명이 없어요: [확인하고 여는 방법](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ VPN을 작동시키는 오픈 소스 프로그램 [Mihomo v1.19.35](https://gith
 
 <a id="download"></a>
 
-## 4.0.0 다운로드
+## 4.1.0 다운로드
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows 또는 macOS에서 파일에 경고가 표시되나요? 확인하고 여는 방법</summary>
 
-Mac 및 Windows용 4.0.0 빌드에는 배포자 서명이 없어 시스템에서 경고가 표시돼요. 먼저 파일이 바뀌지 않았는지 확인하세요. 64자 지문인 SHA-256 값이 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS)에 있는 해당 파일의 값과 일치해야 해요. 체크섬이 없거나 일치하지 않거나, 모르는 사이트에서 받은 파일이면 <b>열지 마세요</b>. 체크섬이 일치해도 배포자가 확인되는 것은 아니에요.
+Mac 및 Windows용 4.1.0 빌드에는 배포자 서명이 없어 시스템에서 경고가 표시돼요. 먼저 파일이 바뀌지 않았는지 확인하세요. 64자 지문인 SHA-256 값이 [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)에 있는 해당 파일의 값과 일치해야 해요. 체크섬이 없거나 일치하지 않거나, 모르는 사이트에서 받은 파일이면 <b>열지 마세요</b>. 체크섬이 일치해도 배포자가 확인되는 것은 아니에요.
 
 `FILE` 대신 파일 이름을 입력하세요:
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | 시스템 | 다운로드 |
 | --- | --- |
-| <b>Android</b> 10 이상 (ARM64, 대부분의 휴대전화) | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [설치 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <b>Android</b> 10 이상 (ARM64, 대부분의 휴대전화) | [Workbench VPN 다운로드 (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [설치 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html) · [TV, 구형 휴대전화, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | <b>iPhone</b> | [컴퓨터도 필요해요: 세 가지 연결 방법](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| <b>Windows</b> (x64, 대부분의 PC) | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| <b>Mac</b>, Apple 칩 (M1 이상) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [설치](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <b>Windows</b> (x64, 대부분의 PC) | [설치 프로그램](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [설치 없이 쓰는 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <b>Mac</b>, Apple 칩 (M1 이상) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <b>Mac</b>, Intel 프로세서 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Python 3.11 이상이 설치된 모든 시스템 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [설치](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[모든 다운로드](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [소스 코드](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[모든 다운로드](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [소스 코드](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 도움이 됐나요? [프로젝트 페이지](https://github.com/DavidVoitenko/proxy-workbench)에 별표를 남기면 앱을 더 쉽게 찾을 수 있어요. 별표를 누른 사람은 누구나 볼 수 있어요.
 

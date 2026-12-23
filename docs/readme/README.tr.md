@@ -22,7 +22,7 @@ Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 
 <sub>Örnek verilerle uygulama.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android için indirin"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows için indirin"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac için dosyayı seçin"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux için indirin"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone’u adım adım bağlayın"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android için indirin"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows için indirin"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac için dosyayı seçin"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux için indirin"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone’u adım adım bağlayın"></a>
 
 <sub>Dosyalarda henüz yayıncı imzası yok: [nasıl kontrol edip açacağınızı öğrenin](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 
 <a id="download"></a>
 
-## 4.0.0 sürümünü indirin
+## 4.1.0 sürümünü indirin
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows veya macOS dosya için uyarı mı veriyor? Nasıl kontrol edip açabilirsiniz</summary>
 
-Mac ve Windows için 4.0.0 derlemelerinin yayıncı imzası yoktur. Bu yüzden sistem uyarı verir. Önce dosyanın değiştirilmediğini kontrol edin: 64 karakterlik SHA-256 değeri, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) dosyasındakiyle aynı olmalı. Sağlama değeri yoksa veya eşleşmiyorsa ya da dosya tanımadığınız bir sitedense **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz.
+Mac ve Windows için 4.1.0 derlemelerinin yayıncı imzası yoktur. Bu yüzden sistem uyarı verir. Önce dosyanın değiştirilmediğini kontrol edin: 64 karakterlik SHA-256 değeri, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) dosyasındakiyle aynı olmalı. Sağlama değeri yoksa veya eşleşmiyorsa ya da dosya tanımadığınız bir sitedense **dosyayı açmayın**. Değerlerin aynı olması yayıncıyı doğrulamaz.
 
 `FILE` yerine dosyanın adını yazın:
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | Sistem | İndir |
 | --- | --- |
-| **Android** 10 veya sonrası (ARM64, çoğu telefon) | [Workbench VPN’i indirin (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Adım adım kurulum](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) · [Televizyon, eski telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **Android** 10 veya sonrası (ARM64, çoğu telefon) | [Workbench VPN’i indirin (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Adım adım kurulum](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) · [Televizyon, eski telefon, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Bilgisayar da gerekir: üç yol, adım adım](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html) |
-| **Windows** (x64, çoğu bilgisayar) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple işlemcili (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Kurulum](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| **Windows** (x64, çoğu bilgisayar) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Mac**, Apple işlemcili (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Kurulum](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 İşe yaradı mı? [Proje sayfasına](https://github.com/DavidVoitenko/proxy-workbench) yıldız vermek uygulamanın bulunmasını kolaylaştırır. Yıldız veren herkesi herkes görebilir.
 

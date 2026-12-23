@@ -2,7 +2,7 @@
 
 The format follows Keep a Changelog and semantic versioning.
 
-## [Unreleased]
+## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
 

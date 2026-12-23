@@ -22,7 +22,7 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 
 <sub>Программа с данными для примера.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Скачать для Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Скачать для Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Выбрать файл для Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Скачать для Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Подключить iPhone, по шагам"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Скачать для Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Скачать для Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Выбрать файл для Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Скачать для Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Подключить iPhone, по шагам"></a>
 
 <sub>У файлов пока нет подписи издателя: [как проверить и открыть](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 
 <a id="download"></a>
 
-## Скачать 4.0.0
+## Скачать 4.1.0
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Windows или macOS предупреждает о файле? Как его проверить и открыть</summary>
 
-Сборки 4.0.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или файл взят с незнакомого сайта. Совпадение суммы не подтверждает издателя.
+Сборки 4.1.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или файл взят с незнакомого сайта. Совпадение суммы не подтверждает издателя.
 
 Вместо `FILE` впишите имя файла:
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | Система | Скачать |
 | --- | --- |
-| **Android** 10 и новее (ARM64, большинство телефонов) | [Скачать Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Как установить, по шагам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) · [Телевизор, старый телефон, Chromebook](../development/vpn-preview.ru.md#какой-файл-скачать) |
+| **Android** 10 и новее (ARM64, большинство телефонов) | [Скачать Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Как установить, по шагам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) · [Телевизор, старый телефон, Chromebook](../development/vpn-preview.ru.md#какой-файл-скачать) |
 | **iPhone** | [Нужен ещё компьютер: три способа, по шагам](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html) |
-| **Windows** (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP без установки](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, чип Apple (M1 и новее) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, процессор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Установка](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#install) |
+| **Windows** (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ZIP без установки](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Mac**, чип Apple (M1 и новее) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| **Mac**, процессор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Установка](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#install) |
 
-[Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 Программа помогла? Со звездой на [странице проекта](https://github.com/DavidVoitenko/proxy-workbench) её легче найти другим. Кто поставил, видят все.
 

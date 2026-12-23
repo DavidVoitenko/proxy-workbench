@@ -22,7 +22,7 @@ Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Compute
 
 <sub>Die App mit Beispieldaten.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Für Android herunterladen"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Für Windows herunterladen"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Datei für einen Mac auswählen"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Für Linux herunterladen"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.de.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Ein iPhone Schritt für Schritt verbinden"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Für Android herunterladen"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Für Windows herunterladen"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Datei für einen Mac auswählen"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Für Linux herunterladen"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.de.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Ein iPhone Schritt für Schritt verbinden"></a>
 
 <sub>Die Dateien haben noch keine Signatur des Herausgebers: [So prüfen und öffnen Sie sie](#check-the-file).</sub>
 
@@ -102,14 +102,14 @@ Enthalten ist [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), das quello
 
 <a id="download"></a>
 
-## 4.0.0 herunterladen
+## 4.1.0 herunterladen
 
 <a id="check-the-file"></a>
 
 <details>
 <summary>Warnt Windows oder macOS vor der Datei? So prüfen und öffnen Sie sie</summary>
 
-Die Version 4.0.0 für Mac und Windows hat keine Signatur des Herausgebers. Deshalb warnt das System. Prüfen Sie zuerst, ob die Datei unverändert ist: Ihr SHA-256-Fingerabdruck aus 64 Zeichen muss mit dem Eintrag in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) übereinstimmen. **Öffnen Sie die Datei nicht**, wenn die Prüfsumme fehlt oder abweicht oder die Datei von einer unbekannten Website stammt. Eine übereinstimmende Prüfsumme bestätigt den Herausgeber nicht.
+Die Version 4.1.0 für Mac und Windows hat keine Signatur des Herausgebers. Deshalb warnt das System. Prüfen Sie zuerst, ob die Datei unverändert ist: Ihr SHA-256-Fingerabdruck aus 64 Zeichen muss mit dem Eintrag in [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) übereinstimmen. **Öffnen Sie die Datei nicht**, wenn die Prüfsumme fehlt oder abweicht oder die Datei von einer unbekannten Website stammt. Eine übereinstimmende Prüfsumme bestätigt den Herausgeber nicht.
 
 Setzen Sie hier den Dateinamen statt `FILE` ein:
 
@@ -123,15 +123,15 @@ Linux · `sha256sum 'FILE'`
 
 | System | Herunterladen |
 | --- | --- |
-| **Android** 10 oder neuer (ARM64, die meisten Telefone) | [Workbench VPN herunterladen (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Installation Schritt für Schritt](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html) · [Fernseher, altes Handy, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **Android** 10 oder neuer (ARM64, die meisten Telefone) | [Workbench VPN herunterladen (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Installation Schritt für Schritt](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html) · [Fernseher, altes Handy, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Sie brauchen außerdem einen Computer: drei Möglichkeiten, Schritt für Schritt](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.de.html) |
-| **Windows** (x64, fast jeder PC) | [Installationsprogramm](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Portable Version (ZIP)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
-| **Mac**, Apple-Chip (M1 und neuer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
-| **Mac**, Intel-Prozessor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| Jedes System mit Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Einrichtung](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| **Windows** (x64, fast jeder PC) | [Installationsprogramm](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable Version (ZIP)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Mac**, Apple-Chip (M1 und neuer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| **Mac**, Intel-Prozessor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| Jedes System mit Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Einrichtung](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
-[Alle Downloads](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Quellcode](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
+[Alle Downloads](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Quellcode](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
 Hat es geholfen? Ein Stern auf der [Projektseite](https://github.com/DavidVoitenko/proxy-workbench) macht die App leichter auffindbar. Alle sehen, wer einen Stern vergeben hat.
 
