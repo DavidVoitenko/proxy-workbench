@@ -15,7 +15,6 @@
     <string name="face_home_connecting">Шукаємо сервер</string>
     <string name="face_progress">%1$s із %2$s</string>
     <string name="face_way_title">Безплатні сервери</string>
-    <string name="face_risk">Їх відкрили інші люди. Сайти й відео дивитися можна. Паролі та банк краще без них.</string>
     <string name="face_way_fast">Зрозуміло, підключити</string>
     <string name="face_way_own">Без чужих серверів</string>
     <string name="face_download">Отримання</string>

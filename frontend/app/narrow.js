@@ -978,11 +978,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (globalThis.pwbCheck?.narrowed()) {
       // Only the rows that passed the filters of the check, as they are shown.
       const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
-      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); pwbSafeCopied(); }, () => toast(t('toast.copyFailed'), true));
       return;
     }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
+      if (copied) pwbSafeCopied();
       updateCopy();
     });
   };

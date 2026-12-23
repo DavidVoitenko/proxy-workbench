@@ -83,7 +83,7 @@
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
         </div>
-        <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.home.freeServer">Free server</span>
+        <span class="badge warn" id="ob-public-mark" hidden></span>
         <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
         <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
         <p class="hint" id="ob-core-note" hidden></p>
@@ -174,6 +174,10 @@
             <button type="button" data-ob-open="phone">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
               <span data-i18n="workspace.unblock.devices.ways">Connect a phone, a TV, a console or a router</span>
+            </button>
+            <button type="button" data-ob-open="safe">
+              <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 3.9M12 17.2v.2"/></svg></span>
+              <span data-i18n="workspace.unblock.safe.title">How safe is it?</span>
             </button>
             <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
               <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
@@ -295,6 +299,7 @@
         </div>
         <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk ob-find-tor"><span id="ob-find-yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
+        <button type="button" class="ob-link" id="ob-find-safe" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
       </dialog>
 
       <details class="card ob-group" id="ob-countries" hidden>
@@ -376,6 +381,11 @@
         <div id="ob-ai-message" role="status"></div>
         <ul id="ob-ai-result" class="ob-tried" role="status"></ul>
         <div id="ob-ai-notes"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-safe" hidden>
+        <summary><span><b data-i18n="workspace.unblock.safe.title">How safe is it?</b></span></summary>
+        <div id="ob-safe-body"></div>
       </details>
 
       <details class="card ob-group" id="ob-move" hidden>
@@ -543,6 +553,7 @@
           <summary><span data-i18n="workspace.unblock.proxies.title">Free proxies found and checked by the app</span></summary>
           <p class="hint" data-i18n="workspace.unblock.proxies.hint">The app searches open lists, checks which proxies work and connects the computer through them. They are slow and stop working quickly. A key of your own is better.</p>
           <div class="ob-risk" id="ob-proxies-risk" data-i18n="workspace.unblock.pub.risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</div>
+          <button type="button" class="ob-link" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
           <form id="ob-proxies-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.proxies.site">Which site do you need? You can leave this empty</span><input id="ob-proxies-site" type="text" inputmode="url" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org"></label>
             <label class="check-label"><input type="checkbox" id="ob-proxies-agree" autocomplete="off" aria-describedby="ob-proxies-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
@@ -602,6 +613,7 @@
         <details class="ob-section" id="ob-public">
           <summary><span data-i18n="workspace.unblock.pub.title">Public servers</span></summary>
           <div class="ob-risk" id="ob-public-risk" data-i18n="workspace.unblock.pub.risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</div>
+          <button type="button" class="ob-link" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
           <label class="check-label"><input type="checkbox" id="ob-public-agree" autocomplete="off" aria-describedby="ob-public-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
           <div class="ob-actions"><button type="button" class="button light" id="ob-public-run" disabled data-i18n="workspace.unblock.pub.find">Find public servers</button><button type="button" class="button light" id="ob-public-remove" hidden data-i18n="workspace.unblock.pub.removeAll">Delete all public servers</button></div>
           <div class="ob-job" data-ob-job="public.collect" hidden></div>

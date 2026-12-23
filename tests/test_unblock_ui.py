@@ -1320,7 +1320,7 @@ class Desktop(unittest.TestCase):
         self.stub.state['options'] = dict(allow_public=True)
         self.stub.connected()
         self.open()
-        expect(self.page.locator('#ob-public-mark')).to_be_visible()
+        expect(self.page.locator('#ob-public-mark')).to_have_text('Free, a stranger’s')
         expect(self.page.locator('#ob-note')).to_contain_text('Through \u2068a public server')
         expect(self.page.locator('#ob-note')).to_contain_text('do not enter passwords')
         self.assertNotIn('My safe server', self.page.locator('#ob-hero').inner_text())
@@ -1811,7 +1811,7 @@ class Desktop(unittest.TestCase):
         expect(home.locator('.ob-tiles')).to_be_hidden()
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
-        expect(sheet).to_contain_text('Passwords and the bank are better without them')
+        expect(sheet).to_contain_text('Do not enter passwords or open your bank')
         expect(self.page.locator('#ob-find-warp')).to_be_hidden()     # Its terms are a question of their own, for later.
         # Nothing is chosen in advance, and the way back leads to the button.
         expect(self.page.locator('#ob-find-hint')).to_be_focused()
@@ -2377,6 +2377,20 @@ class Desktop(unittest.TestCase):
         expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('Servers: 1, not checked yet')
         expect(area.locator('h3')).to_have_text(['Servers: Netherlands', 'Checked countries', 'More countries'])
         self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
+
+    def test_one_small_sign_tells_whose_server_it_is(self):
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84)), node(2, name='Second', last=passed(90))]
+        self.stub.connected()
+        session, sign = self.stub.state['session'], self.page.locator('#ob-public-mark')
+        for way, text, tone in (('key', 'Yours', 'pass'), ('chain', 'Double', 'pass'), ('public', 'Free, a stranger’s', 'warn')):
+            with self.subTest(way=way):
+                session.update(way=way, mode='all', sites='connection', current=dict(
+                    id='n1', name='Mine', latency_ms=84, source='public' if way == 'public' else 'personal', tool=None))
+                self.page.goto('about:blank')
+                self.home()
+                expect(sign).to_have_text(text)
+                self.assertIn(tone, sign.get_attribute('class').split())
 
     def test_everything_of_the_start_page_fits_on_one_screen(self):
         """Connected through a stranger's server, with all the parts that can stand there on a quiet day."""

@@ -25502,6 +25502,61 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
 #page-unblock #ob-avoid-done { width: 100%; }
 
+/* How safe is it: the same page as a panel of the Internet page and as a dialog over any other page */
+.pw-safe { display: flex; flex-direction: column; gap: 34px; color: var(--ink); }
+.pw-safe :is(h3, h4, p, dl, dd, ul, ol) { margin: 0; }
+.pw-safe :is(p, dd, dt, li) { font-size: 16px !important; line-height: 1.5 !important; letter-spacing: normal !important; text-transform: none !important; }
+.pw-safe .pw-safe-lead { font-size: 19px !important; line-height: 1.45 !important; font-weight: 560; }
+.pw-safe-part { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pw-safe-part > h3 { margin-bottom: 2px !important; font-size: 21px !important; font-weight: 680; line-height: 1.25; color: var(--ink); text-wrap: balance; }
+.pw-safe-way { padding: 18px 20px; border: 1px solid var(--pw-border); border-radius: 22px; background: var(--ob-tile, var(--bg-input)); }
+.pw-safe-way > h4 { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; font-size: 18px; font-weight: 660; line-height: 1.3; }
+.pw-safe svg { flex: none; color: var(--accent-text); }
+.pw-safe-way dl { display: flex; flex-direction: column; gap: 9px; }
+.pw-safe-way dl > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 2px 14px; }
+.pw-safe-way dt { color: var(--ink-secondary); }
+.pw-safe-way [data-kind="never"] dd { color: var(--pw-amber); }
+[data-theme="light"] .pw-safe-way [data-kind="never"] dd { color: #92400e; }
+.pw-safe-row { display: flex; gap: 14px; align-items: flex-start; }
+.pw-safe-row > div { display: grid; gap: 3px; min-width: 0; }
+.pw-safe-row b { font-size: 16.5px; font-weight: 640; line-height: 1.4; }
+.pw-safe-row p { color: var(--ink-secondary); }
+.pw-safe-list { display: flex; flex-direction: column; gap: 10px; padding-inline-start: 22px; }
+.pw-safe-list li::marker { color: var(--accent-text); font-weight: 680; }
+.pw-safe-note { padding: 14px 18px; border-radius: 18px; background: var(--pw-accent-soft); }
+#page-unblock .pw-safe-go, .pw-safe-go {
+  width: 100%; min-height: 52px; padding: 12px 20px; border: 1px solid var(--pw-border); border-radius: 18px; background: transparent; color: var(--ink);
+  font: 600 17px/1.3 var(--font); text-align: center; cursor: pointer; transition: border-color 220ms var(--pw-ease), background-color 220ms var(--pw-ease);
+}
+.pw-safe-go:hover { border-color: var(--pw-accent); background: var(--pw-accent-soft); }
+
+.pw-safe-link {
+  align-self: center; display: block; width: fit-content; min-height: 44px; margin: 6px auto; padding: 8px 14px; border: 0; border-radius: 12px; background: none; color: var(--ink-secondary);
+  font: 560 15.5px/1.4 var(--font); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--pw-border); cursor: pointer;
+}
+.pw-safe-link:hover { color: var(--accent-text); text-decoration-color: currentColor; }
+.faq-answer .pw-safe-link { margin: 6px 0 0; padding-inline: 0; }
+#page-unblock #ob-find .ob-link { align-self: center; margin: 0 0 -10px; font-size: 16.5px; }
+/* Where the dialog asks only about other ways, nothing in it is about free servers. */
+#ob-find-risk[hidden] ~ #ob-find-safe { display: none !important; }
+
+.pw-safe-dialog[open] {
+  display: flex; flex-direction: column; width: min(640px, calc(100vw - 24px)); max-height: min(860px, 94dvh); margin: auto; padding: 0 28px 28px; overflow: hidden auto;
+  border: 1px solid var(--pw-border); border-radius: 28px; background: var(--bg-card); color: var(--ink); box-shadow: 0 24px 80px rgb(3 14 29 / 36%);
+}
+.pw-safe-dialog::backdrop { background: rgb(3 14 22 / 62%); }
+.pw-safe-head { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 -28px 18px; padding: 18px 20px 16px 28px; border-bottom: 1px solid var(--line); background: var(--bg-card); }
+.pw-safe-head h2 { margin: 0; font-size: 24px !important; font-weight: 720; line-height: 1.2; outline: none; }
+.pw-safe-close { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: var(--pw-accent-soft); color: var(--ink); cursor: pointer; }
+:is(.pw-safe-go, .pw-safe-link, .pw-safe-close):focus-visible { outline: 3px solid var(--pw-accent); outline-offset: 2px; }
+@media (max-width: 520px) {
+  .pw-safe-way { padding: 16px; }
+  .pw-safe-way dl > div { grid-template-columns: minmax(0, 1fr); }
+  .pw-safe-way dt { font-size: 14.5px !important; }
+  .pw-safe-dialog[open] { padding: 0 18px 22px; border-radius: 24px; }
+  .pw-safe-head { margin-inline: -18px; padding: 14px 14px 12px 18px; }
+}
+
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn
    into icons with a name, and nothing leaves the window or lies under the menu.

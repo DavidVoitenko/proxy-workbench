@@ -15,7 +15,6 @@
     <string name="face_home_connecting">جارٍ البحث عن خادم</string>
     <string name="face_progress">%1$s من %2$s</string>
     <string name="face_way_title">خوادم مجانية</string>
-    <string name="face_risk">يشغّل أشخاص آخرون هذه الخوادم. استخدمها للمواقع والفيديو. تجنب كلمات المرور والخدمات المصرفية.</string>
     <string name="face_way_fast">فهمت، اتصل</string>
     <string name="face_way_own">تجاوز الخوادم المشتركة</string>
     <string name="face_download">تنزيل</string>

@@ -15,7 +15,6 @@
     <string name="face_home_connecting">Serversuche</string>
     <string name="face_progress">%1$s von %2$s</string>
     <string name="face_way_title">Kostenlose Server</string>
-    <string name="face_risk">Andere stellen diese Server bereit. Seiten und Videos sind in Ordnung. Passwörter und Bankgeschäfte besser ohne.</string>
     <string name="face_way_fast">Verstanden, verbinden</string>
     <string name="face_way_own">Ohne fremde Server</string>
     <string name="face_download">Download</string>

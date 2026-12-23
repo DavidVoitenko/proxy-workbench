@@ -3337,7 +3337,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'check', 'move', 'undo', 'torrents', 'safe']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3369,7 +3369,7 @@
   const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
-    if (consent.open) closeConsent();
+    if (consent.open && sheet !== 'safe') closeConsent();      // The question waits below the page about safety.
     const path = new URL(location.href).searchParams.get('ob') || '';
     const [first, second] = path.split('/');
     const ways = first === 'ways', id = ways ? second : first;
@@ -4664,7 +4664,13 @@
     const fullNote = [...notes[phase], refused, appsOnly && label('note.appsOnly', {address})].filter(Boolean)
       .map(text => text.replace(/\.$/, '')).join('. ') + (notes[phase].filter(Boolean).length > 1 || refused ? '.' : '');
     if (!homeReady) write(el('note'), fullNote);
-    el('public-mark').hidden = !(on && stranger);
+    // The same small sign everywhere: whose server this is. A way without a server has none.
+    const kind = !on ? '' : session().way === 'chain' ? 'double' : stranger ? 'free' : session().way === 'key' ? 'own' : '';
+    el('public-mark').hidden = !kind;
+    if (kind) {
+      el('public-mark').className = 'badge ' + kindTone[kind];
+      write(el('public-mark'), label('kind.' + kind));
+    }
     const button = el('connect'), download = downloadSize();
     const busy = Boolean(flow) || Boolean(looking);
     const says = busy ? t('common.cancel') : failed ? label('why.again') : running() ? label('disconnect') : withSize('connect')();
@@ -5169,6 +5175,7 @@
     return byId;
   }
   function badge(kind, text) { return node('span', 'badge ' + kind, text); }
+  const kindTone = {free: 'warn', own: 'pass', double: 'pass'};
   function removeKeys(ids, question) {
     if (!window.confirm(question)) return;
     const next = rows.get(ids[0])?.root.nextElementSibling?.querySelector('button');
@@ -5263,7 +5270,8 @@
     if (item.enabled === false) marks.push(badge('subtle', label('keys.off')));
     else if (!item.last) marks.push(badge('subtle', label('keys.untested')));
     else marks.push(item.last.ok ? badge('pass', speed(item.last.latency_ms) || label('keys.works')) : badge('fail', label('keys.failed')));
-    if (item.source === 'public') marks.push(badge('warn', label('keys.public')));
+    if (item.source === 'public') marks.push(badge(kindTone.free, label('kind.free')));
+    else if (nodes().some(other => other.source === 'public')) marks.push(badge(kindTone.own, label('kind.own')));
     row.marks.replaceChildren(...marks);
     row.use.hidden = current || item.enabled === false;
     write(row.use, label('keys.use'));
@@ -5565,6 +5573,7 @@
     return work(area, async () => {
       const reply = await act('proxies.addresses', {source, ...(withLogins && {with_logins: true})}), rows = list(reply.addresses);
       if (rows.length) await copy(area, rows.join('\n'), 'proxy.copied');
+      if (rows.length && source === 'found') notice(area, {key: 'proxy.copied', tone: 'good', also: ['safe.copied'], buttons: [['safe.title', () => goTo('safe')]]});
       if (reply.with_login > 0) notice(area, {key: rows.length ? 'proxy.copiedPart' : 'proxy.onlyLogins', values: {count: reply.with_login},
         buttons: [['proxy.copyLogins', () => copyAddresses(source, area, true)]]});
       else if (!rows.length) throw fault('no_free_proxies');
