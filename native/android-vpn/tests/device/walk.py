@@ -318,7 +318,7 @@ class Walk:
         nodes = self.step('countries')
         self.tab(2)
         self.step('more')
-        for name in ('share_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title', 'language',
+        for name in ('share_title', 'check_title', 'proxies_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title', 'language',
                      'theme', 'support_title', 'menu_update', 'expert_title'):
             self.page(name)
         self.tab(0)
@@ -350,7 +350,7 @@ class Walk:
         """Presses everything on every page behind "More", two pages deep."""
         end = time.time() + seconds
         seen = set()
-        queue = [[name] for name in ('ai_title', 'share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title',
+        queue = [[name] for name in ('check_title', 'proxies_title', 'ai_title', 'share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title',
                                      'support_title', 'menu_update', 'expert_title')] + [['@site_title']]
         skip = {text for name in self.SKIP for text in TEXTS.get(name, [])}
         while queue and time.time() < end:
@@ -506,7 +506,7 @@ class Walk:
                     self.tab(page)
                     self.step(f'{theme}, phone at night: {mode}, tab {page}', wait=1.6)
             if theme == 'theme_light':
-                for name in ('share_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
+                for name in ('share_title', 'check_title', 'proxies_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
                     self.page(name, ', light')
         self.sh('cmd uimode night no')
         self.go(['language'])
