@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Share the VPN with a TV</string>
+    <string name="beside_lead">Use this phone VPN on a TV, PlayStation, Switch or tablet in the same Wi-Fi or on your phone hotspot.</string>
+    <string name="beside_android_tv">Android TV or TV box</string>
+    <string name="beside_android_tv_hint">Better way: install this app right on the TV</string>
+    <string name="beside_need_vpn">The VPN is not connected yet. Connect first to share it.</string>
+    <string name="beside_vpn_starting">The VPN is still connecting. Wait a moment.</string>
+    <string name="beside_need_server">Sharing needs an active server. Direct bypass mode cannot share.</string>
+    <string name="beside_no_wifi">Turn on Wi-Fi or the phone hotspot so nearby devices can reach this phone.</string>
+    <string name="beside_open_network">Open network settings</string>
+    <string name="beside_ready_hint">Only devices you approve can connect. Everything turns off automatically when the VPN or Wi-Fi drops.</string>
+    <string name="beside_turn_on">Turn on sharing</string>
+    <string name="beside_turn_off">Turn off sharing</string>
+    <string name="beside_starting">Starting sharing…</string>
+    <string name="beside_address">Address</string>
+    <string name="beside_port">Port</string>
+    <string name="beside_copy_hint">Tap to copy</string>
+    <string name="beside_steps_title">On the TV, console or tablet</string>
+    <string name="beside_step_one">Open the network settings and connect to the same Wi-Fi or hotspot.</string>
+    <string name="beside_step_two">Set proxy to manual.</string>
+    <string name="beside_step_three">Enter the address and port shown above. Leave login and password empty.</string>
+    <string name="beside_ask_device">New device %1$s. Is it yours?</string>
+    <string name="beside_allow">Yes, allow</string>
+    <string name="beside_deny">No</string>
+    <string name="beside_allowed_title">Allowed devices</string>
+    <string name="beside_allowed_empty">No devices allowed in this session yet.</string>
+    <string name="beside_disconnect">Disconnect</string>
+    <string name="beside_honest_title">What goes through the VPN</string>
+    <string name="beside_honest_text">The store, video and downloads go through this phone. Online play and apps that ignore the device proxy go past it. Devices stay allowed only for this session.</string>
+    <string name="beside_honest_off">When sharing stops, turn the proxy off on the TV or console so it gets internet again.</string>
+    <string name="beside_note_on">Sharing %1$s:%2$s</string>
+    <string name="beside_note_ask">New device %1$s</string>
+    <string name="beside_short_off">Off</string>
+    <string name="beside_short_starting">Starting…</string>
+    <string name="beside_short_on">On · %1$s</string>
+    <string name="beside_short_ask">New device</string>
+    <string name="beside_err_no_server">Connect through a server first.</string>
+    <string name="beside_err_no_wifi">No local Wi-Fi or hotspot address found.</string>
+    <string name="beside_err_port">Could not open a local port. Try again.</string>
+</resources>

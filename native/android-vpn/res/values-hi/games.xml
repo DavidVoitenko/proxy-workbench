@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">गेम और कॉल</string>
+    <string name="games_off">अभी कनेक्ट नहीं है।</string>
+    <string name="games_connecting">कनेक्ट हो रहा है…</string>
+    <string name="games_no_server">सर्वर के बिना कनेक्ट हैं। गेम सीधे चलेंगे।</string>
+    <string name="games_only_blocked">अभी VPN से सिर्फ़ ब्लॉक की गई साइटें खुलती हैं, इसलिए गेम सीधे चल सकते हैं।</string>
+    <string name="games_measuring">सर्वर का जवाब माप रहे हैं…</string>
+    <string name="games_udp_good">गेम के लिए अच्छा · %1$s मि.से.</string>
+    <string name="games_udp_calls">कॉल के लिए ठीक · %1$s मि.से.</string>
+    <string name="games_udp_slow">देरी महसूस होगी · %1$s मि.से.</string>
+    <string name="games_udp_none">यहाँ कॉल और गेम शायद न चलें</string>
+    <string name="games_find">गेम के लिए सर्वर ढूँढें</string>
+    <string name="games_searching">जवाब के समय से सर्वर मिलाए जा रहे हैं…</string>
+    <string name="games_searching_count">%1$s/%2$s सर्वर मिलाए…</string>
+    <string name="games_none_better">इससे बेहतर सर्वर नहीं मिला</string>
+    <string name="games_two_servers">लगातार दो सर्वर चालू हों, तो उपलब्ध नहीं।</string>
+    <string name="games_apps_section">VPN से सिर्फ़ गेम</string>
+    <string name="games_apps_changed">ऐप चुनना बदला: अब VPN से सिर्फ़ चुने ऐप चलते हैं।</string>
+    <string name="games_apps_restored">ऐप का पिछला चुनाव वापस आ गया।</string>
+    <string name="games_apps_all_again">अब सभी ऐप फिर VPN से चलते हैं।</string>
+    <string name="games_no_installed">इस फ़ोन में कोई गेम नहीं मिला। नीचे कोई भी ऐप चुनें।</string>
+    <string name="games_all_apps">सभी ऐप</string>
+    <string name="games_honest_section">जानने लायक बात</string>
+    <string name="games_honest_ping">VPN से पिंग कम होना कम ही होता है। गेम या उसके सर्वर ब्लॉक हों, तो मदद मिलती है।</string>
+    <string name="games_honest_own">मुफ़्त सर्वर अक्सर बदलते हैं। लंबे समय खेलने के लिए अपना सर्वर ज़्यादा भरोसेमंद है।</string>
+    <string name="games_own_hint">लंबे खेल के लिए भरोसेमंद</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">VPN\'yi TV ile paylaş</string>
+    <string name="beside_lead">Bu telefonun VPN\'sini aynı Wi-Fi ağındaki TV, PlayStation, Switch veya tablette ya da telefonun erişim noktası üzerinden kullanın.</string>
+    <string name="beside_android_tv">Android TV veya TV kutusu</string>
+    <string name="beside_android_tv_hint">Daha iyisi: uygulamayı doğrudan TV\'ye yükleyin</string>
+    <string name="beside_need_vpn">VPN henüz bağlı değil. Paylaşmak için önce bağlanın.</string>
+    <string name="beside_vpn_starting">VPN hâlâ bağlanıyor. Biraz bekleyin.</string>
+    <string name="beside_need_server">Paylaşım için etkin bir sunucu gerekir. Sunucusuz modda paylaşılamaz.</string>
+    <string name="beside_no_wifi">Yakındaki cihazların bu telefonu bulması için Wi-Fi\'yi veya telefonun erişim noktasını açın.</string>
+    <string name="beside_open_network">Ağ ayarlarını aç</string>
+    <string name="beside_ready_hint">Yalnızca izin verdiğiniz cihazlar bağlanabilir. VPN veya Wi-Fi kesilince paylaşım otomatik kapanır.</string>
+    <string name="beside_turn_on">Paylaşımı aç</string>
+    <string name="beside_turn_off">Paylaşımı kapat</string>
+    <string name="beside_starting">Paylaşım başlatılıyor…</string>
+    <string name="beside_address">Adres</string>
+    <string name="beside_port">Bağlantı noktası</string>
+    <string name="beside_copy_hint">Kopyalamak için dokunun</string>
+    <string name="beside_steps_title">TV, konsol veya tablette</string>
+    <string name="beside_step_one">Ağ ayarlarını açıp aynı Wi-Fi ağına veya erişim noktasına bağlanın.</string>
+    <string name="beside_step_two">Proxy\'yi elle ayarlayın.</string>
+    <string name="beside_step_three">Yukarıdaki adresi ve bağlantı noktasını girin. Kullanıcı adı ve parolayı boş bırakın.</string>
+    <string name="beside_ask_device">Yeni cihaz %1$s. Sizin mi?</string>
+    <string name="beside_allow">Evet</string>
+    <string name="beside_deny">Hayır</string>
+    <string name="beside_allowed_title">İzin verilen cihazlar</string>
+    <string name="beside_allowed_empty">Bu oturumda henüz izin verilen cihaz yok.</string>
+    <string name="beside_disconnect">Kes</string>
+    <string name="beside_honest_title">VPN\'den geçenler</string>
+    <string name="beside_honest_text">Mağaza, videolar ve indirmeler bu telefondan geçer. Çevrimiçi oyunlar ve cihaz proxy\'sini kullanmayan uygulamalar VPN\'den geçmez. Cihazlara yalnızca bu oturum boyunca izin verilir.</string>
+    <string name="beside_honest_off">Paylaşım durunca TV veya konsolda proxy\'yi kapatın, internet yeniden çalışsın.</string>
+    <string name="beside_note_on">Paylaşım %1$s:%2$s</string>
+    <string name="beside_note_ask">Yeni cihaz %1$s</string>
+    <string name="beside_short_off">Kapalı</string>
+    <string name="beside_short_starting">Başlıyor…</string>
+    <string name="beside_short_on">Açık · %1$s</string>
+    <string name="beside_short_ask">Yeni cihaz</string>
+    <string name="beside_err_no_server">Önce sunucuya bağlanın.</string>
+    <string name="beside_err_no_wifi">Yerel Wi-Fi veya erişim noktası adresi bulunamadı.</string>
+    <string name="beside_err_port">Yerel bağlantı noktası açılamadı. Yeniden deneyin.</string>
+</resources>

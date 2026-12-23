@@ -16,8 +16,8 @@ from urllib.parse import urlsplit
 
 CATALOG_SCHEMA_VERSION = 1
 CATALOG_ID = "proxy-workbench.sources"
-DEFAULT_REVISION = 2026122202
-DEFAULT_PUBLISHED_AT = "2026-12-22T19:30:00Z"
+DEFAULT_REVISION = 2026122301
+DEFAULT_PUBLISHED_AT = "2026-12-23T12:00:00Z"
 DEFAULT_MINIMUM_APP_VERSION = "2.3.0"
 ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{2,63}\Z")
 HEX_RE = re.compile(r"[0-9a-f]{16,64}\Z")
@@ -47,9 +47,12 @@ EVIDENCE_STATES = {
     "data_looks_refreshable": {"validator_present", "body_change_observed", "unknown"},
     "proxy_liveness": {"not_run"},
 }
+#: Pre-checked free HTTP and SOCKS5 proxies published every 3 hours on the `servers` branch.
+FRESH_PROXIES_ID = "proxy-workbench-fresh"
 #: Ordered by new working proxies per address to check, as measured on 2026-12-22: these 13 lists name 4,600
 #: addresses and 71 of the 83 that worked. The eight lists before them named 15,400 and 65 of the 83.
-DEFAULT_QUICK = ("new-031", "new-055", "new-111", "new-112", "cur-32", "new-023", "new-110",
+#: The pre-checked list from GitHub is read first with the same rules and local verification.
+DEFAULT_QUICK = (FRESH_PROXIES_ID, "new-031", "new-055", "new-111", "new-112", "cur-32", "new-023", "new-110",
                  "cur-06", "new-103", "new-086", "new-109", "new-101", "cur-22")
 #: Read last, and an address that only these name is checked last. On 2026-12-22 no address that only they had
 #: worked, and they had 534,532 of 634,617. They repeat each other and older lists, so they are no witnesses either:
@@ -759,10 +762,11 @@ def default_members(catalog):
     return sorted(members, key=lambda source_id: place.get(source_id, len(place)))
 
 
-#: The selections that earlier versions made on their own, as a digest of the sorted IDs: 106 lists up to 4.0, and
-#: 80 lists in the builds before its release.
+#: The selections that earlier versions made on their own, as a digest of the sorted IDs: 106 lists up to 4.0,
+#: 80 lists in the builds before its release, and 112 lists before the pre-checked list was added.
 FORMER_DEFAULTS = frozenset({'0078ef9b1e9b7f5914c3f91b83d21861f382068b2dbe36d88251e9a659dc9ee7',
-                             'b4c18a1af7da9cb42486e07d1a36a8fc4254c12bf0f0814b000108a36d0468ec'})
+                             'b4c18a1af7da9cb42486e07d1a36a8fc4254c12bf0f0814b000108a36d0468ec',
+                             'd4576e0b8aa0e4f71063693114f606f923d2992eb799d5dbb521c33d39bcece0'})
 
 
 def is_former_default(selection):

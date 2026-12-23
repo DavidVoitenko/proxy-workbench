@@ -24,7 +24,7 @@
     <string name="face_home_own">My servers</string>
     <string name="face_cut">This network cuts off long downloads.</string>
     <string name="face_find">Find a country</string>
-    <string name="face_empty">No servers yet</string>
+    <string name="face_empty">Countries with free servers will appear here</string>
     <string name="face_discover">Find servers</string>
     <string name="face_nothing">No matching country</string>
     <string name="face_route_all">All sites use the server.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">Don’t try first any more</string>
     <string name="face_updating">The lists are being updated, more countries will come. Now: %1$s</string>
     <string name="face_updated">Lists updated at %1$s · countries: %2$s</string>
-    <string name="face_counts">checked %1$s · in the lists %2$s</string>
+    <string name="face_counts">working %1$s · in the lists %2$s</string>
     <string name="face_order_speed">Fastest first</string>
     <string name="face_order_name">By name</string>
     <string name="face_order_many">Most servers</string>

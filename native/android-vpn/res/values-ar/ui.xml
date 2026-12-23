@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s جيجابايت</string>
     <string name="ui_other_ways">طرق أخرى</string>
     <string name="ui_other_ways_hide">أخفِ الطرق الأخرى</string>
+    <string name="ui_more_purpose">اختر حسب الغرض</string>
 </resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">Udostępnij VPN telewizorowi</string>
+    <string name="beside_lead">Korzystaj z VPN telefonu na telewizorze, PlayStation, Switchu lub tablecie w tej samej sieci Wi-Fi albo przez hotspot telefonu.</string>
+    <string name="beside_android_tv">Android TV lub przystawka</string>
+    <string name="beside_android_tv_hint">Lepiej zainstalować aplikację na telewizorze</string>
+    <string name="beside_need_vpn">VPN nie jest połączony. Najpierw połącz się, aby go udostępnić.</string>
+    <string name="beside_vpn_starting">VPN nadal się łączy. Chwilę poczekaj.</string>
+    <string name="beside_need_server">Do udostępniania potrzebny jest aktywny serwer. Tryb bez serwera nie działa.</string>
+    <string name="beside_no_wifi">Włącz Wi-Fi lub hotspot telefonu, aby pobliskie urządzenia mogły się z nim połączyć.</string>
+    <string name="beside_open_network">Otwórz ustawienia sieci</string>
+    <string name="beside_ready_hint">Połączyć mogą się tylko zatwierdzone urządzenia. Udostępnianie wyłączy się, gdy zniknie VPN lub Wi-Fi.</string>
+    <string name="beside_turn_on">Włącz udostępnianie</string>
+    <string name="beside_turn_off">Wyłącz udostępnianie</string>
+    <string name="beside_starting">Uruchamianie udostępniania…</string>
+    <string name="beside_address">Adres</string>
+    <string name="beside_port">Port</string>
+    <string name="beside_copy_hint">Dotknij, aby skopiować</string>
+    <string name="beside_steps_title">Na telewizorze, konsoli lub tablecie</string>
+    <string name="beside_step_one">Otwórz ustawienia sieci i połącz się z tą samą siecią Wi-Fi lub hotspotem.</string>
+    <string name="beside_step_two">Ustaw ręczną konfigurację serwera proxy.</string>
+    <string name="beside_step_three">Wpisz widoczny wyżej adres i port. Nie wpisuj loginu ani hasła.</string>
+    <string name="beside_ask_device">Nowe urządzenie %1$s. Czy należy do Ciebie?</string>
+    <string name="beside_allow">Tak</string>
+    <string name="beside_deny">Nie</string>
+    <string name="beside_allowed_title">Dozwolone urządzenia</string>
+    <string name="beside_allowed_empty">W tej sesji nie ma jeszcze dozwolonych urządzeń.</string>
+    <string name="beside_disconnect">Rozłącz</string>
+    <string name="beside_honest_title">Co przechodzi przez VPN</string>
+    <string name="beside_honest_text">Sklep, filmy i pobierane pliki przechodzą przez ten telefon. Gry online i aplikacje ignorujące serwer proxy urządzenia omijają go. Dozwolone urządzenia działają tylko podczas tej sesji.</string>
+    <string name="beside_honest_off">Po wyłączeniu udostępniania wyłącz serwer proxy na telewizorze lub konsoli, aby znów mieć internet.</string>
+    <string name="beside_note_on">Udostępnianie %1$s:%2$s</string>
+    <string name="beside_note_ask">Nowe urządzenie %1$s</string>
+    <string name="beside_short_off">Wył.</string>
+    <string name="beside_short_starting">Start…</string>
+    <string name="beside_short_on">Wł. · %1$s</string>
+    <string name="beside_short_ask">Nowe urządzenie</string>
+    <string name="beside_err_no_server">Najpierw połącz się przez serwer.</string>
+    <string name="beside_err_no_wifi">Nie znaleziono lokalnego adresu Wi-Fi ani hotspotu.</string>
+    <string name="beside_err_port">Nie udało się otworzyć lokalnego portu. Spróbuj ponownie.</string>
+</resources>

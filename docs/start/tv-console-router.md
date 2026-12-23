@@ -30,6 +30,17 @@ A console or a TV cannot always install a VPN. Your computer or your router can 
 
 The store, video and downloads then go through the computer. Online play mostly goes past it: for that you need a router. When the computer is off, turn the proxy off on the console too, or it has no internet.
 
+## From an Android phone
+
+On an Android TV or TV box, install Workbench VPN right on the TV. For a PlayStation, Switch, another TV or a tablet on the same Wi-Fi or on the phone hotspot, the phone can share its VPN:
+
+1. Connect Workbench VPN on the phone through a server. Direct bypass mode cannot share.
+2. Open **Share the VPN with a TV** and turn on sharing. The page shows a local address and port.
+3. On the TV, console or tablet, open the network settings, connect to the same Wi-Fi or hotspot, choose a manual proxy and enter that address and port. Leave login and password empty.
+4. When the device connects, the phone asks whether it is yours. Tap **Yes, allow**. The device stays allowed only for this session.
+
+The store, video and downloads go through the phone. Online play and apps that ignore the device proxy go past it. Sharing stops automatically when the VPN or Wi-Fi drops, and you can disconnect any allowed device at any time. Afterwards, turn the proxy off on the TV or console so it has internet again.
+
 ## Another TV or an Xbox
 
 - Connect the computer to the TV with an HDMI cable and open the video on the computer.

@@ -4,6 +4,45 @@ The format follows Keep a Changelog and semantic versioning.
 
 ## [Unreleased]
 
+**Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
+
+**На телефоне**
+
+- **Страны без загадок.** Видно, сколько серверов работает и сколько их в списках, когда списки обновлены и почему стран становится больше. Четыре порядка: быстрые, по алфавиту, больше серверов, по частям света.
+- **Все серверы страны.** До 20 найденных серверов с откликом и временем проверки. Можно перейти на любой, поставить звёздочку, отключить или найти ещё, не прерывая подключение.
+- **Что открывается.** Приложение проверит YouTube, Telegram, Instagram, ChatGPT и другие через текущий сервер, а для закрытого поищет подходящий.
+- **Закрытые сети.** Видно, открывает ли сеть только разрешённые сайты и готов ли запас серверов. Запас собирается одной кнопкой.
+- **Ход подключения** показан четырьмя шагами. После неудачи остаётся одна кнопка, которая поможет, остальное рядом под «Другие способы».
+
+**На компьютере**
+
+- **Страны** устроены так же, как на телефоне: порядок, страница страны, до 50 серверов, «Найти ещё» рядом с подключением.
+- Под большой кнопкой написано, что программа делает сейчас. В покое картинка больше не нагружает процессор.
+
+**Для всех**
+
+- **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
+
+
+**You see what is going on: which countries and servers there are, what is being checked and what opens.**
+
+**On the phone**
+
+- **Countries without riddles.** You see how many servers work, how many are in the lists, when the lists were renewed and why more countries appear. Four orders: fastest first, by name, most servers, by region.
+- **All servers of a country.** Up to 20 servers with their speed and the time of the check. Change to any of them, give it a star, switch it off, or find more without interrupting the connection.
+- **What opens.** The app checks YouTube, Telegram, Instagram, ChatGPT and others through the present server and looks for another one when something does not open.
+- **Closed networks.** You see whether the network opens only approved sites and whether the reserve of servers is ready. One button collects it.
+- **Connecting** is shown in four steps. After a failure there is one button that helps, the rest is under “Other ways”.
+
+**On the computer**
+
+- **Countries** work as on the phone: orders, a page for each country, up to 50 servers, “Find more” beside the connection.
+- A line below the big button says what the app is doing. At rest the picture no longer keeps the processor busy.
+
+**For everybody**
+
+- **A checked list.** Every three hours GitHub checks the open lists and publishes the servers that answered, with their real country. The phone and the computer read it first and still check each server on your side.
+
 ## [4.0.0] — 2026-12-23
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**

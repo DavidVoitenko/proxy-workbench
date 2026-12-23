@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">टीवी के साथ VPN साझा करें</string>
+    <string name="beside_lead">इस फ़ोन का VPN उसी Wi-Fi या फ़ोन के हॉटस्पॉट पर टीवी, PlayStation, Switch या टैबलेट पर चलाएँ।</string>
+    <string name="beside_android_tv">Android TV या टीवी बॉक्स</string>
+    <string name="beside_android_tv_hint">बेहतर तरीका: ऐप सीधे टीवी पर इंस्टॉल करें</string>
+    <string name="beside_need_vpn">VPN अभी कनेक्ट नहीं है। साझा करने के लिए पहले कनेक्ट करें।</string>
+    <string name="beside_vpn_starting">VPN अभी कनेक्ट हो रहा है। थोड़ा इंतज़ार करें।</string>
+    <string name="beside_need_server">साझा करने के लिए चालू सर्वर चाहिए। सीधे बायपास मोड में साझा नहीं कर सकते।</string>
+    <string name="beside_no_wifi">पास के डिवाइस इस फ़ोन तक पहुँच सकें, इसके लिए Wi-Fi या हॉटस्पॉट चालू करें।</string>
+    <string name="beside_open_network">नेटवर्क सेटिंग खोलें</string>
+    <string name="beside_ready_hint">सिर्फ़ आपकी मंज़ूरी वाले डिवाइस कनेक्ट हो सकते हैं। VPN या Wi-Fi बंद होते ही सब अपने आप बंद हो जाएगा।</string>
+    <string name="beside_turn_on">साझा करना चालू करें</string>
+    <string name="beside_turn_off">साझा करना बंद करें</string>
+    <string name="beside_starting">साझा करना शुरू हो रहा है…</string>
+    <string name="beside_address">पता</string>
+    <string name="beside_port">पोर्ट</string>
+    <string name="beside_copy_hint">कॉपी करने के लिए टैप करें</string>
+    <string name="beside_steps_title">टीवी, गेम कंसोल या टैबलेट पर</string>
+    <string name="beside_step_one">नेटवर्क सेटिंग खोलें और उसी Wi-Fi या हॉटस्पॉट से कनेक्ट करें।</string>
+    <string name="beside_step_two">प्रॉक्सी को मैन्युअल पर सेट करें।</string>
+    <string name="beside_step_three">ऊपर दिया पता और पोर्ट भरें। लॉगिन और पासवर्ड खाली छोड़ें।</string>
+    <string name="beside_ask_device">नया डिवाइस %1$s। क्या यह आपका है?</string>
+    <string name="beside_allow">हाँ, मंज़ूर</string>
+    <string name="beside_deny">नहीं</string>
+    <string name="beside_allowed_title">मंज़ूर डिवाइस</string>
+    <string name="beside_allowed_empty">इस सत्र में अभी कोई डिवाइस मंज़ूर नहीं है।</string>
+    <string name="beside_disconnect">डिस्कनेक्ट</string>
+    <string name="beside_honest_title">VPN से क्या जाता है</string>
+    <string name="beside_honest_text">स्टोर, वीडियो और डाउनलोड इस फ़ोन से जाते हैं। ऑनलाइन खेल और डिवाइस की प्रॉक्सी न मानने वाले ऐप इससे बाहर जाते हैं। डिवाइस की मंज़ूरी सिर्फ़ इस सत्र के लिए है।</string>
+    <string name="beside_honest_off">साझा करना बंद होने पर टीवी या कंसोल की प्रॉक्सी बंद करें, ताकि इंटरनेट फिर चल सके।</string>
+    <string name="beside_note_on">साझा: %1$s:%2$s</string>
+    <string name="beside_note_ask">नया डिवाइस %1$s</string>
+    <string name="beside_short_off">बंद</string>
+    <string name="beside_short_starting">शुरू…</string>
+    <string name="beside_short_on">चालू · %1$s</string>
+    <string name="beside_short_ask">नया डिवाइस</string>
+    <string name="beside_err_no_server">पहले सर्वर से कनेक्ट करें।</string>
+    <string name="beside_err_no_wifi">स्थानीय Wi-Fi या हॉटस्पॉट का पता नहीं मिला।</string>
+    <string name="beside_err_port">स्थानीय पोर्ट नहीं खुला। फिर कोशिश करें।</string>
+</resources>

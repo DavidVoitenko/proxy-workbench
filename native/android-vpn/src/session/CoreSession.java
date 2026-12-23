@@ -62,6 +62,7 @@ public final class CoreSession implements Runnable {
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
     private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
+    private volatile Consumer<String> besideListener; // gets local-network sharing events ('L')
 
     public CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
                 boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
@@ -156,6 +157,17 @@ public final class CoreSession implements Runnable {
         byte[] body = ("{\"ID\":" + id + ",\"Kind\":\"" + kind + "\"}").getBytes(StandardCharsets.UTF_8);
         byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
         examined = answer;
+        try { control.write(whole); }
+        catch (IOException ended) { control = null; }
+        return control != null;
+    }
+
+    /** Sends a local-network sharing command, engine/beside.go. Events arrive on main. False when nothing works. */
+    public synchronized boolean beside(String json, Consumer<String> events) {
+        if (control == null || cancelled || json == null) return false;
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+        byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'L').putInt(body.length).put(body).array();
+        if (events != null) besideListener = events;
         try { control.write(whole); }
         catch (IOException ended) { control = null; }
         return control != null;
@@ -292,6 +304,11 @@ public final class CoreSession implements Runnable {
                     main.post(() -> { if (!cancelled && examined != null) examined.accept(answer); });
                     continue;
                 }
+                if (tag == 'L' && open != null) {
+                    String event = frame(channel);
+                    main.post(() -> { if (!cancelled && besideListener != null) besideListener.accept(event); });
+                    continue;
+                }
                 if (tag == '!') {
                     result = Pool.Check.FAILED;
                     break;
@@ -312,6 +329,7 @@ public final class CoreSession implements Runnable {
         } catch (Exception ignored) {
             // No config, exceptions containing URIs, or native output in logcat.
         } finally {
+            besideListener = null;
             control(null);
             if (!core.end()) cancelled = true;
         }

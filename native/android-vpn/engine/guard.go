@@ -629,6 +629,7 @@ func (p *pilot) learn(found finding) {
 	hangUp(g.banned)
 	if g.banned(p.chosen) {
 		p.chosen, p.leave = -1, true
+		p.syncCarrier()
 		p.now = p.view(-1, p.rows)
 	}
 	p.now.Proof = told

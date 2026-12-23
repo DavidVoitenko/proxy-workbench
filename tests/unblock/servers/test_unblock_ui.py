@@ -2111,7 +2111,7 @@ class Desktop(unittest.TestCase):
         sheet.get_by_role('button', name='Cancel').click()
         # A country takes a server, so the same question comes with it.
         self.page.locator('#ob-tile-country').click()
-        self.page.locator('#ob-countries').get_by_role('button', name='Netherlands').click()
+        self.page.locator('#ob-countries .ob-line').filter(has_text='Netherlands').click()
         expect(sheet).to_be_visible()
         self.assertEqual(self.stub.actions().count('auto.start'), 1)
         sheet.locator('#ob-find-agree').click()
@@ -2155,7 +2155,7 @@ class Desktop(unittest.TestCase):
         self.page.locator('#ob-connect').click()
         expect(searching).to_be_visible()
         self.page.locator('#ob-tile-country').click()
-        self.page.locator('#ob-countries').get_by_role('button', name='Canada').click()
+        self.page.locator('#ob-countries .ob-line').filter(has_text='Canada').click()
         self.until("!document.querySelector('#ob-panel').open")
         expect(searching).to_be_visible()
         self.page.wait_for_timeout(700)
@@ -2307,10 +2307,10 @@ class Desktop(unittest.TestCase):
         area = self.page.locator('#ob-countries')
         expect(area.locator('#ob-country-fastest')).to_have_attribute('aria-pressed', 'true')
         expect(area.locator('.ob-line')).to_contain_text(['Office', 'Netherlands', 'Japan', 'France', 'United Kingdom'])
-        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · working: 3')
+        expect(area.locator('.ob-line').nth(1)).to_contain_text('fast · working 3 · in the lists 5')
         # The others by name, with what the lists say and nothing that nobody has measured.
         expect(area.locator('.ob-line').nth(3)).to_contain_text('We will look for a server there')
-        expect(area.locator('.ob-line').nth(4)).to_contain_text('Servers: 9, not checked yet')
+        expect(area.locator('.ob-line').nth(4)).to_contain_text('In the lists: 9')
         for words, found in (('gb', 1), ('united k', 1), ('zz', 0)):
             area.locator('#ob-country-find').fill(words)
             expect(area.locator('.ob-line')).to_have_count(found)
@@ -2323,7 +2323,7 @@ class Desktop(unittest.TestCase):
         self.page.keyboard.press('Escape')
         self.until("!document.querySelector('#ob-panel').open")
         self.page.locator('#ob-tile-country').click()
-        area.get_by_role('button', name='Netherlands').click()
+        area.locator('.ob-line').filter(has_text='Netherlands').click()
         self.until("!document.querySelector('#ob-panel').open")
         self.assertEqual((self.last('save_options')['country'], self.last('save_options')['strategy']), ('NL', 'auto'))
         for _ in range(100):                                    # It starts after the answer to the choice.
@@ -2370,7 +2370,7 @@ class Desktop(unittest.TestCase):
         expect(area.locator('h3').first).to_have_text('Servers: Netherlands')
         expect(area.locator('.ob-server')).to_have_count(2)
         expect(area.locator('.ob-server').nth(1)).to_contain_text('country not checked yet')
-        area.get_by_role('button', name='Japan').click()
+        area.locator('.ob-line').filter(has_text='Japan').click()
         # The choice is saved only by the search itself, after a server there has been proven.
         message = self.page.locator('#ob-main-message')
         expect(message).to_contain_text('No working server was found there now: Japan. Your previous connection is still on.')
@@ -2391,7 +2391,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['countries']['countries'].append(dict(country='SE', count=1, own=1, working=0, latency_ms=None))
         self.page.locator('#ob-place').click()
         area = self.page.locator('#ob-country-lists')
-        expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('Servers: 1, not checked yet')
+        expect(area.locator('.ob-line').filter(has_text='Sweden')).to_contain_text('In the lists: 1')
         expect(area.locator('h3')).to_have_text(['Servers: Netherlands', 'Checked countries', 'More countries'])
         self.assertNotIn('Sweden', area.locator('h3', has_text='Checked countries').evaluate('item => item.nextElementSibling.textContent'))
 
@@ -2408,6 +2408,147 @@ class Desktop(unittest.TestCase):
                 self.home()
                 expect(sign).to_have_text(text)
                 self.assertIn(tone, sign.get_attribute('class').split())
+
+    def test_places_now_line_and_two_step_search_keep_numbers(self):
+        from playwright.sync_api import expect
+        self.needs('countries.now')
+        now_reply = dict(ok=True, reading=False, countries=10, read_at=int(time.time()) - 60, running=True,
+                         country='JP', step='named', widened=False, done=12, total=48, more=None, reserve=False)
+        self.stub.replies['countries.now'] = lambda body: now_reply
+        self.stub.state['options'] = dict(country='JP', must_open=[], device=False, allow_public=True)
+        self.stub.state['auto'] = dict(asked=True, running=True, code=None, keeps=False,
+                                       country=dict(country='JP', known=48, left=30, more=True),
+                                       steps=[dict(way='public', state='trying', code=None, done=12, total=48)])
+        self.stub.state['session'].update(running=True, phase='starting', way=None, current=None)
+        self.open()
+        expect(self.page.locator('#ob-now')).to_contain_text('Checking servers of Japan: 12 of 48')
+        expect(self.page.locator('#ob-progress')).to_contain_text('Checking servers of Japan')
+        expect(self.page.locator('#ob-progress')).to_contain_text('12 of 48')
+        # Simulate gap between two steps where service reports 0/0: previous count stays visible
+        now_reply.update(done=0, total=0)
+        self.stub.state['auto']['steps'][0].update(done=0, total=0)
+        self.page.wait_for_timeout(2400)
+        expect(self.page.locator('#ob-now')).to_contain_text('12 of 48')
+        # Step 2: widened to servers that name no country
+        now_reply.update(step='rest', widened=True, done=7, total=30)
+        self.page.wait_for_timeout(2400)
+        expect(self.page.locator('#ob-now')).to_contain_text('Asking servers that name no country (Japan): 7 of 30')
+        expect(self.page.locator('#ob-progress')).to_contain_text('Asking servers that name no country')
+        expect(self.page.locator('#ob-progress')).to_contain_text('none worked')
+        # Preparing the reserve when idle
+        self.stub.state['auto']['running'] = False
+        self.stub.state['session'].update(running=False, phase='stopped')
+        self.stub.state['jobs'].append(dict(id='res1', action='reserve.refresh', done=5, total=20, state='running', code=None, result=None))
+        self.page.wait_for_timeout(2400)
+        expect(self.page.locator('#ob-now')).to_contain_text(re.compile(r'Preparing the reserve: \d+ of 20'))
+
+    def test_places_countries_orders_regions_one_country_ban_pardon_and_how(self):
+        from playwright.sync_api import expect
+        self.needs('countries.order', 'order')
+        self.needs('countries.ban', 'id')
+        self.needs('countries.pardon')
+        self.needs('countries.more', 'country')
+        now = int(time.time())
+        nodes = [node(i, source='public', last=dict(ok=True, latency_ms=100 + i * 20, code=None, at=now - i * 120),
+                      country='NL', country_checked=True) for i in range(1, 9)]
+        self.stub.state['nodes'] = nodes
+        self.stub.state['session'].update(running=True, phase='connected', way='public', port=17890,
+                                          current=dict(nodes[0], latency_ms=120), address_hidden=True)
+        self.stub.state['auto'] = dict(asked=True, running=False, steps=[], code=None)
+        self.stub.state['options'] = dict(country='NL', must_open=[], device=False, allow_public=True)
+        order = ['speed']
+        banned = [0]
+        self.stub.replies['countries'] = lambda body: dict(
+            ok=True, chosen='NL', usual=[], unnamed=4, due=False, read_at=now - 300,
+            order=order[0], banned=banned[0], reading=False,
+            countries=[
+                dict(country='NL', count=48, own=0, working=8, latency_ms=120),
+                dict(country='JP', count=20, own=0, working=2, latency_ms=280),
+                dict(country='US', count=115, own=0, working=1, latency_ms=210),
+                dict(country='AU', count=7, own=0, working=0, latency_ms=None),
+                dict(country='ZA', count=4, own=0, working=0, latency_ms=None),
+            ])
+        self.stub.replies['countries.order'] = lambda body: (order.__setitem__(0, body['order']) or dict(ok=True, order=body['order']))
+        self.stub.replies['countries.servers'] = lambda body: dict(
+            ok=True, country=body['country'], known=48, left=10, can_more=True, banned=banned[0],
+            servers=[dict(id=r['id'], name=None, own=False, star=i == 0, ok=True,
+                          latency_ms=r['last']['latency_ms'], at=r['last']['at'], checked=True)
+                     for i, r in enumerate(nodes)] if body['country'] == 'NL' else [])
+        self.stub.replies['countries.ban'] = lambda body: (banned.__setitem__(0, 1) or dict(ok=True, banned=1))
+        self.stub.replies['countries.pardon'] = lambda body: (banned.__setitem__(0, 0) or dict(ok=True, restored=1, banned=0))
+        self.stub.replies['countries.more'] = lambda body: self.stub.job('countries.more', lambda: None, dict(country=body['country'], found=2, checked=10, left=0))
+        self.open()
+        self.page.locator('#ob-place').click()
+        area = self.page.locator('#ob-countries')
+        expect(area.locator('#ob-countries-meta')).to_contain_text('countries: 5')
+        expect(area.locator('.ob-server')).to_have_count(3)  # the countries stay in sight
+        area.get_by_role('button', name='Show all servers: 8').click()
+        expect(area.locator('.ob-server')).to_have_count(8)
+        expect(area.locator('.ob-server').first).to_contain_text('checked')
+        # Order: Most servers -> United States first
+        area.get_by_role('button', name='Most servers').click()
+        self.until("true")
+        self.assertEqual(self.last('countries.order')['order'], 'many')
+        expect(area.locator('#ob-country-lists .ob-country-row .ob-line').first).to_contain_text('United States')
+        # Order: By region -> all 5 region headings
+        area.get_by_role('button', name='By region').click()
+        expect(area.locator('#ob-country-lists h3')).to_contain_text(['Europe', 'Asia', 'America', 'Australia and Oceania', 'Africa'])
+        # Open One Country view for Netherlands, find more, ban a server, then pardon
+        area.locator('.ob-country-open').first.click()
+        sheet = self.page.locator('#ob-country')
+        expect(sheet).to_be_visible()
+        expect(sheet.locator('.ob-server')).to_have_count(8)
+        expect(sheet).to_contain_text('Servers found: 8')
+        sheet.get_by_role('button', name='Find more servers here').click()
+        expect(sheet.locator('#ob-country-message')).to_contain_text('Found more servers: 2.')
+        self.assertNotIn('stop', self.stub.actions())
+        self.page.once('dialog', lambda d: d.accept())
+        sheet.locator('.ob-ban').nth(1).click()
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.last('countries.ban')['id'], nodes[1]['id'])
+        # Back to Countries -> pardon appears
+        self.page.locator('#ob-back').click()
+        expect(area.get_by_role('button', name='Allow the servers you turned away: 1')).to_be_visible()
+        area.get_by_role('button', name='Allow the servers you turned away: 1').click()
+        expect(area.locator('#ob-countries-message')).to_contain_text('may be tried again')
+        # How this works (5 short parts)
+        area.get_by_role('button', name='How this works').click()
+        how = self.page.locator('#ob-how')
+        expect(how.locator('.ob-how-part')).to_have_count(5)
+        for heading in ('Where the servers come from', 'Why more countries come', 'What a check is', 'What the numbers mean', 'Why a country can be empty'):
+            expect(how).to_contain_text(heading)
+        # No horizontal overflow at 320 px
+        self.page.set_viewport_size(dict(width=320, height=700))
+        self.assertLessEqual(self.page.evaluate('document.documentElement.scrollWidth'), 320)
+
+    def test_places_light_animations_stop_when_reduced_or_hidden(self):
+        self.context.close()
+        self.context = self.page.context.browser.new_context(
+            locale='en-US', service_workers='block', reduced_motion='reduce',
+            viewport=dict(width=1280, height=900))
+        self.page = self.context.new_page()
+        self.page.route('**/api/unblock', lambda route: route.fulfill(
+            status=200, content_type='application/json',
+            body=json.dumps(self.stub.handle(json.loads(route.request.post_data or '{}')))))
+        self.home()
+        # With reduced motion every animation on #page-unblock is none
+        self.assertEqual(self.page.evaluate("getComputedStyle(document.querySelector('#ob-scene-aurora')).animationName"), 'none')
+        # Check CSS rules use steps() / finite animation
+        css = (web_support.ROOT / 'frontend' / 'style' / 'unblock.css').read_text(encoding='utf-8')
+        self.assertIn('steps(20, end) 1', css)
+        self.assertIn('steps(8, end) infinite', css)
+        shield_css = (web_support.ROOT / 'frontend' / 'style' / 'shield.css').read_text(encoding='utf-8')
+        self.assertIn('steps(18, end) 3', shield_css)
+
+    def test_places_fallback_language_has_no_raw_keys(self):
+        self.page.goto(self.url + '#unblock')
+        self.page.evaluate("localStorage.setItem('proxy-workbench-lang', 'de')")
+        self.page.goto('about:blank')
+        self.home()
+        self.page.locator('#ob-tile-country').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='How this works').click()
+        text = self.page.locator('#page-unblock').inner_text()
+        self.assertNotIn('workspace.unblock.places.', text)
 
     def test_everything_of_the_start_page_fits_on_one_screen(self):
         """Connected through a stranger's server, with all the parts that can stand there on a quiet day."""
@@ -2459,7 +2600,7 @@ class Desktop(unittest.TestCase):
         self.home()
         self.page.locator('#ob-tile-country').click()
         area = self.page.locator('#ob-countries')
-        expect(area).to_contain_text('Servers: 7, not checked yet')
+        expect(area).to_contain_text('In the lists: 7')
         expect(area).to_contain_text('3 more servers name no country.')
         # Without the consent nothing is read, and the page says what is missing.
         self.stub.replies['countries'] = dict(ok=True, countries=[], usual=['FR', 'KH'], chosen='', due=False)

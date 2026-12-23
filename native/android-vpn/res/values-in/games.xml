@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Permainan dan panggilan</string>
+    <string name="games_off">Belum terhubung.</string>
+    <string name="games_connecting">Menghubungkan…</string>
+    <string name="games_no_server">Terhubung tanpa server. Permainan terhubung langsung.</string>
+    <string name="games_only_blocked">VPN hanya digunakan untuk situs yang diblokir, jadi permainan mungkin terhubung langsung.</string>
+    <string name="games_measuring">Mengukur respons server…</string>
+    <string name="games_udp_good">Cocok untuk bermain · %1$s md</string>
+    <string name="games_udp_calls">Cocok untuk menelepon · %1$s md</string>
+    <string name="games_udp_slow">Terasa lambat · %1$s md</string>
+    <string name="games_udp_none">Panggilan dan permainan mungkin tidak berfungsi di sini</string>
+    <string name="games_find">Cari server permainan</string>
+    <string name="games_searching">Membandingkan waktu respons server…</string>
+    <string name="games_searching_count">Membandingkan %1$s dari %2$s server…</string>
+    <string name="games_none_better">Tidak ada server yang lebih baik</string>
+    <string name="games_two_servers">Tidak tersedia saat dua server berurutan aktif.</string>
+    <string name="games_apps_section">Hanya permainan yang menggunakan VPN</string>
+    <string name="games_apps_changed">Pilihan aplikasi berubah: kini hanya aplikasi yang dicentang yang menggunakan VPN.</string>
+    <string name="games_apps_restored">Pilihan aplikasi sebelumnya dipulihkan.</string>
+    <string name="games_apps_all_again">VPN kembali digunakan oleh semua aplikasi.</string>
+    <string name="games_no_installed">Tidak ada permainan di ponsel ini. Anda bisa memilih aplikasi apa saja di bawah.</string>
+    <string name="games_all_apps">Semua aplikasi</string>
+    <string name="games_honest_section">Perlu diketahui</string>
+    <string name="games_honest_ping">VPN jarang mengurangi ping. VPN membantu jika permainan atau servernya diblokir.</string>
+    <string name="games_honest_own">Server gratis sering berganti. Server sendiri lebih andal untuk bermain lama.</string>
+    <string name="games_own_hint">Lebih andal untuk bermain lama</string>
+</resources>

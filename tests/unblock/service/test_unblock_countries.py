@@ -402,3 +402,120 @@ class ProxyTests(auto.Case):
         self.service.auto._settings = dict(country='DE')
         self.assertEqual((self.service.auto._budget('public'), self.service.auto._budget('own')),
                          (service_steps.COUNTRY, service_steps.BUDGET['own']))
+
+
+class PlacesTests(auto.Case):
+    def test_country_order_is_remembered_and_validated(self):
+        self.assertEqual(self.ok('countries')['order'], 'speed')
+        self.assertEqual(self.ok('countries.order', order='region'), dict(ok=True, order='region'))
+        self.assertEqual(self.ok('countries')['order'], 'region')
+        self.assertEqual(self.act('countries.order', order='random')['code'], 'invalid_option')
+
+    def test_ban_excludes_even_last_server_and_pardon_restores(self):
+        only = auto.stranger('🇳🇱 Alone', 444, host='203.0.113.10')
+        self.service.store.save_public([only])
+        self.service.lists.nodes, self.service.lists.at = (only,), int(time.time())
+        self.ok('save_options', allow_public=True)
+        self.assertEqual(self.ok('countries.ban', id=only.key[:16])['banned'], 1)
+        self.assertEqual(self.ok('countries')['banned'], 1)
+        self.assertEqual(self.ok('countries.servers', country='NL')['banned'], 1)
+        self.assertEqual(self.service.lists.portion('NL'), [])
+        self.assertEqual(self.service.lists.left('NL'), (0, 0))
+        self.assertEqual(self.ok('countries.pardon'), dict(ok=True, restored=1, banned=0))
+        self.assertEqual(self.ok('countries')['banned'], 0)
+        self.assertEqual([node.name for node in self.service.lists.portion('NL')], ['🇳🇱 Alone'])
+
+    def test_country_search_asks_named_first_then_nameless_even_with_fresh_lists(self):
+        named = auto.stranger('🇯🇵 Tokyo', 444, host='203.0.113.20')
+        nameless = auto.stranger('Plain server', 445, host='203.0.113.21')
+        self.service.lists.nodes, self.service.lists.at = (named, nameless), int(time.time())
+        self.opens.add('Plain server')
+        calls, states = [], []
+        look = service_sites.Sites._look
+
+        def record(sites, nodes, *rest, **more):
+            calls.append([node.name for node in nodes])
+            states.append(self.ok('countries.now'))
+            if any(node.name == 'Plain server' for node in nodes):
+                service_countries.seen(self.service, {nameless.key[:16]: 'JP'})
+            return look(sites, nodes, *rest, **more)
+        with mock.patch.object(service_sites.Sites, '_look', record):
+            self.assertEqual(self.start(allow_public=True, country='JP')['result'], dict(way='public'))
+        self.assertEqual(calls, [['🇯🇵 Tokyo'], ['Plain server']])
+        self.assertFalse(states[0]['widened'])
+        self.assertEqual(states[0]['step'], 'named')
+        self.assertTrue(states[1]['widened'])
+        self.assertEqual(states[1]['step'], 'rest')
+
+    def test_countries_servers_returns_more_than_twelve_and_can_more(self):
+        nodes = [server(f'🇳🇱 {i}', i) for i in range(1, 17)]
+        self.service.store.save_public(nodes)
+        self.service.remember([controller.Result(n, 50 + i) for i, n in enumerate(nodes)])
+        service_countries.seen(self.service, {n.key[:16]: 'NL' for n in nodes})
+        self.service.lists.nodes, self.service.lists.at = tuple(nodes) + (server('🇳🇱 Extra', 30),), int(time.time())
+        self.ok('save_options', allow_public=True)
+        reply = self.ok('countries.servers', country='NL')
+        self.assertEqual(len(reply['servers']), 16)
+        self.assertFalse(reply['can_more'])
+        # Start a connection so can_more becomes true
+        self.lists = nodes[:1]
+        self.opens.add(nodes[0].name)
+        self.assertEqual(self.start(allow_public=True, country='NL')['result'], dict(way='public'))
+        self.assertTrue(self.ok('countries.servers', country='NL')['can_more'])
+
+    def test_countries_more_runs_beside_connection_without_touching_it(self):
+        first = auto.stranger('🇳🇱 One', 444, host='203.0.113.40')
+        extra = auto.stranger('🇳🇱 Two', 445, host='203.0.113.41')
+        self.lists = [first]
+        self.opens.update({'🇳🇱 One', '🇳🇱 Two'})
+        self.assertEqual(self.start(allow_public=True, country='NL')['result'], dict(way='public'))
+        session = self.sessions[-1]
+        log_before = list(session.log)
+        self.service.lists.nodes, self.service.lists.at = (first, extra), int(time.time())
+
+        def fake_check(data, nodes, want=24, dns=None, cancelled=None, on_result=None, cores=None, **url):
+            rows = [controller.Result(n, 75) for n in nodes]
+            for r in rows:
+                if on_result:
+                    on_result(r)
+            return rows
+
+        def fake_scan_run(scan, nodes):
+            for n in nodes:
+                scan.results[n.key] = service_sites.Seen(n, {'a.test': None}, place='NL', wanted='NL')
+                scan.on_result(scan.results[n.key])
+
+        class FakeCores:
+            def __init__(self, data):
+                pass
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+
+        with mock.patch.object(controller, 'Cores', FakeCores), \
+             mock.patch.object(controller, 'check', fake_check), \
+             mock.patch.object(service_sites._Scan, 'run', fake_scan_run):
+            reply = self.job('countries.more', country='NL')
+        self.assertEqual(reply['state'], 'done', reply)
+        self.assertEqual(reply['result']['found'], 1)
+        self.service.loop.run(self.service.connection.tick())
+        self.assertEqual(self.sessions, [session])
+        self.assertEqual(session.log, log_before)
+        found = [row for row in self.ok('countries.servers', country='NL')['servers'] if row.get('extra')]
+        self.assertEqual([row['id'] for row in found], [extra.key[:16]])
+        self.assertEqual(self.ok('countries.pick', id=extra.key[:16])['id'], extra.key[:16])
+        self.assertIn(extra.key[:16], {row['id'] for row in self.ok('state')['nodes']})
+
+    def test_countries_more_refuses_when_stopped_or_shielded_or_without_consent(self):
+        self.assertEqual(self.job('countries.more', country='NL')['code'], 'consent_required')
+        self.ok('save_options', allow_public=True)
+        self.assertEqual(self.job('countries.more', country='NL')['code'], 'not_running')
+        self.assertEqual(self.job('countries.more', country='')['code'], 'invalid_country')
+        self.lists = [auto.stranger('🇳🇱 One', 444)]
+        self.opens.add('🇳🇱 One')
+        self.start(allow_public=True, country='NL')
+        with mock.patch.object(self.service, 'options', return_value={**self.service.options(), 'shield': 'two'}):
+            self.assertEqual(self.job('countries.more', country='NL')['code'], 'shield_on')
+        with mock.patch.object(self.service.connection, 'captured', return_value=True):
+            self.assertEqual(self.job('countries.more', country='NL')['code'], 'not_allowed')

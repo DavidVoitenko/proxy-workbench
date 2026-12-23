@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s ГБ</string>
     <string name="ui_other_ways">Інші способи</string>
     <string name="ui_other_ways_hide">Сховати інші способи</string>
+    <string name="ui_more_purpose">Вибрати для своєї мети</string>
 </resources>

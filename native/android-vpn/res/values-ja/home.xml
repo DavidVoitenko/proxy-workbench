@@ -24,7 +24,7 @@
     <string name="face_home_own">自分のサーバー</string>
     <string name="face_cut">長いダウンロードは途中で切断されます。</string>
     <string name="face_find">国を検索</string>
-    <string name="face_empty">まだサーバーがありません</string>
+    <string name="face_empty">無料サーバーのある国がここに表示されます</string>
     <string name="face_discover">サーバーを検索</string>
     <string name="face_nothing">該当する国がありません</string>
     <string name="face_route_all">すべてのサイトがサーバーを経由します。</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">優先確認を解除</string>
     <string name="face_updating">リストを更新中です。国が順次追加されます。現在: %1$s</string>
     <string name="face_updated">リスト更新: %1$s · 国: %2$s</string>
-    <string name="face_counts">確認済み %1$s · リスト内 %2$s</string>
+    <string name="face_counts">利用可能 %1$s · リスト内 %2$s</string>
     <string name="face_order_speed">速い順</string>
     <string name="face_order_name">名前順</string>
     <string name="face_order_many">サーバー数順</string>

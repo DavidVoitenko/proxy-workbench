@@ -31,8 +31,10 @@
 .ob-route-line { position: absolute; left: 66px; right: 66px; top: 50%; height: 2px; margin-top: -1px; border-radius: 2px; background: linear-gradient(90deg, rgb(52 211 153 / 18%), rgb(52 211 153 / 62%), rgb(52 211 153 / 18%)); }
 .ob-route-line i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #d8fff0; box-shadow: 0 0 14px 4px rgb(94 240 184 / 75%); opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .ob-route-line i { animation: ob-travel 5.5s cubic-bezier(.45, .05, .55, .95) infinite; }
+  .ob-route-line i { animation: ob-travel 5.5s steps(18, end) 3; }
 }
+[data-reduced-motion="true"] .ob-route-line i { animation: none; }
+#page-unblock[data-ob-paused] .ob-route-line i { animation-play-state: paused; }
 @keyframes ob-travel { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 78% { opacity: 1; } 86%, 100% { left: 100%; opacity: 0; } }
 
 /* Three large answers to one question */

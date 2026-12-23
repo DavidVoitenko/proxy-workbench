@@ -102,7 +102,7 @@ public final class CountriesScreen extends Screen {
         int own = Model.ownServers(app);
         String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + Model.loading() + Model.others(app) + Model.order(app);
         StringBuilder version = new StringBuilder(asked);
-        for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item));
+        for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item)).append(item.speed());
         if (version.toString().equals(snapshot)) return;
         boolean reading = snapshot!=null && app.place()>0;
         // A check tells something new every second. Nobody wants the rows to move under a finger.
@@ -170,11 +170,9 @@ public final class CountriesScreen extends Screen {
         appeared = true;
     }
 
-    /** One line below the name: a word for a measured speed, how many servers this phone has seen there, and how many the lists promise. */
+    /** One line below the name: how many servers have worked there on this phone, and how many the lists promise. The bars beside it show the speed. */
     static String detail(Countries.Country item) {
-        if (!item.checked()) return Face.word("try",item.claimed);
-        String word = item.speed().word(), count = item.claimed > 0 ? Face.word("counts",item.servers,item.claimed) : Face.word("found",item.servers);
-        return word.isEmpty() ? count : word + " · " + count;
+        return !item.checked() ? Face.word("try",item.claimed) : item.claimed > 0 ? Face.word("counts",item.servers,item.claimed) : Face.word("found",item.servers);
     }
 
     /** What happens with the lists just now, so that a country which comes later is no riddle. */
@@ -194,7 +192,17 @@ public final class CountriesScreen extends Screen {
     private void sorts() {
         sorts.removeAllViews();
         Parts p = new Parts(this);
-        Parts.Flow flow = p.chips(sorts);
+        // One line that is moved sideways: on a small phone several lines of orders would leave no place for the countries.
+        android.widget.HorizontalScrollView line = new android.widget.HorizontalScrollView(app);
+        line.setHorizontalScrollBarEnabled(false);
+        line.setHorizontalFadingEdgeEnabled(true);
+        line.setFadingEdgeLength(ui.dp(28));
+        line.setClipToPadding(false);
+        sorts.addView(line,Ui.wide(0));
+        LinearLayout inside = new LinearLayout(app);
+        line.addView(inside,new android.widget.FrameLayout.LayoutParams(-2,-2));
+        Parts.Flow flow = p.chips(inside);
+        flow.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
         Countries.Order now = Model.order(app);
         for (Countries.Order order : Countries.Order.values()) p.chip(flow,null,Face.word("order_" + order.name().toLowerCase(Locale.ROOT)),order==now,() -> {
             if (order==Model.order(app)) return;
@@ -203,6 +211,8 @@ public final class CountriesScreen extends Screen {
             sorts();
             refresh();
         });
+        View chosen = flow.getChildAt(now.ordinal());
+        line.post(() -> line.requestChildRectangleOnScreen(flow,new android.graphics.Rect(chosen.getLeft(),0,chosen.getRight(),chosen.getHeight()),true));
     }
 
     /** These rows now and the others with the next frames. */
@@ -272,7 +282,7 @@ public final class CountriesScreen extends Screen {
         LinearLayout text = Face.words(ui,row);
         ui.type(text,name,auto && !small ? 21 : 19,auto ? 700 : 600);
         if (!detail.isEmpty()) ui.type(text,detail,16,400).setTextColor(selected ? ui.text() : ui.muted());
-        row.setContentDescription(auto || speed != null ? Lang.join(name,detail) : Lang.join(name + ".",detail + ".",Face.word("unchecked")));
+        row.setContentDescription(auto ? Lang.join(name,detail) : speed != null ? Lang.join(name + ".",speed.word() + ".",detail) : Lang.join(name + ".",detail + ".",Face.word("unchecked")));
         if (selected) {
             View check = ui.image("complete",23,ui.dark ? 0xFF006442 : ui.good());
             check.setBackground(ui.box(0xFFFFFFFF,0,18));

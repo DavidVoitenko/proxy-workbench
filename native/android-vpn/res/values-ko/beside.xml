@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="beside_title">TV에 VPN 공유</string>
+    <string name="beside_lead">같은 Wi-Fi나 휴대전화 핫스팟에 연결된 TV, PlayStation, Switch 또는 태블릿에서 이 휴대전화의 VPN을 사용하세요.</string>
+    <string name="beside_android_tv">Android TV 또는 TV 박스</string>
+    <string name="beside_android_tv_hint">더 좋은 방법: TV에 이 앱 설치</string>
+    <string name="beside_need_vpn">VPN이 아직 연결되지 않았어요. 공유하려면 먼저 연결하세요.</string>
+    <string name="beside_vpn_starting">VPN에 연결 중이에요. 잠시 기다리세요.</string>
+    <string name="beside_need_server">공유하려면 연결된 서버가 필요해요. 서버 없이 연결하면 공유할 수 없어요.</string>
+    <string name="beside_no_wifi">주변 기기가 휴대전화에 연결할 수 있도록 Wi-Fi나 핫스팟을 켜세요.</string>
+    <string name="beside_open_network">네트워크 설정 열기</string>
+    <string name="beside_ready_hint">허용한 기기만 연결할 수 있어요. VPN이나 Wi-Fi 연결이 끊기면 공유가 자동으로 꺼져요.</string>
+    <string name="beside_turn_on">공유 켜기</string>
+    <string name="beside_turn_off">공유 끄기</string>
+    <string name="beside_starting">공유 시작 중…</string>
+    <string name="beside_address">주소</string>
+    <string name="beside_port">포트</string>
+    <string name="beside_copy_hint">탭해서 복사</string>
+    <string name="beside_steps_title">TV, 콘솔 또는 태블릿에서</string>
+    <string name="beside_step_one">네트워크 설정을 열고 같은 Wi-Fi나 핫스팟에 연결하세요.</string>
+    <string name="beside_step_two">프록시를 수동으로 설정하세요.</string>
+    <string name="beside_step_three">위에 표시된 주소와 포트를 입력하세요. 로그인과 비밀번호는 비워 두세요.</string>
+    <string name="beside_ask_device">새 기기 %1$s. 내 기기인가요?</string>
+    <string name="beside_allow">허용</string>
+    <string name="beside_deny">아니요</string>
+    <string name="beside_allowed_title">허용된 기기</string>
+    <string name="beside_allowed_empty">이 세션에서 허용한 기기가 아직 없어요.</string>
+    <string name="beside_disconnect">연결 끊기</string>
+    <string name="beside_honest_title">VPN을 거치는 항목</string>
+    <string name="beside_honest_text">스토어, 동영상, 다운로드는 이 휴대전화를 거쳐요. 온라인 게임과 기기 프록시를 무시하는 앱은 VPN을 거치지 않아요. 기기 허용은 이 세션에서만 유지돼요.</string>
+    <string name="beside_honest_off">공유를 중지한 뒤 TV나 콘솔에서 프록시를 꺼야 인터넷을 다시 사용할 수 있어요.</string>
+    <string name="beside_note_on">공유 중 %1$s:%2$s</string>
+    <string name="beside_note_ask">새 기기 %1$s</string>
+    <string name="beside_short_off">꺼짐</string>
+    <string name="beside_short_starting">시작 중…</string>
+    <string name="beside_short_on">켜짐 · %1$s</string>
+    <string name="beside_short_ask">새 기기</string>
+    <string name="beside_err_no_server">먼저 서버에 연결하세요.</string>
+    <string name="beside_err_no_wifi">로컬 Wi-Fi 또는 핫스팟 주소를 찾을 수 없어요.</string>
+    <string name="beside_err_port">로컬 포트를 열지 못했어요. 다시 시도하세요.</string>
+</resources>

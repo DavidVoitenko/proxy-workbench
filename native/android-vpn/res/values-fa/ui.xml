@@ -10,4 +10,5 @@
     <string name="ui_size_gb">%1$s گیگ</string>
     <string name="ui_other_ways">راه‌های دیگر</string>
     <string name="ui_other_ways_hide">پنهان کردن بقیه</string>
+    <string name="ui_more_purpose">انتخاب بر اساس نیاز</string>
 </resources>

@@ -58,7 +58,7 @@ final class ProxiesScreen extends Screen {
         }
         boolean first = FINDER.found.isEmpty() && !searching;
         if (first) {
-            if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() || p.shortScreen() ? 104 : 128), p.dp(76)); // the button stays in sight
+            if (!p.large() && !p.shortScreen()) Parts.fit(page, p.art(page, "empty", p.narrow() || p.shortScreen() ? 104 : 128), p.dp(76)); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
         p.risk(page, t("proxies_risk"));

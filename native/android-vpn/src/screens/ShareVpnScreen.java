@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.screens;
+
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.List;
+import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.screens.keys.GiveScreen;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.session.Beside;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Ui;
+
+/** Shares the phone VPN over the local Wi-Fi or hotspot with a TV, console or tablet. */
+public final class ShareVpnScreen extends Screen {
+    private String drawn;
+
+    @Override public String title() { return t("beside_title"); }
+
+    @Override public void build() {
+        Parts p = new Parts(this);
+        p.head(title(), false, true);
+        p.lead(page, t("beside_lead"), false);
+
+        // First offer the better option for Android TV / TV boxes: install this app directly.
+        p.row(page, "share", Parts.GREEN, t("beside_android_tv"), t("beside_android_tv_hint"), "", () -> app.open(new GiveScreen(null)));
+
+        boolean canShare = TunnelService.canShare();
+        boolean open = TunnelService.openSession();
+        boolean idle = app.idle() && !AutoRun.view().running();
+        boolean alone = open && TunnelService.alone();
+        List<String> addresses = TunnelService.localAddresses();
+        Beside.Snapshot snap = TunnelService.beside();
+
+        if (!canShare) {
+            LinearLayout card = p.card(page);
+            if (alone) {
+                p.hint(card, "warned", t("beside_need_server"), Parts.AMBER);
+            } else if (!idle) {
+                p.hint(card, "clock", t("beside_vpn_starting"), Parts.AZURE);
+            } else {
+                p.hint(card, "wifi", t("beside_need_vpn"), Parts.AMBER);
+                p.main(card, t("connect"), () -> HomeScreen.press(app));
+            }
+        } else if (snap.phase == Beside.Phase.STARTING) {
+            p.busy(page, t("beside_starting"), TunnelService::stopBeside);
+        } else if (snap.phase == Beside.Phase.ON) {
+            showAsking(p, snap);
+            showEndpoint(p, snap);
+            showSteps(p);
+            showAllowed(p, snap);
+            p.danger(page, t("beside_turn_off"), TunnelService::stopBeside);
+        } else if (addresses.isEmpty()) {
+            LinearLayout card = p.card(page);
+            p.hint(card, "wifi", t("beside_no_wifi"), Parts.AMBER);
+            String err = Beside.errorText(snap.error);
+            if (!err.isEmpty()) p.note(card, err);
+            p.main(card, t("beside_open_network"), app::networks);
+        } else {
+            LinearLayout card = p.card(page);
+            p.hint(card, "wifi", t("beside_ready_hint"), Parts.AZURE);
+            String err = Beside.errorText(snap.error);
+            if (!err.isEmpty()) p.hint(card, "warned", err, Parts.RED);
+            String chosen = addresses.get(0);
+            p.main(card, t("beside_turn_on"), () -> TunnelService.startBeside(chosen));
+        }
+
+        // Honest limitations, visible in every state.
+        p.section(page, t("beside_honest_title"));
+        LinearLayout honest = p.card(page);
+        p.note(honest, t("beside_honest_text"));
+        p.note(honest, t("beside_honest_off"));
+
+        drawn = state(canShare, idle, alone, addresses, snap);
+    }
+
+    private void showAsking(Parts p, Beside.Snapshot snap) {
+        for (int i = 0; i < snap.asking.size(); i++) {
+            String addr = snap.asking.get(i);
+            LinearLayout card = p.card(page);
+            p.hint(card, "warned", Beside.askText(addr), Parts.AMBER);
+            if (i == 0) p.main(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
+            else p.second(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
+            p.quiet(card, t("beside_deny"), () -> TunnelService.denyBeside(addr));
+        }
+    }
+
+    private void showEndpoint(Parts p, Beside.Snapshot snap) {
+        LinearLayout group = p.group(page);
+        copyRow(p, group, t("beside_address"), snap.host);
+        copyRow(p, group, t("beside_port"), String.valueOf(snap.port));
+    }
+
+    private void copyRow(Parts p, LinearLayout group, String label, String value) {
+        LinearLayout row = p.bare(group, () -> app.copy(value));
+        LinearLayout text = new LinearLayout(app);
+        text.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams place = Ui.share();
+        place.setMarginEnd(p.dp(10));
+        row.addView(text, place);
+        p.words(text, label, 15, 500, ui.muted());
+        TextView big = p.words(text, value, p.narrow() ? 22 : 26, 700, ui.text());
+        big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        big.setFontFeatureSettings("tnum");
+        big.setPadding(0, p.dp(2), 0, p.dp(2));
+        big.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        p.words(text, t("beside_copy_hint"), 14, 400, ui.accent());
+        p.tile(row, "copy", Parts.GREEN, p.narrow() ? 40 : 44);
+        row.setContentDescription(Lang.join(label + ": " + value, t("beside_copy_hint")));
+        row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+    }
+
+    private void showSteps(Parts p) {
+        p.section(page, t("beside_steps_title"));
+        LinearLayout steps = p.group(page);
+        p.step(steps, 1, t("beside_step_one"));
+        p.step(steps, 2, t("beside_step_two"));
+        p.step(steps, 3, t("beside_step_three"));
+    }
+
+    private void showAllowed(Parts p, Beside.Snapshot snap) {
+        p.section(page, t("beside_allowed_title"));
+        LinearLayout box = p.group(page);
+        if (snap.allowed.isEmpty()) {
+            LinearLayout row = p.bare(box, null);
+            p.words(row, t("beside_allowed_empty"), 16, 400, ui.muted());
+            return;
+        }
+        for (String addr : snap.allowed) {
+            LinearLayout row = p.bare(box, null);
+            p.tile(row, "check", Parts.GREEN, p.narrow() ? 38 : 42);
+            LinearLayout words = new LinearLayout(app);
+            words.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams place = Ui.share();
+            place.setMarginStart(p.dp(12));
+            place.setMarginEnd(p.dp(8));
+            row.addView(words, place);
+            TextView ip = p.words(words, addr, 18, 600, ui.text());
+            ip.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            ip.setFontFeatureSettings("tnum");
+            Button drop = p.quiet(row, t("beside_disconnect"), () -> TunnelService.revokeBeside(addr));
+            drop.setTextColor(ui.tone(Ui.BAD));
+            drop.setGravity(Gravity.CENTER);
+            drop.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            drop.setMinimumHeight(p.dp(48));
+            drop.setContentDescription(t("beside_disconnect") + " " + addr);
+        }
+    }
+
+    private static String state(boolean canShare, boolean idle, boolean alone, List<String> addresses, Beside.Snapshot snap) {
+        return canShare + ":" + idle + ":" + alone + ":" + addresses + ":" + snap.phase
+            + ":" + snap.host + ":" + snap.port + ":" + snap.allowed + ":" + snap.asking + ":" + snap.error;
+    }
+
+    @Override public void refresh() {
+        if (drawn == null || app == null || app.top() != this) return;
+        String next = state(TunnelService.canShare(), app.idle() && !AutoRun.view().running(),
+            TunnelService.openSession() && TunnelService.alone(), TunnelService.localAddresses(), TunnelService.beside());
+        if (!next.equals(drawn)) redrawHere();
+    }
+
+    @Override public void resumed() {
+        refresh();
+    }
+}

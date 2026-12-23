@@ -9,8 +9,10 @@ import (
 	"encoding/binary"
 	"net"
 	"strconv"
+	"sync/atomic"
 	"time"
 
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -129,4 +131,37 @@ func echo(node C.Proxy, server string) int {
 func stunAnswer(data, question []byte) bool {
 	return len(data) >= 20 && data[0] == 1 && data[1] == 1 && int(binary.BigEndian.Uint16(data[2:])) == len(data)-20 &&
 		string(data[4:20]) == string(question[4:20])
+}
+
+// calling is a server that also has to report how fast datagrams answer through it. Nobody asks one that does not answer.
+type calling struct {
+	C.Proxy
+	udp *atomic.Int32
+}
+
+func (c calling) URLTest(ctx context.Context, address string, expected utils.IntRanges[uint16]) (uint16, error) {
+	delay, err := c.Proxy.URLTest(ctx, address, expected)
+	if err != nil || delay == 0 {
+		return delay, err
+	}
+	c.udp.Store(int32(calls(c.Proxy, stunServers)))
+	return delay, nil
+}
+
+// callTimes wraps the outbounds of a check. The lookup returns milliseconds, noCalls when nothing came back, or 0 while unknown.
+func callTimes(proxies map[int]C.Proxy) func(at int) int {
+	if len(stunServers) == 0 {
+		return func(int) int { return 0 }
+	}
+	known := map[int]*atomic.Int32{}
+	for at, proxy := range proxies {
+		known[at] = new(atomic.Int32)
+		proxies[at] = calling{proxy, known[at]}
+	}
+	return func(at int) int {
+		if delay := known[at]; delay != nil {
+			return int(delay.Load())
+		}
+		return 0
+	}
 }

@@ -285,7 +285,7 @@ class FullTests(Case):
         began = self.many(item, 'silent')
         self.others, start = ('silent', 1.5), self.now
         self.assertTrue(self.lost(item, began, after=999))
-        self.assertLess(self.now - start, pace.PATIENCE + 5)
+        self.assertLess(self.now - start, pace.PATIENCE + 8)    # The last look may begin just before the end.
         self.assertEqual((item.full, len(item._good)), (False, 0))
 
     def test_the_router_is_remembered_and_another_one_starts_anew(self):

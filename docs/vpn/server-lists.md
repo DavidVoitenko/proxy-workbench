@@ -28,6 +28,8 @@ Every 3 hours (and on demand), a GitHub Actions workflow collects the same open 
 
 On a computer, Proxy Workbench reads `fresh.txt` first as a regular list of strangers' servers: the same consent, risk warnings and checks apply, and nothing is trusted because of its place. If `fresh.txt` is missing or damaged, the app uses the other lists as usual. A check from GitHub says nothing about your own network: a server that answered from GitHub may be blocked, slow or unreachable from your provider, and your own app still tests it before connecting.
 
+The same run also checks HTTP and SOCKS5 proxies from `proxy_workbench/source-catalog.json` (public addresses without logins), keeping up to 30 per country and 1,000 in total in `proxies.txt` with counts under `proxies` in `fresh.json`. Both the computer and the Android app read `proxies.txt` first under the same consent, warnings and local checks, and fall back to the other lists if it is missing.
+
 ## How many servers there are
 
 **In titles**: different servers whose title names the country, before and after the new lists. **Seen there**: servers through which a page opened and came out in that country, from one home connection at one moment. Free servers change every hour.

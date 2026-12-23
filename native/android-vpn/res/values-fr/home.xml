@@ -24,7 +24,7 @@
     <string name="face_home_own">Mes serveurs</string>
     <string name="face_cut">Ce réseau coupe les longs téléchargements.</string>
     <string name="face_find">Chercher un pays</string>
-    <string name="face_empty">Aucun serveur pour le moment</string>
+    <string name="face_empty">Les pays avec des serveurs gratuits s’afficheront ici</string>
     <string name="face_discover">Trouver des serveurs</string>
     <string name="face_nothing">Aucun pays trouvé</string>
     <string name="face_route_all">Tous les sites passent par le serveur.</string>
@@ -50,7 +50,7 @@
     <string name="face_unstar">Ne plus essayer en premier</string>
     <string name="face_updating">Mise à jour des listes, d’autres pays arriveront. Actuellement : %1$s</string>
     <string name="face_updated">Listes mises à jour à %1$s · pays : %2$s</string>
-    <string name="face_counts">vérifiés : %1$s · dans les listes : %2$s</string>
+    <string name="face_counts">En service %1$s · dans les listes %2$s</string>
     <string name="face_order_speed">Plus rapides</string>
     <string name="face_order_name">Par nom</string>
     <string name="face_order_many">Plus de serveurs</string>

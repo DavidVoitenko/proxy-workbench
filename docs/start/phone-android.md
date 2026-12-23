@@ -36,6 +36,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **What opens through this server.** Tap **Speed and address**, then **What opens**. The app checks YouTube, Telegram, Instagram, AI services and others. Tap one that did not open, and it looks for a server that opens it.
 - **Networks where only approved sites open.** Tap **More**, then **Closed networks**. You see whether this is such a network and whether the reserve of servers is ready. [More about it](allowed-sites-only.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
+- **Games and calls.** Tap **More**, then **Games and calls**. You see the server response time for calls and games, can search for a server with lower delay, and let only a chosen game use the VPN. A VPN seldom lowers ping; it helps when a game or its servers are blocked.
 - **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
