@@ -16,6 +16,11 @@ on:
     - cron: '23 1 * * *'
   workflow_dispatch:
   workflow_call:
+    inputs:
+      macos-tested:
+        description: A commit whose whole suite has passed on a Mac of the owner. Only for this commit the macOS rows are left out.
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -36,6 +41,9 @@ env:
 jobs:
   macos-tests:
     name: Python ${{ matrix.python-version }} / ${{ matrix.os }} / shard ${{ matrix.shard-index }}
+    # Some days GitHub has no Mac to give for hours. Then the owner runs packaging/run_tests.py on his own, on the commit of
+    # the release, and names that commit in the variable PWB_MACOS_TESTED of the repository.
+    if: ${{ inputs.macos-tested != github.sha }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     # If one row fails and another gets no machine, GitHub calls the whole job
@@ -118,6 +126,7 @@ jobs:
       - name: Require a complete pass on every system
         env:
           CHECKS: ${{ toJSON(needs) }}
+          MACOS_TESTED: ${{ inputs.macos-tested == github.sha && github.sha || '' }}
         shell: python
         run: |
           import json, os
@@ -131,6 +140,9 @@ jobs:
           problems = []
           for name, check in sorted(checks.items()):
               result, failed = check.get("result"), check.get("outputs", {}).get("failed")
+              if name == "macos-tests" and result == "skipped" and os.environ["MACOS_TESTED"]:
+                  print(f"::notice::The macOS tests of {os.environ['MACOS_TESTED']} have passed on a Mac of the owner")
+                  continue
               if failed:  # the last such row, there may be more
                   problems.append(f"{name}: did not pass, for example {failed}")
               if result != "success" and not (failed and result == "failure"):

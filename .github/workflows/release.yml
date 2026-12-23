@@ -58,6 +58,8 @@ jobs:
   full-tests:
     name: Full tests
     uses: ./.github/workflows/nightly.yml
+    with:
+      macos-tested: ${{ vars.PWB_MACOS_TESTED }}
     permissions:
       contents: read
 

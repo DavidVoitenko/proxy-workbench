@@ -83,10 +83,10 @@ def green_checks():
     return checks
 
 
-def run_step(step, checks, event='merge_group'):
+def run_step(step, checks, event='merge_group', MACOS_TESTED=''):
     """Return the exit code or message and the log of an embedded gate."""
     log = io.StringIO()
-    with patch.dict(os.environ, CHECKS=json.dumps(checks), GITHUB_EVENT_NAME=event), redirect_stdout(log):
+    with patch.dict(os.environ, CHECKS=json.dumps(checks), GITHUB_EVENT_NAME=event, MACOS_TESTED=MACOS_TESTED), redirect_stdout(log):
         try:
             exec(step, {})
         except SystemExit as outcome:
@@ -570,7 +570,9 @@ class NightlyTests(unittest.TestCase):
                 self.assertEqual(command(job), expected)
                 self.assertIn('    runs-on: ${{ matrix.os }}\n', job)
                 self.assertIn('      fail-fast: false\n', job)
-                self.assertNotRegex(job, r'(?m)^ +(if|continue-on-error|exclude|needs):')
+                own_mac = '    if: ${{ inputs.macos-tested != github.sha }}\n'
+                self.assertEqual(own_mac in job, name == 'macos-tests')
+                self.assertNotRegex(job.replace(own_mac, ''), r'(?m)^ +(if|continue-on-error|exclude|needs):')
         # Discovery enters packages only. A test file elsewhere would never run.
         tests = GITHUB.parent / 'tests'
         lost = [path for path in tests.rglob('test*.py')
@@ -579,7 +581,8 @@ class NightlyTests(unittest.TestCase):
         self.assertEqual(lost, [])
 
     def test_nightly_can_only_read_and_can_block_a_release(self):
-        self.assertIn('\n  workflow_dispatch:\n  workflow_call:\n\npermissions:\n  contents: read\n\n', NIGHTLY)
+        self.assertRegex(NIGHTLY, r'\n  workflow_dispatch:\n  workflow_call:\n    inputs:\n      macos-tested:\n(?:        .+\n)+'
+                                  r'\npermissions:\n  contents: read\n\n')
         self.assertIn('  cancel-in-progress: false\n', NIGHTLY)
         # A manual run must not hold back or replace the waiting tests of a release.
         self.assertIn("  group: nightly-tests-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}\n",
@@ -605,6 +608,15 @@ class NightlyTests(unittest.TestCase):
                     code = run_step(gate, {**good, name: dict(result=status, outputs={})})[0]
                     self.assertIn(f'{name}: {reason}', code)
             self.assertTrue(run_step(gate, {key: value for key, value in good.items() if key != name})[0])
+
+    def test_the_mac_rows_are_left_out_only_for_a_commit_that_the_owner_has_tested(self):
+        gate = python_step(self.jobs['nightly-ready'])
+        checks = {'macos-tests': dict(result='skipped', outputs={}), 'linux-windows-tests': dict(result='success', outputs={})}
+        self.assertEqual(run_step(gate, checks, MACOS_TESTED='a' * 40)[0], 0)
+        self.assertIn('macos-tests: skipped', run_step(gate, checks)[0])
+        for name, result in (('macos-tests', 'failure'), ('macos-tests', 'cancelled'), ('linux-windows-tests', 'skipped')):
+            broken = {**checks, name: dict(result=result, outputs={})}
+            self.assertIn(name, run_step(gate, broken, MACOS_TESTED='a' * 40)[0])
 
     def test_a_failed_row_is_named_even_if_another_row_got_no_machine(self):
         # GitHub reported run 50963941118 as "abandoned" although two rows failed.
