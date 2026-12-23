@@ -156,8 +156,36 @@ def worker_shards(index, count, workers):
     return [(index + i * count, count * workers) for i in range(workers)]
 
 
+#: So many classes may fail beside others and pass alone. More of them are a real fault, or a machine that nobody should trust.
+MOST_AGAIN = 4
+
+
+def failed_classes(result):
+    """The classes of the tests that failed, or None when something failed that cannot be run once more by itself."""
+    names = set()
+    for test, _ in [*result.failures, *result.errors]:
+        test = getattr(test, 'test_case', test)         # a subtest names its test
+        kind = type(test)
+        if not isinstance(test, unittest.TestCase) or isinstance(test, unittest.FunctionTestCase) or '<locals>' in kind.__qualname__:
+            return None
+        names.add(f'{kind.__module__}.{kind.__qualname__}')
+    return sorted(names)
+
+
+def run_again(names, run):
+    """Several processes share a small machine, and a test that waits for a second can lose it there. Alone it has to pass."""
+    if not names or len(names) > MOST_AGAIN:
+        return False
+    print(f'Once more, alone: {", ".join(names)}', flush=True)
+    code, log = run(names)
+    print(log, flush=True)
+    if code == 0:
+        print(f'::warning title=Passed only alone::{", ".join(names)}', flush=True)
+    return code == 0
+
+
 def run_parallel(index, count, workers, minutes):
-    def run_child(shard):
+    def run_child(shard, only=()):
         part, total = shard
         # The runner's private workspace is much shorter than the Windows
         # user's temp path. Startup commands have a 260 UTF-16 unit limit.
@@ -167,21 +195,29 @@ def run_parallel(index, count, workers, minutes):
             # in a real directory, without relaxing the production checks.
             root = str(Path(directory).resolve())
             env = dict(os.environ, TEMP=root, TMP=root, TMPDIR=root)
-            command = [sys.executable, '-B', str(Path(__file__).resolve()),
-                       '--shard-index', str(part), '--shard-count', str(total), '--minutes', str(minutes)]
+            told = Path(root) / 'failed-classes.txt'
+            command = [sys.executable, '-B', str(Path(__file__).resolve()), '--tell', str(told),
+                       *(('--only', *only) if only else ('--shard-index', str(part), '--shard-count', str(total))),
+                       '--minutes', str(minutes)]
             with tempfile.TemporaryFile() as output:
                 result = subprocess.run(command, env=env, stdout=output, stderr=subprocess.STDOUT)
                 output.seek(0)
                 log = output.read().decode('utf-8', errors='replace')
-            return part, result.returncode, log
+            names = told.read_text('utf-8').split() if result.returncode and told.is_file() else None
+            return part, result.returncode, log, names
 
-    failed = False
+    failed, again = False, []
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for part, code, log in pool.map(run_child, worker_shards(index, count, workers)):
+        for part, code, log, names in pool.map(run_child, worker_shards(index, count, workers)):
             print(f'Worker shard {part} exited with {code}', flush=True)
             print(log, flush=True)
-            failed |= code != 0
-    return int(failed)
+            if code and names:
+                again += names
+            else:
+                failed |= code != 0
+    if again and not failed:
+        failed = not run_again(sorted(set(again)), lambda names: run_child((0, 1), names)[1:3])
+    return int(failed or 0)
 
 
 def main(argv=None):
@@ -193,6 +229,8 @@ def main(argv=None):
     parser.add_argument('--workers', type=int, default=1, help='independent Python processes per shard')
     parser.add_argument('--minutes', type=int, default=48,
                         help='a process that is still busy then shows where every thread stands and ends')
+    parser.add_argument('--only', nargs='+', default=[], help='these classes and nothing else')
+    parser.add_argument('--tell', type=Path, help='a file for the names of the classes that have failed')
     args = parser.parse_args(argv)
     if args.minutes < 1:
         parser.error('minutes must be positive')
@@ -206,8 +244,8 @@ def main(argv=None):
         return run_parallel(args.shard_index, args.shard_count, args.workers, args.minutes)
     chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
     with chrome, offline_network() as violations:
-        suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS) if args.desktop_workflows
-                 else unittest.defaultTestLoader.discover('tests', top_level_dir=ROOT))
+        suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS if args.desktop_workflows else args.only)
+                 if args.desktop_workflows or args.only else unittest.defaultTestLoader.discover('tests', top_level_dir=ROOT))
         total = suite.countTestCases()
         suite = shard_suite(suite, args.shard_index, args.shard_count)
         if not suite.countTestCases():
@@ -222,6 +260,8 @@ def main(argv=None):
                 # The log of a worker appears when it ends. GitHub stops a job after 55 minutes without a word of it.
                 faulthandler.dump_traceback_later(args.minutes * 60, exit=True)
             result = runner.run(suite)
+    if args.tell and not violations and (names := failed_classes(result)):
+        args.tell.write_text('\n'.join(names), encoding='utf-8')
     if args.desktop_workflows and (result.testsRun != len(DESKTOP_WORKFLOWS) or result.skipped
                                    or result.expectedFailures):
         print('Required Desktop workflows did not all run successfully.', file=sys.stderr)

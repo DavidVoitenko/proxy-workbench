@@ -431,6 +431,7 @@ class Limited(Case):
         row = self.start(allow_public=True)
         self.assertEqual(row['result'], dict(way='reserve'), self.steps())
         # It has carried a connection, so it stays for the next time, whatever a later package brings.
+        until(lambda: self.service.reserve.path.exists())       # It is written beside the connection.
         self.packed = []
         self.assertEqual([node.name for node in self.service.reserve.nodes()], ['Packed'])
         self.assertTrue(self.service.reserve.due(), 'its age is unknown, so fresh ones are collected soon')
