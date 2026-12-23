@@ -30,6 +30,8 @@ else
   printf '{"schema":1,"open":[],"limited":{}}\n' > "$seeds"
 fi
 if [ "$mode" = release ]; then python3 -I -B release/release.py seeds "$tag" "$out"; fi
+# The lists of free proxies that the computer reads first, from its catalogue.
+python3 -I -B release/proxy_lists.py "$out/proxy_lists.json"
 export GOTOOLCHAIN=local CGO_ENABLED=0
 (
   cd engine
@@ -46,8 +48,8 @@ for file in src/*.java; do
 done
 # shellcheck disable=SC2086  # The names have no spaces.
 javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest PhoneTest QrTest TraceTest ServicesTest ProjectTest; do
-  PWB_SEEDS="$seeds" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
+for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest ProjectTest; do
+  PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
 # Get only the public API stubs and two open-source Android build tools.
@@ -152,7 +154,8 @@ with zipfile.ZipFile(apk, "a", compression=zipfile.ZIP_DEFLATED) as z:
     # The files of the computer, unchanged: the phone and it cannot differ.
     for name in ("unblock/public_sources.json", "unblock/whitelist_data.json", "data/service_sets.json"):
         z.write("../../proxy_workbench/" + name, "assets/" + name.partition("/")[2])
-    z.write(apk.parent / "seed_servers.json", "assets/seed_servers.json")
+    for name in ("seed_servers.json", "proxy_lists.json"):
+        z.write(apk.parent / name, "assets/" + name)
 with zipfile.ZipFile(apk) as z:
     if z.testzip() is not None or not z.read("classes.dex").startswith(b"dex\n"):
         raise SystemExit("Damaged APK")

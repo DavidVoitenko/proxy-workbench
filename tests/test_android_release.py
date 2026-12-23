@@ -12,7 +12,8 @@ SPEC.loader.exec_module(release)
 ENTRIES = {'AndroidManifest.xml': b'manifest-payload-data', 'classes.dex': b'classes-dex-payload-data',
            'lib/arm64-v8a/libowned.so': b'native-lib-payload-data', 'resources.arsc': b'resources-arsc-payload-data',
            'assets/LICENSE': b'license-payload-data', 'assets/public_sources.json': b'{"sources":[]}', 'assets/service_sets.json': b'{"presets":[]}',
-           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}'}
+           'assets/whitelist_data.json': b'{"sources":[1]}', 'assets/seed_servers.json': b'{"schema":1,"open":[{"type":"ss"}]}',
+           'assets/proxy_lists.json': b'{"schema":1}'}
 PICTURE = b'\x03\x00\x08\x00compiled-picture-payload'
 SOURCE = ROOT / 'native/android-vpn/res'
 ENTRIES.update({name: PICTURE if path.suffix == '.xml' else path.read_bytes() for name, path in release.PICTURES.items()})
@@ -130,6 +131,7 @@ class InspectAndSignTests(unittest.TestCase):
                 write_apk(apk, dict(ENTRIES, **{'assets/seed_servers.json': data}))
                 with self.assertRaisesRegex(ValueError, 'no servers for the first press'):
                     self._inspect(apk, make_badging(), make_xmltree())
+        release.seeded(b'{"schema":1,"nodes":[{"name":"x","options":{"type":"ss"}}]}')     # the file of the desktop, for a day without the other
         build = (ROOT / 'native/android-vpn/build.sh').read_text(encoding='utf-8')
         # Before the engine is built, or the mistake would be told after a quarter of an hour.
         self.assertLess(build.index('release/release.py seeds "$tag" "$out"'), build.index('go build -mod=readonly'))

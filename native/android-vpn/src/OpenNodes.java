@@ -227,8 +227,8 @@ final class OpenNodes {
             Json.write(body, options, true, false);
             try {
                 byte[] hash = MessageDigest.getInstance("SHA-256").digest(body.toString().getBytes(StandardCharsets.UTF_8));
-                StringBuilder text = new StringBuilder();
-                for (byte b : hash) text.append(String.format(Locale.ROOT, "%02x", b));
+                StringBuilder text = new StringBuilder(); // String.format() takes longer than all the rest of a server
+                for (byte b : hash) text.append(Character.forDigit(b >> 4 & 15, 16)).append(Character.forDigit(b & 15, 16));
                 return text.toString();
             } catch (GeneralSecurityException impossible) {
                 throw new AssertionError(impossible);
@@ -293,12 +293,11 @@ final class OpenNodes {
         /** Nothing hides from the network which sites are opened through it. */
         boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
 
+        /** What is the same in both readings of a proxy. */
+        List<Object> account() { return Arrays.asList(options.get("server"), options.get("port"), options.get("username"), options.get("password")); }
+
         /** The same proxy, read as another kind. */
-        boolean twin(Node other) {
-            for (String field : new String[]{"server", "port", "username", "password"})
-                if (!java.util.Objects.equals(options.get(field), other.options.get(field))) return false;
-            return proxy() && other.proxy() && !key.equals(other.key);
-        }
+        boolean twin(Node other) { return proxy() && other.proxy() && !key.equals(other.key) && account().equals(other.account()); }
 
         /** One that ProxyLines has read, as this kind. */
         private static Node of(ProxyLines.Row row, String kind, boolean second) {
@@ -342,6 +341,7 @@ final class OpenNodes {
     static final class Import {
         final List<Node> nodes;
         final int skipped;
+        private int over;           // good ones past MAX_NODES, which are not in `nodes`
         final String subscription;
         final Set<String> strangers; // keys of nodes from public lists
         /** Second readings: a line without a scheme is SOCKS5 or HTTP, and only the proxy knows. See settled(). */
@@ -359,6 +359,13 @@ final class OpenNodes {
             this.strangers = strangers;
         }
 
+        private Import past(int over) {
+            this.over = over;
+            return this;
+        }
+
+        int over() { return over; }
+
         /** The same nodes, taken from a list that anybody can publish. A proxy of a stranger is not taken: he and the network could read along. */
         Import ofStrangers() {
             List<Node> closed = new ArrayList<>(nodes);
@@ -369,18 +376,30 @@ final class OpenNodes {
             return new Import(Collections.unmodifiableList(closed), skipped + nodes.size() - closed.size(), null, keys);
         }
 
-        /** The nodes that have answered in a test of OpenNodes.EMPTY.add(this), each proxy once in whichever reading. */
-        int alive(OpenNodes tested, Report report) {
-            Set<String> alive = report.alive(tested);
-            int count = 0;
-            for (Node node : nodes) if (alive.contains(node.key) || second.stream().anyMatch(other -> other.twin(node) && alive.contains(other.key))) count++;
-            return count;
+        /**
+         * What to test next, no more at once than a list may have: both readings together, or the second one after the first
+         * and only where that was silent. Null when nothing is left.
+         */
+        OpenNodes untested(Set<String> tested, Set<String> alive) {
+            List<Node> rest = new ArrayList<>();
+            for (Node node : nodes) if (!tested.contains(node.key)) rest.add(node);
+            if (rest.isEmpty() || rest.size() + second.size() <= MAX_NODES) for (Node node : second)
+                if (!tested.contains(node.key) && nodes.stream().noneMatch(first -> alive.contains(first.key) && first.twin(node))) rest.add(node);
+            return rest.isEmpty() ? null : EMPTY.add(new Import(rest, 0, null, strangers)).choose(Mode.AUTO, null);
         }
 
-        /** After that test: each proxy as the kind that has answered. One that has not keeps both readings for a better day. */
-        Import settled(OpenNodes tested, Report report) {
+        /** The nodes that have answered, each proxy once in whichever reading. */
+        int alive(Set<String> alive) { return settled(alive).of(alive).size(); }
+
+        private List<Node> of(Set<String> keys) {
+            List<Node> result = new ArrayList<>(nodes);
+            result.removeIf(node -> !keys.contains(node.key));
+            return result;
+        }
+
+        /** After a test: each proxy as the kind that has answered. One that has not keeps both readings for a better day. */
+        Import settled(Set<String> alive) {
             if (second.isEmpty()) return this;
-            Set<String> alive = report.alive(tested);
             List<Node> known = new ArrayList<>(), open = new ArrayList<>();
             for (Node node : nodes) {
                 Node other = null;
@@ -388,7 +407,13 @@ final class OpenNodes {
                 known.add(other != null && !alive.contains(node.key) && alive.contains(other.key) ? other : node);
                 if (other != null && !alive.contains(node.key) && !alive.contains(other.key)) open.add(other);
             }
-            return new Import(Collections.unmodifiableList(known), skipped, subscription, strangers, open);
+            return new Import(Collections.unmodifiableList(known), skipped, subscription, strangers, open).past(over);
+        }
+
+        /** After a test: those that have answered, and no others. */
+        Import only(Set<String> alive) {
+            List<Node> works = settled(alive).of(alive);
+            return new Import(Collections.unmodifiableList(works), skipped, null, strangers);
         }
     }
 
@@ -452,7 +477,12 @@ final class OpenNodes {
         // Nothing but one that cannot work here, and the person can do something about it.
         if (nodes.isEmpty()) throw new Failure((String) found.skipped.get(0)[1]);
         Import list = unique(nodes, skipped, null);
-        return new Import(list.nodes, list.skipped, null, Collections.emptySet(), second);
+        if (list.over > 0) {
+            Set<List<Object>> kept = new HashSet<>();
+            for (Node node : list.nodes) kept.add(node.account());
+            second.removeIf(node -> !kept.contains(node.account()));
+        }
+        return new Import(list.nodes, list.skipped, null, Collections.emptySet(), second).past(list.over);
     }
 
     private static Import document(Map<String, Object> document) {
@@ -482,7 +512,7 @@ final class OpenNodes {
             }
         }
         Import list = unique(nodes, skipped, (String) address);
-        return new Import(list.nodes, list.skipped, list.subscription, marked);
+        return new Import(list.nodes, list.skipped, list.subscription, marked).past(list.over);
     }
 
     private static Import lines(String text) {
@@ -500,10 +530,11 @@ final class OpenNodes {
     private static Import unique(List<Node> nodes, int skipped, String subscription) {
         List<Node> result = new ArrayList<>();
         Set<String> keys = new HashSet<>(), names = new HashSet<>();
+        int over = 0;
         for (Node node : nodes) {
             if (!keys.add(node.key)) continue;
             if (result.size() == MAX_NODES) {
-                skipped++;
+                over++;
                 continue;
             }
             String name = node.name;
@@ -511,7 +542,7 @@ final class OpenNodes {
             result.add(name.equals(node.name) ? node : node.rename(name));
         }
         require(!result.isEmpty(), "nothing_recognized");
-        return new Import(Collections.unmodifiableList(result), skipped, subscription, Collections.emptySet());
+        return new Import(Collections.unmodifiableList(result), skipped, subscription, Collections.emptySet()).past(over);
     }
 
     // ---- The saved choice ----
@@ -581,6 +612,9 @@ final class OpenNodes {
         for (String key : list.strangers) if (nodes.stream().noneMatch(node -> node.key.equals(key))) marks.add(key);
         return marks;
     }
+
+    /** Without a server that the person sees as one: a proxy may be here in both readings. */
+    OpenNodes without(Node node) { return only(other -> !other.key.equals(node.key) && !other.twin(node)); }
 
     /** Without one node. Its place in the mode goes to the automatic choice. */
     OpenNodes remove(String key) { return only(node -> !node.key.equals(key)); }
@@ -746,9 +780,9 @@ final class OpenNodes {
         return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
     }
 
-    /** `services`: of Services.question(), for a check that looks for servers with which they work. */
+    /** `more`: of Services.question(), or {Places: true} for a check that shows which country sites see behind every server. */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
-                   Map<String, Object> services) {
+                   Map<String, Object> more) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
         if (mode != Mode.ALONE) for (Node node : nodes) entries.add(node.outbound());
@@ -768,7 +802,7 @@ final class OpenNodes {
         request.put("CellularOnly", false);
         if (whole) request.put("Whole", true);
         if (slow) request.put("Slow", true); // a check in this network a moment ago needed more time for every answer
-        request.putAll(services);
+        request.putAll(more);
         byte[] body = Json.text(request).getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + body.length).putInt(body.length).put(body).array();
     }
@@ -788,6 +822,7 @@ final class OpenNodes {
         final Set<Integer> cuts = new HashSet<>();           // of a check: it answers and stops after the first kilobytes
         final boolean slow;                                  // of a check: this line needs more time
         final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
+        final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -804,6 +839,8 @@ final class OpenNodes {
             for (Object position : Json.list(document, "cuts")) cuts.add(((Long) position).intValue());
             slow = Json.flag(document, "slow");
             for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
+            if (document.get("places") != null) for (Map.Entry<String, Object> row : Json.object(document.get("places")).entrySet())
+                if (Flag.country(String.valueOf(row.getValue()))) places.put(Integer.valueOf(row.getKey()), (String) row.getValue());
         }
 
         private static Exit exit(Map<String, Object> seen) {
@@ -821,6 +858,9 @@ final class OpenNodes {
             }
             return result;
         }
+
+        /** It has answered, and sites have seen this country behind it. What its title says counts for nothing here. */
+        boolean stands(int at, String country) { return delays.getOrDefault(at, 0) > 0 && country.equals(places.get(at)); }
 
         int alive() { return (int) delays.values().stream().filter(delay -> delay > 0).count(); }
 

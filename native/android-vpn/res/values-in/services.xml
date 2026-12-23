@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">berfungsi</string>
-    <string name="service_human">meminta bukti bahwa Anda manusia</string>
+    <string name="service_human">meminta Anda membuktikan bahwa Anda manusia</string>
     <string name="service_country">tidak tersedia di negara alamat ini</string>
     <string name="service_refused">menolak alamat ini</string>
     <string name="service_silent">tidak merespons</string>

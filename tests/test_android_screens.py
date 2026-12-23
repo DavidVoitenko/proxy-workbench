@@ -44,7 +44,14 @@ class Manifest(unittest.TestCase):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
         self.assertEqual(exported, ['.MainActivity'])
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
-        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'false')
+        # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
+        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        used = {path.name for path in (PHONE / 'src').glob('*.java')
+                if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
+        self.assertEqual(used, {'SignInScreen.java'})
+        settings = {item.get(NS + 'name'): item.get(NS + 'value') for item in self.app.findall('meta-data')}
+        self.assertEqual(settings.get('android.webkit.WebView.MetricsOptOut'), 'true')
+        self.assertEqual(settings.get('android.webkit.WebView.EnableSafeBrowsing'), 'false')
 
     def test_the_first_window_is_dark_on_every_phone(self):
         # Android draws it from the manifest before any code runs, so a style for the night would be white by day.
@@ -160,6 +167,18 @@ class Manifest(unittest.TestCase):
                     self.assertIn(prefix + name, drawable, path.name)
         self.assertGreater(seen, 60)
 
+    def test_the_page_of_the_check_never_ends_a_connection(self):
+        # HomeScreen.press() switches off what runs. This page had that button also over a connection without a server and
+        # over a search, under the word "Connect".
+        page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
+        self.assertEqual(page.count('HomeScreen.press('), 1)
+        self.assertIn('if (rests) HomeScreen.press(app);', page)
+        self.assertIn('boolean resting() { return app.idle() && !AutoRun.view().running(); }', page)
+        check = (PHONE / 'src/Checkup.java').read_text(encoding='utf-8')
+        self.assertIn('return TunnelService.openSession() && TunnelService.health.good();', check)    # also without a server
+        # The title of a server is a claim, and Moment falls back to it. Beside a result stands only what was seen.
+        self.assertNotIn('Model.now(', check)
+
     def test_nothing_moves_a_view_for_ever(self):
         # A View that changes its place, its size or its alpha sends an event for TalkBack with every frame. What never ends may only draw.
         endless = 0
@@ -180,7 +199,7 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and nothing opens
+        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and it is closed
         self.assertEqual(source.count('new Notification.Builder('), 4)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')

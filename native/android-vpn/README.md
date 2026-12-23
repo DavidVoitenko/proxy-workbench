@@ -124,10 +124,9 @@ The service of this mode is therefore sticky: Android starts it again, and it op
 choice, unless the person has disconnected, the permission is gone or another VPN is on.
 The private pool is never started this way, because each of its sessions needs a review.
 When a session of either mode ends without the person and the app is not on the screen, a
-second notification tells it. After a restart of the phone a notification tells that the VPN
-is off and offers to connect. It appears once and only if a session was on. After an update of the
-app `Restarted` starts the saved choice again, because Android allows a service to an app that was just
-replaced. The private pool gets the notification.
+second notification tells it. After a restart of the phone and after an update of the app `Restarted` starts
+the saved choice again if a session was on: Android allows a service to an app in the background in both cases. For the
+private pool, or where a phone refuses the start, one notification tells that the VPN is off and offers to connect.
 
 ### Updates that come by themselves
 
@@ -172,6 +171,25 @@ a `curl` command. `tests/desktop/proxies.json` holds the answers of the desktop,
 * UDP is refused for these servers, so apps take TCP at once.
 * A proxy in a public list is never taken: its owner and the network could read along.
 
+### Free proxies of strangers
+
+`ProxiesScreen` shows them, `ProxyFinder` keeps them in memory, `engine/proxies.go` finds them. `release/proxy_lists.py` writes
+the set `quick` of `proxy_workbench/source-catalog.json` into the APK, so the phone and the computer read the same lists first.
+Lists on GitHub also have their addresses on the delivery network.
+
+* Up to 38 connections live at the same time, 34 of them for the checks. The page may check one proxy again beside them.
+* Addresses that several lists name come first, then one port of every address. After three silent ports of
+  an address its others are left out. With a chosen country, addresses that a list places there come before all.
+  This only sets the order: the country that is shown comes from `www.cloudflare.com/cdn-cgi/trace` through the proxy.
+* A proxy opens `www.gstatic.com`, and five seconds later a second page. Both certificates are checked. When an open port
+  does not speak the kind that the list names, the other kind is tried. SOCKS4 is left out.
+* Two proxies behind one exit address count once.
+* The process ends with the page. News go to the app in frames of the kind `P`, with the silent addresses too, so that
+  **Find more** does not ask them again for a quarter of an hour.
+
+`PWB_PROXY_LISTS=<file> go test -run TestProxiesOfToday -v` makes a real search and prints its numbers. The file comes from
+`python3 -I -B release/proxy_lists.py <file>`. The ordinary tests use loopback only.
+
 ### AI services
 
 ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let only some addresses and countries in,
@@ -186,6 +204,16 @@ goes into the APK unchanged, `Services` takes the rules out of it, and `engine/s
   by its own list are not asked while there are others.
 * A tick alone starts nothing. After a search in vain a lost connection does not wait for the ticks.
 * The answers stay in memory and belong to one server. Through another one they are not shown.
+
+### The sign-in page of a network
+
+Before a sign-in no server can be reached, and a browser is inside the VPN. The app is outside of its own VPN, so
+`SignInScreen` opens the page in a `WebView` of its own: only http and https, no files, no location, and nothing is kept
+afterwards. That page is the only reason for `usesCleartextTraffic`, and `test_android_screens.py` lets no other class use the
+network classes of Android. After every loaded page the app asks Android to look at the network again
+(`reportNetworkConnectivity`), because by itself Android does so only after minutes. A new network gets six seconds to show such
+a page before a search starts by itself. The app never waits for the word "validated" alone: where the test address of Android is
+blocked, it never comes.
 
 ### What a server has to open
 
@@ -225,6 +253,7 @@ long downloads are cut.
 | The internet does not answer | There is a network, nothing answers in it |
 | Only a few sites open here | Sites of the operator's list open, foreign ones are silent |
 | No key answers | The internet works, the keys do not |
+| The date of this phone is wrong | At least two well-known sites showed a certificate that is good except for its dates |
 | The connection is not confirmed | Some addresses answered and that proves nothing |
 
 The status **On, without a server** appears with the first test site that opens. A silent one
@@ -278,8 +307,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 * What has worked before goes first, but not before own keys that were added since. After the consent
   the way without a server never goes first: a person who connects expects a server, and the page says
   honestly when sites see the phone. **Always hide my address** and a chosen country skip this way.
-* With a chosen country only its servers are tried. The country comes from what sites have seen through
-  a server, and before its first use from its name. A server that turns out to be elsewhere gives
+* With a chosen country only its servers are tried. `AutoRun.portion()` hands them out: a server that the person has
+  tapped, then those that have shown this country before (`Finds`), then 200 from `Atlas`, where a flag, a code or a
+  name in the title claims it, and behind them those whose titles say nothing. The next search goes on behind that
+  portion for half an hour in the same network. A title proves nothing: the check asks the core with `Places`, which
+  country `1.1.1.1/cdn-cgi/trace` sees behind every server that answers, and takes only one that stands there. The session
+  is asked once more. A server that turns out to be elsewhere is remembered for its real country and gives
   way to the next one. When none works, the search ends with `COUNTRY_SILENT` and offers the fastest
   server of any country, but never takes it by itself. If a connection worked before the change, it
   goes on and the choice is the previous one again.
@@ -299,8 +332,12 @@ servers of strangers. A way counts only when `Health` says that a page came thro
 * A captive portal ends the search before it begins (`sign_in`), and the second press searches anyway. After a search in
   vain a network callback starts the next one in another network, or after the sign-in, while a page is open.
 * `Known` keeps the last public list, sealed like the keys, for the page Countries and for a day when
-  no list can be downloaded. The page downloads a new one once a day after the consent, and measures up
-  to six servers of every country on a network without a data limit.
+  no list can be downloaded. The page reads all lists once a day after the consent, on mobile data every third day, and asks up
+  to three servers of every country, at most 240, on a network without a data limit.
+* `Atlas` is the index of all lists, about ten thousand servers. In memory it is three numbers for every country. The links
+  stay in `atlas-v1.<time>`, packed and sealed in one block for each country, with a key that the Keystore seals together
+  with the numbers in `atlas-v1`. A search opens one block. Another class that needs servers of a country calls
+  `Known.there(context, code)` on a thread of its own and checks them with `CoreSession.places()`.
 * A network with approved sites only puts the reserve right after the own keys. An operator turns
   such limits on and off within minutes, in one and the same network. So every search and every
   death of a way looks at the network again, and a look counts for 60
@@ -316,9 +353,9 @@ servers of strangers. A way counts only when `Health` says that a page came thro
   sites see the phone, such as one at home, is refused. The way without a server comes last, after the
   reserve, and never when the address must stay hidden. It is tested while the traffic is still closed,
   and a server that has come back meanwhile stays. When it does take over, a notification says **Sites
-  see your address again** and offers to disconnect, because hardly anybody looks at the page then. Where
-  that notification cannot appear, because the person has refused notifications or its channel, this way is closed
-  while no page is on the screen: the VPN stays on, sites stay closed, and the search goes on. The
+  see your address again** and offers to disconnect. While no page of the app is on the screen this way is
+  closed (`AutoRun.hide`): the VPN stays on, sites stay closed, the search goes on, and a notification asks: **Open without a
+  server** or **Disconnect**. The first
   notification comes again when Android starts the VPN in that state after a restart of the phone. The core moves
   among several own servers by itself, and a move from one that was proven to hide the address to one that does not
   is told in the same way.
@@ -425,12 +462,30 @@ the physical network, so the answer never describes the tunnel.
   or a subscription would stop at the block that the VPN goes around.
 
 * **`lists`** loads several lists in one child, three at a time. The addresses of a list race: the next one begins after
-  two seconds of silence, and after five the nodes help. A host that has failed goes last for the next list, and
+  two seconds in which hardly anything comes, and after five the nodes help. A list that keeps coming has the line for
+  itself, and it comes packed, which is an eighth of its size. A host that has failed goes last for the next list, and
   the form of the first bytes that opened one host is the first for the others. A list that the network cuts is worth its
-  whole lines. While a session is on (`Only`), the nodes are the only way.
+  whole lines, and of a long one the app reads 400, spread over all of it. While a session is on (`Only`), the nodes are the
+  only way.
 
 The encrypted resolvers judge names with the root certificates inside the core.
 A root that somebody installed on the phone is therefore noticed.
+
+### Questions about the connection
+
+The page "Speed and address" asks the core of the running session, with `Q`, a length and `{"ID","Kind"}`. The answers have the same letter,
+a 16-bit length and the number of the question. A new question ends the one before. `speed.go` and `clean.go` answer:
+
+* **`speed`** takes at most 10 seconds and 25 MB: a delay, four downloads, four uploads. It reports every 200 ms. An upload counts after the
+  server has confirmed it, because the buffers of the phone take bytes at once. The test files are those of `speed.cloudflare.com`, whose
+  own open-source test uses the same addresses, and of `cachefly.cachefly.net`, the public test file of that network. The test hosts of Hetzner are not used: they close every request from a hosting address. An unmeasured value is missing, never zero.
+* **`clean`** learns the exit from `1.1.1.1` and asks [proxycheck.io](https://proxycheck.io/api/) (100 questions a day without a key),
+  [IPQuery](https://ipquery.io/) (single addresses without a key; its page states no further terms), the Tor Project and three black lists that anybody
+  may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `probe_dnsbl.py`.
+* **`leaks`** compares the address, its IPv6 twin and the resolver behind two test names with and without the session. The address of the phone stays in the
+  core. `Checkup.routes` adds what Android says about the routes of the VPN.
+
+`SpeedTest` and `AddressCheck` turn the answers into words, and `CheckTest` keeps silence from becoming a good word.
 
 ### Parts of the source
 
@@ -438,11 +493,11 @@ The engine: `main.go` has the handoff and the private pool, `policy.go` the requ
 the accepted fields and the rules, `hello.go` the divided first bytes, `names.go`
 the resolvers, `session.go` the choice of nodes, `health.go` the proof of a
 connection, `probes.go` and `datagrams.go` single measurements, `diagnose.go`,
-`reasons.go` and `advice.go` the conclusions, and `look.go` the questions.
+`reasons.go` and `advice.go` the conclusions, `proxies.go` the search for free proxies, and `look.go` the questions.
 
 Classes without Android, tested on the JVM: `Health` (the status), `SiteCheck`,
 `EntryTask`, `QrSeries`, `Qr` and `QrReader`, `Handoff` (`.pwopen` files),
-`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
+`FieldReport`, `Updates`, `AutoWay` (the ladder), `Reserve`, `Queue` (the order of strangers' servers), `Seeds`, `Approved` (approved subnets), `Moment` (the main page), `Trouble`, `Progress`, `Countries`, `Spellings` (what people type for a country), `Atlas` (all servers by country), `Finds` (servers that have shown their country), `Exit`, `Rate`, `TunnelRoutes`, `PublicLists`, `ProxyFinder` (free proxies), `ProxyLines` (proxies as sellers write them), `LocalPage`, `Incoming`, which tells what
 a scanned or pasted text is, `Problem`, which turns a code into words, `Project` (links to GitHub, the rules of the one invitation and the form for an error) and `Lang`.
 Android parts: `Invite` places that invitation on the main page, `Look` asks the questions, `ApkFiles` reads signatures, `ShareFiles`
 hands files to other apps, `CodeCamera` gives the frames of the camera.
@@ -477,7 +532,8 @@ word about nodes, ways or modes. `MainActivity` refreshes the page after every c
 | The ring of a search | `now.step`, `now.done` of `now.total`, `now.fraction`, which never goes back |
 | "For sites you are here: Netherlands" | only when `now.hidden`; the country is `Countries.name(now.country)`, the address `now.exit.address`. With `now.serverless` sites see this phone, and the page says so |
 | A failure | `now.reason.text()` and up to three buttons `now.help`: `help.text()`, `Model.take(app, help)`. Also in `CONNECTED`, when the country just chosen does not answer and the connection before goes on |
-| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, code)`. A null code is the fastest server |
+| Countries | `Model.openCountries(app)` once, then `Model.countries(app)`, `Model.loading()`, `Model.choose(app, null)` for the fastest server. A row is `checked()` only when sites have seen the country, else `claimed` tells how many servers there are to try |
+| One country | `CountryScreen.open(app, code)`. The page draws `Model.place(app, code)`, and every button of it is `Model.hunt(app, code, server, other)` |
 | Speed graphs | `Model.watch(app, drawn)` in `resumed()`, `Model.unwatch()` in `paused()` and `leave()`, `Model.rate()` in between |
 | Settings | `Model.everything(app)`, `Model.alwaysHide(app)`, `Model.others(app)`, `Model.apart(app)` for the apps that stay outside |
 
@@ -704,7 +760,8 @@ PWB_ANDROID_PASSWORD_FILE=/path/to/password.txt \
 ```
 
 **Servers for the first press.** `SEEDS=/path/to/seed_servers.json` puts servers of public lists into the package, for
-people whose network closes every host of the lists. Without it the app has none and the build says so. The release workflow makes the
+people whose network closes every host of the lists. Without it the build takes the
+servers of the desktop package, and without those too `--prepare-release` and `--release` stop. The release workflow makes the
 file on the day of the release in a job of its own, which has no signing key:
 
 ```sh
@@ -714,10 +771,10 @@ python3 release/seeds.py /path/to/seed_servers.json --engine /path/to/engine
 
 `seeds.py` takes only lists whose licence allows a copy, tests their servers with the core of the app from the computer that
 runs it, and keeps up to 240 of many kinds and places. This makes hundreds of short connections to servers of strangers.
-Without a network the file is empty and the build goes on.
+Without a network the file is empty.
 
 Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(six verified payload entries, v2/v3 signatures only, no
+(only the verified entries of `PAYLOAD` in `release/release.py`, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

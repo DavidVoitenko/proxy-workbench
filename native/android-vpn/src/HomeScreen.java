@@ -252,6 +252,7 @@ final class HomeScreen extends Screen {
         if (first) exit(code);
         graphs();
         if (!first) exit(code);
+        Face.action(ui,ui.pane(foot,compact ? 12 : 16,compact ? 62 : 68,() -> app.open(new ConnectionScreen())),"gauge",t("check_title"),false);
         if (now.reason != null) {
             ui.note(foot,now.reason.text()).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
@@ -311,6 +312,14 @@ final class HomeScreen extends Screen {
         if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
         down = new Traffic(ui,pair,false,vertical);
         up = new Traffic(ui,pair,true,vertical);
+        for (int i=0;i<pair.getChildCount();i++) { // who looks at the speed wants to know more
+            View card = pair.getChildAt(i);
+            int tall = card.getMinimumHeight();
+            ui.touch(card,() -> app.open(new ConnectionScreen()));
+            card.setMinimumHeight(tall);
+            card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ui.dark ? 0x2234D399 : 0x18059669),
+                null,ui.box(0xFFFFFFFF,0,24)));
+        }
     }
 
     /** Where sites see the person, or that they see the phone itself. */
@@ -392,9 +401,6 @@ final class HomeScreen extends Screen {
         return text.toString();
     }
 
-    /** What helps most. Trying again is of no use in a network that wants a person to sign in on its page first. */
-    private static Trouble.Help bright(Trouble.Reason reason) { return reason == Trouble.Reason.SIGN_IN ? Trouble.Help.SIGN_IN : Trouble.Help.RETRY; }
-
     private void trouble() {
         foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
         Face.title(ui,foot,Face.word("home_stopped"));
@@ -407,7 +413,7 @@ final class HomeScreen extends Screen {
             held.setGravity(Gravity.CENTER);
             held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
         }
-        Trouble.Help bright = bright(now.reason);
+        Trouble.Help bright = Trouble.bright(now.reason);
         ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
         for (Trouble.Help help : now.help) { // in this order, without the bright one above

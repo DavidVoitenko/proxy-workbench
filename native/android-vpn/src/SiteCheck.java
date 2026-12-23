@@ -37,6 +37,7 @@ final class SiteCheck {
         final Boolean active, namePasses, addressPasses;
         final String confidence;
         final List<String> opened, silent;
+        final boolean clock;       // the date of the phone is wrong, so no certificate counts
         final boolean noDatagrams; // this network lets none through, which some kinds of servers need
 
         Allowed(Map<String, Object> answer) {
@@ -47,10 +48,11 @@ final class SiteCheck {
             List<String> names = Json.strings(answer, "names");
             opened = Collections.unmodifiableList(names.isEmpty() ? Json.strings(answer, "addresses") : names);
             silent = Collections.unmodifiableList(Json.strings(answer, "blocked"));
+            clock = Boolean.TRUE.equals(answer.get("clock"));
             noDatagrams = "closed".equals(answer.get("udp"));
         }
 
-        String title() { return Lang.t(active == null ? "allowed_unclear" : active ? "allowed_yes" : "allowed_no"); }
+        String title() { return Lang.t(clock ? "trouble_clock" : active == null ? "allowed_unclear" : active ? "allowed_yes" : "allowed_no"); }
 
         /** The proof, for those who want it. */
         String detail() {
