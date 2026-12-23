@@ -211,7 +211,8 @@ final class CountryScreen extends Screen {
             if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
             row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN),
                 new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
-            LinearLayout words = p.text(row, name, pace(item));
+            LinearLayout words = p.text(row, name, brief(item));
+            row.setContentDescription(Lang.join(name + ".", pace(item)));
             if (used) p.bright(words);
             ImageView star = p.iconButton(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), () -> {
                 Known.star(app, key, !item.star);
@@ -224,10 +225,16 @@ final class CountryScreen extends Screen {
     }
 
     /** "340 ms · checked 5 min ago" */
-    static String pace(Finds.Found row) {
+    static String pace(Finds.Found row) { return pace(row, ""); }
+
+    /** The same in a row, where the two buttons leave little room: "340 ms · 5 min ago" */
+    private static String brief(Finds.Found row) { return pace(row, "brief_"); }
+
+    private static String pace(Finds.Found row, String kind) {
         long now = System.currentTimeMillis(), minutes = Math.max(0, now - row.at) / 60_000;
         if (!row.fresh(now)) return Face.word("untested");
-        String when = minutes < 1 ? Face.word("now") : minutes < 60 ? Face.word("ago_minutes", minutes) : minutes < 48 * 60 ? Face.word("ago_hours", minutes / 60) : Face.word("ago_days", minutes / 1440);
+        String when = minutes < 1 ? Face.word(kind + "now") : minutes < 60 ? Face.word(kind + "ago_minutes", minutes)
+            : minutes < 48 * 60 ? Face.word(kind + "ago_hours", minutes / 60) : Face.word(kind + "ago_days", minutes / 1440);
         return row.ms <= 0 ? when : Lang.t("ms", row.ms) + " · " + when;
     }
 }

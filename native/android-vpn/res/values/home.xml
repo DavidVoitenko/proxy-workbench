@@ -70,6 +70,10 @@
     <string name="face_ago_minutes">checked %1$s min ago</string>
     <string name="face_ago_hours">checked %1$s h ago</string>
     <string name="face_ago_days">checked %1$s d ago</string>
+    <string name="face_brief_now">just now</string>
+    <string name="face_brief_ago_minutes">%1$s min ago</string>
+    <string name="face_brief_ago_hours">%1$s h ago</string>
+    <string name="face_brief_ago_days">%1$s d ago</string>
     <string name="face_about">About %1$s</string>
     <string name="face_use">Connect through it</string>
     <string name="face_ban">Never use it again</string>
