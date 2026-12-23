@@ -64,11 +64,12 @@ type quest struct {
 
 // couple is a pair that has carried a page. The countries are those that sites have seen behind each half.
 type couple struct {
-	First  int    `json:"first"`
-	Second int    `json:"second"`
-	MS     int    `json:"ms"`
-	From   string `json:"from"`
-	To     string `json:"to"`
+	First  int           `json:"first"`
+	Second int           `json:"second"`
+	MS     int           `json:"ms"`
+	From   string        `json:"from"`
+	To     string        `json:"to"`
+	whole  time.Duration // for a page and the 40 KB after it
 }
 
 // half is one server that may take part.
@@ -307,6 +308,18 @@ func (r openRequest) services() (near, twin, far []string) {
 	return pairNear, pairTwin, pairFar
 }
 
+// stayApart changes the questions of this process about the network. A pair asks at Cloudflare and Google, and whoever
+// hears from the phone in the same seconds could join its address with that of the second server. So the phone itself
+// asks others: Quad9 answers every kind of question, and none of the names stands behind those two companies.
+func stayApart() {
+	controlSites = []string{"www.wikipedia.org", "github.com", "www.debian.org", "9.9.9.9", "149.112.112.112"}
+	quietSites = []string{"www.debian.org", "www.openstreetmap.org", "9.9.9.9"}
+	largeSites = []string{"www.microsoft.com", "www.apple.com"}
+	services = []service{{"9.9.9.9", "dns.quad9.net"}, {"149.112.112.112", "dns.quad9.net"}}
+	services6 = []service{{"2620:fe::fe", "dns.quad9.net"}, {"2620:fe::9", "dns.quad9.net"}}
+	secureDNS, twinDNS = pairNear, pairTwin
+}
+
 // paired makes a session of nothing but pairs, and closes the direct way to their second servers.
 func (r openRequest) paired() openRequest {
 	if r.Double == nil {
@@ -527,11 +540,11 @@ func (s *search) try(first, second *half) (*couple, int) {
 	if delay == 0 {
 		return nil, 0
 	}
-	last, opened, whole := *second, atomic.Bool{}, false
+	last, opened, whole := *second, atomic.Bool{}, time.Duration(0)
 	known := false
 	var questions sync.WaitGroup
 	questions.Go(func() { known = s.place(&last, via(proxy)) })
-	questions.Go(func() { whole = trip(via(proxy), testURL, pairTime, true) > 0 })
+	questions.Go(func() { whole = carried(via(proxy), testURL, pairTime) })
 	server, _ := second.item["server"].(string)
 	var addresses []netip.Addr
 	unknown := len(second.places) == 0
@@ -553,10 +566,30 @@ func (s *search) try(first, second *half) (*couple, int) {
 	}
 	questions.Wait()
 	last.places = append(last.places, addresses...)
-	if unknown && len(addresses) == 0 || !known || !whole || !opened.Load() || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
+	if unknown && len(addresses) == 0 || !known || whole == 0 || !opened.Load() || !apart(first, &last) || s.Double.To != "" && s.Double.To != last.country {
 		return nil, 0
 	}
-	return &couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country}, delay
+	return &couple{First: first.at, Second: second.at, MS: delay, From: first.country, To: last.country, whole: whole}, delay
+}
+
+// carried tells how long a page and some 40 KB after it take. Zero when they do not come: a pair can answer every test and
+// then stop, or be too slow for any page.
+func carried(dial dialing, address string, wait time.Duration) time.Duration {
+	began := time.Now()
+	stream, m, target := reach(dial, address, wait)
+	if stream == nil {
+		return 0
+	}
+	defer m.Close()
+	m.expect(wait)
+	page, _ := request(stream, m, target.Host, target.RequestURI(), true)
+	if page.Status == 0 || !is([]string{"complete", "sample"}, page.Outcome) {
+		return 0
+	}
+	if page.Size < enough {
+		return 3 * wait // the site has ended it earlier, so nobody knows how fast this pair is
+	}
+	return time.Since(began)
 }
 
 // ask finds the address of a second server through the first one, so nobody hears from the phone about it.
@@ -780,10 +813,10 @@ func inOrder(ctx context.Context, speed pace, proxies map[int]C.Proxy, order []i
 }
 
 // chosenPairs are the best ones, each with a first server of its own where that is possible: when one dies, it takes
-// along only one pair.
+// along only one pair. An answer says little about the speed, so the time of a longer download comes first.
 func chosenPairs(found []couple) []couple {
 	rest := slices.Clone(found)
-	slices.SortStableFunc(rest, func(a, b couple) int { return cmp.Compare(a.MS, b.MS) })
+	slices.SortStableFunc(rest, func(a, b couple) int { return cmp.Or(cmp.Compare(a.whole, b.whole), cmp.Compare(a.MS, b.MS)) })
 	var list, later []couple
 	for _, pair := range rest {
 		if slices.ContainsFunc(list, func(other couple) bool { return other.First == pair.First }) {

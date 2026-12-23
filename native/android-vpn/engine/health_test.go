@@ -30,6 +30,7 @@ type line struct {
 	net.Listener
 	mode  atomic.Int32
 	count atomic.Int32
+	most  atomic.Int64 // bytes of a connection before halfWay stops it
 }
 
 const (
@@ -45,6 +46,7 @@ func newLine(t *testing.T, target string) *line {
 		t.Fatal(err)
 	}
 	road := &line{Listener: l}
+	road.most.Store(16 << 10)
 	t.Cleanup(func() { l.Close() })
 	go func() {
 		for {
@@ -79,7 +81,7 @@ func (l *line) carry(near net.Conn, target string) {
 			if err != nil {
 				return
 			}
-			if total.Add(int64(n)); l.mode.Load() == mute || l.mode.Load() == halfWay && total.Load() > 16<<10 {
+			if total.Add(int64(n)); l.mode.Load() == mute || l.mode.Load() == halfWay && total.Load() > l.most.Load() {
 				continue // the bytes are lost, nobody is told
 			}
 			if _, err = to.Write(block[:n]); err != nil {

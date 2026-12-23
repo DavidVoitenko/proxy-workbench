@@ -40,6 +40,26 @@ type lookRequest struct {
 	Names   []string         // names: of servers that need an address before the resolvers are closed
 	// DNS of the physical network, for fetch, lists and names.
 	Resolvers []string
+	// The person has chosen two servers in a row, so nobody is asked who also hears from the second one.
+	Apart bool
+	// The only node is a pair, and its second server belongs to the person.
+	Own bool
+}
+
+// open is the same request for the core. The pair of a running session carries a download as it carries everything else.
+func (r lookRequest) open() openRequest {
+	if r.Apart {
+		stayApart()
+	}
+	request := openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}
+	if len(r.Nodes) != 1 || r.Nodes[0][before] == nil {
+		return request
+	}
+	request.Double = &quest{}
+	if r.Own {
+		request.Double.Own = []int{0}
+	}
+	return request.paired()
 }
 
 // desk asks the app for answers of Android's resolver, which the core cannot reach.
@@ -108,7 +128,7 @@ func runLook(conn *net.UnixConn) {
 	conn.SetDeadline(time.Time{})
 	questions := &desk{conn: conn, waiting: map[int]chan answers{}}
 	guard(conn, true, questions)
-	network := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}
+	network, request := live{wait: nodeTimeout, roots: testRoots, ask: questions.ask}, r.open()
 	var result any
 	switch r.Kind {
 	case "site":
@@ -116,7 +136,7 @@ func runLook(conn *net.UnixConn) {
 		if !ok || r.Port < 1 || r.Port > 65535 {
 			return
 		}
-		openRequest{Resolvers: r.Resolvers}.install()
+		request.install()
 		result = network.explain(host, r.Port, r.Country, r.HasNode)
 	case "allowed":
 		result = look(network, r.Country)
@@ -129,17 +149,17 @@ func runLook(conn *net.UnixConn) {
 		if r.Fetch == nil || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Fetch.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Fetch.run(request, conn)
 	case "lists":
 		if r.Lists == nil || !r.Lists.valid() || len(r.Nodes) > maxNodes {
 			return
 		}
-		result = r.Lists.run(openRequest{Nodes: r.Nodes, Pick: -1, Resolvers: r.Resolvers}, conn)
+		result = r.Lists.run(request, conn)
 	case "names":
 		if len(r.Names) > maxNodes {
 			return
 		}
-		names, _ := openRequest{Resolvers: r.Resolvers}.install()
+		names, _ := request.install()
 		result = addresses(names, r.Names)
 	default:
 		return

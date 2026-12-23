@@ -138,6 +138,11 @@ func TestReserveOfPairs(t *testing.T) {
 	if !slices.Equal(seconds, []int{6, 7, 8}) {
 		t.Fatal("the reserve hangs on one first server, or is too long", list)
 	}
+	// A quick answer and then a crawl is worse than a slow answer.
+	list = chosenPairs([]couple{{First: 1, Second: 5, MS: 100, whole: 9 * time.Second}, {First: 2, Second: 6, MS: 400, whole: 2 * time.Second}, {First: 3, Second: 7, MS: 300, whole: 2 * time.Second}})
+	if list[0].Second != 7 || list[2].Second != 5 {
+		t.Fatal("a pair that hardly carries anything comes first", list)
+	}
 }
 
 func TestSecondServerIsTriedBehindEveryFirst(t *testing.T) {
@@ -567,6 +572,131 @@ func TestNobodyIsAskedFromBothEnds(t *testing.T) {
 		openRequest{Nodes: []map[string]any{first, at(first, "second.example")}, Double: q}.seek(io.Discard)
 		if direct.Load() != want {
 			t.Fatal("direct questions in the search: ", direct.Load(), " own: ", own)
+		}
+	}
+}
+
+// noted writes down whoever this phone contacts to learn about its network. Nothing answers, so every step has its turn.
+type noted struct {
+	silentNetwork
+	mu   *sync.Mutex
+	seen map[string]bool
+}
+
+func (n noted) note(names ...string) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, name := range names {
+		n.seen[name] = true
+	}
+}
+
+func (n noted) systemDNS(name string) answers {
+	n.note(name)
+	return answers{"ok", []string{"93.184.216.34"}}
+}
+func (n noted) doh(_, resolver string) answers { n.note(resolver); return answers{Outcome: "timeout"} }
+func (n noted) quic(ip, name string) string    { n.note(ip, name); return "silent" }
+func (n noted) visit(ip string, _ int, name string, _ manner) visit {
+	n.note(ip, name)
+	return visit{TCP: "timeout"}
+}
+
+// Every search looks at the network in the same seconds in which it asks 1.1.1.1 and 8.8.8.8 through the pairs.
+func TestLooksAtTheNetworkStayApartFromAPair(t *testing.T) {
+	swap(t, &controlSites, []string{"example.com", "github.com", "www.wikipedia.org", "1.1.1.1", "8.8.8.8"})
+	swap(t, &largeSites, []string{"www.google.com", "www.microsoft.com", "www.apple.com"})
+	swap(t, &quietSites, []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"})
+	swap(t, &services, services)
+	swap(t, &services6, services6)
+	swap(t, &secureDNS, secureDNS)
+	swap(t, &twinDNS, []string{"https://1.0.0.1/dns-query"})
+	swap(t, &busyTime, 0)
+	swap(t, &pairTime, pairTime)
+	before := [][]string{controlSites, largeSites, quietSites, secureDNS, twinDNS}
+	restore := func() {
+		controlSites, largeSites, quietSites, secureDNS, twinDNS = before[0], before[1], before[2], before[3], before[4]
+		services = []service{{"1.1.1.1", "one.one.one.one"}, {"8.8.8.8", "dns.google"}}
+	}
+	// Cloudflare and Google answer through the pair, and Cloudflare also carries two of the usual names.
+	both := []string{"1.1.1.1", "1.0.0.1", "8.8.8.8", "8.8.4.4", "2606:4700:4700::1111", "2001:4860:4860::8888", "one.one.one.one", "dns.google",
+		"example.com", "www.iana.org", "www.google.com"}
+	for name, begin := range map[string]func(){
+		"a search or a session": func() { openRequest{Double: &quest{}}.settle() },
+		"a look":                func() { lookRequest{Kind: "allowed", Apart: true}.open() },
+	} {
+		restore()
+		begin()
+		net := noted{mu: &sync.Mutex{}, seen: map[string]bool{}}
+		if found := look(net, ""); found.Active != nil || reason(found.allowedReport, "keys") != "offline" {
+			t.Error(name, "a silent network: ", found)
+		}
+		newInquiry(net).diagnose("site.example", 443, "")
+		if len(net.seen) < 12 {
+			t.Error(name, "the look has not gone through every step: ", net.seen)
+		}
+		for _, address := range both {
+			if net.seen[address] && address != neutralName {
+				t.Error(name, address, "hears from the phone and from the second server")
+			}
+		}
+		if slices.Contains(controlSites, neutralName) || !slices.Equal(secureDNS, pairNear) || !slices.Equal(twinDNS, pairTwin) {
+			t.Error(name, controlSites, secureDNS, twinDNS)
+		}
+		// The answers are as good as before.
+		if found := look(guarded{open: []string{"www.debian.org"}, udp: "answered"}, "TR"); found.Active == nil || *found.Active || found.UDP != "open" {
+			t.Error(name, "an open network: ", found)
+		}
+		if found := look(guarded{open: []string{"9.9.9.9", "github.com"}}, "TR"); found.Active == nil || *found.Active || found.UDP != "closed" {
+			t.Error(name, "an open network without datagrams: ", found)
+		}
+		if found := openness(guarded{open: []string{"github.com"}}, "TM"); found.Active == nil || !*found.Active {
+			t.Error(name, "a network with approved sites: ", found)
+		}
+	}
+	restore()
+	if (lookRequest{Kind: "allowed"}).open(); controlSites[0] != neutralName || services[0].address != "1.1.1.1" {
+		t.Error("an ordinary look has changed")
+	}
+}
+
+// Whatever this app loads while a pair works goes through that pair, also when its second server is an ordinary one of the person.
+func TestPairCarriesADownload(t *testing.T) {
+	newWorld(t)
+	pair := parsed(t, `{"type":"ss","server":"second.example","port":443,"cipher":"aes-256-gcm","password":"mine"}`)
+	pair[before] = parsed(t, `{"type":"trojan","server":"203.0.113.5","port":443,"password":"x"}`)
+	for own, want := range map[bool]int{true: 1, false: 0} {
+		r := lookRequest{Kind: "fetch", Nodes: []map[string]any{pair}, Own: own}.open()
+		_, proxies, _ := r.prepare(-1)
+		if len(proxies) != want {
+			t.Fatal("own: ", own, proxies)
+		}
+		for _, proxy := range proxies {
+			proxy.Close()
+		}
+		if near, _, _ := r.services(); !slices.Equal(near, pairNear) || !secret("second.example") {
+			t.Fatal("the phone asks somebody about the second server")
+		}
+	}
+	single := lookRequest{Kind: "fetch", Nodes: []map[string]any{parsed(t, `{"type":"trojan","server":"203.0.113.5","port":443,"password":"x"}`)}}.open()
+	if _, proxies, _ := single.prepare(-1); len(proxies) != 1 || single.Double != nil {
+		t.Fatal("a single server no longer helps")
+	}
+}
+
+// It answers every short question, and nothing larger comes through it.
+func TestPairThatStopsIsNone(t *testing.T) {
+	for _, most := range []int64{9 << 10, 12 << 10, 20 << 10} {
+		w := newWorld(t)
+		swap(t, &pairTime, time.Second)
+		alice, first, _ := w.server("203.0.113.5", "PL")
+		_, second, road := w.server("192.0.2.200", "JP")
+		road.most.Store(most)
+		road.mode.Store(halfWay)
+		var stream bytes.Buffer
+		openRequest{Nodes: []map[string]any{first, far(second, "second.example", road, alice)}, Double: &quest{Entries: []int{0}, Exits: []int{1}}}.seek(&stream)
+		if last, result := messages(t, &stream); result != '!' || len(last.Pairs) > 0 || road.count.Load() == 0 {
+			t.Error(most, string(result), last, road.count.Load())
 		}
 	}
 }

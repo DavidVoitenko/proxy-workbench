@@ -487,6 +487,7 @@ func (r openRequest) settle() {
 	}
 	if r.Double != nil {
 		pairTime = max(pairTime, nodeTimeout)
+		stayApart()
 	}
 }
 
