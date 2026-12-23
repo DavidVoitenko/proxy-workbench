@@ -47,11 +47,20 @@ public final class OpensScreen extends Screen {
         }
         ServicesScreen.updateSummary(usualSummary, ui, ServiceFace.summarize(people, asking));
 
-        if (asking) p.busy(page, t("ai_asking"), () -> {
-            ServiceDesk.stop();
-            redrawHere();
-        });
-        else p.main(page, t(known ? "again" : "opens_start"), () -> {
+        if (asking) {
+            LinearLayout bar = p.bare(page, null);
+            bar.setMinimumHeight(p.dp(56));
+            bar.addView(new Parts.Ring(p), new LinearLayout.LayoutParams(p.dp(36), p.dp(36)));
+            TextView words = p.words(bar, t("ai_asking"), 16, 600, ui.text());
+            words.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            LinearLayout.LayoutParams lp = Ui.share();
+            lp.setMarginStart(p.dp(12));
+            words.setLayoutParams(lp);
+            p.iconButton(bar, "close", t("cancel"), () -> {
+                ServiceDesk.stop();
+                redrawHere();
+            });
+        } else p.main(page, t(known ? "again" : "opens_start"), () -> {
             ServiceDesk.askAll(app);
             redrawHere();
         });

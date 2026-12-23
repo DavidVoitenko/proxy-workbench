@@ -348,9 +348,9 @@ public final class MainActivity extends Activity {
         if (animate && overlay) sheet.present();
         if (animate && !overlay && !closing) {
             if (destination >= 0 && previous >= 0 && Ui.motion()) {
-                page.setAlpha(.2f);
-                page.setTranslationX(ui.dp(32) * ((previous > destination) == ui.rtl() ? 1 : -1));
-                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(200).start();
+                page.setAlpha(.65f);
+                page.setTranslationX(ui.dp(18) * ((previous > destination) == ui.rtl() ? 1 : -1));
+                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(170).start();
             } else ui.enter(page,0,true);
         }
         page.setAccessibilityPaneTitle(screen.title());

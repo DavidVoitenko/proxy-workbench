@@ -55,7 +55,10 @@ public final class HealthScreen extends Screen {
             return;
         }
         p.main(page, t("health_run"), this::startChecks);
-        if (report == null) return;
+        if (report == null) {
+            p.note(page, t("polish_health_next"));
+            return;
+        }
 
         LinearLayout list = p.group(page);
         for (SelfCheck.Row row : report.rows) {

@@ -87,7 +87,7 @@ public final class Gauge extends FrameLayout {
             return;
         }
         move = ValueAnimator.ofFloat(shown, part);
-        move.setDuration(300);
+        move.setDuration(240);
         move.setInterpolator(Ui.EASE);
         move.addUpdateListener(a -> {
             shown = (Float) a.getAnimatedValue();
@@ -119,7 +119,7 @@ public final class Gauge extends FrameLayout {
         hasNumber = true;
         if (countAnim != null) countAnim.cancel();
         countAnim = ValueAnimator.ofFloat(from, parsed);
-        countAnim.setDuration(240);
+        countAnim.setDuration(220);
         countAnim.setInterpolator(Ui.EASE);
         boolean decimal = digits.indexOf('.') >= 0 || digits.indexOf(',') >= 0;
         countAnim.addUpdateListener(a -> {

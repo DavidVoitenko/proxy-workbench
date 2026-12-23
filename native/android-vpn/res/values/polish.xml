@@ -16,4 +16,13 @@
     <string name="polish_hour_many">%1$s hours</string>
     <string name="polish_connect_again">Connect again</string>
     <string name="polish_connect_there">Connect there again</string>
+    <string name="polish_shield_one_for">Fastest for everyday sites</string>
+    <string name="polish_shield_sealed_for">Hides sites from server owner</string>
+    <string name="polish_shield_two_for">Two countries, without Cloudflare</string>
+    <string name="polish_ai_pick_first">Pick at least one service above</string>
+    <string name="polish_beside_short">Browser, video and downloads go through the phone VPN</string>
+    <string name="polish_pool_short">Import a .pwb or .txt file from the desktop app</string>
+    <string name="polish_loading_next">Countries will appear here in a few seconds</string>
+    <string name="polish_health_next">Checks phone, network, VPN and updates, sends nothing</string>
+    <string name="polish_must_next">One site per line, then the app finds a server for all</string>
 </resources>

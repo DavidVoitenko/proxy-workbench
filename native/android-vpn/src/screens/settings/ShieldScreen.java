@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens.settings;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -8,7 +10,6 @@ import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.view.Gravity;
 import android.view.View;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -38,6 +39,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 /** How many servers stand between this phone and the sites, and what each choice does not protect from. */
 public final class ShieldScreen extends Screen {
     private String shown;
+    private boolean playRoute = true;
 
     @Override public String title() { return t("seal_page"); }
 
@@ -46,6 +48,8 @@ public final class ShieldScreen extends Screen {
         p.head(title(), false, true);
         Shield.Level level = Shield.level(app);
         boolean sealed = level == Shield.Level.SEALED, two = level == Shield.Level.TWO;
+        boolean animateNow = playRoute;
+        playRoute = false;
         shown = version();
         String[] route = Shield.route();
         String[] sealedRoute = Shield.sealedRoute();
@@ -63,14 +67,14 @@ public final class ShieldScreen extends Screen {
             p.hint(page, "warned", t("seal_direct_reg"), Parts.AMBER);
             p.second(page, t("seal_reregister"), this::reregister);
         }
-        p.answer(page, "server", null, t("guard_one"), t("guard_one_hint"), level == Shield.Level.ONE, () -> choose(Shield.Level.ONE));
-        p.answer(page, "guard", null, t("seal_name"), t("seal_hint"), sealed, () -> choose(Shield.Level.SEALED));
-        p.answer(page, "double", null, t("guard_two"), t("guard_two_hint"), two, () -> choose(Shield.Level.TWO));
+        p.answer(page, "server", null, t("guard_one"), t("guard_one_hint"), t("polish_shield_one_for"), level == Shield.Level.ONE, animateNow && level == Shield.Level.ONE, () -> choose(Shield.Level.ONE));
+        p.answer(page, "guard", null, t("seal_name"), t("seal_hint"), t("polish_shield_sealed_for"), sealed, animateNow && sealed, () -> choose(Shield.Level.SEALED));
+        p.answer(page, "double", null, t("guard_two"), t("guard_two_hint"), t("polish_shield_two_for"), two, animateNow && two, () -> choose(Shield.Level.TWO));
         LinearLayout who = p.card(page);
         TextView whoTitle = p.words(who, t("seal_who_title"), 16, 650, ui.text());
         whoTitle.setPadding(0, 0, 0, p.dp(8));
         whoTitle.setAccessibilityHeading(true);
-        Route preview = Route.preview(ui, who, level);
+        Route preview = Route.preview(ui, who, level, animateNow);
         String whoText = t(sealed ? "seal_who_sealed" : two ? "seal_who_two" : "seal_who_one");
         preview.setContentDescription(whoText);
         TextView whoLine = p.note(who, whoText);
@@ -185,6 +189,7 @@ public final class ShieldScreen extends Screen {
             app.consent(t("seal_need_others"), t("allow_public"), () -> {
                 AutoRun.strangers(app, true);
                 Shield.choose(app, level);
+                playRoute = true;
                 redrawHere();
             });
             return;
@@ -194,11 +199,13 @@ public final class ShieldScreen extends Screen {
             app.consent(t("guard_need_others"), t("allow_public"), () -> {
                 AutoRun.strangers(app, true);
                 Shield.choose(app, level);
+                playRoute = true;
                 redrawHere();
             });
             return;
         }
         Shield.choose(app, level);
+        playRoute = true;
         if (app.top() == this) redrawHere();
     }
 
@@ -268,19 +275,21 @@ public final class ShieldScreen extends Screen {
      */
     static final class Route extends FrameLayout {
         private static final int SIDE = 34, HEIGHT = 43;
-        private static final long PASS_MS = 4_200;
+        private static final long PASS_MS = 1_100;
         private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Ui ui;
         private final int glow;
         private final int slots;
         private final Shader light;
+        private final boolean shouldPlay;
+        private boolean played;
         private ValueAnimator walk;
         private float at = -1;
 
         Route(Ui ui, LinearLayout parent, String[] codes) { this(ui, parent, codes, false); }
 
         Route(Ui ui, LinearLayout parent, String[] codes, boolean sealed) {
-            this(ui, parent, 4, (places) -> {
+            this(ui, parent, 4, true, (places) -> {
                 places.get(0).addView(iconStatic(ui, "phone"), new LinearLayout.LayoutParams(ui.dp(26), ui.dp(26)));
                 Flags.add(places.get(1), ui, codes[0], SIDE);
                 if (sealed) places.get(2).addView(iconStatic(ui, "guard", glowColor(ui)), new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
@@ -289,9 +298,9 @@ public final class ShieldScreen extends Screen {
             });
         }
 
-        static Route preview(Ui ui, LinearLayout parent, Shield.Level level) {
+        static Route preview(Ui ui, LinearLayout parent, Shield.Level level, boolean playOnce) {
             int count = level == Shield.Level.ONE ? 3 : 4;
-            return new Route(ui, parent, count, (places) -> {
+            return new Route(ui, parent, count, playOnce, (places) -> {
                 places.get(0).addView(iconStatic(ui, "phone"), new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24)));
                 places.get(1).addView(iconStatic(ui, "server"), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
                 if (level == Shield.Level.SEALED) places.get(2).addView(iconStatic(ui, "guard", glowColor(ui)), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
@@ -313,10 +322,11 @@ public final class ShieldScreen extends Screen {
             return view;
         }
 
-        private Route(Ui ui, LinearLayout parent, int slots, Fill fill) {
+        private Route(Ui ui, LinearLayout parent, int slots, boolean shouldPlay, Fill fill) {
             super(ui.activity);
             this.ui = ui;
             this.slots = slots;
+            this.shouldPlay = shouldPlay;
             glow = glowColor(ui);
             light = new RadialGradient(0, 0, ui.dp(15), new int[]{glow, glow & 0x66FFFFFF, glow & 0x00FFFFFF}, new float[]{0, .28f, 1}, Shader.TileMode.CLAMP);
             setWillNotDraw(false);
@@ -388,17 +398,21 @@ public final class ShieldScreen extends Screen {
             if (walk != null) walk.cancel();
             walk = null;
             at = -1;
-            if (!visible || !Ui.motion()) return;
-            walk = ValueAnimator.ofFloat(0, 1.5f); // a third of the time nothing moves
+            if (!visible || !shouldPlay || played || !Ui.motion()) return;
+            played = true;
+            walk = ValueAnimator.ofFloat(0f, 1f);
             walk.setDuration(PASS_MS);
-            walk.setInterpolator(new LinearInterpolator());
-            walk.setRepeatCount(ValueAnimator.INFINITE);
+            walk.setInterpolator(Ui.EASE);
             walk.addUpdateListener(now -> {
-                float value = (float) now.getAnimatedValue();
-                float next = value > 1 ? -1 : value;
-                if (next < 0 && at < 0) return;
-                at = next;
+                at = (float) now.getAnimatedValue();
                 invalidate();
+            });
+            walk.addListener(new AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(Animator animation) {
+                    at = -1;
+                    walk = null;
+                    invalidate();
+                }
             });
             walk.start();
         }

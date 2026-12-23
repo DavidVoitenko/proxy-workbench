@@ -114,7 +114,7 @@ public final class Traffic extends LinearLayout {
         addView(spark, sparkLp);
 
         downAnim = ValueAnimator.ofFloat(0f, 0f);
-        downAnim.setDuration(240);
+        downAnim.setDuration(220);
         downAnim.setInterpolator(Ui.EASE);
         downAnim.addUpdateListener(a -> {
             shownDown = (Float) a.getAnimatedValue();
@@ -122,7 +122,7 @@ public final class Traffic extends LinearLayout {
         });
 
         upAnim = ValueAnimator.ofFloat(0f, 0f);
-        upAnim.setDuration(240);
+        upAnim.setDuration(220);
         upAnim.setInterpolator(Ui.EASE);
         upAnim.addUpdateListener(a -> {
             shownUp = (Float) a.getAnimatedValue();
@@ -301,7 +301,7 @@ public final class Traffic extends LinearLayout {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             paint.setStrokeJoin(Paint.Join.ROUND);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            animator.setDuration(300);
+            animator.setDuration(240);
             animator.setInterpolator(Ui.EASE);
             animator.addUpdateListener(a -> {
                 mix = (Float) a.getAnimatedValue();

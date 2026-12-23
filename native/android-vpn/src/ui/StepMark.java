@@ -5,8 +5,8 @@ import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.os.SystemClock;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 
 /** Step indicator with animated completion checkmark and cleanly cancelled active spinner. */
 public final class StepMark extends View {
@@ -14,8 +14,9 @@ public final class StepMark extends View {
     private int phase;
     private boolean active;
     private float checkProgress = 1f;
+    private float spinAngle;
     private ValueAnimator checkAnim;
-    private final Runnable tick = this::invalidate;
+    private ValueAnimator spin;
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect visible = new Rect();
 
@@ -36,7 +37,6 @@ public final class StepMark extends View {
         if (clamped == phase) return;
         int prev = phase;
         phase = clamped;
-        removeCallbacks(tick);
         if (checkAnim != null) {
             checkAnim.cancel();
             checkAnim = null;
@@ -58,23 +58,51 @@ public final class StepMark extends View {
         } else {
             checkProgress = 0f;
         }
+        syncSpin();
         invalidate();
     }
 
     public void active(boolean value) {
         active = value;
-        removeCallbacks(tick);
+        syncSpin();
         if (active && phase == 0) invalidate();
+    }
+
+    private void syncSpin() {
+        if (spin != null) {
+            spin.cancel();
+            spin = null;
+        }
+        if (phase != 0 || !active || !Ui.motion() || !isShown() || getWindowVisibility() != VISIBLE || !getLocalVisibleRect(visible)) {
+            return;
+        }
+        spin = ValueAnimator.ofFloat(0f, 360f);
+        spin.setDuration(900);
+        spin.setInterpolator(new LinearInterpolator());
+        spin.setRepeatCount(ValueAnimator.INFINITE);
+        spin.addUpdateListener(a -> {
+            spinAngle = (Float) a.getAnimatedValue();
+            invalidate();
+        });
+        spin.start();
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        syncSpin();
     }
 
     @Override public void onVisibilityAggregated(boolean isVisible) {
         super.onVisibilityAggregated(isVisible);
-        if (!isVisible) removeCallbacks(tick);
-        else if (active && phase == 0) invalidate();
+        syncSpin();
+        if (isVisible && active && phase == 0) invalidate();
     }
 
     @Override protected void onDetachedFromWindow() {
-        removeCallbacks(tick);
+        if (spin != null) {
+            spin.cancel();
+            spin = null;
+        }
         if (checkAnim != null) {
             checkAnim.cancel();
             checkAnim = null;
@@ -91,11 +119,7 @@ public final class StepMark extends View {
             stroke.setColor(ui.emerald());
             c.save();
             c.translate(cx, cy);
-            if (active && Ui.motion() && isShown() && getWindowVisibility() == VISIBLE && getLocalVisibleRect(visible)) {
-                c.rotate(SystemClock.uptimeMillis() % 900 * .4f);
-                removeCallbacks(tick);
-                postDelayed(tick, 34);
-            }
+            if (spin != null) c.rotate(spinAngle);
             for (int i = 0; i < 9; i++) {
                 stroke.setAlpha(255 - i * 24);
                 c.drawLine(0, r * .62f, 0, r, stroke);

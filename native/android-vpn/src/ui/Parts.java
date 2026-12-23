@@ -60,12 +60,14 @@ public final class Parts {
         {0xFFE7DAFF, 0xFFF5EFFF, 0xFF6A33BD}, {0xFFFFDBF2, 0xFFFFF0F9, 0xFFA02A7C}, {0xFFD6E7FF, 0xFFEDF4FF, 0xFF1C57AE},
         {0xFFFFE7B8, 0xFFFFF5DF, 0xFF7D4B05}, {0xFFFFDAD6, 0xFFFFEFED, 0xFFA82D2D}};
     static final PathInterpolator EASE = new PathInterpolator(.22f, 1, .36f, 1);
-    private static int drawn;       // the page that has already come in
+    private static final java.util.Set<String> SHOWN = new java.util.HashSet<>();
+    private static int lastScreenId; // the page that has already come in
 
     public final MainActivity app;
     final Ui ui;
     public final LinearLayout page;
     public final boolean dark, first;
+    private final boolean firstVisit;
     private final float scale;
     private final boolean tab;
     private boolean stagger = true;
@@ -82,8 +84,9 @@ public final class Parts {
         dark = ui.dark;
         tab = Navigation.tab(screen) >= 0;
         scale = app.getResources().getConfiguration().fontScale;
-        first = drawn != System.identityHashCode(screen);
-        drawn = System.identityHashCode(screen);
+        first = lastScreenId != System.identityHashCode(screen);
+        lastScreenId = System.identityHashCode(screen);
+        firstVisit = SHOWN.add(screen.getClass().getName());
         if (!whole) return;
         page.setClipChildren(false);
         page.setClipToPadding(false);
@@ -660,18 +663,31 @@ public final class Parts {
 
     /** One of a few answers with a standard tile icon (never oversized pictures inside rows). */
     public LinearLayout answer(LinearLayout parent, String icon, String picture, String title, String hint, boolean chosen, Runnable action) {
+        return answer(parent, icon, picture, title, hint, "", chosen, false, action);
+    }
+
+    /** One of a few answers with an optional short tag ("for whom") and optional self-drawing checkmark. */
+    public LinearLayout answer(LinearLayout parent, String icon, String picture, String title, String hint, String tag, boolean chosen, boolean animateMark, Runnable action) {
         LinearLayout row = bare(parent, action);
         if (chosen) row.setBackground(new Pane(this, Pane.SELECTED, Ui.RADIUS_CARD, null));
         tile(row, icon, chosen ? GREEN : AZURE, large() ? 36 : TILE);
         LinearLayout words = text(row, title, hint);
+        if (tag != null && !tag.isEmpty()) {
+            TextView tagView = plain(tag, 14, 600, chosen ? (dark ? 0xFFA7FFE0 : 0xFF04694A) : tints()[GREEN][2]);
+            tagView.setPadding(0, dp(3), 0, 0);
+            tagView.setLineSpacing(0, 1.1f);
+            tagView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            words.addView(tagView, Math.min(1, words.getChildCount()), Ui.wide(0));
+        }
         if (chosen) bright(words);
-        Drawable mark = chosen ? new Mark(this, true) : null;
+        Mark mark = chosen ? new Mark(this, true) : null;
         View place = new View(app);
         if (mark != null) place.setBackground(mark);
         else place.setBackground(ui.box(0, dark ? 0x999DB5AF : 0xC4527168, MARK / 2));
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(MARK), dp(MARK));
         mp.setMarginStart(dp(12));
         row.addView(place, mp);
+        if (mark != null && animateMark) mark.play(place);
         radio(row, chosen);
         return row;
     }
@@ -863,22 +879,22 @@ public final class Parts {
         }
         StateListAnimator states = new StateListAnimator();
         for (boolean down : new boolean[]{true, false}) {
-            float value = down ? .97f : 1;
+            float value = down ? .965f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
-            move.setInterpolator(down ? EASE : new android.view.animation.OvershootInterpolator(1.3f));
-            move.setDuration(down ? 100 : 190);
+            move.setInterpolator(down ? EASE : new android.view.animation.OvershootInterpolator(1.15f));
+            move.setDuration(down ? 70 : 165);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
         view.setStateListAnimator(states);
     }
 
-    /** Rows come in one after another, once for every page. */
+    /** Rows come in one after another, only at the first opening of a page. */
     public void appear(View view) {
-        if (!stagger || !first || !Ui.motion() || order > 4) return;
-        view.setAlpha(.35f);
+        if (!stagger || !firstVisit || !Ui.motion() || order > 4) return;
+        view.setAlpha(.4f);
         view.setTranslationY(dp(6));
-        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(160).setStartDelay(12L * order++).start();
+        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(170).setStartDelay(18L * order++).start();
     }
 
     // ---- More, only for those who ask ----
@@ -1552,7 +1568,7 @@ public final class Parts {
             if (!parts.first || !Ui.motion()) return;
             grown = 0;
             grow = ValueAnimator.ofFloat(0, 1);
-            grow.setDuration(400);
+            grow.setDuration(240);
             grow.addUpdateListener(a -> {
                 grown = (Float) a.getAnimatedValue();
                 invalidate();
@@ -1679,6 +1695,9 @@ public final class Parts {
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tick = new Path();
         private final int disc, line;
+        private float progress = 1f;
+        private ValueAnimator drawAnim;
+
         public Mark(Parts parts) { this(parts, false); }
 
         /** White on the bright glass of a chosen row, green on all other panes. */
@@ -1686,16 +1705,61 @@ public final class Parts {
             disc = white ? 0xFFFFFFFF : parts.dark ? 0xFF36F1B0 : 0xFF059669;
             line = white ? parts.dark ? 0xFF006442 : 0xFF047552 : parts.dark ? 0xFF03150F : 0xFFFFFFFF;
         }
+
+        public void play(View host) {
+            if (drawAnim != null) {
+                drawAnim.cancel();
+                drawAnim = null;
+            }
+            if (!Ui.motion()) {
+                progress = 1f;
+                invalidateSelf();
+                return;
+            }
+            progress = 0f;
+            drawAnim = ValueAnimator.ofFloat(0f, 1f);
+            drawAnim.setDuration(200);
+            drawAnim.setInterpolator(EASE);
+            drawAnim.addUpdateListener(a -> {
+                progress = (Float) a.getAnimatedValue();
+                invalidateSelf();
+            });
+            if (host != null) {
+                host.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                    @Override public void onViewAttachedToWindow(View v) { }
+                    @Override public void onViewDetachedFromWindow(View v) {
+                        v.removeOnAttachStateChangeListener(this);
+                        if (drawAnim != null) {
+                            drawAnim.cancel();
+                            drawAnim = null;
+                        }
+                    }
+                });
+            }
+            drawAnim.start();
+        }
+
         @Override public void draw(Canvas canvas) {
             Rect b = getBounds();
             float r = Math.min(b.width(), b.height()) / 2f, x = b.exactCenterX(), y = b.exactCenterY();
+            float discScale = progress >= 1f ? 1f : (.86f + .14f * Math.min(1f, progress * 2f));
             brush.setStyle(Paint.Style.FILL);
             brush.setColor(disc);
-            canvas.drawCircle(x, y, r, brush);
+            canvas.drawCircle(x, y, r * discScale, brush);
+            float x0 = x - r * .42f, y0 = y + r * .02f;
+            float x1 = x - r * .1f, y1 = y + r * .34f;
+            float x2 = x + r * .44f, y2 = y - r * .3f;
             tick.reset();
-            tick.moveTo(x - r * .42f, y + r * .02f);
-            tick.lineTo(x - r * .1f, y + r * .34f);
-            tick.lineTo(x + r * .44f, y - r * .3f);
+            if (progress <= 0f) return;
+            tick.moveTo(x0, y0);
+            if (progress <= .42f) {
+                float part = progress / .42f;
+                tick.lineTo(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part);
+            } else {
+                tick.lineTo(x1, y1);
+                float part = Math.min(1f, (progress - .42f) / .58f);
+                tick.lineTo(x1 + (x2 - x1) * part, y1 + (y2 - y1) * part);
+            }
             brush.setStyle(Paint.Style.STROKE);
             brush.setStrokeWidth(r * .2f);
             brush.setStrokeCap(Paint.Cap.ROUND);
@@ -1735,7 +1799,7 @@ public final class Parts {
                 return;
             }
             move = ValueAnimator.ofFloat(place, on ? 1 : 0);
-            move.setDuration(220);
+            move.setDuration(180);
             move.setInterpolator(EASE);
             move.addUpdateListener(a -> {
                 place = (Float) a.getAnimatedValue();
@@ -1763,10 +1827,13 @@ public final class Parts {
             canvas.drawRoundRect(0, 0, w, h, r, r, brush);
             brush.setShader(null);
             float x = r + (w - h) * (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 - place : place);
+            float pulse = 1f + .08f * (float) Math.sin(place * Math.PI);
+            float kr = r * .78f;
+            float rx = kr * pulse;
             brush.setColor(0x33000000);
-            canvas.drawCircle(x, r + h * .04f, r * .8f, brush);
+            canvas.drawRoundRect(x - rx, r + h * .04f - r * .8f, x + rx, r + h * .04f + r * .8f, r * .8f, r * .8f, brush);
             brush.setColor(blend(dark ? 0xFFECF4F2 : 0xFFFFFFFF, 0xFFFFFFFF, place));
-            canvas.drawCircle(x, r, r * .78f, brush);
+            canvas.drawRoundRect(x - rx, r - kr, x + rx, r + kr, kr, kr, brush);
         }
     }
 

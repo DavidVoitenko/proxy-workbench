@@ -2,10 +2,12 @@
 package org.proxyworkbench.vpn.screens;
 
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
+import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -15,7 +17,8 @@ import org.proxyworkbench.vpn.ui.Ui;
 final class ServerScreen extends Screen {
     private final String code, key, name;
     private String shape;
-    private LinearLayout body;
+    private LinearLayout body, place;
+    private View speedView;
     private Parts p;
 
     ServerScreen(String code, String key, String name) {
@@ -31,7 +34,7 @@ final class ServerScreen extends Screen {
     @Override public void build() {
         p = new Parts(this);
         p.head(title(), false, true);
-        LinearLayout place = new LinearLayout(app);
+        place = new LinearLayout(app);
         place.setGravity(Gravity.CENTER_VERTICAL);
         p.flag(place, code, 32);
         android.widget.TextView country = p.words(place, Countries.name(code), 16, 600, ui.muted());
@@ -39,6 +42,7 @@ final class ServerScreen extends Screen {
         cp.setMarginStart(p.dp(12));
         country.setLayoutParams(cp);
         page.addView(place, Ui.wide(p.dp(8)));
+        speedView = null;
         body = p.column(page);
         shape = null;
     }
@@ -54,8 +58,20 @@ final class ServerScreen extends Screen {
         String next = used + ":" + row.star + CountryScreen.pace(row);
         if (next.equals(shape)) return;
         shape = next;
+        if (speedView != null && place != null) {
+            place.removeView(speedView);
+            speedView = null;
+        }
+        Countries.Speed speed = row.fresh(System.currentTimeMillis()) ? Countries.Speed.of(row.ms) : Countries.Speed.UNKNOWN;
+        if (!p.large() && speed != Countries.Speed.UNKNOWN && place != null) {
+            speedView = CountriesScreen.signalWithWord(ui, speed, false);
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+            sp.setMarginStart(p.dp(8));
+            place.addView(speedView, sp);
+        }
         body.removeAllViews();
-        p.hint(body, used ? "check" : "clock", used ? t("health_connected") : CountryScreen.pace(row), used ? Parts.GREEN : Parts.AZURE);
+        String statusText = used ? Lang.join(t("health_connected") + ".", CountryScreen.pace(row)) : CountryScreen.pace(row);
+        p.hint(body, used ? "check" : "clock", statusText, used ? Parts.GREEN : Parts.AZURE);
         if (!used) p.main(body, Face.word("use"), () -> {
             app.onBackPressed();
             Model.hunt(app, code, key, false);

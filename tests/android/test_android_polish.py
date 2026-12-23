@@ -34,7 +34,7 @@ class PolishTexts(unittest.TestCase):
 
     def test_both_files_have_identical_clean_polish_keys(self):
         self.assertEqual(set(self.en), set(self.ru))
-        self.assertEqual(len(self.en), 15)
+        self.assertEqual(len(self.en), 24)
         for lang, table in (('en', self.en), ('ru', self.ru)):
             for name, text in table.items():
                 with self.subTest(lang=lang, name=name):
@@ -112,6 +112,23 @@ class PolishPurityAndViews(unittest.TestCase):
         ):
             code = (PHONE / rel).read_text(encoding='utf-8')
             self.assertNotRegex(code, r'\bandroid\.util\.Log\b|printStackTrace|System\.(?:out|err)\.', rel)
+
+    def test_shield_route_single_shot_and_quiet_scene_transparent(self):
+        shield = (PHONE / 'src/screens/settings/ShieldScreen.java').read_text(encoding='utf-8')
+        route = shield[shield.index('static final class Route'):]
+        self.assertNotIn('INFINITE', route)
+        self.assertIn('PASS_MS = 1_100', route)
+        self.assertIn('AnimatorListenerAdapter', route)
+
+        quiet = (PHONE / 'src/ui/QuietScene.java').read_text(encoding='utf-8')
+        self.assertNotIn('ui.background()', quiet)
+        on_draw = quiet[quiet.index('protected void onDraw('):]
+        self.assertNotIn('new ', on_draw)
+
+        parts = (PHONE / 'src/ui/Parts.java').read_text(encoding='utf-8')
+        mark = parts[parts.index('public static final class Mark'):parts.index('public static final class Toggle')]
+        mark_draw = mark[mark.index('public void draw('):mark.index('setAlpha(')]
+        self.assertNotIn('new ', mark_draw)
 
 
 if __name__ == '__main__':

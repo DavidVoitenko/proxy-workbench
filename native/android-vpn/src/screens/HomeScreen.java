@@ -69,6 +69,8 @@ public final class HomeScreen extends Screen {
     private boolean compact, low, active, watching, landscape;
     private LinearLayout control;
     private String content;
+    private String lastShownCountry;
+    private View countryFlagView;
     private final Runnable tick = this::tick;
     private final Runnable pauseTick = this::refresh;
 
@@ -81,6 +83,8 @@ public final class HomeScreen extends Screen {
         low = ui.low();
         now = null;
         content = null;
+        lastShownCountry = null;
+        countryFlagView = null;
         FrameLayout stage = new FrameLayout(app);
         stage.setClipChildren(false);
         page.addView(stage,new LinearLayout.LayoutParams(-1,-2,1));
@@ -95,7 +99,7 @@ public final class HomeScreen extends Screen {
         int width = app.getResources().getConfiguration().screenWidthDp;
         landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
         int pad = landscape ? Math.max(ui.dp(20),(app.getResources().getDisplayMetrics().widthPixels-ui.dp(940))/2) : ui.edge();
-        column.setPadding(pad,ui.top(),pad,ui.dp(16));
+        column.setPadding(pad,ui.top(),pad,ui.dp(10));
         column.setClipToPadding(false);
         if (landscape) {
             column.setOrientation(LinearLayout.HORIZONTAL);
@@ -114,6 +118,7 @@ public final class HomeScreen extends Screen {
         heading = new StateText(ui,compact ? 26 : 30,800,ui.text(),true);
         body.addView(heading,Ui.wide(0));
         timer = new StateText(ui,compact ? 30 : 36,750,ui.text(),false);
+        timer.soft(true);
         timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         body.addView(timer,Ui.wide(ui.dp(4)));
         lens = new ConnectView(ui,() -> press(app));
@@ -206,7 +211,7 @@ public final class HomeScreen extends Screen {
             // By day the ribbons stay until the sky has covered them.
             if (!sky || night != null) app.sky(sky);
             if (alpha > 0) aurora.setVisibility(View.VISIBLE);
-            aurora.animate().alpha(alpha).setDuration(on ? 520 : 220).setInterpolator(Ui.EASE).withEndAction(() -> {
+            aurora.animate().alpha(alpha).setDuration(on ? 240 : 200).setInterpolator(Ui.EASE).withEndAction(() -> {
                 if (alpha == 0) aurora.setVisibility(View.GONE);
                 if (app.top() == this) app.sky(sky);
             }).start();
@@ -220,7 +225,7 @@ public final class HomeScreen extends Screen {
             timer.animate().cancel();
             timer.setAlpha(1);
             timer.setTranslationY(0);
-            if (on && animate) ui.enter(timer,80,false);
+            if (on && animate) ui.enterSoft(timer, 30);
         }
         if (on && !pool && now.since > 0) tick();
         else timer.removeCallbacks(tick);
@@ -236,8 +241,9 @@ public final class HomeScreen extends Screen {
         PauseTimer pauseTimer = !pool && app.store != null ? PauseAlarm.current(app) : PauseTimer.NONE;
         long nowMs = System.currentTimeMillis();
         boolean paused = !on && !search && !weak && !trouble && !pool && pauseTimer.paused(nowMs);
+        String code = on ? now.country : Model.country(app);
+        boolean hasRecent = on && !QuickStore.visibleRecent(app, code).isEmpty();
         if (!trouble && !pool) {
-            if (animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             String title = on ? t("health_connected")
                 : weak ? Face.word("home_weak")
                 : search ? (Shield.sealed(app) ? t("seal_finding") : Shield.doubled(app) ? t("guard_finding") : Face.word("home_connecting"))
@@ -245,12 +251,11 @@ public final class HomeScreen extends Screen {
                 : Face.word("off");
             heading.show(title, weak || paused ? ui.warn() : ui.text());
             int lensDp = landscape ? 210
-                : on || weak ? (low ? 124 : compact ? 148 : 172)
+                : on || weak ? (hasRecent ? (low ? 120 : compact ? 140 : 160) : (low ? 124 : compact ? 148 : 172))
                 : search ? (low ? 132 : compact ? 154 : 176)
                 : (low ? (net != NetState.Kind.UNKNOWN ? 164 : 176) : compact ? 208 : 244);
             lens.show(now.state, now.fraction, lensDp);
         }
-        String code = on ? now.country : Model.country(app);
         // Step and proving update StepTrack in place without rebuilding foot.
         String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
@@ -286,7 +291,14 @@ public final class HomeScreen extends Screen {
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             if (!pool && app.store != null && !trouble && !search && !weak && net != NetState.Kind.UNKNOWN) networkLine(net);
             Invite.below(app,ui,foot,now);
-            if (animate) ui.enter(foot,0,false);
+            if (animate) ui.enterSoft(foot, 20);
+            else if (!animate && on && code != null && lastShownCountry == null && countryFlagView != null && Ui.motion() && active) {
+                countryFlagView.setAlpha(0f);
+                countryFlagView.setScaleX(.86f);
+                countryFlagView.setScaleY(.86f);
+                countryFlagView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(Ui.EASE).start();
+            }
+            lastShownCountry = on ? code : null;
             if (changed && active && body.isLaidOut()) app.place(0);
             Widget.changed(app);
         }
@@ -320,11 +332,14 @@ public final class HomeScreen extends Screen {
         LinearLayout row = ui.pane(foot,0,compact ? 60 : 68,() -> app.tab(1));
         int side = ui.large() ? 36 : Parts.TILE;
         Flags.add(row,ui,code,side);
+        countryFlagView = row.getChildCount() > 0 ? row.getChildAt(row.getChildCount() - 1) : null;
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,ui.large() ? 18 : compact ? 18 : 20,730);
+        TextView titleView = ui.type(text,name,ui.large() ? 18 : compact ? 18 : 20,730);
+        titleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         if (kind != null || !hint.isEmpty()) {
             TextView detail = ui.type(text,hint,compact ? 15 : 16,400);
             if (kind != null) detail.setText(Ui.tidy(kind.before(ui.dark,hint)));
+            detail.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             detail.setTextColor(ui.ink());
             detail.setPadding(0,ui.dp(4),0,0);
         }
@@ -379,7 +394,7 @@ public final class HomeScreen extends Screen {
         boolean switcher = canSwitch();
         boolean canPause = PauseTimer.canPause(TunnelService.active >= 0, TunnelService.openSession(), TunnelService.lockdown());
         if (switcher && canPause) {
-            LinearLayout bar = ui.horizontal(foot, 12);
+            LinearLayout bar = ui.horizontal(foot, 8);
             if (ui.large()) bar.setOrientation(LinearLayout.VERTICAL);
             LinearLayout other = actionChip(bar, "swap", Face.word("other"), this::switchServer);
             LinearLayout pause = actionChip(bar, "clock", t("quick_pause"), () -> PauseSheet.show(app));
@@ -452,7 +467,7 @@ public final class HomeScreen extends Screen {
     private void recentCountries(String currentCode) {
         java.util.List<String> recent = QuickStore.visibleRecent(app, currentCode);
         if (recent.isEmpty()) return;
-        LinearLayout row = ui.horizontal(foot, low ? 4 : 8);
+        LinearLayout row = ui.horizontal(foot, low ? 4 : 6);
         row.setGravity(Gravity.CENTER);
         int flagDp = low ? 34 : 38;
         for (int i = 0; i < recent.size(); i++) {
@@ -640,7 +655,7 @@ public final class HomeScreen extends Screen {
 
     private void graphs() {
         traffic = new Traffic(ui, () -> app.open(new ConnectionScreen()));
-        foot.addView(traffic, Ui.wide(ui.dp(12)));
+        foot.addView(traffic, Ui.wide(ui.dp(8)));
     }
 
     /** Where sites see the person, or that they see the phone itself. */

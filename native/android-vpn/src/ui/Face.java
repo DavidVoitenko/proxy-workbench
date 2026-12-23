@@ -24,8 +24,9 @@ public final class Face {
 
     public static LinearLayout words(Ui ui, LinearLayout row) {
         LinearLayout panel = ui.column(row);
-        panel.setLayoutParams(Ui.share());
-        panel.setPaddingRelative(ui.dp(12),0,0,0);
+        LinearLayout.LayoutParams lp = Ui.share();
+        lp.setMarginStart(ui.dp(12));
+        panel.setLayoutParams(lp);
         return panel;
     }
 

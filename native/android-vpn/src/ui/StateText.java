@@ -12,6 +12,7 @@ import org.proxyworkbench.vpn.state.Lang;
 public final class StateText extends FrameLayout {
     private final Ui ui;
     private TextView current, old;
+    private boolean soft;
 
     public StateText(Ui ui, int size, int weight, int color, boolean live) {
         super(ui.activity);
@@ -21,6 +22,8 @@ public final class StateText extends FrameLayout {
         old.setVisibility(GONE);
         if (live) setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
     }
+
+    public void soft(boolean value) { soft = value; }
 
     private TextView line(int size, int weight, int color) {
         TextView text = new TextView(getContext());
@@ -59,9 +62,19 @@ public final class StateText extends FrameLayout {
         current.setVisibility(VISIBLE);
         if (animate) {
             TextView outgoing = old;
-            outgoing.animate().alpha(0).translationY(-ui.dp(8)).setInterpolator(Ui.EASE).setDuration(158)
-                .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
-            ui.enter(current, 42, false);
+            if (soft) {
+                outgoing.animate().alpha(0).translationY(-ui.dp(3)).setInterpolator(Ui.EASE).setDuration(140)
+                    .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
+                current.setAlpha(0);
+                current.setTranslationY(ui.dp(3));
+                current.animate().alpha(1).translationY(0).setInterpolator(Ui.EASE).setDuration(160).setStartDelay(0).start();
+            } else {
+                outgoing.animate().alpha(0).translationY(-ui.dp(6)).setInterpolator(Ui.EASE).setDuration(140)
+                    .withEndAction(() -> outgoing.setVisibility(View.GONE)).start();
+                current.setAlpha(0);
+                current.setTranslationY(ui.dp(6));
+                current.animate().alpha(1).translationY(0).setInterpolator(Ui.EASE).setDuration(180).setStartDelay(20).start();
+            }
         } else {
             old.setVisibility(GONE);
             current.setAlpha(1);

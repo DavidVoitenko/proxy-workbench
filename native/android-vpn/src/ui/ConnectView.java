@@ -49,7 +49,7 @@ public final class ConnectView extends FrameLayout {
         setTranslationY(previousCenter - (top + bottom)*.5f);
         setScaleX(ratio);
         setScaleY(ratio);
-        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(280).start();
+        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(240).start();
     }
 
     public ConnectView(Ui ui, Runnable press) {
@@ -132,7 +132,7 @@ public final class ConnectView extends FrameLayout {
             startLight = light;
             startWarm = heat;
             startRing = ring;
-            began = animate ? now : now - 700;
+            began = animate ? now : now - 500;
             diameter = ui.dp(dp);
             boolean search = next == Model.State.SEARCHING;
             boolean connected = next == Model.State.CONNECTED || next == Model.State.WEAK;
@@ -144,7 +144,10 @@ public final class ConnectView extends FrameLayout {
             glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));
             glyph.setLayoutParams(new LinearLayout.LayoutParams(icon,icon));
             label.setTextColor(color);
-            label.setTextSize(ui.large() ? 17 : connected ? (ui.low() ? 19 : 21) : search ? 18 : (ui.low() ? 22 : 24));
+            float baseSize = ui.large() ? 17 : connected ? (ui.low() ? 19 : 21) : search ? 18 : (ui.low() ? 22 : 24);
+            float fontScale = ui.activity.getResources().getConfiguration().fontScale;
+            if (!ui.large() && fontScale > 1.15f) baseSize /= Math.max(1f, fontScale / 1.15f);
+            label.setTextSize(baseSize);
             label.setPadding(0,ui.dp(8),0,0);
             label.setText(title);
             label.setMaxWidth(search && !ui.large() ? ui.dp(132) : diameter);
@@ -152,7 +155,13 @@ public final class ConnectView extends FrameLayout {
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             setFocusable(!search);
             setContentDescription(title);
-            if (animate) ui.enter(words,0,false);
+            if (animate) {
+                words.animate().cancel();
+                words.setAlpha(.45f);
+                words.setScaleX(.95f);
+                words.setScaleY(.95f);
+                words.animate().alpha(1f).scaleX(1f).scaleY(1f).setInterpolator(Ui.EASE).setDuration(180).start();
+            }
             requestLayout();
         }
         if (fraction != value) {
@@ -166,7 +175,7 @@ public final class ConnectView extends FrameLayout {
     @Override protected void onMeasure(int w, int h) {
         int width = MeasureSpec.getSize(w);
         int d = Math.min(width-ui.dp(24),diameter);
-        int max = Math.round(d * .82f);
+        int max = Math.round(d * .76f);
         words.measure(MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int height = Math.max(d, Math.round(words.getMeasuredHeight() * 1.35f));
         setMeasuredDimension(width,height+ui.dp(PAD_DP));
@@ -204,7 +213,7 @@ public final class ConnectView extends FrameLayout {
         if (state == null) return;
         long now = SystemClock.uptimeMillis();
         boolean motion = Ui.motion();
-        float blend = motion ? ease(now-began,300) : 1;
+        float blend = motion ? ease(now-began,240) : 1;
         float track = motion ? ease(now-counted,220) : 1;
         shown = fromFraction + (fraction-fromFraction)*track;
         light = startLight*(1-blend)+(state == Model.State.CONNECTED ? blend : 0);
@@ -258,14 +267,14 @@ public final class ConnectView extends FrameLayout {
             brush(null,ui.dark ? 0x22FFFFFF : 0x18042E22,1f,0);
             c.drawCircle(0,0,99f,p);
         }
-        if (motion && now-pressedAt<320) {
-            float t = ease(now-pressedAt,320);
+        if (motion && now-pressedAt<240) {
+            float t = ease(now-pressedAt,240);
             brush(null,Color.WHITE,1-t,2-t);
             c.drawCircle(0,0,6+109*t,p);
         }
         c.restore();
         removeCallbacks(frame);
-        boolean busy = ring > .001f || blend < 1f || Math.abs(shown - fraction) > .002f || size != goal || velocity != 0f || now - pressedAt < 320;
+        boolean busy = ring > .001f || blend < 1f || Math.abs(shown - fraction) > .002f || size != goal || velocity != 0f || now - pressedAt < 240;
         if (visible && active && motion && busy && getLocalVisibleRect(viewport))
             postDelayed(frame, 24);
     }
