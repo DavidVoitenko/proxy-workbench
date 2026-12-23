@@ -93,6 +93,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private long callsEnd;
     private static final long CALLS_MS = 7_000, CALLS_LIMIT_MS = 60_000; // for the answer of one server, and for the whole search
     private boolean gamesWished, games, gamesMissed; // a server with the lowest UDP answer time for games
+    private boolean taskWished, taskSearch, taskMissed; // a server chosen for the person's selected task
     private boolean autoRotating, rotateAborted, upgrading;
     private Network upgradedNet;
     private final Runnable upgradeTick = this::beginUpgrade;
@@ -393,6 +394,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     /** The ticked ones, which the next server has to serve. A search for them in vain, or a tick alone, asks nothing of a later one. */
     static Set<String> needed(Context context, OpenNodes state) {
         Set<String> wanted = pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.wanted(context);
+        if (wanted.isEmpty() && TaskStore.get(context) == Task.Kind.AI && !pinnedByHand(context, state) && !prefs(context).getBoolean("services_rest", false)) {
+            wanted = new java.util.LinkedHashSet<>(ServiceDesk.catalog(context).ids());
+        }
         if (!wanted.isEmpty()) wanted.removeIf(state::past); // goes past every server, so none has to open it
         if (RUN.site == null) return wanted;
         wanted = new java.util.LinkedHashSet<>(wanted);
@@ -473,6 +477,27 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     public static boolean gamesRunning() { return RUN.games && RUN.search.running(); }
     public static boolean gamesMissed() { return RUN.gamesMissed; }
     public static int gamesSampled() { return RUN.gamesSampled; }
+
+    /** Saves the chosen task and, when connected, looks for a better server without breaking the present connection. */
+    public static void forTask(MainActivity app, Task.Kind kind) {
+        Task.Kind next = kind == null ? Task.Kind.ANY : kind;
+        TaskStore.set(app, next);
+        RUN.taskMissed = false;
+        if (next == Task.Kind.ANY || !TunnelService.openSession() || !TunnelService.health.good() || app.starting() || TunnelService.alone()) {
+            RUN.refresh();
+            return;
+        }
+        if (next == Task.Kind.AI) {
+            seek(app);
+            return;
+        }
+        RUN.taskWished = true;
+        RUN.begin(app, strangers(app), country(app), false);
+        RUN.taskWished = false;
+    }
+
+    public static boolean taskRunning() { return RUN.taskSearch && RUN.search.running(); }
+    public static boolean taskMissed() { return RUN.taskMissed; }
 
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
@@ -657,6 +682,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         callsEnd = SystemClock.elapsedRealtime() + CALLS_LIMIT_MS;
         games = gamesWished;
         gamesWished = gamesMissed = false;
+        taskSearch = taskWished;
+        taskWished = taskMissed = false;
         gamesSampled = 0;
         gamesEnd = 0;
         gamesOriginKey = games ? TunnelService.lastKey() : null;
@@ -793,6 +820,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
         RUN.callsMissed = false; // nobody has waited for the end
         RUN.gamesMissed = false;
+        RUN.taskMissed = false;
+        RUN.taskSearch = false;
         RUN.unmet = null;
         RUN.site = null;
         RUN.refresh();
@@ -1129,6 +1158,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             origin = null;
             calls = false; // whatever replaces this server later only has to work
             games = false;
+            taskSearch = false;
             gamesSampled = 0;
             gamesEnd = 0;
             sought = false;
@@ -1523,6 +1553,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         origin = null;
         hid = false;
         games = gamesMissed = false;
+        taskSearch = false;
         gamesSampled = 0;
         gamesEnd = 0;
         remember(null);
@@ -1566,10 +1597,12 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         } else {
             // AUTO would let the core try strangers too. Find a live personal key and pin just that one.
             AutoWay run = search;
+            Task.Kind activeTask = TaskStore.get(context);
             new Thread(() -> {
                 OpenNodes own = AutoWay.candidates(state, false);
+                OpenNodes ordered = activeTask.measured() ? OpenNodes.of(Task.order(own.nodes, activeTask, sight)) : own;
                 main.post(() -> {
-                    if (run == search && run.current() == Way.OWN) check(there(own), false);
+                    if (run == search && run.current() == Way.OWN) check(there(ordered), false);
                 });
             }, "own-keys").start();
         }
@@ -1654,6 +1687,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         clearWork();
         origin = null;
         games = gamesMissed = false;
+        taskSearch = taskMissed = false;
         gamesSampled = 0;
         gamesEnd = 0;
         shown(false);
@@ -1825,6 +1859,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 found = Known.there(context, code, portion, node -> skip.contains(node.key), seen, true, false);
             }
             if (Safety.checkedOnly(context) || upgrading) found.removeIf(node -> !Verify.checked(node));
+            Task.Kind activeTask = TaskStore.get(context);
+            if (activeTask.measured()) found = Task.order(found, activeTask, seen);
             OpenNodes some = OpenNodes.strangers(found);
             main.post(() -> {
                 if (downloading != task || run != search || !strangersAllowed()) return;
@@ -2030,8 +2066,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             return;
         }
         OpenNodes list = all;
+        Task.Kind activeTask = TaskStore.get(context);
         new Thread(() -> {
-            OpenNodes some = Known.ordered(context, list, now, known);
+            OpenNodes some = Known.ordered(context, list, now, known, activeTask);
             int most = ReserveKeeper.metered(context) ? SMALL : WAVE;
             OpenNodes wave = some.nodes.size() <= most ? some : OpenNodes.strangers(some.nodes.subList(0, most));
             main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
@@ -2074,14 +2111,19 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Queue.Kind known = learned.kind;
         Set<String> mine = new HashSet<>();
         for (OpenNodes.Node node : own) mine.add(node.key);
+        Task.Kind activeTask = TaskStore.get(context);
         new Thread(() -> {
             // Behind the reserve of a closed network any server may stand, because only the first one has to be reached here.
-            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.welcome(context, Known.merge(some, Known.all(context))) : Known.ordered(context, Known.merge(some, Known.all(context)), now, known);
+            OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE ? Known.welcome(context, Known.merge(some, Known.all(context))) : Known.ordered(context, Known.merge(some, Known.all(context)), now, known, activeTask);
             java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
             boolean needChecked = Safety.checkedOnly(context) || upgrading;
             strangers.removeIf(node -> mine.contains(node.key) || Safety.bad(context, node) || needChecked && !Verify.checked(node));
             java.util.List<OpenNodes.Node> ownFiltered = new java.util.ArrayList<>(own);
             if (needChecked) ownFiltered.removeIf(node -> !Verify.checked(node));
+            if (activeTask.measured()) {
+                ownFiltered = Task.order(ownFiltered, activeTask, now);
+                strangers = Task.order(strangers, activeTask, now);
+            }
             Pairs.Quest quest = Pairs.quest(ownFiltered, strangers, later, first, wanted, node -> Known.place(context, node),
                 node -> skip.contains(node.key), Known.met(context, state), Pairs.secondHosts(state));
             main.post(() -> { if (run == search && run.current() == way && checking == null) seek(quest, way, network, more); });
@@ -2111,14 +2153,19 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         for (OpenNodes.Node node : own) mine.add(node.key);
         // A search beside a running sealed connection takes the other registration, or it would steal the answers of that connection.
         String busy = TunnelService.openSession() && Pairs.chosenWarp(state) ? Pairs.warpKey(state.nodes.get(state.index())) : null;
+        Task.Kind activeTask = TaskStore.get(context);
         new Thread(() -> {
             OpenNodes others = !strange ? OpenNodes.EMPTY : way == Way.RESERVE
                 ? Known.welcome(context, Known.merge(some, Known.all(context)))
-                : Known.ordered(context, Known.merge(some, Known.all(context)), now, known);
+                : Known.ordered(context, Known.merge(some, Known.all(context)), now, known, activeTask);
             java.util.List<OpenNodes.Node> strangers = new java.util.ArrayList<>(others.nodes);
             strangers.removeIf(node -> mine.contains(node.key) || Safety.bad(context, node) || !Pairs.canCarryWarp(node) || needChecked && !Verify.checked(node));
             java.util.List<OpenNodes.Node> ownFiltered = new java.util.ArrayList<>(own);
             ownFiltered.removeIf(node -> !Pairs.canCarryWarp(node) || needChecked && !Verify.checked(node));
+            if (activeTask.measured()) {
+                ownFiltered = Task.order(ownFiltered, activeTask, now);
+                strangers = Task.order(strangers, activeTask, now);
+            }
             Map<String, Object> account = Warp.free(context, busy);
             if (account == null) {
                 java.util.List<OpenNodes.Node> helpers = new java.util.ArrayList<>(ownFiltered);
@@ -2168,6 +2215,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         total = quest.list.nodes.size();
         java.util.List<Pairs.Found> found = new java.util.ArrayList<>();
         Map<Integer, Integer> answers = new java.util.HashMap<>();
+        boolean[] pairTaskMissed = {false};
         CoreSession[] mine = {null};
         CoreSession run = mine[0] = checking = new CoreSession(context, quest.list, null, network, SystemClock.elapsedRealtime() + 80_000, report -> {
             search.tick();
@@ -2176,6 +2224,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 answers.putAll(report.delays);
                 found.clear();
                 found.addAll(report.couples);
+                pairTaskMissed[0] = report.taskMissed;
             }
             refresh();
         }, null, result -> {
@@ -2185,6 +2234,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
             if (!CoreSession.current(networks, network, false) && lostNetwork(network, next -> seek(quest, way, next, more))) return;
             if (result == Pool.Check.PASSED && !found.isEmpty()) {
+                if (pairTaskMissed[0] && search.moving() && taskSearch) {
+                    taskMissed = true;
+                    taskSearch = false;
+                    search.giveUp();
+                    refresh();
+                    return;
+                }
+                taskMissed = pairTaskMissed[0];
                 try {
                     OpenNodes choice = Pairs.choice(saved.state, quest, found, AutoWay.strange(way), worn);
                     if (choice == null) none("no_pair");
@@ -2206,6 +2263,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Set<String> services = needed(context, saved.state);
         Map<String, Object> question = ServiceDesk.catalog(context).question(services);
         question.put("Proof", AutoWay.strange(way));
+        Task.Kind activeTask = TaskStore.get(context);
+        if (activeTask.measured()) {
+            question.put("Task", activeTask.wire());
+            if (!Task.allowVideoDownload(ReserveKeeper.metered(context), pressed)) question.put("TaskMetered", true);
+        }
         run.needs(question);
         if (!services.isEmpty() && saved.state.hide) run.hiding();
         new Thread(run, "test-pairs").start();
@@ -2223,16 +2285,53 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         }
         String wanted = strange ? wanted(context, saved.state) : null; // then a server counts only when sites see this country behind it
         boolean forGames = games;
+        Task.Kind activeTask = TaskStore.get(context);
+        boolean taskMode = !forGames && !calls && activeTask.measured()
+            && !(activeTask == Task.Kind.VIDEO && !Task.allowVideoDownload(ReserveKeeper.metered(context), pressed));
         if (forGames && gamesEnd == 0) gamesEnd = SystemClock.elapsedRealtime() + Calls.LIMIT_MS;
         long leftMs = forGames ? Math.max(0, gamesEnd - SystemClock.elapsedRealtime()) : 0;
         int priorSampled = gamesSampled;
         Map<Integer, Integer> measuredUdp = new java.util.LinkedHashMap<>();
+        Map<Integer, Task.Sample> taskSamples = new java.util.LinkedHashMap<>();
+        long[] taskStartMs = {0L};
+        boolean[] engineTaskMissed = {false};
         boolean[] settled = {false};
         Known.Shown shown = new Known.Shown(context, list);
         int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
         Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
         Set<String> answeredKeys = new HashSet<>(), cutKeys = new HashSet<>();
         CoreSession[] mine = {null};
+        Runnable settleTask = () -> {
+            if (settled[0] || search.current() != way) return;
+            settled[0] = true;
+            main.removeCallbacks(settleFor);
+            Task.Decision decision = Task.decide(activeTask, new java.util.ArrayList<>(taskSamples.values()));
+            if (decision.picked >= 0 && decision.picked < list.nodes.size()) {
+                boolean matched = decision.matched && !engineTaskMissed[0];
+                if (!matched && search.moving() && taskSearch) {
+                    taskMissed = true;
+                    taskSearch = false;
+                    if (checking != null) checking.cancel();
+                    checking = null;
+                    search.giveUp();
+                    refresh();
+                    return;
+                }
+                taskMissed = !matched;
+                take(list, decision.picked);
+                return;
+            }
+            if (checking != null) checking.cancel();
+            checking = null;
+            if (strange) {
+                sight = sight.observe(list.nodes, answeredKeys, cutKeys);
+                for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
+                shown.end();
+            }
+            if (more && way == Way.PUBLIC && search.current() == way) further();
+            else none("no_key");
+            refresh();
+        };
         Runnable settleGames = () -> {
             if (settled[0] || search.current() != way) return;
             settled[0] = true;
@@ -2310,6 +2409,17 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     }
                     continue;
                 }
+                if (taskMode) {
+                    if (report.taskMissed) engineTaskMissed[0] = true;
+                    if (!halfway) {
+                        alive.add(candidate);
+                        int kbpsVal = report.kbps.getOrDefault(row.getKey(), 0);
+                        int udpVal = report.udp.getOrDefault(row.getKey(), 0);
+                        int spreadVal = report.spread.getOrDefault(row.getKey(), -1);
+                        taskSamples.put(row.getKey(), new Task.Sample(row.getKey(), row.getValue(), kbpsVal, udpVal, spreadVal, Verify.checked(candidate)));
+                    }
+                    continue;
+                }
                 // The order of the reserve says more than a delay: approved addresses are its first ones.
                 boolean isChecked = Verify.checked(candidate);
                 int rank = way == Way.RESERVE ? row.getKey() : Verify.effectiveDelay(candidate, row.getValue());
@@ -2364,6 +2474,23 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 refresh();
                 return;
             }
+            if (taskMode) {
+                if (strange && !alive.isEmpty()) ReserveKeeper.alive(context, alive);
+                if (report.taskMissed) engineTaskMissed[0] = true;
+                int measuredCount = 0;
+                for (Task.Sample sample : taskSamples.values()) {
+                    if (activeTask == Task.Kind.VIDEO ? sample.kbps > 0 : sample.udpMs != 0) measuredCount++;
+                }
+                if (asks && !taskSamples.isEmpty() && taskStartMs[0] == 0L) {
+                    taskStartMs[0] = SystemClock.elapsedRealtime();
+                    main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) settleTask.run(); }, Task.EXTRA_BUDGET_MS);
+                }
+                if (asks && (measuredCount >= Task.CANDIDATES_MAX || (measuredCount >= Task.CANDIDATES_MIN && taskStartMs[0] > 0L && SystemClock.elapsedRealtime() - taskStartMs[0] >= 2_500L))) {
+                    settleTask.run();
+                }
+                refresh();
+                return;
+            }
             if (best < 0 && spare >= 0) {
                 // It has to do only when no better one answers soon.
                 if (cut[0] < 0) main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, cut[0]); }, CUT_MS);
@@ -2391,6 +2518,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 settleGames.run();
                 return;
             }
+            if (taskMode) {
+                settleTask.run();
+                return;
+            }
             // They all had their turn. A core that could not start names none of them, and one that is refused by a service
             // answers: both would come back at once and for ever.
             if (strange) {
@@ -2413,10 +2544,13 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             Map<String, Object> question = ServiceDesk.catalog(context).question(services);
             question.put("Proof", strange);
             if (forGames) question.put("Calls", true);
+            if (taskMode) question.put("Task", activeTask.wire());
             run.needs(question);
             if (!services.isEmpty() && saved.state.hide) run.hiding();
         } else if (forGames) {
             run.needs(java.util.Collections.singletonMap("Calls", true));
+        } else if (taskMode) {
+            run.needs(java.util.Collections.singletonMap("Task", activeTask.wire()));
         }
         if (wanted != null) run.places();
         new Thread(run, "test-keys").start();

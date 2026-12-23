@@ -32,6 +32,8 @@ import org.proxyworkbench.vpn.search.Countries;
 import org.proxyworkbench.vpn.search.Must;
 import org.proxyworkbench.vpn.search.NetState;
 import org.proxyworkbench.vpn.search.Shield;
+import org.proxyworkbench.vpn.search.Task;
+import org.proxyworkbench.vpn.search.TaskStore;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.Kind;
@@ -255,6 +257,7 @@ public final class HomeScreen extends Screen {
                 : on || weak ? (hasRecent ? (low ? 120 : compact ? 140 : 160) : (low ? 124 : compact ? 148 : 172))
                 : search ? (low ? 132 : compact ? 154 : 176)
                 : (low ? (net != NetState.Kind.UNKNOWN ? 164 : 176) : compact ? 208 : 244);
+            if (low && ui.large() && !landscape) lensDp = Math.min(lensDp, on || weak ? 114 : 148);
             lens.show(now.state, now.fraction, lensDp);
         }
         // Step and proving update StepTrack in place without rebuilding foot.
@@ -262,7 +265,7 @@ public final class HomeScreen extends Screen {
         boolean hotspot = on && !pool && LocalPage.hotspot();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed() + ":" + TunnelService.health.taskMissed + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -286,6 +289,7 @@ public final class HomeScreen extends Screen {
                 if (paused) pausedFoot(code);
                 else {
                     country(code,Face.word("country"),Shield.level(app) == Shield.Level.SEALED ? Kind.SEALED : Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
+                    taskLine(TaskStore.get(app), false);
                     sessionSummaryCard();
                 }
                 recentCountries(code);
@@ -361,6 +365,7 @@ public final class HomeScreen extends Screen {
             steps(12);
             return;
         }
+        taskLine(TaskStore.get(app), true);
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
         if (!now.services.isEmpty()) services(); // these two only for whoever has chosen services or sites
         must();
@@ -392,6 +397,7 @@ public final class HomeScreen extends Screen {
         resume.setLayoutParams(Ui.wide(0));
         country(code, Face.word("country"), Shield.level(app) == Shield.Level.SEALED ? Kind.SEALED : Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,
             code == null ? Face.word("fastest") : Countries.name(code));
+        taskLine(TaskStore.get(app), false);
         if (foot.getChildCount() > 1) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) foot.getChildAt(1).getLayoutParams();
             lp.topMargin = ui.dp(12);
@@ -538,6 +544,38 @@ public final class HomeScreen extends Screen {
         });
         ui.touch(note, () -> app.open(new RotateScreen()));
         Ui.hug(note);
+    }
+
+    private void taskLine(Task.Kind task, boolean connected) {
+        String label = task == Task.Kind.ANY ? t("task_home_any") : t(task.connectedKey());
+        int color = task == Task.Kind.ANY ? ui.ink() : ui.emerald();
+        TextView line = ui.type(foot, label, compact ? 14 : 15, 550);
+        line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        line.setTextColor(color);
+        line.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+        line.setCompoundDrawablePadding(ui.dp(7));
+        android.graphics.drawable.Drawable sign = ui.line(task.icon());
+        sign.setTint(color);
+        sign.setBounds(0, 0, ui.dp(18), ui.dp(18));
+        line.setCompoundDrawablesRelative(sign, null, null, null);
+        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2, -2);
+        middle.gravity = Gravity.CENTER_HORIZONTAL;
+        middle.topMargin = ui.dp(low ? 2 : 6);
+        line.setLayoutParams(middle);
+        ui.touch(line, () -> app.open(new TaskScreen()));
+        line.setContentDescription(Lang.join(t("task_title") + ":", label));
+        line.setTooltipText(t("task_title"));
+        Ui.hug(line);
+        if (connected && (AutoRun.taskMissed() || TunnelService.health.taskMissed)) {
+            TextView fallback = ui.type(foot, t("task_fallback"), compact ? 13 : 14, 500);
+            fallback.setTextColor(ui.warn());
+            fallback.setGravity(Gravity.CENTER);
+            fallback.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
+            fallback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
+            fp.gravity = Gravity.CENTER_HORIZONTAL;
+            fallback.setLayoutParams(fp);
+        }
     }
 
     /** One quiet line below the country card when the app already knows this network. */

@@ -211,6 +211,8 @@ type openRequest struct {
 	Trace        string   // the page that names the country of an exit, for their published lists
 	Places       bool     // of a check: which country sites see behind every server that answers
 	Calls        bool     // of a check: UDP answer time through every server that answers, see calls.go
+	Task         string   // "", "video", "calls" or "games", see task.go
+	TaskMetered  bool     // on a metered network automatic video downloads are skipped
 	Seed         uint64   // per-device random seed for spreading among servers of similar speed (local IPC only)
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
@@ -237,10 +239,14 @@ type report struct {
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
 	// Of a check with Places: two letters for every position whose country sites have seen.
 	Places map[int]string `json:"places,omitempty"`
-	Udp    [][2]int       `json:"udp,omitempty"`   // of a check with Calls: position, ms (-1 when no datagram came back)
+	Udp    [][2]int       `json:"udp,omitempty"`   // of a check with Calls or Task: position, ms (-1 when no datagram came back)
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first
+
+	Kbps       [][2]int `json:"kbps,omitempty"`        // of a check with Task=video: position, kbps
+	Spread     [][2]int `json:"spread,omitempty"`      // of a check with Task=calls/games: position, ms spread (max-min)
+	TaskMissed bool     `json:"task_missed,omitempty"` // true when no server fit the requested task and fallback was used
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
@@ -629,7 +635,7 @@ func framed(conn io.Reader, request any) bool {
 func (r openRequest) valid() bool {
 	return (r.Tor == nil || len(r.Nodes) == 1 && r.Tor.valid()) && len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) &&
 		len(r.Country) <= 2 && validDomains(r.Domains) && len(r.Direct) <= 256 && validDomains(r.Direct) &&
-		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace)
+		(len(r.Notice) == 0 || len(r.Notice) == 2 && len(r.Notice[0])+len(r.Notice[1]) <= 2000) && validNeeds(r.Services, r.Trace) && validTask(r.Task)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {

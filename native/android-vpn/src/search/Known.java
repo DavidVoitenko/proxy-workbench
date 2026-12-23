@@ -187,6 +187,11 @@ public final class Known {
 
     /** In the order to test them here and now. Stars stay strictly first in exact order. */
     static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
+        return ordered(context, nodes, sight, passes, Task.Kind.ANY);
+    }
+
+    /** Same as above, reordering non-starred candidates for the chosen task without dropping any. */
+    static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes, Task.Kind task) {
         Finds found = finds();
         Worked worked = worked(context);
         List<OpenNodes.Node> allowed = welcome(context, nodes.nodes);
@@ -196,8 +201,10 @@ public final class Known {
             if (row != null && row.star) stars.add(node);
             else rest.add(node);
         }
+        List<OpenNodes.Node> orderedRest = Queue.order(rest, worked::contains, sight, passes, seed(context));
+        if (task != null && task.measured()) orderedRest = Task.order(orderedRest, task, sight);
         List<OpenNodes.Node> ordered = new ArrayList<>(stars);
-        ordered.addAll(Queue.order(rest, worked::contains, sight, passes, seed(context)));
+        ordered.addAll(orderedRest);
         return OpenNodes.strangers(ordered);
     }
 

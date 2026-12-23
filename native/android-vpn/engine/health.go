@@ -275,16 +275,17 @@ type pilot struct {
 	called  int
 	rings   chan rung
 	// The looks at certificates through a stranger's server, see guard.go.
-	looking bool
-	proved  int // the node of the last look, else -1
-	due     time.Time
-	loaded  int64 // bytes that had come before it
-	mute    int   // looks in a row in which none of the sites has answered
-	proofs  chan finding
-	leave   bool                  // the node in use is closed since a moment ago
-	plain   [3]int32              // as the parent knows it
-	carrier atomic.Int32          // node exposed to shared local devices, -1 when unavailable
-	test    func(sample bool) int // one request through the node in use
+	looking    bool
+	proved     int // the node of the last look, else -1
+	due        time.Time
+	loaded     int64 // bytes that had come before it
+	mute       int   // looks in a row in which none of the sites has answered
+	proofs     chan finding
+	leave      bool                  // the node in use is closed since a moment ago
+	taskMissed bool                  // no server fit the requested task during spare selection
+	plain      [3]int32              // as the parent knows it
+	carrier    atomic.Int32          // node exposed to shared local devices, -1 when unavailable
+	test       func(sample bool) int // one request through the node in use
 }
 
 func (p *pilot) syncCarrier() {
@@ -350,6 +351,7 @@ func (p *pilot) send() bool {
 	if p.now.Calls = 0; p.chosen >= 0 && p.called == p.chosen {
 		p.now.Calls = p.call
 	}
+	p.now.TaskMissed = p.taskMissed
 	if p.plain = ward.Load().counted(); p.plain != [3]int32{} {
 		p.now.Plain = &[3]int32{p.plain[0], p.plain[1], p.plain[2]}
 	}
@@ -457,7 +459,7 @@ func (p *pilot) check() bool {
 	if rest == nil {
 		p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	}
-	for _, at := range p.ranked() {
+	for _, at := range p.rankForTask(p.ranked()) {
 		p.use(at)
 		if real := p.test(false); real > 0 {
 			p.report(real)
@@ -673,7 +675,7 @@ func (p *pilot) sample() {
 			break
 		}
 		p.cut[at] = true
-		if next := p.ranked(); len(next) > 0 && next[0] != at {
+		if next := p.rankForTask(p.ranked()); len(next) > 0 && next[0] != at {
 			p.use(next[0])
 			if p.test(false) == 0 {
 				p.use(at)

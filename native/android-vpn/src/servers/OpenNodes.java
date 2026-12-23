@@ -1081,7 +1081,10 @@ public final class OpenNodes {
         public final int form;                                      // of a session without a server: the first bytes that open sites here
         public final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         public final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
-        public final Map<Integer, Integer> udp;                     // of a check with Calls: UDP answer ms (-1 when none)
+        public final Map<Integer, Integer> udp;                     // of a check with Calls or Task: UDP answer ms (-1 when none)
+        public final Map<Integer, Integer> kbps;                    // of a check with Task=video: measured kbps
+        public final Map<Integer, Integer> spread;                  // of a check with Task=calls/games: UDP spread ms
+        public final boolean taskMissed;                            // no candidate fit the requested task; fallback used
         public final Proof proof;                                   // a look at the certificates, or null. Told once
         public final boolean proving;                               // with hide(): nothing passes yet, because the address is being compared
         public final List<Integer> doubt = new ArrayList<>();       // and of these servers nobody could tell
@@ -1105,6 +1108,9 @@ public final class OpenNodes {
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
             udp = pairs(document, "udp");
+            kbps = pairs(document, "kbps");
+            spread = pairs(document, "spread");
+            taskMissed = Json.flag(document, "task_missed");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());
