@@ -24,7 +24,7 @@ Pilih **Internet** di sebelah kiri, lalu lihat baris besar. Baris itu menjelaska
 | **Terhubung** atau **Aktif, tanpa server**, tetapi situs tetap tidak terbuka | Muat ulang halaman. Masih tidak terbuka? Tekan **Semua cara dan setelan**, lalu **Cari tahu alasan situs tidak terbuka**, kemudian [masukkan alamatnya](site-does-not-open.md). |
 | **Koneksi lemah** | Tunggu sebentar. Aplikasi sedang mencari server lain. |
 | **Belum berhasil** | Tekan **Coba lagi**, lalu coba jaringan Wi-Fi lain atau hotspot ponsel. |
-| **Tidak ada koneksi** | Periksa Wi-Fi atau kabel. Aplikasi tidak dapat membantu jika tidak ada koneksi internet sama sekali. |
+| **Tidak ada koneksi** | Periksa Wi-Fi atau kabel. Aplikasi tidak dapat membantu tanpa koneksi internet. |
 
 ## Proxy pribadi Anda tidak merespons
 
@@ -41,14 +41,14 @@ Ambil foto bagian ini sekarang: tanpa internet, Anda tidak dapat membukanya.
 1. Jalankan Proxy Workbench dan pilih **Internet**. Apakah tertulis bahwa setelan jaringan komputer belum dipulihkan? Tekan **Detail**, lalu **Pulihkan setelan**. Jika tombol besar bertuliskan **Putuskan**, tekan tombol itu.
 2. Aplikasi tidak dapat dimulai? Matikan proxy secara manual.
    - **Windows:** buka **Setelan → Jaringan & internet → Proxy**. Di bagian **Penyiapan proxy manual**, matikan **Gunakan server proxy**. Di Windows 11, tekan dahulu tombol di sampingnya dan akhiri dengan **Simpan**.
-   - **macOS:** buka **Setelan Sistem → Jaringan**, pilih koneksi Anda, lalu **Detail → Proxy**. Matikan **Proxy web (HTTP)** dan **Proxy web aman (HTTPS)**, lalu tekan **Oke**.
+   - **Mac:** buka **Setelan Sistem → Jaringan**, pilih koneksi Anda, lalu **Detail → Proxy**. Matikan **Proxy web (HTTP)** dan **Proxy web aman (HTTPS)**, lalu tekan **Oke**.
 
 ## Apakah semuanya baik-baik saja
 
-Di aplikasi ponsel, buka **Lainnya**, lalu **Bantuan**, dan ketuk baris pertama **Apakah semuanya baik-baik saja**. Baris yang sama juga muncul setelah koneksi gagal, di bagian **Cara lain**.
+Di aplikasi Android, buka **Lainnya**, lalu **Bantuan**, dan ketuk baris pertama **Apakah semuanya baik-baik saja**. Baris yang sama juga muncul setelah koneksi gagal, di bagian **Cara lain**.
 
 1. Ketuk **Periksa**.
-2. Aplikasi memeriksa secara berurutan koneksi internet, jam, jenis jaringan, VPN lain, izin VPN, daftar server, server cadangan, proses mulai mesin, koneksi saat ini, aturan baterai, notifikasi, ruang kosong, versi yang lebih baru, dan kerusakan terakhir.
+2. Aplikasi memeriksa secara berurutan internet, jam, jenis jaringan, VPN lain, izin VPN, daftar server, server cadangan, proses mulai mesin, koneksi saat ini, aturan baterai, notifikasi, ruang kosong, versi yang lebih baru, dan kerusakan terakhir.
 3. Setiap baris menampilkan status dan, jika aplikasi dapat membantu, satu tombol. Di bagian bawah ada satu petunjuk singkat tentang tindakan pertama.
 4. Jika ingin menghubungi pengelola proyek, ketuk **Salin laporan**. Teksnya tidak memuat alamat, nama jaringan, situs, atau aplikasi.
 
@@ -66,6 +66,6 @@ Semua orang dapat membacanya, jadi jangan pernah mengirim tautan, kata sandi, at
 
 - **Sistem tidak mengizinkan Anda membuka aplikasi.** Lihat [cara membukanya dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Proxy terlalu sedikit.** Lihat [Cari proxy gratis yang berfungsi](find-free-proxies.md).
-- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.md#if-it-did-not-work) atau [iPhone](phone-iphone.md#if-it-did-not-work).
+- **Aplikasi di ponsel tidak berfungsi.** Lihat [Android](phone-android.id.md#jika-tidak-berhasil) atau [iPhone](phone-iphone.md#if-it-did-not-work).
 
 Ada yang tidak berfungsi? Tanyakan kepada AI atau [hubungi pengelola proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions).
