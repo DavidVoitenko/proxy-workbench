@@ -20,6 +20,7 @@ final class FirstScreen extends Screen {
         risk.setPadding(0,ui.dp(6),0,ui.dp(14));
         card("people",true,permission);
         card("shield",false,permission);
+        ui.quiet(page,t("risk_title"),() -> app.open(new RiskScreen()));
     }
 
     private void card(String icon,boolean others,String permission) {

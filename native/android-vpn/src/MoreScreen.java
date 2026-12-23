@@ -111,6 +111,7 @@ final class MoreScreen extends Screen {
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
             case "ProxiesScreen": return new ProxiesScreen();
+            case "RiskScreen": return new RiskScreen();
             default: return null;
         }
     }

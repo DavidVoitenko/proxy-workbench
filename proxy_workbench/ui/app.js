@@ -273,15 +273,15 @@ const messages = {
     'help.faqTitle': 'Frequently Asked Questions',
     'help.faqSubtitle': 'Everything you need to know about proxies and privacy',
     'help.faq1Q': 'What is a proxy and why do I need it?',
-    'help.faq1A': 'A proxy acts as an intermediary between your device and the internet. Websites see the proxy\'s IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.',
+    'help.faq1A': "A proxy is somebody else’s computer that passes your requests on. A site sees its address instead of yours. But the owner of the proxy sees which sites you open, so do not enter passwords through free proxies.",
     'help.faq2Q': 'What is the difference between HTTP and SOCKS5?',
     'help.faq2A': 'HTTP/HTTPS proxies are designed for web browsers and websites. SOCKS5 handles TCP streams and DNS through the proxy. This local gateway does not implement SOCKS5 UDP ASSOCIATE, Telegram calls and games that require UDP are not supported here.',
     'help.faq3Q': 'Why do free proxies stop working after some time?',
-    'help.faq3A': 'Public proxies are hosted on servers worldwide and can be overloaded or restarted. Proxy Workbench includes an automatic Keep-Fresh (Watch) mode that continually re-checks working proxies every few minutes in the background, keeping your pool 100% active!',
+    'help.faq3A': "Strangers run them and can switch them off or overload them at any moment. Watch mode checks the working proxies again and again in the background, so that the list stays fresh.",
     'help.faq4Q': 'How does the Local Rotating Gateway (127.0.0.1:8899) work?',
     'help.faq4A': 'Instead of copying dozens of proxy addresses manually into your apps, you configure only one address: 127.0.0.1:8899. The gateway automatically routes each new connection through the best verified proxy, instantly switching if any proxy drops.',
     'help.faq5Q': 'Where is my data stored and is it private?',
-    'help.faq5A': '100% of your data, history, and settings are stored locally on your own computer in the data/ folder. The application is completely offline-first, has no tracking, no cloud telemetry, and sends no personal data anywhere.',
+    'help.faq5A': "Settings, history and your keys stay on this computer. There is no account, no statistics and no tracking. But the lists of proxies, the proxies themselves and the sites you open or check do see requests from you.",
     'help.manageSettings': 'Settings Management',
     'help.manageSettingsDesc': 'Transfer check settings or saved Results filters and columns in separate JSON files.',
     'help.manageData': 'Storage Maintenance',
@@ -10052,7 +10052,7 @@ const messages = {
     'workspace.unblock.phone.i2Hint': "Other people opened them. The list renews itself",
     'workspace.unblock.phone.i3': "Without apps, over this Wi‑Fi",
     'workspace.unblock.phone.i3Hint': "While this computer is on and connected",
-    'workspace.unblock.phone.freeRisk': "Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.",
+    'workspace.unblock.phone.freeRisk': "Strangers run these servers and see which sites you open. Do not enter passwords or open your bank through them.",
     'workspace.unblock.phone.find': "Find servers and show the code",
     'workspace.unblock.phone.iPage': "Point the camera of the iPhone at the code and press the buttons on the page one after another: they install {app} and add the servers.",
     'workspace.unblock.phone.iPlace': "The phone must be in the same Wi‑Fi. If the camera does not open the page, type {address} in Safari. If the page asks for a code, it is {code}.",
@@ -10210,9 +10210,62 @@ const messages = {
     'workspace.unblock.home.siteSub': "Check it and open it",
     'workspace.unblock.own.link': "I have my own proxy",
     'workspace.unblock.free.ask': "Free servers",
-    'workspace.unblock.free.askText': "Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.",
+    'workspace.unblock.free.askText': "Strangers run these servers. The owner sees which sites you open. Do not enter passwords or open your bank.",
     'workspace.unblock.free.yes': "Got it, connect",
     'workspace.unblock.free.no': "Only without other people’s servers",
+    'workspace.unblock.safe.title': "How safe is it?",
+    'workspace.unblock.safe.lead': "A stranger’s server is fine for sites and videos. Do not use it for passwords, your bank, work or documents.",
+    'workspace.unblock.safe.who': "Who sees which sites you open",
+    'workspace.unblock.safe.free': "Free server",
+    'workspace.unblock.safe.free.sees': "Its owner, a stranger. The owner also sees your address.",
+    'workspace.unblock.safe.free.good': "Sites and videos without signing in",
+    'workspace.unblock.safe.free.never': "Passwords, your bank, work, documents, torrents",
+    'workspace.unblock.safe.proxy': "Free proxy",
+    'workspace.unblock.safe.proxy.sees': "Its owner, a stranger, and your provider too: the link to a proxy is usually not encrypted.",
+    'workspace.unblock.safe.proxy.good': "Public pages, and seeing how a site looks from another country",
+    'workspace.unblock.safe.paid': "Paid proxy or VPN",
+    'workspace.unblock.safe.paid.sees': "The seller, who also knows who paid. With a proxy without encryption, your provider too.",
+    'workspace.unblock.safe.paid.good': "Whatever you would trust the seller with",
+    'workspace.unblock.safe.paid.never': "Your bank and documents, unless you are sure of the seller",
+    'workspace.unblock.safe.own': "Your own server",
+    'workspace.unblock.safe.own.sees': "The hosting company sees where its traffic goes and knows who pays. No strangers.",
+    'workspace.unblock.safe.own.good': "Accounts, mail and everyday things. A bank may refuse the address of a server.",
+    'workspace.unblock.safe.own.never': "Sharing it with strangers: whatever they do will look as if you did it",
+    'workspace.unblock.safe.none': "Without a server",
+    'workspace.unblock.safe.none.sees': "Your provider, as usual.",
+    'workspace.unblock.safe.none.good': "Everything you do on the ordinary internet, your bank included",
+    'workspace.unblock.safe.none.never': "Hiding your address: sites see it",
+    'workspace.unblock.safe.sees': "Who sees",
+    'workspace.unblock.safe.good': "Good for",
+    'workspace.unblock.safe.never': "Not for",
+    'workspace.unblock.safe.protects': "What protects you",
+    'workspace.unblock.safe.lock': "The lock in the browser",
+    'workspace.unblock.safe.lock.text': "On an https:// page the owner of the server sees the name of the site, but not what you read and type. A page without the lock can be read and changed. If the browser warns about the certificate, close the page.",
+    'workspace.unblock.safe.forged': "Certificate checks",
+    'workspace.unblock.safe.forged.text': "Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.",
+    'workspace.unblock.safe.limits': "What the app cannot do",
+    'workspace.unblock.safe.limits.owner': "Tell who runs a free server and what they record. A check shows that the server works, not that you can trust it.",
+    'workspace.unblock.safe.limits.sites': "Check every site. A server may forge one that was not checked, and then only the browser warns you.",
+    'workspace.unblock.safe.limits.account': "Hide you from a site you have signed in to.",
+    'workspace.unblock.safe.limits.files': "Protect you from a virus in a file or from a fake site.",
+    'workspace.unblock.safe.limits.vpn': "Hide from your provider that you use a VPN.",
+    'workspace.unblock.safe.limits.copied': "Look after a proxy that you have copied into another program. These checks do not work there.",
+    'workspace.unblock.safe.after': "If you have already entered something through a stranger’s server",
+    'workspace.unblock.safe.after.1': "Disconnect. Do the rest over your ordinary internet.",
+    'workspace.unblock.safe.after.2': "Change the password on that site, and everywhere else you use the same one.",
+    'workspace.unblock.safe.after.3': "Turn on two-step sign-in: a password and a code.",
+    'workspace.unblock.safe.after.4': "In the settings of the account, sign out all other devices.",
+    'workspace.unblock.safe.after.5': "Was it a card? Call the bank on the number printed on the card.",
+    'workspace.unblock.safe.after.note': "If the page had the lock and the browser gave no warning, most likely nobody saw the password. It is still worth changing.",
+    'workspace.unblock.safe.rules': "What is up to you",
+    'workspace.unblock.safe.rules.law': "Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.",
+    'workspace.unblock.safe.rules.fair': "No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.",
+    'workspace.unblock.safe.rules.licence': "The app is free and comes without a warranty, as its licence says. This page is not legal advice.",
+    'workspace.unblock.safe.copied': "Strangers run free proxies: do not enter passwords through them.",
+    'workspace.unblock.safe.plain': "Pages without encryption",
+    'workspace.unblock.safe.plain.text': "The app does not let ordinary http:// pages through a stranger’s server: the owner could read and change them.",
+    'workspace.unblock.safe.two': "Two servers",
+    'workspace.unblock.safe.two.text': "The first sees your address but not the sites, the second sees the sites but not your address. It is slower and does not help if both belong to one person.",
     'workspace.unblock.step.network': "Checking the network",
     'workspace.unblock.step.servers': "Looking for working servers",
     'workspace.unblock.step.open': "Opening sites",
@@ -10736,15 +10789,15 @@ const messages = {
     'help.faqTitle': 'Частые вопросы и ответы',
     'help.faqSubtitle': 'Всё, что нужно знать о прокси и безопасности',
     'help.faq1Q': 'Что такое прокси и для чего они нужны?',
-    'help.faq1A': 'Прокси выступает промежуточным узлом между вашим устройством и интернетом. Сайты видят адрес прокси вместо вашего реального IP, что позволяет открывать заблокированные ресурсы, обходить ограничения провайдеров и сохранять приватность.',
+    'help.faq1A': "Прокси — это чужой компьютер, который передаёт ваши запросы дальше. Сайт видит его адрес вместо вашего. Но владелец прокси видит, какие сайты вы открываете, поэтому не вводите пароли через бесплатные прокси.",
     'help.faq2Q': 'В чём разница между HTTP, HTTPS и SOCKS5?',
     'help.faq2A': 'HTTP/HTTPS прокси предназначены для веб-страниц и браузеров. SOCKS5 передаёт TCP-потоки и DNS через прокси. Этот локальный шлюз не реализует SOCKS5 UDP ASSOCIATE, поэтому звонки Telegram и игры, которым нужен UDP, здесь не поддерживаются.',
     'help.faq3Q': 'Почему бесплатные прокси со временем перестают работать?',
-    'help.faq3A': 'Публичные прокси работают на серверах по всему миру и могут перегружаться или отключаться. В Proxy Workbench есть функция «Авто-перепроверка» (Watch mode): она в фоне регулярно проверяет рабочие прокси каждые N минут, поэтому в вашем списке всегда только живые адреса!',
+    'help.faq3A': "Их держат незнакомые люди, и такой прокси могут выключить или перегрузить в любую минуту. «Авто-перепроверка» (Watch mode) снова и снова проверяет рабочие прокси в фоне, чтобы список не устаревал.",
     'help.faq4Q': 'Как работает локальный шлюз (127.0.0.1:8899)?',
     'help.faq4A': 'Вам больше не нужно вручную копировать и менять IP в приложениях! Вы указываете один адрес 127.0.0.1:8899 в настройках Telegram или браузера. Шлюз сам автоматически направляет трафик через самый быстрый и стабильный прокси из вашего пула.',
     'help.faq5Q': 'Где хранятся мои данные и это безопасно?',
-    'help.faq5A': 'Все 100% данных, история и настройки хранятся исключительно локально на вашем компьютере в папке data/. Приложение работает автономно, не содержит трекеров, не отправляет никакой телеметрии и полностью приватно.',
+    'help.faq5A': "Настройки, история и ваши ключи остаются на этом компьютере. Учётной записи, статистики и слежки нет. Но списки прокси, сами прокси и сайты, которые вы открываете или проверяете, видят ваши запросы.",
     'help.manageSettings': 'Настройки приложения',
     'help.manageSettingsDesc': 'Переносите настройки проверки или сохранённые наборы фильтров и столбцов результатов отдельными файлами JSON.',
     'help.manageData': 'Очистка локальной базы',
@@ -20515,7 +20568,7 @@ const messages = {
     'workspace.unblock.phone.i2Hint': "Их открыли другие люди. Список обновляется сам",
     'workspace.unblock.phone.i3': "Без приложений, через этот Wi‑Fi",
     'workspace.unblock.phone.i3Hint': "Пока этот компьютер включён и подключён",
-    'workspace.unblock.phone.freeRisk': "Их открыли другие люди. Сайты и видео смотреть можно. Пароли и банк лучше без них.",
+    'workspace.unblock.phone.freeRisk': "Эти серверы держат незнакомые люди и видят, какие сайты вы открываете. Не вводите через них пароли и не открывайте банк.",
     'workspace.unblock.phone.find': "Найти серверы и показать код",
     'workspace.unblock.phone.iPage': "Наведите камеру iPhone на код и нажимайте кнопки на странице по очереди: они установят {app} и добавят серверы.",
     'workspace.unblock.phone.iPlace': "Телефон должен быть в том же Wi‑Fi. Если камера не открывает страницу, введите в Safari {address}. Если страница спросит код, введите {code}.",
@@ -20673,9 +20726,62 @@ const messages = {
     'workspace.unblock.home.siteSub': "Проверим и откроем",
     'workspace.unblock.own.link': "У меня есть свой прокси",
     'workspace.unblock.free.ask': "Бесплатные серверы",
-    'workspace.unblock.free.askText': "Их открыли другие люди. Сайты и видео смотреть можно. Пароли и банк лучше без них.",
+    'workspace.unblock.free.askText': "Эти серверы держат незнакомые люди. Владелец видит, какие сайты вы открываете. Не вводите пароли и не открывайте банк.",
     'workspace.unblock.free.yes': "Понятно, подключить",
     'workspace.unblock.free.no': "Только без чужих серверов",
+    'workspace.unblock.safe.title': "Насколько это безопасно?",
+    'workspace.unblock.safe.lead': "Чужой сервер годится для сайтов и видео. Пароли, банк, работу и документы через него не открывайте.",
+    'workspace.unblock.safe.who': "Кто видит, какие сайты вы открываете",
+    'workspace.unblock.safe.free': "Бесплатный сервер",
+    'workspace.unblock.safe.free.sees': "Его владелец, незнакомый человек. Он видит и ваш адрес.",
+    'workspace.unblock.safe.free.good': "Сайты и видео без входа в аккаунт",
+    'workspace.unblock.safe.free.never': "Пароли, банк, работа, документы, торренты",
+    'workspace.unblock.safe.proxy': "Бесплатный прокси",
+    'workspace.unblock.safe.proxy.sees': "Его владелец, незнакомый человек, и ваш провайдер тоже: связь с прокси обычно не зашифрована.",
+    'workspace.unblock.safe.proxy.good': "Открытые страницы и проверка, как сайт выглядит из другой страны",
+    'workspace.unblock.safe.paid': "Платный прокси или VPN",
+    'workspace.unblock.safe.paid.sees': "Продавец. Он знает и того, кто платил. Если прокси без шифрования, то и ваш провайдер.",
+    'workspace.unblock.safe.paid.good': "То, что вы готовы доверить продавцу",
+    'workspace.unblock.safe.paid.never': "Банк и документы, если не уверены в продавце",
+    'workspace.unblock.safe.own': "Свой сервер",
+    'workspace.unblock.safe.own.sees': "Хостинг видит, куда идёт трафик, и знает, кто платит. Незнакомых людей там нет.",
+    'workspace.unblock.safe.own.good': "Аккаунты, почта, обычные дела. Банк может не пустить с адреса сервера.",
+    'workspace.unblock.safe.own.never': "Раздавать незнакомым: всё, что они сделают, будет выглядеть как ваше",
+    'workspace.unblock.safe.none': "Без сервера",
+    'workspace.unblock.safe.none.sees': "Ваш провайдер, как обычно.",
+    'workspace.unblock.safe.none.good': "Всё, что вы делаете в обычном интернете, и банк тоже",
+    'workspace.unblock.safe.none.never': "Скрывать свой адрес: сайты его видят",
+    'workspace.unblock.safe.sees': "Кто видит",
+    'workspace.unblock.safe.good': "Подходит",
+    'workspace.unblock.safe.never': "Не подходит",
+    'workspace.unblock.safe.protects': "Что вас защищает",
+    'workspace.unblock.safe.lock': "Замок в браузере",
+    'workspace.unblock.safe.lock.text': "На странице https:// владелец сервера видит имя сайта, но не то, что вы читаете и пишете. Страницу без замка он может прочитать и изменить. Если браузер предупреждает о сертификате, закройте страницу.",
+    'workspace.unblock.safe.forged': "Проверка сертификатов",
+    'workspace.unblock.safe.forged.text': "Перед подключением приложение открывает через сервер настоящий сайт и проверяет его сертификат. Сервер, который его подменил, не берётся.",
+    'workspace.unblock.safe.limits': "Чего приложение не может",
+    'workspace.unblock.safe.limits.owner': "Узнать, кто держит бесплатный сервер и что он записывает. Проверка показывает, что сервер работает, а не что ему можно доверять.",
+    'workspace.unblock.safe.limits.sites': "Проверить все сайты. Сервер может подменить тот, который не проверяли, и тогда предупредит только браузер.",
+    'workspace.unblock.safe.limits.account': "Скрыть вас от сайта, на котором вы вошли в аккаунт.",
+    'workspace.unblock.safe.limits.files': "Защитить от вируса в файле и от поддельного сайта.",
+    'workspace.unblock.safe.limits.vpn': "Скрыть от провайдера, что вы пользуетесь VPN.",
+    'workspace.unblock.safe.limits.copied': "Присмотреть за прокси, который вы скопировали в другую программу. Там эти проверки не действуют.",
+    'workspace.unblock.safe.after': "Если вы уже ввели что-то через чужой сервер",
+    'workspace.unblock.safe.after.1': "Отключитесь. Дальше делайте всё через обычный интернет.",
+    'workspace.unblock.safe.after.2': "Смените пароль на том сайте и везде, где он такой же.",
+    'workspace.unblock.safe.after.3': "Включите вход в два шага: пароль и код.",
+    'workspace.unblock.safe.after.4': "В настройках аккаунта завершите сеансы на всех других устройствах.",
+    'workspace.unblock.safe.after.5': "Вводили данные карты? Позвоните в банк по номеру на самой карте.",
+    'workspace.unblock.safe.after.note': "Если на странице был замок и браузер не предупреждал, пароль, скорее всего, никто не видел. Сменить его всё равно стоит.",
+    'workspace.unblock.safe.rules': "Что зависит от вас",
+    'workspace.unblock.safe.rules.law': "Законы о VPN и прокси в разных странах разные. Узнайте свои: за то, как вы пользуетесь приложением, отвечаете вы.",
+    'workspace.unblock.safe.rules.fair': "Никаких атак, рассылок, взлома и огромных загрузок через чужие серверы. Ими пользуются и другие люди.",
+    'workspace.unblock.safe.rules.licence': "Приложение бесплатное, и гарантий у него нет: так написано в лицензии. Эта страница не юридическая консультация.",
+    'workspace.unblock.safe.copied': "Бесплатные прокси держат незнакомые люди: не вводите через них пароли.",
+    'workspace.unblock.safe.plain': "Страницы без шифрования",
+    'workspace.unblock.safe.plain.text': "Обычные страницы http:// приложение через чужой сервер не пропускает: владелец мог бы их прочитать и изменить.",
+    'workspace.unblock.safe.two': "Два сервера",
+    'workspace.unblock.safe.two.text': "Первый видит ваш адрес, но не сайты. Второй видит сайты, но не ваш адрес. Это медленнее и не поможет, если оба держит один человек.",
     'workspace.unblock.step.network': "Проверяем сеть",
     'workspace.unblock.step.servers': "Ищем рабочие серверы",
     'workspace.unblock.step.open': "Открываем сайты",
@@ -24599,6 +24705,142 @@ function setupStartChoice() {
     }
   }, {once: true});
 }
+
+// "How safe is it?": who sees what with every kind of server, what protects the person, what nobody can promise, and
+// what to do afterwards. The Internet page shows it as a panel. Everywhere else [data-safe-open] opens it in a dialog
+// over the page, so nobody loses the place. Only words live here: the page asks nothing and sends nothing.
+(() => {
+  const label = name => uiLabel('unblock.safe.' + name);
+  const ways = [['free', 'globe', 'free.never'], ['proxy', 'link', 'free.never'], ['paid', 'key'], ['own', 'cpu'], ['none', 'wifi']];
+  const boxes = new Set();
+  let dialog = null, told = false;
+
+  function make(tag, cls = '', text = '') {
+    const item = document.createElement(tag);
+    if (cls) item.className = cls;
+    if (text) item.textContent = text;
+    return item;
+  }
+  function icon(name) {
+    const holder = document.createElement('template');
+    holder.innerHTML = pwIcon(name, 22);      // One of our own drawings, chosen by its name.
+    return holder.content.firstChild;
+  }
+  function part(title, ...rows) {
+    const section = make('section', 'pw-safe-part');
+    section.append(make('h3', '', label(title)), ...rows);
+    return section;
+  }
+  /** One kind of server: its name and three answers. */
+  function way(name, sign, never = name + '.never') {
+    const card = make('article', 'pw-safe-way'), title = make('h4'), facts = make('dl');
+    title.append(icon(sign), make('span', '', label(name)));
+    for (const [kind, text] of [['sees', name + '.sees'], ['good', name + '.good'], ['never', never]]) {
+      const row = make('div');
+      row.dataset.kind = kind;
+      row.append(make('dt', '', label(kind)), make('dd', '', label(text)));
+      facts.append(row);
+    }
+    card.append(title, facts);
+    return card;
+  }
+  function shield(name, sign) {
+    const row = make('div', 'pw-safe-row'), text = make('div');
+    text.append(make('b', '', label(name)), make('p', '', label(name + '.text')));
+    row.append(icon(sign), text);
+    return row;
+  }
+  function list(tag, names) {
+    const item = make(tag, 'pw-safe-list');
+    item.append(...names.map(name => make('li', '', label(name))));
+    return item;
+  }
+  /** A way to another panel of the Internet page. It is offered only where that page works. */
+  function go(id, key) {
+    if (!$('ob-' + id) || document.querySelector('.nav[data-tab="unblock"][data-unavailable]')) return null;
+    const button = make('button', 'pw-safe-go', uiLabel(key));
+    button.type = 'button';
+    button.dataset.obOpen = id;
+    return button;
+  }
+  function fill(box) {
+    const more = [go('own', 'unblock.ways.w.own'), go('more-keys', 'unblock.own.link')].filter(Boolean);
+    box.replaceChildren(make('p', 'pw-safe-lead', label('lead')),
+      part('who', ...ways.map(row => way(...row)), ...more),
+      part('protects', shield('lock', 'lock'), shield('forged', 'checkCircle'), shield('plain', 'ban'), shield('two', 'layers'),
+        ...[$('ob-guard') && go('guard', 'unblock.guard.title')].filter(Boolean)),
+      part('limits', list('ul', ['owner', 'sites', 'copied', 'account', 'files', 'vpn'].map(name => 'limits.' + name))),
+      part('after', list('ol', [1, 2, 3, 4, 5].map(step => 'after.' + step)), make('p', 'pw-safe-note', label('after.note'))),
+      part('rules', list('ul', ['law', 'fair', 'licence'].map(name => 'rules.' + name))));
+  }
+  function show(box) {
+    box.classList.add('pw-safe');
+    boxes.add(box);
+    fill(box);
+  }
+
+  function open() {
+    if (!dialog) {
+      const head = make('div', 'pw-safe-head'), title = make('h2'), close = make('button', 'pw-safe-close'), body = make('div');
+      dialog = make('dialog', 'pw-safe-dialog');
+      title.id = 'pw-safe-title';
+      title.tabIndex = -1;
+      title.dataset.i18n = 'workspace.unblock.safe.title';
+      close.type = 'button';
+      close.append(icon('x'));
+      close.addEventListener('click', () => dialog.close());
+      dialog.setAttribute('aria-labelledby', title.id);
+      dialog.addEventListener('click', event => {
+        if (event.target === dialog) return dialog.close();
+        const link = event.target.closest('[data-ob-open]');
+        if (!link) return;
+        dialog.close();
+        const target = $('ob-' + link.dataset.obOpen).querySelector('summary');
+        document.dispatchEvent(new CustomEvent('pwb:tool', {detail: {tab: 'unblock', target, borrow: true}, cancelable: true}));
+        showTab('unblock');
+      });
+      head.append(title, close);
+      dialog.append(head, body);
+      document.body.append(dialog);
+      body.id = 'pw-safe-body';
+      name();
+    }
+    show($('pw-safe-body'));      // Only now it is known whether the Internet page works here.
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector('h2').focus({preventScroll: true});
+  }
+  function name() {
+    if (!dialog) return;
+    dialog.querySelector('h2').textContent = label('title');
+    dialog.querySelector('.pw-safe-close').setAttribute('aria-label', t('common.close'));
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-safe-open]')) open();
+  });
+
+  /** Said once after a whole list was copied: where it goes, the checks of this application do not help. */
+  globalThis.pwbSafeCopied = () => {
+    if (told) return;
+    told = true;
+    toast(label('copied'));
+  };
+
+  document.addEventListener('pwb:language', () => {
+    boxes.forEach(fill);
+    name();
+  });
+  show($('ob-safe-body'));
+  // The page with what is protected now, where this version has it.
+  const now = $('ob-guard');
+  if (now) {
+    const link = make('button', 'ob-quiet', label('title'));
+    link.type = 'button';
+    link.dataset.i18n = 'workspace.unblock.safe.title';
+    link.dataset.obOpen = 'safe';
+    now.append(link);
+  }
+})();
 
 function showTab(name) {
   const fromKeyboard = document.activeElement?.matches?.(':focus-visible');
@@ -36646,11 +36888,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (globalThis.pwbCheck?.narrowed()) {
       // Only the rows that passed the filters of the check, as they are shown.
       const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
-      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); pwbSafeCopied(); }, () => toast(t('toast.copyFailed'), true));
       return;
     }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
+      if (copied) pwbSafeCopied();
       updateCopy();
     });
   };

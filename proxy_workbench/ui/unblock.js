@@ -3277,7 +3277,7 @@
     for (const trigger of page.querySelectorAll('[data-ob-open]')) {
       if (trigger.dataset.obOpen && trigger.dataset.obOpen !== 'ways') trigger.setAttribute('aria-haspopup', 'dialog');
     }
-    for (const id of ['countries', 'ai', 'check', 'move', 'undo']) el(id).hidden = false;
+    for (const id of ['countries', 'ai', 'check', 'safe', 'move', 'undo']) el(id).hidden = false;
     page.querySelectorAll('.ob-tiles button').forEach(createTile);
     stateText = createStateText(el('headline'));
     if (pendingSection) {
@@ -3309,7 +3309,7 @@
   const titleOf = id => id === 'handoff' && receiving() ? label(opening) : sheets.get(id).title();
   function restorePlace() {
     if (!homeReady || currentTab !== 'unblock') return;
-    if (consent.open) closeConsent();
+    if (consent.open && sheet !== 'safe') closeConsent();      // The question waits below the page about safety.
     const path = new URL(location.href).searchParams.get('ob') || '';
     const [first, second] = path.split('/');
     const ways = first === 'ways', id = ways ? second : first;
@@ -5399,6 +5399,7 @@
     return work(area, async () => {
       const reply = await act('proxies.addresses', {source, ...(withLogins && {with_logins: true})}), rows = list(reply.addresses);
       if (rows.length) await copy(area, rows.join('\n'), 'proxy.copied');
+      if (rows.length && source === 'found') notice(area, {key: 'proxy.copied', tone: 'good', also: ['safe.copied'], buttons: [['safe.title', () => goTo('safe')]]});
       if (reply.with_login > 0) notice(area, {key: rows.length ? 'proxy.copiedPart' : 'proxy.onlyLogins', values: {count: reply.with_login},
         buttons: [['proxy.copyLogins', () => copyAddresses(source, area, true)]]});
       else if (!rows.length) throw fault('no_free_proxies');

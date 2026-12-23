@@ -1741,7 +1741,7 @@ class Desktop(unittest.TestCase):
         self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Phone and other devices', 'A site does not open?'])
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
-        expect(sheet).to_contain_text('Passwords and the bank are better without them')
+        expect(sheet).to_contain_text('Do not enter passwords or open your bank')
         # Nothing is chosen in advance, and the way back leads to the button.
         expect(self.page.locator('#ob-find-hint')).to_be_focused()
         sheet.get_by_role('button', name='Cancel').click()

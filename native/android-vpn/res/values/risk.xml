@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="risk_title">How safe is it?</string>
+    <string name="risk_lead">A stranger’s server is fine for sites and videos. Do not use it for passwords, your bank, work or documents.</string>
+    <string name="risk_who">Who sees which sites you open</string>
+    <string name="risk_free">Free server</string>
+    <string name="risk_free_sees">Its owner, a stranger. The owner also sees your address.</string>
+    <string name="risk_free_good">Sites and videos without signing in</string>
+    <string name="risk_free_never">Passwords, your bank, work, documents, torrents</string>
+    <string name="risk_proxy">Free proxy</string>
+    <string name="risk_proxy_sees">Its owner, a stranger, and your provider too: the link to a proxy is usually not encrypted.</string>
+    <string name="risk_proxy_good">Public pages, and seeing how a site looks from another country</string>
+    <string name="risk_paid">Paid proxy or VPN</string>
+    <string name="risk_paid_sees">The seller, who also knows who paid. With a proxy without encryption, your provider too.</string>
+    <string name="risk_paid_good">Whatever you would trust the seller with</string>
+    <string name="risk_paid_never">Your bank and documents, unless you are sure of the seller</string>
+    <string name="risk_own">Your own server</string>
+    <string name="risk_own_sees">The hosting company sees where its traffic goes and knows who pays. No strangers.</string>
+    <string name="risk_own_good">Accounts, mail and everyday things. A bank may refuse the address of a server.</string>
+    <string name="risk_own_never">Sharing it with strangers: whatever they do will look as if you did it</string>
+    <string name="risk_none">Without a server</string>
+    <string name="risk_none_sees">Your provider, as usual.</string>
+    <string name="risk_none_good">Everything you do on the ordinary internet, your bank included</string>
+    <string name="risk_none_never">Hiding your address: sites see it</string>
+    <string name="risk_sees">Who sees</string>
+    <string name="risk_good">Good for</string>
+    <string name="risk_never">Not for</string>
+    <string name="risk_protects">What protects you</string>
+    <string name="risk_lock">The lock in the browser</string>
+    <string name="risk_lock_text">On an https:// page the owner of the server sees the name of the site, but not what you read and type. A page without the lock can be read and changed. If the browser warns about the certificate, close the page.</string>
+    <string name="risk_forged">Certificate checks</string>
+    <string name="risk_forged_text">Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.</string>
+    <string name="risk_limits">What the app cannot do</string>
+    <string name="risk_limits_owner">Tell who runs a free server and what they record. A check shows that the server works, not that you can trust it.</string>
+    <string name="risk_limits_sites">Check every site. A server may forge one that was not checked, and then only the browser warns you.</string>
+    <string name="risk_limits_account">Hide you from a site you have signed in to.</string>
+    <string name="risk_limits_files">Protect you from a virus in a file or from a fake site.</string>
+    <string name="risk_limits_vpn">Hide from your provider that you use a VPN.</string>
+    <string name="risk_limits_copied">Look after a proxy that you have copied into another program. These checks do not work there.</string>
+    <string name="risk_after">If you have already entered something through a stranger’s server</string>
+    <string name="risk_after_1">Disconnect. Do the rest over your ordinary internet.</string>
+    <string name="risk_after_2">Change the password on that site, and everywhere else you use the same one.</string>
+    <string name="risk_after_3">Turn on two-step sign-in: a password and a code.</string>
+    <string name="risk_after_4">In the settings of the account, sign out all other devices.</string>
+    <string name="risk_after_5">Was it a card? Call the bank on the number printed on the card.</string>
+    <string name="risk_after_note">If the page had the lock and the browser gave no warning, most likely nobody saw the password. It is still worth changing.</string>
+    <string name="risk_rules">What is up to you</string>
+    <string name="risk_rules_law">Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.</string>
+    <string name="risk_rules_fair">No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.</string>
+    <string name="risk_rules_licence">The app is free and comes without a warranty, as its licence says. This page is not legal advice.</string>
+    <string name="risk_copied">Strangers run free proxies: do not enter passwords through them.</string>
+</resources>
