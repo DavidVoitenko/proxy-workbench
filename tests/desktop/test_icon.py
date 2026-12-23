@@ -80,7 +80,8 @@ class Icon(unittest.TestCase):
         self.assertEqual(paths('ic_layers')[-2:], shapes((ICON / 'workbench-small.svg').read_text(encoding='utf-8')))
         # aapt2 would move gradients written inside the drawing into files that the release check refuses.
         self.assertNotIn('aapt:attr', logo)
-        self.assertEqual(set(re.findall(r'"@color/(logo_\w+)"', logo)), {path.stem for path in (RES / 'color').glob('*.xml')})
+        drawn = logo + text('native/android-vpn/res/drawable/banner.xml')     # The picture for televisions is the logo with its name.
+        self.assertEqual(set(re.findall(r'"@color/(logo_\w+)"', drawn)), {path.stem for path in (RES / 'color').glob('*.xml')})
         mono = shapes((ICON / 'workbench-mono.svg').read_text(encoding='utf-8'))
         self.assertEqual(len(mono), 2)      # the ring and the power symbol
         for name in ('ic_sign', 'launcher_monochrome'):
