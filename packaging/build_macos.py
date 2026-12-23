@@ -3,6 +3,9 @@
     python packaging/build_macos.py --no-sign            # honest unsigned build
     python packaging/build_macos.py --sign --notarize    # only with real credentials present
 
+Notarization uses the App Store Connect API key named by MACOS_NOTARY_KEY_FILE,
+MACOS_NOTARY_KEY_ID and MACOS_NOTARY_ISSUER, or the saved NOTARYTOOL_PROFILE.
+
 Everything optional is checked before it is attempted.  If signing is asked for
 and this machine has no identity, the build fails instead of producing an
 unsigned artifact with a signed name; if signing is not asked for, the
@@ -19,12 +22,17 @@ build, not a warning.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
+import gzip
 import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import shutil
+import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -33,14 +41,22 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop
+from proxy_workbench.desktop import host as desktop
 from release_manifest import ProvenanceError, build_manifest, write_manifest
-from verify_delivery import CheckError, child_environment, verify_service_catalog, wait_for_gui_page
+from verify_delivery import (CheckError, child_environment, verify_component, verify_service_catalog,
+                             wait_for_gui_page)
+import package_files
 import tray_helper
 
 APP_NAME = 'Proxy Workbench'
 SUPPORTED_ARCHES = ('arm64', 'x86_64')
 TRAY_READY_TIMEOUT_S = 40
+NOTARY_KEY_ENV = ('MACOS_NOTARY_KEY_FILE', 'MACOS_NOTARY_KEY_ID', 'MACOS_NOTARY_ISSUER')
+# The first submissions of a new team can stay in progress for hours. Two of
+# them have to end before the CI job and its unlocked keychain do.
+NOTARY_TIMEOUT = '2h'
+STAPLE_ATTEMPTS = 4
+STAPLE_WAIT_S = 15
 
 
 class BuildError(Exception):
@@ -64,7 +80,7 @@ def bundle_executable(bundle, app_name=APP_NAME):
 
 def explanation_helper(bundle):
     """A sibling of the frozen launcher, collected as a separate executable."""
-    from proxy_workbench import local_explanation
+    from proxy_workbench.reports import local_explanation
     return bundle_executable(bundle).parent / local_explanation.BUNDLE_SUBFOLDER / local_explanation.HELPER_NAME
 
 
@@ -104,7 +120,8 @@ def cryptography_binaries():
     _ssl and _hashlib use older dylibs with identical names. PyInstaller
     keeps the first dependency per destination, which can even mix the two
     installations. Explicit binaries take precedence over those discoveries.
-    A statically linked wheel needs no override.
+    A statically linked wheel needs no override. The releases have one, see
+    intel_cryptography.py: Homebrew's pair needs the macOS of the build machine.
     """
     names = ('libssl.3.dylib', 'libcrypto.3.dylib')
     directories = set()
@@ -182,23 +199,100 @@ def sign_app(bundle, identity):
     return require_signature(bundle, identity)
 
 
-def notarize(target, profile):
-    """Only an accepted submission and a validated ticket complete notarization."""
-    if not profile:
-        raise BuildError('A saved notarytool profile is required.')
+@dataclass(frozen=True, repr=False)
+class NotaryKey:
+    """An App Store Connect team key. notarytool opens the file, argv holds its path."""
+
+    path: str
+    key_id: str
+    issuer: str
+
+    def arguments(self):
+        return ['--key', self.path, '--key-id', self.key_id, '--issuer', self.issuer]
+
+    def hide(self, text):
+        for value in (self.path, self.key_id, self.issuer):
+            text = text.replace(value, '***')
+        return text
+
+
+def notary_key(environ=None):
+    """The API key supplied to this build, or None when a saved profile is expected."""
+    environ = os.environ if environ is None else environ
+    values = [environ.get(name, '').strip() for name in NOTARY_KEY_ENV]
+    if not values[0]:
+        return None
+    missing = [name for name, value in zip(NOTARY_KEY_ENV, values, strict=True) if not value]
+    if missing:
+        raise BuildError('The notary API key also requires ' + ' and '.join(missing) + '.')
+    try:
+        info = os.lstat(values[0])
+    except OSError:
+        info = None
+    if info is None or not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) & 0o077:
+        raise BuildError('MACOS_NOTARY_KEY_FILE must be a regular file that only its owner can read.')
+    return NotaryKey(*values)
+
+
+def _refusal(credentials, result, done):
+    """Explain a refusal in CI, where nobody can ask notarytool a second question."""
+    if not isinstance(credentials, NotaryKey):
+        return ''
+    lines = []
+    if result.get('id'):
+        log = subprocess.run(['xcrun', 'notarytool', 'log', str(result['id']), *credentials.arguments()],
+                             capture_output=True, text=True)
+        try:
+            issues = json.loads(log.stdout).get('issues') or []
+            lines = [f"{issue.get('path')}: {issue.get('message')}" for issue in issues[:20]]
+        except (AttributeError, TypeError, ValueError):
+            pass
+    elif done.stderr:
+        # Usage hints follow the reason, so prefer the line that states it.
+        text = done.stderr.strip().splitlines()
+        lines = [line for line in text if line.startswith('Error')][:1] or text[-1:]
+    return ''.join('\n  ' + credentials.hide(line)[:400] for line in lines)
+
+
+def notarize(target, credentials):
+    """Only an accepted submission and a validated ticket complete notarization.
+
+    ``credentials`` is a ``NotaryKey`` or the name of a saved notarytool profile.
+    """
+    if not credentials:
+        raise BuildError('An App Store Connect API key or a saved notarytool profile is required.')
+    access = credentials.arguments() if isinstance(credentials, NotaryKey) else ['--keychain-profile', credentials]
     with tempfile.TemporaryDirectory() as temporary:
         upload = make_zip(target, Path(temporary) / 'submission.zip') if target.suffix == '.app' else target
-        done = run(['xcrun', 'notarytool', 'submit', upload, '--keychain-profile', profile,
-                    '--wait', '--output-format', 'json'], capture_output=True, text=True)
-        try:
-            result = json.loads(done.stdout)
-        except (ValueError, TypeError):
-            raise BuildError('Unable to read the notary service response.') from None
-        if not isinstance(result, dict) or result.get('status') != 'Accepted' or not result.get('id'):
-            raise BuildError('Apple did not accept the notarization submission.')
-    run(['xcrun', 'stapler', 'staple', target])
+        # Do not use run() here: its error message repeats the whole command.
+        done = subprocess.run(['xcrun', 'notarytool', 'submit', str(upload), *access,
+                               '--wait', '--timeout', NOTARY_TIMEOUT, '--output-format', 'json'],
+                              capture_output=True, text=True)
+    try:
+        result = json.loads(done.stdout)
+    except (ValueError, TypeError):
+        result = None
+    if not isinstance(result, dict):
+        raise BuildError('Unable to read the notary service response.' + _refusal(credentials, {}, done))
+    if result.get('status') == 'In Progress':
+        raise BuildError(f'Apple has not finished notarization in {NOTARY_TIMEOUT}. Nothing was rejected, '
+                         'run this job again later.')
+    if done.returncode or result.get('status') != 'Accepted' or not result.get('id'):
+        raise BuildError('Apple did not accept the notarization submission.' + _refusal(credentials, result, done))
+    staple(target)
     run(['xcrun', 'stapler', 'validate', target])
     return True
+
+
+def staple(target):
+    """An accepted ticket can take a moment to reach the servers stapler reads."""
+    for attempt in range(1, STAPLE_ATTEMPTS + 1):
+        try:
+            return run(['xcrun', 'stapler', 'staple', target])
+        except BuildError:
+            if attempt == STAPLE_ATTEMPTS:
+                raise
+            time.sleep(STAPLE_WAIT_S)
 
 
 def make_dmg(bundle, out, *, volume_name=APP_NAME):
@@ -241,6 +335,49 @@ def make_executable(bundle, name):
     return path, True
 
 
+def oldest_system(data):
+    """The macOS from which on a native file runs, as (11, 0, 0). Nothing for any other file.
+
+    A file for several processors answers for the part that asks most.
+    """
+    if data[:4] in (b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf'):
+        count, row = int.from_bytes(data[4:8], 'big'), struct.Struct('>8xQQ8x' if data[3] == 0xbf else '>8xII4x')
+        if not 0 < count < 16:              # A class of Java begins with the same four bytes.
+            return None
+        parts = (row.unpack_from(data, 8 + index * row.size) for index in range(count))
+        return max(oldest_system(data[start:start + size]) or (0,) for start, size in parts)
+    if data[:4] not in (b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe'):
+        return None
+    place = 32 if data[0] == 0xcf else 28
+    for _ in range(int.from_bytes(data[16:20], 'little')):
+        kind, size = struct.unpack_from('<II', data, place)
+        if kind in (0x24, 0x32):            # LC_VERSION_MIN_MACOSX, and LC_BUILD_VERSION with the platform before it.
+            patch, minor, major = struct.unpack_from('<BBH', data, place + (8 if kind == 0x24 else 12))
+            return major, minor, patch
+        place += size
+    raise BuildError('A native file does not say which macOS it needs.')
+
+
+def verify_system(bundle):
+    """Every native part runs on the oldest macOS that Info.plist promises, also the packed network component."""
+    needs = {}
+    for path in sorted(bundle.rglob('*')):
+        if path.is_file() and not path.is_symlink():
+            data = path.read_bytes()
+            if system := oldest_system(gzip.decompress(data) if path.suffix == '.gz' else data):
+                needs[path.relative_to(bundle).as_posix()] = system
+    if not needs:
+        return needs
+    with (bundle / 'Contents' / 'Info.plist').open('rb') as stream:
+        promise = plistlib.load(stream)['LSMinimumSystemVersion']
+    newer = [f'{name} needs {".".join(map(str, system))}' for name, system in needs.items()
+             if system > tuple(map(int, f'{promise}.0.0'.split('.')[:3]))]
+    if newer:
+        raise BuildError(f'Info.plist promises macOS {promise}, but the app would not start there:\n  ' + '\n  '.join(newer)
+                         + '\nFor OpenSSL on an Intel Mac run packaging/intel_cryptography.py before the build.')
+    return needs
+
+
 def verify_bundle(bundle):
     """Structural checks that do not need a signature: plist, executable, resources.
 
@@ -276,9 +413,9 @@ def verify_bundle(bundle):
         raise BuildError('The offline exit-region reference is missing.')
     if not _bundled_resource(bundle, 'service_sets.json'):
         raise BuildError('data/service_sets.json is not inside the bundle; service presets would be unavailable.')
-    for translation in (Path(__file__).resolve().parents[1] / 'proxy_workbench' / 'ui' / 'i18n').glob('*.js'):
-        if not _bundled_resource(bundle, translation.name):
-            raise BuildError(f'ui/i18n/{translation.name} is not inside the bundle.')
+    for name in package_files.frozen_files():
+        if not _bundled_resource(bundle, Path(name).name):
+            raise BuildError(f'{name} is not inside the bundle.')
     helper = tray_helper.in_bundle(bundle)
     if helper is None:
         raise BuildError('the menu bar helper is not inside the bundle. The spec must compile it '
@@ -291,6 +428,10 @@ def verify_bundle(bundle):
         raise BuildError(f'The local explanation helper is missing or redirected: {explanation}')
     if not os.access(explanation, os.X_OK):
         raise BuildError(f'The local explanation helper is not executable: {explanation}')
+    needs = verify_system(bundle)
+    if needs:
+        print(f'{len(needs)} native files, the newest system that one of them needs: macOS '
+              + '.'.join(map(str, max(needs.values()))), flush=True)
     return True
 
 
@@ -306,7 +447,7 @@ def _bundled_resource(bundle, name):
 def verify_local_explanation(bundle):
     # A file can be executable and signed but still crash in the runtime.
     # Run only the on-device availability check, never a generation.
-    from proxy_workbench import local_explanation
+    from proxy_workbench.reports import local_explanation
     try:
         with tempfile.TemporaryDirectory(prefix='pw-explanation-') as home:
             result = subprocess.run(
@@ -368,6 +509,7 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
             port, page = wait_for_gui_page(data / 'gui-address.json', process, timeout)
             address = f'http://127.0.0.1:{port}/'
             services = verify_service_catalog(address, page)
+            component = verify_component(address, page)
         except CheckError as exc:
             raise BuildError(str(exc) + _launch_error(stderr)) from exc
         tray = None
@@ -380,7 +522,8 @@ def verify_launch(bundle, *, timeout=120, want_tray=True):
         if process.poll() is not None:
             raise BuildError('the first instance exited during the second launch')
         return dict(address=address, data=str(data), page_bytes=len(page),
-                    bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services)
+                    bundle_unchanged=True, tray=tray, second_launch=second, service_catalog=services,
+                    component=component)
     finally:
         process.terminate()
         try:
@@ -516,9 +659,9 @@ def main(argv=None):
     parser.add_argument('--no-tray', action='store_true',
                         help='do not require a menu bar (a build machine without a window session)')
     args = parser.parse_args(argv)
-    dist = Path(args.dist)
+    dist = Path(args.dist).absolute()  # PyInstaller runs in the source folder
 
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
     if args.notarize and not args.sign:
         print('--notarize requires --sign', file=sys.stderr)
         return 3
@@ -526,10 +669,19 @@ def main(argv=None):
     if args.sign and (not signing.available or not signing.identity.startswith('Developer ID Application: ')):
         print(f'refusing to build without a valid Developer ID Application: {signing.reason}', file=sys.stderr)
         return 3
-    notarization = desktop.notarization_status() if args.notarize else None
-    if args.notarize and not notarization.available:
-        print(f'refusing to build a notarized release: {notarization.reason}', file=sys.stderr)
-        return 3
+    notary = None
+    if args.notarize:
+        try:
+            notary = notary_key()
+        except BuildError as exc:
+            print(f'refusing to build a notarized release: {exc}', file=sys.stderr)
+            return 3
+        if notary is None:
+            notarization = desktop.notarization_status()
+            if not notarization.available:
+                print(f'refusing to build a notarized release: {notarization.reason}', file=sys.stderr)
+                return 3
+            notary = notarization.profile
     identity = signing.identity if signing else None
 
     tray_helper_path, tray_reason = (None, 'not built')
@@ -552,7 +704,7 @@ def main(argv=None):
         if changed:
             run(['codesign', '--verify', '--deep', '--strict', bundle])
         launch = None if args.no_verify else verify_launch(bundle, want_tray=not args.no_tray)
-        notarized = args.notarize and notarize(bundle, notarization.profile)
+        notarized = args.notarize and notarize(bundle, notary)
         bundle_signature = require_signature(bundle, identity) if args.sign else desktop.signature_of(bundle)
         if not args.sign and bundle_signature.signed:
             raise BuildError('Unexpected publisher signature on an unsigned build.')
@@ -563,7 +715,7 @@ def main(argv=None):
                 run(['codesign', '--force', '--timestamp', '--identifier', dmg.name, '--sign', identity, dmg])
                 require_signature(dmg, identity)
             if args.notarize:
-                notarize(dmg, notarization.profile)
+                notarize(dmg, notary)
             artifacts.append(dmg)
         manifest = build_manifest(artifacts, version=PRODUCT_VERSION, channel=args.channel,
                                   notes_url=args.notes_url, platform='darwin')

@@ -1,0 +1,190 @@
+  <dialog class="shell-sheet" id="shell-menu" aria-labelledby="shell-menu-title">
+    <div class="pw-sheet-handle" aria-hidden="true"></div>
+    <div class="shell-sheet-head">
+      <h2 id="shell-menu-title" data-i18n="shell.settings">Settings</h2>
+      <button type="button" aria-label="Close" data-i18n-aria-label="common.close">
+        <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="shell-settings-rows" class="shell-settings-rows"></div>
+    <div id="shell-actions"></div>
+    <div id="shell-extra"></div>
+    <div id="shell-preferences"></div>
+  </dialog>
+
+  <!-- Move the existing controls here only for the lifetime of the Simple or narrow layout. -->
+  <div id="shell-slots" hidden>
+    <div class="shell-home shell-home-scan" id="shell-scan">
+      <div class="shell-hero">
+        <h1 data-i18n="shell.scan">Check</h1>
+        <p class="shell-lead" data-i18n="shell.title">Find working proxies</p>
+        <div id="shell-site">
+          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.5 1.5"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.5-1.5"/></svg>
+          <button type="button" id="shell-preset" aria-label="For which site? (optional)" data-i18n-aria-label="shell.website" hidden></button>
+        </div>
+        <label id="shell-country">
+          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.5 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.5-3.8-9S9.4 5.5 12 3z"/></svg>
+          <select id="shell-country-select" aria-label="Country" data-i18n-aria-label="shell.country"></select>
+        </label>
+        <div id="shell-submit"></div>
+        <div class="shell-need" id="shell-need" role="group" aria-labelledby="shell-need-title" hidden>
+          <span id="shell-need-title" data-i18n="shell.need">What matters</span>
+          <label><input type="checkbox" id="shell-need-fast"><span data-i18n="shell.onlyFast">Only fast</span></label>
+          <label><input type="checkbox" id="shell-need-clean"><span data-i18n="shell.onlyClean">Only clean</span></label>
+          <small id="shell-need-hint" data-i18n="shell.needHint" hidden>This takes longer.</small>
+        </div>
+      </div>
+      <div id="shell-progress" hidden>
+        <button type="button" id="shell-working" data-go="results">
+          <span class="shell-working-copy">
+            <span class="shell-working-label"><b id="shell-number">0</b> <span data-i18n="shell.working">Working</span></span>
+            <small class="shell-spark-caption" id="shell-caption" data-i18n="shell.openList">Open the list</small>
+          </span>
+          <svg viewBox="0 0 162 48" aria-hidden="true">
+            <defs><linearGradient id="spark-fill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".32"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+            <path id="shell-area" fill="url(#spark-fill)" stroke="none"/>
+            <path id="shell-line" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/><circle id="shell-tip" r="3" fill="currentColor"/>
+          </svg>
+          <span class="shell-go" aria-hidden="true"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+        </button>
+        <div id="shell-bar" aria-hidden="true" hidden><span></span></div>
+        <div id="shell-phase"></div>
+      </div>
+      <div id="shell-feedback"></div>
+      <details class="shell-fold" id="shell-check-options">
+        <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
+      </details>
+      <div class="try-more" data-try="list check" role="group" hidden></div>
+    </div>
+
+    <div class="shell-home shell-home-results" id="shell-results">
+      <div class="shell-results-head">
+        <div class="shell-results-title">
+          <h1 data-i18n="shell.results">Proxies</h1>
+          <span class="shell-total-pill" id="shell-total-wide">0</span>
+        </div>
+        <div id="shell-results-primary"></div>
+      </div>
+      <div class="shell-filter-bar" id="shell-filter-bar">
+        <div id="shell-filter-inline"></div>
+        <button id="shell-filter" type="button" aria-controls="shell-filters" aria-haspopup="dialog">
+          <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4m4 0h8M4 17h10m4 0h2"/><circle cx="10" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+          <span data-i18n="shell.filters">Filters and export</span>
+          <span id="shell-total"></span>
+        </button>
+      </div>
+      <div class="shell-check" id="shell-check" hidden>
+        <div class="shell-check-main">
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-run"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span data-i18n="shell.checkRun">Check speed and cleanliness</span></button>
+          <button type="button" class="pw-btn shell-check-run" id="shell-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+          <span class="shell-check-copy"><small id="shell-check-state" role="status"></small><progress id="shell-check-bar" max="1" value="0" hidden></progress></span>
+        </div>
+        <div class="shell-check-chips" role="group" aria-label="Filters" data-i18n-aria-label="shell.filters">
+          <button type="button" id="shell-check-clean" aria-pressed="false" data-i18n="shell.onlyClean">Only clean</button>
+          <button type="button" id="shell-check-fast" aria-pressed="false" data-i18n="shell.onlyFast">Only fast</button>
+          <button type="button" id="shell-check-first" aria-pressed="false" data-i18n="shell.fastFirst">Fastest first</button>
+        </div>
+      </div>
+      <div id="shell-list-wrap" class="pw-skel-host">
+        <div id="shell-list" class="pw-proxy-list pw-skel-content"></div>
+        <div id="shell-list-skel" class="pw-skel-overlay" aria-hidden="true"></div>
+      </div>
+      <div id="shell-pages"></div>
+      <div id="shell-copy-bar">
+        <button type="button" id="shell-copy" class="pw-btn pw-btn-primary pw-copy-btn" disabled>
+          <span class="pw-copy-icons" aria-hidden="true">
+            <svg class="shell-ico-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg>
+            <svg class="shell-ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span class="pw-copy-label-wrap">
+            <span class="pw-copy-live" data-i18n="shell.copy">Copy all</span>
+          </span>
+        </button>
+      </div>
+      <button type="button" class="pw-safe-link" data-safe-open aria-haspopup="dialog" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
+      <details class="shell-fold" id="shell-results-more">
+        <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
+        <div id="shell-results-fold-body"></div>
+      </details>
+      <div class="try-more" data-try="export address" role="group" hidden></div>
+      <dialog class="shell-sheet" id="shell-filters" aria-labelledby="shell-filter-title">
+        <div class="pw-sheet-handle" aria-hidden="true"></div>
+        <div class="shell-sheet-head">
+          <h2 id="shell-filter-title" data-i18n="shell.filters">Filters and export</h2>
+          <button type="button" aria-label="Close" data-i18n-aria-label="common.close">
+            <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div id="shell-common"></div>
+        <div id="shell-downloads"></div>
+        <div id="shell-secondary"></div>
+        <details class="shell-fold">
+          <summary><span data-i18n="workspace.unblock.group.more">More</span></summary>
+          <div id="shell-tools"></div>
+        </details>
+      </dialog>
+    </div>
+
+    <div class="shell-home shell-home-gateway" id="shell-gateway">
+      <div class="shell-hero shell-hero-compact">
+        <h1 data-i18n="shell.gateway">Gateway</h1>
+        <div id="shell-gateway-switch-card" class="shell-surface-card">
+          <span class="shell-art shell-art-server" aria-hidden="true"></span>
+          <div class="shell-switch-copy">
+            <strong id="shell-gateway-state">Local gateway</strong>
+            <small id="shell-gateway-hint" data-i18n="shell.gatewayOffHint">Turn on to share working proxies through one address</small>
+          </div>
+          <div id="shell-gateway-switch-row"></div>
+          <button type="button" class="pw-btn pw-btn-primary" id="shell-gateway-find" data-i18n="shell.title" hidden>Find working proxies</button>
+        </div>
+        <div id="shell-endpoint" class="shell-surface-card">
+          <span class="shell-endpoint-label" data-i18n="shell.gatewayAddress">Address for apps and browsers</span>
+        </div>
+        <div id="shell-gateway-clients" class="shell-surface-card shell-users-card">
+          <div class="shell-users-main">
+            <span class="shell-users-icon" aria-hidden="true">
+              <svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M15.8 14.5a5 5 0 0 1 5.2 5"/></svg>
+            </span>
+            <div class="shell-users-copy">
+              <strong data-i18n="shell.gatewayUsers">Who uses it</strong>
+              <small id="shell-gateway-users-text" data-i18n="shell.gatewayUsersNone">No apps connected right now</small>
+            </div>
+          </div>
+          <button type="button" class="button light shell-users-btn" id="shell-gateway-users-open" data-i18n="shell.gatewayUsersView">View connections</button>
+        </div>
+        <div id="shell-gateway-action" hidden></div>
+      </div>
+      <details class="shell-fold" id="shell-gateway-more">
+        <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
+      </details>
+      <div class="try-more" data-try="browser rotate" role="group" hidden></div>
+    </div>
+
+    <div class="shell-home shell-home-sources" id="shell-sources">
+      <div class="shell-hero shell-hero-compact">
+        <h1 data-i18n="shell.sources">Sources</h1>
+        <div id="shell-sources-hero" class="shell-surface-card shell-sources-banner">
+          <span class="shell-art shell-art-lists" aria-hidden="true"></span>
+          <div id="shell-sources-summary-wrap">
+            <strong id="shell-sources-summary">0</strong>
+            <small data-i18n="shell.sourcesHint">Free addresses that other people share</small>
+            <div id="shell-source-status" role="status"></div>
+          </div>
+          <div id="shell-source-action"></div>
+        </div>
+        <div id="shell-source-groups" class="shell-source-groups"></div>
+      </div>
+      <details class="shell-fold" id="shell-sources-more">
+        <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
+        <div id="shell-collection">
+          <div class="shell-address">
+            <select id="shell-address" aria-label="Source address" data-i18n-aria-label="shell.source"></select>
+            <button type="button" id="shell-copy-source" aria-label="Copy" data-i18n-aria-label="api.copy">
+              <svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg>
+            </button>
+          </div>
+        </div>
+      </details>
+      <div class="try-more" data-try="bought schedule" role="group" hidden></div>
+    </div>
+  </div>

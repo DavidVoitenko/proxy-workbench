@@ -18,10 +18,12 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import api, core, exportsvc
-from tests import web_support as ws
-from tests.offline_guard import offline_network
-from tests.soak_api import percentile, rss_mib
+from proxy_workbench.web.api import server as api
+from proxy_workbench.base import admission as core
+from proxy_workbench.proxies.export import service as exportsvc
+from tests.support import web_support as ws
+from tests.support.offline_guard import offline_network
+from tests.support.soak_api import percentile, rss_mib
 
 
 PATHS = ('/status', '/proxies?limit=32', '/proxies?country=DE&limit=16',

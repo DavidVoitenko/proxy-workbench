@@ -31,7 +31,7 @@
     fromMenu = false;
     history.replaceState(null, '', location.pathname + '#help');
     settings.scrollIntoView({block: 'center'});
-    if (data.available && !data.catalog?.available) details();
+    if (data.available && !data.own && !data.catalog?.available) details();
   }
   const available = () => uiLabel('notice.available', {version:data.version});
 
@@ -221,8 +221,148 @@
     reset();
   }
 
+  // The installed application updates itself. One switch, one sentence, one button.
+  const own = (key, values) => uiLabel('selfUpdate.' + key, values);
+  const ownReasons = {offline: 'offline', not_ready: 'notReady', cut: 'cut', no_space: 'space',
+    wrong_checksum: 'wrong', bad_release: 'wrong', unsafe_address: 'wrong', not_signed: 'wrong'};
+  let restarting = null;
+
+  function ownSentence(state) {
+    const {phase, version, code} = state;
+    if (phase === 'looking') return uiLabel('notice.checking');
+    if (phase === 'downloading') return own('downloading', {version: version || '', share: state.progress || 0});
+    if (phase === 'installing') return own('restarting', {version});
+    const reason = code ? own(ownReasons[code] || 'failed') + ' ' : '';
+    if (phase === 'by_hand') return own(state.kind === 'macos-app' ? 'byHandMac' : 'byHand', {version});
+    if (phase === 'ready') return reason + own(state.auto && !code ? 'ready' : 'readyOff', {version});
+    if (phase === 'available') return reason + uiLabel('notice.available', {version}) + '.';
+    if (reason) return reason;
+    if (state.updated) return own('done', {version: state.current});
+    return phase === 'current' ? uiLabel('notice.youHaveTheLatestVersion') : '';
+  }
+
+  // Whether the update has worked is said once, wherever the person is: the page opens again on its own.
+  function tellOnce({code, failed, updated, current}) {
+    const back = code === 'does_not_start' && failed, news = back ? 'back ' + failed : updated ? 'new ' + current : '';
+    if (!news || typeof toast !== 'function') return;
+    try {
+      if (localStorage.getItem('proxy-workbench-update-told-v1') === news) return;
+      localStorage.setItem('proxy-workbench-update-told-v1', news);
+    } catch { return; }
+    toast(back ? own('failed') : own('done', {version: current}), Boolean(back));
+  }
+
+  // The old program ends, so its last answer may never come. A new instance on the same address is the end of it.
+  async function instance() {
+    const reply = await fetch('/', {method: 'HEAD', cache: 'no-store', credentials: 'omit'});
+    return reply.headers.get('X-Workbench-Instance');
+  }
+
+  async function installNow() {
+    const {version, phase} = data.own;
+    if (phase !== 'by_hand') {
+      try { restarting = {before: await instance(), version, until: Date.now() + 900000}; } catch { return; }
+    }
+    update({action: 'self-install'});
+  }
+
+  function waitForNewVersion() {
+    clearTimeout(timer);
+    sequence++;
+    const text = node('p', own('restarting', {version: restarting.version}));
+    text.setAttribute('role', 'status');
+    dialog.replaceChildren(text);
+    dialog.oncancel = event => event.preventDefault();
+    if (!dialog.open) dialog.showModal();
+    const slow = Date.now() + 180000;
+    let same = 0;
+    const look = async () => {
+      try {
+        const now = await instance();
+        // The old program still answers after a minute, so it did not leave. The page says what is the matter.
+        same = now === restarting.before ? same + 1 : 0;
+        if (now && now !== restarting.before || same > 60) return location.reload();
+      } catch { same = 0; /* It is on its way. */ }
+      if (Date.now() > slow) text.textContent = own('slow');
+      setTimeout(look, 1000);
+    };
+    look();
+  }
+
+  function showSettings() {
+    showTab('help');
+    settings.scrollIntoView({block: 'center'});
+  }
+
+  function renderOwn() {
+    const state = data.own;
+    const {phase, version} = state;
+    const waiting = ['looking', 'downloading', 'installing'].includes(phase);
+    header.hidden = !version || phase === 'installing';
+    header.replaceChildren();
+    if (version) {
+      header.append(phase === 'ready' ? button(own('nowTo', {version}), installNow, 'primary') :
+        button(uiLabel('notice.available', {version}), showSettings));
+    }
+    const enabled = node('input');
+    enabled.type = 'checkbox';
+    enabled.checked = state.auto;
+    enabled.disabled = busy;
+    enabled.addEventListener('change', () => update({action: 'self-configure', enabled: enabled.checked}));
+    const label = node('label', '', 'check-label');
+    label.append(enabled, node('span', own(state.can_install ? 'auto' : 'news')));
+    const status = node('p', message || ownSentence(state));
+    status.id = 'self-update-status';
+    status.setAttribute('role', 'status');
+    const actions = node('div', '', 'button-row');
+    actions.style.margin = '12px 0';
+    if (state.can_install && version && !waiting) {
+      const go = button(own(phase === 'by_hand' ? 'open' : 'now'), installNow, 'primary');
+      go.disabled = busy;
+      actions.append(go);
+    }
+    if (!version) {
+      const check = button(uiLabel('notice.checkNow'), () => update({action: 'self-check'}));
+      check.disabled = busy || waiting;
+      actions.append(check);
+    } else {
+      const link = node('a', own('notes'), 'button light compact');
+      link.href = state.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      actions.append(link);
+    }
+    settings.replaceChildren(node('h3', own('title') + ' · ' + state.current), label,
+      node('p', own(state.can_install && phase !== 'by_hand' ? 'hint' : 'newsHint'), 'hint'), status);
+    if (state.command) {
+      const line = node('pre');
+      line.append(node('code', state.command));
+      line.style.whiteSpace = 'pre-wrap';
+      line.style.overflowWrap = 'anywhere';
+      settings.append(node('p', own('command')), line);
+    }
+    const more = node('details');
+    more.open = moreOpen;
+    more.addEventListener('toggle', () => { moreOpen = more.open; });
+    const tools = node('div', '', 'button-row');
+    tools.append(button(downloadLabel('title'), checkDownloads));
+    more.append(node('summary', own('more')), tools);
+    settings.append(actions, more);
+    const catalog = data.catalog?.available ? header : node('span');
+    globalThis.pwbDesktopUpdates?.({data: data.catalog, settings: more, header: catalog, button, node, busy, update, installFlow});
+    document.dispatchEvent(new CustomEvent('pwb:self-update'));
+  }
+  let moreOpen = false;
+
+  // For the settings behind the gear.
+  globalThis.pwbSelfUpdate = () => data?.own && {
+    auto: data.own.auto, label: own(data.own.can_install ? 'short' : 'news'), value: own(data.own.auto ? 'on' : 'off'),
+    toggle: () => update({action: 'self-configure', enabled: !data.own.auto})
+  };
+
   function render() {
     if (!data) return;
+    if (data.own) return renderOwn();
     header.hidden = !data.available;
     header.replaceChildren();
     if (data.available) {
@@ -270,6 +410,8 @@
       if (dialog.open && result.version !== data?.version) dialog.close();
       if (!payload && data?.checked_at !== result.checked_at) message = '';
       data = result;
+      if (data.own) { message = ''; tellOnce(data.own); }
+      if (restarting && data.own?.phase === 'installing') return waitForNewVersion();
       if (payload?.action === 'refresh') {
         message = result.error ? uiLabel('notice.checkFailedTryAgainLater') :
           result.checking || result.available ? '' : result.version === result.skipped_version ?
@@ -278,6 +420,8 @@
       }
     } catch {
       delete installFlow.waiting;
+      // `looking` as well: a file that is there already or comes fast is installed before the next question.
+      if (restarting && ['looking', 'downloading', 'installing', 'ready'].includes(data?.own?.phase)) return waitForNewVersion();
       if (payload) {
         if (dialog.open) dialog.close();
         message = uiLabel('notice.couldNotCompleteTheRequestTry');
@@ -291,8 +435,10 @@
         render();
         revealSettings();
         // These are local status reads. Only the server schedules remote checks.
-        const active = data?.checking || data?.catalog?.checking;
-        if (data?.enabled || data?.catalog?.enabled || data?.catalog?.available || active || !data) {
+        const active = data?.checking || data?.catalog?.checking ||
+          ['looking', 'downloading', 'installing'].includes(data?.own?.phase);
+        if (!active && data?.own && restarting && data.own.phase !== 'ready') restarting = null;
+        if (data?.own || data?.enabled || data?.catalog?.enabled || data?.catalog?.available || active || !data) {
           timer = setTimeout(() => update(), active || payload?.enabled ? 1000 : 60000);
         }
       }
@@ -302,6 +448,7 @@
   document.addEventListener('pwb:tab', revealSettings);
   document.addEventListener('pwb:language', () => {
     message = '';
+    if (restarting && dialog.open) return;
     render();
     if (dialog.open) details();
   });

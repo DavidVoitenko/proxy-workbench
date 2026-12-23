@@ -26,7 +26,19 @@ const messages = {
 
 // @include language-and-api.js
 
+// @include kit-micro.js
+
+// @include flags.js
+
+// @include shield.js
+
+// @include start-choice.js
+
+// @include safe.js
+
 // @include navigation-and-targets.js
+
+// @include all-tools.js
 
 // @include scan-control.js
 
@@ -50,6 +62,8 @@ const messages = {
 
 // @include saved-views.js
 
+// @include licences.js
+
 // @include gateway-and-workspace.js
 
 // @include source-catalog.js
@@ -62,6 +76,7 @@ const messages = {
 
 // @include api-keys.js
 // @include diagnostics.js
+// @include guard.js
 
 // ---------------------------------------------------------------------------
 // The background layer
@@ -101,6 +116,14 @@ if (initToast) {
   initToast.hidden = true;
   initToast.textContent = '';
 }
+
+setupStartChoice();
+
+// @include tool-groups.js
+
+// @include narrow.js
+
+// @include github.js
 
 (async () => {
   try {

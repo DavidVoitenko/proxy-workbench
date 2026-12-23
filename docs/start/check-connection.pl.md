@@ -1,0 +1,47 @@
+---
+layout: guide
+lang: pl
+title: "Sprawdź szybkość i adres"
+description: "Jednym przyciskiem sprawdzisz szybkość serwera, to, jak strony widzą jego adres, i czy coś omija VPN."
+entrance: open
+order: 15
+---
+
+# Sprawdź szybkość i adres
+
+[English](check-connection.md)
+
+Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odpowiada na trzy pytania: czy działa szybko, czy strony akceptują jego adres i czy coś omija VPN.
+
+**Potrzebny przycisk: Szybkość i czystość**
+
+## Na komputerze
+
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
+2. Naciśnij **Szybkość i czystość**. Trzy karty wypełnią się po kolei, zwykle w mniej niż pół minuty.
+3. Wynik na karcie jest zły? Naciśnij na niej **Inny serwer**. Aplikacja przejdzie do następnego i ponowi sprawdzanie.
+
+<img src="../assets/screenshots/open/speed-check.webp" alt="Trzy karty: szybkość, czystość adresu i wycieki" width="440">
+
+## Na telefonie z Androidem
+
+1. W [Workbench VPN](phone-android.pl.md) poczekaj, aż pojawi się **Połączono**, i naciśnij **Szybkość i adres**. Tę samą stronę znajdziesz w **Więcej**.
+2. Naciśnij **Sprawdź**. Zajmie to około pół minuty i zużyje do 25 MB. Przy internecie komórkowym aplikacja najpierw zapyta o zgodę.
+3. Zły wynik? Naciśnij **Inny serwer** i wybierz inny kraj lub serwer.
+
+## Co oznaczają wyniki
+
+- **Prędkość.** Najlepsza wystarczy do filmów 4K, **Dobrze** do filmów HD, **Wolno** tylko do stron i wiadomości.
+- **Czysty adres.** Czy adres serwera jest na czarnych listach i czy strony rozpoznają VPN? Przy darmowym serwerze często tak: ChatGPT i sklepy mogą wtedy prosić o potwierdzenie, że nie jesteś robotem. Jest na czarnej liście? Wybierz inny serwer.
+- **Wycieki.** Czy strony mogą zobaczyć Twój adres z pominięciem VPN? **Wyciek**: połącz się ponownie. Nadal występuje? Wybierz inny serwer.
+- **Nie udało się sprawdzić, wynik niejasny, niesprawdzony.** To nie znaczy, że serwer jest wadliwy: usługa nie odpowiedziała albo dwie usługi podały różne wyniki. Spróbuj później.
+
+**Warto wiedzieć.** Czysty adres nie znaczy, że nieznajomy jest godny zaufania. Nie wpisuj haseł ani danych bankowych przez darmowe serwery. Aplikacja pyta zewnętrzne usługi o adres serwera. Które, opisano na stronie [Prywatność](../privacy.md).
+
+## Jeśli się nie udało
+
+- **Wszystko działa wolno, niezależnie od serwera.** Rozłącz się i sprawdź ponownie. Aplikacja zmierzy wtedy szybkość zwykłego internetu.
+- **Strona odmawia dostępu, chociaż adres jest czysty.** Może blokować wszystkie adresy centrów danych. Częściej pomaga [własny proxy](own-proxy.pl.md) z domowym adresem.
+- **Rozmowy w przeglądarce.** Sprawdzanie na telefonie nie wykryje wycieków wewnątrz przeglądarki. Na komputerze test obejmuje tylko tę przeglądarkę, w której go otworzysz.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

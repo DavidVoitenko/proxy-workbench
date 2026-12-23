@@ -205,6 +205,7 @@ const serverMessagesEn = {
 // Only known codes and typed counters may contribute text to an error.
 // The original code stays available to dialogs that handle their own recovery.
 const serverErrorKeys = {
+  clash_unsupported: 'error.clashUnsupported',
   session_required: 'error.session', invalid_request: 'error.input', invalid_plan: 'plan.incomplete',
   invalid_source: 'error.sourceRead', invalid_address: 'workspace.personal.invalidAddress',
   invalid_target: 'workspace.personal.enterAnHttpOrHttpsAddress', invalid_selection: 'error.input',
@@ -452,37 +453,18 @@ const numeric = ['attempts', 'timeout', 'connect_timeout', 'workers', 'prefilter
 const profileLabel = profile => messages.en['profile.' + profile] ? t('profile.' + profile) : profile;
 const fmt = n => Number(n || 0).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US');
 
-// Smooth count-up for headline numbers: the gauge and counters feel alive
-// during scans instead of snapping between values.
-function animateNumber(el, target, format) {
-  if (!el) return;
-  const to = Number(target) || 0;
-  const from = Number(el.dataset.numValue);
-  el.dataset.numValue = String(to);
-  const render = v => { el.textContent = format ? format(v) : fmt(v); };
-  if (!isFinite(from) || from === to) { render(to); return; }
-  const start = performance.now();
-  const duration = 480;
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
-  const step = now => {
-    const p = Math.min(1, (now - start) / duration);
-    render(from + (to - from) * easeOut(p));
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
 const ms = value => t('unit.ms', {value});
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 
 const animatedNumbersMap = new WeakMap();
 
-function animateNumber(element, targetValue) {
+function animateNumber(element, targetValue, format = fmt) {
   if (!element) return;
   const target = Math.max(0, Math.round(Number(targetValue) || 0));
 
   if (!animatedNumbersMap.has(element)) {
     animatedNumbersMap.set(element, target);
-    element.textContent = fmt(target);
+    element.textContent = format(target);
     return;
   }
 
@@ -491,26 +473,28 @@ function animateNumber(element, targetValue) {
 
   animatedNumbersMap.set(element, target);
 
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    element.textContent = fmt(target);
+  if (document.hidden || !element.getClientRects?.().length || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    element.textContent = format(target);
     return;
   }
 
   const start = current;
   const diff = target - start;
-  const duration = Math.min(450, Math.max(160, Math.abs(diff) * 8));
+  const duration = 400;
   const startTime = performance.now();
 
   function step(now) {
+    if (target !== animatedNumbersMap.get(element)) return;
+    if (document.hidden) { element.textContent = format(target); return; }
     const elapsed = now - startTime;
     const progress = Math.min(1, elapsed / duration);
     const factor = 1 - Math.pow(1 - progress, 3);
     const val = Math.round(start + diff * factor);
-    element.textContent = fmt(val);
+    element.textContent = format(val);
     if (progress < 1) {
       requestAnimationFrame(step);
     } else {
-      element.textContent = fmt(target);
+      element.textContent = format(target);
     }
   }
 
@@ -518,11 +502,21 @@ function animateNumber(element, targetValue) {
 }
 
 let toastHideTimer;
+let pwToasterInstance = null;
 
 function toast(message, error=false) {
   if (message === null || message === undefined) return;
   const text = String(message).trim();
   if (!text) return; // NEVER show with empty text
+
+  const kitHost = $('pw-toaster');
+  if (kitHost && globalThis.PWKit?.createToaster) {
+    if (!pwToasterInstance) {
+      pwToasterInstance = PWKit.createToaster(kitHost, {maxVisible: 2, duration: 3600});
+    }
+    pwToasterInstance.show({message: text, tone: error ? 'trouble' : 'success', duration: error ? 7000 : 3600});
+    return;
+  }
 
   clearTimeout(toastTimer);
   clearTimeout(toastHideTimer);
@@ -532,7 +526,8 @@ function toast(message, error=false) {
   node.classList.remove('toast-hiding');
   node.className = error ? 'error' : '';
   node.style.pointerEvents = 'none'; // Never block clicks
-  node.innerHTML = `<span class="toast-icon">${error ? '✕' : '✓'}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
+  const ico = typeof pwIcon === 'function' ? pwIcon(error ? 'alert' : 'check', 14) : (error ? '!' : '✓');
+  node.innerHTML = `<span class="toast-icon">${ico}</span><span class="toast-msg">${esc(text)}</span><span class="toast-progress"></span>`;
   node.hidden = false;
 
   // Restart CSS animation for smooth slide down + fade
@@ -575,7 +570,9 @@ const guiFetch = (() => {
       throw error;
     });
     const pass = await session;
-    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass};
+    // The menu of the computer speaks the language of the page.
+    const language = globalThis.document?.documentElement?.lang;
+    const headers = {...options.headers, ...marker, 'X-Workbench-Session': pass, ...(language && {'X-Workbench-Language': language})};
     return fetch(path, {...options, ...local, headers});
   };
 })();

@@ -1210,6 +1210,9 @@
     csvButton.setAttribute('aria-haspopup', 'dialog');
     exportButton.disabled = !data;
     exportButton.setAttribute('aria-haspopup', 'dialog');
+    const antidetect = button(uiLabel('antidetect.open'), () => window.PWBAntidetect.open({source:'groups'}));
+    antidetect.id = 'groups-antidetect';
+    antidetect.setAttribute('aria-haspopup', 'dialog');
     openerKey = null;
     lab = networkLab();
     routerStatus = node('div', 'button-row');
@@ -1225,7 +1228,7 @@
         }
       })),
       node('p', 'hint', uiLabel('group.onlyFreshExportedProxiesAreEligibleAny')),
-      routerStatus, editor, notice, emptyGroups, node('div', 'button-row', exportButton, csvButton, lab.toggle),
+      routerStatus, editor, notice, emptyGroups, node('div', 'button-row', exportButton, csvButton, antidetect, lab.toggle),
       lab.info, lab.controls, table);
     if (data) draw();
     if (currentTab === 'gateway') request();

@@ -136,7 +136,8 @@
     }).join('') || `<p class="hint">${esc(msg('empty'))}</p>`;
     const open = $('open-local-alerts');
     if (open) {
-      open.textContent = '🔔' + (prefs.unread ? ' ' + prefs.unread : '');
+      const bell = typeof pwIcon === 'function' ? pwIcon('bell', 15) : '';
+      open.innerHTML = bell + (prefs.unread ? ' <span>' + esc(String(prefs.unread)) + '</span>' : '');
       open.title = msg('title') + (prefs.unread ? ' (' + prefs.unread + ')' : '');
       open.setAttribute('aria-label', open.title);
     }

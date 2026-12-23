@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # by path rather than as a package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop
+from proxy_workbench.desktop import host as desktop
 from release_manifest import read_manifest
 import windows_signing
 

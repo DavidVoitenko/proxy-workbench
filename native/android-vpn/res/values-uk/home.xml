@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Головна</string>
+    <string name="face_countries">Країни</string>
+    <string name="face_welcome">Відкриває заблоковані сайти</string>
+    <string name="face_free">Безплатно. Без реєстрації й налаштувань.</string>
+    <string name="face_tap">Одне натискання</string>
+    <string name="face_auto">Сервер знайдеться сам</string>
+    <string name="face_switch">Сам змінює сервер, якщо той зник</string>
+    <string name="face_start">Почати</string>
+    <string name="face_off">VPN вимкнено</string>
+    <string name="face_fastest">Найшвидша</string>
+    <string name="face_country">Країна</string>
+    <string name="face_home_connecting">Шукаємо сервер</string>
+    <string name="face_progress">%1$s із %2$s</string>
+    <string name="face_way_title">Безплатні сервери</string>
+    <string name="face_way_fast">Зрозуміло, підключити</string>
+    <string name="face_download">Отримання</string>
+    <string name="face_upload">Вивантаження</string>
+    <string name="face_exit">Для сайтів ваше місце перебування — %1$s</string>
+    <string name="face_home_weak">Зв’язок ослаб, підключаємося знову</string>
+    <string name="face_home_stopped">Поки що не вдалося підключитися</string>
+    <string name="face_home_own">Свої сервери</string>
+    <string name="face_cut">Мережа перериває довгі завантаження.</string>
+    <string name="face_find">Знайти країну</string>
+    <string name="face_empty">Ще немає серверів</string>
+    <string name="face_discover">Знайти сервери</string>
+    <string name="face_nothing">Країну не знайдено</string>
+    <string name="face_route_all">Усі сайти йдуть через сервер.</string>
+    <string name="face_route_blocked">Лише заблоковані сайти йдуть через сервер.</string>
+    <string name="face_unknown">Адресу виходу не підтверджено</string>
+    <string name="face_try">Серверів: %1$s</string>
+    <string name="face_unchecked">Ще не перевіряли</string>
+    <string name="face_untested">Ще не перевіряли</string>
+    <string name="face_unchecked_hint">Виберіть країну — застосунок пошукає там робочий сервер.</string>
+    <string name="face_none_there">%1$s: зараз серверів немає</string>
+    <string name="face_reading">Читаємо списки серверів</string>
+    <string name="face_checking">Перевіряємо сервери: %1$s з %2$s</string>
+    <string name="face_keeps">Поточне підключення працюватиме, поки не знайдеться нове.</string>
+    <string name="face_kept">Попереднє підключення ще працює.</string>
+    <string name="face_other">Інший сервер</string>
+    <string name="face_no_other">Жоден інший сервер тут зараз не відповідає.</string>
+    <string name="face_seek">Знайти сервер</string>
+    <string name="face_seek_more">Шукати ще</string>
+    <string name="face_silent">Перевірено серверів: %1$s. Зараз жоден не працює.</string>
+    <string name="face_near">Нещодавно відповідав</string>
+    <string name="face_server">Сервер %1$s</string>
+    <string name="face_star">Перевірити спершу</string>
+    <string name="face_unstar">Більше не перевіряти спершу</string>
+</resources>

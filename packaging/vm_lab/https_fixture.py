@@ -80,8 +80,8 @@ def build(iso, *, dot=False):
 
 
 def documents(config, password):
-    from proxy_workbench.vpn_core import render_provider
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn.core import render_provider
+    from proxy_workbench.vpn.exits import Source, parse_exit
     entry = parse_exit(f'https://fixture:{password}@127.0.0.1:19890', source=Source.OWNER_APPROVED)
     files = certificates()
     # The spelling is the actual YAML/JSON field in the pinned guest core.
@@ -97,8 +97,8 @@ def documents(config, password):
 
 
 def dot_documents(password, *, ipv6=False):
-    from proxy_workbench.vpn_core import Bindings, TunDns, render_supervised
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn.core import Bindings, TunDns, render_supervised
+    from proxy_workbench.vpn.exits import Source, parse_exit
     entry = parse_exit(f'http://fixture:{password}@127.0.0.1:19881', source=Source.OWNER_APPROVED)
     profile = TunDns('127.0.0.1', '2001:db8::53' if ipv6 else '192.0.2.53', ('192.0.2.1',))
     config, provider = render_supervised([entry], Bindings(19885, 19886), tun_dns=profile)

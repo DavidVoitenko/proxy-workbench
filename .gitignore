@@ -1,4 +1,5 @@
 data/
+!/proxy_workbench/data/
 .venv/
 __pycache__/
 *.pyc
@@ -6,6 +7,9 @@ __pycache__/
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+
+# Put there by packaging/pack_core.py for one build
+/proxy_workbench/core/
 
 # Local environments, private settings and generated artifacts
 .env

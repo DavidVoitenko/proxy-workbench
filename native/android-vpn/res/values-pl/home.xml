@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Start</string>
+    <string name="face_countries">Kraje</string>
+    <string name="face_welcome">Otwieraj zablokowane strony</string>
+    <string name="face_free">Za darmo. Bez rejestracji i konfiguracji.</string>
+    <string name="face_tap">Jedno dotknięcie</string>
+    <string name="face_auto">Automatyczny wybór serwera</string>
+    <string name="face_switch">Sam zmienia serwer, gdy któryś zniknie</string>
+    <string name="face_start">Zacznij</string>
+    <string name="face_off">VPN wyłączony</string>
+    <string name="face_fastest">Najszybszy</string>
+    <string name="face_country">Kraj</string>
+    <string name="face_home_connecting">Szukam serwera</string>
+    <string name="face_progress">%1$s z %2$s</string>
+    <string name="face_way_title">Bezpłatne serwery</string>
+    <string name="face_way_fast">Rozumiem, połącz</string>
+    <string name="face_download">Pobieranie</string>
+    <string name="face_upload">Wysyłanie</string>
+    <string name="face_exit">Dla stron Twój adres to: %1$s</string>
+    <string name="face_home_weak">Słaby sygnał, ponawiam połączenie</string>
+    <string name="face_home_stopped">Jeszcze się nie udało</string>
+    <string name="face_home_own">Moje serwery</string>
+    <string name="face_cut">Sieć przerywa długie pobieranie.</string>
+    <string name="face_find">Znajdź kraj</string>
+    <string name="face_empty">Nie ma jeszcze serwerów</string>
+    <string name="face_discover">Znajdź serwery</string>
+    <string name="face_nothing">Nie znaleziono kraju</string>
+    <string name="face_route_all">Wszystkie strony używają serwera.</string>
+    <string name="face_route_blocked">Tylko zablokowane strony używają serwera.</string>
+    <string name="face_unknown">Adres wyjściowy niepotwierdzony</string>
+    <string name="face_try">Serwery: %1$s</string>
+    <string name="face_unchecked">Jeszcze nie sprawdzono</string>
+    <string name="face_untested">Jeszcze nie sprawdzono</string>
+    <string name="face_unchecked_hint">Wybierz kraj, a aplikacja poszuka tam działającego serwera.</string>
+    <string name="face_none_there">%1$s: teraz brak serwerów</string>
+    <string name="face_reading">Wczytujemy listy serwerów</string>
+    <string name="face_checking">Sprawdzamy serwery: %1$s z %2$s</string>
+    <string name="face_keeps">Obecne połączenie działa, dopóki nie znajdziemy nowego.</string>
+    <string name="face_kept">Poprzednie połączenie nadal działa.</string>
+    <string name="face_other">Inny serwer</string>
+    <string name="face_no_other">Żaden inny serwer tutaj teraz nie odpowiada.</string>
+    <string name="face_seek">Znajdź serwer</string>
+    <string name="face_seek_more">Szukaj dalej</string>
+    <string name="face_silent">Sprawdzono serwery: %1$s. Żaden teraz nie działa.</string>
+    <string name="face_near">Odpowiadał niedawno</string>
+    <string name="face_server">Serwer %1$s</string>
+    <string name="face_star">Sprawdź ten najpierw</string>
+    <string name="face_unstar">Nie sprawdzaj go już jako pierwszego</string>
+</resources>

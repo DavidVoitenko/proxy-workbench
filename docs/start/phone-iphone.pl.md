@@ -1,0 +1,71 @@
+---
+layout: guide
+lang: pl
+title: "Połącz iPhone’a: trzy sposoby"
+description: "Z darmowymi serwerami z komputera, bez aplikacji przez tę samą sieć Wi-Fi albo z własnym proxy."
+entrance: open
+order: 3
+---
+
+# Połącz iPhone’a: trzy sposoby
+
+[English](phone-iphone.md)
+
+Nie mamy własnej aplikacji na iPhone’a. Wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Komputer i telefon muszą być w tej samej sieci Wi-Fi.
+
+**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router** i **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+
+| | Czego potrzebujesz | Działa poza domem |
+| --- | --- | --- |
+| [1. Z darmowymi serwerami](#1-z-darmowymi-serwerami) | Niczego własnego | Tak, dopóki serwery z listy działają |
+| [2. Bez aplikacji](#2-bez-aplikacji-przez-tę-sieć-wi-fi) | Włączonego komputera | Nie |
+| [3. Z własnym proxy](#3-z-własnym-proxy) | Kupionego proxy | Tak |
+
+## 1. Z darmowymi serwerami
+
+1. Na komputerze wybierz **Przez bezpłatne serwery** i naciśnij **Znajdź serwery i pokaż kod**. Komputer wyszuka darmowe serwery, sprawdzi je i pokaże kod.
+2. Skieruj aparat iPhone’a na kod i otwórz stronę. Safari ostrzeże, że połączenie nie jest prywatne. To normalne, bo strona znajduje się na Twoim komputerze: naciśnij **Pokaż szczegóły**, a potem **odwiedź tę witrynę**.
+3. Strona uzupełni pola automatycznie. Jeśli poprosi o kod, wpisz ten pokazany na komputerze i naciśnij **Odbierz**.
+4. Naciśnij **Zainstaluj** obok nazwy aplikacji i pobierz ją z App Store.
+5. Wróć na stronę i naciśnij **Dodaj do** obok tej samej nazwy.
+6. Włącz połączenie w tej aplikacji. iPhone zapyta o konfigurację VPN. Naciśnij **Zezwól**.
+7. Otwórz stronę, która wcześniej się nie otwierała.
+
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Komputer pokazuje kod dla iPhone’a" width="440">
+
+Lista w telefonie aktualizuje się, gdy komputer jest włączony, a oba urządzenia korzystają z tej samej sieci Wi-Fi. Poza domem telefon zachowuje ostatnią listę, ale darmowe serwery szybko przestają działać.
+
+Serwery prowadzą nieznajome osoby i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani nie otwieraj banku.
+
+## 2. Bez aplikacji, przez tę sieć Wi-Fi
+
+1. Na komputerze naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
+2. Wybierz **Bez aplikacji, przez to Wi-Fi**. Pojawi się kod.
+3. Zeskanuj go iPhone’em, a na stronie naciśnij **Skopiuj adres**.
+4. Na iPhonie otwórz **Ustawienia → Wi-Fi** i naciśnij ikonę „i” obok swojej sieci.
+5. Na samym dole otwórz **Konfiguruj proxy**, wybierz **Automatycznie**, wklej adres w polu **URL** i naciśnij **Zapisz**.
+6. Wróć na stronę i naciśnij **Sprawdź**.
+
+Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i niektóre komunikatory łączą się z pominięciem komputera. Telegram ma na tej samej stronie własny przycisk. Ta metoda działa na jednym telefonie i kończy się po dwóch godzinach albo po około półtorej minuty od utraty połączenia przez komputer. iPhone Cię o tym nie powiadomi: połączenie przejdzie wtedy bezpośrednio do internetu, a strony zobaczą Twój adres. Aby korzystać dalej, pokaż nowy kod i wpisz nowy adres.
+
+**Gdy skończysz,** w tym samym miejscu wybierz **Wyłączona.**. W przeciwnym razie, gdy komputer będzie wyłączony, strony będą otwierać się bardzo wolno albo wcale.
+
+## 3. Z własnym proxy
+
+1. Na komputerze [dodaj swoje proxy](own-proxy.pl.md) i połącz się.
+2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, **iPhone** i **Przez mój serwer**. Pojawi się kod.
+3. Na iPhonie wykonaj kroki od 2 do 7 z pierwszego sposobu.
+
+Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, więc nie pokazuj go nieznajomym. Link do [własnego serwera](i-have-a-key.pl.md) możesz przekazać na telefon w ten sam sposób.
+
+## Jeśli się nie udało
+
+- **Strona nie otwiera się w telefonie.** Sprawdź, czy telefon korzysta z tej samej sieci Wi-Fi. Sieć dla gości często odseparowuje urządzenia.
+- **W App Store nie ma tej aplikacji.** Wybór zależy od kraju ustawionego na Twoim koncie. Na komputerze naciśnij **Wybierz inną aplikację**.
+- **Aplikacja od razu prosi o pieniądze.** Sprawdź, czy nazwa dewelopera zgadza się z nazwą na stronie. Istnieją podobne aplikacje, a niektóre uczciwe również są płatne. Możesz wybrać inną.
+- **Telefon jest połączony, ale strony się nie otwierają.** Pokaż kod ponownie i przekaż nową listę albo skorzystaj z drugiego sposobu.
+- **Twoje proxy nie pasuje.** Komputer poda przyczynę. Naciśnij **Wybierz inną aplikację**.
+- **Nie masz komputera.** Wystarczy komputer kogoś bliskiego, aby skorzystać z pierwszego albo trzeciego sposobu. Telefon potrzebuje go tylko raz.
+
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1,0 +1,47 @@
+---
+layout: guide
+lang: en
+title: "Check the speed and the address"
+description: "One button shows how fast the server is, how sites see its address and whether anything goes past the VPN."
+entrance: open
+order: 15
+---
+
+# Check the speed and the address
+
+[Русский](check-connection.ru.md)
+
+You are connected and want to know whether the server is any good? One button answers three questions: is it fast, do sites like its address, and does anything go past the VPN.
+
+**The button you need: Speed and cleanliness**
+
+## On a computer
+
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). Press **Connect**.
+2. Press **Speed and cleanliness**. Three cards fill one after the other, usually within half a minute.
+3. A card is bad? Press **Another server** in it. The app moves to the next one and checks again.
+
+<img src="../assets/screenshots/open/speed-check.webp" alt="Three cards: speed, clean address, leaks" width="440">
+
+## On an Android phone
+
+1. In [Workbench VPN](phone-android.md), wait for **Connected** and tap **Speed and address**. The same page is under **More**.
+2. Tap **Check**. It takes about half a minute and up to 25 MB. On mobile data the app asks first.
+3. A bad result? Tap **Another server** and choose another country or server.
+
+## What the words mean
+
+- **Speed.** The best word is enough for 4K video, **Good** for HD video, **Slow** only for sites and messages.
+- **Clean address.** Is the address of the server on black lists, and do sites take it for a VPN? With a free server they often do: ChatGPT and shops may then ask you to prove that you are not a robot. On black lists? Take another server.
+- **Leaks.** Can sites see your own address past the VPN? **There is a leak**: connect again. It stays? Take another server.
+- **Could not find out, not clear, not checked.** That is not a fault of the server: a service was silent, or two services disagree. Try again later.
+
+**One thing to know.** A clean address does not make a stranger honest: no passwords and no bank through free servers. The app asks outside services about the address of the server. Which ones, says the page [Privacy](../privacy.md).
+
+## If it did not work
+
+- **Everything is slow, whatever server you take.** Disconnect and check once more. The app then measures your ordinary internet.
+- **A site refuses you although the address is clean.** It may refuse every address of a data centre. [Your own proxy](own-proxy.md) with a home address helps more often.
+- **Calls in the browser.** The check on the phone cannot see leaks inside a browser. The check on the computer looks only at the browser in which you open it.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

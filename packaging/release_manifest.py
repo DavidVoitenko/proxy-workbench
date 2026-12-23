@@ -17,7 +17,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import desktop
+from proxy_workbench.desktop import host as desktop
 
 
 class ProvenanceError(Exception):

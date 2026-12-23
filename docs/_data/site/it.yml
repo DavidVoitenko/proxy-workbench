@@ -1,0 +1,370 @@
+# Testi del sito in italiano. Le chiavi sono le stesse di en.yml. {version} e {sources} vengono da _config.yml.
+# In tutti i testi funzionano **grassetto** e `codice`. I pulsanti si chiamano come nell’app: proxy_workbench/ui/i18n/it.js.
+locale: it_IT
+
+jobs:
+  open: "VPN gratuita"
+  proxies: "Proxy gratuiti"
+
+nav:
+  skip: "Vai al contenuto"
+  main: "Menu principale"
+  features: "Tutte le funzioni"
+  guides: "Guide"
+  download: "Scarica"
+  language: "Lingua"
+  here: "Questa pagina c’è anche in italiano"
+
+footer:
+  about: "Gratis e open source, licenza MIT. Versione attuale: {version}."
+  demo: "Demo"
+  manual: "Guida utente"
+  privacy: "Privacy"
+  changelog: "Cronologia delle versioni"
+  ask: "Fai una domanda"
+  problem: "Segnala un problema"
+  code: "Codice su GitHub"
+  star: "Ti è stata utile l’app? Una stella su [GitHub](https://github.com/DavidVoitenko/proxy-workbench) aiuta altre persone a trovarla."
+
+common:
+  foreign: "in inglese"
+  guide: "Passo per passo"
+  see: "Vedrai"
+
+home:
+  title: "VPN e proxy gratuiti in una sola app · Proxy Workbench"
+  description: "App gratuita e open source per Windows, Mac, Linux e Android. Un pulsante apre i siti bloccati, senza account. Trova e verifica anche proxy gratuiti."
+  try: "Guarda la demo"
+  more: "Scopri tutte le funzioni"
+  phones:
+    heading: "Sul telefono"
+  shot:
+    alt: "La tabella dei risultati: per ogni proxy il tempo di risposta, il tasso di successo e il paese"
+    caption: "Proxy che hanno superato una verifica. Sono dati di esempio."
+  developers:
+    heading: "Per gli sviluppatori"
+    items:
+      - name: "API"
+        path: api
+        text: "Avvia le verifiche e leggi i risultati via HTTP locale."
+      - name: "MCP"
+        path: mcp-status
+        text: "Un server locale per agenti IA. Può solo leggere, finché non gli permetti altro."
+      - name: "n8n"
+        path: n8n
+        text: "Nodi della community per fare verifiche e tenere d’occhio i pool."
+      - name: "Docker"
+        path: docker
+        text: "La verifica, l’API e il gateway su un server o un NAS."
+      - name: "Riga di comando"
+        path: guide
+        text: "`proxy-workbench` nel pacchetto Python, `proxy-workbench-cli` nel programma di installazione per Windows. Comincia con `--help`."
+    more: "Tutta la documentazione"
+
+open:
+  title: "VPN gratuita: apri i siti bloccati su computer e telefono · Proxy Workbench"
+  description: "Premi un pulsante e l’app cerca un modo che funziona. Senza account. Puoi usare anche un proxy tuo, sul telefono, con Telegram e i servizi di IA."
+  heading: "Una VPN gratuita con un solo pulsante"
+  lead: "Premi **Connetti**: l’app cerca un modo per aprire i tuoi siti. Quando smette di funzionare, passa al successivo. Non ti servono un account né un server tuo."
+  download: "Scarica l’app"
+  steps:
+    heading: "Come funziona"
+    notes:
+      - "I server gratuiti appartengono a sconosciuti, che vedono quali siti apri. Per siti e video va bene. Evita password e banca."
+      - "Dopo un arresto improvviso o un’interruzione di corrente non si apre più niente? Avvia di nuovo l’app, premi **Dettagli** e poi **Ripristina le impostazioni**."
+    more: "Gli stessi passaggi clic per clic, e cosa fare se qualcosa non va"
+  ways:
+    heading: "Per quello che ti serve"
+    items:
+      - id: own
+        title: "Hai comprato un proxy"
+        text: "Premi **Ho un proxy personale**, incolla la riga del venditore e premi **Verifica e connetti**. L’app riconosce il tipo di proxy e controlla che i siti si aprano. Puoi inserirne più di uno: sceglie il più veloce."
+        path: start/own-proxy
+      - id: ai
+        title: "Un servizio di IA non ti fa entrare"
+        text: "Seleziona ChatGPT, Claude, Gemini o un altro servizio. L’app chiede a ciascuno se accetta il tuo indirizzo e ne cerca uno che va bene."
+        path: start/ai-services
+      - id: telegram
+        title: "È bloccato solo Telegram"
+        text: "Mentre l’app è aperta, i messaggi di Telegram tornano su questo computer, senza server. Se la tua rete blocca anche il sito di Telegram, il metodo potrebbe non funzionare: premi **Connetti**."
+        path: start/telegram
+      - id: whole
+        title: "Tutti i programmi, non solo il browser"
+        text: "Attiva **Tutto il computer**. Puoi scegliere anche solo alcuni siti o lasciare fuori la banca."
+        path: start/whole-computer
+      - id: phone
+        title: "Ti serve sul telefono"
+        text: "Android ha la sua app con lo stesso pulsante. Su iPhone ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo."
+        path: start/phone-android
+        also: start/phone-iphone
+      - id: free-proxies
+        title: "Vuoi usare proxy gratuiti come VPN"
+        text: "L’app li trova, verifica che i tuoi siti si aprano tramite loro e poi si connette."
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "Si aprono solo pochi siti consentiti"
+        text: "Prima verifica che sia davvero così: c’è un pulsante apposta. Spesso aiuta un’altra rete. L’app tiene anche alcuni server di riserva per quel giorno, ma nessuno può garantire che funzionino."
+        path: start/allowed-sites-only
+      - id: offline
+        title: "L’altra persona non può scaricare niente"
+        text: "Passagli l’app tramite Wi-Fi senza internet o con una chiavetta USB. Puoi includere server funzionanti protetti da password."
+        path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "Gestisci un server"
+        text: "Incolla il link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard o un abbonamento."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Puoi pagare un piccolo server"
+        text: "Noleggia un piccolo server con Debian o Ubuntu. L’app mostra ogni modifica e configura il server. Non lo condividi con sconosciuti. Dovrai usare il terminale una volta."
+        path: start/own-server
+  why:
+    heading: "Scopri perché un sito non si apre"
+    text: "Scrivi l’indirizzo del sito. L’app controlla ogni passaggio per arrivarci e ti dice la causa probabile."
+    found: "Cosa trova l’app"
+    helps: "Cosa può aiutare"
+    items:
+      - found: "La rete fornisce un indirizzo falso del sito"
+        helps: "Chiedere l’indirizzo su un canale protetto. Si attiva con un solo pulsante."
+      - found: "La rete riconosce il sito dal nome e interrompe la connessione"
+        helps: "Aprirlo senza server o con un server funzionante"
+      - found: "La rete blocca l’indirizzo del sito"
+        helps: "Un server in un altro paese"
+      - found: "Qui si aprono solo i siti consentiti"
+        helps: "Un’altra rete o la riserva salvata"
+      - found: "La rete non c’entra: è il sito a rifiutarti"
+        helps: "Un altro indirizzo IP"
+    more: "Come fare questo controllo"
+    path: start/site-does-not-open
+  who:
+    heading: "Chi può vedere cosa"
+    text: "Chi gestisce il server vede quali siti apri. La tabella ti dice chi è. Vale per il browser e per gli altri programmi che passano dalla connessione. Le chiamate dal browser e da alcuni programmi possono passare fuori dalla VPN: in quel caso i siti vedono il tuo indirizzo."
+    way: "Come ti colleghi"
+    sees: "Chi vede quali siti apri"
+    hides: "I siti vedono il tuo indirizzo IP?"
+    price: "Prezzo"
+    items:
+      - way: "Server e proxy gratuiti"
+        sees: "Uno sconosciuto. Con un proxy gratuito anche il tuo operatore. Non inserire password e non aprire la banca."
+        hides: "No, vedono quello del server"
+        price: "Gratis"
+      - way: "Il tuo proxy"
+        sees: "Il venditore e il tuo operatore"
+        hides: "No, vedono quello del server"
+        price: "Il prezzo chiesto dal venditore"
+      - way: "Senza server"
+        sees: "Il tuo provider, come prima"
+        hides: "Sì"
+        price: "Gratis"
+      - way: "Il tuo server"
+        sees: "Tu. L’azienda di hosting sa chi lo noleggia e vede dove va il suo traffico."
+        hides: "No, vedono quello del server"
+        price: "Noleggio mensile"
+      - way: "Tor, se Tor Browser è installato"
+        sees: "Nessun server, da solo, vede sia te sia il sito. Il tuo provider può accorgersi che usi Tor."
+        hides: "No, vedono quello di un server Tor"
+        price: "Gratis, lento"
+      - way: "Cloudflare WARP"
+        sees: "Cloudflare"
+        hides: "No, vedono un indirizzo di Cloudflare più o meno della tua stessa zona"
+        price: "Gratis"
+    note: "Un indirizzo IP è il numero della tua connessione. Indica il tuo operatore e più o meno la tua città, non la via o casa tua."
+  stuck:
+    heading: "Non funziona?"
+    text: "Cerca il messaggio che ti mostra l’app e guarda cosa premere."
+    more: "Cosa fare quando non funziona"
+    path: start/it-does-not-work
+
+proxies:
+  title: "Proxy gratuiti: trova e verifica HTTP e SOCKS5 · Proxy Workbench"
+  description: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. Verificali sul sito che ti serve, esporta l’elenco o usa un solo indirizzo locale."
+  heading: "Proxy gratuiti che funzionano con il sito che ti serve"
+  lead: "Raccogli proxy gratuiti da {sources} elenchi pubblici o incolla i tuoi. L’app li usa per mandare richieste vere al tuo sito e tiene quelli che riportano la pagina giusta."
+  download: "Scarica l’app"
+  demo: "Prova la demo"
+  steps:
+    - id: collect
+      title: "Raccogli"
+      text: "Gli elenchi pubblici sono già selezionati. Aggiungi un tuo elenco o proxy a pagamento con nome utente e password. Vanno bene HTTP, HTTPS, SOCKS4 e SOCKS5."
+      shot: open/sources
+      alt: "La pagina «Sorgenti»: gli elenchi pubblici divisi in gruppi, ciascuno con un interruttore"
+    - id: check
+      title: "Verifica"
+      text: "Inserisci il sito e com’è fatta una risposta corretta: un codice di stato o alcune parole della pagina. Vedrai il tempo di risposta, il paese e il motivo di ogni errore."
+      shot: open/proxy-details
+      alt: "Un proxy: paese e velocità, se nasconde il tuo indirizzo e quando è stato controllato l’ultima volta"
+    - id: use
+      title: "Usa"
+      text: "Copia l’elenco, salvalo in un file o attiva il gateway. Con il gateway al tuo programma basta un solo indirizzo: a cambiare i proxy ci pensa l’app."
+      shot: open/gateway
+      alt: "La pagina «Gateway»: è attivo e mostra indirizzo, nome utente e password per i programmi"
+  uses:
+    heading: "Dove puoi usare i proxy"
+    items:
+      - title: "Qualsiasi programma"
+        text: "Un solo indirizzo, `127.0.0.1:8899`, per HTTP e SOCKS5."
+        path: start/one-address
+      - title: "Un file"
+        text: "TXT, CSV, JSON, PAC, Clash e sing-box."
+        path: export-templates
+      - title: "Il tuo script"
+        text: "L’API locale fornisce un proxy, avvia le verifiche e invia i risultati man mano che arrivano."
+        path: api
+      - title: "Un agente IA"
+        text: "Un server MCP sul tuo computer. Può solo leggere, finché non gli permetti altro."
+        path: mcp-status
+      - title: "n8n"
+        text: "Nodi della community per fare verifiche e tenere d’occhio i pool."
+        path: n8n
+      - title: "Un server o un NAS"
+        text: "In Docker girano la verifica, l’API e il gateway, a orari programmati."
+        path: docker
+  code:
+    heading: "Lo stesso dal terminale"
+    text: "Questo comando trova cinque proxy che aprono il tuo sito e poi si ferma. Metti l’indirizzo del tuo sito dopo `--url`. Il comando arriva con il pacchetto Python. Nel programma di installazione per Windows si chiama `proxy-workbench-cli`."
+    api: "Oppure chiedi un proxy già verificato all’app in esecuzione:"
+    more: "Guida alla riga di comando"
+    path: guide
+  limits:
+    heading: "Cosa significa una verifica superata"
+    items:
+      - "Vale per questo sito, in questo momento. I proxy gratuiti spesso smettono di funzionare nel giro di poche ore, quindi ripeti la verifica."
+      - "Un proxy gratuito è di uno sconosciuto, che può leggere il traffico non protetto. Non usarlo per inviare password, e tienilo fuori dal browser che usi per la posta e la banca."
+      - "Fai verifiche solo su siti tuoi o per cui hai il permesso."
+      - "Un proxy non ti rende anonimo."
+  guides: "Passo per passo"
+  vpn: "Vuoi solo aprire i siti bloccati? Prova la VPN gratuita: basta un pulsante."
+
+features:
+  title: "Tutte le funzioni: VPN gratuita, proxy gratuiti, automazione · Proxy Workbench"
+  description: "Tutto quello che fa Proxy Workbench, voce per voce: VPN su computer e telefono, servizi di IA, proxy gratuiti e tuoi, un indirizzo locale, esportazione, API, MCP, n8n."
+  lead: "Ogni riga presenta una funzione e porta alla relativa guida."
+  filter: "Mostra"
+  all: "Tutto"
+  search: "Cerca tra le funzioni"
+  found: "Funzioni trovate:"
+  none: "Nessun risultato."
+  map_heading: "Ogni singola funzione"
+  map_text: "L’elenco completo, ricavato dal codice del programma, una riga per ogni funzione, con la relativa guida."
+  map: "Apri l’elenco completo"
+
+download:
+  title: "Scarica Proxy Workbench per Windows, Mac, Linux e Android"
+  description: "Scarica gratis Proxy Workbench {version}: programma di installazione per Windows, DMG per Mac con Apple Silicon e Intel, Linux, Android, Docker. Come controllare il file."
+  heading: "Scarica Proxy Workbench {version}"
+  lead: "Gratis. Su Windows e Mac installi un solo file. Mihomo, il programma open source che gestisce la VPN, è già incluso."
+  recommended: "Per questo dispositivo"
+  notice: "**I file della {version} per Windows e Mac non hanno la firma digitale dell’editore**, quindi il sistema ti mostrerà un avviso. È previsto. Prima controlla il file, poi aprilo: questa pagina ti aiuta a fare tutte e due le cose."
+  notice_link: "Controlla il file"
+  windows:
+    heading: "Windows"
+    text: "Per Windows a 64 bit (x64), cioè quasi tutti i PC. Non sai quale file scegliere? Prendi il programma di installazione."
+    installer: "Programma di installazione"
+    portable: "ZIP portatile"
+    portable_text: "Lo ZIP non va installato: estrailo in una cartella tutta sua."
+  mac:
+    heading: "Mac"
+    text: "Non sai quale prendere? Apri il menu Apple e scegli **Informazioni su questo Mac**. Se leggi **Chip: Apple M…**, prendi il primo. Se leggi **Processore: Intel**, prendi il secondo. Serve macOS 11 o una versione più recente."
+    arm: "Chip Apple (M1 e successivi)"
+    intel: "Intel"
+  linux:
+    heading: "Linux"
+    appimage_text: "Un solo file. Nelle sue proprietà permetti l’esecuzione, poi aprilo."
+    appimage: "AppImage per x86_64"
+    appimage_arm: "AppImage per ARM64"
+    wheel: "Pacchetto Python"
+    wheel_text: "Al pacchetto serve Python 3.11 o una versione più recente. Installalo in un ambiente virtuale, poi avvia `proxy-workbench`."
+    setup: "Comandi per l’installazione"
+    setup_path: manual
+    setup_anchor: install
+  android:
+    heading: "Android"
+    text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. Il file è firmato con la chiave di questo progetto."
+    permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
+    apk: "Scarica per Android"
+    sum: "SHA-256"
+    setup: "Come installarla, passo dopo passo"
+    setup_path: start/phone-android
+  iphone:
+    heading: "iPhone e iPad"
+    text: "Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Ci sono tre modi: con server gratuiti, senza app sulla stessa rete Wi-Fi o con un proxy tuo."
+    setup: "Come collegare un iPhone"
+    setup_path: start/phone-iphone
+  docker:
+    heading: "Server e NAS"
+    text: "In Docker girano la verifica dei proxy, l’API e il gateway. Non c’è una finestra dell’app."
+    setup: "Come avviarlo in Docker"
+    setup_path: docker
+  check:
+    heading: "Controlla il file, poi aprilo"
+    file:
+      title: "Controlla il file"
+      text: "Scegli il file che hai scaricato. Questa pagina ne calcola la somma di controllo, SHA-256, sul tuo dispositivo e la confronta con quella pubblicata. Il file non viene inviato da nessuna parte. Se il browser ha fermato il download, scegli di conservare il file, ma non aprirlo ancora."
+      choose: "Scegli il file scaricato"
+      busy: "Calcolo della somma di controllo…"
+      match: "La somma di controllo coincide. Il file è arrivato senza modifiche, vai al passaggio 2:"
+      differs: "Non aprire questo file. La sua somma di controllo non è tra quelle dei file della {version}. Eliminalo e scaricalo di nuovo. Se è ancora diversa, scrivici su GitHub."
+      failed: "La pagina non è riuscita a leggere questo file. Controllalo a mano, come spiegato qui sotto."
+      proof: "Se coincide, nessuno ha modificato il file nel tragitto fino a te. Questo non conferma chi è l’editore."
+    hand:
+      title: "Controllalo a mano"
+      steps:
+        - "Trova la somma di controllo del tuo file. Sono tutte in `SHA256SUMS`, nella pagina della versione di questo progetto. Non prenderle da un altro sito o da chi ti ha dato il file."
+        - "Calcolala tu. Al posto di `FILE` metti il nome del file. Su un Mac puoi scrivere `shasum -a 256` e uno spazio, poi trascinare il file nella finestra del Terminale."
+        - "Confronta tutti i 64 caratteri. Maiuscole e minuscole non contano. **Non aprire il file** se la somma di controllo manca o è diversa."
+      sums: "Somme di controllo della {version}"
+    open:
+      title: "Aprilo"
+      windows: "Avvia il file. Nella finestra blu scegli **Ulteriori informazioni**, poi **Esegui comunque**. L’installazione è in inglese: premi **Next**, **Install** e **Finish**. L’app si apre come una pagina nel browser. In seguito la trovi nel menu Start."
+      mac: "Apri l’immagine scaricata e trascina Proxy Workbench in **Applicazioni**. Apri l’app da lì. Nell’avviso premi **Fine**, non **Sposta nel Cestino**. Poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri verso il basso e scegli **Apri comunque**. La password te la chiede il Mac. L’app non la vede."
+      more: "Ogni passaggio in dettaglio, e cosa fare se il sistema ancora non te lo lascia aprire"
+      path: download-warnings
+      anchor: if-your-system-warns-about-a-download
+  update: "È la prima installazione? Salta questa parte. Stai aggiornando? Prima salva una copia dei tuoi dati:"
+  update_more: "come si fa"
+  update_path: storage
+  update_anchor: move-to-another-computer
+  other: "Altri file"
+  all: "Tutti i file della {version}"
+  source: "Codice sorgente"
+  older: "Versioni precedenti"
+
+try:
+  title: "Demo della verifica dei proxy: i risultati nel browser · Proxy Workbench"
+  description: "Prova la schermata dei risultati di Proxy Workbench senza installare niente. Filtra, ordina e confronta verifiche di esempio. La demo non fa richieste di rete."
+
+guides:
+  title: "Guide: VPN gratuita, telefono, proxy tuo, proxy gratuiti · Proxy Workbench"
+  description: "Guide brevi, passo dopo passo, una cosa per pagina: aprire siti con un pulsante, connettere un telefono, usare un proxy tuo, Telegram, servizi di IA e trovare proxy gratuiti."
+  heading: "Guide"
+  lead: "Una cosa per pagina, al massimo sette passaggi."
+  both: "Quando qualcosa non va"
+  reference: "Approfondimenti"
+  reference_text: "Documenti più lunghi per chi usa già l’app."
+  items:
+    - title: "Guida utente"
+      path: manual
+    - title: "Riga di comando e impostazioni dettagliate"
+      path: guide
+    - title: "API locale"
+      path: api
+    - title: "MCP per agenti IA"
+      path: mcp-status
+    - title: "Nodi n8n"
+      path: n8n
+    - title: "Docker"
+      path: docker
+    - title: "Proxy privati"
+      path: personal
+    - title: "Privacy"
+      path: privacy
+    - title: "Tutti i documenti"
+      path: README
+  tutorials: "Proxy gratuiti e strumenti per i test"
+
+doc:
+  contents: "In questa pagina"
+  back: "Tutte le guide"
+  edit: "Questa pagina su GitHub"
+  ask: "Qualcosa non è chiaro? Fai una domanda"

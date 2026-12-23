@@ -1,0 +1,12 @@
+{%- comment -%}
+The beginner guides of one `entrance` in the language of the page. Titles, promises and
+order come from the front matter of start/*.md, so a link to a missing guide is impossible.
+{%- endcomment -%}
+{%- assign guides = site.pages | where: "entrance", include.entrance | sort: "order" -%}
+<ul class="{{ include.class | default: 'rows' }}">
+{%- for guide in guides -%}
+  {%- if guide.order and guide.lang == lang %}
+  <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a>{% if include.promise %}<span>{{ guide.description }}</span>{% endif %}</li>
+  {%- endif -%}
+{%- endfor %}
+</ul>

@@ -15,9 +15,9 @@ from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import dns_lab
+from proxy_workbench.network.dns import lab as dns_lab
 from proxy_workbench.__main__ import main
-from tests.offline_guard import offline_network
+from tests.support.offline_guard import offline_network
 
 
 # AdguardTeam/AdGuardHome v1.0.2 checksums.txt, AdGuardHome_darwin_arm64.zip.

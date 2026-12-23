@@ -184,7 +184,7 @@ function renderServiceSetUpdate(node, value, setId) {
   node.innerHTML = `
     <div class="dialog-heading">
       <h2>${esc(t('svc.update'))}: ${esc(setId)}</h2>
-      <button class="button light" data-svc-close>✕</button>
+      <button class="button light" aria-label="${esc(t('common.close'))}" data-svc-close>${typeof pwIcon === 'function' ? pwIcon('x', 16) : '×'}</button>
     </div>
     <p class="hint">${esc(changed.length ? t('svc.updateChanges', {count: fmt(changed.length)})
                                     : t('svc.updatePreview'))}</p>
@@ -260,7 +260,7 @@ async function loadServiceDetail(id, kind = 'set') {
     node.innerHTML = `
       <div class="dialog-heading">
         <h2>${esc(t('svc.detailTitle'))}: ${esc(item.title || id)}</h2>
-        <button class="button light" aria-label="${esc(t('common.close'))}" data-svc-close>✕</button>
+        <button class="button light" aria-label="${esc(t('common.close'))}" data-svc-close>${typeof pwIcon === 'function' ? pwIcon('x', 16) : '×'}</button>
       </div>
       ${single ? (preset.in_sets?.length ? `<p class="hint">${esc(t('svc.setOf'))}: ${esc(preset.in_sets.join(', '))}</p>` : '') : `
       <p class="hint">${esc(item.description || '')}</p>

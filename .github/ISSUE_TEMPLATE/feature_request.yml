@@ -1,7 +1,12 @@
-name: Feature request / Предложение
+name: Idea / Идея
 description: Suggest a new feature or an improvement. Предложите новую функцию или улучшение.
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Has somebody asked for it already? [Look at the ideas](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop) and press the arrow beside one: the most wanted come first.
+        Может быть, это уже предложили? [Посмотрите идеи](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop) и нажмите стрелку рядом: сначала делаем то, что нужно многим.
   - type: textarea
     id: problem
     attributes:

@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.screens.keys;
+
+import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.HashSet;
+import java.util.Set;
+import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.TestScreen;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Countries;
+import org.proxyworkbench.vpn.search.Pairs;
+import org.proxyworkbench.vpn.search.Shield;
+import org.proxyworkbench.vpn.servers.Flag;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Ui;
+
+/** What was found in a text, a file or a code: name, country, works or not. Nothing is saved before the person agrees here. */
+public final class ReviewScreen extends Screen {
+    private static final int SHOWN = 4;
+    private final OpenNodes.Import list;
+    private final String address;
+    private final boolean given, direct, alone;
+    private final Set<String> tested = new HashSet<>(), alive = new HashSet<>(); // keys
+    private int fastest;            // of all answers, in ms
+    private CoreSession session;
+    private boolean asked, checking, answered;
+    private TextView state;
+
+    /** `address` is the subscription that the servers came from, or null. */
+    public ReviewScreen(OpenNodes.Import list, String address) {
+        this.list = list;
+        this.address = address != null ? address : list.subscription;
+        given = AddScreen.given;
+        direct = AddScreen.direct;
+        alone = AddScreen.alone && list.nodes.size() == 1;
+    }
+
+    @Override public String saved() { return null; }
+
+    @Override public String title() { return list.nodes.size() == 1 ? t("review_one") : t("review_title", list.nodes.size()); }
+
+    @Override public void build() {
+        Parts p = new Parts(this);
+        p.head(title(), true, true);
+        int known = 0, unverified = 0;
+        for (OpenNodes.Node node : list.nodes) {
+            if (node.unverified()) unverified++;
+            for (OpenNodes.Node old : app.state().nodes) if (old.key.equals(node.key)) known++;
+        }
+        if (list.nodes.size() == 1) one(p, list.nodes.get(0));
+        else many(p);
+        if (!list.strangers.isEmpty() || alone) p.risk(page, t("way_risk"));
+        boolean nothing = known == list.nodes.size() && address == null && !alone; // a proxy that was used before may be wanted again
+        if (nothing) p.hint(page, "check", t("review_known"), Parts.GREEN);
+        if (list.over() > 0) p.hint(page, "help", t("review_over", OpenNodes.MAX_NODES, list.over()), Parts.AMBER);
+        // Somebody with hundreds of proxies wants those that work. The others would only slow the search down.
+        int works = checking || address != null || list.nodes.size() == 1 ? 0 : list.alive(alive);
+        boolean some = !nothing && works > 0 && works < list.nodes.size();
+        p.main(page, some ? t("review_add_alive", works) : t(nothing ? "servers" : "review_add"), () -> {
+            if (nothing) app.replace(new KeysScreen());
+            else add(some ? list.only(alive) : list.settled(alive));
+        });
+        if (some) p.quiet(page, t("review_add_all", list.nodes.size()), () -> add(list.settled(alive)));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("review_owner"));
+        if (list.nodes.stream().anyMatch(OpenNodes.Node::open)) p.note(more, t("proxy_open"));
+        if (address != null) p.note(more, t("review_subscription", String.valueOf(Uri.parse(address).getHost())));
+        if (unverified > 0) p.note(more, t(list.nodes.size() == 1 ? "key_unverified" : "review_unverified", unverified));
+        if (list.skipped > 0) p.note(more, t("review_skipped", list.skipped));
+        for (OpenNodes.Node node : list.nodes.subList(0, Math.min(12, list.nodes.size()))) p.note(more, node.detail());
+        // The person has pasted or scanned it here. A text of another app is not contacted before the tap on the button.
+        if (given && !asked && !nothing) {
+            asked = true;
+            page.post(this::check);
+        }
+        tell();
+        p.calm();
+    }
+
+    private void one(Parts p, OpenNodes.Node node) {
+        LinearLayout card = p.card(page);
+        card.setBackground(new Parts.Pane(p, Parts.Pane.FRESH, 26, null));
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(p.dp(18), p.dp(28), p.dp(18), p.dp(26));
+        String code = Flag.code(node.name);
+        p.flag(card, code, 104);
+        p.headline(card, Lang.quoted(Flag.plain(node.name)), 27).setPadding(0, p.dp(18), 0, 0);
+        if (code != null) p.lead(card, Countries.name(code), true).setPadding(0, p.dp(6), 0, 0);
+        state = badge(p, card);
+    }
+
+    private void many(Parts p) {
+        LinearLayout card = p.group(page);
+        OpenNodes shown = OpenNodes.EMPTY.add(list);
+        for (OpenNodes.Node node : list.nodes.subList(0, Math.min(SHOWN, list.nodes.size()))) {
+            LinearLayout row = p.bare(card, null);
+            String code = Flag.code(node.name);
+            p.flag(row, code, 44);
+            p.text(row, Lang.quoted(Flag.plain(node.name)), code == null ? "" : Countries.name(code));
+        }
+        if (shown.nodes.size() > SHOWN) p.note(card, t("review_more", list.nodes.size() - SHOWN)).setPadding(p.dp(18), p.dp(8), p.dp(18), p.dp(12));
+        LinearLayout foot = new LinearLayout(app);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, p.dp(16), 0, 0);
+        page.addView(foot, Ui.wide(0));
+        state = badge(p, foot);
+    }
+
+    /** One word about whether it works, on a small light. */
+    private TextView badge(Parts p, LinearLayout parent) {
+        TextView badge = p.words(parent, "", 17, 600, ui.text());
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(p.dp(18), p.dp(10), p.dp(18), p.dp(10));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-2, -2);
+        place.topMargin = p.dp(16);
+        place.gravity = Gravity.CENTER_HORIZONTAL;
+        badge.setLayoutParams(place);
+        badge.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        badge.setTag(p);
+        return badge;
+    }
+
+    private void tell() {
+        if (state == null) return;
+        int alive = list.alive(this.alive), all = list.nodes.size();
+        String text = checking && alive == 0 ? t("review_checking") : !answered ? ""
+            : all > 1 ? t("review_works_of", alive, all) : alive > 0 ? t("review_works") : t("review_silent");
+        if (all == 1 && alive > 0) text += " · " + Countries.Speed.of(fastest).word();
+        state.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        Ui.put(state, text);
+        Parts p = (Parts) state.getTag();
+        int[] colours = p.tints()[checking && alive == 0 ? Parts.BLUE : alive > 0 ? Parts.GREEN : Parts.AMBER];
+        state.setTextColor(colours[2]);
+        state.setBackground(new Parts.Pane(p, Parts.Pane.TINTED, 20, colours));
+    }
+
+    /** In parts, because a list of proxies in both readings can be twice as long as a list may be. */
+    private void check() {
+        if (app.top() != this || session != null) return;
+        OpenNodes part = list.untested(tested, alive);
+        if (part == null) return;
+        OpenNodes.Report[] latest = new OpenNodes.Report[1];
+        CoreSession[] mine = new CoreSession[1];
+        mine[0] = session = TestScreen.probe(app, part, fresh -> {
+            if (session != mine[0]) return;
+            latest[0] = fresh;
+            answered = true;
+            alive.addAll(fresh.alive(part));
+            for (int ms : fresh.delays.values()) if (ms > 0 && (fastest == 0 || ms < fastest)) fastest = ms;
+            tell();
+        }, code -> {
+            if (session != mine[0]) return;
+            session = null;
+            if (code == null) {
+                for (OpenNodes.Node node : part.nodes) tested.add(node.key);
+                if (TestScreen.tested == null || latest[0].alive() > 0 || TestScreen.keys.alive() == 0) {
+                    TestScreen.keys = latest[0];
+                    TestScreen.tested = part;
+                }
+                check(); // the second reading, if there is one
+                if (session != null) return;
+            }
+            checking = false;
+            app.keepAwake();
+            if (code != null && alive.isEmpty()) answered = false; // an interrupted check is no answer
+            // The person has asked for both steps. Whatever deserves a second look still waits for a tap on the button.
+            if (code == null && direct && list.nodes.size() == 1 && list.alive(alive) == 1 && address == null
+                && list.strangers.isEmpty() && !list.nodes.get(0).unverified()) add(list.settled(alive));
+            else if (list.nodes.size() > 1) redrawHere(); // the button names how many work
+            else tell();
+        });
+        if (session == null) return; // no network, or a VPN is on: the connection itself will tell
+        checking = true;
+        app.keepAwake();
+        new Thread(session, "test").start();
+        tell();
+    }
+
+    @Override public boolean working() { return checking || super.working(); }
+
+    @Override public void leave() {
+        checking = false;
+        if (session != null) session.cancel();
+        session = null;
+        super.leave();
+    }
+
+    private void add(OpenNodes.Import list) {
+        OpenNodes state = app.state();
+        OpenNodes next;
+        try { next = address == null ? state.add(list) : state.subscribe(list, address); }
+        catch (OpenNodes.Failure failure) {
+            app.say(Problem.text(failure.code), Ui.BAD);
+            return;
+        }
+        // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
+        if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
+        // A pair in use goes on until one with the new server has opened a page.
+        boolean two = Shield.doubled(app), beside = two && Pairs.chosen(next);
+        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !beside)
+            next = next.choose(OpenNodes.Mode.AUTO, null);
+        // Neither the person's other servers nor a country chosen for the search take the place of a proxy that was just tapped.
+        boolean only = alone && !two && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
+        if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
+        if (!app.save(next, !beside)) return;
+        int count = 0, picked = app.state().index();
+        for (OpenNodes.Node node : app.state().nodes) for (OpenNodes.Node added : list.nodes) if (added.key.equals(node.key)) count++;
+        String done = t("review_added", count);
+        if (count < list.nodes.size()) done = Lang.join(done, t("review_over", OpenNodes.MAX_NODES, list.nodes.size() - count));
+        if (picked >= 0 && !only && !two) { // the choice of one server stays, so the new ones wait
+            app.home(Lang.join(done, t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
+            return;
+        }
+        boolean idle = app.idle();
+        app.home(idle && count == list.nodes.size() ? "" : done, Ui.GOOD);
+        if (idle || two) Shield.connect(app);
+    }
+}

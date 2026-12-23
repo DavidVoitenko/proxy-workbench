@@ -2,8 +2,9 @@
   "manifest_version": 2,
   "name": "Proxy Workbench Local Port",
   "short_name": "Workbench Port",
-  "version": "3.3.3",
-  "description": "Explicit one-button toggle for a configured local 127.0.0.1 Proxy Workbench group port.",
+  "version": "4.0.0",
+  "description": "One button turns a local port of Proxy Workbench, the free VPN and free proxy app, on and off for this browser.",
+  "homepage_url": "https://github.com/DavidVoitenko/proxy-workbench",
   "permissions": [
     "proxy",
     "storage",
@@ -14,6 +15,12 @@
       "id": "local-port@proxy-workbench.local",
       "strict_min_version": "109.0"
     }
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
   },
   "background": {
     "scripts": [

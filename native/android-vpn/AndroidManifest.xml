@@ -7,29 +7,122 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Granted without a question. After a restart of the phone the VPN that was on comes back, or a notice says that it is off. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Asked for on the page that reads QR codes, and used only there. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- Televisions and their boxes have neither a camera nor a screen to touch. Remote.java is for them. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.faketouch" android:required="false"/>
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <!-- Hands a checked update to the installer of Android. It asks the person, except where the next permission counts. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Since Android 12 an app with it may replace itself, and only itself, without a question. See AutoUpdate. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <!-- Resolve user-entered launcher apps on Android 11+. No package enumeration. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+        </intent>
     </queries>
     <application android:allowBackup="false" android:extractNativeLibs="true"
-        android:usesCleartextTraffic="false" android:label="Workbench VPN"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+        android:usesCleartextTraffic="true" android:label="Workbench VPN"
+        android:icon="@mipmap/workbench" android:roundIcon="@mipmap/workbench" android:banner="@drawable/banner"
+        android:supportsRtl="true" android:theme="@style/App">
+        <!-- Without encryption goes only the sign-in page of a hotel or a cafe, see SignInScreen. The core does not ask Android,
+             and nothing else here opens an address with the classes of Android or Java. -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true"/>
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false"/>
+        <!-- Everything below fills a page that asks the person first, see MainActivity.handle. Without an
+             affinity another app cannot put its own window, such as a false field for a key, into this task on Android 10. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:taskAffinity=""
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+            <!-- A task of the desktop wizard "Entry". -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="pwb-entry"/>
+            </intent-filter>
+            <!-- A key as a link. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="vless"/>
+                <data android:scheme="vmess"/>
+                <data android:scheme="trojan"/>
+                <data android:scheme="ss"/>
+                <data android:scheme="hysteria2"/>
+                <data android:scheme="hy2"/>
+                <data android:scheme="tuic"/>
+                <data android:scheme="anytls"/>
+            </intent-filter>
+            <!-- .pwopen and .pwb files. Most apps give such a file no type of its own, and many give no name. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.pwopen"/>
+                <data android:pathPattern=".*\\..*\\.pwopen"/>
+                <data android:pathPattern=".*\\.pwb"/>
+                <data android:pathPattern=".*\\..*\\.pwb"/>
+            </intent-filter>
+            <!-- "Share" in another app: the text of a key, or one of these files. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <!-- Files that the person shares. Not exported: another app reads one only after it was chosen. -->
+        <provider android:name=".ShareFiles" android:authorities="org.proxyworkbench.vpn.files"
+            android:exported="false" android:grantUriPermissions="true"/>
         <service android:name=".TunnelService" android:exported="false"
             android:permission="android.permission.BIND_VPN_SERVICE"
             android:foregroundServiceType="systemExempted">
             <intent-filter>
                 <action android:name="android.net.VpnService"/>
             </intent-filter>
-            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false"/>
+            <!-- Android then starts the saved choice of the open mode by itself, never the private pool. -->
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true"/>
         </service>
+        <!-- The button in the quick settings. Exported because Android itself binds it, and the permission keeps everybody else out. -->
+        <service android:name=".QuickTile" android:exported="true" android:icon="@drawable/ic_sign" android:label="Workbench VPN"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
+        </service>
+        <!-- Looks for a new version once a day. Only Android can start it. -->
+        <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name=".Installed" android:exported="false"/>
+        <!-- After an update of the app the VPN goes on if it was on. After a restart of the phone a notice tells that it is off. -->
+        <receiver android:name=".Restarted" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

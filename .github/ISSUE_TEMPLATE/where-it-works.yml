@@ -1,0 +1,220 @@
+name: Works or not in my network / Работает или нет в моей сети
+description: Four choices, no text to write. Четыре ответа на выбор, писать ничего не нужно.
+title: "Network report"
+labels: ["network report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The answers become the table [Where it works](https://github.com/DavidVoitenko/proxy-workbench#where-it-works). A number appears there when at least five people have written about the same kind of network. The page closes by itself: nothing is wrong, your answer is counted.
+        **What you post is public: everyone sees your GitHub name beside your country. If that can harm you, close this page.** The app works without it.
+
+        Из ответов складывается таблица [«Где работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#where-it-works). Число появляется в ней, когда о таком же виде сети написали хотя бы пять человек. Страница закроется сама: всё в порядке, ответ засчитан.
+        **Всё, что вы отправите, видно всем: ваше имя на GitHub рядом со страной. Если это может вам навредить, закройте страницу.** Программа работает и без этого.
+  # The one list of countries: the table of the README takes the names from here. Very small countries
+  # are left out on purpose, because one answer from there would point at a few people.
+  - type: dropdown
+    id: country
+    attributes:
+      label: Country or region / Страна или регион
+      description: "“Another country” has no line in the table. Для ответа «Другая страна» в таблице нет строки."
+      options:
+        - "Afghanistan / Афганистан"
+        - "Albania / Албания"
+        - "Algeria / Алжир"
+        - "Angola / Ангола"
+        - "Argentina / Аргентина"
+        - "Armenia / Армения"
+        - "Australia / Австралия"
+        - "Austria / Австрия"
+        - "Azerbaijan / Азербайджан"
+        - "Bahrain / Бахрейн"
+        - "Bangladesh / Бангладеш"
+        - "Belarus / Беларусь"
+        - "Belgium / Бельгия"
+        - "Benin / Бенин"
+        - "Bolivia / Боливия"
+        - "Bosnia and Herzegovina / Босния и Герцеговина"
+        - "Botswana / Ботсвана"
+        - "Brazil / Бразилия"
+        - "Bulgaria / Болгария"
+        - "Burkina Faso / Буркина-Фасо"
+        - "Burundi / Бурунди"
+        - "Cambodia / Камбоджа"
+        - "Cameroon / Камерун"
+        - "Canada / Канада"
+        - "Central African Republic / Центральноафриканская Республика"
+        - "Chad / Чад"
+        - "Chile / Чили"
+        - "China / Китай"
+        - "Colombia / Колумбия"
+        - "Congo, Democratic Republic / Демократическая Республика Конго"
+        - "Congo, Republic / Республика Конго"
+        - "Costa Rica / Коста-Рика"
+        - "Côte d’Ivoire / Кот-д’Ивуар"
+        - "Croatia / Хорватия"
+        - "Cuba / Куба"
+        - "Cyprus / Кипр"
+        - "Czechia / Чехия"
+        - "Denmark / Дания"
+        - "Dominican Republic / Доминиканская Республика"
+        - "Ecuador / Эквадор"
+        - "Egypt / Египет"
+        - "El Salvador / Сальвадор"
+        - "Eritrea / Эритрея"
+        - "Estonia / Эстония"
+        - "Ethiopia / Эфиопия"
+        - "Finland / Финляндия"
+        - "France / Франция"
+        - "Gabon / Габон"
+        - "Gambia / Гамбия"
+        - "Georgia / Грузия"
+        - "Germany / Германия"
+        - "Ghana / Гана"
+        - "Greece / Греция"
+        - "Guatemala / Гватемала"
+        - "Guinea / Гвинея"
+        - "Haiti / Гаити"
+        - "Honduras / Гондурас"
+        - "Hong Kong / Гонконг"
+        - "Hungary / Венгрия"
+        - "India / Индия"
+        - "Indonesia / Индонезия"
+        - "Iran / Иран"
+        - "Iraq / Ирак"
+        - "Ireland / Ирландия"
+        - "Israel / Израиль"
+        - "Italy / Италия"
+        - "Jamaica / Ямайка"
+        - "Japan / Япония"
+        - "Jordan / Иордания"
+        - "Kazakhstan / Казахстан"
+        - "Kenya / Кения"
+        - "Kosovo / Косово"
+        - "Kuwait / Кувейт"
+        - "Kyrgyzstan / Кыргызстан"
+        - "Laos / Лаос"
+        - "Latvia / Латвия"
+        - "Lebanon / Ливан"
+        - "Lesotho / Лесото"
+        - "Liberia / Либерия"
+        - "Libya / Ливия"
+        - "Lithuania / Литва"
+        - "Madagascar / Мадагаскар"
+        - "Malawi / Малави"
+        - "Malaysia / Малайзия"
+        - "Mali / Мали"
+        - "Mauritania / Мавритания"
+        - "Mauritius / Маврикий"
+        - "Mexico / Мексика"
+        - "Moldova / Молдова"
+        - "Mongolia / Монголия"
+        - "Morocco / Марокко"
+        - "Mozambique / Мозамбик"
+        - "Myanmar / Мьянма"
+        - "Namibia / Намибия"
+        - "Nepal / Непал"
+        - "Netherlands / Нидерланды"
+        - "New Zealand / Новая Зеландия"
+        - "Nicaragua / Никарагуа"
+        - "Niger / Нигер"
+        - "Nigeria / Нигерия"
+        - "North Macedonia / Северная Македония"
+        - "Norway / Норвегия"
+        - "Oman / Оман"
+        - "Pakistan / Пакистан"
+        - "Palestine / Палестина"
+        - "Panama / Панама"
+        - "Papua New Guinea / Папуа — Новая Гвинея"
+        - "Paraguay / Парагвай"
+        - "Peru / Перу"
+        - "Philippines / Филиппины"
+        - "Poland / Польша"
+        - "Portugal / Португалия"
+        - "Qatar / Катар"
+        - "Romania / Румыния"
+        - "Russia / Россия"
+        - "Rwanda / Руанда"
+        - "Saudi Arabia / Саудовская Аравия"
+        - "Senegal / Сенегал"
+        - "Serbia / Сербия"
+        - "Sierra Leone / Сьерра-Леоне"
+        - "Singapore / Сингапур"
+        - "Slovakia / Словакия"
+        - "Slovenia / Словения"
+        - "Somalia / Сомали"
+        - "South Africa / Южная Африка"
+        - "South Korea / Южная Корея"
+        - "South Sudan / Южный Судан"
+        - "Spain / Испания"
+        - "Sri Lanka / Шри-Ланка"
+        - "Sudan / Судан"
+        - "Sweden / Швеция"
+        - "Switzerland / Швейцария"
+        - "Syria / Сирия"
+        - "Taiwan / Тайвань"
+        - "Tajikistan / Таджикистан"
+        - "Tanzania / Танзания"
+        - "Thailand / Таиланд"
+        - "Togo / Того"
+        - "Trinidad and Tobago / Тринидад и Тобаго"
+        - "Tunisia / Тунис"
+        - "Turkey / Турция"
+        - "Turkmenistan / Туркменистан"
+        - "Uganda / Уганда"
+        - "Ukraine / Украина"
+        - "United Arab Emirates / Объединённые Арабские Эмираты"
+        - "United Kingdom / Великобритания"
+        - "United States / США"
+        - "Uruguay / Уругвай"
+        - "Uzbekistan / Узбекистан"
+        - "Venezuela / Венесуэла"
+        - "Vietnam / Вьетнам"
+        - "Yemen / Йемен"
+        - "Zambia / Замбия"
+        - "Zimbabwe / Зимбабве"
+        - "Another country / Другая страна"
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Kind of network / Вид сети
+      description: The table shows mobile and home internet. В таблице есть мобильный и домашний интернет.
+      options:
+        - "Mobile internet / Мобильный интернет"
+        - "Home internet / Домашний интернет"
+        - "Work, school or a public network / Работа, учёба или общая сеть"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Do blocked sites open? / Закрытые сайты открываются?
+      options:
+        - "Yes / Да"
+        - "Sometimes / Иногда"
+        - "No / Нет"
+    validations:
+      required: true
+  - type: dropdown
+    id: way
+    attributes:
+      label: What helped? / Что помогло?
+      options:
+        - "Without a server / Без сервера"
+        - "Free server / Бесплатный сервер"
+        - "Free proxy / Бесплатный прокси"
+        - "My own server or proxy / Свой сервер или прокси"
+        - Tor
+        - "I do not know / Не знаю"
+        - "Nothing / Ничего"
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Before you send / Перед отправкой
+      options:
+        - label: I know that everyone can see this answer and my GitHub name. Я понимаю, что ответ и моё имя на GitHub увидят все.
+          required: true

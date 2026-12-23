@@ -4,17 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proxy-workbench"
-# Must equal proxy_workbench.branding.PRODUCT_VERSION: the binary advertised one
+# Must equal proxy_workbench.base.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
-version = "3.3.3"
-description = "Local HTTP and SOCKS proxy checks against your services, with a desktop app, CLI, streaming API, scheduled rechecks and exports"
+version = "4.0.0"
+description = "Free VPN and free proxies in one app, open source: one button opens blocked sites without an account, and a search finds, checks and serves working HTTP and SOCKS proxies. Desktop, command line, API, MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 authors = [
   { name = "Proxy Workbench contributors" },
 ]
-keywords = ["proxy", "proxy-checker", "proxy-list", "free-proxy", "proxy-scraper", "http", "https", "socks5", "dnsbl", "benchmark"]
+keywords = ["vpn", "free vpn", "free-vpn", "vpn-client", "proxy", "free proxy", "free-proxy", "proxy-list", "proxy-checker", "proxy-scraper", "socks5", "censorship-circumvention", "mcp", "dnsbl"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
@@ -54,15 +54,80 @@ proxy-workbench = "proxy_workbench.__main__:main"
 [tool.setuptools]
 # Ship only the resources named below, even when a manifest is present.
 include-package-data = false
-packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery"]
+packages = [
+  "proxy_workbench",
+  "proxy_workbench.base",
+  "proxy_workbench.base.storage",
+  "proxy_workbench.cli",
+  "proxy_workbench.delivery",
+  "proxy_workbench.delivery.catalog",
+  "proxy_workbench.desktop",
+  "proxy_workbench.desktop.updates",
+  "proxy_workbench.gateway",
+  "proxy_workbench.gateway.allowlist",
+  "proxy_workbench.gateway.rotation",
+  "proxy_workbench.integrations",
+  "proxy_workbench.integrations.dev",
+  "proxy_workbench.integrations.gallery",
+  "proxy_workbench.integrations.mcp",
+  "proxy_workbench.integrations.monitor",
+  "proxy_workbench.integrations.proxybroker",
+  "proxy_workbench.integrations.scrapoxy",
+  "proxy_workbench.integrations.telegram",
+  "proxy_workbench.network",
+  "proxy_workbench.network.corporate",
+  "proxy_workbench.network.dns",
+  "proxy_workbench.network.trusted",
+  "proxy_workbench.proxies",
+  "proxy_workbench.proxies.checks",
+  "proxy_workbench.proxies.checks.geography",
+  "proxy_workbench.proxies.export",
+  "proxy_workbench.proxies.health",
+  "proxy_workbench.proxies.history",
+  "proxy_workbench.proxies.jobs",
+  "proxy_workbench.proxies.own",
+  "proxy_workbench.proxies.own.search",
+  "proxy_workbench.proxies.providers",
+  "proxy_workbench.proxies.results",
+  "proxy_workbench.proxies.sources",
+  "proxy_workbench.reports",
+  "proxy_workbench.sites",
+  "proxy_workbench.sites.regions",
+  "proxy_workbench.unblock",
+  "proxy_workbench.unblock.connection",
+  "proxy_workbench.unblock.diagnosis",
+  "proxy_workbench.unblock.nodes",
+  "proxy_workbench.unblock.servers",
+  "proxy_workbench.unblock.service",
+  "proxy_workbench.unblock.sharing",
+  "proxy_workbench.unblock.terminal",
+  "proxy_workbench.unblock.ways",
+  "proxy_workbench.vpn",
+  "proxy_workbench.vpn.clients",
+  "proxy_workbench.vpn.devices",
+  "proxy_workbench.vpn.linux",
+  "proxy_workbench.vpn.macos",
+  "proxy_workbench.vpn.policy",
+  "proxy_workbench.vpn.sharing",
+  "proxy_workbench.vpn.ssh",
+  "proxy_workbench.vpn.windows",
+  "proxy_workbench.vpn.wireguard",
+  "proxy_workbench.web",
+  "proxy_workbench.web.api",
+  "proxy_workbench.workspace",
+  "proxy_workbench.demo",
+  "proxy_workbench.gallery",
+]
 package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "examples/gallery"}
 
 [tool.setuptools.package-data]
+"proxy_workbench.unblock" = ["public_sources.json", "seed_servers.json", "whitelist_data.json"]
 "proxy_workbench.gallery" = ["demo-public-api.json", "demo-status-page.json", "service-basic.json", "service-search.json"]
-"proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "checksums-v3.2.0.txt", "checksums-v3.1.0.txt", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
+"proxy_workbench.demo" = ["demo.html", "demo.css", "demo.js", "checksums-v3.3.0.txt", "checksums-v3.2.0.txt", "checksums-v3.1.0.txt", "privacy.md", "privacy.ru.md", "assets/social-preview.png"]
 proxy_workbench = [
-  "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json",
-  "data/exit-regions.json", "data/service_sets.json",
+  "openapi.json", "source-catalog.json", "sources.json", "vpn-cores.json", "contributors.json",
+  "data/dns-regions.json", "data/exit-regions.json", "data/service_sets.json",
+  "tray/app-icon.png", "tray/tray-icon.png",
   "ui/api-keys.js",
   "ui/country-combobox.js",
   "ui/desktop-status.js",
@@ -76,10 +141,14 @@ proxy_workbench = [
   "ui/service-catalog.js",
   "ui/source-catalog.js",
   "ui/index.html", "ui/style.css",
+  "ui/art/shell-scene-dark.webp", "ui/art/shell-scene-light.webp", "ui/art/shell-welcome-dark.webp", "ui/art/shell-welcome-light.webp", "ui/art/shell-beacon-dark.webp", "ui/art/shell-beacon-light.webp", "ui/art/shell-server-dark.webp", "ui/art/shell-server-light.webp", "ui/art/shell-lists-dark.webp", "ui/art/shell-lists-light.webp", "ui/art/shell-trouble-dark.webp", "ui/art/shell-trouble-light.webp",
   "ui/asset-review.js", "ui/allowlist-from-usage.js", "ui/attempt-report.js", "ui/network-trust.js",
   "ui/collection-find.js", "ui/desktop-batch.js", "ui/scrapoxy-import.js", "ui/archive-panel.js",
   "ui/workspace-panel.js", "ui/outage-retry.js", "ui/renewal-panel.js",
-  "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/wireguard-panel.js", "ui/wireguard-port.js", "ui/node-port.js", "ui/ssh-port.js", "ui/dns-gateway.js", "ui/corporate-pac.js", "ui/purchase-claim.js",
+  "ui/phone-control.js", "ui/grants-panel.js", "ui/host-vpn.js", "ui/wireguard-panel.js", "ui/wireguard-port.js", "ui/node-port.js", "ui/ssh-port.js", "ui/dns-gateway.js", "ui/corporate-pac.js", "ui/purchase-claim.js", "ui/unblock.js", "ui/line-check.js", "ui/result-card.js", "ui/art/aurora-dark.webp", "ui/art/aurora-light.webp", "ui/art/night-dark.webp", "ui/art/night-light.webp", "ui/art/trouble-dark.webp", "ui/art/trouble-light.webp", "ui/art/server-dark.webp", "ui/art/server-light.webp", "ui/art/gift-dark.webp", "ui/art/gift-light.webp", "ui/art/share-dark.webp", "ui/art/share-light.webp", "ui/art/blocked-dark.webp", "ui/art/blocked-light.webp", "ui/art/open-dark.webp", "ui/art/open-light.webp", "ui/exit-rotation.js", "ui/antidetect.js", "ui/ipv6-prefix.js", "ui/appsec-tools.js",
+  "ui/leave.js",
+  "ui/own-proxies.js",
+  "ui/home-devices.js",
   "ui/personal-ca-panel.js", "ui/observe-panel.js", "ui/device-replacement.js", "ui/tray-settings.js", "ui/blocklist-panel.js", "ui/error-help.js",
   "ui/connection-review.js", "ui/tailnet-panel.js",
   "ui/alerts.js", "ui/app.js", "ui/bootstrap.js", "ui/check-plan.js",
@@ -93,4 +162,5 @@ proxy_workbench = [
   "ui/start-guide.js", "ui/thresholds.js", "ui/version-notice.js", "ui/desktop-updates.js", "ui/vpn-preview.js", "ui/vpn-trust.js", "ui/device-invite.js", "ui/device-bundle.js", "ui/rtc-review.js", "ui/reachability.js", "ui/system-proxy.js", "ui/vpn-lab.js",
   "ui/i18n/de.js", "ui/i18n/es.js", "ui/i18n/fr.js", "ui/i18n/it.js", "ui/i18n/ja.js",
   "ui/i18n/pl.js", "ui/i18n/pt.js", "ui/i18n/tr.js", "ui/i18n/uk.js", "ui/i18n/zh.js",
+  "ui/project-sign.js",
 ]

@@ -170,6 +170,13 @@ function renderViewTabs(data) {
   }
 }
 
+// Why the last check of this address failed. A code without a text is shown as it is.
+function failedReason(row) {
+  const code = String(row.error || row.error_code || row.code || '');
+  if (!/^[A-Za-z][A-Za-z0-9_]{1,63}$/.test(code) || code === 'OK') return t('view.failed');
+  return failureText(code) || (/^HTTP_\d{3}$/.test(code) ? code.replace('_', ' ') : code);
+}
+
 function renderFreshnessBadge(row) {
   const fresh = String(row.freshness || 'fresh');
   const rule = {
@@ -179,20 +186,20 @@ function renderFreshnessBadge(row) {
   };
   const label = fresh === 'rejected'
     ? t('col.rejected') + ' · ' + t(rule[row.admission_reason] || 'recovery.other')
-    : t('view.' + fresh);
+    : fresh === 'failed' ? failedReason(row) : t('view.' + fresh);
   return `<span class="freshness-badge freshness-${esc(fresh)}" title="${esc(t('code.title') + ': ' + (row.admission_reason || 'OK'))}">${esc(label)}</span>`;
 }
 
 function renderRowMarks(row) {
   const bits = [];
-  if (row.favorite) bits.push('<span class="row-mark mark-favorite" title="★">★</span>');
+  if (row.favorite) bits.push(`<span class="row-mark mark-favorite" title="${esc(t('personal.favorite'))}">${typeof pwIcon === 'function' ? pwIcon('star', 13) : '★'}</span>`);
   const tags = Array.isArray(row.tags) ? row.tags : [];
   for (const tag of tags) {
     bits.push(`<button type="button" class="button text chip row-mark mark-tags" data-result-tag="${esc(tag)}"
       aria-label="${esc(t('personal.byTag', {tag}))}">${esc(tag)}</button>`);
   }
   if (row.note) bits.push(`<button type="button" class="button text chip row-mark mark-note" data-edit-marks
-    aria-label="${esc(t('edit.open', {proxy:row.proxy}))}" title="${esc(String(row.note))}">✎</button>`);
+    aria-label="${esc(t('edit.open', {proxy:row.proxy}))}" title="${esc(String(row.note))}">${typeof pwIcon === 'function' ? pwIcon('edit', 13) : '✎'}</button>`);
   return bits.join('');
 }
 
@@ -408,6 +415,7 @@ async function bulkAction(op, extra={}) {
       toast(t('results.bulkDone', {op: op, count: fmt(res.count || 0)}));
     }
     if (res.history) pushHistory(res.history);
+    if (op === 'copy') return true;
     loadResults();
   } catch (error) {
     toast(error.message || t('toast.scopeChanged'), true);

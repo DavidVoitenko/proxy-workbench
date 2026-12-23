@@ -1,0 +1,72 @@
+---
+layout: guide
+lang: en
+title: "Connect an iPhone: three ways"
+description: "With free servers from your computer, without any app over the same Wi-Fi, or with your own proxy."
+entrance: open
+order: 3
+---
+
+# Connect an iPhone: three ways
+
+[Русский](phone-iphone.ru.md)
+
+We have no iPhone app of our own. Your computer prepares everything, and the iPhone scans one code. The computer and the phone must be in the same Wi-Fi.
+
+**First on the computer:** open Proxy Workbench, choose **Internet**, press **All ways and settings**, then **Connect a phone, a TV, a console or a router** and **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+
+| | What you need | Works away from home |
+| --- | --- | --- |
+| [1. With free servers](#1-with-free-servers) | Nothing of your own | Yes, as long as the servers it has still live |
+| [2. Without apps](#2-without-apps-over-this-wi-fi) | A computer that stays on | No |
+| [3. With my own proxy](#3-with-my-own-proxy) | A proxy that you bought | Yes |
+
+## 1. With free servers
+
+1. On the computer, choose **With free servers** and press **Find servers and show the code**. The computer looks for free servers, checks them and shows a code.
+2. Point the camera of the iPhone at the code and open the page. Safari warns that the connection is not private. That is expected, because the page is on your own computer: tap **Show Details**, then **visit this website**.
+3. The page fills itself in. Only if it asks for a code, type the one that the computer shows and tap **Receive**.
+4. Tap **Install** with the name of the application and get it from the App Store.
+5. Come back to the page and tap **Add to** with the same name.
+6. In that application, turn the connection on. The iPhone asks about a VPN configuration: tap **Allow**.
+7. Open the site that did not open before.
+
+<img src="../assets/screenshots/open/phone-qr.webp" alt="The computer shows a code for the iPhone" width="440">
+
+The list on the phone renews itself while the computer is on and both are in the same Wi-Fi. Away from home the phone keeps the last list, and free servers die quickly.
+
+Strangers run these servers and see which sites you open. Do not type passwords or open your bank through them.
+
+## 2. Without apps, over this Wi-Fi
+
+1. On the computer, press **Connect** and wait for **You are connected**.
+2. Choose **Without apps, over this Wi-Fi**. You see a code.
+3. Scan it with the iPhone and tap **Copy the address** on the page.
+4. On the iPhone, open **Settings → Wi-Fi** and tap the “i” next to your network.
+5. At the very bottom, open **Configure Proxy**, choose **Automatic**, paste the address into **URL** and tap **Save**.
+6. Go back to the page and tap **Check**.
+
+This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. This works for one phone and ends after two hours, or about a minute and a half after the computer loses its connection. The iPhone does not tell you: it then goes online directly, and sites see your own address. To go on, show a new code and enter the new address.
+
+**When you are done,** choose **Off** in the same place. Otherwise sites open very slowly or not at all once the computer is off.
+
+## 3. With my own proxy
+
+1. On the computer, [add your proxy](own-proxy.md) and connect.
+2. Press **All ways and settings**, then **Connect a phone, a TV, a console or a router**, **iPhone** and **With my server**. You see a code.
+3. On the iPhone, do steps 2 to 7 of the first way.
+
+After that the phone works without the computer. The code gives access to your proxy, so do not show it to strangers. A link of [your own server](i-have-a-key.md) goes to the phone in the same way.
+
+## If it did not work
+
+- **The page does not open on the phone.** Check that the phone is in the same Wi-Fi. A guest network often keeps devices apart.
+- **The App Store does not have the application.** The selection depends on the country of your account. Press **Choose another app** on the computer.
+- **The application wants money at once.** Compare the name of the developer with the one on the page: there are look-alikes. Some honest ones cost money too, so choose another.
+- **The phone is connected, but sites do not open.** Show the code again and pass on a fresh list, or take the second way.
+- **Your own proxy does not fit.** The computer says so and names the reason. Press **Choose another app**.
+- **You have no computer.** The computer of somebody near you is enough for the first and the third way: the phone needs it only once.
+
+Other people make these applications, and this project does not control them.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

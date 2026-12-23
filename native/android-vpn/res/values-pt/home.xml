@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="face_home">Início</string>
+    <string name="face_countries">Países</string>
+    <string name="face_welcome">Abra sites bloqueados</string>
+    <string name="face_free">Grátis. Sem cadastro nem configuração.</string>
+    <string name="face_tap">Basta um toque</string>
+    <string name="face_auto">Seleção automática de servidor</string>
+    <string name="face_switch">O app troca de servidor sozinho quando um deles para de funcionar</string>
+    <string name="face_start">Começar</string>
+    <string name="face_off">VPN desligada</string>
+    <string name="face_fastest">Mais rápido</string>
+    <string name="face_country">País</string>
+    <string name="face_home_connecting">Buscando servidor</string>
+    <string name="face_progress">%1$s de %2$s</string>
+    <string name="face_way_title">Servidores grátis</string>
+    <string name="face_way_fast">Entendi, conectar</string>
+    <string name="face_download">Download</string>
+    <string name="face_upload">Upload</string>
+    <string name="face_exit">Para os sites, você está em %1$s</string>
+    <string name="face_home_weak">Sinal fraco, reconectando</string>
+    <string name="face_home_stopped">Ainda sem conexão</string>
+    <string name="face_home_own">Meus servidores</string>
+    <string name="face_cut">A rede interrompe downloads longos.</string>
+    <string name="face_find">Buscar país</string>
+    <string name="face_empty">Ainda não há servidores</string>
+    <string name="face_discover">Buscar servidores</string>
+    <string name="face_nothing">Nenhum país encontrado</string>
+    <string name="face_route_all">Todos os sites usam o servidor.</string>
+    <string name="face_route_blocked">Só os sites bloqueados usam o servidor.</string>
+    <string name="face_unknown">Endereço de saída não confirmado</string>
+    <string name="face_try">Servidores: %1$s</string>
+    <string name="face_unchecked">Ainda não verificados</string>
+    <string name="face_untested">Ainda não verificado</string>
+    <string name="face_unchecked_hint">Toque em um país para o app procurar um servidor que funcione lá.</string>
+    <string name="face_none_there">%1$s: nenhum servidor disponível agora</string>
+    <string name="face_reading">Lendo as listas de servidores</string>
+    <string name="face_checking">Verificando servidores: %1$s de %2$s</string>
+    <string name="face_keeps">A conexão atual continua ativa até encontrar outra.</string>
+    <string name="face_kept">Sua conexão anterior continua ativa.</string>
+    <string name="face_other">Outro servidor</string>
+    <string name="face_no_other">Nenhum outro servidor daqui responde agora.</string>
+    <string name="face_seek">Encontrar servidor</string>
+    <string name="face_seek_more">Continuar procurando</string>
+    <string name="face_silent">Servidores verificados: %1$s. Nenhum funciona agora.</string>
+    <string name="face_near">Respondeu há pouco</string>
+    <string name="face_server">Servidor %1$s</string>
+    <string name="face_star">Tentar este primeiro</string>
+    <string name="face_unstar">Não tentar mais primeiro</string>
+</resources>

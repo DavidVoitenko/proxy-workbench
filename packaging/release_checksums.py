@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import release_provenance as origin
+from proxy_workbench.delivery import release_provenance as origin
 
 
 def main(argv=None):

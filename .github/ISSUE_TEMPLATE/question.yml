@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The [user guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/manual.en.md) and [руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/manual.ru.md) answer many common questions.
+        The [user guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/manual.en.md) and [руководство](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/program/manual.ru.md) answer many common questions.
   - type: textarea
     id: question
     attributes:
@@ -16,4 +16,4 @@ body:
     id: version
     attributes:
       label: App version and system / Версия и система
-      placeholder: "3.3.2, Windows x64"
+      placeholder: "4.0.0, Windows x64"

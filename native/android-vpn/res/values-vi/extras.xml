@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Tắt</string>
+    <string name="tile_search">Đang tìm máy chủ…</string>
+    <string name="tile_failed">Không kết nối được</string>
+    <string name="tile_add">Thêm nút vào cài đặt nhanh</string>
+    <string name="tile_hint">Chạm một lần để bật hoặc tắt VPN mà không cần mở ứng dụng.</string>
+    <string name="tile_added">Nút đã có trong cài đặt nhanh.</string>
+    <string name="tile_step_open">Mở cài đặt nhanh rồi chạm vào biểu tượng bút chì</string>
+    <string name="tile_step_drag">Kéo Workbench VPN lên trên</string>
+    <string name="routes_direct">Không qua VPN</string>
+    <string name="routes_direct_hint">Dùng cho các trang web không cho khách từ nước ngoài truy cập, chẳng hạn trang ngân hàng. Họ sẽ thấy địa chỉ của bạn.</string>
+    <string name="routes_direct_waits">Danh sách này đang chờ vì đã bật “Luôn ẩn địa chỉ của tôi”.</string>
+    <string name="exit_but">Các trang web sẽ thấy %1$s thay vì địa chỉ của bạn, trừ những trang bạn chọn</string>
+    <string name="address_hidden_but">Địa chỉ của bạn được ẩn với mọi trang web, trừ những trang bạn chọn</string>
+    <string name="site_past">Mở trang này không qua VPN</string>
+    <string name="site_past_added">%1$s sẽ mở không qua VPN và thấy địa chỉ của bạn. Hãy tải lại trang web.</string>
+    <string name="ads_title">Chặn quảng cáo và theo dõi</string>
+    <string name="ads_hint">Có tác dụng khi VPN đang bật. Quảng cáo trong video có thể vẫn xuất hiện.</string>
+    <string name="ads_on">Có tác dụng khi VPN đang bật. Trang web bị lỗi? Tắt tính năng này rồi tải lại trang.</string>
+    <string name="calls_good">Phù hợp để gọi điện và chơi game · phản hồi %1$s ms</string>
+    <string name="calls_slow">Cuộc gọi có thể bị trễ · phản hồi %1$s ms</string>
+    <string name="calls_none">Cuộc gọi và trò chơi có thể không hoạt động ở đây</string>
+    <string name="calls_vain">Không có máy chủ nào trong số đã kiểm tra phù hợp.</string>
+    <string name="calls_find">Tìm máy chủ để gọi điện</string>
+    <string name="must_title">Các trang web cần truy cập được</string>
+    <string name="must_lead">Tối đa 4 trang web. Chỉ kết nối qua máy chủ truy cập được tất cả các trang này.</string>
+    <string name="must_find">Tìm máy chủ truy cập được các trang này</string>
+    <string name="must_many">Tối đa 4 trang web</string>
+    <string name="must_opens">Đã kiểm tra, truy cập được: %1$s</string>
+    <string name="must_closed">Hiện không truy cập được: %1$s</string>
+    <string name="must_none">Không tìm thấy máy chủ truy cập được %1$s</string>
+</resources>

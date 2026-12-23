@@ -1,0 +1,370 @@
+# サイトの日本語テキスト。キーは en.yml と同じです。{version} と {sources} は _config.yml から入ります。
+# どのテキストでも **太字** と `コード` が使えます。太字のボタン名はアプリの表示と同じです：proxy_workbench/ui/i18n/ja.js。
+locale: ja_JP
+
+jobs:
+  open: "無料VPN"
+  proxies: "無料プロキシ"
+
+nav:
+  skip: "本文へ移動"
+  main: "メインメニュー"
+  features: "すべての機能"
+  guides: "使い方ガイド"
+  download: "ダウンロード"
+  language: "言語"
+  here: "このページには日本語版があります"
+
+footer:
+  about: "無料のオープンソースソフトです。MIT ライセンスで公開しています。現在のバージョンは {version} です。"
+  demo: "デモ"
+  manual: "ユーザーガイド"
+  privacy: "プライバシー"
+  changelog: "変更履歴"
+  ask: "質問する"
+  problem: "問題を報告する"
+  code: "GitHub のコード"
+  star: "アプリは役に立ちましたか？[GitHub](https://github.com/DavidVoitenko/proxy-workbench)でスターを付けると、ほかの人が見つけやすくなります。"
+
+common:
+  foreign: "英語"
+  guide: "くわしい手順"
+  see: "画面の表示"
+
+home:
+  title: "無料 VPN と無料プロキシをひとつのアプリで · Proxy Workbench"
+  description: "Windows、Mac、Linux、Android 用の無料オープンソースアプリです。ボタンひとつでブロックされたサイトを開けます。アカウントは不要です。無料プロキシも検索してチェックできます。"
+  try: "デモを見る"
+  more: "すべての機能を見る"
+  phones:
+    heading: "スマートフォンで"
+  shot:
+    alt: "結果の表：プロキシごとの応答時間、成功率、国"
+    caption: "チェックに合格したプロキシです。表示されているのはサンプルデータです。"
+  developers:
+    heading: "開発者の方へ"
+    items:
+      - name: "API"
+        path: api
+        text: "ローカルの HTTP でチェックを開始し、結果を読み取れます。"
+      - name: "MCP"
+        path: mcp-status
+        text: "AI エージェント用のローカルサーバーです。あなたが許可を広げるまでは、読み取りしかしません。"
+      - name: "n8n"
+        path: n8n
+        text: "チェックとプールの監視に使えるコミュニティノードです。"
+      - name: "Docker"
+        path: docker
+        text: "チェッカー、API、ゲートウェイをサーバーや NAS で動かします。"
+      - name: "コマンドライン"
+        path: guide
+        text: "Python パッケージでは `proxy-workbench`、Windows のインストーラー版では `proxy-workbench-cli` です。まず `--help` を試してください。"
+    more: "すべてのドキュメント"
+
+open:
+  title: "無料 VPN：パソコンやスマートフォンでブロックされたサイトを開く · Proxy Workbench"
+  description: "ボタンを押すと、アプリが使える方法を探します。アカウント不要。自分のプロキシ、スマートフォン、Telegram、AIサービスにも使えます。"
+  heading: "ボタンひとつの無料 VPN"
+  lead: "**接続**を押すと、アプリがサイトを開ける方法を探します。使えなくなったら次の方法に切り替えます。アカウントも自分のサーバーも必要ありません。"
+  download: "アプリをダウンロード"
+  steps:
+    heading: "使い方"
+    notes:
+      - "無料サーバーは他の人が運営しており、どのサイトを開いたかも見えます。サイトや動画を見るのには使えますが、パスワード入力や銀行の利用には使わないでください。"
+      - "アプリの異常終了や停電のあと、何も開けなくなりましたか？アプリをもう一度起動して、**詳細**を押し、次に**設定を元に戻す**を押してください。"
+    more: "1 クリックずつの手順と、うまくいかないときの対処"
+  ways:
+    heading: "こんなときに"
+    items:
+      - id: own
+        title: "プロキシを購入した方"
+        text: "**自分のプロキシを使う**を押し、販売元から届いた情報を貼り付けて、**確認して接続**を押します。アプリが種類を判別し、サイトが開けるか確認します。複数登録しても大丈夫です。最速のものを使います。"
+        path: start/own-proxy
+      - id: ai
+        title: "AI サービスにアクセスできない"
+        text: "ChatGPT、Claude、Gemini などを選びます。アプリが各サービスにアドレスを受け付けるか確認し、使えるものを探します。"
+        path: start/ai-services
+      - id: telegram
+        title: "ブロックされているのは Telegram だけ"
+        text: "アプリの起動中は、サーバーなしでこのパソコンに Telegram のメッセージを届けます。ネットワークが Telegram のサイトもブロックしていると使えない場合があります。その場合は **接続**を押してください。"
+        path: start/telegram
+      - id: whole
+        title: "ブラウザーだけでなく、すべてのプログラム"
+        text: "**パソコン全体**に切り替えます。特定のサイトだけを選んだり、銀行のサイトを対象外にしたりもできます。"
+        path: start/whole-computer
+      - id: phone
+        title: "スマホで使いたい"
+        text: "Android には同じボタンの専用アプリがあります。iPhone では、無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
+        path: start/phone-android
+        also: start/phone-iphone
+      - id: free-proxies
+        title: "無料プロキシを VPN として使いたい"
+        text: "アプリがプロキシを探し、サイトが開けるかチェックしてから接続します。"
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "許可された一部のサイトしか開けない"
+        text: "まず本当にそうか確認してください。確認用のボタンがあります。別のネットワークで解決することもあります。そんな日のためにサーバーを保存できますが、必ずつながるとは限りません。"
+        path: start/allowed-sites-only
+      - id: offline
+        title: "相手が何もダウンロードできない"
+        text: "インターネットなしの Wi-Fi でアプリを渡すか、USB メモリで持ち運べます。使えるサーバーもパスワード付きで一緒に渡せます。"
+        path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "サーバーをお持ちの方"
+        text: "リンクを貼り付けてください。対応形式：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、サブスクリプション。"
+        path: start/i-have-a-key
+      - id: own-server
+        title: "小さなサーバーの料金を払える"
+        text: "Debian または Ubuntu のサーバーを海外で借ります。アプリが変更内容をすべて表示して設定します。他の人とは共有しません。ターミナルを使うのは一度だけです。"
+        path: start/own-server
+  why:
+    heading: "サイトが開かない理由を調べる"
+    text: "サイトのアドレスを入力してください。アプリがサイトまでの道のりを 1 段階ずつ調べ、考えられる理由をお知らせします。"
+    found: "アプリが見つけた理由"
+    helps: "役に立つ可能性がある方法"
+    items:
+      - found: "ネットワークがサイトの偽のアドレスを返している"
+        helps: "保護された通信でアドレスを問い合わせる方法。ボタン 1 つでオンにできます。"
+      - found: "ネットワークがサイトを名前で見分けて、接続を切っている"
+        helps: "サーバーなし、または使えるサーバーで開く"
+      - found: "ネットワークがサイトのアドレスをブロックしている"
+        helps: "別の国のサーバー"
+      - found: "ここでは許可されたサイトしか開けない"
+        helps: "別のネットワークか、保存したサーバー"
+      - found: "ネットワークに問題はなく、サイトの側があなたを拒否している"
+        helps: "別の IP アドレス"
+    more: "この確認のやり方"
+    path: start/site-does-not-open
+  who:
+    heading: "誰に何が見えるか"
+    text: "サーバーを運営している人には、あなたがどのサイトを開いたかが見えます。それが誰なのかを、表にまとめました。この接続を通るブラウザーやその他のプログラムについての表です。ブラウザー内の通話や一部のプログラムは VPN を通らず、その場合はサイトにあなたのアドレスが見えます。"
+    way: "方法"
+    sees: "どのサイトを開いたかが見える人"
+    hides: "サイトにあなたの IP アドレスは見えますか？"
+    price: "料金"
+    items:
+      - way: "無料サーバーとプロキシ"
+        sees: "見知らぬ人。無料プロキシでは、プロバイダーにも見えます。パスワードを入力したり、銀行のサイトを開いたりしないでください。"
+        hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "無料"
+      - way: "自分のプロキシ"
+        sees: "販売元とプロバイダー"
+        hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "販売元の料金"
+      - way: "サーバーなし"
+        sees: "これまでどおり、あなたのプロバイダー"
+        hides: "はい"
+        price: "無料"
+      - way: "自分のサーバー"
+        sees: "あなた自身。サーバーを貸している会社にも、誰が借りているかと、サーバーの通信先がわかります。"
+        hides: "いいえ。見えるのはサーバーのアドレスです"
+        price: "毎月のレンタル料"
+      - way: "Tor（Tor Browser がインストールされている場合）"
+        sees: "あなたとサイトの両方が見えるサーバーは、1 つもありません。Tor を使っていることは、プロバイダーに気づかれるかもしれません。"
+        hides: "いいえ。見えるのは Tor のサーバーのアドレスです"
+        price: "無料、低速"
+      - way: "Cloudflare WARP"
+        sees: "Cloudflare"
+        hides: "いいえ。見えるのは、だいたい同じ地域の Cloudflare のアドレスです"
+        price: "無料"
+    note: "IP アドレスは接続先を示す番号です。プロバイダーとおおよその市区町村はわかりますが、通りや自宅まではわかりません。"
+  stuck:
+    heading: "うまくいきませんか？"
+    text: "アプリに表示されたメッセージを探して、何を押せばよいかを確認してください。"
+    more: "うまくいかないときの対処"
+    path: start/it-does-not-work
+
+proxies:
+  title: "無料プロキシ：HTTP と SOCKS5 を検索してチェック · Proxy Workbench"
+  description: "{sources} 件の公開リストから無料プロキシを集めるか、手持ちのリストを貼り付けます。使いたいサイトでチェックして、リストを書き出すか、1 つのローカルアドレスで使います。"
+  heading: "使いたいサイトで使える無料プロキシ"
+  lead: "{sources} 件の公開リストから無料プロキシを集めるか、手持ちのプロキシを貼り付けます。アプリはプロキシを通してあなたのサイトに実際のリクエストを送り、正しいページを返したものだけを残します。"
+  download: "アプリをダウンロード"
+  demo: "デモを試す"
+  steps:
+    - id: collect
+      title: "集める"
+      text: "公開リストは最初から選ばれています。自分のリストや、ログイン名とパスワードの付いた有料プロキシも追加できます。HTTP、HTTPS、SOCKS4、SOCKS5 に対応しています。"
+      shot: open/sources
+      alt: "「ソース」の画面：公開リストがグループごとに並び、それぞれに切り替えスイッチがあります"
+    - id: check
+      title: "チェックする"
+      text: "サイトと、正しい応答の目印を入力します。目印になるのは、ステータスコードか、ページに出てくる言葉です。応答時間と国、そして失敗したときは毎回その理由が表示されます。"
+      shot: open/proxy-details
+      alt: "1 つのプロキシ：国と速度、アドレスを隠せるか、最後にチェックした時刻"
+    - id: use
+      title: "使う"
+      text: "リストをコピーするか、ファイルに保存するか、ゲートウェイをオンにします。ゲートウェイを使えば、プログラムに設定するアドレスは 1 つだけで済み、その先のプロキシはアプリが入れ替えます。"
+      shot: open/gateway
+      alt: "ゲートウェイの画面：オンになっており、アドレス、プログラム用のログイン名とパスワードが表示されています"
+  uses:
+    heading: "見つけたプロキシの使い道"
+    items:
+      - title: "どのプログラムでも"
+        text: "アドレスは 1 つ、`127.0.0.1:8899` です。HTTP と SOCKS5 に対応しています。"
+        path: start/one-address
+      - title: "ファイル"
+        text: "TXT、CSV、JSON、PAC、Clash、sing-box。"
+        path: export-templates
+      - title: "自分のスクリプト"
+        text: "ローカル API が、プロキシを渡し、チェックを開始し、結果を順次送ります。"
+        path: api
+      - title: "AI エージェント"
+        text: "お使いのパソコンで動く MCP サーバーです。あなたが許可を広げるまでは、読み取りしかしません。"
+        path: mcp-status
+      - title: "n8n"
+        text: "チェックとプールの監視に使えるコミュニティノードです。"
+        path: n8n
+      - title: "サーバーや NAS"
+        text: "Docker で、チェッカー、API、ゲートウェイをスケジュールどおりに動かします。"
+        path: docker
+  code:
+    heading: "同じことをターミナルで"
+    text: "あなたのサイトを開けるプロキシを 5 つ見つけたら止まります。`--url` のあとに、あなたのサイトのアドレスを入れてください。このコマンドは Python パッケージに含まれています。Windows のインストーラー版では `proxy-workbench-cli` という名前です。"
+    api: "または、起動中のアプリから、チェック済みのプロキシを 1 つ受け取ります："
+    more: "コマンドラインのガイド"
+    path: guide
+  limits:
+    heading: "チェックに合格するとは、どういう意味か"
+    items:
+      - "合格は、このサイトで、この時点で使えたという意味です。無料プロキシは数時間で使えなくなることが多いので、チェックを繰り返してください。"
+      - "無料プロキシは見知らぬ人のものです。その人は、保護されていない通信を読むことができます。無料プロキシを通してパスワードを送らないでください。メールや銀行に使うブラウザーにも設定しないでください。"
+      - "チェックするのは、自分のサイトか、テストを許可されているサイトだけにしてください。"
+      - "プロキシを使っても、匿名にはなりません。"
+  guides: "くわしい手順"
+  vpn: "ブロックされたサイトを開きたいだけですか？ボタンひとつの無料 VPN をお試しください。"
+
+features:
+  title: "すべての機能：無料 VPN、無料プロキシ、自動化 · Proxy Workbench"
+  description: "Proxy Workbench の機能を一覧で紹介します。パソコンとスマートフォンの VPN、AI サービス、無料プロキシと自分のプロキシ、ローカルアドレス、エクスポート、API、MCP、n8n。"
+  lead: "各項目はひとつの機能で、詳しいガイドにつながります。"
+  filter: "表示"
+  all: "すべて"
+  search: "機能を検索"
+  found: "見つかった機能："
+  none: "当てはまる機能はありません。"
+  map_heading: "すべての機能"
+  map_text: "プログラムのコードから作った全機能の一覧です。1 行ずつガイドへのリンクがあります。"
+  map: "全機能を見る"
+
+download:
+  title: "Proxy Workbench をダウンロード：Windows、Mac、Linux、Android"
+  description: "Proxy Workbench {version} の無料ダウンロード：Windows 用インストーラー、Apple シリコンと Intel の Mac 用 DMG、Linux、Android、Docker。ファイルの確認方法も。"
+  heading: "Proxy Workbench {version} をダウンロード"
+  lead: "無料です。Windows と Mac ではファイル 1 つをインストールします。VPN 通信を担うオープンソースの Mihomo は、すでに含まれています。"
+  recommended: "お使いの端末用"
+  notice: "**{version} の Windows 版と Mac 版には、発行元の署名がありません。** そのため、システムが警告を表示します。これは想定どおりの表示です。先にファイルを確認し、それから開いてください。このページで両方の方法をご案内します。"
+  notice_link: "ファイルを確認する"
+  windows:
+    heading: "Windows"
+    text: "64 ビット版 Windows（x64）用です。ほとんどのパソコンが当てはまります。どのファイルか迷ったら、インストーラーを選んでください。"
+    installer: "インストーラー"
+    portable: "ポータブル版 ZIP"
+    portable_text: "ZIP 版はインストールが要りません。専用のフォルダーを作って展開してください。"
+  mac:
+    heading: "Mac"
+    text: "どちらかわからないときは、Apple メニューから**このMacについて**を開きます。**チップ：Apple M…** とあれば 1 つ目、**プロセッサ：Intel** とあれば 2 つ目を選んでください。macOS 11 以降が必要です。"
+    arm: "Apple のチップ（M1 以降）"
+    intel: "Intel"
+  linux:
+    heading: "Linux"
+    appimage_text: "ファイルは 1 つです。プロパティで実行を許可してから開いてください。"
+    appimage: "x86_64 用 AppImage"
+    appimage_arm: "ARM64 用 AppImage"
+    wheel: "Python パッケージ"
+    wheel_text: "このパッケージには Python 3.11 以降が必要です。仮想環境にインストールしてから、`proxy-workbench` を実行してください。"
+    setup: "インストール用のコマンド"
+    setup_path: manual
+    setup_anchor: install
+  android:
+    heading: "Android"
+    text: "Android 10 以降、ARM64（ほとんどのスマホ）用の専用アプリ Workbench VPN です。パソコン版と同じボタンで使えます。ファイルにはプロジェクトの鍵で署名されています。"
+    permission: "ブラウザーからのアプリのインストールを許可するかどうか、Android が聞いてきます。許可して、インストールが終わったら、その許可を取り消してください。"
+    apk: "Android 版をダウンロード"
+    sum: "SHA-256"
+    setup: "インストール方法を順番に見る"
+    setup_path: start/phone-android
+  iphone:
+    heading: "iPhone と iPad"
+    text: "専用アプリはありません。パソコンですべて準備し、iPhone でコードを読み取ります。無料サーバーを使う方法、同じ Wi-Fi でアプリを使わない方法、自分のプロキシを使う方法の 3 つがあります。"
+    setup: "iPhone を接続する方法"
+    setup_path: start/phone-iphone
+  docker:
+    heading: "サーバーと NAS"
+    text: "Docker で、プロキシのチェッカー、API、ゲートウェイを動かします。専用のウィンドウはありません。"
+    setup: "Docker で起動する方法"
+    setup_path: docker
+  check:
+    heading: "ファイルを確認してから開く"
+    file:
+      title: "ファイルを確認する"
+      text: "ダウンロードしたファイルを選んでください。このページがお使いの端末の中でチェックサム（SHA-256）を計算し、公開されている値と比べます。ファイルはどこにも送信されません。ブラウザーがダウンロードを止めた場合は、保存するほうを選んでください。ただし、まだ開かないでください。"
+      choose: "ダウンロードしたファイルを選ぶ"
+      busy: "チェックサムを計算しています…"
+      match: "チェックサムが一致しました。ファイルは変更されずに届いています。手順 2 に進んでください："
+      differs: "このファイルを開かないでください。チェックサムが、{version} のどのファイルとも一致しません。ファイルを削除して、もう一度ダウンロードしてください。それでも一致しないときは、GitHub で私たちに質問してください。"
+      failed: "このページでは、このファイルを読み取れませんでした。下の説明に沿って、手作業で確認してください。"
+      proof: "一致すれば、手元に届くまでにファイルが誰にも変更されていないことがわかります。発行元を確認するものではありません。"
+    hand:
+      title: "手作業で確認する"
+      steps:
+        - "ファイルのチェックサムを探します。このプロジェクトのリリースページにある `SHA256SUMS` に、すべて載っています。ほかのサイトに載っている値や、ファイルをくれた人から聞いた値は使わないでください。"
+        - "自分でチェックサムを計算します。`FILE` の部分をファイル名に置き換えてください。Mac では、`shasum -a 256` と半角スペースを入力してから、ファイルをターミナルのウィンドウにドラッグしてもかまいません。"
+        - "64 文字をすべて比べます。大文字と小文字の違いは気にしなくてかまいません。チェックサムが見つからないとき、または違うときは、**ファイルを開かないでください**。"
+      sums: "{version} のチェックサム"
+    open:
+      title: "ファイルを開く"
+      windows: "ファイルを起動します。青い画面が出たら、**詳細情報**、**実行**の順に選びます。インストーラーは英語です。**Next**、**Install**、**Finish** の順に押してください。アプリは、ブラウザーの中のページとして開きます。次からはスタートメニューから開けます。"
+      mac: "ダウンロードしたディスクイメージを開き、Proxy Workbench を**アプリケーション**にドラッグして、そこから開きます。警告が出たら、**ゴミ箱に入れる**ではなく、**完了**を押してください。次に**システム設定 → プライバシーとセキュリティ**を開き、下へスクロールして**このまま開く**を選びます。パスワードを求めるのは Mac です。アプリにパスワードは見えません。"
+      more: "すべての手順のくわしい説明と、それでもシステムが開かせてくれないときの対処"
+      path: download-warnings
+      anchor: if-your-system-warns-about-a-download
+  update: "初めてインストールする方は、ここを読み飛ばしてください。更新する方は、先にデータのコピーを保存してください："
+  update_more: "保存のしかた"
+  update_path: storage
+  update_anchor: move-to-another-computer
+  other: "その他のファイル"
+  all: "{version} のすべてのファイル"
+  source: "ソースコード"
+  older: "以前のバージョン"
+
+try:
+  title: "プロキシチェックのデモ：ブラウザーで結果を見る · Proxy Workbench"
+  description: "Proxy Workbench の結果画面を、何もインストールせずに試せます。サンプルのチェック結果を絞り込み、並べ替え、比べてみてください。デモはネットワークに一切アクセスしません。"
+
+guides:
+  title: "ガイド：無料 VPN、スマートフォン、自分のプロキシ、無料プロキシ · Proxy Workbench"
+  description: "1 ページにつきひとつの目的を、短い手順で説明します。ボタンひとつでサイトを開く、スマートフォンを接続する、自分のプロキシ、Telegram、AIサービスを使う方法や、無料プロキシの探し方を紹介します。"
+  heading: "使い方ガイド"
+  lead: "1 ページにひとつの目的、手順は最大 7 つです。"
+  both: "うまくいかないとき"
+  reference: "リファレンス"
+  reference_text: "すでにアプリを使っている方のための、長めの資料です。"
+  items:
+    - title: "ユーザーガイド"
+      path: manual
+    - title: "コマンドラインと詳細設定"
+      path: guide
+    - title: "ローカル API"
+      path: api
+    - title: "AI エージェント用の MCP"
+      path: mcp-status
+    - title: "n8n のノード"
+      path: n8n
+    - title: "Docker"
+      path: docker
+    - title: "個人用プロキシ"
+      path: personal
+    - title: "プライバシー"
+      path: privacy
+    - title: "すべてのドキュメント"
+      path: README
+  tutorials: "無料プロキシとテスト用ツール"
+
+doc:
+  contents: "このページの内容"
+  back: "すべてのガイド"
+  edit: "GitHub でこのページを見る"
+  ask: "わからないことがありますか？質問してください"

@@ -1,0 +1,744 @@
+{
+ "note": "Every number was read on the page of the seller on the day in `checked`. `price` is what a month costs without a longer promise (`term_months`). After a change run: python packaging/sellers.py --write",
+ "checked": "2026-12-23",
+ "servers": [
+  {
+   "name": "Akamai Cloud (Linode)",
+   "country": {
+    "en": "USA",
+    "ru": "США"
+   },
+   "plan": "Nanode 1 GB",
+   "memory_mb": 1024,
+   "traffic": {
+    "en": "1 TB",
+    "ru": "1 ТБ"
+   },
+   "price": 5,
+   "currency": "USD",
+   "hourly": 0.0075,
+   "term_months": 1,
+   "price_note": null,
+   "places": {
+    "en": "USA, Canada, 7 countries of Europe, India, Indonesia, Japan, Singapore, Australia, Brazil",
+    "ru": "США, Канада, 7 стран Европы, Индия, Индонезия, Япония, Сингапур, Австралия, Бразилия"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Google Pay",
+    "ru": "Карты, PayPal, Google Pay"
+   },
+   "asks": {
+    "en": "A phone number: a code comes by SMS",
+    "ru": "Номер телефона: код придёт в SMS"
+   },
+   "try": {
+    "en": "By the hour. What is left on the account is paid back on request: all of it if you close the account in the first 7 days, later minus $5",
+    "ru": "По часам. Остаток на счёте вернут по запросу: весь, если закрыть аккаунт в первые 7 дней, позже за вычетом 5 $"
+   },
+   "login": null,
+   "sources": [
+    "https://www.akamai.com/cloud/pricing/cpu",
+    "https://techdocs.akamai.com/cloud-computing/docs/understanding-how-billing-works",
+    "https://techdocs.akamai.com/cloud-computing/docs/manage-payment-methods",
+    "https://techdocs.akamai.com/cloud-computing/docs/getting-started",
+    "https://techdocs.akamai.com/cloud-computing/docs/how-to-choose-a-data-center",
+    "https://techdocs.akamai.com/cloud-computing/docs/create-a-compute-instance"
+   ]
+  },
+  {
+   "name": "Amazon Lightsail",
+   "country": {
+    "en": "USA",
+    "ru": "США"
+   },
+   "plan": "Linux, 512 MB",
+   "memory_mb": 512,
+   "traffic": {
+    "en": "1 TB, in and out together",
+    "ru": "1 ТБ, входящий и исходящий вместе"
+   },
+   "price": 5,
+   "currency": "USD",
+   "hourly": 0.0067,
+   "term_months": 1,
+   "price_note": {
+    "en": "The plan for $3.50 has no IPv4 and does not fit",
+    "ru": "Тариф за 3,50 $ без IPv4 и не подходит"
+   },
+   "places": {
+    "en": "USA, Canada, 6 countries of Europe, 8 places in Asia and Australia, Brazil",
+    "ru": "США, Канада, 6 стран Европы, 8 мест в Азии и Австралии, Бразилия"
+   },
+   "pay": {
+    "en": "Most credit cards",
+    "ru": "Большинство кредитных карт"
+   },
+   "asks": {
+    "en": "A phone number with a code, an address, a payment method",
+    "ru": "Телефон с кодом, адрес, способ оплаты"
+   },
+   "try": {
+    "en": "By the hour. AWS promises new customers up to $200 of credit",
+    "ru": "По часам. Новым клиентам AWS обещает до 200 $ на счёт"
+   },
+   "login": {
+    "en": "`ubuntu` or `admin` (Debian)",
+    "ru": "`ubuntu` или `admin` (Debian)"
+   },
+   "sources": [
+    "https://aws.amazon.com/lightsail/pricing/",
+    "https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-frequently-asked-questions-faq-billing-and-account-management.html",
+    "https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-creating.html",
+    "https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-regions-and-availability-zones-in-amazon-lightsail.html",
+    "https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-ssh-using-terminal.html",
+    "https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-firewall-and-port-mappings-in-amazon-lightsail.html"
+   ]
+  },
+  {
+   "name": "Contabo",
+   "country": {
+    "en": "Germany",
+    "ru": "Германия"
+   },
+   "plan": "Cloud VPS Core 4",
+   "memory_mb": 8192,
+   "traffic": {
+    "en": "no fixed limit, “fair use”",
+    "ru": "без точного предела, «честное использование»"
+   },
+   "price": 6.4,
+   "currency": "EUR",
+   "hourly": null,
+   "term_months": 1,
+   "price_note": {
+    "en": "Plus €2 once when you pay for one month; the tax depends on your country",
+    "ru": "Плюс 2 € один раз при оплате за месяц; налог зависит от вашей страны"
+   },
+   "places": {
+    "en": "Europe, America, Asia, Australia",
+    "ru": "Европа, Америка, Азия, Австралия"
+   },
+   "pay": {
+    "en": "Cards, PayPal. In euros also bank transfer and Skrill. No cryptocurrency",
+    "ru": "Карты, PayPal. В евро ещё банковский перевод и Skrill. Криптовалюту не берут"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "A private person can withdraw in the first 14 days",
+    "ru": "Частное лицо может отказаться в первые 14 дней"
+   },
+   "login": {
+    "en": "`root`",
+    "ru": "`root`"
+   },
+   "sources": [
+    "https://contabo.com/en/vps/cloud-vps-10/",
+    "https://contabo.com/blog/kb/103000269311-which-currencies-are-accepted-by-contabo/",
+    "https://contabo.com/blog/kb/103000280031-can-i-cancel-or-revoke-my-new-contabo-product/",
+    "https://help.contabo.com/en/support/solutions/articles/103000271271-how-do-i-connect-to-my-contabo-server-for-the-first-time-"
+   ]
+  },
+  {
+   "name": "DigitalOcean",
+   "country": {
+    "en": "USA",
+    "ru": "США"
+   },
+   "plan": "Basic Droplet 512 MiB",
+   "memory_mb": 512,
+   "traffic": {
+    "en": "500 GB",
+    "ru": "500 ГБ"
+   },
+   "price": 4,
+   "currency": "USD",
+   "hourly": 0.00595,
+   "term_months": 1,
+   "price_note": null,
+   "places": {
+    "en": "USA, Canada, the Netherlands, Germany, the UK, India, Singapore, Australia",
+    "ru": "США, Канада, Нидерланды, Германия, Великобритания, Индия, Сингапур, Австралия"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Google Pay, Apple Pay, Alipay; stablecoins not for everybody. No virtual or prepaid cards",
+    "ru": "Карты, PayPal, Google Pay, Apple Pay, Alipay; стейблкоины не всем. Виртуальные и предоплаченные карты не берут"
+   },
+   "asks": {
+    "en": "A payment method. PayPal: a check payment of $5",
+    "ru": "Способ оплаты. PayPal: проверочный платёж 5 $"
+   },
+   "try": {
+    "en": "By the second. No refunds",
+    "ru": "По секундам. Деньги не возвращают"
+   },
+   "login": {
+    "en": "`root`",
+    "ru": "`root`"
+   },
+   "sources": [
+    "https://www.digitalocean.com/pricing/droplets",
+    "https://docs.digitalocean.com/platform/billing/manage-payment-methods/",
+    "https://docs.digitalocean.com/support/can-i-have-a-refund/",
+    "https://docs.digitalocean.com/platform/regional-availability/",
+    "https://docs.digitalocean.com/products/droplets/how-to/connect-with-ssh/"
+   ]
+  },
+  {
+   "name": "Hetzner",
+   "country": {
+    "en": "Germany",
+    "ru": "Германия"
+   },
+   "plan": "CPX02",
+   "memory_mb": 1024,
+   "traffic": {
+    "en": "20 TB, in Singapore 500 GB",
+    "ru": "20 ТБ, в Сингапуре 500 ГБ"
+   },
+   "price": 5.49,
+   "currency": "EUR",
+   "hourly": 0.0088,
+   "term_months": 1,
+   "price_note": {
+    "en": "With IPv4, without VAT, in Finland. In Germany €6.49, in Singapore €7.99. The plans of the line Cost-Optimized were marked “not available” on that day",
+    "ru": "С IPv4, без НДС, в Финляндии. В Германии 6,49 €, в Сингапуре 7,99 €. Тарифы линейки Cost-Optimized в тот день были отмечены «not available»"
+   },
+   "places": {
+    "en": "Germany, Finland, Singapore; the USA costs more",
+    "ru": "Германия, Финляндия, Сингапур; в США дороже"
+   },
+   "pay": {
+    "en": "Cards, PayPal, SEPA debit, bank transfer. No Apple Pay, no cryptocurrency",
+    "ru": "Карты, PayPal, списание SEPA, банковский перевод. Apple Pay и криптовалюту не берут"
+   },
+   "asks": {
+    "en": "May ask for a passport or an ID card, or for an advance payment by your own card. Asks to sign up without a VPN",
+    "ru": "Могут попросить паспорт или удостоверение либо предоплату своей картой. Просят регистрироваться без VPN"
+   },
+   "try": {
+    "en": "By the hour",
+    "ru": "По часам"
+   },
+   "login": {
+    "en": "`root`. The console on the site asks for a password: **Rescue → Reset Root Password** gives one",
+    "ru": "`root`. Консоль на сайте спросит пароль: его даёт **Rescue → Reset Root Password**"
+   },
+   "sources": [
+    "https://www.hetzner.com/cloud/regular-performance/",
+    "https://www.hetzner.com/cloud/",
+    "https://docs.hetzner.com/accounts-panel/accounts/payment-faq/",
+    "https://docs.hetzner.com/general/security-and-identify/fraud-prevention-faq/",
+    "https://docs.hetzner.com/cloud/billing/faq/",
+    "https://docs.hetzner.com/cloud/servers/getting-started/connecting-to-the-server/",
+    "https://docs.hetzner.com/cloud/servers/faq/"
+   ]
+  },
+  {
+   "name": "IONOS",
+   "country": {
+    "en": "Germany",
+    "ru": "Германия"
+   },
+   "plan": "VPS S+",
+   "memory_mb": 2048,
+   "traffic": {
+    "en": "no limit",
+    "ru": "без предела"
+   },
+   "price": 6,
+   "currency": "USD",
+   "hourly": null,
+   "term_months": 1,
+   "price_note": {
+    "en": "On the site for the USA; a tax may be added",
+    "ru": "На сайте для США; может добавиться налог"
+   },
+   "places": {
+    "en": "USA, the UK, Germany, Spain",
+    "ru": "США, Великобритания, Германия, Испания"
+   },
+   "pay": {
+    "en": "Visa, Mastercard, American Express, Discover, PayPal (site for the USA)",
+    "ru": "Visa, Mastercard, American Express, Discover, PayPal (сайт для США)"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "Money back in 30 days. You can cancel any time",
+    "ru": "Деньги вернут в течение 30 дней. Отменить можно в любой момент"
+   },
+   "login": null,
+   "sources": [
+    "https://www.ionos.com/servers/vps-usa",
+    "https://www.ionos.com/servers/vps"
+   ]
+  },
+  {
+   "name": "Kamatera",
+   "country": {
+    "en": "USA and Israel",
+    "ru": "США и Израиль"
+   },
+   "plan": "Basic 1 GB",
+   "memory_mb": 1024,
+   "traffic": {
+    "en": "5 TB",
+    "ru": "5 ТБ"
+   },
+   "price": 4,
+   "currency": "USD",
+   "hourly": null,
+   "term_months": 1,
+   "price_note": null,
+   "places": {
+    "en": "USA, Canada, 7 countries of Europe, Israel, Hong Kong, Japan, Singapore, Australia",
+    "ru": "США, Канада, 7 стран Европы, Израиль, Гонконг, Япония, Сингапур, Австралия"
+   },
+   "pay": {
+    "en": "Cards with the name of the owner. PayPal after the first payment by card",
+    "ru": "Карты с именем владельца. PayPal после первой оплаты картой"
+   },
+   "asks": {
+    "en": "A card with a check by the bank (3-D Secure). Without it, a deposit of $10",
+    "ru": "Карта с проверкой банка (3-D Secure). Без неё предоплата 10 $"
+   },
+   "try": {
+    "en": "30 days free for one server, up to 1 TB of traffic; a card is needed. Delete the server before that, or payment starts by itself. The current month is not paid back",
+    "ru": "30 дней бесплатно за один сервер, до 1 ТБ трафика; нужна карта. Удалите сервер раньше, иначе оплата начнётся сама. За текущий месяц не возвращают"
+   },
+   "login": null,
+   "sources": [
+    "https://www.kamatera.com/pricing/",
+    "https://www.kamatera.com/faq/answer/which-payment-methods-do-you-accept/",
+    "https://www.kamatera.com/faq/answer/do-you-accept-paypal/",
+    "https://www.kamatera.com/faq/answer/how-many-ip-addresses-can-i-add-to-my-server/",
+    "https://www.kamatera.com/tos/"
+   ]
+  },
+  {
+   "name": "LunaNode",
+   "country": {
+    "en": "Canada",
+    "ru": "Канада"
+   },
+   "plan": "m.1s",
+   "memory_mb": 1024,
+   "traffic": {
+    "en": "1 TB",
+    "ru": "1 ТБ"
+   },
+   "price": 3.5,
+   "currency": "USD",
+   "hourly": 0.00486,
+   "term_months": 1,
+   "price_note": null,
+   "places": {
+    "en": "Canada (Toronto)",
+    "ru": "Канада (Торонто)"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Bitcoin",
+    "ru": "Карты, PayPal, Bitcoin"
+   },
+   "asks": {
+    "en": "Asks to sign up without a VPN or a proxy. A VPN for yourself is allowed, a public one is not",
+    "ru": "Просят регистрироваться без VPN и прокси. VPN для себя разрешён, общедоступный нет"
+   },
+   "try": {
+    "en": "By the hour, paid in advance. What is left is paid back on request",
+    "ru": "По часам, деньги вперёд. Остаток вернут по запросу"
+   },
+   "login": {
+    "en": "`ubuntu` or `debian`",
+    "ru": "`ubuntu` или `debian`"
+   },
+   "sources": [
+    "https://www.lunanode.com/pricing",
+    "https://www.lunanode.com/locations",
+    "https://www.lunanode.com/terms",
+    "https://dynamic.lunanode.com/info",
+    "https://wiki.lunanode.com/index.php/Frequently_asked_questions"
+   ]
+  },
+  {
+   "name": "OVHcloud",
+   "country": {
+    "en": "France",
+    "ru": "Франция"
+   },
+   "plan": "VPS-1",
+   "memory_mb": 4096,
+   "traffic": {
+    "en": "no limit, in Asia 500 GB",
+    "ru": "без предела, в Азии 500 ГБ"
+   },
+   "price": 4.49,
+   "currency": "EUR",
+   "hourly": null,
+   "term_months": 1,
+   "price_note": {
+    "en": "When you pay month by month, without VAT, for Ireland. The €3.81 on the page is the price for those who promise 12 months (link 6 is the public price list). On that day this plan was out of stock",
+    "ru": "При оплате по месяцам, без НДС, для Ирландии. 3,81 € на странице — цена для тех, кто обязуется на 12 месяцев (ссылка 6 — открытый список цен). В тот день этого тарифа не было в наличии"
+   },
+   "places": {
+    "en": "Europe, USA, India, Singapore, Australia",
+    "ru": "Европа, США, Индия, Сингапур, Австралия"
+   },
+   "pay": {
+    "en": "Cards, PayPal",
+    "ru": "Карты, PayPal"
+   },
+   "asks": {
+    "en": "May check the order by hand and ask for documents",
+    "ru": "Могут проверить заказ вручную и попросить документы"
+   },
+   "try": {
+    "en": "A private person can withdraw in the first 14 days; used days are kept",
+    "ru": "Частное лицо может отказаться в первые 14 дней; прожитые дни удержат"
+   },
+   "login": {
+    "en": "`ubuntu` or `debian`",
+    "ru": "`ubuntu` или `debian`"
+   },
+   "sources": [
+    "https://www.ovhcloud.com/en-ie/vps/",
+    "https://us.ovhcloud.com/vps/",
+    "https://docs.ovhcloud.com/en/guides/account-and-service-management/managing-billing-payments-and-services/manage-payment-methods",
+    "https://docs.ovhcloud.com/en/guides/account-and-service-management/managing-billing-payments-and-services/ovh-orders",
+    "https://docs.ovhcloud.com/en/guides/bare-metal-cloud/virtual-private-servers/starting-with-a-vps",
+    "https://api.ovh.com/1.0/order/catalog/public/vps?ovhSubsidiary=IE"
+   ]
+  },
+  {
+   "name": "Vultr",
+   "country": {
+    "en": "USA",
+    "ru": "США"
+   },
+   "plan": "Cloud Compute 1 GB",
+   "memory_mb": 1024,
+   "traffic": {
+    "en": "1 TB",
+    "ru": "1 ТБ"
+   },
+   "price": 5,
+   "currency": "USD",
+   "hourly": 0.007,
+   "term_months": 1,
+   "price_note": {
+    "en": "512 MB with IPv4 costs $3.50, only near New York. The plan for $2.50 has no IPv4. The numbers come from the public list of plans (link 2): the page with prices did not open for us",
+    "ru": "512 МБ с IPv4 стоят 3,50 $, только рядом с Нью-Йорком. Тариф за 2,50 $ без IPv4. Цифры из открытого списка тарифов (ссылка 2): страница цен нам не открылась"
+   },
+   "places": {
+    "en": "31 cities on six continents",
+    "ru": "31 город на шести континентах"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Alipay, UnionPay, cryptocurrency through BitPay",
+    "ru": "Карты, PayPal, Alipay, UnionPay, криптовалюта через BitPay"
+   },
+   "asks": {
+    "en": "An email address and a payment method",
+    "ru": "Почту и способ оплаты"
+   },
+   "try": {
+    "en": "By the hour. No refunds",
+    "ru": "По часам. Деньги не возвращают"
+   },
+   "login": {
+    "en": "`root`",
+    "ru": "`root`"
+   },
+   "sources": [
+    "https://www.vultr.com/pricing/",
+    "https://api.vultr.com/v2/plans?type=vc2",
+    "https://docs.vultr.com/support/platform/billing/what-payment-methods-do-you-accept",
+    "https://docs.vultr.com/support/platform/billing/what-is-vultrs-refund-policy",
+    "https://docs.vultr.com/platform/create-an-account",
+    "https://docs.vultr.com/how-to-access-your-vultr-vps"
+   ]
+  },
+  {
+   "name": "Webdock",
+   "country": {
+    "en": "Denmark",
+    "ru": "Дания"
+   },
+   "plan": "VPS Essential",
+   "memory_mb": 2048,
+   "traffic": {
+    "en": "1 TB outgoing",
+    "ru": "1 ТБ исходящего"
+   },
+   "price": 2.15,
+   "currency": "EUR",
+   "hourly": null,
+   "term_months": 1,
+   "price_note": null,
+   "places": {
+    "en": "Denmark",
+    "ru": "Дания"
+   },
+   "pay": {
+    "en": "Cards, PayPal",
+    "ru": "Карты, PayPal"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "One month is the shortest term. No refunds",
+    "ru": "Самый короткий срок — месяц. Деньги не возвращают"
+   },
+   "login": {
+    "en": "on an empty server you make the user yourself in the panel (**Shell Users**): give it the key and turn on **Passwordless Sudo**. `admin` is only on images with a web server, and those do not fit",
+    "ru": "на пустом сервере пользователя создаёте вы сами в панели (**Shell Users**): дайте ему ключ и включите **Passwordless Sudo**. `admin` есть только в образах с веб-сервером, а они не подходят"
+   },
+   "sources": [
+    "https://webdock.io/en/pricing",
+    "https://webdock.io/en/docs/webdock-control-panel/shell-users-and-sudo/working-default-admin-sudo-user",
+    "https://webdock.io/en/docs/webdock-control-panel/getting-started/managing-shell-users",
+    "https://webdock.io/en/docs/webdock-control-panel/shell-users-and-sudo/how-to-get-shell-access"
+   ]
+  }
+ ],
+ "proxies": [
+  {
+   "name": "DataImpulse",
+   "datacentre": {
+    "en": "$0.50 per GB",
+    "ru": "0,50 $ за ГБ"
+   },
+   "home": {
+    "en": "$1 per GB",
+    "ru": "1 $ за ГБ"
+   },
+   "home_gb": 1,
+   "mobile": {
+    "en": "$2 per GB",
+    "ru": "2 $ за ГБ"
+   },
+   "pay": {
+    "en": "Cards, Google Pay, Apple Pay, Alipay; cryptocurrency after a check of identity",
+    "ru": "Карты, Google Pay, Apple Pay, Alipay; криптовалюта после проверки личности"
+   },
+   "asks": {
+    "en": "A document, if you pay with cryptocurrency",
+    "ru": "Документ, если платите криптовалютой"
+   },
+   "try": {
+    "en": "First order $5, every next one from $50. The seller promises a refund in 7 days for the first; cryptocurrency is not sent back",
+    "ru": "Первый заказ 5 $, каждый следующий от 50 $. За первый продавец обещает возврат в течение 7 дней; криптовалюту обратно не отправляют"
+   },
+   "sources": [
+    "https://dataimpulse.com/",
+    "https://dataimpulse.com/residential-proxies/",
+    "https://docs.dataimpulse.com/billing/payment-methods"
+   ]
+  },
+  {
+   "name": "Decodo",
+   "datacentre": {
+    "en": "100 shared for $3.50 a month",
+    "ru": "100 общих за 3,50 $ в месяц"
+   },
+   "home": {
+    "en": "$4 per GB",
+    "ru": "4 $ за ГБ"
+   },
+   "home_gb": 4,
+   "mobile": {
+    "en": "$8 per GB; $4 with a discount on that day",
+    "ru": "8 $ за ГБ; в тот день со скидкой 4 $"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Google Pay, Apple Pay, Alipay, cryptocurrency (not for every kind)",
+    "ru": "Карты, PayPal, Google Pay, Apple Pay, Alipay, криптовалюта (не для всех видов)"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "3 days and 100 MB free, but then the plan starts by itself. Refund in 14 days if at most 20% is used",
+    "ru": "3 дня и 100 МБ бесплатно, но потом тариф начнётся сам. Возврат в течение 14 дней, если израсходовано не больше 20%"
+   },
+   "sources": [
+    "https://decodo.com/proxies/residential-proxies/pricing",
+    "https://decodo.com/proxies/datacenter-proxies/pricing",
+    "https://decodo.com/proxies/mobile/pricing"
+   ]
+  },
+  {
+   "name": "IPRoyal",
+   "datacentre": {
+    "en": "5 own for $9 for 30 days",
+    "ru": "5 личных за 9 $ на 30 дней"
+   },
+   "home": {
+    "en": "$7.35 per GB",
+    "ru": "7,35 $ за ГБ"
+   },
+   "home_gb": 7.35,
+   "mobile": {
+    "en": "$10.11 a day or $130 for 30 days for one address",
+    "ru": "10,11 $ в сутки или 130 $ за 30 дней за один адрес"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Google Pay, Apple Pay, Alipay, cryptocurrency",
+    "ru": "Карты, PayPal, Google Pay, Apple Pay, Alipay, криптовалюта"
+   },
+   "asks": {
+    "en": "With PayPal: proof of who you are",
+    "ru": "При оплате через PayPal: подтвердить личность"
+   },
+   "try": {
+    "en": "Home ones: refund in 24 hours if they do not work and at most 100 MB is used. Cryptocurrency is not sent back",
+    "ru": "Домашние: возврат за 24 часа, если не работают и израсходовано не больше 100 МБ. Криптовалюту обратно не отправляют"
+   },
+   "sources": [
+    "https://iproyal.com/pricing/residential-proxies/",
+    "https://iproyal.com/pricing/datacenter-proxies/",
+    "https://iproyal.com/pricing/mobile-proxies/",
+    "https://help.iproyal.com/en/articles/7222680-what-payment-methods-do-you-offer",
+    "https://help.iproyal.com/en/articles/7215815-what-is-your-refund-policy-for-residential-proxies"
+   ]
+  },
+  {
+   "name": "Oxylabs",
+   "datacentre": {
+    "en": "$1 for an address a month",
+    "ru": "1 $ за адрес в месяц"
+   },
+   "home": {
+    "en": "$5 per GB",
+    "ru": "5 $ за ГБ"
+   },
+   "home_gb": 5,
+   "mobile": {
+    "en": "$7.50 per GB",
+    "ru": "7,50 $ за ГБ"
+   },
+   "pay": {
+    "en": "Cards, PayPal, Google Pay, Apple Pay. No cryptocurrency",
+    "ru": "Карты, PayPal, Google Pay, Apple Pay. Криптовалюту не берут"
+   },
+   "asks": {
+    "en": "Everybody fills in a form: name of the company, contacts, what for. The seller writes that it refuses at least a quarter",
+    "ru": "Каждый заполняет анкету: название компании, контакты, для чего. Продавец пишет, что отказывает не меньше чем четверти"
+   },
+   "try": {
+    "en": "Smallest plan $15 a month, no refunds. A free trial only on request",
+    "ru": "Самый маленький тариф 15 $ в месяц, деньги не возвращают. Бесплатная проба только по запросу"
+   },
+   "sources": [
+    "https://oxylabs.io/pricing/residential-proxy-pool",
+    "https://oxylabs.io/pricing/datacenter-proxies",
+    "https://oxylabs.io/products/residential-proxy-pool",
+    "https://developers.oxylabs.io/help-center/billing-and-payments/what-forms-of-payment-do-you-accept",
+    "https://oxylabs.io/products/mobile-proxies/pricing",
+    "https://oxylabs.io/kyc-and-safety"
+   ]
+  },
+  {
+   "name": "Proxy-Seller",
+   "datacentre": {
+    "en": "from $0.49 for an address; the order says for how long",
+    "ru": "от 0,49 $ за адрес; на какой срок, скажет заказ"
+   },
+   "home": {
+    "en": "$3.50 per GB",
+    "ru": "3,50 $ за ГБ"
+   },
+   "home_gb": 3.5,
+   "mobile": {
+    "en": "from $10 for an address; the order says for how long",
+    "ru": "от 10 $ за адрес; на какой срок, скажет заказ"
+   },
+   "pay": {
+    "en": "Cards, PayPal, cryptocurrency",
+    "ru": "Карты, PayPal, криптовалюта"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "Refund or another proxy in 24 hours if it does not work",
+    "ru": "Возврат или замена за 24 часа, если не работает"
+   },
+   "sources": [
+    "https://proxy-seller.com/",
+    "https://proxy-seller.com/price/",
+    "https://proxy-seller.com/return/"
+   ]
+  },
+  {
+   "name": "Rayobyte",
+   "datacentre": {
+    "en": "$2.50 for an address in the USA a month, from 5 addresses",
+    "ru": "2,50 $ за адрес в США в месяц, от 5 адресов"
+   },
+   "home": {
+    "en": "$3.50 per GB",
+    "ru": "3,50 $ за ГБ"
+   },
+   "home_gb": 3.5,
+   "mobile": {
+    "en": "from $250 a month",
+    "ru": "от 250 $ в месяц"
+   },
+   "pay": {
+    "en": "Cards, PayPal. No cryptocurrency",
+    "ru": "Карты, PayPal. Криптовалюту не берут"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "Free trial without a card. Data centre: refund in 2 days",
+    "ru": "Бесплатная проба без карты. Дата-центр: возврат в течение 2 дней"
+   },
+   "sources": [
+    "https://rayobyte.com/pricing/",
+    "https://portal.rayobyte.com/en/support/solutions/articles/64000256657-what-payment-methods-do-you-accept-",
+    "https://portal.rayobyte.com/en/support/solutions/articles/64000256660-does-rayobyte-process-refunds-"
+   ]
+  },
+  {
+   "name": "Webshare",
+   "datacentre": {
+    "en": "100 shared for $2.99 a month",
+    "ru": "100 общих за 2,99 $ в месяц"
+   },
+   "home": {
+    "en": "$3.50 per GB",
+    "ru": "3,50 $ за ГБ"
+   },
+   "home_gb": 3.5,
+   "mobile": null,
+   "pay": {
+    "en": "Cards; Google Pay and Apple Pay on a phone",
+    "ru": "Карты; Google Pay и Apple Pay на телефоне"
+   },
+   "asks": {
+    "en": "Not found on the pages we read",
+    "ru": "Не нашли на прочитанных страницах"
+   },
+   "try": {
+    "en": "10 shared ones and 1 GB a month free, without a card. Refund in 2 days with little traffic",
+    "ru": "10 общих и 1 ГБ в месяц бесплатно, без карты. Возврат в течение 2 дней при малом расходе"
+   },
+   "sources": [
+    "https://www.webshare.io/pricing"
+   ]
+  }
+ ]
+}

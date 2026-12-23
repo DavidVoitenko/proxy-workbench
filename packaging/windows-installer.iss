@@ -22,6 +22,8 @@
 
 #define AppName "Proxy Workbench"
 #define AppPublisher "Proxy Workbench contributors"
+; The same address as PROJECT_URL in proxy_workbench/base/branding.py. A test compares them.
+#define AppUrl "https://github.com/DavidVoitenko/proxy-workbench"
 #define AppExeName "proxy-workbench-gui.exe"
 #define AppCliExeName "proxy-workbench-cli.exe"
 
@@ -31,6 +33,10 @@ AppName={#AppName}
 AppVersion={#ProductVersion}
 AppVerName={#AppName} {#ProductVersion}
 AppPublisher={#AppPublisher}
+; Shown by Windows in the list of installed programs.
+AppPublisherURL={#AppUrl}
+AppSupportURL={#AppUrl}/issues
+AppUpdatesURL={#AppUrl}/releases
 ; Bind the exact GUI (already signed before ISCC) to this signed setup version.
 VersionInfoProductName={#AppName}
 #ifdef ProductNumericVersion
@@ -47,6 +53,9 @@ OutputBaseFilename=proxy-workbench-{#ProductVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+; Made by packaging/icon/build.py. Paths are relative to this script.
+SetupIconFile=icon\workbench.ico
+WizardSmallImageFile=icon\wizard-small.bmp
 ; Per-user install: no elevation prompt, no machine-wide writes.
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
@@ -84,6 +93,14 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#SourceDir}\proxy-workbench-gui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\proxy-workbench-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\portable-README.txt"; DestDir: "{app}"; Flags: ignoreversion
+; The network component, Mihomo: the unchanged archive of its authors, its
+; licence and the address of its source (packaging/pack_core.py). It lies openly
+; beside the programs, so an antivirus that dislikes it takes only this file.
+Source: "{#SourceDir}\core\mihomo-*"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; The component of an older version has another name and would stay for ever.
+Type: files; Name: "{app}\mihomo-*"
 
 #ifndef CiFilesOnly
 [Icons]
@@ -106,11 +123,24 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent; Check: OrdinaryInstall
+; Off unless the person ticks it. The browser opens as the person, never from a silent install or an update.
+Filename: "{#AppUrl}"; Description: "Open the page of the project on GitHub: free and open source"; Flags: shellexec nowait postinstall skipifsilent unchecked; Check: OrdinaryInstall
 
 [UninstallRun]
 ; A running application holds its executable open and it could not be removed.
 ; "--quit" waits until the instance has let go, and does nothing if none runs.
-Filename: "{app}\{#AppExeName}"; Parameters: "--quit"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
+; "--uninstall" keeps it from installing a new version on its way out.
+Filename: "{app}\{#AppExeName}"; Parameters: "--quit --uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
+; After a power cut the system proxy still points at the closed port, and an
+; encrypted DNS or the start with Windows would stay for ever. Once the program
+; is gone, nothing else gives the settings back. Each step is checked again, and
+; without anything to give back it changes nothing and creates no folder. PutBack
+; below has usually done it already and has told about a failure.
+Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock undo --yes"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
+
+[UninstallDelete]
+; The old program beside the new one, when the app was not started again after an update.
+Type: filesandordirs; Name: "{app}\.{#AppExeName}.update"
 
 [Code]
 // The Desktop watcher owns the only restart prompt for a verified handoff.
@@ -129,5 +159,73 @@ begin
     exit;
   end;
   Result := Pos(';' + Uppercase(Param) + ';', ';' + Uppercase(OrigPath) + ';') = 0;
+end;
+
+// [Registry] can only delete the whole Path, so the uninstaller takes out its own
+// entry. Every other character stays, including the empty entries of other programs.
+procedure RemoveFromPath(Param: string);
+var
+  Rest, Entry, Kept: string;
+  Last: Integer;
+  Found: Boolean;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Rest) then
+    exit;
+  Kept := '';
+  Found := False;
+  repeat
+    Last := Pos(';', Rest);
+    Entry := Copy(Rest, 1, Last - 1);
+    if Last = 0 then
+      Entry := Rest;
+    if Uppercase(Entry) = Uppercase(Param) then
+      Found := True
+    else
+      Kept := Kept + ';' + Entry;
+    Rest := Copy(Rest, Last + 1, Length(Rest));
+  until Last = 0;
+  if not Found then
+    exit;
+  Delete(Kept, 1, 1);
+  if Kept = '' then
+    RegDeleteValue(HKEY_CURRENT_USER, 'Environment', 'Path')
+  else
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
+end;
+
+// Run one of our own programs without a window and wait. Anything but 0 is a failure.
+function RunOwn(Name, Parameters: string): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{app}\') + Name, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+// The same steps as the page "Remove everything from this computer". The data goes
+// only after a yes, "No" is the default, and a silent removal keeps it without a question.
+procedure PutBack;
+var
+  Parameters: string;
+begin
+  Parameters := 'unblock undo --yes';
+  if not UninstallSilent then
+    if MsgBox('Delete your servers, saved passwords, settings and results too?' + #13#10 + #13#10 +
+              'They cannot be brought back. Choose No to keep them for a later installation.',
+              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      Parameters := 'unblock undo --everything --yes';
+  RunOwn('{#AppExeName}', '--quit --uninstall');
+  if not RunOwn('{#AppCliExeName}', Parameters) then
+    if not UninstallSilent then
+      MsgBox('Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers' +
+             ' and the apps that start with Windows. Your data is in %LOCALAPPDATA%\proxy-workbench.',
+             mbInformation, MB_OK);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveFromPath(ExpandConstant('{app}'));
+  if CurUninstallStep = usUninstall then
+    PutBack;
 end;
 #endif

@@ -17,10 +17,15 @@ import zlib
 
 import build_portable as kit
 import windows_signing as signing
-from proxy_workbench import db, desktop, portable_profile as profile, update_preflight as check
-from proxy_workbench import dns_lab_windows as storage, vpn_core_windows, wireguard_port_windows as win
-from proxy_workbench import workspace_plan_store as store, workspace_upgrade as workspace
-from proxy_workbench.workspace_plan_store import WorkspaceStoreError as Refusal
+from proxy_workbench.base.storage import db
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.desktop.updates import portable_profile as profile
+from proxy_workbench.delivery import update_preflight as check
+from proxy_workbench.network.dns import lab_windows as storage
+from proxy_workbench.vpn.windows import core as vpn_core_windows
+from proxy_workbench.vpn.wireguard import port_windows as win
+from proxy_workbench.workspace import plan_store as store, upgrade as workspace
+from proxy_workbench.workspace.plan_store import WorkspaceStoreError as Refusal
 
 
 def _platform(current, archive, into=None, old=None):
@@ -75,9 +80,10 @@ def _pin_cli(stack, publisher):
 def _programs(stack, root, source, publisher):
     """Keep the original or staged program files pinned through verification."""
     pins = {}
-    for name in (*kit.MEMBERS, kit.INSTALL_RECEIPT):
+    for name in (*source['members'], kit.INSTALL_RECEIPT):
         path = root / name
-        if name == kit.INSTALL_RECEIPT and not os.path.lexists(path):
+        # An antivirus may have taken the network component away. The profile can still move.
+        if (name == kit.INSTALL_RECEIPT or kit.CORE_FILE.fullmatch(name)) and not os.path.lexists(path):
             continue
         acl = stack.enter_context(storage._pin(path, directory=False))
         stamp = workspace._stat_stamp(path.lstat())
@@ -369,7 +375,7 @@ def _prepare(args):
                 else:
                     kit.install_kit(archive, stage, sha256=release['sha256'])
                     _programs(staged, stage, release, publisher)
-                    expected = {*kit.MEMBERS, kit.INSTALL_RECEIPT}
+                    expected = {*release['members'], kit.INSTALL_RECEIPT}
                     # Preserve the refusal across a move of an interrupted
                     # stage, even if its temporary parent is left behind.
                     pending = stage / profile.INCOMPLETE_PROFILE

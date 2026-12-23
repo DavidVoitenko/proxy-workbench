@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="44" viewBox="0 0 122 44" role="img" aria-label="iPhone">
+<rect x="1" y="1" width="120" height="42" rx="11" fill="none" stroke="#0f9d6b" stroke-width="1.5"/>
+<g transform="translate(20 12)" fill="none" stroke="#0f9d6b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="0" width="12" height="20" rx="2.6"/><path d="M5.6 16.8h2.8"/></g>
+<text x="44" y="27.6" fill="#0f9d6b" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans',Arial,sans-serif" font-size="16.5" font-weight="650" textLength="58" lengthAdjust="spacingAndGlyphs">iPhone</text>
+</svg>

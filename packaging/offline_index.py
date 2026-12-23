@@ -16,7 +16,8 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'packaging'))
 import check_pipx as smoke
-from proxy_workbench import __version__, portable_wheels as wheels
+from proxy_workbench import __version__
+from proxy_workbench.delivery import portable_wheels as wheels
 
 APP = smoke.APP
 

@@ -10,13 +10,14 @@
       <section class="card" id="renewal-alerts" hidden></section>
       <section class="card" id="personal-proxies"></section>
       <section class="card" id="personal-providers"></section>
+      <section class="card" id="ipv6-prefix"></section>
       <section class="card" id="provider-comparison" data-tool-destination
                data-i18n-aria-label="workspace.comparison.title" aria-label="Compare my providers"
                data-tool-aliases="workspace.comparison.matrix workspace.comparison.networks workspace.comparison.load"></section>
       <section class="card" id="provider-trial"></section>
       <section class="card" id="profile-gallery"></section>
 
-      <div class="two-columns">
+      <div class="two-columns" id="source-lists">
         <!-- Public Lists -->
         <section class="card">
           <h2 data-i18n="sources.public">Public lists</h2>
@@ -419,7 +420,7 @@
       </section>
 
       <!-- GeoIP Card -->
-      <section class="card geo-card">
+      <section class="card geo-card" id="geo-card">
         <div class="card-title">
           <div class="geo-title-wrap">
             <div class="geo-icon">

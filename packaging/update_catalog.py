@@ -8,8 +8,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import sign_update
-from proxy_workbench import branding, db, desktop, release_provenance as origin
-from proxy_workbench import update_preflight as check
+from proxy_workbench.base import branding
+from proxy_workbench.base.storage import db
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as check
 
 
 def fetch(directory, tag, commit, names):

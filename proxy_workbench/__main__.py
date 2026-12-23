@@ -4,13 +4,13 @@ The rule is short and every packaged entry point uses it:
 
 * **no arguments** - the desktop host.  The application a user launches by
   double-clicking is the process that owns the menu bar, the single instance,
-  the opt-in login item and the sleep/wake hooks (``proxy_workbench.desktop``).
+  the opt-in login item and the sleep/wake hooks (``proxy_workbench.desktop.host``).
   Going straight to the interface instead would produce a page that dies with
   its tab, which is exactly what F22 forbids;
 * **`gui`, or ``--no-desktop``** - the interface alone, with no menu bar and no
   instance lock.  The escape hatch for a second window, a remote session and for
   debugging the host;
-* **anything else** - the command line (``proxy_workbench.proxytool``), which is
+* **anything else** - the command line (``proxy_workbench.proxies.checks.engine``), which is
   the interface the wheel has always exposed and the one a frozen build re-runs
   in a worker process.
 
@@ -27,10 +27,10 @@ import sys
 DESKTOP_ARGS = frozenset({
     # host commands, answered without ever opening the interface
     '--print-paths', '--portable', '--status', '--quit', '--update-notice',
-    '--autostart', '--autostart-status', '--migrate-preview',
+    '--autostart', '--autostart-status', '--migrate-preview', '--new-gateway-password',
     # host flags
     '--background', '--no-tray', '--platform-tray', '--tray-icon',
-    # interface flags, forwarded to proxy_workbench.gui
+    # interface flags, forwarded to proxy_workbench.web.app
     '--data', '--port', '--api-port', '--no-api', '--no-browser',
     '--gateway-port', '--gateway-host', '--gateway-interface', '--gateway-token', '--no-gateway', '--lan',
 })
@@ -55,7 +55,7 @@ def cli_commands():
     """
     global _CLI_COMMANDS, _CLI_VALUE_OPTIONS
     if _CLI_COMMANDS is None:
-        from .proxytool import parser
+        from .proxies.checks.engine import parser
         actions = parser()._actions
         _CLI_VALUE_OPTIONS = frozenset(option for action in actions if action.nargs != 0
                                        for option in action.option_strings)
@@ -126,12 +126,12 @@ def _start(module, argv):
     """
     try:
         if module == 'interface':
-            from . import gui
+            from .web import app as gui
             return gui.main(argv)
-        from . import desktop
+        from .desktop import host as desktop
         return desktop.main(argv)
     except Exception as exc:
-        from . import startup_help
+        from .base import startup_help
         code = startup_help.report(exc, argv)
         if code is None:
             raise
@@ -142,377 +142,395 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     # Internal bootloader callback, outside the user's command grammar.
     if argv and argv[0] == '--ssh-desktop':
-        from .ssh_port_panel import worker
+        from .vpn.ssh.port_panel import worker
         return worker(argv[1:])
     if argv and argv[0] == '--wireguard-desktop':
-        from .wireguard_port_panel import worker
+        from .vpn.wireguard.port_panel import worker
         return worker(argv[1:])
     if argv and argv[0] == '--android-usb-guard':
         if not getattr(sys, 'frozen', False):
             return 2
-        from .android_usb_forward import worker
+        from .vpn.devices.android_usb_forward import worker
         return worker(argv[1:])
     if argv and argv[0] == '--wireguard-guard':
         if not getattr(sys, 'frozen', False):
             return 2
-        from . import wireguard_port_guard
+        from .vpn.wireguard import port_guard as wireguard_port_guard
         return wireguard_port_guard.main(argv[1:])
     if argv == ['--windows-update-watch']:
         if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
             return 2
-        from .desktop_updates_windows import watch_setup
+        from .desktop.updates.desktop_windows import watch_setup
         return watch_setup()
     if argv == ['--system-proxy-watch']:
-        from .system_proxy_watch import main as watch_main
+        from .network.system_proxy_watch import main as watch_main
         return watch_main()
+    if argv == ['--system-dns-guard']:
+        from .network.dns.system_apply import main as dns_main
+        return dns_main(['_guard'])
+    # Windows gives a pipe or a file an old code page, and a report with a Russian word would end the command there.
+    from .base.i18n import utf8_output
+    utf8_output()
     if argv[:1] == ['asset-catalog']:
-        from . import asset_catalog
+        from .delivery.catalog import releases as asset_catalog
         return asset_catalog.main(argv[1:])
     if argv[:1] == ['appimage']:
-        from . import portable_appimage
+        from .desktop.updates import portable_appimage
         return portable_appimage.main(argv[1:])
     if argv[:1] == ['update-preflight']:
-        from . import update_preflight
+        from .delivery import update_preflight
         return update_preflight.main(argv[1:])
     if argv[:1] == ['verify-release']:
-        from . import release_provenance
+        from .delivery import release_provenance
         return release_provenance.main(argv[1:])
     if argv[:1] == ['corporate-setup']:
-        from . import corporate_setup
+        from .network.corporate import setup as corporate_setup
         return corporate_setup.main(argv[1:])
     if argv[:1] == ['vpn']:
-        from . import vpn_distribution
+        from .vpn import distribution as vpn_distribution
         return vpn_distribution.main(argv[1:])
     if argv[:1] == ['ssh-port']:
-        from . import ssh_port
+        from .vpn.ssh import port as ssh_port
         return ssh_port.main(argv[1:])
     if argv[:1] == ['node-port']:
-        from . import node_port
+        from .vpn.clients import node_port
         return node_port.main(argv[1:])
+    if argv[:1] == ['unblock']:
+        from .unblock.terminal import cli
+        return cli.main(argv[1:])
+    if argv[:1] == ['antidetect']:
+        from .cli import antidetect as antidetect_cli
+        return antidetect_cli.main(argv[1:])
+    if argv[:1] == ['ipv6-prefix']:
+        from .cli import ipv6_prefix as ipv6_prefix_cli
+        return ipv6_prefix_cli.main(argv[1:])
+    if argv[:1] == ['appsec-tools']:
+        from .integrations.dev import appsec_tools
+        return appsec_tools.main(argv[1:])
     if argv[:1] == ['wireguard-port']:
-        from . import wireguard_port
+        from .vpn.wireguard import port as wireguard_port
         return wireguard_port.main(argv[1:])
     if argv[:1] == ['provider-replacement']:
-        from . import provider_replacement
+        from .proxies.providers import replacement as provider_replacement
         return provider_replacement.main(argv[1:])
     if argv[:1] == ['wireguard-profile']:
-        from . import wireguard_profile
+        from .vpn.wireguard import profile as wireguard_profile
         return wireguard_profile.main(argv[1:])
     if argv[:1] == ['service-evidence']:
-        from . import target_health
+        from .proxies.health import summary as target_health
         return target_health.main(argv[1:])
     if argv[:1] == ['integrity']:
-        from . import integrity
+        from .sites import integrity
         return integrity.main(argv[1:])
     if argv[:1] == ['integrity-pair']:
-        from . import integrity_pair
+        from .sites import integrity_pair
         return integrity_pair.main(argv[1:])
     if argv[:1] == ['ipv6-pair']:
-        from . import ipv6_pair
+        from .sites import ipv6_pair
         return ipv6_pair.main(argv[1:])
     if argv[:1] == ['integrity-batch']:
-        from . import integrity_batch
+        from .sites import integrity_batch
         return integrity_batch.main(argv[1:])
     if argv[:1] == ['template-transfer']:
-        from . import export_templates
+        from .proxies.own import export_templates
         return export_templates.main(argv[1:])
     if argv[:1] == ['browser-groups']:
-        from . import browser_groups
+        from .gateway import browser_groups
         return browser_groups.main(argv[1:])
     if argv[:1] == ['group-network-lab']:
-        from . import group_network_lab
+        from .gateway import group_network_lab
         return group_network_lab.main(argv[1:])
     if argv[:1] == ['route-policy']:
-        from . import route_policy
+        from .base import route_policy
         return route_policy.main(argv[1:])
     if argv[:1] == ['pac-review']:
-        from . import corporate_pac
+        from .network.corporate import pac as corporate_pac
         return corporate_pac.main(argv[1:])
     if argv[:1] == ['workload-proxy']:
-        from . import workload_proxy
+        from .integrations import workload_proxy
         return workload_proxy.main(argv[1:])
     if argv[:1] == ['network-lab']:
-        from . import network_lab
+        from .network import lab as network_lab
         return network_lab.main(argv[1:])
     if argv[:1] == ['vpn-platform-evidence']:
-        from . import vpn_platform_evidence
+        from .vpn import platform_evidence as vpn_platform_evidence
         return vpn_platform_evidence.main(argv[1:])
     if argv[:1] == ['dashboard-widgets']:
-        from . import dashboard_widgets
+        from .gateway import dashboard_widgets
         return dashboard_widgets.main(argv[1:])
     if argv[:1] == ['group-metrics']:
-        from . import group_metrics
+        from .gateway import group_metrics
         return group_metrics.main(argv[1:])
     if argv[:1] == ['trusted-networks']:
-        from . import trusted_networks
+        from .network.trusted import networks as trusted_networks
         return trusted_networks.main(argv[1:])
     if argv[:1] == ['launch-local']:
-        from . import launch_local
+        from .gateway import launch_local
         return launch_local.main(argv[1:])
     if argv[:1] == ['web-bot-auth']:
-        from . import web_bot_auth
+        from .sites import web_bot_auth
         return web_bot_auth.main(argv[1:])
     if argv[:1] == ['dev-clients']:
-        from . import dev_clients
+        from .integrations.dev import clients as dev_clients
         return dev_clients.main(argv[1:])
     if argv[:1] == ['completion']:
-        from . import completion
+        from .cli import completion
         return completion.main(argv[1:])
     if argv[:1] == ['vpn-leaks']:
-        from . import vpn_leaks
+        from .vpn import leaks as vpn_leaks
         return vpn_leaks.main(argv[1:])
     if argv[:1] == ['invite-guides']:
-        from . import vpn_invite_guides
+        from .vpn.sharing import invite_guides as vpn_invite_guides
         return vpn_invite_guides.main(argv[1:])
     if argv[:1] == ['vpn-compat']:
-        from . import vpn_subscription_compat
+        from .vpn.sharing import compat as vpn_subscription_compat
         return vpn_subscription_compat.main(argv[1:])
     if argv[:1] == ['vpn-grants']:
-        from . import vpn_grants
+        from .vpn.sharing import grants as vpn_grants
         return vpn_grants.main(argv[1:])
     if argv[:1] == ['run-eta']:
-        from . import run_eta
+        from .proxies.jobs import run_eta
         return run_eta.main(argv[1:])
     if argv[:1] == ['history-archive']:
-        from . import history_archive
+        from .proxies.history import archive as history_archive
         return history_archive.main(argv[1:])
     if argv[:1] == ['router-profile']:
-        from . import router_profile
+        from .network import router_profile
         return router_profile.main(argv[1:])
     if argv[:1] == ['change-monitor']:
-        from . import change_monitor
+        from .integrations.monitor import pages as change_monitor
         return change_monitor.main(argv[1:])
     if argv[:1] == ['mobile-kit']:
-        from . import mobile_kit
+        from .vpn.devices import mobile_kit
         return mobile_kit.main(argv[1:])
     if argv[:1] == ['proxybroker']:
-        from . import proxybroker
+        from .integrations.proxybroker import queue as proxybroker
         return proxybroker.main(argv[1:])
     if argv[:1] == ['proxy-pool']:
-        from . import proxy_pool
+        from .integrations import proxy_pool
         return proxy_pool.main(argv[1:])
     if argv[:1] == ['omega-profile']:
-        from . import omega_profile
+        from .gateway import omega_profile
         return omega_profile.main(argv[1:])
     if argv[:1] == ['whatsapp-proxy']:
-        from . import whatsapp_proxy
+        from .integrations import whatsapp_proxy
         return whatsapp_proxy.main(argv[1:])
     if argv[:1] == ['telegram-profile']:
-        from . import telegram_profile
+        from .integrations.telegram import profile as telegram_profile
         return telegram_profile.main(argv[1:])
     if argv[:1] == ['provider-allowlist']:
-        from . import provider_allowlist
+        from .proxies.providers import allowlist as provider_allowlist
         return provider_allowlist.main(argv[1:])
     if argv[:1] == ['source-sample']:
-        from . import source_sample
+        from .proxies.sources import sample as source_sample
         return source_sample.main(argv[1:])
     if argv[:1] == ['oci-cache']:
-        from . import oci_cache
+        from .integrations import oci_cache
         return oci_cache.main(argv[1:])
     if argv[:1] == ['reference-store']:
-        from . import reference_store
+        from .sites import reference_store
         return reference_store.main(argv[1:])
     if argv[:1] == ['quick-find']:
-        from . import quick_find
+        from .proxies.results import quick_find
         return quick_find.main(argv[1:])
     if argv[:1] == ['pipx-update']:
-        from . import pipx_update
+        from .delivery import pipx_update
         return pipx_update.main(argv[1:])
     if argv[:1] == ['family-kit']:
-        from . import family_kit
+        from .vpn.devices import family_kit
         return family_kit.main(argv[1:])
     if argv[:1] == ['device-bundle']:
-        from . import device_bundle
+        from .vpn.devices import bundle as device_bundle
         return device_bundle.main(argv[1:])
     if argv[:1] == ['allowlist-from-usage']:
-        from . import allowlist_from_usage
+        from .gateway.allowlist import from_usage as allowlist_from_usage
         return allowlist_from_usage.main(argv[1:])
     if argv[:1] == ['stage-inputs']:
-        from . import stage_inputs
+        from .proxies.jobs import stage_inputs
         return stage_inputs.main(argv[1:])
     if argv[:1] == ['signed-find']:
-        from . import signed_find
+        from .proxies.own.search import signed_find
         return signed_find.main(argv[1:])
     if argv[:1] == ['watch-jobs']:
-        from . import watch_jobs
+        from .proxies.jobs import watch as watch_jobs
         return watch_jobs.main(argv[1:])
     if argv[:1] == ['vpn-observe']:
-        from . import vpn_observe
+        from .vpn import observe as vpn_observe
         return vpn_observe.main(argv[1:])
     if argv[:1] == ['tailnet-exit']:
-        from . import tailnet_exit
+        from .network import tailnet_exit
         return tailnet_exit.main(argv[1:])
     if argv[:1] == ['reference-pack']:
-        from . import reference_pack
+        from .sites import reference_pack
         return reference_pack.main(argv[1:])
     if argv[:1] == ['personal-ca']:
-        from . import corporate_personal_ca
+        from .network.corporate import personal_ca as corporate_personal_ca
         return corporate_personal_ca.main(argv[1:])
     if argv[:1] == ['host-vpn']:
-        from . import host_vpn
+        from .vpn import host_vpn
         return host_vpn.main(argv[1:])
     if argv[:1] == ['region-presets']:
-        from . import region_presets
+        from .sites.regions import presets as region_presets
         return region_presets.main(argv[1:])
     if argv[:1] == ['delivery-signature']:
-        from . import delivery_signature
+        from .delivery import delivery_signature
         return delivery_signature.main(argv[1:])
     if argv[:1] == ['history-snapshots']:
-        from . import history_snapshots
+        from .proxies.history import snapshots as history_snapshots
         return history_snapshots.main(argv[1:])
     if argv[:1] == ['orphans']:
-        from . import orphans
+        from .proxies.history import orphans
         return orphans.main(argv[1:])
     if argv[:1] == ['home-metrics']:
-        from . import home_metrics
+        from .gateway import home_metrics
         return home_metrics.main(argv[1:])
     if argv[:1] == ['offline-kit']:
-        from . import offline_kit
+        from .delivery import offline_kit
         return offline_kit.main(argv[1:])
     if argv[:1] == ['dns-lab']:
-        from . import dns_lab
+        from .network.dns import lab as dns_lab
         return dns_lab.main(argv[1:])
     if argv[:1] == ['app-routes']:
-        from . import app_routes_cli
+        from .vpn.clients import app_routes_cli
         return app_routes_cli.main(argv[1:])
     if argv[:1] == ['vpn-policy']:
-        from . import vpn_policy
+        from .vpn.policy import policy as vpn_policy
         return vpn_policy.main(argv[1:])
     if argv[:1] == ['vpn-conflicts']:
-        from . import vpn_conflicts
+        from .vpn import conflicts as vpn_conflicts
         return vpn_conflicts.main(argv[1:])
     if argv[:1] == ['vpn-port-windows']:
-        from . import vpn_port_windows
+        from .vpn.windows import port as vpn_port_windows
         return vpn_port_windows.main(argv[1:])
     if argv[:1] == ['vpn-readiness']:
-        from . import vpn_readiness
+        from .vpn import readiness as vpn_readiness
         return vpn_readiness.main(argv[1:])
     if argv[:1] == ['workspace-plan']:
-        from . import workspace_plan
+        from .workspace import plan as workspace_plan
         return workspace_plan.main(argv[1:])
     if argv[:1] == ['workspace-transfer']:
-        from . import workspace_transfer
+        from .workspace import transfer as workspace_transfer
         return workspace_transfer.main(argv[1:])
     if argv[:1] == ['group-plan']:
-        from . import group_plan
+        from .gateway import group_plan
         return group_plan.main(argv[1:])
     if argv[:1] == ['domain-blocklist']:
-        from . import domain_blocklist
+        from .proxies.sources import domain_blocklist
         return domain_blocklist.main(argv[1:])
     if argv[:1] == ['check-bundle']:
-        from . import check_bundle
+        from .proxies.results import check_bundle
         return check_bundle.main(argv[1:])
     if argv[:1] == ['source-bundle']:
-        from . import source_bundle
+        from .proxies.sources import bundle as source_bundle
         return source_bundle.main(argv[1:])
     if argv[:1] == ['gallery-bundle']:
-        from . import gallery_bundle
+        from .integrations.gallery import bundle as gallery_bundle
         return gallery_bundle.main(argv[1:])
     if argv[:1] == ['profile-gallery']:
-        from . import profile_gallery
+        from .integrations.gallery import profiles as profile_gallery
         return profile_gallery.main(argv[1:])
     if argv[:1] == ['region-run']:
-        from . import region_run
+        from .sites.regions import run as region_run
         return region_run.main(argv[1:])
     if argv[:1] == ['region-report']:
-        from . import region_report
+        from .sites.regions import report as region_report
         return region_report.main(argv[1:])
     if argv[:1] == ['browser-check']:
-        from . import browser_check
+        from .sites import browser_check
         return browser_check.main(argv[1:])
     if argv[:1] == ['evidence-self-check']:
-        from . import check_evidence
+        from .reports import check_evidence
         return check_evidence.main(argv[1:])
     if argv[:1] == ['explain-check']:
-        from . import check_explanation
+        from .reports import check_explanation
         return check_explanation.main(argv[1:])
     if argv[:1] == ['exit-sample']:
-        from . import exit_sample
+        from .proxies.providers import exit_sample
         return exit_sample.main(argv[1:])
     if argv[:1] == ['exit-audit']:
-        from . import exit_audit
+        from .proxies.providers import exit_audit
         return exit_audit.main(argv[1:])
     if argv[:1] == ['corporate-chain']:
-        from . import corporate_chain
+        from .network.corporate import chain as corporate_chain
         return corporate_chain.main(argv[1:])
     if argv[:1] == ['corporate-check']:
-        from . import corporate_check
+        from .network.corporate import check as corporate_check
         return corporate_check.main(argv[1:])
     if argv[:1] == ['settings-transfer']:
-        from . import settings_transfer
+        from .workspace import settings_transfer
         return settings_transfer.main(argv[1:])
     if argv[:1] == ['corporate-ca']:
-        from . import corporate_ca
+        from .network.corporate import ca as corporate_ca
         return corporate_ca.main(argv[1:])
     if argv[:1] == ['audit-compare']:
-        from . import audit_compare
+        from .proxies.providers import audit_compare
         return audit_compare.main(argv[1:])
     if argv[:1] == ['explain-local']:
-        from . import local_explanation
+        from .reports import local_explanation
         return local_explanation.main(argv[1:])
     if argv[:1] == ['device-usage']:
-        from . import device_usage
+        from .vpn.sharing import usage as device_usage
         return device_usage.main(argv[1:])
     if argv[:1] == ['provider-cost']:
-        from . import provider_cost
+        from .proxies.providers import cost as provider_cost
         return provider_cost.main(argv[1:])
     if argv[:1] == ['team-access']:
-        from . import team_access
+        from .web.api import team_access
         return team_access.main(argv[1:])
     if argv[:1] == ['provider-invoice']:
-        from . import provider_invoice
+        from .proxies.providers import invoice as provider_invoice
         return provider_invoice.main(argv[1:])
     if argv[:1] == ['provider-audit']:
-        from . import provider_audit
+        from .proxies.providers import audit as provider_audit
         return provider_audit.main(argv[1:])
     if argv[:1] == ['pool-report']:
-        from . import pool_report
+        from .reports import pool_report
         return pool_report.main(argv[1:])
     if argv[:1] == ['research-report']:
-        from . import research_report
+        from .reports import research_report
         return research_report.main(argv[1:])
     if argv[:1] == ['source-assessment']:
-        from . import source_assessment
+        from .proxies.sources import assessment as source_assessment
         return source_assessment.main(argv[1:])
     if argv[:1] == ['pool-alerts']:
-        from . import pool_alerts
+        from .gateway.rotation import pool_alerts
         return pool_alerts.main(argv[1:])
     if argv[:1] == ['mcp-status']:
-        from . import mcp_status
+        from .integrations.mcp import status as mcp_status
         return mcp_status.main(argv[1:])
     if argv[:1] == ['har-export']:
-        from . import har_report_export
+        from .sites.regions import har_report_export
         return har_report_export.main(argv[1:])
     if argv[:1] == ['owner-har']:
-        from . import owner_fetch_cli
+        from .sites import owner_fetch_cli
         return owner_fetch_cli.main(argv[1:])
     if argv[:1] == ['har-compare']:
-        from . import har_report_compare
+        from .sites.regions import har_report_compare
         return har_report_compare.main(argv[1:])
     if argv[:1] == ['redirect-report']:
-        from . import redirect_report
+        from .sites.regions import redirect_report
         return redirect_report.main(argv[1:])
     if argv[:1] == ['export-events']:
-        from . import export_events
+        from .proxies.export import events as export_events
         return export_events.main(argv[1:])
     if argv[:1] == ['doctor']:
         # Even CLI routing imports the network stack. Diagnose missing
         # dependencies before asking the normal parser to resolve a verb.
-        from . import doctor
+        from .reports import doctor
         return doctor.main(argv[1:])
     try:
         target, routed = resolve(argv)
     except ImportError as exc:
         # Routing imports the CLI parser and with it httpx: a missing package
         # fails here, before the launch is even known to be the application.
-        from . import startup_help
+        from .base import startup_help
         code = startup_help.report(exc, argv) if _launches_app(argv) else None
         if code is None:
             raise
         return code
     if target in ('interface', 'desktop'):
         return _start(target, routed)
-    from . import proxytool
+    from .proxies.checks import engine as proxytool
     return proxytool.main(routed)
 
 

@@ -36,14 +36,86 @@
 
       <!-- Ultra-Compact 2-Row Toolbar -->
       <div class="results-compact-toolbar">
-        <!-- Row 1: Search, Filter Chips, Country Select, Export & Quick Downloads -->
+        <section class="tool-panel">
+        <h2 data-i18n="tools.find" data-tool-exclude>Find in the list</h2>
         <div class="results-tb-row-1">
           <!-- Search box -->
           <div class="results-tb-search">
-            <span class="search-icon">🔍</span>
+            <span class="search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
             <input type="search" id="result-search" aria-label="Search by address or port" data-i18n-aria-label="filter.searchPlaceholder" data-i18n-placeholder="filter.searchPlaceholder" placeholder="Search address or port…" spellcheck="false">
           </div>
 
+
+          <!-- Compact Country Combobox -->
+          <div class="results-tb-country">
+            <span class="country-badge-count hidden" id="result-countries-count-badge"></span>
+            <div class="smart-country-combobox" id="result-country-combobox-wrap" data-target="result-country">
+              <input id="result-country" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="Country">
+              <div class="country-input-box" id="result-country-box">
+                <div class="country-chips-list" id="result-country-chips"></div>
+                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
+                <div class="country-input-actions">
+                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Country Popover -->
+              <div class="country-dropdown hidden" id="result-country-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
+                <div class="country-dropdown-header">
+                  <div class="country-search-field">
+                    <span class="country-search-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
+                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear"><svg class="pw-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                  </div>
+                  <div class="country-dropdown-stats">
+                    <span class="country-count-label" id="result-country-stat-label">0</span>
+                    <button type="button" class="country-action-clear-btn" id="result-country-action-clear" data-i18n="chip.clear">Clear</button>
+                  </div>
+                </div>
+                <div class="country-regions-bar">
+                  <span class="regions-label" data-i18n="geo.quickRegions">Regions:</span>
+                  <div class="regions-chips-list">
+                    <button type="button" class="region-chip" data-reg="top">Top 5</button>
+                    <button type="button" class="region-chip" data-reg="eu">Europe</button>
+                    <button type="button" class="region-chip" data-reg="na">N. America</button>
+                    <button type="button" class="region-chip" data-reg="asia">Asia</button>
+                    <button type="button" class="region-chip" data-reg="cis">CIS</button>
+                  </div>
+                </div>
+                <div class="country-list-scroll" id="result-country-list-scroll"></div>
+                <div class="country-dropdown-footer">
+                  <button type="button" class="button light country-done-btn" id="result-country-done-btn" data-i18n="common.close">Done</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <label class="tb-mini-field">
+            <span data-i18n="tb.order">Order:</span>
+            <select id="result-sort">
+              <option value="recommended" data-i18n="results.byRecommended">Recommended</option>
+              <option value="quality" data-i18n="results.byQuality">By quality</option>
+              <option value="speed" data-i18n="results.bySpeed">By speed</option>
+              <option value="stability" data-i18n="results.byStability">By stability</option>
+              <option value="uptime" data-i18n="results.byUptime">By uptime</option>
+              <option value="bandwidth" data-i18n="results.byBandwidth">By bandwidth</option>
+            </select>
+          </label>
+          <label class="tb-mini-field">
+            <span data-i18n="tb.proto">Proto:</span>
+            <select id="result-protocol">
+              <option value="all" data-i18n="filter.allProtocols">All</option>
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+              <option value="socks4">SOCKS4</option>
+              <option value="socks5">SOCKS5</option>
+            </select>
+          </label>
+        </div>
+        <div class="tool-chips">
+          <span class="tool-label" data-i18n="tools.quick">Show only</span>
           <!-- Quick Filter Chips -->
           <div class="results-tb-filter-chips" id="results-filter-chips">
             <button type="button" class="filter-chip active" data-filter="all" data-i18n="filter.all">All</button>
@@ -56,104 +128,20 @@
             <button type="button" class="filter-chip" data-filter="reference_changed" data-i18n="filter.reference_changed">Differs from reference</button>
             <button type="button" class="filter-chip" data-filter="reference_unverified" data-i18n="workspace.verify.uncertain">Reference check incomplete</button>
             <button type="button" class="filter-chip" data-filter="hash_mismatch" data-i18n="filter.hash_mismatch">SHA-256 mismatch</button>
-            <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">🔒 SOCKS5</button>
-            <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">🌐 HTTP/S</button>
-            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">⚡ &lt;300ms</button>
-            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">🧹 Verified clean</button>
-            <button type="button" class="filter-chip" data-filter="elite" data-i18n="filter.elite">🛡️ Elite</button>
-            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">🚀 Speed</button>
-          </div>
-
-          <!-- Compact Country Combobox -->
-          <div class="results-tb-country">
-            <span class="country-badge-count hidden" id="result-countries-count-badge"></span>
-            <div class="smart-country-combobox" id="result-country-combobox-wrap" data-target="result-country">
-              <input id="result-country" class="country-native-input" type="hidden" spellcheck="false" autocomplete="off" placeholder="Country">
-              <div class="country-input-box" id="result-country-box">
-                <div class="country-chips-list" id="result-country-chips"></div>
-                <input type="text" class="country-typeahead-input" id="result-country-typeahead" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="result-country-dropdown" aria-label="Countries" data-i18n-aria-label="geo.countries" placeholder="Countries…" autocomplete="off" spellcheck="false" data-i18n-placeholder="geo.inputPlaceholder">
-                <div class="country-input-actions">
-                  <button type="button" class="country-clear-btn hidden" id="result-country-clear-btn" data-i18n-aria-label="geo.clearAll" title="Clear all" aria-label="Clear all">✕</button>
-                  <button type="button" class="country-toggle-btn" id="result-country-toggle-btn" aria-controls="result-country-dropdown" aria-expanded="false" aria-haspopup="dialog" data-i18n-aria-label="geo.openDropdown" title="Open country list" aria-label="Open country list">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Country Popover -->
-              <div class="country-dropdown hidden" id="result-country-dropdown" aria-label="Select or type countries" data-i18n-aria-label="geo.selectTitle" role="dialog" aria-modal="false">
-                <div class="country-dropdown-header">
-                  <div class="country-search-field">
-                    <span class="country-search-icon">🔍</span>
-                    <input type="search" class="country-search-input" id="result-country-search" aria-label="Search country by name or ISO code" data-i18n-aria-label="geo.searchPlaceholder" placeholder="Search country…" autocomplete="off" spellcheck="false">
-                    <button type="button" class="country-search-clear hidden" id="result-country-search-clear" aria-label="Clear" data-i18n-aria-label="chip.clear">✕</button>
-                  </div>
-                  <div class="country-dropdown-stats">
-                    <span class="country-count-label" id="result-country-stat-label">0</span>
-                    <button type="button" class="country-action-clear-btn" id="result-country-action-clear" data-i18n="chip.clear">Clear</button>
-                  </div>
-                </div>
-                <div class="country-regions-bar">
-                  <span class="regions-label" data-i18n="geo.quickRegions">Regions:</span>
-                  <div class="regions-chips-list">
-                    <button type="button" class="region-chip" data-reg="top">⭐ Top 5</button>
-                    <button type="button" class="region-chip" data-reg="eu">🇪🇺 Europe</button>
-                    <button type="button" class="region-chip" data-reg="na">🇺🇸 N. America</button>
-                    <button type="button" class="region-chip" data-reg="asia">🌏 Asia</button>
-                    <button type="button" class="region-chip" data-reg="cis">🌐 CIS</button>
-                  </div>
-                </div>
-                <div class="country-list-scroll" id="result-country-list-scroll"></div>
-                <div class="country-dropdown-footer">
-                  <button type="button" class="button light country-done-btn" id="result-country-done-btn" data-i18n="common.close">Done</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Build Export & Quick Download Chips -->
-          <div class="results-tb-downloads">
-            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build Export</button>
-            <button class="button light chip download-chip" data-download="proxies.txt" disabled title="Standard text list (IP:Port)">📄 TXT</button>
-            <button class="button light chip download-chip" data-download="ranked.csv" disabled title="CSV spreadsheet table">📊 CSV</button>
-            <button class="button light chip download-chip" data-download="ranked.json" disabled title="Full JSON dump">📦 JSON</button>
-            <button class="button light chip download-chip" data-download="proxy.pac" disabled title="Browser auto-config">🧭 PAC</button>
-            <button class="button light chip download-chip" data-download="clash.yaml" disabled title="Clash config">🐱 Clash</button>
-            <button class="button light chip download-chip" data-download="singbox.json" disabled title="sing-box config">📦 sing-box</button>
-            <!-- Hidden format downloads preserved for complete infrastructure support -->
-            <button class="button light chip download-chip hidden" data-download="http.txt" disabled>HTTP</button>
-            <button class="button light chip download-chip hidden" data-download="https.txt" disabled>HTTPS</button>
-            <button class="button light chip download-chip hidden" data-download="socks4.txt" disabled>SOCKS4</button>
-            <button class="button light chip download-chip hidden" data-download="socks5.txt" disabled>SOCKS5</button>
-            <button class="button light chip download-chip hidden" data-download="hostport.txt" disabled>hostport</button>
-            <button class="button light chip download-chip hidden" data-download="proxychains.txt" disabled>proxychains</button>
+            <button type="button" class="filter-chip" data-filter="socks5" data-i18n="filter.socks5">SOCKS5</button>
+            <button type="button" class="filter-chip" data-filter="http" data-i18n="filter.http">HTTP/S</button>
+            <button type="button" class="filter-chip" data-filter="fast" data-i18n="filter.fast">&lt;300ms</button>
+            <button type="button" class="filter-chip" data-filter="clean" data-i18n="filter.clean">Verified clean</button>
+            <button type="button" class="filter-chip" data-filter="elite" data-i18n="filter.elite">Elite</button>
+            <button type="button" class="filter-chip" data-filter="speed" data-i18n="filter.withSpeed">Speed</button>
           </div>
         </div>
+        </section>
 
-        <!-- Row 2: Secondary Filter Controls & Copy Page -->
+        <section class="tool-panel">
+        <h2 data-i18n="tools.filters" data-tool-exclude>Filters</h2>
         <div class="results-tb-row-2">
-          <label class="tb-mini-field">
-            <span data-i18n="tb.order">Order:</span>
-            <select id="result-sort">
-              <option value="recommended" data-i18n="results.byRecommended">Recommended</option>
-              <option value="quality" data-i18n="results.byQuality">By quality</option>
-              <option value="speed" data-i18n="results.bySpeed">By speed</option>
-              <option value="stability" data-i18n="results.byStability">By stability</option>
-              <option value="uptime" data-i18n="results.byUptime">By uptime</option>
-              <option value="bandwidth" data-i18n="results.byBandwidth">By bandwidth</option>
-            </select>
-          </label>
 
-          <label class="tb-mini-field">
-            <span data-i18n="tb.proto">Proto:</span>
-            <select id="result-protocol">
-              <option value="all" data-i18n="filter.allProtocols">All</option>
-              <option value="http">HTTP</option>
-              <option value="https">HTTPS</option>
-              <option value="socks4">SOCKS4</option>
-              <option value="socks5">SOCKS5</option>
-            </select>
-          </label>
 
           <label class="tb-mini-field">
             <span data-i18n="tb.anon">Anon:</span>
@@ -219,13 +207,35 @@
             </select>
           </label>
 
-          <div class="result-actions-end">
+        </div>
+        </section>
+
+        <section class="tool-panel">
+        <h2 data-i18n="tools.save" data-tool-exclude>Save or use the list</h2>
+          <!-- Build Export & Quick Download Chips -->
+          <div class="results-tb-downloads">
+            <button class="button primary btn-export-main" id="export" data-i18n="results.export">Build Export</button>
+            <button class="button light chip download-chip" data-download="proxies.txt" disabled title="Standard text list (IP:Port)"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg> TXT</button>
+            <button class="button light chip download-chip" data-download="ranked.csv" disabled title="CSV spreadsheet table"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/></svg> CSV</button>
+            <button class="button light chip download-chip" data-download="ranked.json" disabled title="Full JSON dump"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> JSON</button>
+            <button class="button light chip download-chip" data-download="proxy.pac" disabled title="Browser auto-config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m15.8 8.2-2.1 5.5-5.5 2.1 2.1-5.5z"/></svg> PAC</button>
+            <button class="button light chip download-chip" data-download="clash.yaml" disabled title="Clash config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 16.5 9 5 9-5"/></svg> Clash</button>
+            <button class="button light chip download-chip" data-download="singbox.json" disabled title="sing-box config"><svg class="pw-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg> sing-box</button>
+            <button type="button" class="button light chip" id="results-connect" data-tool-destination data-i18n="results.connectComputer" hidden>Connect the computer through these</button>
+            <button type="button" class="button light chip" id="results-antidetect" data-tool-destination aria-haspopup="dialog" data-i18n="workspace.antidetect.open">To an antidetect browser</button>
+            <!-- Hidden format downloads preserved for complete infrastructure support -->
+            <button class="button light chip download-chip hidden" data-download="http.txt" disabled>HTTP</button>
+            <button class="button light chip download-chip hidden" data-download="https.txt" disabled>HTTPS</button>
+            <button class="button light chip download-chip hidden" data-download="socks4.txt" disabled>SOCKS4</button>
+            <button class="button light chip download-chip hidden" data-download="socks5.txt" disabled>SOCKS5</button>
+            <button class="button light chip download-chip hidden" data-download="hostport.txt" disabled>hostport</button>
+            <button class="button light chip download-chip hidden" data-download="proxychains.txt" disabled>proxychains</button>
             <button class="button light chip tb-copy-btn" id="copy-page">
-              <span class="btn-icon">📋</span>
+              <span class="btn-icon"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="11" height="12" rx="2.2"/><path d="M16 8V6a2.2 2.2 0 0 0-2.2-2.2H6A2.2 2.2 0 0 0 3.8 6v8.8A2.2 2.2 0 0 0 6 17h2"/></svg></span>
               <span data-i18n="tb.copyPage">Copy page</span>
             </button>
           </div>
-        </div>
+        </section>
       </div>
 
       <details class="advanced-accordion" id="country-rules">
@@ -288,6 +298,7 @@
         </div>
       </details>
 
+      <div id="result-notes">
       <p class="hint" id="archive-warning" role="status" hidden></p>
       <div id="fresh-file" hidden>
         <div class="button-row">
@@ -315,6 +326,7 @@
       <!-- Export status feedback note -->
       <div id="export-note" class="export-note result-export-caption"></div>
       <div class="breakdown hidden" id="breakdown"></div>
+      </div>
 
       <div id="publication-expiry" hidden></div>
       <div id="quality-dashboard"></div>
@@ -435,7 +447,7 @@
       </div>
 
       <!-- Main Results Table (Sticky thead, 38px compact rows) -->
-      <section class="card results-card table-focus-card">
+      <section class="card results-card table-focus-card" id="results-card">
         <div class="table-wrap">
           <table class="results-table" id="result-table" data-i18n-aria-label="results.title" aria-label="Proxy ranking">
             <thead>
@@ -462,7 +474,7 @@
               <tr>
                 <td colspan="15" class="empty">
                   <div class="empty-table-state">
-                    <div class="empty-table-icon">🔍</div>
+                    <div class="empty-table-icon" aria-hidden="true"><svg class="pw-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
                     <div class="empty-table-title" data-i18n="results.noneYet">No results yet. Start a check on the first tab.</div>
                   </div>
                 </td>
@@ -511,6 +523,7 @@
           <button type="button" class="button light chip selection-only" id="action-copy-selected" data-i18n="results.copySelected">Copy Selected</button>
           <button type="button" class="button light chip" id="bulk-copy" data-i18n="picked.copyScope">Copy scope</button>
           <button type="button" class="button light chip selection-only" id="action-export-selected" data-i18n="results.exportSelected">Download Selected</button>
+          <button type="button" class="button light chip selection-only" id="action-antidetect-selected" aria-haspopup="dialog" data-i18n="workspace.antidetect.open">To an antidetect browser</button>
           <button type="button" class="button light chip" id="compare-selected" hidden></button>
           <button type="button" class="button light chip" id="bulk-export" data-i18n="picked.exportScope">Download scope</button>
           <button type="button" class="button light chip" id="bulk-recheck" data-i18n="results.bulkRecheck" title="Full re-check">Re-check</button>

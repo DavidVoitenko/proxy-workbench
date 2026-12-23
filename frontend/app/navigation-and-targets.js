@@ -16,7 +16,7 @@ function showTab(name) {
 
 function tabFromLocation() {
   const name = window.location.hash.slice(1);
-  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name) ? name : 'scan';
+  return Array.from(document.querySelectorAll('.nav')).some(node => node.dataset.tab === name && !('unavailable' in node.dataset)) ? name : savedStartTab() || 'scan';
 }
 
 function restoreTabFromLocation() {
@@ -77,15 +77,28 @@ function toolSearchScore(entry, terms) {
   };
   if (!terms.every(matches)) return 0;
   if (heading === terms.join(' ')) return 4;
-  if (terms.every(term => heading.includes(term))) return 3;
-  return entry.overview ? 2 : 1;
+  // A whole word is worth more than its beginning, and that more than letters inside another word.
+  const words = labels.split(/[^\p{L}\p{N}]+/u);
+  const near = terms.every(term => words.includes(term)) ? .6 : terms.every(term => words.some(word => word.startsWith(term))) ? .3 : 0;
+  if (terms.every(term => heading.includes(term))) return 3 + near;
+  return (entry.overview ? 2 : 1) + near;
 }
 
 function findToolDestinations() {
-  const entries = [];
-  for (const nav of document.querySelectorAll('.nav[data-tab]')) {
+  const entries = toolTiles();
+  const guide = $('start-guide');
+  if (document.documentElement.dataset.shellLayout === 'simple') {
+    for (const target of guide.querySelectorAll('a, [data-guide]:not([data-guide="hide"])')) {
+      entries.push({title: target.textContent, page: guide.getAttribute('aria-label'),
+        aliases: [], overview: true, target, guide: true});
+    }
+  }
+  // Not a page of its own: it opens over any of them, see github.js.
+  entries.push({title: uiLabel('github.about'), page: 'GitHub', overview: true, open: () => aboutProject.open(),
+    aliases: ['github.star', 'github.tell', 'github.ideas', 'github.words', 'github.lists', 'github.news', 'issue.title'].map(key => uiLabel(key))});
+  for (const nav of document.querySelectorAll('.nav[data-tab]:not([data-unavailable])')) {
     const tab = nav.dataset.tab;
-    const page = t('nav.' + tab);
+    const page = nav.querySelector('[data-i18n]')?.textContent || t('nav.' + tab);
     for (const target of $('page-' + tab).querySelectorAll('h1, h2, h3, summary, [data-tool-destination]')) {
       const hidden = target.closest('[hidden], .hidden, [data-tool-exclude]');
       if (hidden && !hidden.hasAttribute('data-mode-hidden')) continue;
@@ -96,6 +109,15 @@ function findToolDestinations() {
     }
   }
   return entries;
+}
+
+// The guide and the finder can both lead into a folded section or the filter sheet.
+function revealToolTarget(target) {
+  for (let details = target.closest('details'); details; details = details.parentElement.closest('details')) {
+    details.open = true;
+  }
+  const sheet = target.closest('.shell-sheet');
+  if (sheet && !sheet.open) sheet.showModal();
 }
 
 function setupToolFinder() {
@@ -109,24 +131,42 @@ function setupToolFinder() {
   let returnFocus;
 
   function openDestination(entry) {
+    if (entry.open) {
+      returnFocus = null;
+      dialog.close();
+      opener.focus({preventScroll: true});
+      return entry.open();
+    }
+    if (entry.name) {
+      returnFocus = null;
+      dialog.close();
+      openTool(entry);
+      return;
+    }
+    if (entry.guide) {
+      returnFocus = null;
+      dialog.close();
+      entry.target.click();
+      const jump = $('start-guide').querySelector('[data-guide="jump"]');
+      if (jump) {
+        if (currentTab === 'unblock') showTab('scan');
+        $('start-guide').querySelector('[data-guide="jump"]').focus();
+      } else if (entry.target.dataset.guide === 'resume') open(opener);
+      else opener.focus();
+      return;
+    }
     if (!document.dispatchEvent(new CustomEvent('pwb:tool', {detail: entry, cancelable: true}))) return;
     returnFocus = null;
     dialog.close();
     showTab(entry.tab);
-    for (let details = entry.target.closest('details'); details; details = details.parentElement.closest('details')) {
-      details.open = true;
-    }
+    revealToolTarget(entry.target);
     if (!entry.target.matches('summary, button, select, [tabindex]')) entry.target.tabIndex = -1;
     entry.target.focus({preventScroll: true});
     entry.target.scrollIntoView({block: 'center', behavior: 'instant'});
   }
 
   function renderMatches() {
-    const terms = toolSearchText(query.value).match(/[\p{L}\p{N}]+/gu) || [];
-    const matches = terms.length
-      ? entries.map(entry => ({entry, score: toolSearchScore(entry, terms)}))
-        .filter(match => match.score).sort((a, b) => b.score - a.score).map(match => match.entry)
-      : entries.filter(entry => entry.overview);
+    const matches = query.value.trim() ? matchTools(entries, query.value).entries : entries.filter(entry => entry.overview);
     results.replaceChildren(...matches.map(entry => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -148,7 +188,7 @@ function setupToolFinder() {
   }
 
   function open(from) {
-    if (dialog.open || document.querySelector('dialog[open]')) return;
+    if (!$('first-run').hidden || dialog.open || document.querySelector('dialog[open]')) return;
     returnFocus = from;
     entries = findToolDestinations();
     query.value = '';
@@ -310,27 +350,39 @@ const COUNTRIES_LIST = [
   {code: 'NZ', nameEn: 'New Zealand', nameRu: 'Новая Зеландия', popular: false, region: 'other'}
 ];
 
+// Every other country, so that none has to be typed as two letters. The browser knows their names in each language.
+const ENGLISH_NAMES = new Intl.DisplayNames(['en'], {type: 'region'}), RUSSIAN_NAMES = new Intl.DisplayNames(['ru'], {type: 'region'});
+for (const code of ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ ' +
+  'OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ ' +
+  'UA UG US UY UZ VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ')) {
+  if (!COUNTRIES_LIST.some(c => c.code === code)) COUNTRIES_LIST.push({code, nameEn: ENGLISH_NAMES.of(code), nameRu: RUSSIAN_NAMES.of(code), popular: false, region: 'other'});
+}
+
 const COUNTRIES_BY_CODE = new Map(COUNTRIES_LIST.map(c => [c.code, c]));
 
-function getCountryFlag(code) {
-  if (!code || typeof code !== 'string' || code.length !== 2) return '🌐';
-  const c = code.toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) return '🌐';
-  return String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0)));
+/** The words by which a country is found: its name on this page, the English and the Russian one, and the code. */
+const countryWords = c => [getCountryName(c.code), c.nameEn, c.nameRu, c.code].map(name => name.toLowerCase());
+function findCountry(query) {
+  const q = query.trim().toLowerCase();
+  return COUNTRIES_LIST.find(c => countryWords(c).includes(q)) || COUNTRIES_LIST.find(c => countryWords(c).some(name => name.startsWith(q))) ||
+    COUNTRIES_LIST.find(c => countryWords(c).some(name => name.includes(q)));
 }
 
 function getCountryName(code) {
-  const item = COUNTRIES_BY_CODE.get(code.toUpperCase());
-  if (item) return lang === 'ru' ? item.nameRu : item.nameEn;
-  return code.toUpperCase();
+  const upper = String(code || '').toUpperCase();
+  try { return new Intl.DisplayNames([lang], {type: 'region'}).of(upper); } catch {}
+  const item = COUNTRIES_BY_CODE.get(upper);
+  return item ? (lang === 'ru' ? item.nameRu : item.nameEn) : upper;
 }
 
 function countryOption(c, isSelected) {
   const row = document.createElement('div');
   row.className = `country-item ${isSelected ? 'selected' : ''}`;
   const flag = getCountryFlag(c.code);
-  const name = lang === 'ru' ? c.nameRu : c.nameEn;
-  const secondaryName = lang === 'ru' ? c.nameEn : c.nameRu;
+  const name = getCountryName(c.code);
+  const secondaryName = lang === 'en' ? '' : c.nameEn;
   row.innerHTML = `
       <div class="country-checkbox ${isSelected ? 'checked' : ''}">
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -338,7 +390,7 @@ function countryOption(c, isSelected) {
       <span class="country-flag">${flag}</span>
       <div class="country-info">
         <span class="country-name">${esc(name)}</span>
-        <span class="country-secondary">${esc(secondaryName)}</span>
+        ${secondaryName && secondaryName !== name ? `<span class="country-secondary">${esc(secondaryName)}</span>` : ''}
       </div>
       <span class="country-code-pill">${c.code}</span>
     `;
@@ -449,16 +501,17 @@ function addTarget(target={}) {
   }
 
   const sName = (target.name || '').toLowerCase();
-  let sIcon = '🌐';
-  if (sName.includes('youtube')) sIcon = '🎬';
-  else if (sName.includes('telegram')) sIcon = '✈️';
-  else if (sName.includes('google')) sIcon = '🔍';
-  else if (sName.includes('discord')) sIcon = '💬';
-  else if (sName.includes('github')) sIcon = '🐙';
-  else if (sName.includes('cloudflare')) sIcon = '☁️';
-  else if (sName.includes('instagram')) sIcon = '📷';
-  else if (sName.includes('wiki')) sIcon = '📖';
-  else if (sName.includes('openai')) sIcon = '🤖';
+  let sIconName = 'globe';
+  if (sName.includes('youtube')) sIconName = 'play';
+  else if (sName.includes('telegram')) sIconName = 'send';
+  else if (sName.includes('google')) sIconName = 'search';
+  else if (sName.includes('discord')) sIconName = 'chat';
+  else if (sName.includes('github')) sIconName = 'gitBranch';
+  else if (sName.includes('cloudflare')) sIconName = 'cloud';
+  else if (sName.includes('instagram')) sIconName = 'camera';
+  else if (sName.includes('wiki')) sIconName = 'book';
+  else if (sName.includes('openai')) sIconName = 'cpu';
+  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
 
   node.innerHTML = `
     <div class="target-main-row">

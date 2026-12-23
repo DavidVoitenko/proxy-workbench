@@ -17,9 +17,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_download
 
-from proxy_workbench import corporate_bundle
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as files
+from proxy_workbench.base import local_files as corporate_bundle
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as files
 
 _HOST = 'www.virustotal.com'
 _MAX = 4 * 1024 * 1024
@@ -267,8 +267,10 @@ def _vendor_text(args, name, size, digest, original, report):
     contents = {
         'gui.exe': 'PyInstaller desktop executable',
         'cli.exe': 'PyInstaller command-line executable',
-        'setup.exe': 'Inno Setup per-user installer with GUI, CLI and portable-README.txt',
-        'portable.zip': 'portable ZIP with GUI, CLI and portable-README.txt',
+        'setup.exe': 'Inno Setup per-user installer with GUI, CLI, portable-README.txt and the unmodified '
+                     'Mihomo release archive of its authors',
+        'portable.zip': 'portable ZIP with GUI, CLI, portable-README.txt and the unmodified Mihomo release '
+                        'archive of its authors',
         'embedded.zip': 'ZIP with CPython, Proxy Workbench, dependencies and launchers',
     }[name.rsplit('-', 1)[1]]
     when = time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime(report['last_analysis_date']))
@@ -488,11 +490,12 @@ def _release_follow_up(args):
 
 
 _BASE_GROUPS = ('source', 'python', 'windows', 'arm64', 'x86_64')
-_GROUPS = (*_BASE_GROUPS, 'android')
+_GROUPS = (*_BASE_GROUPS, 'linux', 'android')
 
 
 def _groups(tag):
-    return _GROUPS if origin.includes_android(tag) else _BASE_GROUPS
+    optional = {'linux': origin.includes_portable(tag), 'android': origin.includes_android(tag)}
+    return tuple(group for group in _GROUPS if optional.get(group, True))
 
 
 def _group(name):
@@ -502,6 +505,8 @@ def _group(name):
         return 'python'
     if name.endswith(('.apk', '.apk.sha256')):
         return 'android'
+    if name.endswith(('.AppImage', '.AppImage.sha256')):
+        return 'linux'
     for arch in ('arm64', 'x86_64'):
         if f'-macos-{arch}' in name:
             return arch

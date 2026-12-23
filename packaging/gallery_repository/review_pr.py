@@ -12,7 +12,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging')]
 import check_gallery  # noqa: E402
-from proxy_workbench import profile_gallery as gallery  # noqa: E402
+from proxy_workbench.integrations.gallery import profiles as gallery  # noqa: E402
 
 PREFIX = b'examples/gallery/'
 ACTIONS = {b'A': 'added', b'M': 'modified', b'T': 'modified', b'D': 'deleted'}

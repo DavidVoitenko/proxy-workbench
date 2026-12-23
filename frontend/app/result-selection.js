@@ -427,8 +427,9 @@ function renderResultsError(error) {
   updateRankingTools(null);
   const rowsContainer = $('result-rows');
   if (!rowsContainer) return;
-  rowsContainer.innerHTML = `<tr><td colspan="16" class="empty"><div class="empty-table-state">` +
-    `<div class="empty-table-icon">⚠️</div>` +
+  const ico = typeof pwIcon === 'function' ? pwIcon('alert', 24) : '!';
+  rowsContainer.innerHTML = `<tr><td colspan="16" class="empty"><div class="empty-table-state is-error">` +
+    `<div class="empty-table-icon" aria-hidden="true">${ico}</div>` +
     `<div class="empty-table-title">${esc(error && error.message ? error.message : t('error.app'))}</div>` +
     `<button type="button" class="button light chip" id="results-retry">${esc(t('results.retry'))}</button></div></td></tr>`;
   const retry = $('results-retry');

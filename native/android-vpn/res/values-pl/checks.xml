@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Strony zobaczą Twój prawdziwy adres. Sprawdzić mimo to?</string>
+    <string name="site_server_opens">Otwiera się przez ten serwer</string>
+    <string name="site_server_refuses">Strona nie przyjmuje adresu tego serwera</string>
+    <string name="site_find">Znajdź serwer, który otworzy tę stronę</string>
+    <string name="site_direct">Sprawdź bez serwera</string>
+    <string name="site_direct_opens">Bez serwera też się otwiera</string>
+    <string name="trouble_site_silent">Ta strona nie otworzyła się przez żaden sprawdzony serwer. Często pomaga własne proxy z adresem domowym.</string>
+    <string name="note_closed">Żaden serwer nie odpowiada, internet jest zamknięty</string>
+    <string name="note_closed_more">Aplikacja szuka dalej. Bez serwera strony zobaczą Twój adres.</string>
+    <string name="note_closed_search">Aplikacja szuka dalej.</string>
+    <string name="note_open">Otwórz bez serwera</string>
+    <string name="sign_in_past">Tylko ta strona omija VPN</string>
+    <string name="trouble_clock">Data lub godzina w telefonie są nieprawidłowe, dlatego strony się nie otwierają.</string>
+    <string name="help_date">Otwórz ustawienia daty</string>
+    <string name="health_clock">Nieprawidłowa data w telefonie</string>
+    <string name="auto_step_block">Aby adres nie był widoczny ani przez chwilę, włącz też „Blokuj połączenia bez VPN”</string>
+    <string name="auto_block_hint">Aplikacje pozostawione poza VPN nie mają wtedy internetu. Aby to wyłączyć, otwórz to samo miejsce.</string>
+    <string name="auto_is_on">„Stały VPN” jest włączony</string>
+    <string name="auto_is_locked">„Stały VPN” jest włączony, a cały ruch przechodzi przez VPN</string>
+    <string name="auto_silent">Powiadomienia są wyłączone</string>
+    <string name="auto_silent_hint">Nie dowiesz się, gdy VPN się wyłączy</string>
+    <string name="auto_battery">VPN sam się wyłącza?</string>
+    <string name="auto_battery_hint">Pozwól aplikacji działać bez ograniczeń baterii</string>
+    <string name="routes_lock">Także gdy aplikacja nie działa</string>
+    <string name="routes_lock_hint">Tylko Android może to zrobić</string>
+    <string name="review_over">Na liście mieści się do %1$s serwerów. Nie dodano: %2$s.</string>
+    <string name="review_add_alive">Dodaj działające: %1$s</string>
+    <string name="review_add_all">Dodaj wszystkie: %1$s</string>
+    <string name="home_unproven">Kraj niepotwierdzony</string>
+</resources>

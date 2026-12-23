@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">AI सेवाओं के लिए</string>
+    <string name="ai_few">सिर्फ़ वही चुनें जिनकी ज़रूरत है। ज़्यादा चुनने पर सबके लिए एक सर्वर ढूँढना मुश्किल होगा।</string>
+    <string name="ai_from">आपके पते से</string>
+    <string name="ai_through">कनेक्शन के ज़रिए</string>
+    <string name="ai_seek">सर्वर ढूँढें और जुड़ें</string>
+    <string name="ai_move">उनके लिए सर्वर ढूँढें</string>
+    <string name="ai_ready">आपकी चुनी हुई सभी सेवाएँ काम करती हैं</string>
+    <string name="ai_free">ये सेवाएँ अक्सर मुफ़्त पतों को रोक देती हैं। आपका अपना प्रॉक्सी ज़्यादा भरोसेमंद है।</string>
+    <string name="ai_account">किसी समर्थित देश का पता होने से सेवा की शर्तें नहीं बदलतीं; सेवा आपका खाता सीमित कर सकती है।</string>
+    <string name="ai_means">“काम करता है” का मतलब है कि सेवा इस पते से आने देती है। ऐप आपके खाते में साइन इन नहीं करता।</string>
+    <string name="ai_asking">सेवाओं से पूछ रहे हैं…</string>
+</resources>

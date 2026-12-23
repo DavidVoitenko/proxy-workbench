@@ -97,7 +97,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${node('title', '', title).outerHTML}</head><body>
-${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}</body></html>`;
+${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.outerHTML}${globalThis.projectSign?.() || ''}</body></html>`;
     return saveAsFallback(new Blob([html], {type:'text/html;charset=utf-8'}), filename);
   }
 
@@ -1174,9 +1174,11 @@ ${node('h1', '', title).outerHTML}${hint(label('scope')).outerHTML}${content.out
 
   function reset() {
     panel = null;
+    const check = button(uiLabel('purchase.title'), purchase);
+    check.dataset.tool = 'purchase';      // The page with all tools leads here.
     root.replaceChildren(node('div', 'card-title', node('h2', '', label('title')),
       node('div', 'button-row', button(label('load'), load), button(label('matrix'), matrix),
-        button(label('networks'), networks), button(uiLabel('purchase.title'), purchase),
+        button(label('networks'), networks), check,
         ...(showRenewal ? [button(uiLabel('purchase.renewalTitle'), showRenewal)] : []),
         button(uiLabel('meter.title'), usage))), hint(label('scope')));
   }

@@ -10,7 +10,7 @@ from statistics import median
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tests.test_api_digest170 import JobDigest
+from tests.proxies.health.test_api_digest170 import JobDigest
 
 
 def benchmark():

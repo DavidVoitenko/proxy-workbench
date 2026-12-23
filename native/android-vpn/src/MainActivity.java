@@ -3,1163 +3,867 @@ package org.proxyworkbench.vpn;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
-import android.graphics.Color;
+import android.content.res.Configuration;
 import android.graphics.Insets;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.text.InputType;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
+import android.provider.Settings;
 import android.view.DisplayCutout;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.channels.SeekableByteChannel;
+import java.util.ArrayList;
+import java.util.List;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.screens.CountriesScreen;
+import org.proxyworkbench.vpn.screens.EntryScreen;
+import org.proxyworkbench.vpn.screens.FirstScreen;
+import org.proxyworkbench.vpn.screens.HomeScreen;
+import org.proxyworkbench.vpn.screens.MoreScreen;
+import org.proxyworkbench.vpn.screens.RiskScreen;
+import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.WelcomeScreen;
+import org.proxyworkbench.vpn.screens.keys.LoadScreen;
+import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
+import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
+import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
+import org.proxyworkbench.vpn.screens.keys.ScanScreen;
+import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.servers.Handoff;
+import org.proxyworkbench.vpn.servers.Incoming;
+import org.proxyworkbench.vpn.servers.OpenLinks;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OpenStore;
+import org.proxyworkbench.vpn.servers.Pool;
+import org.proxyworkbench.vpn.servers.PoolFile;
+import org.proxyworkbench.vpn.session.AndroidApps;
+import org.proxyworkbench.vpn.session.VpnRequest;
+import org.proxyworkbench.vpn.state.Crash;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Navigation;
+import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Remote;
+import org.proxyworkbench.vpn.ui.Sheet;
+import org.proxyworkbench.vpn.ui.Theme;
+import org.proxyworkbench.vpn.ui.Ui;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 
+/** The only window: a stack of pages, the saved keys, the start of the VPN and everything that comes from outside. */
 public final class MainActivity extends Activity {
-    private static final int PICK = 1, PREPARE = 2;
-    private static final int BTN_PRIMARY = 1, BTN_SECONDARY = 2, BTN_TONAL = 3,
-        BTN_DANGER_OUTLINED = 4, BTN_DANGER_FILLED = 5, BTN_WARNING_TONAL = 6;
-    private static final int STATE_IDLE = 0, STATE_OK = 1, STATE_WARN = 2, STATE_ERROR = 3;
-    private LinearLayout page, statusCard, connectionSection, poolSection;
-    private View statusDot, serverDivider, optionsDivider;
-    private TextView status, stateHint, errorBanner, emptyServersHint, selectionInfo,
-        poolTitle, desktopHelp, serversLabel, dnsNote;
-    private Button connect, cancelSwitch, stop, replace, forget, usb, check, promote, remove;
-    private AlertDialog preview;
-    private int importId;
-    private Recovery.Change switching;
-    private CheckPanel checks;
-    private UsbPanel mobile;
-    private RadioGroup options;
-    private Vault vault;
-    private int lastActive = -1;
-    private int lastCheckedIndex = -1;
-    private boolean lastCheckedCellular;
-    private int sectionOrder = -1;
-    private boolean darkSurface;
-    private boolean vaultError, importing, refreshing;
-    private String lastError;
+    private static final int PICK = 1, PREPARE = 2, NOTIFY = 3, CAMERA = 4;
+    private static final long UNSEEN_MS = 700;
+    private final List<Screen> stack = new ArrayList<>();
+    private Ui ui;
+    private FrameLayout root;
+    private ScrollView scroll;
+    private Parts.Backdrop light;   // behind all pages
+    private Remote remote;
+    private boolean back;           // the page that comes was left before
+    private Screen displayed;
+    private Sheet sheet;
+    private TextView banner;
+    private String message = "";
+    private int tone;
     private VpnRequest pending;
-    private CheckBox backup, cellularOnly, split;
-    private EditText packages;
+    private long asked;     // when Android was told to show its window
+    private int refusals;   // one after another
+    private boolean interrupted, typing;
+    public AlertDialog preview;
+    public OpenStore store;        // null when the saved list cannot be read
+    public String failure = "";    // why the last start did not work, for the main page
+    public boolean locked;         // the same button may only fail again, so the settings of Android are offered too
 
-    private void notice(String message) {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-    }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density);
-    }
-
-    private boolean isDark() {
-        return darkSurface;
-    }
-
-    private int pageBgColor() { return isDark() ? 0xFF101318 : 0xFFF3F5F8; }
-    private int cardBgColor() { return isDark() ? 0xFF1A1F27 : 0xFFFFFFFF; }
-    private int cardStrokeColor() { return isDark() ? 0xFF2C3440 : 0xFFDCE2EA; }
-    private int primaryTextColor() { return isDark() ? 0xFFF1F4F9 : 0xFF141923; }
-    private int mutedColor() { return isDark() ? 0xFFB4C0D0 : 0xFF4B5565; }
-    private int disabledTextColor() { return isDark() ? 0xFF7D899C : 0xFF687385; }
-    private int dividerColor() { return isDark() ? 0xFF2A313C : 0xFFE5E9F0; }
-    private int accentColor() { return isDark() ? 0xFF7CACF8 : 0xFF0B57D0; }
-    private int errorColor() { return isDark() ? 0xFFF2B8B5 : 0xFFB3261E; }
-    private int errorSurfaceColor() { return isDark() ? 0xFF2D1918 : 0xFFFCEEEE; }
-    private int errorBorderColor() { return isDark() ? 0xFF6E3430 : 0xFFEAB7B4; }
-    private int warningColor() { return isDark() ? 0xFFFFCA6A : 0xFF8A5300; }
-    private int okColor() { return isDark() ? 0xFF8BD8A4 : 0xFF1B6B3A; }
-
-    private GradientDrawable roundedBox(int fill, int stroke, int radiusDp) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(radiusDp));
-        bg.setColor(fill);
-        if (stroke != 0) bg.setStroke(Math.max(1, dp(1)), stroke);
-        return bg;
-    }
-
-    private String appVersion() {
-        try {
-            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            if (version != null && !version.trim().isEmpty()) return version.trim();
-        } catch (Exception ignored) { }
-        return "неизвестна";
-    }
-
-    private int statusState(String text, boolean isImporting, boolean isStarting) {
-        if (isImporting || isStarting) return STATE_WARN;
-        if (text == null) return STATE_IDLE;
-        if (text.contains("DNS через туннель работает")) return STATE_OK;
-        if (text.contains("не запущен") || text.contains("отозвал") || text.contains("Ошибка")
-                || text.contains("не подтвержд") || text.contains("устарел") || text.contains("приостановлен"))
-            return STATE_ERROR;
-        if (text.contains("Проверка") || text.contains("заблокирован")
-                || text.contains("Ожидание") || text.contains("Пауза"))
-            return STATE_WARN;
-        return STATE_IDLE;
-    }
-
-    private int stateColor(int state) {
-        if (state == STATE_OK) return okColor();
-        if (state == STATE_ERROR) return errorColor();
-        if (state == STATE_WARN) return warningColor();
-        return primaryTextColor();
-    }
-
-    private void updateStatusCard(int state) {
-        Object tag = statusCard.getTag();
-        if (tag instanceof Integer && (Integer) tag == state) return;
-        statusCard.setTag(state);
-        int fill, stroke, dot;
-        if (state == STATE_OK) {
-            fill = isDark() ? 0xFF15271D : 0xFFEDF7F0;
-            stroke = isDark() ? 0xFF28523A : 0xFFBCE0C6;
-            dot = okColor();
-        } else if (state == STATE_WARN) {
-            fill = isDark() ? 0xFF2B2213 : 0xFFFEF6E7;
-            stroke = isDark() ? 0xFF5E471F : 0xFFF0D5A0;
-            dot = warningColor();
-        } else if (state == STATE_ERROR) {
-            fill = errorSurfaceColor();
-            stroke = errorBorderColor();
-            dot = errorColor();
-        } else {
-            fill = cardBgColor();
-            stroke = cardStrokeColor();
-            dot = mutedColor();
-        }
-        statusCard.setBackground(roundedBox(fill, stroke, 14));
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(dot);
-        statusDot.setBackground(circle);
-    }
-
-    private LinearLayout card() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(16), dp(16), dp(16));
-        box.setBackground(roundedBox(cardBgColor(), cardStrokeColor(), 14));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(12);
-        box.setLayoutParams(params);
-        page.addView(box);
-        return box;
-    }
-
-    private Button button(LinearLayout parent, String text, Runnable action) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setFilterTouchesWhenObscured(true);
-        b.setStateListAnimator(null);
-        b.setElevation(0f);
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setTextSize(15);
-        b.setLineSpacing(0f, 1.15f);
-        b.setGravity(Gravity.CENTER);
-        b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(8);
-        b.setLayoutParams(params);
-        parent.addView(b);
-        return b;
-    }
-
-    private void styleButton(Button b, int style) {
-        boolean enabled = b.isEnabled();
-        int key = style * 2 + (enabled ? 1 : 0);
-        Object tag = b.getTag();
-        if (tag instanceof Integer && (Integer) tag == key) return;
-        b.setTag(key);
-        int fill, stroke, text, ripple;
-        boolean bold = true;
-        if (!enabled) {
-            fill = isDark() ? 0xFF232933 : 0xFFE8ECF1;
-            stroke = isDark() ? 0xFF323B48 : 0xFFD5DCE6;
-            text = disabledTextColor();
-            ripple = 0;
-        } else if (style == BTN_PRIMARY) {
-            fill = accentColor();
-            stroke = 0;
-            text = isDark() ? 0xFF062E6F : 0xFFFFFFFF;
-            ripple = isDark() ? 0x33000000 : 0x33FFFFFF;
-        } else if (style == BTN_TONAL) {
-            fill = isDark() ? 0xFF1E2D45 : 0xFFE8F0FE;
-            stroke = isDark() ? 0xFF34507A : 0xFFC6DAF8;
-            text = isDark() ? 0xFFA8C7FA : 0xFF0B57D0;
-            ripple = isDark() ? 0x26A8C7FA : 0x1F0B57D0;
-        } else if (style == BTN_DANGER_OUTLINED) {
-            fill = cardBgColor();
-            stroke = isDark() ? 0xFF6E3430 : 0xFFE5B4B0;
-            text = errorColor();
-            ripple = isDark() ? 0x26F2B8B5 : 0x1AB3261E;
-        } else if (style == BTN_DANGER_FILLED) {
-            fill = errorColor();
-            stroke = 0;
-            text = isDark() ? 0xFF601410 : 0xFFFFFFFF;
-            ripple = isDark() ? 0x33000000 : 0x33FFFFFF;
-        } else if (style == BTN_WARNING_TONAL) {
-            fill = isDark() ? 0xFF2C2211 : 0xFFFEF5E4;
-            stroke = isDark() ? 0xFF664B1A : 0xFFE8C67D;
-            text = isDark() ? 0xFFFFD993 : 0xFF6B3F00;
-            ripple = isDark() ? 0x26FFD993 : 0x1F8A5300;
-        } else {
-            fill = cardBgColor();
-            stroke = isDark() ? 0xFF3C4656 : 0xFFC4CEDB;
-            text = primaryTextColor();
-            ripple = isDark() ? 0x22FFFFFF : 0x14000000;
-        }
-        GradientDrawable bg = roundedBox(fill, stroke, 10);
-        b.setBackground(enabled ? new RippleDrawable(ColorStateList.valueOf(ripple), bg, null) : bg);
-        b.setTextColor(text);
-        b.setTypeface(Typeface.DEFAULT, bold ? Typeface.BOLD : Typeface.NORMAL);
-    }
-
-    private TextView label(LinearLayout parent, String text, int size) {
-        TextView view = new TextView(this);
-        view.setTextSize(size);
-        view.setText(text);
-        view.setTextColor(primaryTextColor());
-        view.setLineSpacing(0f, 1.25f);
-        view.setPadding(0, dp(4), 0, dp(4));
-        parent.addView(view);
-        return view;
-    }
-
-    private TextView heading(LinearLayout parent, String text, int size) {
-        TextView view = label(parent, text, size);
-        view.setTypeface(view.getTypeface(), Typeface.BOLD);
-        view.setLineSpacing(0f, 1.15f);
-        view.setAccessibilityHeading(true);
-        return view;
-    }
-
-    private View divider(LinearLayout parent) {
-        View line = new View(this);
-        line.setBackgroundColor(dividerColor());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
-        params.topMargin = dp(12);
-        params.bottomMargin = dp(8);
-        line.setLayoutParams(params);
-        parent.addView(line);
-        return line;
-    }
-
-    private void styleInput(EditText field) {
-        field.setMinHeight(dp(48));
-        field.setMinimumHeight(dp(48));
-        field.setPadding(dp(12), dp(10), dp(12), dp(10));
-        field.setTextSize(15);
-        field.setTextColor(primaryTextColor());
-        field.setHintTextColor(mutedColor());
-        field.setBackground(roundedBox(cardBgColor(), cardStrokeColor(), 10));
-    }
-
-    private LinearLayout dialogInput(EditText field) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(12), dp(24), dp(4));
-        box.addView(field, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return box;
-    }
-
-    private void styleCheckBox(CheckBox box) {
-        box.setMinHeight(dp(48));
-        box.setMinimumHeight(dp(48));
-        box.setPadding(dp(8), dp(10), dp(8), dp(10));
-        box.setTextSize(14);
-        box.setLineSpacing(0f, 1.25f);
-        box.setTextColor(primaryTextColor());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(4);
-        box.setLayoutParams(params);
-    }
-
-    private void updateOptionStyles(int choice, boolean up) {
-        for (int i = 0; i < options.getChildCount(); i++) {
-            View child = options.getChildAt(i);
-            if (!(child instanceof RadioButton)) continue;
-            RadioButton row = (RadioButton) child;
-            boolean selected = i == choice;
-            boolean enabled = row.isEnabled();
-            row.setTextColor(enabled ? primaryTextColor() : disabledTextColor());
-            row.setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
-            int key = (selected ? 4 : 0) + (up ? 2 : 0) + (enabled ? 1 : 0);
-            Object tag = row.getTag();
-            if (tag instanceof Integer && (Integer) tag == key) continue;
-            row.setTag(key);
-            int fill, stroke;
-            if (selected) {
-                if (up) {
-                    fill = isDark() ? 0xFF15271D : 0xFFEDF7F0;
-                    stroke = isDark() ? 0xFF2E6B47 : 0xFF8CCAA0;
-                } else {
-                    fill = isDark() ? 0xFF1C2B42 : 0xFFEEF4FE;
-                    stroke = isDark() ? 0xFF4A72B0 : 0xFFA4C2F4;
-                }
-            } else {
-                fill = isDark() ? 0xFF202630 : 0xFFF6F8FB;
-                stroke = dividerColor();
-            }
-            row.setBackground(roundedBox(fill, stroke, 10));
-        }
-    }
-
-    private void orderSections(boolean hasVault) {
-        int target = hasVault ? 1 : 0;
-        if (sectionOrder == target) return;
-        sectionOrder = target;
-        page.removeView(connectionSection);
-        page.removeView(poolSection);
-        if (hasVault) {
-            page.addView(connectionSection, 1);
-            page.addView(poolSection, 2);
-        } else {
-            page.addView(poolSection, 1);
-            page.addView(connectionSection, 2);
-        }
-    }
+    @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
     @Override public void onCreate(Bundle state) {
+        Theme.apply(this);
         super.onCreate(state);
+        Crash.watch(this);
+        Locales.load(this);
+        // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        darkSurface = Color.luminance(new TextView(this).getCurrentTextColor()) >= 0.5f;
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(pageBgColor());
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16), dp(16), dp(16), dp(24));
-        scroll.addView(page);
-        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
-            int left, top, right, bottom;
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                left = bars.left;
-                top = bars.top;
-                right = bars.right;
-                bottom = bars.bottom;
-            } else {
-                left = insets.getSystemWindowInsetLeft();
-                top = insets.getSystemWindowInsetTop();
-                right = insets.getSystemWindowInsetRight();
-                bottom = insets.getSystemWindowInsetBottom();
-                DisplayCutout cutout = insets.getDisplayCutout();
-                if (cutout != null) {
-                    left = Math.max(left, cutout.getSafeInsetLeft());
-                    top = Math.max(top, cutout.getSafeInsetTop());
-                    right = Math.max(right, cutout.getSafeInsetRight());
-                    bottom = Math.max(bottom, cutout.getSafeInsetBottom());
-                }
-            }
-            v.setPadding(left, top, right, bottom);
+        ui = new Ui(this);
+        root = new FrameLayout(this);
+        light = new Parts.Backdrop(ui);
+        root.setBackground(light);
+        // The language may be chosen here alone, and then the window still has the direction of the phone.
+        root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
+        root.setClipToPadding(false);
+        root.setClipChildren(false);
+        remote = new Remote(ui, root);
+        boolean tv = Remote.tv(this);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            fit(view, insets);
+            // Some televisions cut the edges of the picture off.
+            if (tv) view.setPadding(Math.max(view.getPaddingLeft(), ui.dp(48)), Math.max(view.getPaddingTop(), ui.dp(27)),
+                Math.max(view.getPaddingRight(), ui.dp(48)), Math.max(view.getPaddingBottom(), ui.dp(27)));
+            cover();
             return insets;
         });
-        setContentView(scroll);
+        // Below the bars of the system, as Android 15 does for every app. Before it, the light of the page ended there in a straight line.
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        setContentView(root);
+        load();
+        stack.add(new HomeScreen());
+        ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
+        if (pages != null) for (String name : pages) {
+            Screen page = MoreScreen.page(name);
+            if (page == null) break;
+            stack.add(page);
+        }
+        if (stack.size() == 1 && !getSharedPreferences("screen", MODE_PRIVATE).getBoolean("welcome", false)
+                && idle() && !AutoRun.view().running()) stack.add(new WelcomeScreen());
+        else if (stack.size() == 1 && state != null && state.getBoolean("countries")) stack.add(new CountriesScreen());
+        show(top());
+        if (state == null) handle(getIntent());
+        root.post(() -> { if (!isFinishing() && !isDestroyed() && preview == null) Crash.ask(this); });
+    }
 
-        LinearLayout headerSection = new LinearLayout(this);
-        headerSection.setOrientation(LinearLayout.VERTICAL);
-        page.addView(headerSection);
-        TextView title = heading(headerSection, "Личные серверы", 24);
-        title.setPadding(0, dp(2), 0, dp(10));
-
-        statusCard = new LinearLayout(this);
-        statusCard.setOrientation(LinearLayout.VERTICAL);
-        statusCard.setPadding(dp(16), dp(14), dp(16), dp(14));
-        headerSection.addView(statusCard, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        LinearLayout statusRow = new LinearLayout(this);
-        statusRow.setOrientation(LinearLayout.HORIZONTAL);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        statusCard.addView(statusRow, new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        statusDot = new View(this);
-        statusDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(10), dp(10));
-        dotParams.rightMargin = dp(10);
-        statusRow.addView(statusDot, dotParams);
-        status = new TextView(this);
-        status.setTextSize(16);
-        status.setLineSpacing(0f, 1.25f);
-        status.setTextColor(primaryTextColor());
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        statusRow.addView(status, new LinearLayout.LayoutParams(
-            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        stateHint = label(statusCard, "", 14);
-        stateHint.setPadding(0, dp(6), 0, 0);
-        stateHint.setTextColor(mutedColor());
-
-        errorBanner = new TextView(this);
-        errorBanner.setTextSize(14);
-        errorBanner.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        errorBanner.setLineSpacing(0f, 1.25f);
-        errorBanner.setTextColor(errorColor());
-        errorBanner.setPadding(dp(14), dp(12), dp(14), dp(12));
-        errorBanner.setBackground(roundedBox(errorSurfaceColor(), errorBorderColor(), 10));
-        errorBanner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        errorBanner.setVisibility(View.GONE);
-        LinearLayout.LayoutParams errorParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        errorParams.topMargin = dp(10);
-        headerSection.addView(errorBanner, errorParams);
-        updateStatusCard(STATE_IDLE);
-
-        poolSection = card();
-        poolTitle = heading(poolSection, "Импорт пула", 16);
-        desktopHelp = label(poolSection,
-            "В Proxy Workbench на компьютере сохраните зашифрованный файл .pwb "
-                + "и перенесите его на телефон. Нажмите «Открыть файл», "
-                + "введите фразу, проверьте серверы и укажите свой публичный IPv4 DNS. Для импорта интернет не нужен.", 14);
-        replace = button(poolSection, "Открыть файл", () -> {
-            if (!idle() || importing || vaultError || preview != null) return;
-            lastError = null;
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
-                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
-            try { startActivityForResult(i, PICK); }
-            catch (Exception ex) {
-                lastError = "Нет системного приложения для открытия файла.";
-                notice("Нет системного приложения для открытия файла");
-                refresh();
+    private WindowInsets fit(View view, WindowInsets insets) {
+        int left, top, right, bottom;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            left = bars.left;
+            top = bars.top;
+            right = bars.right;
+            bottom = bars.bottom;
+            keyboard(insets.getInsets(WindowInsets.Type.ime()).bottom > 0);
+        } else {
+            left = insets.getSystemWindowInsetLeft();
+            top = insets.getSystemWindowInsetTop();
+            right = insets.getSystemWindowInsetRight();
+            bottom = insets.getSystemWindowInsetBottom();
+            keyboard(bottom > ui.dp(160)); // no bar of the system is as high
+            DisplayCutout cutout = insets.getDisplayCutout();
+            if (cutout != null) {
+                left = Math.max(left, cutout.getSafeInsetLeft());
+                top = Math.max(top, cutout.getSafeInsetTop());
+                right = Math.max(right, cutout.getSafeInsetRight());
+                bottom = Math.max(bottom, cutout.getSafeInsetBottom());
             }
-        });
-        TextView poolHint = label(poolSection, "Поддерживаются от 1 до 8 своих серверов Trojan/TLS в файле PWB или TXT. "
-            + "Чтобы изменить пул, режим сети или резервирование, отключите VPN.", 13);
-        poolHint.setTextColor(mutedColor());
-        poolHint.setPadding(0, dp(8), 0, dp(4));
-        promote = button(poolSection, "Сделать первым", () -> edit(Pool.Edit.MOVE_FIRST));
-        remove = button(poolSection, "Исключить сервер", () -> edit(Pool.Edit.REMOVE));
-        forget = button(poolSection, "Удалить пул", () -> {
-            if (!idle() || importing || preview != null || (vault == null && !vaultError)) return;
-            Vault original = vault;
-            boolean hadError = vaultError;
-            AlertDialog window = new AlertDialog.Builder(this)
-                .setMessage("Удалить серверы и ключ шифрования на устройстве?")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Удалить", null).create();
-            preview = window;
-            window.setOnDismissListener(d -> { if (preview == window) preview = null; });
-            window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-            window.show();
-            window.getButton(AlertDialog.BUTTON_NEGATIVE).setFilterTouchesWhenObscured(true);
-            Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
-            approve.setFilterTouchesWhenObscured(true);
-            approve.setOnClickListener(v -> {
-                if (preview != window || !window.isShowing() || !idle() || importing
-                        || vault != original || vaultError != hadError) return;
-                dismissPreview();
-                String failure = null;
-                try {
-                    Vault.clear(this);
-                    notice("Пул и ключ шифрования удалены");
-                } catch (Exception ex) {
-                    failure = "Не удалось удалить локальные данные. Повторите попытку.";
-                    notice("Не удалось удалить локальные данные");
-                }
-                load();
-                if (failure != null && !vaultError) {
-                    lastError = failure;
-                    refresh();
+        }
+        view.setPadding(left, top, right, bottom);
+        return insets;
+    }
+
+    /**
+     * The keyboard takes half of the screen. Pictures step aside for it, and the page shows the field together with the button
+     * below it, or somebody types a line and sees nothing to press.
+     */
+    private void keyboard(boolean open) {
+        if (typing == open) return;
+        typing = open;
+        root.post(() -> {
+            if (scroll == null || top().page == null) return;
+            Parts.pictures(top().page, !typing);
+            View field = getCurrentFocus();
+            if (!typing || field == null) return;
+            // Only the next layout knows how much room is left and where the field stands without the pictures.
+            root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    root.getViewTreeObserver().removeOnPreDrawListener(this);
+                    field.requestRectangleOnScreen(new android.graphics.Rect(0, -ui.dp(44), field.getWidth(), field.getHeight() + ui.dp(116)), true);
+                    return true;
                 }
             });
+            root.requestLayout();
         });
+    }
 
-        connectionSection = card();
-        heading(connectionSection, "Сервер и подключение", 16);
-        emptyServersHint = label(connectionSection, "Список серверов появится после импорта файла.", 14);
-        emptyServersHint.setTextColor(mutedColor());
-        selectionInfo = label(connectionSection, "", 14);
-        selectionInfo.setPadding(0, dp(6), 0, dp(4));
-        stop = button(connectionSection, "Отключить", () -> startService(
-            new Intent(this, TunnelService.class).setAction(TunnelService.STOP)));
-        cancelSwitch = button(connectionSection, "Отменить переход", () -> {
-            Recovery<?> controls = TunnelService.controls(vault);
-            if (controls != null) controls.cancelManual();
-        });
-        connect = button(connectionSection, "Подключить", this::request);
-        checks = new CheckPanel(this);
-        check = button(connectionSection, "Проверить пул без VPN", () -> {
-            if (vault != null && idle() && !importing && preview == null) {
-                boolean mobileOnly = cellularOnly.isChecked();
-                checks.open(vault, mobileOnly, index -> {
-                    lastCheckedIndex = index;
-                    lastCheckedCellular = mobileOnly;
-                    options.check(index + 1);
-                    notice("После проверки без VPN отмечен №" + (index + 1)
-                        + ". Для запуска нажмите «Подключить»");
-                    refresh();
-                });
-            }
-        });
-        serverDivider = divider(connectionSection);
-        serversLabel = label(connectionSection, "Серверы пула", 13);
-        serversLabel.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        serversLabel.setTextColor(mutedColor());
-        serversLabel.setAccessibilityHeading(true);
-        options = new RadioGroup(this);
-        options.setSaveFromParentEnabled(false);
-        options.setOnCheckedChangeListener((group, id) -> {
-            if (!refreshing) refresh();
-        });
-        connectionSection.addView(options);
-        optionsDivider = divider(connectionSection);
-        backup = new CheckBox(this);
-        backup.setSaveEnabled(false);
-        backup.setFilterTouchesWhenObscured(true);
-        backup.setText("Если проверка DNS не пройдёт, разрешаю пробовать другие серверы этого пула по порядку");
-        styleCheckBox(backup);
-        connectionSection.addView(backup);
-        cellularOnly = new CheckBox(this);
-        cellularOnly.setSaveEnabled(false);
-        cellularOnly.setFilterTouchesWhenObscured(true);
-        cellularOnly.setText("Только на мобильной сети до отключения VPN. На любом Wi-Fi и других сетях "
-            + "трафик приложений под VPN блокируется без выхода напрямую. Когда мобильный интернет станет основным, "
-            + "VPN автоматически проверит DNS и продолжит работу. Возможна плата за трафик.");
-        styleCheckBox(cellularOnly);
-        connectionSection.addView(cellularOnly);
-        split = new CheckBox(this);
-        split.setSaveEnabled(false);
-        split.setFilterTouchesWhenObscured(true);
-        split.setText("Только выбранные приложения на этот сеанс");
-        styleCheckBox(split);
-        connectionSection.addView(split);
-        packages = new EditText(this);
-        packages.setHint("1–8 имён пакетов через запятую, например org.example.app");
-        packages.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            | InputType.TYPE_TEXT_VARIATION_URI);
-        packages.setSaveEnabled(false);
-        packages.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        packages.setFilterTouchesWhenObscured(true);
-        styleInput(packages);
-        LinearLayout.LayoutParams pkgParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        pkgParams.topMargin = dp(6);
-        packages.setLayoutParams(pkgParams);
-        packages.setVisibility(View.GONE);
-        connectionSection.addView(packages);
-        split.setOnCheckedChangeListener((box, selected) -> {
-            if (!selected) {
-                packages.setError(null);
-                packages.setText("");
-            }
-            packages.setVisibility(selected ? View.VISIBLE : View.GONE);
-        });
-        cellularOnly.setOnCheckedChangeListener((box, selected) -> {
-            checks.stop();
-            if (lastCheckedIndex >= 0 && lastCheckedCellular != selected) lastCheckedIndex = -1;
-            if (!refreshing) refresh();
-        });
-        TextView trafficNote = label(connectionSection, "По умолчанию через VPN идут IPv4 и IPv6 всех других приложений. "
-            + "После отключения трафик идёт как обычно.", 13);
-        trafficNote.setTextColor(mutedColor());
-        trafficNote.setPadding(0, dp(10), 0, dp(4));
-        dnsNote = label(connectionSection, "Проверка DNS по TCP через выбранный сервер при подключении и каждые 15 минут. "
-            + "При автоматическом восстановлении повтор через 15 минут или при возвращении сети. "
-            + "При ручном переходе — одна попытка. До успешной проверки трафик заблокирован.", 13);
-        dnsNote.setTextColor(mutedColor());
-
-        LinearLayout usbSection = card();
-        heading(usbSection, "Дополнительно", 16);
-        mobile = new UsbPanel(this);
-        usb = button(usbSection, "Мобильный прокси по USB", () -> {
-            if (idle() && !importing && preview == null) mobile.open();
-        });
-        TextView usbNote = label(usbSection, "Для одного своего HTTPS-сервиса. Отключите VPN и используйте мобильную сеть.", 13);
-        usbNote.setTextColor(mutedColor());
-
-        TextView footer = label(page, "Workbench VPN " + appVersion() + " · GPL-3.0 · Mihomo 1.19.35", 13);
-        footer.setGravity(Gravity.CENTER_HORIZONTAL);
-        footer.setPadding(0, dp(16), 0, dp(8));
-        footer.setTextColor(mutedColor());
-        load();
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        ArrayList<String> pages = new ArrayList<>();
+        for (Screen screen : stack.subList(1, stack.size())) {
+            if (screen.saved() == null) break;
+            pages.add(screen.saved());
+        }
+        state.putBoolean("countries", top() instanceof CountriesScreen);
+        state.putStringArrayList("pages", pages);
     }
 
     @Override protected void onStart() {
         super.onStart();
         TunnelService.changed = this::refresh;
+        TunnelService.look();
+        ReserveKeeper.consider(this);
+        AutoUpdate.opened(this);
+        if (!(top() instanceof HomeScreen)) top().resumed();
+        if (interrupted) {
+            interrupted = false;
+            top().redraw();
+            if (!top().working()) say(Lang.t("interrupted"), Ui.WAIT); // some pages start again by themselves
+        }
         refresh();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        // A permission prompt can pause the page without ever stopping the activity.
+        if (top() instanceof HomeScreen) top().resumed();
+    }
+
     @Override protected void onPause() {
-        importId++;
-        importing = false;
-        lastCheckedIndex = -1;
         dismissPreview();
-        checks.stop();
-        mobile.stop();
+        top().paused();
         super.onPause();
     }
 
     @Override protected void onStop() {
         TunnelService.changed = null;
+        interrupted = top().working();
+        top().leave();
         super.onStop();
     }
 
-    private void load() {
-        dismissPreview();
-        checks.stop();
-        vault = null;
-        vaultError = false;
-        lastError = null;
-        lastCheckedIndex = -1;
-        refreshing = true;
-        backup.setChecked(false);
-        cellularOnly.setChecked(false);
-        split.setChecked(false);
-        options.clearCheck();
-        options.removeAllViews();
-        refreshing = false;
-        try { vault = Vault.load(this); }
-        catch (Exception ex) {
-            vaultError = true;
-            lastError = "Сохранённый пул не читается. Нажмите «Удалить пул», затем откройте файл заново.";
-            notice("Пул не читается. Удалите и импортируйте заново");
+    @Override protected void onDestroy() {
+        top().leave();
+        for (Screen screen : stack) screen.closed();
+        super.onDestroy();
+    }
+
+    @Override public void onConfigurationChanged(Configuration next) {
+        super.onConfigurationChanged(next);
+        top().turned();
+    }
+
+    // ---- Pages ----
+
+    public Screen top() { return stack.get(stack.size() - 1); }
+
+    public void tab(int destination) {
+        if (Navigation.tab(top()) == destination) { place(0); return; }
+        if (destination == 0) { home("", Ui.IDLE); return; }
+        Screen next = destination == 1 ? new CountriesScreen() : new MoreScreen();
+        if (stack.size() == 1) open(next);
+        else replace(next);
+    }
+
+    public void show(Screen screen) {
+        int previous = Navigation.tab(displayed);
+        int destination = Navigation.tab(screen);
+        boolean overlay = screen instanceof FirstScreen;
+        boolean changed = screen != displayed;
+        // Restored sheets and sheets reached from a private page get a clean, inactive backdrop.
+        if (overlay && sheet == null && !(displayed instanceof HomeScreen || displayed instanceof MoreScreen)) {
+            show(stack.get(0));
+            stack.get(0).leave();
         }
-        if (vault != null) {
-            for (int i = 0; i < vault.pool.nodes.size(); i++) {
-                RadioButton b = new RadioButton(this);
-                b.setId(i + 1);
-                b.setText((i + 1) + ". " + vault.pool.nodes.get(i).label());
-                b.setFilterTouchesWhenObscured(true);
-                b.setMinHeight(dp(48));
-                b.setMinimumHeight(dp(48));
-                b.setPadding(dp(10), dp(10), dp(12), dp(10));
-                b.setTextSize(15);
-                b.setLineSpacing(0f, 1.2f);
-                b.setTextColor(primaryTextColor());
-                RadioGroup.LayoutParams params = new RadioGroup.LayoutParams(
-                    RadioGroup.LayoutParams.MATCH_PARENT, RadioGroup.LayoutParams.WRAP_CONTENT);
-                params.topMargin = dp(6);
-                b.setLayoutParams(params);
-                options.addView(b);
+        if (sheet != null) root.removeView(sheet);
+        boolean closing = sheet != null && !overlay;
+        sheet = null;
+        boolean animate = displayed != null && changed;
+        displayed = screen;
+        screen.app = this;
+        screen.ui = ui;
+        LinearLayout page = ui.column(null);
+        screen.page = page;
+        if (overlay) {
+            root.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            ((android.view.ViewGroup) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            View behind = root.getChildAt(0);
+            if (Ui.motion()) behind.animate().scaleX(.964f).scaleY(.964f).translationY(ui.dp(6))
+                .setInterpolator(Ui.EASE).setDuration(220).start();
+            sheet = new Sheet(this, ui, page);
+            root.addView(sheet);
+            cover();
+            scroll = sheet.scroll;
+            TextView heading = ui.heading(page, screen.title(), ui.compact() ? 27 : 30);
+            heading.setGravity(Gravity.CENTER);
+            heading.setLetterSpacing(Lang.spacing(-.025f));
+            heading.setLineSpacing(0,1);
+            heading.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(12));
+        } else {
+            root.removeAllViews();
+            scroll = new ScrollView(this);
+            scroll.setFillViewport(true);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            light.plain(false);
+            LinearLayout body = ui.column(null);
+            body.setClipChildren(false); // the tabs keep their whole shadow, and only the page is cut at its place
+            root.addView(body);
+            FrameLayout place = new FrameLayout(this); // it cuts the page; clip bounds would move with the page without a GPU
+            place.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) ->
+                light.frame(body.getTop() + t, body.getTop() + b));
+            place.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+            body.addView(place,new LinearLayout.LayoutParams(-1,0,1));
+            if (destination >= 0) {
+                LinearLayout.LayoutParams bar = Ui.wide(ui.dp(4));
+                bar.leftMargin = bar.rightMargin = ui.dp(10);
+                bar.bottomMargin = ui.dp(9);
+                body.addView(new Navigation(this, ui, screen, previous),bar);
             }
-            if (!vault.pool.nodes.isEmpty()) {
-                int initial = TunnelService.active >= 0 && TunnelService.active < vault.pool.nodes.size()
-                    ? TunnelService.active : 0;
-                refreshing = true;
-                options.check(initial + 1);
-                refreshing = false;
-            }
+            scroll.addView(page);
+            // The pages of Parts bring the sign of the app, the way back and the headline themselves.
+            if (screen instanceof MoreScreen || destination < 0 && !(screen instanceof WelcomeScreen))
+                page.setPadding(ui.dp(16), ui.top(), ui.dp(16), ui.dp(24));
         }
-        refresh();
+        banner = ui.message(page, "", Ui.IDLE);
+        if (screen instanceof HomeScreen) { // the only page without a margin of its own
+            LinearLayout.LayoutParams place = (LinearLayout.LayoutParams) banner.getLayoutParams();
+            place.leftMargin = place.rightMargin = ui.dp(16);
+        }
+        screen.build();
+        if (typing) Parts.pictures(page, false);
+        if (animate && overlay) sheet.present();
+        if (animate && !overlay && !closing) {
+            if (destination >= 0 && previous >= 0 && Ui.motion()) {
+                page.setAlpha(.2f);
+                page.setTranslationX(ui.dp(32) * ((previous > destination) == ui.rtl() ? 1 : -1));
+                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(220).start();
+            } else ui.enter(page,0,true);
+        }
+        page.setAccessibilityPaneTitle(screen.title());
+        ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
+        screen.refresh();
+        remote.arrive(screen, !changed, back);
+        back = false;
+        keepAwake();
     }
 
-    private boolean idle() {
-        return TunnelService.active < 0 && pending == null && !TunnelService.starting()
-            && !checks.isOpen() && !mobile.isOpen();
+    /** The shade and the glass of a sheet reach below the bars of the system, its words do not. */
+    private void cover() {
+        if (sheet == null) return;
+        FrameLayout.LayoutParams whole = (FrameLayout.LayoutParams) sheet.getLayoutParams();
+        whole.setMargins(-root.getPaddingLeft(), -root.getPaddingTop(), -root.getPaddingRight(), -root.getPaddingBottom());
+        sheet.setLayoutParams(whole);
+        sheet.foot(root.getPaddingBottom());
     }
 
-    private void dismissPreview() {
-        if (preview != null) preview.dismiss();
-        preview = null;
-        switching = null;
+    /** The main page has a sky of its own, or takes it away again. */
+    public void sky(boolean own) { light.plain(own); }
+
+    public int place() { return scroll.getScrollY(); }
+
+    /** After the next layout, because a new page has no height before it. */
+    public void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
+
+    public void open(Screen screen) {
+        remote.leave(top());
+        top().leave();
+        message = "";
+        stack.add(screen);
+        show(screen);
     }
 
-    private void reviewSwitch(int index) {
-        Recovery<?> controls = TunnelService.controls(vault);
-        Recovery.Change change = controls == null ? null : controls.review(index);
-        if (change == null) {
-            refresh();
+    /** Puts a page in place of the top one, which was only a step on the way. */
+    public void replace(Screen screen) {
+        top().leave();
+        message = "";
+        if (stack.size() > 1) stack.remove(stack.size() - 1).closed();
+        stack.add(screen);
+        show(screen);
+    }
+
+    /** Back to the main page with a word about what was done. */
+    public void home(String text, int color) {
+        top().leave();
+        while (stack.size() > 1) stack.remove(stack.size() - 1).closed();
+        message = text;
+        tone = color;
+        show(top());
+    }
+
+    /** A message at the top of this page. It stays until the next page, unlike a toast. */
+    public void say(String text, int color) {
+        message = text;
+        tone = color;
+        ui.tell(banner, text, color);
+        if (!text.isEmpty()) {
+            if (Ui.motion()) scroll.smoothScrollTo(0, 0);
+            else scroll.scrollTo(0, 0);
+        }
+    }
+
+    public void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
+
+    @Override public void onBackPressed() {
+        if (top().back()) return;
+        if (stack.size() == 1) {
+            super.onBackPressed();
             return;
         }
-        int from = change.from.index;
-        String action = from == index ? "Повторить №" : "Перейти на №";
-        AlertDialog window = new AlertDialog.Builder(this).setTitle("Проверка сервера без отключения VPN")
-            .setMessage("Сейчас №" + (from + 1) + "  " + vault.pool.nodes.get(from).label()
-                + "\nВыбран №" + (index + 1) + "  " + vault.pool.nodes.get(index).label()
-                + "\nDNS  " + vault.dns + TunnelService.appDetails()
-                + "\n\nТекущие соединения закроются. Трафик останется заблокирован до успешной проверки DNS. "
-                + "При ошибке или отмене после запуска нужен ручной выбор. Автоповтора не будет."
-                + (controls.cellularOnly ? "\nТолько мобильная сеть." : "\nОсновная сеть телефона.")
-                + (TunnelService.usesBackup ? " После успеха резерв разрешён." : " Резерв выключен."))
-            .setNegativeButton("Отмена", null).setPositiveButton(action + (index + 1), null).create();
-        switching = change;
-        preview = window;
-        window.setOnDismissListener(d -> {
-            if (preview == window) {
-                preview = null;
-                switching = null;
-            }
-        });
-        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        window.show();
-        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
-        approve.setFilterTouchesWhenObscured(true);
-        approve.setOnClickListener(v -> {
-            if (preview != window || !window.isShowing() || switching != change) return;
-            dismissPreview();
-            if (TunnelService.controls(vault) != controls || options.getCheckedRadioButtonId() != index + 1
-                    || !controls.confirm(change)) {
-                refresh();
-                notice("Состояние VPN изменилось. Проверьте выбор сервера");
-            }
-        });
+        top().leave();
+        stack.remove(stack.size() - 1).closed();
+        message = "";
+        back = true;
+        show(top());
     }
 
-    private void edit(Pool.Edit action) {
-        if (!idle() || importing || vault == null || preview != null) return;
-        int index = options.getCheckedRadioButtonId() - 1;
-        Vault original = vault;
-        Pool.Change change;
-        try { change = original.pool.new Change(index, action); }
-        catch (IllegalArgumentException invalid) { return; }
-        AlertDialog window = new AlertDialog.Builder(this).setTitle("Изменение пула")
-            .setMessage(change.preview + "\nDNS  " + original.dns
-                + "\n\nVPN останется выключен. Резерв, режим сети и приложения нужно будет выбрать заново.")
-            .setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create();
-        preview = window;
-        window.setOnDismissListener(d -> { if (preview == window) preview = null; });
-        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        window.show();
-        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
-        approve.setFilterTouchesWhenObscured(true);
-        approve.setOnClickListener(v -> {
-            if (preview != window || !window.isShowing() || vault != original || !idle()) return;
-            dismissPreview();
-            String failure = null;
-            try {
-                Vault.save(this, original, change.result, original.dns);
-                notice("Пул сохранён. Выбран первый сервер");
-            } catch (Exception failed) {
-                failure = "Сохранение не подтверждено. Проверьте список серверов.";
-                notice("Сохранение не подтверждено. Проверьте список серверов");
-            }
-            load();
-            if (failure != null && !vaultError) {
-                lastError = failure;
-                refresh();
-            }
-        });
-    }
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || super.dispatchKeyEvent(event); }
 
-    private void refresh() {
-        if (refreshing) return;
-        refreshing = true;
-        try {
-            boolean up = TunnelService.active >= 0;
-            boolean busy = pending != null || TunnelService.starting() || importing;
-            Recovery<?> controls = TunnelService.controls(vault);
-            boolean staleSwitch = switching != null && (controls == null || !controls.valid(switching));
-            if (busy || staleSwitch || up && switching == null) dismissPreview();
-            if (up) {
-                lastError = null;
-                lastCheckedIndex = -1;
-            }
-            orderSections(vault != null);
-            boolean hasVault = vault != null;
-            poolTitle.setText(hasVault ? "Пул серверов" : "Импорт пула");
-            desktopHelp.setTextColor(hasVault ? mutedColor() : primaryTextColor());
-            emptyServersHint.setVisibility(hasVault ? View.GONE : View.VISIBLE);
-            serverDivider.setVisibility(hasVault ? View.VISIBLE : View.GONE);
-            serversLabel.setVisibility(hasVault ? View.VISIBLE : View.GONE);
-            optionsDivider.setVisibility(hasVault ? View.VISIBLE : View.GONE);
-            dnsNote.setVisibility(hasVault ? View.VISIBLE : View.GONE);
-            check.setVisibility(!up && hasVault ? View.VISIBLE : View.GONE);
-            check.setEnabled(!busy);
-            if (up || busy) checks.stop();
-            usb.setEnabled(!up && !busy);
-            if (!usb.isEnabled()) mobile.stop();
-            backup.setVisibility(hasVault && vault.pool.nodes.size() > 1 ? View.VISIBLE : View.GONE);
-            backup.setEnabled(!up && !busy);
-            backup.setTextColor(backup.isEnabled() ? primaryTextColor() : disabledTextColor());
-            if (up) backup.setChecked(TunnelService.usesBackup);
-            cellularOnly.setVisibility(hasVault ? View.VISIBLE : View.GONE);
-            cellularOnly.setEnabled(!up && !busy);
-            cellularOnly.setTextColor(cellularOnly.isEnabled() ? primaryTextColor() : disabledTextColor());
-            if (up) cellularOnly.setChecked(TunnelService.usesCellularOnly);
-            if (up) split.setChecked(false);
-            split.setVisibility(!up && hasVault ? View.VISIBLE : View.GONE);
-            split.setEnabled(!busy);
-            split.setTextColor(split.isEnabled() ? primaryTextColor() : disabledTextColor());
-            packages.setVisibility(split.isChecked() && !up ? View.VISIBLE : View.GONE);
-            packages.setEnabled(!busy);
-            for (int i = 0; i < options.getChildCount(); i++) options.getChildAt(i).setEnabled(!busy);
-            if (lastActive != TunnelService.active) {
-                lastActive = TunnelService.active;
-                if (up && hasVault && lastActive < vault.pool.nodes.size()) options.check(lastActive + 1);
-                else if (!up) {
-                    backup.setChecked(false);
-                    cellularOnly.setChecked(false);
-                }
-            }
-            int choice = options.getCheckedRadioButtonId() - 1;
-            updateOptionStyles(choice, up);
-            String primaryStatus = TunnelService.status == null ? "" : TunnelService.status;
-            String statusDetails = (hasVault ? "\nDNS  " + vault.dns : "") + TunnelService.appDetails();
-            int state = statusState(primaryStatus, importing, pending != null || TunnelService.starting());
-            updateStatusCard(state);
-            SpannableStringBuilder formatted = new SpannableStringBuilder(primaryStatus);
-            if (primaryStatus.length() > 0) {
-                formatted.setSpan(new StyleSpan(Typeface.BOLD), 0, primaryStatus.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                formatted.setSpan(new ForegroundColorSpan(stateColor(state)), 0, primaryStatus.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            if (statusDetails.length() > 0) {
-                int start = formatted.length();
-                formatted.append(statusDetails);
-                formatted.setSpan(new RelativeSizeSpan(0.86f), start, formatted.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                formatted.setSpan(new ForegroundColorSpan(mutedColor()), start, formatted.length(),
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            status.setText(formatted);
-            boolean showError = !importing && lastError != null;
-            errorBanner.setVisibility(showError ? View.VISIBLE : View.GONE);
-            if (showError) errorBanner.setText(lastError);
-            if (importing) {
-                stateHint.setVisibility(View.VISIBLE);
-                stateHint.setText("Чтение выбранного файла…");
-                stateHint.setTextColor(primaryTextColor());
-            } else if (!up && (pending != null || TunnelService.starting())) {
-                stateHint.setVisibility(View.VISIBLE);
-                stateHint.setText("Подготовка подключения…");
-                stateHint.setTextColor(primaryTextColor());
-            } else if (!hasVault) {
-                stateHint.setVisibility(View.VISIBLE);
-                stateHint.setText("Серверы ещё не добавлены.\n"
-                    + "1. Откройте файл пула (.pwb или .txt).\n"
-                    + "2. Проверьте серверы и выберите свой.\n"
-                    + "3. Нажмите «Подключить».");
-                stateHint.setTextColor(mutedColor());
-            } else if (!up) {
-                stateHint.setVisibility(View.VISIBLE);
-                stateHint.setText("Пул загружен (серверов: " + vault.pool.nodes.size()
-                    + "). Выберите сервер, при необходимости проверьте пул без VPN и нажмите «Подключить».");
-                stateHint.setTextColor(mutedColor());
-            } else {
-                stateHint.setVisibility(View.GONE);
-            }
-            if (!hasVault) {
-                selectionInfo.setVisibility(View.GONE);
-            } else {
-                selectionInfo.setVisibility(View.VISIBLE);
-                if (choice < 0 || choice >= vault.pool.nodes.size()) {
-                    selectionInfo.setText("Выберите сервер из списка.");
-                    selectionInfo.setTextColor(warningColor());
-                } else {
-                    String nodeLabel = vault.pool.nodes.get(choice).label();
-                    if (up) {
-                        selectionInfo.setText((choice == TunnelService.active ? "Активный сервер: №" : "Для перехода выбран №")
-                            + (choice + 1) + " · " + nodeLabel);
-                        selectionInfo.setTextColor(primaryTextColor());
-                    } else if (lastCheckedIndex == choice && lastCheckedCellular == cellularOnly.isChecked()) {
-                        selectionInfo.setText("Выбран №" + (choice + 1) + " · " + nodeLabel
-                            + "\nDNS подтверждён без VPN в этом сеансе. Подключение проверит DNS через туннель.");
-                        selectionInfo.setTextColor(okColor());
-                    } else {
-                        selectionInfo.setText("Выбран №" + (choice + 1) + " · " + nodeLabel);
-                        selectionInfo.setTextColor(primaryTextColor());
-                    }
-                }
-            }
-            connect.setText(!up ? "Подключить" :
-                choice == TunnelService.active ? "Переподключить и проверить" : "Переключить сервер");
-            connect.setEnabled(choice >= 0 && hasVault && !busy && (!up || controls != null && controls.canSelect()));
-            cancelSwitch.setVisibility(controls != null && controls.checkingManually() ? View.VISIBLE : View.GONE);
-            stop.setVisibility(up ? View.VISIBLE : View.GONE);
-            boolean multiple = hasVault && vault.pool.nodes.size() > 1;
-            promote.setVisibility(multiple ? View.VISIBLE : View.GONE);
-            remove.setVisibility(multiple ? View.VISIBLE : View.GONE);
-            promote.setEnabled(!up && !busy && choice > 0);
-            remove.setEnabled(!up && !busy && choice >= 0);
-            replace.setEnabled(!up && !busy && !vaultError);
-            replace.setText(hasVault ? "Заменить пул" : "Открыть файл");
-            forget.setVisibility(hasVault || vaultError ? View.VISIBLE : View.GONE);
-            forget.setEnabled(!up && !busy && (hasVault || vaultError));
-            styleButton(replace, !hasVault && !vaultError ? BTN_PRIMARY : BTN_SECONDARY);
-            styleButton(connect, !up && hasVault ? BTN_PRIMARY : (up ? BTN_TONAL : BTN_SECONDARY));
-            styleButton(stop, BTN_DANGER_FILLED);
-            styleButton(cancelSwitch, BTN_WARNING_TONAL);
-            styleButton(check, BTN_SECONDARY);
-            styleButton(promote, BTN_SECONDARY);
-            styleButton(remove, BTN_DANGER_OUTLINED);
-            styleButton(forget, vaultError ? BTN_DANGER_FILLED : BTN_DANGER_OUTLINED);
-            styleButton(usb, BTN_SECONDARY);
-        } finally {
-            refreshing = false;
-        }
-    }
-
-    private void request() {
-        if (vault == null || pending != null || TunnelService.starting() || preview != null) return;
-        int index = options.getCheckedRadioButtonId() - 1;
-        if (index < 0 || index >= vault.pool.nodes.size()) return;
+    void refresh() {
+        AutoRun.changed(this);
         if (TunnelService.active >= 0) {
-            reviewSwitch(index);
-            return;
+            failure = "";
+            locked = false;
         }
-        if (!idle()) return;
-        VpnRequest request;
-        try {
-            request = new VpnRequest(vault.identity(), index, backup.isChecked(), cellularOnly.isChecked(),
-                split.isChecked(), packages.getText().toString(), getPackageName(), android.os.Process.myUid(),
-                new AndroidApps(this), SystemClock.elapsedRealtime());
-        } catch (Exception invalid) {
-            packages.setError("Введите 1–8 разных имён доступных приложений через запятую. "
-                + "Сам VPN и приложения с общим UID выбрать нельзя");
-            packages.requestFocus();
-            return;
-        }
-        packages.setError(null);
-        if (!request.split) {
-            prepare(request);
-            return;
-        }
-        AlertDialog window = new AlertDialog.Builder(this).setTitle("VPN на один сеанс")
-            .setMessage("Через VPN пойдут только эти приложения. Остальной трафик идёт как обычно, "
-                + "без защиты и блокировки этим VPN. Подтверждение действует 5 минут.\n\n" + request.names()
-                + "\n\nСервер №" + (index + 1) + "  " + vault.pool.nodes.get(index).label()
-                + "\nDNS  " + vault.dns
-                + (request.cellularOnly ? "\nТолько мобильная сеть." : "\nОсновная сеть телефона.")
-                + (request.backup ? " Резерв разрешён." : " Резерв выключен."))
-            .setNegativeButton("Отмена", null).setPositiveButton("Подключить выбранные", null).create();
+        top().refresh();
+    }
+
+    public void keepAwake() {
+        if (top().awake()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    // ---- One question at a time in a window ----
+
+    public void dismissPreview() {
+        AlertDialog window = preview;
+        preview = null;
+        if (window != null) window.dismiss();
+    }
+
+    public AlertDialog window(AlertDialog.Builder builder) {
+        dismissPreview();
+        AlertDialog window = builder.create();
         preview = window;
         window.setOnDismissListener(d -> { if (preview == window) preview = null; });
         window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         window.show();
-        Button approve = window.getButton(AlertDialog.BUTTON_POSITIVE);
-        approve.setFilterTouchesWhenObscured(true);
-        approve.setOnClickListener(v -> {
-            if (preview != window || !window.isShowing()) return;
+        for (int which : new int[]{AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+            Button button = window.getButton(which);
+            if (button != null) button.setFilterTouchesWhenObscured(true);
+        }
+        return window;
+    }
+
+    /** A long list to choose from. Every row is read and tapped as one control. */
+    public void choose(String title, List<String> names, int now, java.util.function.IntConsumer action) {
+        AlertDialog window = window(new AlertDialog.Builder(this).setTitle(title).setNegativeButton(Lang.t("cancel"), null)
+            .setSingleChoiceItems(names.toArray(new CharSequence[0]), now, (d, index) -> {
+                dismissPreview();
+                action.accept(index);
+            }));
+        window.setCanceledOnTouchOutside(true);
+    }
+
+    /** For a step that cannot be undone. */
+    public void confirm(String question, String yes, Runnable action) {
+        confirm(question, yes, action, () -> { });
+    }
+
+    public void confirm(String question, String yes, Runnable action, Runnable cancel) {
+        AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
+            .setNegativeButton(Lang.t("cancel"), (d, which) -> cancel.run()).setPositiveButton(yes, null));
+        window.setOnCancelListener(d -> cancel.run());
+        window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (preview != window) return;
             dismissPreview();
-            prepare(request);
+            action.run();
         });
     }
 
-    private void prepare(VpnRequest request) {
-        if (!idle() || importing || vault == null) return;
-        try {
-            request.confirm(vault.identity(), options.getCheckedRadioButtonId() - 1, backup.isChecked(),
-                cellularOnly.isChecked(), split.isChecked(), packages.getText().toString(),
-                SystemClock.elapsedRealtime(), new AndroidApps(this));
-        } catch (Exception stale) {
-            lastError = "Выбор устарел. Проверьте сервер и приложения заново.";
-            notice("Выбор устарел. Проверьте сервер и приложения заново");
-            refresh();
-            return;
+    /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
+    public void consent(String question, String yes, Runnable action) {
+        confirm(question, yes, action);
+        if (preview == null) return;
+        AlertDialog window = preview;
+        TextView words = window.findViewById(android.R.id.message);
+        if (words == null) return;
+        String link = Lang.t("risk_title");
+        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
+        text.setSpan(new android.text.style.ClickableSpan() {
+            @Override public void onClick(View view) {
+                if (preview != window) return;
+                dismissPreview();
+                open(new RiskScreen());
+            }
+        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setText(text);
+        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+    }
+
+    // ---- Saved keys ----
+
+    public void load() {
+        try { store = OpenStore.load(this); }
+        catch (Exception unreadable) { store = null; }
+    }
+
+    public OpenNodes state() { return store == null ? OpenNodes.EMPTY : store.state; }
+
+    /** Whether new keys can be saved at all. Says what to do if not. */
+    public boolean readable() {
+        if (store == null) say(Lang.t("keys_unreadable") + "\n" + Lang.t("keys_unreadable_more"), Ui.BAD);
+        return store != null;
+    }
+
+    /**
+     * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
+     * also when it was saved and the session had to end: that is no success to talk about.
+     */
+    public boolean save(OpenNodes next) { return save(next, true); }
+
+    /** `now` false: only servers were added, and the session goes on as it is until a search beside it has found a way. */
+    public boolean save(OpenNodes next, boolean now) {
+        if (!write(next)) return false;
+        if (!now) return true;
+        if (!TunnelService.update(store.state)) {
+            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
+            return false;
         }
-        lastError = null;
+        return true;
+    }
+
+    /** Android fixes the apps when the tunnel opens. Leave the running core alone until then. */
+    public boolean saveApps(OpenNodes next) {
+        if (!write(next)) return false;
+        AutoRun.changed(this);
+        return true;
+    }
+
+    private boolean write(OpenNodes next) {
+        if (!readable()) return false;
+        if (starting()) {
+            say(Lang.t("error_busy"), Ui.WAIT);
+            return false;
+        }
+        try {
+            store = OpenStore.save(this, store, next);
+        } catch (Exception failed) {
+            load();
+            say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
+            return false;
+        }
+        return true;
+    }
+
+    /** The person has chosen to open sites without a server, so the main page offers it again. */
+    boolean bare() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("bare", false); }
+
+    public void bare(boolean on) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("bare", on).apply(); }
+
+    /**
+     * Android has allowed the VPN before. Remembered here, because VpnService.prepare() is not a question:
+     * it takes the place of another VPN that runs now, and looking at a page must not do that.
+     */
+    public boolean permitted() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("permitted", false); }
+
+    private void permitted(boolean yes) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("permitted", yes).apply(); }
+
+    // ---- The VPN ----
+
+    public boolean starting() { return pending != null || TunnelService.starting(); }
+
+    /** Nothing runs and nothing is about to start. */
+    public boolean idle() { return TunnelService.active < 0 && !starting(); }
+
+    public void disconnect() { startService(new Intent(this, TunnelService.class).setAction(TunnelService.STOP)); }
+
+    /** Starts the saved choice. A running open session has already taken it over in save(). */
+    public void connect() {
+        if (TunnelService.active >= 0 && !TunnelService.openSession()) say(Lang.t("disconnect_first"), Ui.WAIT);
+        if (!idle() || store == null) return;
+        VpnRequest request = openRequest();
+        if (request != null) start(request);
+    }
+
+    public void reconnect() {
+        if (!TunnelService.openSession() || starting() || store == null) return;
+        VpnRequest request = openRequest();
+        if (request != null) TunnelService.reconnect(request);
+    }
+
+    private VpnRequest openRequest() {
+        try {
+            VpnRequest request = VpnRequest.open(store.identity(), store.state.packages(), store.state.only, getPackageName(),
+                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
+            request.confirmOpen(OpenStore.load(this).identity());
+            return request;
+        } catch (Exception stale) {
+            load();
+            top().redraw();
+            say(Lang.t(stale instanceof IllegalArgumentException && state().only ? "apps_only_none" : "error_generic"), Ui.BAD);
+            return null;
+        }
+    }
+
+    /** The page has already confirmed the exact saved choice. */
+    public void start(VpnRequest request) {
+        if (!idle()) return;
+        failure = "";
+        locked = false;
+        say("", Ui.IDLE);
         pending = request;
         refresh();
         try {
             Intent permission = VpnService.prepare(this);
+            asked = SystemClock.elapsedRealtime();
             if (permission != null) startActivityForResult(permission, PREPARE);
             else begin();
-        } catch (Exception ex) {
-            pending = null;
-            lastError = "Невозможно запросить разрешение VPN.";
-            refresh();
-            notice("Невозможно запросить VPN");
+        } catch (Exception missing) {
+            refused(true);
         }
     }
 
-    private void begin() {
-        if (pending == null) return;
-        try {
-            TunnelService.enqueue(this, pending);
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                    != PackageManager.PERMISSION_GRANTED)
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 3);
-        } catch (Exception ex) {
-            lastError = "Не удалось запустить VPN.";
-            notice("Не удалось запустить VPN");
-        }
+    /** `silent`: Android gave no window to agree in. */
+    private void refused(boolean silent) {
         pending = null;
+        permitted(false);
+        locked = ++refusals > 1 || silent; // a slow phone may need longer for its silent "no"
+        failure = Lang.t(silent ? "vpn_no_window" : "vpn_refused");
         refresh();
+    }
+
+    public void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
+
+    /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
+
+    /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
+    public void networks() {
+        try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
+        catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
+    }
+
+    private void begin() {
+        VpnRequest request = pending;
+        pending = null;
+        refusals = 0;
+        permitted(true);
+        if (request == null) { // Android has restarted the app meanwhile
+            refresh();
+            return;
+        }
+        try {
+            TunnelService.enqueue(this, request);
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFY);
+        } catch (Exception refused) {
+            failure = Lang.t("vpn_not_started");
+        }
+        refresh();
+    }
+
+    // ---- Other apps ----
+
+    public void pick(String type) {
+        Intent chooser = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_LOCAL_ONLY, true);
+        launch(chooser, PICK, "no_file_app");
+    }
+
+    /** Starts another app, or says why that did not work. A negative request expects no answer. */
+    public boolean launch(Intent intent, int request, String problem) {
+        try {
+            startActivityForResult(intent, request);
+            return true;
+        } catch (RuntimeException missing) {
+            say(Lang.t(problem), Ui.BAD);
+            return false;
+        }
+    }
+
+    public void askForCamera() { requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA); }
+
+    /** Android will show its window once more. After the second refusal only its settings help. */
+    public boolean mayAskForCamera() { return shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA); }
+
+    public boolean hasCamera() { return checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
+
+    @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) {
+        super.onRequestPermissionsResult(request, names, results);
+        if (request == CAMERA) top().allowed(hasCamera());
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == PREPARE) {
-            if (result == RESULT_OK && pending != null) begin();
-            else {
-                pending = null;
-                lastError = "Разрешение VPN не выдано. Нажмите «Подключить» и подтвердите запрос в Android.";
-                notice("Для подключения снова нажмите кнопку и подтвердите VPN в Android");
-                refresh();
+            if (result == RESULT_OK) {
+                begin();
+            } else if (pending != null) {
+                // With another VPN set as always-on Android answers "no" at once, faster than anybody can read.
+                refused(SystemClock.elapsedRealtime() - asked < UNSEEN_MS);
             }
+        } else if (request == PICK && result == RESULT_OK && data != null && data.getData() != null) {
+            top().picked(data.getData());
         }
-        if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
-        Uri uri = data.getData();
-        if (!"content".equals(uri.getScheme())) {
-            lastError = "Выберите локальный файл через системный проводник.";
-            notice("Выберите локальный файл через системный проводник");
-            refresh();
+    }
+
+    /**
+     * Hands over the text of the clipboard, or says that there is none. A copied file is read from the app that owns
+     * it, which may take its time or never answer, so that happens away from the main thread.
+     */
+    public void clipboard(java.util.function.Consumer<String> then) {
+        ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+        ClipData.Item item = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0);
+        if (item == null || item.getText() != null || item.getUri() == null) {
+            pasted(item == null || item.getText() == null ? "" : item.getText().toString(), then);
             return;
         }
-        if (!idle() || importing || vaultError || preview != null) return;
-        Vault original = vault;
-        int id = ++importId;
-        importing = true;
-        lastError = null;
-        refresh();
-        new Thread(() -> {
-            try {
-                PoolFile file;
-                try (InputStream input = getContentResolver().openInputStream(uri)) {
-                    file = new PoolFile(input);
-                }
-                runOnUiThread(() -> {
-                    if (id != importId) return;
-                    importing = false;
-                    if (vault != original || !idle() || preview != null
-                            || isFinishing() || isDestroyed()) {
-                        refresh();
-                        return;
-                    }
-                    refresh();
-                    if (file.plain == null) unlock(file);
-                    else review(file.plain, false);
-                });
-            } catch (Exception ex) {
-                runOnUiThread(() -> {
-                    if (id != importId) return;
-                    importing = false;
-                    lastError = "Файл не принят. Проверьте формат (.pwb или .txt), размер (до 4 КБ) и дубли серверов.";
-                    refresh();
-                    notice("Файл не принят. Проверьте формат, размер и дубли серверов");
-                });
+        top().run(() -> {
+            try (InputStream file = getContentResolver().openInputStream(item.getUri())) {
+                return OpenLinks.text(Pool.readBytes(file, OpenNodes.MAX_BYTES));
             }
-        }).start();
-    }
-
-    private void unlock(PoolFile file) {
-        Vault original = vault;
-        EditText password = new EditText(this);
-        password.setHint("Фраза для передачи пула");
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD
-            | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        password.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        password.setSaveEnabled(false);
-        password.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        password.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);
-        password.setFilterTouchesWhenObscured(true);
-        styleInput(password);
-        AlertDialog window = new AlertDialog.Builder(this).setTitle("Защищённый пул")
-            .setMessage("Введите фразу, заданную при экспорте. Затем проверьте список серверов и DNS.")
-            .setView(dialogInput(password)).setNegativeButton("Отмена", null)
-            .setPositiveButton("Расшифровать", null).create();
-        preview = window;
-        window.setOnDismissListener(d -> {
-            password.getText().clear();
-            if (preview == window) preview = null;
-        });
-        window.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        window.show();
-        Button open = window.getButton(AlertDialog.BUTTON_POSITIVE);
-        open.setFilterTouchesWhenObscured(true);
-        open.setOnClickListener(v -> {
-            if (preview != window || !window.isShowing() || vault != original || !idle() || !open.isEnabled()) return;
-            int length = password.length();
-            int count = Character.codePointCount(password.getText(), 0, length);
-            if (count < 16 || count > 128) {
-                password.setError("Нужно от 16 до 128 символов");
-                return;
-            }
-            char[] chars = new char[length];
-            password.getText().getChars(0, length, chars, 0);
-            password.getText().clear();
-            password.setEnabled(false);
-            open.setEnabled(false);
-            open.setText("Проверка…");
-            new Thread(() -> {
-                Pool result;
-                try { result = file.unlock(chars); }
-                catch (Exception failed) { result = null; }
-                Pool pool = result;
-                runOnUiThread(() -> {
-                    if (preview != window || !window.isShowing() || vault != original || !idle()) return;
-                    if (pool == null) {
-                        open.setText("Расшифровать");
-                        open.setEnabled(true);
-                        password.setEnabled(true);
-                        password.setError("Неверная фраза или файл повреждён");
-                    } else {
-                        dismissPreview();
-                        review(pool, true);
-                    }
-                });
-            }).start();
+        }, null, new Look.Answer<String>() {
+            @Override public void done(String text) { pasted(text, then); }
+            @Override public void failed(String code) { pasted("", then); }
         });
     }
 
-    private void review(Pool pool, boolean encrypted) {
-        if (isFinishing() || isDestroyed() || !idle() || preview != null) return;
-        Vault original = vault;
-        StringBuilder text = new StringBuilder(encrypted ? "Защищённый файл расшифрован. "
-            : "Открытый TXT содержит пароли. ");
-        text.append("Подтверждаю право использовать эти серверы и DNS. "
-            + "Сохранённый пул будет заменён. VPN останется выключен.\n");
-        for (Pool.Node n : pool.nodes) text.append("\n").append(n.label());
-        EditText dns = new EditText(this);
-        dns.setHint("Ваш DNS · публичный IPv4");
-        dns.setInputType(InputType.TYPE_CLASS_PHONE);
-        dns.setSingleLine(true);
-        dns.setSaveEnabled(false);
-        dns.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
-        dns.setFilterTouchesWhenObscured(true);
-        styleInput(dns);
-        if (vault != null) dns.setText(vault.dns);
-        AlertDialog confirm = new AlertDialog.Builder(this).setTitle("Проверка серверов")
-            .setMessage(text).setView(dialogInput(dns)).setNegativeButton("Отмена", null)
-            .setPositiveButton("Подтверждаю", null).create();
-        preview = confirm;
-        confirm.setOnDismissListener(d -> { if (preview == confirm) preview = null; });
-        confirm.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        confirm.show();
-        Button approve = confirm.getButton(AlertDialog.BUTTON_POSITIVE);
-        approve.setFilterTouchesWhenObscured(true);
-        approve.setOnClickListener(v -> {
-            if (vault != original || !idle() || preview != confirm || !confirm.isShowing()) return;
-            dns.setError(null);
-            try {
-                Vault.save(this, original, pool, dns.getText().toString());
-                load();
-                notice("Пул сохранён. Выбран первый сервер");
-            } catch (IllegalArgumentException ex) {
-                dns.setError("Нужен публичный IPv4 без порта");
-                dns.requestFocus();
-            } catch (Exception ex) {
-                notice("Не удалось подтвердить сохранение пула");
-                load();
-                if (!vaultError) {
-                    lastError = "Не удалось подтвердить сохранение пула. Проверьте список серверов.";
-                    refresh();
-                }
+    private void pasted(String text, java.util.function.Consumer<String> then) {
+        if (text.trim().isEmpty() || text.length() > OpenNodes.MAX_BYTES) say(Lang.t("clipboard_empty"), Ui.WAIT);
+        else then.accept(text);
+    }
+
+    /** Only for texts without a secret. A key leaves the phone as a sealed file or code, see GiveScreen. */
+    public void copy(String text) {
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
+        say(Lang.t("copied"), Ui.GOOD);
+    }
+
+    public void shareText(String text) {
+        launch(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null), -1, "error_generic");
+    }
+
+    public String version() {
+        try {
+            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return version == null ? "" : version.trim();
+        } catch (PackageManager.NameNotFoundException impossible) {
+            return "";
+        }
+    }
+
+    // ---- What comes in ----
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handle(intent);
+    }
+
+    /** Links and files that another app or a web page sends. They only fill a page that asks the person. */
+    private void handle(Intent intent) {
+        setIntent(new Intent()); // the text of a key must not live on in the task
+        if (intent == null || intent.getAction() == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (AutoUpdate.OPEN.equals(intent.getAction())) { // the notice about a new version
+            home("", Ui.IDLE);
+            open(new UpdateScreen(true));
+            return;
+        }
+        Uri file = null;
+        String text = null;
+        try {
+            if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+                Uri data = intent.getData();
+                if (data != null && "content".equals(data.getScheme())) file = data;
+                else if (data != null) text = data.toString();
+            } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+                file = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                text = intent.getStringExtra(Intent.EXTRA_TEXT);
             }
+        } catch (RuntimeException broken) {
+            return; // a parcel of a hostile app
+        }
+        if (file == null && text == null) return;
+        home("", Ui.IDLE);
+        if (file != null) openFile(file);
+        else take(text, false);
+    }
+
+    /**
+     * Text from the clipboard, a code, a link or another app. Nothing is saved or contacted before the
+     * person agrees on the next page. `own`: the person pasted it here and expects a download at once.
+     */
+    public void take(String raw, boolean own) {
+        if (raw.length() > OpenNodes.MAX_BYTES) {
+            say(Problem.text("too_large"), Ui.BAD);
+            return;
+        }
+        String[] clean = {raw};
+        top().run(() -> {
+            Incoming kind = Incoming.of(raw);
+            if (kind == Incoming.UNKNOWN) kind = Incoming.of(clean[0] = Incoming.inside(raw)); // a message around a link
+            return kind == Incoming.KEYS ? OpenNodes.parse(clean[0]) : kind;
+        }, null, new Look.Answer<Object>() {
+            @Override public void done(Object found) {
+                String text = clean[0];
+                if (found instanceof OpenNodes.Import) go(new ReviewScreen((OpenNodes.Import) found, null));
+                else if (found == Incoming.TASK) go(new EntryScreen(text));
+                else if (found == Incoming.SERIES) go(new ScanScreen(text));
+                else if (found == Incoming.SUBSCRIPTION) go(new LoadScreen(OpenNodes.subscription(text), own && text.equals(raw)));
+                else if (found == Incoming.ANSWER) say(Lang.t("take_answer"), Ui.WAIT);
+                else say(Lang.t(found == Incoming.PAGE ? "take_page" : reason(raw)), Ui.BAD);
+            }
+            @Override public void failed(String code) { say(Problem.text(code), Ui.BAD); }
         });
+    }
+
+    /** The scanner has done its work, so Back must not lead to it. */
+    private void go(Screen next) {
+        if (top() instanceof ScanScreen) replace(next);
+        else open(next);
+    }
+
+    /** Why a text is not a list of keys: another kind of file deserves another word. */
+    private static String reason(String text) {
+        try { OpenNodes.parse(text); }
+        catch (OpenNodes.Failure failure) { return Problem.name(failure.code); }
+        return "error_generic";
+    }
+
+    /** A .pwopen bundle, a protected pool.pwb, plain text or a picture of a code. */
+    public void openFile(Uri uri) {
+        if (!"content".equals(uri.getScheme())) {
+            say(Problem.text("invalid_file"), Ui.BAD);
+            return;
+        }
+        top().run(() -> read(uri), null, new Look.Answer<Object>() {
+            @Override public void done(Object found) {
+                if (found instanceof String) take((String) found, false);
+                else if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
+                else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
+                else open(new PasswordScreen((PoolFile) found));
+            }
+            @Override public void failed(String code) { say(Problem.text(code.equals("failed") ? "invalid_file" : code), Ui.BAD); }
+        });
+    }
+
+    private Object read(Uri uri) throws IOException {
+        // Whoever got a code as a picture looks for it here as well. Any other kind comes from the content, not from a name.
+        String type = getContentResolver().getType(uri);
+        if (type != null && type.startsWith("image/")) return ScanScreen.read(this, uri);
+        SeekableByteChannel file = ShareFiles.open(this, uri);
+        try {
+            ByteBuffer head = ByteBuffer.allocate(4);
+            while (head.hasRemaining() && file.read(head) >= 0) { /* Four bytes tell a ZIP from the rest. */ }
+            file.position(0);
+            if (head.getInt(0) == 0x504B0304) {
+                Handoff bundle = new Handoff(file);
+                file = null; // read again later, piece by piece
+                return bundle;
+            }
+            if (file.size() > PoolFile.MAX_OPEN + 64) throw new OpenNodes.Failure("too_large");
+            byte[] bytes = Pool.readBytes(Channels.newInputStream(file), PoolFile.MAX_OPEN + 64);
+            try { return new PoolFile(new ByteArrayInputStream(bytes), true); }
+            catch (IllegalArgumentException broken) { throw new OpenNodes.Failure("invalid_file"); }
+        } finally {
+            if (file != null) file.close();
+        }
     }
 }

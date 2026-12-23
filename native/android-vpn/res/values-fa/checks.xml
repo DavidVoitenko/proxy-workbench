@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">سایت‌ها آدرس واقعی شما را می‌بینند. باز هم بررسی شود؟</string>
+    <string name="site_server_opens">از راه این سرور باز می‌شود</string>
+    <string name="site_server_refuses">سایت آدرس این سرور را نمی‌پذیرد</string>
+    <string name="site_find">پیدا کردن سروری که این سایت را باز کند</string>
+    <string name="site_direct">بررسی بدون سرور</string>
+    <string name="site_direct_opens">بدون سرور هم باز می‌شود</string>
+    <string name="trouble_site_silent">این سایت با هیچ‌کدام از سرورهایی که امتحان کردیم باز نشد. پروکسی شخصی با آدرس خانگی اغلب کمک می‌کند.</string>
+    <string name="note_closed">هیچ سروری پاسخ نمی‌دهد؛ اینترنت بسته است</string>
+    <string name="note_closed_more">برنامه همچنان جست‌وجو می‌کند. بدون سرور، سایت‌ها آدرس شما را می‌بینند.</string>
+    <string name="note_closed_search">برنامه همچنان جست‌وجو می‌کند.</string>
+    <string name="note_open">باز کردن بدون سرور</string>
+    <string name="sign_in_past">فقط همین صفحه از VPN عبور می‌کند</string>
+    <string name="trouble_clock">تاریخ یا ساعت گوشی درست نیست و سایت‌ها باز نمی‌شوند.</string>
+    <string name="help_date">تنظیم تاریخ</string>
+    <string name="health_clock">تاریخ گوشی درست نیست</string>
+    <string name="auto_step_block">برای پنهان ماندن آدرستان در همه لحظه‌ها، «مسدود کردن اتصال‌های بدون VPN» را هم روشن کنید</string>
+    <string name="auto_block_hint">در این صورت، برنامه‌هایی که بیرون از VPN گذاشته‌اید اینترنت ندارند. برای خاموش کردن این گزینه‌ها، به همان بخش بروید.</string>
+    <string name="auto_is_on">«VPN همیشه‌روشن» روشن است</string>
+    <string name="auto_is_locked">«VPN همیشه‌روشن» روشن است و همه اتصال‌ها از VPN عبور می‌کنند</string>
+    <string name="auto_silent">اعلان‌ها خاموش‌اند</string>
+    <string name="auto_silent_hint">اگر VPN قطع شود، باخبر نمی‌شوید</string>
+    <string name="auto_battery">VPN خودش قطع می‌شود؟</string>
+    <string name="auto_battery_hint">به این برنامه اجازه دهید بدون محدودیت باتری کار کند</string>
+    <string name="routes_lock">حتی وقتی برنامه اجرا نمی‌شود</string>
+    <string name="routes_lock_hint">فقط خود Android می‌تواند این کار را انجام دهد</string>
+    <string name="review_over">فهرست حداکثر %1$s سرور دارد. اضافه‌نشده: %2$s.</string>
+    <string name="review_add_alive">افزودن سرورهای فعال: %1$s</string>
+    <string name="review_add_all">افزودن همه: %1$s</string>
+    <string name="home_unproven">کشور تأیید نشده است</string>
+</resources>
