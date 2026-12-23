@@ -307,6 +307,13 @@ class Walk:
         self.sh(f'appops set {APP} ACTIVATE_VPN allow')
         self.sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
 
+    #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
+    MORE = ('share_title', 'check_title', 'site_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server', 'auto_title', 'look_title', 'support_title',
+            'project_title', 'expert_title')
+    INSIDE = [('expert_title', name) for name in ('guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
+                                                 'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
+        + [('support_title', name) for name in ('risk_title', 'receive_title', 'entry_title', 'licences_title')]
+
     def pages(self):
         """Each page once, the first thing that a person does."""
         self.start()
@@ -318,28 +325,29 @@ class Walk:
         nodes = self.step('countries')
         self.tab(2)
         self.step('more')
-        for name in ('share_title', 'check_title', 'proxies_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title', 'language',
-                     'theme', 'support_title', 'menu_update', 'expert_title'):
+        for name in self.MORE:
             self.page(name)
+        for path in self.INSIDE:
+            self.page(*path)
         self.tab(0)
         self.step('home again')
-        if self.press('site_title'):
-            self.step('a site does not open')
-            self.swipe()
-            self.step('a site does not open, lower')
-            self.back()
-        self.tab(0)
 
-    def page(self, name, suffix=''):
+    def page(self, *path, suffix=''):
         self.tab(2)
         time.sleep(.6)
-        if not self.press(name):
-            self.step(name + suffix + ' has no row')
-            return
+        name = path[-1]
+        for row in path:
+            if not self.press(row):
+                self.step(name + suffix + ' has no row')
+                self.fresh()
+                return
+            time.sleep(.6)
         self.step(name + suffix, wait=1.3)
         self.swipe()
         self.step(name + suffix + ', lower', wait=.6)
-        self.back()
+        for _ in path:
+            self.back()
+            time.sleep(.4)
         nodes = self.step(name + suffix + ', back', picture=False)
         if not self.find(nodes, 'face_countries'):
             self.fresh()
@@ -350,8 +358,7 @@ class Walk:
         """Presses everything on every page behind "More", two pages deep."""
         end = time.time() + seconds
         seen = set()
-        queue = [[name] for name in ('check_title', 'proxies_title', 'ai_title', 'share_title', 'more_apps', 'menu_sites', 'help_own_server', 'auto_title',
-                                     'support_title', 'menu_update', 'expert_title')] + [['@site_title']]
+        queue = [[name] for name in self.MORE if name != 'look_title'] + [list(path) for path in self.INSIDE]
         skip = {text for name in self.SKIP for text in TEXTS.get(name, [])}
         while queue and time.time() < end:
             path = queue.pop(0)
@@ -495,7 +502,7 @@ class Walk:
     def looks(self):
         """The other theme, and languages with long words, with other signs and from right to left."""
         for theme in ('theme_light', 'language_phone', 'theme_dark'):
-            self.go(['theme'])
+            self.go(['look_title'])
             if not self.press(theme):
                 continue
             self.step(theme, wait=1.5)
@@ -506,10 +513,10 @@ class Walk:
                     self.tab(page)
                     self.step(f'{theme}, phone at night: {mode}, tab {page}', wait=1.6)
             if theme == 'theme_light':
-                for name in ('share_title', 'check_title', 'proxies_title', 'ai_title', 'more_apps', 'menu_sites', 'help_own_server', 'support_title', 'menu_update', 'expert_title'):
-                    self.page(name, ', light')
+                for path in [(name,) for name in self.MORE] + self.INSIDE:
+                    self.page(*path, suffix=', light')
         self.sh('cmd uimode night no')
-        self.go(['language'])
+        self.go(['look_title'])
         for word in ('English', 'Deutsch', '中文', 'العربية', 'Русский'):
             if not self.press(word):
                 continue
@@ -522,9 +529,9 @@ class Walk:
             self.tab(0 if word == 'العربية' else 2)
             time.sleep(1)
             nodes = self.dump()
-            if not self.press('language', nodes=nodes):
+            if not self.press('look_title', nodes=nodes):
                 self.fresh()
-                self.go(['language'])
+                self.go(['look_title'])
             time.sleep(1)
         self.fresh()
 
@@ -543,8 +550,9 @@ class Walk:
             for page in (0, 2):
                 self.tab(page)
                 self.step(f'font {scale}, tab {page}', wait=1.8)
-        for name in ('more_apps', 'menu_sites', 'help_own_server', 'support_title'):
-            self.go([name])
+        for path in (['more_apps'], ['expert_title', 'menu_sites'], ['help_own_server'], ['support_title']):
+            name = path[-1]
+            self.go(path)
             self.sh('settings put system user_rotation 1')
             self.step(f'{name}, turned', wait=1.8)
             self.sh('settings put system user_rotation 0')
@@ -570,7 +578,7 @@ class Walk:
         self.step('no network', wait=6)
         self.tab(1)
         self.step('no network, countries')
-        self.page('menu_update', ' without a network')
+        self.page('expert_title', 'menu_update', suffix=' without a network')
         self.sh('svc wifi enable; svc data enable')
         self.tab(0)
         self.step('the network is back', wait=10)
