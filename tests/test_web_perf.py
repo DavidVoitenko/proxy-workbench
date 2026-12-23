@@ -167,7 +167,7 @@ class ApiEtagCaptureTests(unittest.TestCase):
     """api() itself: a null tag must still capture the ETag from the first 200."""
 
     def setUp(self):
-        self.source = ws.js_slice("const UNCHANGED", "function showTab")
+        self.source = ws.js_slice("const UNCHANGED", "/* Proxy Workbench — Micro-Interaction Kit")
 
     def run_api(self, script, tail):
         return ws.run_node(

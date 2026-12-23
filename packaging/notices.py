@@ -338,7 +338,9 @@ def python_parts(entries, *, own=(ROOT,), strict=True):
         path, base = _real(source), os.path.basename(os.path.realpath(source))
         extension = '.cpython-' in base or base.endswith(('.py', '.pyc', '.pyd', '.pyi')) or '.abi3.' in base
         native = not extension and re.search(r'\.(?:so|dylib|dll)(?:\.|$)|^Python$', base, re.I)
-        library_part = _system(base) if native else None
+        # A module of OpenSSL is just called `legacy`. Its folder tells whose it is.
+        module = os.path.basename(os.path.dirname(source)) == 'ossl-modules'
+        library_part = _system('libcrypto' if module else base) if native else None
         if native and re.search(r'readline|gdbm', base, re.I) and not library_part:
             _system(base)
         found = owners.get(path)

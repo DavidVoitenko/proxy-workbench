@@ -50,47 +50,19 @@ intel_python() { arch -x86_64 "$work/venv/bin/python" -IB "$@"; }
 intel_python -c 'import platform; assert platform.machine() == "x86_64"'
 ```
 
-The pinned `cryptography==51.0.1` has no Intel macOS wheel on PyPI.
-Place the source archives from [OpenSSL](https://github.com/openssl/openssl/releases/tag/openssl-3.5.10)
-and [PyPI](https://pypi.org/project/cryptography/51.0.1/#files) in
-`$work`. Check their SHA-256 values before unpacking them. Use a private
-prefix for both OpenSSL libraries and the matching headers.
+The pinned `cryptography==51.0.1` has no Intel macOS wheel on PyPI. Left
+alone, pip compiles it with the OpenSSL of Homebrew, which runs only on the
+macOS of the build machine or later. The app promises macOS 11, so
+[intel_cryptography.py](../../packaging/intel_cryptography.py) compiles
+OpenSSL for macOS 11 and puts it inside the library. It takes the version
+and options of the ready wheels and checks the SHA-256 of the source. Put a
+Rust toolchain with the `x86_64-apple-darwin` standard library on `PATH`.
+CI and the release run the same script before the other dependencies.
 
 ```sh
-(cd "$work" && shasum -a 256 -c - <<'HASHES'
-809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz
-1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483  cryptography-51.0.1.tar.gz
-HASHES
-) || exit 1
-tar -xf "$work/openssl-3.5.10.tar.gz" -C "$work"
-tar -xf "$work/cryptography-51.0.1.tar.gz" -C "$work"
-export MACOSX_DEPLOYMENT_TARGET=11.0
-export OPENSSL_DIR="$work/openssl" OPENSSL_STATIC=0
-(cd "$work/openssl-3.5.10" &&
-  ./Configure darwin64-x86_64-cc shared no-tests --prefix="$OPENSSL_DIR" \
-    --openssldir="$OPENSSL_DIR/ssl" &&
-  make -j 4 build_sw && make install_sw)
-lipo -archs "$OPENSSL_DIR/lib/libssl.3.dylib"
-lipo -archs "$OPENSSL_DIR/lib/libcrypto.3.dylib"
-```
-
-Both commands must report `x86_64`. Keep that prefix in place through
-packaging. Put a Rust toolchain with the `x86_64-apple-darwin` standard
-library on `PATH`. The local check used Rust 1.99.1 and vendored all
-33 registry crates using the SHA-256 values in `Cargo.lock`. If starting
-with an empty Cargo cache, populate it with `cargo fetch --locked
---manifest-path "$work/cryptography-51.0.1/Cargo.toml"` before the offline
-Rust build.
-
-```sh
-export PATH="$work/venv/bin:$PATH" ARCHFLAGS="-arch x86_64"
-export PYO3_PYTHON="$work/venv/bin/python" CARGO_NET_OFFLINE=true
-intel_python -m pip install 'maturin==1.16.0' 'cffi==2.1.1' 'setuptools==84.2.1'
-(cd "$work/cryptography-51.0.1" &&
-  maturin build --frozen --target x86_64-apple-darwin --release \
-    -i "$PYO3_PYTHON" --out "$work/wheels")
-intel_python -m pip install "$work"/wheels/cryptography-*.whl \
-  -r requirements.txt 'PyInstaller==6.22.3'
+export PATH="$work/venv/bin:$PATH"
+intel_python packaging/intel_cryptography.py
+intel_python -m pip install -r requirements.txt 'PyInstaller==6.22.3'
 intel_python -m pip check
 ```
 
@@ -101,6 +73,11 @@ intel_python packaging/build_macos.py --arch x86_64 --dist dist --no-dmg
 codesign --verify --deep --strict 'dist/Proxy Workbench.app'
 intel_python packaging/verify_release.py dist/*-macos-x86_64.manifest.json
 ```
+
+The builder reads the oldest supported macOS of each native file, also of
+the packed network component. It stops when one needs a newer system than
+`LSMinimumSystemVersion` in `Info.plist` promises. This applies to both
+architectures.
 
 The builder checks the packaged explanation helper, starts the app with a
 temporary profile, fetches the loopback page and service catalog, and checks

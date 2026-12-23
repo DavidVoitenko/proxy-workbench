@@ -6,6 +6,7 @@ import subprocess
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+import zoneinfo  # noqa: F401  It asks for the settings of the real system once, so before a test calls it Linux.
 
 from proxy_workbench import vpn_linux_status as status
 

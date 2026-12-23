@@ -167,7 +167,7 @@ class DiagnosticPanelTests(unittest.TestCase):
     def test_only_the_latest_report_is_shown_and_saving_uses_the_reviewed_text(self):
         script = (ws.js_slice('function applyProgressWidths(', 'function jobProgressBar(')
                   + ws.js_slice('function failureText(', 'function serverCodeText(')
-                  + ws.js_slice('let diagState =', 'let deskState ='))
+                  + ws.js_slice('let diagState =', "// Protection from strangers' servers"))
         ws.node_ok(r"""
 const assert = require('node:assert/strict');
 const fields={}, lang='en', fmt=String, calls=[], replies=[];

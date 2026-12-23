@@ -462,6 +462,14 @@ class MeasuredTests(base.Case):
         view = until(lambda: (found := self.view())['code'] and found)
         self.assertEqual(view['reason'], 'clock_wrong')
 
+    def test_a_failed_look_at_the_clock_does_not_hold_the_answer_back(self):
+        base.Session.alive, base.Session.answer = set(), 'timeout'
+        self.ok('add', text=link('One'))
+        with mock.patch.object(service_truth, 'clock_wrong', mock.AsyncMock(side_effect=RuntimeError('unexpected'))):
+            self.ok('start', system_proxy=False)
+            view = until(lambda: (found := self.view())['code'] and found)
+        self.assertEqual((view['code'], view['reason'], view['running']), ('no_working_node', 'timeout', False))
+
     def test_a_call_is_not_cut_by_a_change_that_can_wait(self):
         flows = iter([{'a': (10, 10), 'b': (0, 0)}, {'a': (90000, 80000), 'b': (90000, 0)}, {'a': (1, 1)}, {'a': (1, 1)}])
         found = SimpleNamespace(connection=SimpleNamespace(session=SimpleNamespace(datagrams=lambda: next(flows))))

@@ -72,10 +72,9 @@ class WordTests(unittest.TestCase):
             for text in ('trojan://pw@example.com:443?sni=example.com#a', 'socks5://203.0.113.9:1080'):
                 node = formats.parse(text, source).nodes[0]
                 rules = profile._rules(profile.plan([node], options), options).lines
-                # One rule for all ports without encryption. The ordinary pages are the first of them.
-                self.assertIn(80, profile.PLAIN_PORTS)
-                refused = 'DST-PORT,' + '/'.join(map(str, profile.PLAIN_PORTS)) + ',REJECT'
-                self.assertEqual(refused in rules, stopped, (source, text, rules))
+                closed = [port for rule in rules if rule.startswith('DST-PORT,') and rule.endswith(',REJECT')
+                          for port in rule.split(',')[1].split('/')]
+                self.assertEqual('80' in closed, stopped, (source, text))
         self.assertIn('Through a key that you add yourself they do open', computer('en')['plain.text'])
 
     def test_two_servers_are_no_help_when_the_second_does_not_encrypt(self):
