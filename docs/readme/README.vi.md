@@ -215,7 +215,7 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [Cùng một nút trên điện thoại](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Ứng dụng riêng, không cần máy tính hay tài khoản, có 18 ngôn ngữ.
 - [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí.
@@ -234,8 +234,13 @@ Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hư
 - [Trang web bắt buộc phải mở](../phone/phone-extras.md)<sup>EN</sup>. Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.
 - [Chặn quảng cáo và công cụ theo dõi](../phone/phone-extras.md)<sup>EN</sup>. Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.
 - [Cuộc gọi và trò chơi](../phone/phone-extras.md)<sup>EN</sup>. Sau khi kết nối, ứng dụng cho biết chúng có hoạt động qua máy chủ này không.
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Your own servers, stars and settings move with one code.
 - [Nút trong cài đặt nhanh](../phone/phone-extras.md)<sup>EN</sup>. Chạm một lần để bật hoặc tắt VPN.
 - [Android TV và Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Cùng ứng dụng đó, dùng điều khiển từ xa.
 - [Chia sẻ với người quen](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Có thể chuyển ứng dụng từ điện thoại này sang điện thoại khác ngay cả khi không có Internet.

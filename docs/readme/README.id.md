@@ -215,7 +215,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [Tombol yang sama di ponsel](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 18 bahasa.
 - [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis.
@@ -234,8 +234,13 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 - [Situs yang harus terbuka](../phone/phone-extras.md)<sup>EN</sup>. Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.
 - [Blokir iklan dan pelacak](../phone/phone-extras.md)<sup>EN</sup>. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
 - [Panggilan dan gim](../phone/phone-extras.md)<sup>EN</sup>. Setelah terhubung, aplikasi memberi tahu apakah panggilan dan gim dapat berfungsi lewat server ini.
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Your own servers, stars and settings move with one code.
 - [Tombol di setelan cepat](../phone/phone-extras.md)<sup>EN</sup>. Ketuk sekali untuk menyalakan atau mematikan VPN.
 - [Android TV dan Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Aplikasi yang sama, dengan kendali jarak jauh.
 - [Bagikan kepada orang di dekat Anda](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.

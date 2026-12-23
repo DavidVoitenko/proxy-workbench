@@ -62,8 +62,13 @@
     "android.must",
     "android.ads",
     "android.calls",
+    "android.task",
+    "android.beside",
     "android.pause",
     "android.rotate",
+    "android.autonet",
+    "android.quiet",
+    "android.move",
     "android.tile",
     "android.tv",
     "android.share"
@@ -409,12 +414,32 @@
     "Games and calls",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.html"
    ],
    "android.tile": [
@@ -843,12 +868,32 @@
     "Игры и звонки",
     "phone-extras.ru.html"
    ],
+   "android.task": [
+    "Выбор по задаче",
+    "start/phone-android.ru.html"
+   ],
+   "android.beside": [
+    "Раздать VPN",
+    "other-devices.ru.html#android-tv"
+   ],
    "android.pause": [
     "Пауза и быстрые кнопки",
     "start/phone-android.ru.html"
    ],
    "android.rotate": [
     "Новый адрес по часам",
+    "start/phone-android.ru.html"
+   ],
+   "android.autonet": [
+    "Сам в чужом Wi-Fi",
+    "start/phone-android.ru.html"
+   ],
+   "android.quiet": [
+    "Незаметное приложение",
+    "start/phone-android.ru.html"
+   ],
+   "android.move": [
+    "Перенести на другой телефон",
     "start/phone-android.ru.html"
    ],
    "android.tile": [
@@ -1277,12 +1322,32 @@
     "Дзвінки та ігри",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.uk.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.uk.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.uk.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.uk.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.uk.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.uk.html"
    ],
    "android.tile": [
@@ -1711,12 +1776,32 @@
     "Rozmowy i gry",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.pl.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.pl.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.pl.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.pl.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.pl.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.pl.html"
    ],
    "android.tile": [
@@ -2145,12 +2230,32 @@
     "Anrufe und Spiele",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.de.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.de.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.de.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.de.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.de.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.de.html"
    ],
    "android.tile": [
@@ -2579,12 +2684,32 @@
     "Appels et jeux",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.fr.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.fr.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.fr.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.fr.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.fr.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.fr.html"
    ],
    "android.tile": [
@@ -3013,12 +3138,32 @@
     "Llamadas y juegos",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.es.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.es.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.es.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.es.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.es.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.es.html"
    ],
    "android.tile": [
@@ -3447,12 +3592,32 @@
     "Chamadas e jogos",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.pt.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.pt.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.pt.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.pt.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.pt.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.pt.html"
    ],
    "android.tile": [
@@ -3881,12 +4046,32 @@
     "Chiamate e giochi",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.it.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.it.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.it.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.it.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.it.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.it.html"
    ],
    "android.tile": [
@@ -4315,12 +4500,32 @@
     "Aramalar ve oyunlar",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.tr.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.tr.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.tr.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.tr.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.tr.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.tr.html"
    ],
    "android.tile": [
@@ -4749,12 +4954,32 @@
     "通話とゲーム",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.ja.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.ja.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.ja.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.ja.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.ja.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.ja.html"
    ],
    "android.tile": [
@@ -5183,12 +5408,32 @@
     "通话和游戏",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.zh-CN.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.zh-CN.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.zh-CN.html"
    ],
    "android.tile": [
@@ -5617,12 +5862,32 @@
     "تماس‌ها و بازی‌ها",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.fa.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.fa.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.fa.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.fa.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.fa.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.fa.html"
    ],
    "android.tile": [
@@ -6051,12 +6316,32 @@
     "المكالمات والألعاب",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.ar.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.ar.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.ar.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.ar.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.ar.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.ar.html"
    ],
    "android.tile": [
@@ -6485,12 +6770,32 @@
     "कॉल और गेम",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.hi.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.hi.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.hi.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.hi.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.hi.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.hi.html"
    ],
    "android.tile": [
@@ -6919,12 +7224,32 @@
     "Panggilan dan gim",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.id.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.id.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.id.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.id.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.id.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.id.html"
    ],
    "android.tile": [
@@ -7353,12 +7678,32 @@
     "Cuộc gọi và trò chơi",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.vi.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.vi.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.vi.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.vi.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.vi.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.vi.html"
    ],
    "android.tile": [
@@ -7787,12 +8132,32 @@
     "통화와 게임",
     "phone-extras.html"
    ],
+   "android.task": [
+    "For the task",
+    "start/phone-android.ko.html"
+   ],
+   "android.beside": [
+    "Share the VPN",
+    "other-devices.html#android-tv"
+   ],
    "android.pause": [
     "Pause and quick controls",
     "start/phone-android.ko.html"
    ],
    "android.rotate": [
     "New address by the clock",
+    "start/phone-android.ko.html"
+   ],
+   "android.autonet": [
+    "By itself in a strange Wi-Fi",
+    "start/phone-android.ko.html"
+   ],
+   "android.quiet": [
+    "An app that does not stand out",
+    "start/phone-android.ko.html"
+   ],
+   "android.move": [
+    "Move to another phone",
     "start/phone-android.ko.html"
    ],
    "android.tile": [
@@ -8145,8 +8510,13 @@
    "android.must": "**[Sites that must open](phone-extras.html).** Name up to four, and the app takes only a server that opens them all.",
    "android.ads": "**[Block ads and trackers](phone-extras.html).** The list comes with the app. Ads inside videos may stay.",
    "android.calls": "**[Games and calls](phone-extras.html).** Checks server response time for calls and games, finds a faster server and routes only a chosen game.",
+   "android.task": "**[For the task](start/phone-android.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[A button in the quick settings](phone-extras.html).** One tap turns the VPN on and off.",
    "android.tv": "**[Android TV and Google TV](other-devices.html#android-tv).** The same app, with the remote.",
    "android.share": "**[Share with someone close](start/without-internet.html).** The app goes from phone to phone even without internet.",
@@ -8354,8 +8724,13 @@
    "android.must": "**[Сайты, которые должны открываться](phone-extras.ru.html).** Назовите до четырёх, и приложение возьмёт только сервер, который открывает их все.",
    "android.ads": "**[Блокировка рекламы и слежки](phone-extras.ru.html).** Список лежит в приложении. Реклама внутри видео может остаться.",
    "android.calls": "**[Игры и звонки](phone-extras.ru.html).** Проверяет отклик сервера для звонков и игр, ищет более быстрый сервер и пускает через VPN только выбранную игру.",
+   "android.task": "**[Выбор по задаче](start/phone-android.ru.html).** Видео, звонки, игры или нейросети: приложение проверит несколько серверов и возьмёт подходящий.",
+   "android.beside": "**[Раздать VPN](other-devices.ru.html#android-tv).** Телевизор, приставка, компьютер или второй телефон открывают QR-код с экрана и видят шаги для себя.",
    "android.pause": "**[Пауза и быстрые кнопки](start/phone-android.ru.html).** Пауза на 5, 15 или 60 минут, автоотключение через час, кнопки в уведомлении и виджет.",
    "android.rotate": "**[Новый адрес по часам](start/phone-android.ru.html).** Меняет сервер на другой рабочий каждые 10, 30 или 60 минут без обрыва связи.",
+   "android.autonet": "**[Сам в чужом Wi-Fi](start/phone-android.ru.html).** VPN включается в незнакомых сетях, а дома, если хотите, выключается.",
+   "android.quiet": "**[Незаметное приложение](start/phone-android.ru.html).** Другой значок и имя, вход по отпечатку или коду телефона, кнопка «Стереть всё».",
+   "android.move": "**[Перенести на другой телефон](start/phone-android.ru.html).** Свои серверы, звёздочки и настройки переезжают одним кодом.",
    "android.tile": "**[Кнопка в быстрых настройках](phone-extras.ru.html).** Одно нажатие включает и выключает VPN.",
    "android.tv": "**[Android TV и Google TV](other-devices.ru.html#android-tv).** То же приложение, с пультом.",
    "android.share": "**[Поделиться с близким](start/without-internet.ru.html).** Приложение передаётся с телефона на телефон даже без интернета.",
@@ -8563,8 +8938,13 @@
    "android.must": "**[Сайти, які мають відкриватися](phone-extras.html).** Вкажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.",
    "android.ads": "**[Блокуйте рекламу й стеження](phone-extras.html).** Список уже є в застосунку. Реклама у відео може залишитися.",
    "android.calls": "**[Дзвінки та ігри](phone-extras.html).** Після підключення застосунок повідомить, чи працюють вони через цей сервер.",
+   "android.task": "**[For the task](start/phone-android.uk.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.uk.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.uk.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.uk.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.uk.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.uk.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Кнопка в швидких налаштуваннях](phone-extras.html).** Один дотик вмикає або вимикає VPN.",
    "android.tv": "**[Android TV і Google TV](other-devices.html#android-tv).** Той самий застосунок, керувати можна пультом.",
    "android.share": "**[Поділитися з близькою людиною](start/without-internet.uk.html).** Застосунок можна передати з телефона на телефон навіть без інтернету.",
@@ -8772,8 +9152,13 @@
    "android.must": "**[Strony, które muszą się otwierać](phone-extras.html).** Wpisz do czterech. Aplikacja wybierze tylko serwer otwierający je wszystkie.",
    "android.ads": "**[Blokowanie reklam i modułów śledzących](phone-extras.html).** Lista jest w aplikacji. Reklamy w filmach mogą się wyświetlać.",
    "android.calls": "**[Rozmowy i gry](phone-extras.html).** Po połączeniu aplikacja powie, czy działają przez ten serwer.",
+   "android.task": "**[For the task](start/phone-android.pl.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.pl.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.pl.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.pl.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.pl.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.pl.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Przycisk w szybkich ustawieniach](phone-extras.html).** Jedno dotknięcie włącza lub wyłącza VPN.",
    "android.tv": "**[Android TV i Google TV](other-devices.html#android-tv).** Ta sama aplikacja obsługiwana pilotem.",
    "android.share": "**[Przekaż aplikację bliskiej osobie](start/without-internet.pl.html).** Można ją wysłać z telefonu na telefon nawet bez internetu.",
@@ -8981,8 +9366,13 @@
    "android.must": "**[Websites, die sich öffnen müssen](phone-extras.html).** Geben Sie bis zu vier an. Die App nimmt nur einen Server, der sie alle öffnet.",
    "android.ads": "**[Werbung und Tracker blockieren](phone-extras.html).** Die Liste ist in der App enthalten. Werbung in Videos wird möglicherweise weiterhin angezeigt.",
    "android.calls": "**[Anrufe und Spiele](phone-extras.html).** Nach dem Verbinden sagt die App, ob sie über diesen Server funktionieren.",
+   "android.task": "**[For the task](start/phone-android.de.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.de.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.de.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.de.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.de.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.de.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Ein Knopf in den Schnelleinstellungen](phone-extras.html).** Einmal tippen, und das VPN wird ein- oder ausgeschaltet.",
    "android.tv": "**[Android TV und Google TV](other-devices.html#android-tv).** Dieselbe App, mit der Fernbedienung.",
    "android.share": "**[Mit einer nahestehenden Person teilen](start/without-internet.de.html).** Die App lässt sich auch ohne Internet von Telefon zu Telefon übertragen.",
@@ -9190,8 +9580,13 @@
    "android.must": "**[Sites à ouvrir absolument](phone-extras.html).** Indiquez-en jusqu’à quatre ; l’application ne choisit qu’un serveur qui les ouvre tous.",
    "android.ads": "**[Bloquer les publicités et les traqueurs](phone-extras.html).** La liste est incluse. Les publicités dans les vidéos peuvent rester.",
    "android.calls": "**[Appels et jeux](phone-extras.html).** Après la connexion, l’application indique s’ils passent par ce serveur.",
+   "android.task": "**[For the task](start/phone-android.fr.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.fr.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.fr.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.fr.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.fr.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.fr.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Bouton dans les réglages rapides](phone-extras.html).** Un appui active ou désactive le VPN.",
    "android.tv": "**[Android TV et Google TV](other-devices.html#android-tv).** La même application, avec la télécommande.",
    "android.share": "**[Partager avec un proche](start/without-internet.fr.html).** L’application passe d’un téléphone à l’autre, même sans internet.",
@@ -9399,8 +9794,13 @@
    "android.must": "**[Sitios que deben abrirse](phone-extras.html).** Indique hasta cuatro y la aplicación usará solo un servidor que los abra todos.",
    "android.ads": "**[Bloquee anuncios y rastreadores](phone-extras.html).** La aplicación incluye la lista. Puede que sigan apareciendo anuncios dentro de los vídeos.",
    "android.calls": "**[Llamadas y juegos](phone-extras.html).** Al conectarse, la app le indica si funcionan a través de ese servidor.",
+   "android.task": "**[For the task](start/phone-android.es.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.es.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.es.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.es.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.es.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.es.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Un botón en los ajustes rápidos](phone-extras.html).** Tóquelo para activar o desactivar la VPN.",
    "android.tv": "**[Android TV y Google TV](other-devices.html#android-tv).** La misma aplicación, con el mando a distancia.",
    "android.share": "**[Compartir con alguien cercano](start/without-internet.es.html).** La aplicación pasa de un teléfono a otro, incluso sin internet.",
@@ -9608,8 +10008,13 @@
    "android.must": "**[Sites que precisam abrir](phone-extras.html).** Informe até quatro; o aplicativo usa apenas servidores que abrem todos eles.",
    "android.ads": "**[Bloquear anúncios e rastreadores](phone-extras.html).** A lista já vem com o aplicativo. Anúncios dentro de vídeos podem continuar aparecendo.",
    "android.calls": "**[Chamadas e jogos](phone-extras.html).** Depois de conectar, o aplicativo informa se funcionam por esse servidor.",
+   "android.task": "**[For the task](start/phone-android.pt.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.pt.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.pt.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.pt.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.pt.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.pt.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Botão nos ajustes rápidos](phone-extras.html).** Um toque liga ou desliga a VPN.",
    "android.tv": "**[Android TV e Google TV](other-devices.html#android-tv).** O mesmo aplicativo, com o controle remoto.",
    "android.share": "**[Compartilhar com alguém próximo](start/without-internet.pt.html).** O aplicativo passa de um celular para outro até sem internet.",
@@ -9817,8 +10222,13 @@
    "android.must": "**[Siti che devono aprirsi](phone-extras.html).** Indicane fino a quattro: l’app sceglie solo un server che li apre tutti.",
    "android.ads": "**[Blocca pubblicità e sistemi di tracciamento](phone-extras.html).** L'elenco è incluso nell'app. La pubblicità dentro i video potrebbe restare.",
    "android.calls": "**[Chiamate e giochi](phone-extras.html).** Dopo la connessione, l’app ti dice se funzionano passando da questo server.",
+   "android.task": "**[For the task](start/phone-android.it.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.it.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.it.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.it.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.it.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.it.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Un pulsante nelle impostazioni rapide](phone-extras.html).** Basta un tocco per attivare o disattivare la VPN.",
    "android.tv": "**[Android TV e Google TV](other-devices.html#android-tv).** La stessa app, con il telecomando.",
    "android.share": "**[Condividere con una persona vicina](start/without-internet.it.html).** L’app passa da un telefono all’altro anche senza internet.",
@@ -10026,8 +10436,13 @@
    "android.must": "**[Mutlaka açılması gereken siteler](phone-extras.html).** En fazla dört site yazın; uygulama hepsini açan sunucuyu kullanır.",
    "android.ads": "**[Reklamları ve izleyicileri engelleyin](phone-extras.html).** Liste uygulamayla birlikte gelir. Videoların içindeki reklamlar kalabilir.",
    "android.calls": "**[Aramalar ve oyunlar](phone-extras.html).** Bağlandıktan sonra bu sunucudan geçip geçemediklerini gösterir.",
+   "android.task": "**[For the task](start/phone-android.tr.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.tr.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.tr.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.tr.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.tr.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.tr.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Hızlı ayarlara düğme ekleyin](phone-extras.html).** VPN’i tek dokunuşla açıp kapatın.",
    "android.tv": "**[Android TV ve Google TV](other-devices.html#android-tv).** Kumandayla aynı uygulama.",
    "android.share": "**[Yakınınızla paylaşın](start/without-internet.tr.html).** İnternet olmasa bile uygulamayı telefondan telefona aktarın.",
@@ -10235,8 +10650,13 @@
    "android.must": "**[必ず開くサイト](phone-extras.html)。** 最大 4 つ指定すると、すべて開けるサーバーだけを使います。",
    "android.ads": "**[広告と追跡をブロック](phone-extras.html)。** リストはアプリに付属します。動画内の広告は残ることがあります。",
    "android.calls": "**[通話とゲーム](phone-extras.html)。** 接続後、このサーバーで使えるかを知らせます。",
+   "android.task": "**[For the task](start/phone-android.ja.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.ja.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.ja.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ja.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.ja.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.ja.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[クイック設定のボタン](phone-extras.html)。** 1 回タップして VPN をオン・オフします。",
    "android.tv": "**[Android TV と Google TV](other-devices.html#android-tv)。** リモコンで同じアプリを使えます。",
    "android.share": "**[身近な人に渡す](start/without-internet.ja.html)。** インターネットがなくても、スマホからスマホへアプリを渡せます。",
@@ -10444,8 +10864,13 @@
    "android.must": "**[必须能打开的网站](phone-extras.html)。** 最多填写四个，应用只会选择能打开所有这些网站的服务器。",
    "android.ads": "**[屏蔽广告和跟踪器](phone-extras.html)。**应用自带屏蔽列表。视频中的广告可能仍会出现。",
    "android.calls": "**[通话和游戏](phone-extras.html)。** 连接后，应用会告诉您它们能否通过这台服务器连接。",
+   "android.task": "**[For the task](start/phone-android.zh-CN.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.zh-CN.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.zh-CN.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.zh-CN.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.zh-CN.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.zh-CN.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[快捷设置中的按钮](phone-extras.html)。** 点一下即可打开或关闭 VPN。",
    "android.tv": "**[Android TV 和 Google TV](other-devices.html#android-tv)。** 同一个应用，可用遥控器操作。",
    "android.share": "**[分享给身边的人](start/without-internet.zh-CN.html)。** 即使没有网络，也可以把应用从一部手机传到另一部。",
@@ -10653,8 +11078,13 @@
    "android.must": "**[سایت‌هایی که باید باز شوند](phone-extras.html).** حداکثر چهار سایت را نام ببرید تا برنامه فقط سروری را انتخاب کند که همهٔ آن‌ها را باز می‌کند.",
    "android.ads": "**[مسدود کردن تبلیغات و ردیاب‌ها](phone-extras.html).** فهرست همراه برنامه است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.",
    "android.calls": "**[تماس‌ها و بازی‌ها](phone-extras.html).** پس از اتصال، برنامه می‌گوید از راه این سرور وصل می‌شوند یا نه.",
+   "android.task": "**[For the task](start/phone-android.fa.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.fa.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.fa.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.fa.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.fa.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.fa.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[دکمه در تنظیمات سریع](phone-extras.html).** با یک لمس VPN روشن یا خاموش می‌شود.",
    "android.tv": "**[Android TV و Google TV](other-devices.html#android-tv).** همان برنامه، با کنترل از راه دور.",
    "android.share": "**[به یکی از نزدیکانتان بدهید](start/without-internet.html)<sup>EN</sup>.** برنامه حتی بدون اینترنت از یک گوشی به گوشی دیگر منتقل می‌شود.",
@@ -10862,8 +11292,13 @@
    "android.must": "**[مواقع يجب أن تفتح](phone-extras.html).** حدّد ما يصل إلى أربعة، ولن يستخدم التطبيق إلا خادمًا يفتحها كلها.",
    "android.ads": "**[حظر الإعلانات وأدوات التتبع](phone-extras.html).** تأتي القائمة مع التطبيق. قد تبقى الإعلانات داخل الفيديوهات.",
    "android.calls": "**[المكالمات والألعاب](phone-extras.html).** بعد الاتصال، يخبرك التطبيق إن كانت تعمل عبر هذا الخادم.",
+   "android.task": "**[For the task](start/phone-android.ar.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.ar.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.ar.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ar.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.ar.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.ar.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[زر في الإعدادات السريعة](phone-extras.html).** لمسة واحدة لتشغيل VPN أو إيقافه.",
    "android.tv": "**[Android TV وGoogle TV](other-devices.html#android-tv).** التطبيق نفسه، مع جهاز التحكم عن بُعد.",
    "android.share": "**[شارك التطبيق مع شخص قريب](start/without-internet.html)<sup>EN</sup>.** انقله من هاتف إلى آخر حتى من دون إنترنت.",
@@ -11071,8 +11506,13 @@
    "android.must": "**[ज़रूरी साइटें](phone-extras.html)।** चार तक साइटें बताएँ। ऐप सिर्फ़ उसी सर्वर से कनेक्ट होगा जो सभी को खोलता हो।",
    "android.ads": "**[विज्ञापन और ट्रैकर ब्लॉक करें](phone-extras.html)।** सूची ऐप के साथ आती है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।",
    "android.calls": "**[कॉल और गेम](phone-extras.html)।** कनेक्ट होने के बाद ऐप बताएगा कि वे इस सर्वर से चल पाएँगे या नहीं।",
+   "android.task": "**[For the task](start/phone-android.hi.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.hi.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.hi.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.hi.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.hi.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.hi.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[त्वरित सेटिंग में बटन](phone-extras.html)।** एक बार दबाकर VPN चालू या बंद करें।",
    "android.tv": "**[Android TV और Google TV](other-devices.html#android-tv)।** वही ऐप, रिमोट से चलाएँ।",
    "android.share": "**[पास के किसी व्यक्ति के साथ साझा करें](start/without-internet.html)<sup>EN</sup>।** ऐप बिना इंटरनेट के भी एक फ़ोन से दूसरे फ़ोन तक पहुँचता है।",
@@ -11280,8 +11720,13 @@
    "android.must": "**[Situs yang harus terbuka](phone-extras.html).** Sebutkan hingga empat situs. Aplikasi hanya memakai server yang dapat membuka semuanya.",
    "android.ads": "**[Blokir iklan dan pelacak](phone-extras.html).** Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.",
    "android.calls": "**[Panggilan dan gim](phone-extras.html).** Setelah terhubung, aplikasi memberi tahu apakah panggilan dan gim dapat berfungsi lewat server ini.",
+   "android.task": "**[For the task](start/phone-android.id.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.id.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.id.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.id.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.id.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.id.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Tombol di setelan cepat](phone-extras.html).** Ketuk sekali untuk menyalakan atau mematikan VPN.",
    "android.tv": "**[Android TV dan Google TV](other-devices.html#android-tv).** Aplikasi yang sama, dengan kendali jarak jauh.",
    "android.share": "**[Bagikan kepada orang di dekat Anda](start/without-internet.html)<sup>EN</sup>.** Aplikasi dapat dikirim dari satu ponsel ke ponsel lain tanpa internet.",
@@ -11489,8 +11934,13 @@
    "android.must": "**[Trang web bắt buộc phải mở](phone-extras.html).** Chỉ định tối đa bốn trang web. Ứng dụng chỉ chọn máy chủ mở được tất cả.",
    "android.ads": "**[Chặn quảng cáo và công cụ theo dõi](phone-extras.html).** Danh sách có sẵn trong ứng dụng. Quảng cáo trong video có thể vẫn còn.",
    "android.calls": "**[Cuộc gọi và trò chơi](phone-extras.html).** Sau khi kết nối, ứng dụng cho biết chúng có hoạt động qua máy chủ này không.",
+   "android.task": "**[For the task](start/phone-android.vi.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.vi.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.vi.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.vi.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.vi.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.vi.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[Nút trong cài đặt nhanh](phone-extras.html).** Chạm một lần để bật hoặc tắt VPN.",
    "android.tv": "**[Android TV và Google TV](other-devices.html#android-tv).** Cùng ứng dụng đó, dùng điều khiển từ xa.",
    "android.share": "**[Chia sẻ với người quen](start/without-internet.html)<sup>EN</sup>.** Có thể chuyển ứng dụng từ điện thoại này sang điện thoại khác ngay cả khi không có Internet.",
@@ -11698,8 +12148,13 @@
    "android.must": "**[꼭 열려야 하는 사이트](phone-extras.html).** 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.",
    "android.ads": "**[광고와 추적기 차단](phone-extras.html).** 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.",
    "android.calls": "**[통화와 게임](phone-extras.html).** 연결한 뒤 앱에서 이 서버를 통해 통화와 게임이 연결되는지 알려 줘요.",
+   "android.task": "**[For the task](start/phone-android.ko.html).** Video, calls, games or AI: the app checks several servers and takes the one that fits.",
+   "android.beside": "**[Share the VPN](other-devices.html#android-tv).** A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.",
    "android.pause": "**[Pause and quick controls](start/phone-android.ko.html).** Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.",
    "android.rotate": "**[New address by the clock](start/phone-android.ko.html).** Switches to another working server every 10, 30 or 60 minutes without dropping the connection.",
+   "android.autonet": "**[By itself in a strange Wi-Fi](start/phone-android.ko.html).** The VPN turns on in unknown networks and off at home, if you wish.",
+   "android.quiet": "**[An app that does not stand out](start/phone-android.ko.html).** Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.",
+   "android.move": "**[Move to another phone](start/phone-android.ko.html).** Your own servers, stars and settings move with one code.",
    "android.tile": "**[빠른 설정 버튼](phone-extras.html).** 한 번 눌러 VPN을 켜거나 끄세요.",
    "android.tv": "**[Android TV와 Google TV](other-devices.html#android-tv).** 같은 앱을 리모컨으로 사용할 수 있어요.",
    "android.share": "**[가까운 사람에게 공유](start/without-internet.html)<sup>EN</sup>.** 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.",

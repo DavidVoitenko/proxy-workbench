@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [手机上也能按同一个按钮](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 我们自己的应用，无需电脑或账号，支持 24 种语言。
 - [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。可选最快的服务器，也可从免费列表中选择任意国家/地区。
@@ -234,8 +234,13 @@ Linux · `sha256sum 'FILE'`
 - [必须能打开的网站](../phone/phone-extras.md)<sup>EN</sup>。 最多填写四个，应用只会选择能打开所有这些网站的服务器。
 - [屏蔽广告和跟踪器](../phone/phone-extras.md)<sup>EN</sup>。应用自带屏蔽列表。视频中的广告可能仍会出现。
 - [通话和游戏](../phone/phone-extras.md)<sup>EN</sup>。 连接后，应用会告诉您它们能否通过这台服务器连接。
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html). Your own servers, stars and settings move with one code.
 - [快捷设置中的按钮](../phone/phone-extras.md)<sup>EN</sup>。 点一下即可打开或关闭 VPN。
 - [Android TV 和 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 同一个应用，可用遥控器操作。
 - [分享给身边的人](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。

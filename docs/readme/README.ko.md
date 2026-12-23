@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [휴대폰에서도 같은 버튼](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). 컴퓨터나 계정 없이 사용하는 자체 앱이에요. 18개 언어를 지원해요.
 - [국가](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ko.html). 가장 빠른 국가나 무료 목록에 있는 국가를 선택하세요.
@@ -234,8 +234,13 @@ Linux · `sha256sum 'FILE'`
 - [꼭 열려야 하는 사이트](../phone/phone-extras.md)<sup>EN</sup>. 최대 네 개를 지정하면 앱이 모두 열리는 서버만 선택해요.
 - [광고와 추적기 차단](../phone/phone-extras.md)<sup>EN</sup>. 차단 목록이 앱에 포함되어 있어요. 동영상 안에 나오는 광고는 차단되지 않을 수 있어요.
 - [통화와 게임](../phone/phone-extras.md)<sup>EN</sup>. 연결한 뒤 앱에서 이 서버를 통해 통화와 게임이 연결되는지 알려 줘요.
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html). Your own servers, stars and settings move with one code.
 - [빠른 설정 버튼](../phone/phone-extras.md)<sup>EN</sup>. 한 번 눌러 VPN을 켜거나 끄세요.
 - [Android TV와 Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. 같은 앱을 리모컨으로 사용할 수 있어요.
 - [가까운 사람에게 공유](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. 인터넷이 없어도 휴대폰에서 휴대폰으로 앱을 전달할 수 있어요.

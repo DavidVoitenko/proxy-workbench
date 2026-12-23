@@ -215,7 +215,7 @@ As mesmas funções e outras, cada uma com seu guia:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [O mesmo botão no celular](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Um aplicativo nosso, sem computador nem cadastro.
 - [Países](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.pt.html). O mais rápido ou qualquer país das listas grátis.
@@ -234,8 +234,13 @@ As mesmas funções e outras, cada uma com seu guia:
 - [Sites que precisam abrir](../phone/phone-extras.md)<sup>EN</sup>. Informe até quatro; o aplicativo usa apenas servidores que abrem todos eles.
 - [Bloquear anúncios e rastreadores](../phone/phone-extras.md)<sup>EN</sup>. A lista já vem com o aplicativo. Anúncios dentro de vídeos podem continuar aparecendo.
 - [Chamadas e jogos](../phone/phone-extras.md)<sup>EN</sup>. Depois de conectar, o aplicativo informa se funcionam por esse servidor.
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html). Your own servers, stars and settings move with one code.
 - [Botão nos ajustes rápidos](../phone/phone-extras.md)<sup>EN</sup>. Um toque liga ou desliga a VPN.
 - [Android TV e Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. O mesmo aplicativo, com o controle remoto.
 - [Compartilhar com alguém próximo](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.pt.html). O aplicativo passa de um celular para outro até sem internet.

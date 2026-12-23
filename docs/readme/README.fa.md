@@ -225,7 +225,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [همان دکمه روی گوشی](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). برنامهٔ خودمان، بدون رایانه یا حساب کاربری، به ۱۸ زبان.
 - [کشورها](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.fa.html). سریع‌ترین کشور یا هر کشوری از فهرست‌های رایگان.
@@ -244,8 +244,13 @@ Linux · `sha256sum 'FILE'`
 - [سایت‌هایی که باید باز شوند](../phone/phone-extras.md)<sup>EN</sup>. حداکثر چهار سایت را نام ببرید تا برنامه فقط سروری را انتخاب کند که همهٔ آن‌ها را باز می‌کند.
 - [مسدود کردن تبلیغات و ردیاب‌ها](../phone/phone-extras.md)<sup>EN</sup>. فهرست همراه برنامه است. ممکن است تبلیغات داخل ویدیوها باقی بمانند.
 - [تماس‌ها و بازی‌ها](../phone/phone-extras.md)<sup>EN</sup>. پس از اتصال، برنامه می‌گوید از راه این سرور وصل می‌شوند یا نه.
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html). Your own servers, stars and settings move with one code.
 - [دکمه در تنظیمات سریع](../phone/phone-extras.md)<sup>EN</sup>. با یک لمس VPN روشن یا خاموش می‌شود.
 - [Android TV و Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. همان برنامه، با کنترل از راه دور.
 - [به یکی از نزدیکانتان بدهید](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. برنامه حتی بدون اینترنت از یک گوشی به گوشی دیگر منتقل می‌شود.

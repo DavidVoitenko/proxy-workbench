@@ -215,7 +215,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>22</b></summary>
+<summary><b>Android</b> · <b>27</b></summary>
 
 - [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選べます。
@@ -234,8 +234,13 @@ Linux · `sha256sum 'FILE'`
 - [必ず開くサイト](../phone/phone-extras.md)<sup>EN</sup>。 最大 4 つ指定すると、すべて開けるサーバーだけを使います。
 - [広告と追跡をブロック](../phone/phone-extras.md)<sup>EN</sup>。 リストはアプリに付属します。動画内の広告は残ることがあります。
 - [通話とゲーム](../phone/phone-extras.md)<sup>EN</sup>。 接続後、このサーバーで使えるかを知らせます。
+- [For the task](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Video, calls, games or AI: the app checks several servers and takes the one that fits.
+- [Share the VPN](../phone/other-devices.md#android-tv)<sup>EN</sup>. A TV, a console, a computer or another phone opens the QR code from the screen and sees the steps for itself.
 - [Pause and quick controls](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Pause for 5, 15 or 60 minutes, turn off in an hour, notification buttons and a home screen widget.
 - [New address by the clock](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Switches to another working server every 10, 30 or 60 minutes without dropping the connection.
+- [By itself in a strange Wi-Fi](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). The VPN turns on in unknown networks and off at home, if you wish.
+- [An app that does not stand out](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Another sign and name, a lock with the fingerprint or code of the phone, and “Erase everything”.
+- [Move to another phone](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html). Your own servers, stars and settings move with one code.
 - [クイック設定のボタン](../phone/phone-extras.md)<sup>EN</sup>。 1 回タップして VPN をオン・オフします。
 - [Android TV と Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>。 リモコンで同じアプリを使えます。
 - [身近な人に渡す](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 インターネットがなくても、スマホからスマホへアプリを渡せます。
