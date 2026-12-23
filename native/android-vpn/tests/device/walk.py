@@ -823,7 +823,7 @@ class Walk:
         if not self.press('theme_light'):
             raise AssertionError('the light theme cannot be chosen')
         time.sleep(1.5)
-        if self.api >= 34:
+        if int(self.api) >= 34:
             self.picture = lambda name: ''      # The emulator itself ends when it takes a picture of the light home page.
         self.back()
         for index, name in enumerate(('home', 'countries', 'more')):
