@@ -937,7 +937,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])
