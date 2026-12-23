@@ -20,6 +20,7 @@ jobs:
           cd native/android-vpn/engine
           T=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
           gofmt -d . || true
-          go vet -mod=readonly -tags $T . || true
-          go test -mod=readonly -tags $T -count=1 . 2>&1 | tail -80; echo "FULL ${PIPESTATUS[0]}"
-          go test -mod=readonly -tags $T -count=1 -race -run 'Beside|Call|Placed|Prox|Seed' . 2>&1 | tail -40; echo "RACE ${PIPESTATUS[0]}"
+          go test -mod=readonly -tags $T -c -race -o ../race.bin .
+          for i in 1 2 3 4 5 6; do ../race.bin -test.run 'Beside|Call|Placed|Prox|Seed' > ../race$i.txt 2>&1 || true; done
+          grep -c "DATA RACE" ../race?.txt || true
+          cat ../race?.txt | grep -A60 "DATA RACE" | head -140
