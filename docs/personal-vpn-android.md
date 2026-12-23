@@ -215,8 +215,9 @@ first ones usually come within ten seconds.
   one that a site saw through the proxy. When no site told it, the page says **Country unknown**.
 * The search ends at 30 proxies or after four minutes. It stops when you leave the page, and nothing goes on in the
   background. **Find more** goes on behind the addresses that were asked already.
-* The first row chooses a country and the buttons below it **HTTP** or **SOCKS5**. Countries with a number have working
-  proxies now. For another one the app has to search, and it may find none.
+* The first row opens the list of countries, with a search, and the buttons below it choose **HTTP** or **SOCKS5**. Countries
+  with a number have working proxies now. For another one the app has to search, and it may find none. A search that runs
+  goes on for the country you choose.
 * Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
   check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
   servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
