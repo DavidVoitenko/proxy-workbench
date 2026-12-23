@@ -251,7 +251,7 @@ class Walk:
         for exact in (True, False):
             for node in nodes or []:
                 for own in (node.text, node.desc):
-                    if own and any(own == text if exact else own.startswith(text) for text in wanted):
+                    if own and any(own.casefold() == text.casefold() if exact else own.startswith(text) for text in wanted):  # Android 10 writes its buttons in capitals
                         target = node
                         while target and not target.click:
                             target = target.parent
@@ -749,6 +749,25 @@ class Walk:
         self.tab(0)
         self.step('the network is back', wait=10)
 
+    def task(self):
+        """What for: a server for calls while the VPN is on, then everything again."""
+        for row in ('task_calls', 'task_video', 'task_any'):
+            self.fresh()
+            self.tab(0)
+            time.sleep(.8)
+            nodes = self.dump()
+            if not (self.press('task_home_any', nodes=nodes, scroll=False) or any(self.press(name, scroll=False) for name in ('task_for_video', 'task_for_calls', 'task_for_games', 'task_for_ai'))):
+                raise AssertionError('the home page has no row for the task')
+            self.step('what for, ' + row, wait=1.2)
+            self.press(row)
+            self.step('chosen ' + row, wait=1)
+            for second in range(4):
+                time.sleep(4)
+                self.step(f'after {row}, {4 * (second + 1)} s', read=second == 3)
+            self.back()
+            self.tab(0)
+            self.step('home for ' + row, wait=1.2)
+
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
         def icon():
@@ -849,7 +868,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])
