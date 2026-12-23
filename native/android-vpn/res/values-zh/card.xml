@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">分享结果</string>
-    <string name="card_shows_vpn">图片显示您正在使用 VPN</string>
-    <string name="card_shows_proxies">图片显示您正在使用代理</string>
     <string name="card_safe_vpn">看到图片的人都会知道您在使用 VPN。请只在对您安全的地方展示。</string>
     <string name="card_safe_proxies">看到图片的人都会知道您在使用代理。请只在对您安全的地方展示。</string>
     <string name="card_square">方形</string>

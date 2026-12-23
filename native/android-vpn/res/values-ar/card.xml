@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">شارك النتيجة</string>
-    <string name="card_shows_vpn">تُظهر الصورة أنك تستخدم VPN</string>
-    <string name="card_shows_proxies">تُظهر الصورة أنك تستخدم بروكسيات</string>
     <string name="card_safe_vpn">سيعرف كل من يرى الصورة أنك تستخدم VPN. اعرضها فقط في الأماكن الآمنة لك.</string>
     <string name="card_safe_proxies">سيعرف كل من يرى الصورة أنك تستخدم بروكسيات. اعرضها فقط في الأماكن الآمنة لك.</string>
     <string name="card_square">مربعة</string>

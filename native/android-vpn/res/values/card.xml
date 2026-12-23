@@ -2,8 +2,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="card_share">Share the result</string>
-    <string name="card_shows_vpn">The picture shows that you use a VPN</string>
-    <string name="card_shows_proxies">The picture shows that you use proxies</string>
     <string name="card_safe_vpn">Everyone who sees the picture will know that you use a VPN. Show it only where that is safe for you.</string>
     <string name="card_safe_proxies">Everyone who sees the picture will know that you use proxies. Show it only where that is safe for you.</string>
     <string name="card_square">Square</string>
