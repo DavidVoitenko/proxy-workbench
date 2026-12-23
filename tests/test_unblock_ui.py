@@ -2327,7 +2327,7 @@ class Desktop(unittest.TestCase):
 
     def abroad(self, **auto):
         """Connected through a stranger's server in the Netherlands."""
-        self.stub.state['nodes'] = [node(1, name='x', source='public', last=passed(195), country='NL'), node(2, name='y', source='public', last=passed(204), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='x', source='public', last=passed(195), country='NL', country_checked=True), node(2, name='y', source='public', last=passed(204), country='NL', country_checked=True)]
         self.stub.state['session'].update(running=True, phase='connected', way='public', current=dict(self.stub.state['nodes'][0], latency_ms=195), address_hidden=True)
         rows = [dict(country='NL', count=5, own=0, working=2, latency_ms=195), dict(country='JP', count=20, own=0, working=0, latency_ms=None)]
         self.stub.replies['countries'] = dict(ok=True, countries=rows, usual=['FR'], chosen='NL', unnamed=265, due=False)
@@ -2835,7 +2835,7 @@ class Desktop(unittest.TestCase):
 
     def test_the_moment_before_the_system_is_switched_is_no_refusal(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL', country_checked=True)]
         self.stub.connected()
         session, headline = self.stub.state['session'], self.page.locator('#ob-headline')
         for value in (None, False):             # On a real Windows both were seen, for two seconds.
@@ -2851,7 +2851,7 @@ class Desktop(unittest.TestCase):
 
     def test_connected_says_country_speed_and_traffic(self):
         from playwright.sync_api import expect
-        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL')]
+        self.stub.state['nodes'] = [node(1, name='Mine', last=passed(84), country='NL', country_checked=True)]
         self.stub.connected()
         session = self.stub.state['session']
         session.update(way='key', mode='all', sites='connection', address_hidden=True, since=int(time.time()) - 75, up=1000, down=1000,

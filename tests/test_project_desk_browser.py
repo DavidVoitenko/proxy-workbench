@@ -257,7 +257,8 @@ class ProjectPages(unittest.TestCase):
         from playwright.sync_api import expect
         self.connected(connection=0)
         self.stub.replies['diagnose'] = dict(ok=False, code='core_failed', reason='secret-host.test, timeout, 192.0.2.77')
-        self.page.locator('#ob-home [data-ob-open=why]').click()
+        self.page.locator('#ob-home-ways').click()
+        self.page.locator('#ob-ways [data-ob-open=why]').click()
         self.page.locator('#ob-host').fill('example.org')
         self.page.locator('#ob-why-run').click()
         area = self.page.locator('#ob-why-message')
@@ -270,7 +271,8 @@ class ProjectPages(unittest.TestCase):
         from playwright.sync_api import expect
         self.connected(connection=0)
         self.stub.replies['diagnose'] = dict(ok=False, code='invalid_host')
-        self.page.locator('#ob-home [data-ob-open=why]').click()
+        self.page.locator('#ob-home-ways').click()
+        self.page.locator('#ob-ways [data-ob-open=why]').click()
         self.page.locator('#ob-host').fill('???')
         self.page.locator('#ob-why-run').click()
         expect(self.page.locator('#ob-why-message p').first).to_be_visible()
