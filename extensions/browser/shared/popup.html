@@ -14,7 +14,15 @@
         <span class="brand-name">Proxy Workbench</span>
       </div>
       <div class="top-controls">
-        <button type="button" class="chip-btn" id="lang-btn" aria-label="Language">EN</button>
+        <div class="lang-picker" id="lang-picker">
+          <button type="button" class="chip-btn lang-btn" id="lang-btn" aria-label="Language" aria-haspopup="menu" aria-expanded="false" aria-controls="lang-menu">
+            <span id="lang-btn-text">EN</span>
+            <svg class="lang-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2.5 4.5 6 8l3.5-3.5"/>
+            </svg>
+          </button>
+          <div class="lang-menu" id="lang-menu" role="menu" aria-label="Language" hidden></div>
+        </div>
         <button type="button" class="chip-btn icon-only" id="theme-btn" aria-label="Theme" title="Theme">
           <svg id="theme-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
@@ -40,14 +48,14 @@
       </div>
       <h1 class="status-title" id="status-title">Not connected</h1>
       <p class="status-detail" id="status-detail"></p>
-      <p class="status-meta" id="status-meta" hidden></p>
+      <p class="status-meta" id="status-meta" dir="ltr" hidden></p>
     </section>
 
     <div class="notice warn" id="stranger-banner" role="status" hidden></div>
     <div class="notice bad" id="error-banner" role="alert" hidden></div>
     <div class="notice warn" id="country-note" role="status" hidden></div>
 
-    <section class="card source-card" aria-label="Proxy source">
+    <section class="card source-card" id="source-card" aria-label="Proxy source">
       <div class="segmented" role="radiogroup" id="source-group" aria-label="Proxy source">
         <button type="button" role="radio" class="seg-btn" data-source="free" aria-checked="true" id="src-free">Free checked</button>
         <button type="button" role="radio" class="seg-btn" data-source="own" aria-checked="false" id="src-own">My proxy</button>
@@ -65,7 +73,7 @@
 
       <div id="panel-own" class="source-panel" hidden>
         <label class="field-label" for="own-paste" id="own-paste-label">Paste proxy line (optional)</label>
-        <input type="text" id="own-paste" class="input" autocomplete="off" spellcheck="false" placeholder="http://user:pass@host:8080">
+        <input type="text" id="own-paste" class="input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="http://user:pass@host:8080">
         <div class="grid-2">
           <div>
             <label class="field-label" for="own-scheme" id="own-scheme-label">Protocol</label>
@@ -76,19 +84,19 @@
           </div>
           <div>
             <label class="field-label" for="own-port" id="own-port-label">Port</label>
-            <input type="number" id="own-port" class="input" min="1" max="65535" value="8080">
+            <input type="number" id="own-port" class="input" dir="ltr" min="1" max="65535" value="8080">
           </div>
         </div>
         <label class="field-label" for="own-host" id="own-host-label">Host</label>
-        <input type="text" id="own-host" class="input" autocomplete="off" spellcheck="false" placeholder="proxy.example">
+        <input type="text" id="own-host" class="input" dir="ltr" autocomplete="off" spellcheck="false" placeholder="proxy.example">
         <div class="grid-2">
           <div>
             <label class="field-label" for="own-user" id="own-user-label">Login (optional)</label>
-            <input type="text" id="own-user" class="input" autocomplete="off" spellcheck="false">
+            <input type="text" id="own-user" class="input" dir="ltr" autocomplete="off" spellcheck="false">
           </div>
           <div>
             <label class="field-label" for="own-pass" id="own-pass-label">Password (optional)</label>
-            <input type="password" id="own-pass" class="input" autocomplete="off">
+            <input type="password" id="own-pass" class="input" dir="ltr" autocomplete="off">
           </div>
         </div>
         <div class="row row-space">
@@ -102,11 +110,11 @@
         <div class="grid-2">
           <div>
             <label class="field-label" for="gw-host" id="gw-host-label">Host</label>
-            <input type="text" id="gw-host" class="input" value="127.0.0.1" autocomplete="off" spellcheck="false">
+            <input type="text" id="gw-host" class="input" dir="ltr" value="127.0.0.1" autocomplete="off" spellcheck="false">
           </div>
           <div>
             <label class="field-label" for="gw-port" id="gw-port-label">Port</label>
-            <input type="number" id="gw-port" class="input" min="1" max="65535" value="8899">
+            <input type="number" id="gw-port" class="input" dir="ltr" min="1" max="65535" value="8899">
           </div>
         </div>
       </div>
@@ -127,11 +135,11 @@
           <p class="field-label" id="presets-label">Quick buttons</p>
           <div class="preset-grid" id="preset-grid"></div>
           <label class="field-label" for="custom-sites" id="custom-sites-label">Your sites (one domain per line)</label>
-          <textarea id="custom-sites" class="textarea" rows="3" spellcheck="false" placeholder="example.org"></textarea>
+          <textarea id="custom-sites" class="textarea" dir="ltr" rows="3" spellcheck="false" placeholder="example.org"></textarea>
         </div>
 
         <label class="field-label" for="bypass-sites" id="bypass-label">Bypass proxy</label>
-        <textarea id="bypass-sites" class="textarea" rows="2" spellcheck="false" placeholder="bank.example"></textarea>
+        <textarea id="bypass-sites" class="textarea" dir="ltr" rows="2" spellcheck="false" placeholder="bank.example"></textarea>
         <p class="hint" id="bypass-hint">Banks and local addresses go directly. localhost and private ranges are always direct.</p>
 
         <div class="row row-end">

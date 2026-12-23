@@ -101,9 +101,7 @@
     if (raw.theme === 'auto' || raw.theme === 'dark' || raw.theme === 'light') {
       base.theme = raw.theme;
     }
-    if (raw.lang === 'auto' || raw.lang === 'en' || raw.lang === 'ru') {
-      base.lang = raw.lang;
-    }
+    base.lang = PwbConstants.normalizeLangPref(raw.lang);
     return base;
   }
 
