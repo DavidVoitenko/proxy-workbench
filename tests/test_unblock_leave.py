@@ -524,6 +524,19 @@ class PlaceTests(unittest.TestCase):
         self.assertTrue((self.home / '.proxy-workbench/system-dns/a').exists())
         self.assertFalse((self.home / '.proxy-workbench/system-proxy').exists())
 
+    @unittest.skipIf(os.name == 'nt', 'Windows has no such file there')
+    def test_the_socket_that_a_crash_has_left_goes_too(self):
+        """On a real Ubuntu it stayed after a power cut: it is neither a file nor a folder."""
+        import socket
+        import tempfile
+        with tempfile.TemporaryDirectory(dir='/tmp') as short:          # Its address may have about a hundred characters.
+            folder = Path(short) / 'proxy-workbench'
+            folder.mkdir()
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as link:
+                link.bind(str(folder / 'desktop-control.sock'))
+            self.assertEqual(removal.wipe([removal.Place(folder, False)]), [])
+            self.assertFalse(folder.exists())
+
     def test_what_cannot_be_deleted_is_told(self):
         self.fill(self.home / 'proxy-workbench', 'a')
         with mock.patch.object(removal.shutil, 'rmtree'), mock.patch.object(removal.time, 'sleep'):

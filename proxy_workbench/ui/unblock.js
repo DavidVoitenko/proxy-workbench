@@ -288,14 +288,55 @@
     notice(area, {key, tone: 'bad', code: [code, error.reason].filter(Boolean).join(' · '), buttons});
   }
   // One action per lock. A long check has its own lock, so the list stays usable meanwhile.
+  // One thing at a time for each name, and no press gets lost in silence. The same button twice is one press. Another one
+  // waits for its turn and is answered at once. What the page only looks up by itself is no work: no button is off for it.
+  const turns = new Map();
+  /** The button, switch or form of the press that is being handled now, if somebody has pressed at all. */
+  function pressed() {
+    const event = globalThis.event;
+    return ['click', 'submit', 'change'].includes(event?.type) ? event.submitter || event.target?.closest?.('button, a, input, select, summary') || event.target : null;
+  }
+  function stand(lock, by) {
+    const line = turns.get(lock) || [], before = line.at(-1)?.over, turn = {by};
+    turn.over = new Promise(resolve => {
+      turn.leave = () => {
+        line.splice(line.indexOf(turn), 1);
+        if (!line.length) turns.delete(lock);
+        resolve();
+      };
+    });
+    line.push(turn);
+    turns.set(lock, line);
+    return {before, leave: turn.leave};
+  }
+  const again = (lock, by) => !by || turns.get(lock).some(turn => turn.by === by);
   async function work(area, run, lock = area) {
-    if (working.has(lock)) return;
+    const by = pressed();
+    if (turns.has(lock) && again(lock, by)) return;
+    const {before, leave} = stand(lock, by);
+    if (before) {
+      notice(area, {key: 'home.moment'});
+      render();
+      await before;
+    }
     working.add(lock);
     notice(area);
     render();
     schedule();
     try { await run(); } catch (error) { report(area, error); } finally {
       working.delete(lock);
+      leave();
+      render();
+    }
+  }
+  /** For what a section reads when it is opened. */
+  async function look(area, run) {
+    if (turns.has(area)) return;
+    const {leave} = stand(area, null);
+    render();
+    schedule();
+    try { await run(); } catch (error) { report(area, error); } finally {
+      leave();
       render();
     }
   }
@@ -3807,7 +3848,7 @@
       renderDesktopBits(session().phase === 'connected');
     }
   }
-  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || working.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
+  const active = () => running() || view?.restoring || view?.returning || view?.recovery || view?.dns_recovery || view?.auto?.running || turns.size > 0 || waiters.size > 0 || jobs().some(job => job.state === 'running') ||
     ['desync', 'telegram', 'tor', 'sharing'].some(name => tools()[name]?.running);
 
   async function read() {
@@ -4360,11 +4401,19 @@
       stepOrder = order;
     }
   }
-  async function mainButton() {
+  async function mainButton(by = pressed()) {
     if (!view || failed) return refresh();
     // First of all: a start after "Check and connect" holds the lock of that form during its whole download.
     if (flow) return halt(flow).catch(error => report('main', error));
-    if (working.has('main')) return;
+    // To disconnect is never kept waiting. Everything else begins when the work before it has ended.
+    if (working.has('main') && !running()) {
+      if (again('main', by)) return;
+      const {before, leave} = stand('main', by);
+      notice('main', {key: 'home.moment'});
+      await before;
+      leave();
+      return mainButton(by);
+    }
     if (auto().running && session().phase !== 'connected') {
       // The page was opened in the middle, or the application looks for another way by itself.
       stopping = true;
@@ -4557,8 +4606,7 @@
 
   let places = null;
   async function loadCountries() {
-    if (working.has('countries')) return;
-    await work('countries', async () => { places = await task('countries'); });
+    await look('countries', async () => { places = await task('countries'); });
     renderCountries();
   }
   /** Bars of a signal say the same as the word beside them. */
@@ -4623,8 +4671,8 @@
   const aiCodes = {site_country: 'country', site_refused: 'refused', site_captcha: 'human', site_rate_limited: 'wait', site_error: 'down', site_unreachable: 'silent', throttled: 'stalls',
     tls_intercepted: 'intercepted', block_page: 'silent', site_unclear: 'unclear'};
   async function loadAi() {
-    if (aiServices || working.has('ai')) return;
-    await work('ai', async () => { aiServices = await act('ai.services'); });
+    if (aiServices || turns.has('ai')) return;
+    await look('ai', async () => { aiServices = await act('ai.services'); });
     // What is needed already stays chosen.
     const now = list(aiServices?.services).filter(item => mustOpen().includes(item.site)).map(item => item.id);
     if (now.length) aiChosen = new Set(now);
@@ -5511,8 +5559,8 @@
     });
   }
   async function loadClients() {
-    if (el('phone-app').options.length || working.has('phone')) return;
-    await work('phone', async () => {
+    if (el('phone-app').options.length || turns.has('phone')) return;
+    await look('phone', async () => {
       clients ??= list((await act('share.clients')).clients);
       const platforms = [['ios', 'iPhone'], ['android', 'Android'], ['desktop', label('phone.computer')]];
       // Our own application is the shortest way, so its system comes first.
@@ -5976,8 +6024,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     });
   }
   async function loadEntry() {
-    if (entry || working.has('entry')) return;
-    await work('entry', async () => {
+    if (entry || turns.has('entry')) return;
+    await look('entry', async () => {
       entry = (await act('entry.state')).entry?.step || null;
       renderEntry();
     });
@@ -6005,7 +6053,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('handoff-public-run').disabled = true;
   }
   /** What the pages "Move to another computer" and "Remove everything" (leave.js) need from this one. */
-  const leaveBridge = {act, task, work, notice, label, node, button, size, saveFile, copy,
+  const leaveBridge = {act, task, work, look, notice, label, node, button, size, saveFile, copy,
     why: code => errorKeys.has(code) ? label(errorKeys.get(code)) : '',
     receive: () => openFile('move.open')};
   function openFile(title = 'receive.title') {
@@ -6544,8 +6592,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el('report-github').removeAttribute('href');
   }
   async function loadReport() {
-    if (reportChoices || working.has('report')) return;
-    await work('report', async () => {
+    if (reportChoices || turns.has('report')) return;
+    await look('report', async () => {
       reportChoices = list((await act('report.choices')).countries);
       fillReport();
     });
@@ -6614,7 +6662,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     renderLog();
     for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo']) {
-      el(name + '-message').parentElement.toggleAttribute('data-ob-busy', working.has(name));
+      el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
   }
 
@@ -6659,7 +6707,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   submit('mine-form', () => work('mine-proxy', () => submitKeys('mine-text', 'mine-proxy')));
   click('no-key', () => openSection('free'));
   for (const id of ['have-file', 'invite-file', 'own-open', 'own-file']) click(id, () => openFile());
-  click('connect', mainButton);
+  click('connect', () => mainButton());
   click('find-agree', () => findWay(true));
   click('find-private', () => findWay(false));
   click('find-cancel', closeConsent);
@@ -6713,7 +6761,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }));
   window.addEventListener('online', () => { if (view) render(); });
   window.addEventListener('offline', () => { if (view) render(); });
-  click('cancel', mainButton);
+  click('cancel', () => mainButton());
   click('review', event => {
     const action = el('review').dataset.action;
     if (!action) return;
@@ -6981,7 +7029,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
       await findProgram('psiphon-program', 'psiphon');
       await findProgram('psiphon-config', 'psiphon_config');
     },
-    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge), dns: () => dns || working.has('dns') || work('dns', readDns)};
+    tunnel: () => findProgram('tunnel-program', 'tunnel'), volunteer: () => findProgram('volunteer-program', 'volunteer'), 'phone-other': loadClients, countries: loadCountries, ai: loadAi, entry: loadEntry, report: loadReport, move: () => window.pwbLeave?.move(leaveBridge), undo: () => window.pwbLeave?.undo(leaveBridge), dns: () => dns || look('dns', readDns)};
   for (const row of page.querySelectorAll('details.ob-group, details.ob-section, details.ob-fold, #ob-phone-other')) {
     row.addEventListener('toggle', () => {
       if (!opened('phone')) hideCode();
