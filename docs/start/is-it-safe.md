@@ -1,0 +1,67 @@
+---
+layout: guide
+lang: en
+title: "How safe is it?"
+description: "Who sees which sites you open, what is fine through a stranger’s server and what is not, and what to do if you have already typed a password."
+entrance: both
+order: 15.5
+---
+
+# How safe is it?
+
+[Русский](is-it-safe.ru.md)
+
+A stranger's server is fine for sites and videos. Do not use it for passwords, your bank, work or documents.
+
+Strangers run the free servers and proxies. We do not know them and cannot vouch for them. The app takes their addresses from open lists on the internet. Nobody knows why a person has opened a server to everyone: a proxy may even be open by mistake.
+
+## Who sees what
+
+| Way | Who sees which sites you open | Good for | Not for |
+| --- | --- | --- | --- |
+| **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |
+| **Free proxy** | Its owner, a stranger, and your provider too: the link to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
+| **Paid proxy or VPN** | The seller, who also knows who paid. With a proxy without encryption, your provider too. | Whatever you would trust the seller with | Your bank and documents, unless you are sure of the seller |
+| **[Your own server](own-server.md)** | The hosting company sees where its traffic goes and knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
+| **Without a server** | Your provider, as usual. | Everything you do on the ordinary internet, your bank included | Hiding your address: sites see it |
+
+Why not torrents: everybody who shares the same file sees the address of the server, and its owner gets the complaints. A torrent program may also go past the connection and show your own address.
+
+## What protects you
+
+- **The lock in the browser.** On an `https://` page the owner of the server sees the name of the site, but not what you read and type. A page without the lock can be read and changed. If the browser warns about the certificate, close the page.
+- **Certificate checks.** Before connecting, the app opens a real site through the server and checks its certificate. A server that swaps it is not used.
+- **Pages without encryption.** On the computer the app does not let ordinary `http://` pages through a stranger's server: the owner could read and change them.
+- **Two servers.** On the computer the connection can go through two servers in a row. The first sees your address but not the sites, the second sees the sites but not your address. It is slower and does not help if both belong to one person.
+
+## What the app cannot do
+
+- Tell who runs a free server and what they record. A check shows that the server works, not that you can trust it.
+- Check every site. A server may forge one that was not checked, and then only the browser warns you.
+- Look after a proxy that you have copied into another program. These checks do not work there.
+- Hide you from a site you have signed in to.
+- Protect you from a virus in a file or from a fake site.
+- Hide from your provider that you use a VPN.
+
+## If you have already entered something through a stranger's server
+
+1. Disconnect. Do the rest over your ordinary internet.
+2. Change the password on that site, and everywhere else you use the same one.
+3. Turn on two-step sign-in: a password and a code.
+4. In the settings of the account, sign out all other devices.
+5. Was it a card? Call the bank on the number printed on the card.
+
+If the page had the lock and the browser gave no warning, most likely nobody saw the password. It is still worth changing.
+
+## What is up to you
+
+- **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.
+- **Other people's servers.** No attacks, no spam, no breaking in and no huge downloads through them. Others use them too.
+- **No warranty.** The app is free and comes without a warranty, as its licences say: [for the computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) and [for Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). This page is not legal advice.
+
+## Where to find this in the app
+
+- **On the computer:** **Internet → All ways and settings → How safe is it?** The same link is in the question before free servers and below the list of proxies.
+- **On the phone:** **More → Help → How safe is it?**
+
+Would you rather have no strangers at all? Take [a key from somebody you trust](i-have-a-key.md) or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).

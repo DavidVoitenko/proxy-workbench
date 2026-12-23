@@ -1251,6 +1251,10 @@ Under **Results**, open **Regional redirect review (HAR)** and select [**Compare
 
 ## Frequently asked questions
 
+### How safe are free servers and proxies?
+
+Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. In versions newer than 4.0.0 the same page is in the app: **Internet → All ways and settings**.
+
 ### How do I filter by country offline?
 
 Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries. [Issue 5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
