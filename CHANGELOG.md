@@ -79,6 +79,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
 - **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
 
+- Added a notebook with invented history data showing pass rates, latency distributions and unknown outcomes.
+
 ## [4.0.0] — 2026-12-23
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
