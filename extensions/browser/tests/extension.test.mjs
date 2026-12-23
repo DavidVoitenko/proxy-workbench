@@ -391,6 +391,7 @@ test('Chrome and Firefox adapters reject onMessage from foreign or tab senders',
     const apiStub = {
       runtime: {
         id: 'our-ext-id',
+        getURL: (page) => 'chrome-extension://our-ext-id/' + page,
         onMessage: { addListener: (fn) => { listener = fn; } },
       },
       proxy: { settings: {}, onError: { addListener: () => {} } },
@@ -415,10 +416,12 @@ test('Chrome and Firefox adapters reject onMessage from foreign or tab senders',
     assert.equal(listener({ op: 'x' }, null, () => {}), false, name + ' null sender');
     assert.equal(listener({ op: 'x' }, { id: 'evil-id' }, () => {}), false, name + ' foreign id');
     assert.equal(listener({ op: 'x' }, { id: 'our-ext-id', tab: { id: 1 } }, () => {}), false, name + ' tab sender');
+    assert.equal(listener({ op: 'x' }, { id: 'our-ext-id', tab: { id: 1 }, url: 'https://evil.example/' }, () => {}), false, name + ' script in a web page');
     assert.equal(calls.length, 0, name + ' dropped unauthorized senders');
 
     assert.equal(listener({ op: 'ok' }, { id: 'our-ext-id' }, () => {}), true, name + ' own popup sender');
     assert.equal(calls.length, 1, name + ' forwarded authorized sender');
+    assert.equal(listener({ op: 'ok' }, { id: 'our-ext-id', tab: { id: 2 }, url: 'chrome-extension://our-ext-id/popup.html' }, () => {}), true, name + ' own page in a tab');
   }
 });
 

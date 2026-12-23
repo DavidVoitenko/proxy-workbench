@@ -218,7 +218,9 @@
 
     function onMessage(handler) {
       browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (!sender || sender.id !== browser.runtime.id || sender.tab) return false;
+        // Our own pages only. The popup may stand in a tab as well, a script inside of a web page may not speak.
+        const api = browser.runtime;
+        if (!sender || sender.id !== api.id || (sender.tab && !String(sender.url || '').startsWith(api.getURL('')))) return false;
         return handler(message, sendResponse);
       });
     }

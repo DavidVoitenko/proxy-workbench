@@ -26,10 +26,18 @@ class BoundedLocalHTTPServer(LocalHTTPServer):
     """Cap accepted clients, including connections stalled before the first request."""
 
     max_connections = 16
+    #: Seconds that a client may stay silent in the middle of a request, or None for the servers that wait on purpose.
+    client_timeout = None
 
     def __init__(self, *args, **kwargs):
         self._capacity = threading.BoundedSemaphore(self.max_connections)
         super().__init__(*args, **kwargs)
+
+    def get_request(self):
+        request, client_address = super().get_request()
+        if self.client_timeout is not None:
+            request.settimeout(self.client_timeout)
+        return request, client_address
 
     def process_request(self, request, client_address):
         if not self._capacity.acquire(blocking=False):

@@ -98,16 +98,16 @@ class SecurityDeskHttpServersTests(unittest.TestCase):
         gui_srv = gui_app.make_server(self.data, port=0)
         self.addCleanup(lambda: (gui_srv.server_close(), gui_srv.app.close()))
         self.assertIsInstance(gui_srv, BoundedLocalHTTPServer)
-        self.assertIsNotNone(gui_srv.RequestHandlerClass.timeout)
-        self.assertGreater(gui_srv.RequestHandlerClass.timeout, 0)
-        self.assertLessEqual(gui_srv.RequestHandlerClass.timeout, 30)
+        self.assertIsNotNone(gui_srv.client_timeout)
+        self.assertGreater(gui_srv.client_timeout, 0)
+        self.assertLessEqual(gui_srv.client_timeout, 30)
 
         legacy_srv = api_server.make_api_server(self.data, '127.0.0.1', 0)
         self.addCleanup(legacy_srv.server_close)
         self.assertIsInstance(legacy_srv, BoundedLocalHTTPServer)
-        self.assertIsNotNone(legacy_srv.RequestHandlerClass.timeout)
-        self.assertGreater(legacy_srv.RequestHandlerClass.timeout, 0)
-        self.assertLessEqual(legacy_srv.RequestHandlerClass.timeout, 30)
+        self.assertIsNotNone(legacy_srv.client_timeout)
+        self.assertGreater(legacy_srv.client_timeout, 0)
+        self.assertLessEqual(legacy_srv.client_timeout, 30)
 
         v1_srv = apiv1.ApiV1(
             legacy_srv.workbench_service,
@@ -116,9 +116,9 @@ class SecurityDeskHttpServersTests(unittest.TestCase):
         ).make_server()
         self.addCleanup(v1_srv.server_close)
         self.assertIsInstance(v1_srv, BoundedLocalHTTPServer)
-        self.assertIsNotNone(v1_srv.RequestHandlerClass.timeout)
-        self.assertGreater(v1_srv.RequestHandlerClass.timeout, 0)
-        self.assertLessEqual(v1_srv.RequestHandlerClass.timeout, 30)
+        self.assertIsNotNone(v1_srv.client_timeout)
+        self.assertGreater(v1_srv.client_timeout, 0)
+        self.assertLessEqual(v1_srv.client_timeout, 30)
 
         # Verify bounded semaphore drops an excess idle connection immediately when saturated.
         class _TinyControl(apiv1.ControlHTTPServer):

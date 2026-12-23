@@ -206,7 +206,9 @@
 
     function onMessage(handler) {
       chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-        if (!sender || sender.id !== chrome.runtime.id || sender.tab) return false;
+        // Our own pages only. The popup may stand in a tab as well, a script inside of a web page may not speak.
+        const api = chrome.runtime;
+        if (!sender || sender.id !== api.id || (sender.tab && !String(sender.url || '').startsWith(api.getURL('')))) return false;
         return handler(message, sendResponse);
       });
     }
