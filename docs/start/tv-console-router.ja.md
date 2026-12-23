@@ -17,7 +17,7 @@ order: 18
 | --- | --- | --- |
 | [PlayStation（PS5、PS4）](playstation.ja.md)、[Nintendo Switch、Switch 2](nintendo-switch.ja.md)、プロキシ設定のあるテレビ | Androidスマホまたはパソコンのアドレスを使う | はい（またはスマホ） |
 | [Android TV、Google TV、テレビ端末、Fire TV](android-tv.ja.md) | テレビにアプリを直接入れる | いいえ |
-| [Xbox](xbox.ja.md)、[Android以外のテレビ（Samsung、LG）](android-tv.ja.md#tvs-without-android-samsung-lg-and-others) | Windowsのホットスポット、パソコンとのケーブル接続、またはルーター | はい、またはルーター |
+| [Xbox](xbox.ja.md)、[Android以外のテレビ（Samsung、LG）](android-tv.ja.md) | Windowsのホットスポット、パソコンとのケーブル接続、またはルーター | はい、またはルーター |
 | 家のすべての機器 | ルーターと自分のサーバーを使う | いいえ |
 
 短い機器別ガイド：[PlayStation](playstation.ja.md) · [Nintendo Switch](nintendo-switch.ja.md) · [Xbox](xbox.ja.md) · [Android TV、Samsung、LG](android-tv.ja.md)。

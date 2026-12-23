@@ -17,7 +17,7 @@ Une console ou un téléviseur ne peut pas toujours installer un VPN. Votre ordi
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse fournie par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
-| [Xbox](xbox.fr.md), [téléviseurs sans Android (Samsung, LG)](android-tv.fr.md#téléviseurs-sans-android-samsung-lg-et-autres) | Un point d’accès Windows, un câble relié à l’ordinateur ou un routeur | Oui, ou un routeur |
+| [Xbox](xbox.fr.md), [téléviseurs sans Android (Samsung, LG)](android-tv.fr.md) | Un point d’accès Windows, un câble relié à l’ordinateur ou un routeur | Oui, ou un routeur |
 | Toute la maison | Un routeur et votre propre serveur | Non |
 
 Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Android TV, Samsung et LG](android-tv.fr.md).
