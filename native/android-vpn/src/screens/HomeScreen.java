@@ -552,15 +552,24 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot, label, compact ? 14 : 15, 550);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(color);
-        line.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+        line.setPaddingRelative(ui.dp(13), ui.dp(low ? 5 : 7), ui.dp(11), ui.dp(low ? 5 : 7));
+        // A small glass button: a plain line of text looked like a caption, and nobody presses a caption.
+        boolean chosen = task != Task.Kind.ANY;
+        line.setBackground(ui.box(ui.dark ? (chosen ? 0x2E1FE0A0 : 0x1A9FE8D2) : (chosen ? 0x260E8F67 : 0x120E6B50),
+            ui.dark ? (chosen ? 0x8036F1B0 : 0x3D9FE8D2) : (chosen ? 0x800E8F67 : 0x330E6B50), 20));
         line.setCompoundDrawablePadding(ui.dp(7));
         android.graphics.drawable.Drawable sign = ui.line(task.icon());
         sign.setTint(color);
         sign.setBounds(0, 0, ui.dp(18), ui.dp(18));
-        line.setCompoundDrawablesRelative(sign, null, null, null);
+        android.graphics.drawable.Drawable open = ui.line("next");
+        open.setTint(color);
+        open.setAlpha(170);
+        open.setAutoMirrored(true);
+        open.setBounds(0, 0, ui.dp(14), ui.dp(14));
+        line.setCompoundDrawablesRelative(sign, null, open, null);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2, -2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(low ? 2 : 6);
+        middle.topMargin = ui.dp(low ? 4 : 10);
         line.setLayoutParams(middle);
         ui.touch(line, () -> app.open(new TaskScreen()));
         line.setContentDescription(Lang.join(t("task_title") + ":", label));

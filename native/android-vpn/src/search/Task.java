@@ -66,7 +66,7 @@ public final class Task {
                 case CALLS: return "call";
                 case GAMES: return "bolt";
                 case AI: return "spark";
-                default: return "globe";
+                default: return "apps";
             }
         }
 
