@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.screens.settings;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.proxyworkbench.vpn.RotateStore;
 import org.proxyworkbench.vpn.screens.NoKeyScreen;
 import org.proxyworkbench.vpn.screens.ReportScreen;
 import org.proxyworkbench.vpn.screens.Screen;
@@ -16,6 +17,7 @@ import org.proxyworkbench.vpn.search.Warp;
 import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.usb.UsbPanel;
 
@@ -32,6 +34,7 @@ public final class ExpertScreen extends Screen {
 
         LinearLayout ways = group(p, "expert_ways");
         p.row(ways, "double", Parts.GREEN, t("guard_two_title"), state(Shield.level(app) == Shield.Level.TWO, "hint_two"), "", () -> app.open(new ShieldScreen()));
+        p.row(ways, "swap", Parts.AZURE, t("rotate_title"), Rotate.summary(RotateStore.minutes(app)), "", () -> app.open(new RotateScreen()));
         p.row(ways, "guard", Parts.AZURE, t("help_warp"), state(Warp.accepted(app), "warp_hint"), "", () -> app.open(new WarpScreen()));
         if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), state(Tor.on(app), "tor_hint"), "", () -> app.open(new TorScreen()));
         LinearLayout strangers = p.bare(ways, null);

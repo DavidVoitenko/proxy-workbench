@@ -19,6 +19,7 @@ import org.proxyworkbench.vpn.screens.settings.ExpertScreen;
 import org.proxyworkbench.vpn.screens.settings.LanguageScreen;
 import org.proxyworkbench.vpn.screens.settings.LicencesScreen;
 import org.proxyworkbench.vpn.screens.settings.MustScreen;
+import org.proxyworkbench.vpn.screens.settings.RotateScreen;
 import org.proxyworkbench.vpn.screens.settings.RoutesScreen;
 import org.proxyworkbench.vpn.screens.settings.SafetyScreen;
 import org.proxyworkbench.vpn.screens.settings.ServicesScreen;
@@ -125,6 +126,7 @@ public final class MoreScreen extends Screen {
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
+            case "RotateScreen": return new RotateScreen();
             case "MustScreen": return new MustScreen();
             case "ShieldScreen": return new ShieldScreen();
             case "SafetyScreen": return new SafetyScreen();
