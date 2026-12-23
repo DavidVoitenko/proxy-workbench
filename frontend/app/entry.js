@@ -32,7 +32,11 @@ const messages = {
 
 // @include start-choice.js
 
+// @include safe.js
+
 // @include navigation-and-targets.js
+
+// @include all-tools.js
 
 // @include scan-control.js
 

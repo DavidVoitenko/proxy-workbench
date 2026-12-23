@@ -275,7 +275,7 @@ final class ProxiesScreen extends Screen {
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */
     private void copy(String text) {
         ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
-        app.notice(t("copied"));
+        app.notice(text.indexOf('\n') < 0 ? t("copied") : Lang.join(t("copied"), t("risk_copied"))); // a whole list goes to another app
     }
 
     private void check(ProxyFinder.Proxy proxy) { agreed(t("check"), false, () -> asked(proxy)); }

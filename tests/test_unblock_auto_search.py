@@ -172,8 +172,8 @@ class NetworkLookTests(Case):
         async def quic(network, *_, **options):
             return 'silent'
         with mock.patch.object(diagnose, 'whitelist', lambda network: real(network)), \
-                mock.patch.object(diagnose, 'BUSY', .05), mock.patch.object(diagnose, '_public', lambda ip: True), \
-                mock.patch.dict(service_auto.BUDGET, network=.3), \
+                mock.patch.object(diagnose, 'BUSY', .1), mock.patch.object(diagnose, '_public', lambda ip: True), \
+                mock.patch.dict(service_auto.BUDGET, network=1.0), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
                 mock.patch.object(diagnose_net.Network, 'quic', quic), \
                 mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
@@ -187,13 +187,13 @@ class NetworkLookTests(Case):
         async def silent(network, ip, port, name, **options):
             sent.append(name)
             answer = 'refused' if len(sent) % 2 else 'timeout'
-            await asyncio.sleep(.15)
+            await asyncio.sleep(.5)                             # One look fits into the time, two do not.
             return diagnose_net.Visit(answer)
         self.assertEqual(self.look(silent), 'offline')
         self.assertGreater(len(sent), len(set(sent)))           # It was in the second look when the time ran out.
 
         async def partly(network, ip, port, name, **options):
-            await asyncio.sleep(.15)
+            await asyncio.sleep(.5)
             allowed = name in diagnose.ALLOWED[:1]
             return diagnose_net.Visit('ok', 'ok') if allowed else diagnose_net.Visit('refused')
         self.assertEqual(self.look(partly), 'unknown')

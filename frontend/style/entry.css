@@ -59,6 +59,10 @@
 
 /* @include unblock.css */
 
+/* @include connection-rules.css */
+
+/* @include safe.css */
+
 /* @include shell-fit.css */
 
 /* @include kit-micro.css */
@@ -67,4 +71,11 @@
 
 /* @include shell-look.css */
 
+/* @include line-check.css */
+
 /* @include tools.css */
+
+/* @include panels.css */
+
+/* @include all-tools.css */
+/* @include leave.css */
