@@ -6,14 +6,16 @@ settings of the computer take no part.
 """
 from __future__ import annotations
 
-from contextlib import closing, suppress
+from contextlib import closing, contextmanager, suppress
 import ctypes
 from dataclasses import dataclass
 import os
 from pathlib import Path
 import plistlib
 import re
+import secrets
 import shutil
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -30,9 +32,13 @@ GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable
 #: The network component beside the programs on Windows: the archive of its authors, its licence, its source.
 CORE = re.compile(r'mihomo-[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.(?:zip|txt)')
 APP = PRODUCT_NAME + '.app'
-OLD = 'old'
+#: Where Windows lists the program. The number is the AppId of packaging/windows-installer.iss.
+UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\{6C0B2F1E-6C3B-4E3E-9E2B-7C7B1D0E5A21}_is1'
+OLD, LEFT = 'old', 'left'
 SEAL = 'portable-sha256.json'
 SMOKE_SECONDS, SETUP_SECONDS = 120, 900
+#: Set for the first start of a new version by the update. It reports a crash by its end and not with a window.
+QUIET = 'PWB_STARTED_BY_UPDATE'
 _HIDDEN = 0x08000000                    # CREATE_NO_WINDOW
 _MAC = {'PATH': '/usr/bin:/usr/sbin:/bin:/sbin', 'LC_ALL': 'C'}
 
@@ -124,6 +130,39 @@ def _run(command, *, timeout=SMOKE_SECONDS, env=None, cwd=None):
         return None                     # The system did not let it start, or it never ended.
 
 
+@contextmanager
+def without_windows(wanted):
+    """What starts here inherits that Windows itself shows no window about a missing file or a crash."""
+    kernel = ctypes.windll.kernel32 if wanted and sys.platform == 'win32' else None
+    before = kernel.SetErrorMode(0x8003) if kernel else 0
+    try:
+        yield
+    finally:
+        if kernel:
+            kernel.SetErrorMode(before)
+
+
+def end(child, place):
+    """End a new version that never came up, with everything it has started. It may wait behind a window forever."""
+    if sys.platform == 'win32':
+        if child is not None and child.poll() is None:
+            folder = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32')
+            _run([os.path.join(folder, 'taskkill.exe'), '/F', '/T', '/PID', child.pid], timeout=30)
+    elif place.kind == 'macos-app':             # `open` has started it and is long gone.
+        done = _run(['/bin/ps', '-axo', 'pid=,comm='], env=_MAC, timeout=30)
+        for line in done.stdout.decode('utf-8', 'replace').splitlines() if done else ():
+            pid, _, program = line.strip().partition(' ')
+            if program.strip().startswith(f'{place.target}/') and int(pid) not in (os.getpid(), os.getppid()):
+                with suppress(OSError):
+                    os.kill(int(pid), signal.SIGKILL)
+    elif child is not None and child.poll() is None:
+        with suppress(OSError):                 # It was started as the head of a group of its own.
+            os.killpg(child.pid, signal.SIGKILL)
+    if child is not None:
+        with suppress(subprocess.TimeoutExpired):
+            child.wait(timeout=20)
+
+
 def answers(program, version):
     """Whether this very file starts here and is the version it should be."""
     done = _run([program, '--version'])
@@ -132,10 +171,22 @@ def answers(program, version):
 
 
 def _folder(parent, name):
-    """A new private folder beside the program. A rename within one disk cannot stop in the middle."""
+    """A new private folder beside the program. A rename within one disk cannot stop in the middle.
+
+    Windows does not delete a program that still runs, but it lets go of its name. Such a leftover moves aside.
+    """
     folder = parent / name
     shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(mode=0o700)
+    if folder.is_dir():
+        aside = folder / LEFT
+        aside.mkdir(exist_ok=True)
+        for item in [item for item in folder.rglob('*') if item.is_file() and aside not in item.parents]:
+            with suppress(OSError):
+                os.replace(item, aside / f'{secrets.token_hex(4)}-{item.name}')
+        for item in folder.iterdir():
+            if item != aside:
+                shutil.rmtree(item, ignore_errors=True)
+    folder.mkdir(mode=0o700, exist_ok=True)
     return folder
 
 
@@ -143,6 +194,54 @@ def _component(folder):
     with suppress(OSError):
         return sorted(path.name for path in folder.iterdir() if CORE.fullmatch(path.name) and path.is_file())
     return []
+
+
+# -- the old program, after the new one has shown its page -----------------
+
+def _process(ident):
+    """(when it was started, its program) of a running process of Windows, else None. A number alone is used again."""
+    from ctypes import wintypes as w
+    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+    kernel.OpenProcess.restype, kernel.OpenProcess.argtypes = w.HANDLE, (w.DWORD, w.BOOL, w.DWORD)
+    handle = kernel.OpenProcess(0x1000 | 0x100000, False, ident)       # QUERY_LIMITED_INFORMATION | SYNCHRONIZE
+    if not handle:
+        return None
+    try:
+        times, path, size = [w.FILETIME() for _ in range(4)], ctypes.create_unicode_buffer(32768), w.DWORD(32768)
+        kernel.WaitForSingleObject.argtypes = w.HANDLE, w.DWORD
+        kernel.GetProcessTimes.argtypes = w.HANDLE, *[ctypes.POINTER(w.FILETIME)] * 4
+        kernel.QueryFullProcessImageNameW.argtypes = w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)
+        if (not kernel.WaitForSingleObject(handle, 0) or not kernel.GetProcessTimes(handle, *map(ctypes.byref, times))
+                or not kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size))):
+            return None                         # It has ended, and somebody only still holds its handle.
+        return times[0].dwHighDateTime << 32 | times[0].dwLowDateTime, path.value
+    finally:
+        kernel.CloseHandle.argtypes = (w.HANDLE,)
+        kernel.CloseHandle(handle)
+
+
+def myself():
+    """This process and the shell of the packed program around it, as rows of (number, start, program)."""
+    if sys.platform != 'win32':
+        return []                               # Elsewhere a file can be deleted while its program runs.
+    me = _process(os.getpid())
+    around = _process(os.getppid()) if me else None
+    rows = [[os.getpid(), *me]] if me else []
+    if around and os.path.normcase(around[1]) == os.path.normcase(me[1]):
+        rows.append([os.getppid(), *around])
+    return rows
+
+
+def end_old(rows):
+    """End exactly these processes, if they still live. Same number, same start and same program, or it is somebody else."""
+    ended = 0
+    for ident, started, program in rows:
+        found = _process(ident) if sys.platform == 'win32' and ident != os.getpid() else None
+        if found and found[0] == started and os.path.normcase(found[1]) == os.path.normcase(program):
+            with suppress(OSError):
+                os.kill(ident, signal.SIGTERM)  # On Windows that is TerminateProcess.
+                ended += 1
+    return ended
 
 
 def _patiently(move, source, target):
@@ -168,7 +267,7 @@ class Exchange:
             if not os.access(self.place.target.parent, os.W_OK | os.X_OK):
                 raise Problem('not_writable')
             _folder(self.stage.parent, self.stage.name)
-            (self.stage / OLD).mkdir()
+            (self.stage / OLD).mkdir(exist_ok=True)
             {'windows-setup': self._setup, 'windows-portable': self._portable,
              'appimage': self._appimage, 'macos-app': self._mac}[self.place.kind](download)
         except Problem:
@@ -292,6 +391,18 @@ class Exchange:
         # The first start belongs to the person: the system may have a question about a downloaded program.
         _exchange(new, target)
         self.done.append(lambda: _exchange(new, target))
+
+
+def list_version(place, version):
+    """The list of programs in Windows still names the version whose installer ran last. Put the right number back."""
+    if place.kind != 'windows-setup' or sys.platform != 'win32' or not version:
+        return
+    import winreg
+    with suppress(OSError), winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL, 0,
+                                           winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+        if os.path.samefile(winreg.QueryValueEx(key, 'InstallLocation')[0], place.target.parent):
+            winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, version)
+            winreg.SetValueEx(key, 'DisplayName', 0, winreg.REG_SZ, f'{PRODUCT_NAME} {version}')
 
 
 # -- macOS -----------------------------------------------------------------

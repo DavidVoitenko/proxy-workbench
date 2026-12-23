@@ -15,7 +15,7 @@ class TabNavigationTests(unittest.TestCase):
         html = ws.INDEX_HTML.read_text(encoding='utf-8')
         navs = re.findall(r'<button\b[^>]*\bdata-tab="([^"]+)"', html)
         pages = re.findall(r'<section\b[^>]*\bclass="page(?: [^"]*)?"[^>]*\bid="page-([^"]+)"', html)
-        expected = ['unblock', 'scan', 'results', 'gateway', 'mobile', 'sources', 'pools', 'keys', 'help']
+        expected = ['unblock', 'scan', 'results', 'gateway', 'mobile', 'sources', 'tools', 'pools', 'keys', 'help']
         self.assertEqual(navs, expected)
         self.assertEqual(pages, expected)
 
@@ -97,7 +97,7 @@ process.stdout.write(JSON.stringify(results));
 """
         results = json.loads(ws.node_ok(script))
         loaders = {'unblock': [], 'scan': [], 'results': ['results'], 'gateway': [], 'mobile': [],
-                   'sources': ['catalog'],
+                   'sources': ['catalog'], 'tools': [],
                    'pools': ['pools', 'schedules', 'jobs', 'gatewayOptions'],
                    'keys': ['keys'], 'help': ['diagnostics', 'desktop']}
         for row in results:

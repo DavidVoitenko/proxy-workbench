@@ -20,7 +20,7 @@
     <string name="face_way_own">Başkalarının sunucuları olmadan</string>
     <string name="face_download">İndirme</string>
     <string name="face_upload">Yükleme</string>
-    <string name="face_exit">Siteler adresiniz yerine %1$s görüyor</string>
+    <string name="face_exit">Siteler için bulunduğunuz ülke: %1$s</string>
     <string name="face_home_weak">Bağlantı zayıf, yeniden bağlanılıyor</string>
     <string name="face_home_stopped">Henüz bağlanamadık</string>
     <string name="face_home_own">Sunucularım</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Tüm siteler sunucuyu kullanır.</string>
     <string name="face_route_blocked">Sadece engellenen siteler sunucuyu kullanır.</string>
     <string name="face_unknown">Çıkış adresi doğrulanmadı</string>
+    <string name="face_try">Sunucu sayısı: %1$s</string>
+    <string name="face_unchecked">Henüz denetlenmedi</string>
+    <string name="face_untested">Henüz denetlenmedi</string>
+    <string name="face_unchecked_hint">Bir ülkeye dokunun, uygulama orada çalışan bir sunucu arar.</string>
+    <string name="face_none_there">%1$s: şu an sunucu yok</string>
+    <string name="face_reading">Sunucu listeleri okunuyor</string>
+    <string name="face_checking">Sunucular denetleniyor: %1$s / %2$s</string>
+    <string name="face_keeps">Yeni bir sunucu bulunana kadar mevcut bağlantınız sürer.</string>
+    <string name="face_kept">Önceki bağlantınız hâlâ açık.</string>
+    <string name="face_other">Başka sunucu</string>
+    <string name="face_no_other">Burada şu an yanıt veren başka sunucu yok.</string>
+    <string name="face_seek">Sunucu bul</string>
+    <string name="face_seek_more">Aramaya devam et</string>
+    <string name="face_silent">Denetlenen sunucu sayısı: %1$s. Şu an hiçbiri çalışmıyor.</string>
+    <string name="face_near">Yakın zamanda yanıt verdi</string>
+    <string name="face_server">Sunucu %1$s</string>
+    <string name="face_star">Önce bunu dene</string>
+    <string name="face_unstar">Artık önce bunu deneme</string>
 </resources>

@@ -123,10 +123,12 @@ Filename: "{app}\{#AppExeName}"; Description: "Start {#AppName}"; Flags: nowait 
 ; "--quit" waits until the instance has let go, and does nothing if none runs.
 ; "--uninstall" keeps it from installing a new version on its way out.
 Filename: "{app}\{#AppExeName}"; Parameters: "--quit --uninstall"; Flags: runhidden waituntilterminated; RunOnceId: "QuitProxyWorkbench"
-; After a power cut the system proxy still points at the closed port. Once the
-; program is gone, nothing else gives the settings back. Without a record of
-; such a connection it changes nothing.
-Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock recover"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
+; After a power cut the system proxy still points at the closed port, and an
+; encrypted DNS or the start with Windows would stay for ever. Once the program
+; is gone, nothing else gives the settings back. Each step is checked again, and
+; without anything to give back it changes nothing and creates no folder. PutBack
+; below has usually done it already and has told about a failure.
+Filename: "{app}\{#AppCliExeName}"; Parameters: "unblock undo --yes"; Flags: runhidden waituntilterminated; RunOnceId: "RestoreSystemProxy"
 
 [UninstallDelete]
 ; The old program beside the new one, when the app was not started again after an update.
@@ -183,9 +185,39 @@ begin
     RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Kept);
 end;
 
+// Run one of our own programs without a window and wait. Anything but 0 is a failure.
+function RunOwn(Name, Parameters: string): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{app}\') + Name, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+// The same steps as the page "Remove everything from this computer". The data goes
+// only after a yes, "No" is the default, and a silent removal keeps it without a question.
+procedure PutBack;
+var
+  Parameters: string;
+begin
+  Parameters := 'unblock undo --yes';
+  if not UninstallSilent then
+    if MsgBox('Delete your servers, saved passwords, settings and results too?' + #13#10 + #13#10 +
+              'They cannot be brought back. Choose No to keep them for a later installation.',
+              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      Parameters := 'unblock undo --everything --yes';
+  RunOwn('{#AppExeName}', '--quit --uninstall');
+  if not RunOwn('{#AppCliExeName}', Parameters) then
+    if not UninstallSilent then
+      MsgBox('Something could not be put back or deleted. Check in the settings of Windows: the proxy, the DNS servers' +
+             ' and the apps that start with Windows. Your data is in %LOCALAPPDATA%\proxy-workbench.',
+             mbInformation, MB_OK);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
     RemoveFromPath(ExpandConstant('{app}'));
+  if CurUninstallStep = usUninstall then
+    PutBack;
 end;
 #endif

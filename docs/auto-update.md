@@ -37,11 +37,11 @@ For a server or a group of computers, set `PROXY_WORKBENCH_UPDATES=off`. The set
 
 ## If something goes wrong
 
-The old version stays until the new one has answered.
+The old version stays until the new one has answered. For that the new one has to open your data and its page within 90 seconds. A program that merely runs does not count.
 
 - **A cut download** continues later from the same place.
 - **No space, a program in use or a failed copy of the data:** nothing changes. The app says so on the page and tries again another day.
-- **The new version does not start:** the old one returns. If the new version had already converted the database, the converted file stays next to it as `proxies.sqlite3.newer` and the copy takes its place. The same version is not installed silently again.
+- **The new version does not start:** it is ended with everything it has started, and the old one returns by itself. After an installation on quitting this happens at the next start. The page says that the update did not work. If the new version had already converted the database, the converted file stays next to it as `proxies.sqlite3.newer` and the copy takes its place. The same version is not installed silently again.
 - **An older version** is never offered. A release that was withdrawn before its installation is dropped.
 
 The copies are in `backups` inside your data folder. Two of them are kept: the database `proxies.sqlite3.*.before-update-VERSION.*.bak` and the settings in `settings-before-update-VERSION`. They can contain your keys, so protect them like the data folder. [Restore a database copy](storage.md#recover-the-last-good-database-backup).
@@ -58,5 +58,7 @@ The app looks for these names in the release and in its `SHA256SUMS`:
 - `proxy-workbench-VERSION-windows-x64-portable.zip` with exactly `proxy-workbench-gui.exe`, `proxy-workbench-cli.exe`, `portable-README.txt` and the three `mihomo-` files of the [network component](vpn-distribution.md#inside-the-desktop-downloads)
 - `proxy-workbench-VERSION-macos-arm64.dmg` and `proxy-workbench-VERSION-macos-x86_64.dmg`
 - `proxy-workbench-VERSION-linux-x86_64.AppImage` and `proxy-workbench-VERSION-linux-arm64.AppImage`
+
+A new version tells the waiting old one that it is up. It answers `HEAD /` on the port from `gui-address.json` with `X-Workbench-Version` and with `X-Workbench-Update`, the `token` of `installed` in `self-update.json`. Every later version has to keep that, or the versions before it will take the update back.
 
 The release job publishes `SHA256SUMS` last. Until it is there, the app waits and asks again an hour later. To take a release back, make an earlier one the latest: copies that have not installed it yet drop it at the next check.

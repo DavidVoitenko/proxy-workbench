@@ -49,7 +49,9 @@ final class Reserve {
         }
         List<OpenNodes.Node> rows = new ArrayList<>(nodes);
         rows.sort(java.util.Comparator.comparing((OpenNodes.Node node) -> !approved.contains(node.key))
-            .thenComparing(node -> !worked.contains(node.key)).thenComparing(node -> turn.getOrDefault(node.key, 0)));
+            .thenComparing(node -> !worked.contains(node.key))
+            // Such networks were seen to close other ports and all datagrams, and a search has only seconds.
+            .thenComparing(node -> !Queue.usual(node) || Queue.datagrams(node)).thenComparing(node -> turn.getOrDefault(node.key, 0)));
         rows = rows.subList(0, Math.min(SIZE, rows.size()));
         approved.retainAll(keys(rows));
         return new Reserve(list(rows), approved, worked, at);
@@ -120,6 +122,17 @@ final class Reserve {
         for (OpenNodes.Node node : list.nodes) all.put(node.key, node);
         for (OpenNodes.Node node : more) all.putIfAbsent(node.key, node);
         return all.size() == list.nodes.size() ? this : order(all.values(), open, worked, at == 0 ? now : at);
+    }
+
+    /**
+     * Servers that have just answered while the network was open. Their number is limited, so the old ones that nobody has
+     * seen alive since then go first. In most countries this is all that a day with limits finds here.
+     */
+    Reserve alive(Collection<OpenNodes.Node> more, Predicate<String> open, long now) {
+        Map<String, OpenNodes.Node> all = new LinkedHashMap<>();
+        for (OpenNodes.Node node : more) all.put(node.key, node);
+        for (OpenNodes.Node node : list.nodes) all.putIfAbsent(node.key, node);
+        return more.isEmpty() ? this : order(all.values(), open, worked, at == 0 ? now : at);
     }
 
     /** This server has carried a connection. It goes before the unknown ones from now on. */

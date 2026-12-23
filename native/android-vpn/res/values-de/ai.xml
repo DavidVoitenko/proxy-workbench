@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ai_title">Für KI-Dienste</string>
+    <string name="ai_few">Wählen Sie nur, was Sie brauchen: Je mehr es sind, desto schwerer findet sich ein Server für alle.</string>
+    <string name="ai_from">Von Ihrer Adresse</string>
+    <string name="ai_through">Über die Verbindung</string>
+    <string name="ai_seek">Server suchen und verbinden</string>
+    <string name="ai_move">Einen Server für sie suchen</string>
+    <string name="ai_ready">Alles Ausgewählte funktioniert</string>
+    <string name="ai_free">Diese Dienste sperren kostenlose Adressen oft. Ihr eigener Proxy ist zuverlässiger.</string>
+    <string name="ai_account">Eine Adresse in einem unterstützten Land ändert die Nutzungsbedingungen eines Dienstes nicht: Der Dienst kann Ihr Konto einschränken.</string>
+    <string name="ai_means">„Funktioniert“ heißt, dass der Dienst diese Adresse zulässt. Die App meldet sich nicht bei Ihrem Konto an.</string>
+    <string name="ai_asking">Dienste werden abgefragt…</string>
+</resources>

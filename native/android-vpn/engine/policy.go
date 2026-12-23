@@ -194,6 +194,12 @@ type openRequest struct {
 	SilentDNS    bool     // DoH did not answer in this very network a moment ago, so nobody waits for it now
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
+	Slow         bool   // a check in this network a moment ago needed the patient pace
+	Whole        bool   // of a check: a server that answers also has to carry more than the first kilobytes
+	Proof        bool   // of a check: a server also has to open some of the sites that are often blocked
+	Services     []need // AI services that have to work through the node
+	Trace        string // the page that names the country of an exit, for their published lists
+	Places       bool   // of a check: which country sites see behind every server that answers
 }
 
 // report holds list positions and times. Names and addresses stay in the parent.
@@ -201,7 +207,11 @@ type report struct {
 	Now    int      `json:"now"`              // -1 without a node
 	Rows   [][2]int `json:"rows"`             // position, milliseconds; 0 did not answer, -1 was refused
 	Denied []int    `json:"denied,omitempty"` // positions whose server answered and refused
-	Forms  [][2]int `json:"forms,omitempty"`  // of an opened test site: 0 needs no bypass, else 1 to 3
+	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
+	// Of a check with Places: two letters for every position whose country sites have seen.
+	Places map[int]string `json:"places,omitempty"`
+	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
+	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
@@ -211,6 +221,9 @@ type report struct {
 	Exit  *exit    `json:"exit,omitempty"`  // what sites see through the node in use
 	// The parent returns it as SilentDNS with the next request in the same network.
 	Silent bool `json:"silent,omitempty"`
+	// Of a check with AI services: the nodes through which all of them work, and how many have been asked.
+	Passed []int `json:"passed,omitempty"`
+	Asked  int   `json:"asked,omitempty"`
 }
 
 func (r report) send(conn io.Writer) error {
@@ -228,6 +241,7 @@ var (
 	testURL   = "https://www.gstatic.com/generate_204"
 	traceURL  = "https://1.1.1.1/cdn-cgi/trace" // the same service as on the desktop. secureDNS asks this host anyway
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
+	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
 	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond
@@ -455,7 +469,8 @@ func framed(conn io.Reader, request any) bool {
 }
 
 func (r openRequest) valid() bool {
-	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains)
+	return len(r.Nodes) <= maxNodes && len(r.Domains) <= 256 && r.Pick < len(r.Nodes) && len(r.Country) <= 2 && validDomains(r.Domains) &&
+		validNeeds(r.Services, r.Trace)
 }
 
 func runOpen(conn *net.UnixConn, fd int) {
@@ -465,7 +480,15 @@ func runOpen(conn *net.UnixConn, fd int) {
 	}
 	conn.SetDeadline(time.Time{})
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
+	r.settle()
 	r.serve(conn, fd)
+}
+
+// settle gives every test of this process more time. The server that a patient check has found would look dead otherwise.
+func (r openRequest) settle() {
+	if r.Slow {
+		nodeTimeout = patient().limit
+	}
 }
 
 func validDomains(domains []string) bool {

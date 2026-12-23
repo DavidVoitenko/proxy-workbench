@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 
-from proxy_workbench import cli_parser, gateway, own_exits, proxytool, rotation_cli, rotation_settings
+from proxy_workbench import cli_parser, gateway, gateway_recovery, own_exits, proxytool, rotation_cli, rotation_settings
 from proxy_workbench.rotation_mobile import Result
 from proxy_workbench.unblock.model import UnblockError
 from tests import web_support as ws
@@ -112,6 +112,112 @@ class Page(Case):
         self.assertEqual([self.get(second.app.gateway.port) for _ in range(4)], [200] * 4)
         self.post(second, action='save', settings=dict(SETTINGS, enabled=False))
         self.assertIsNone(second.app.gateway.gateway.rotation)
+
+    def test_own_proxies_come_first_until_the_person_chooses(self):
+        stranger, first, second = self.exit(), self.exit(), self.exit()
+        write_export(self.home, [stranger.url])
+        page = self.open()
+        self.own(page, first)
+        self.own(page, second)
+        page.app.start_gateway()
+        until = time.monotonic() + 5
+        while not (page.app.gateway.gateway.rotation and page.app.gateway.gateway.rotation.pools['personal'].source_rows
+                   ) and time.monotonic() < until:
+            time.sleep(.02)
+        self.assertEqual([self.get(page.app.gateway.port) for _ in range(4)], [200] * 4)
+        self.assertEqual((len(stranger.logins), len(first.logins), len(second.logins)), (0, 2, 2))
+        state = self.post(page, action='status')
+        self.assertEqual((state['chosen'], state['settings']['tiers'], state['own']['personal']), (False, ['personal'], 2))
+        state = self.post(page, action='save', settings=dict(SETTINGS, enabled=False))
+        self.assertTrue(state['chosen'])
+        self.assertEqual(self.get(page.app.gateway.port), 200)
+        self.assertEqual(len(stranger.logins), 1)
+
+    def test_own_proxies_of_the_internet_page_are_used_without_a_second_paste(self):
+        from proxy_workbench.unblock.model import Node
+        stranger, own, dead = self.exit(), self.exit(), self.exit()
+        write_export(self.home, [stranger.url])
+        page = self.open()
+
+        def entry(server, ok, **more):
+            node = Node.build(dict(type='http', server='127.0.0.1', port=server.server_address[1], **more), 'mine', 'personal')
+            return SimpleNamespace(node=node, enabled=True, check=dict(ok=ok)), {}
+        page.app._unblock = SimpleNamespace(closed=False, close=lambda: None, service=SimpleNamespace(
+            entries=lambda: (entry(own, True, username='me', password='pw'), entry(dead, False)),
+            private=SimpleNamespace(get=lambda name, default: default)))
+        page.app.start_gateway()
+        state = self.post(page, action='status')
+        self.assertEqual((state['own']['pasted'], state['own']['personal'], state['own']['exits']), (1, 1, []))
+        self.assertEqual([self.get(page.app.gateway.port) for _ in range(2)], [200, 200])
+        self.assertEqual((stranger.logins, own.logins, dead.logins), ([], ['me:pw'] * 2, []))
+
+    def test_own_proxies_added_while_the_gateway_runs_take_over_without_a_look_at_the_page(self):
+        stranger, first, second = self.exit(), self.exit(), self.exit()
+        write_export(self.home, [stranger.url])
+        page = self.open()
+        self.enterContext(mock.patch.object(gateway_recovery, 'CHECK_INTERVAL', .05))
+        page.app.start_gateway()
+        gateway = page.app.gateway
+
+        def tiers():
+            rotation = gateway.gateway.rotation
+            return rotation and [len(rotation.pools[name].source_rows) for name in rotation.pools]
+        self.assertEqual((self.get(gateway.port), len(stranger.logins)), (200, 1))
+        for count, server in enumerate((first, second), 1):
+            self.own(page, server)
+            until = time.monotonic() + 20
+            while tiers() != [count] and time.monotonic() < until:
+                time.sleep(.02)
+            self.assertEqual(tiers(), [count])
+        self.assertEqual([self.get(gateway.port) for _ in range(4)], [200] * 4)
+        self.assertEqual((len(stranger.logins), len(first.logins), len(second.logins)), (1, 2, 2))
+
+    def test_a_bad_hour_of_own_proxies_does_not_hand_the_gateway_to_strangers(self):
+        stranger, mine, listing = self.exit(), self.exit(), own_exits.listing
+        write_export(self.home, [stranger.url])
+        page, now = self.open(), time.time()
+        self.own(page, mine)
+        for status, last_ok, wanted in (('unavailable', now - 60, (0, 1)), ('expired', now - 60, (0, 0)),
+                                        ('auth_failed', now - 60, (0, 0)), ('unavailable', None, (1, 0)),
+                                        ('expired', now - 90 * 86400, (1, 0))):
+            def found(desk, ids=None):
+                return [dict(item, status=status, history=dict(last_ok=last_ok)) for item in listing(desk, ids)]
+            with self.subTest(status=status, last_ok=last_ok), mock.patch.object(own_exits, 'listing', found):
+                page.app.start_gateway()
+                self.post(page, action='status')
+                stranger.logins.clear()
+                mine.logins.clear()
+                code = self.get(page.app.gateway.port)
+                self.assertEqual((len(stranger.logins), len(mine.logins)), wanted)
+                self.assertEqual(code == 200, any(wanted))
+                page.app.stop_gateway()
+
+    def test_a_named_session_keeps_its_address_when_the_list_changes(self):
+        logins = [f'http://me{number}:pw@192.0.2.1:8000' for number in range(3)]
+
+        def rotation(rows):
+            return rotation_settings.Rotation(rotation_settings.policy(dict(rotation_settings.DEFAULTS, tiers=['personal'])),
+                                              pools=dict(personal=rotation_settings.FixedPool(self.home, rows)))
+        before, after = rotation(logins), rotation(logins[1:])
+        for number in range(3):
+            before.pools['personal'].bind_session(f'n{number}', 'http://192.0.2.1:8000' + (f'#{number + 1}' if number else ''))
+        rotation_settings._carry(before, after)
+        pool, now = after.pools['personal'], time.monotonic()
+        self.assertEqual([(proxy := pool._session(f'n{number}', now)) and pool._logins[proxy][1] for number in range(3)],
+                         [None, 'me1', 'me2'])
+
+    def test_chosen_own_proxies_never_give_way_to_free_ones(self):
+        stranger = self.exit()
+        write_export(self.home, [stranger.url])
+        page = self.open()
+        page.app.start_gateway()
+        self.post(page, action='save', settings=dict(SETTINGS, tiers=['personal']))
+        self.assertGreaterEqual(self.get(page.app.gateway.port), 500)
+        with mock.patch.object(own_exits, 'listing', side_effect=UnblockError('own_locked')):
+            page.app._exit_rotation.install(page.app.gateway)
+            self.assertEqual(page.app._exit_rotation.error, 'own_locked')
+        self.assertGreaterEqual(self.get(page.app.gateway.port), 500)
+        self.assertEqual(stranger.logins, [])
 
     def test_change_now_moves_to_another_exit_and_reports_counts(self):
         exits = [self.exit(), self.exit()]

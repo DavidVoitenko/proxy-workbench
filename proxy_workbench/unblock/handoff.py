@@ -45,6 +45,7 @@ SUFFIX = '.pwopen'
 MIME = 'application/octet-stream'
 MANIFEST, SEAL, KEYS, FILES = 'manifest.json', 'seal.pwb', 'pool.pwb', 'files/'
 EVIDENCE = 'updates.json'               # the publisher's signed catalog, a normal file of a release
+SETTINGS = 'workbench-settings.pwb'     # the rest for another computer of the same person, see `moving`
 SUMS = 'SHA256SUMS'                     # the checksums of a release, trusted only from GitHub itself
 MAX_FILES = 12
 MAX_FILE = 256 << 20
@@ -363,13 +364,13 @@ def _seal(raw, password):
     return header + AESGCM(_derive(password, salt)).encrypt(nonce, raw, header)
 
 
-def _unseal(data, password):
+def _unseal(data, password, limit=MAX_KEYS):
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
     if password is None:
         raise UnblockError('password_required')
-    if not _HEADER + _TAG < len(data) <= _HEADER + MAX_KEYS + _TAG or not data.startswith(_MAGIC):
+    if not _HEADER + _TAG < len(data) <= _HEADER + limit + _TAG or not data.startswith(_MAGIC):
         raise UnblockError('keys_damaged')
     if data[7] != 2:
         raise UnblockError('unsupported_version')
@@ -509,11 +510,13 @@ class Opened:
     expired: bool = False               # then the nodes were not read
     created: int | None = None          # only known when sealed
     expires: int | None = None
+    moving: dict | None = field(default=None, repr=False)       # settings of the person's other computer
 
     def public(self):
+        from . import moving
         return dict(files=[item.public() for item in self.files], nodes=[node.public() for node in self.nodes],
                     skipped=self.skipped, sealed=self.sealed, expired=self.expired, created=self.created,
-                    expires=self.expires)
+                    expires=self.expires, moving=moving.summary(self.moving) if self.moving else None)
 
 
 def _load(data):
@@ -617,6 +620,7 @@ def open_bundle(data, password=None, *, clock=time.time) -> Opened:
                           content=_member(archive, FILES + row['name'], row['sha256'])) for row in document['files']]
             keys, expires, unpacked = document['keys'], document['expires'], Unpacked(())
             expired = expires is not None and clock() >= expires
+            items, settings = _settings(items, password if document['sealed'] and not expired else None)
             if keys is not None:
                 content = _member(archive, KEYS, keys['sha256'])
                 try:
@@ -629,7 +633,17 @@ def open_bundle(data, password=None, *, clock=time.time) -> Opened:
         raise UnblockError('bundle_damaged') from None
     items = inspect_files(items)
     _refuse_altered(items)
-    return Opened(items, unpacked.nodes, unpacked.skipped, document['sealed'], expired, created, expires)
+    return Opened(items, unpacked.nodes, unpacked.skipped, document['sealed'], expired, created, expires, settings)
+
+
+def _settings(items, password):
+    """Take the settings of another computer out of the files. Of a newer version they stay an unknown file."""
+    from . import moving
+
+    for item in items if password is not None else ():
+        if item.name == SETTINGS and (found := moving.unpack(item.content, password)) is not None:
+            return [other for other in items if other is not item], found
+    return items, None
 
 
 # --- Saving -------------------------------------------------------------------
