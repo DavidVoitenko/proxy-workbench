@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="games_title">Игры и звонки</string>
+    <string name="games_off">Пока не подключено.</string>
+    <string name="games_connecting">Подключаемся…</string>
+    <string name="games_no_server">Подключено без сервера. Игры идут напрямую.</string>
+    <string name="games_only_blocked">Сейчас через VPN идут только заблокированные сайты, игры могут идти напрямую.</string>
+    <string name="games_measuring">Измеряем отклик сервера…</string>
+    <string name="games_udp_good">Хорошо для игр · %1$s мс</string>
+    <string name="games_udp_calls">Подойдёт для звонков · %1$s мс</string>
+    <string name="games_udp_slow">Задержка заметна · %1$s мс</string>
+    <string name="games_udp_none">Звонки и игры здесь могут не работать</string>
+    <string name="games_find">Найти сервер для игр</string>
+    <string name="games_searching">Сравниваем серверы по отклику…</string>
+    <string name="games_searching_count">Сравнили %1$s из %2$s серверов…</string>
+    <string name="games_none_better">Лучше этого сервера не нашлось</string>
+    <string name="games_two_servers">Недоступно, пока включены два сервера подряд.</string>
+    <string name="games_apps_section">Только игра через VPN</string>
+    <string name="games_apps_changed">Выбор приложений изменился: теперь через VPN идут только отмеченные.</string>
+    <string name="games_apps_restored">Вернулся прежний выбор приложений.</string>
+    <string name="games_apps_all_again">Через VPN снова идут все приложения.</string>
+    <string name="games_no_installed">На телефоне не нашлось игр. Любое приложение можно выбрать ниже.</string>
+    <string name="games_all_apps">Все приложения</string>
+    <string name="games_honest_section">Что стоит знать</string>
+    <string name="games_honest_ping">VPN редко снижает пинг. Он помогает, когда игра или её серверы заблокированы.</string>
+    <string name="games_honest_own">Бесплатные серверы часто меняются. Для долгой игры надёжнее свой сервер.</string>
+    <string name="games_own_hint">Надёжнее для долгой игры</string>
+</resources>

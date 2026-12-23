@@ -36,6 +36,7 @@ import org.proxyworkbench.vpn.servers.Pool;
 import org.proxyworkbench.vpn.session.CoreSession;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Progress;
 import org.proxyworkbench.vpn.state.Trouble;
@@ -85,6 +86,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private boolean wished, calls, callsMissed; // a server for calls is looked for: from the button, now, and in vain
     private long callsEnd;
     private static final long CALLS_MS = 7_000, CALLS_LIMIT_MS = 60_000; // for the answer of one server, and for the whole search
+    private boolean gamesWished, games, gamesMissed; // a server with the lowest UDP answer time for games
+    private String gamesOriginKey;
+    private int gamesOriginUdp, gamesSampled;
+    private long gamesEnd;
     private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
     // The network that has been asked whether only approved sites open in it.
     private static final long JUDGED_MS = 30 * 60_000L, FRESH_MS = 60_000; // for ReserveKeeper, and for a search
@@ -404,6 +409,25 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     public static boolean callsMissed() { return RUN.callsMissed; }
 
+    /**
+     * Looks for a server with the lowest UDP answer time, comparing several good servers before switching.
+     * The present connection goes on until a better one is found, and stays when none is better.
+     */
+    public static void forGames(MainActivity app) {
+        if (!TunnelService.openSession() || !TunnelService.health.good() || app.starting()) return;
+        if (Shield.doubled(app)) {
+            app.say(Lang.t("games_two_servers"), Ui.WAIT);
+            return;
+        }
+        RUN.gamesWished = true;
+        RUN.begin(app, strangers(app), country(app), false);
+        RUN.gamesWished = false;
+    }
+
+    public static boolean gamesRunning() { return RUN.games && RUN.search.running(); }
+    public static boolean gamesMissed() { return RUN.gamesMissed; }
+    public static int gamesSampled() { return RUN.gamesSampled; }
+
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {
         String wanted = Shield.doubled(context) ? null : wanted(context, saved.state); // a pair has a first server elsewhere
@@ -471,9 +495,17 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         calls = wished;
         wished = callsMissed = false;
         callsEnd = SystemClock.elapsedRealtime() + CALLS_LIMIT_MS;
+        games = gamesWished;
+        gamesWished = gamesMissed = false;
+        gamesSampled = 0;
+        gamesEnd = 0;
+        gamesOriginKey = games ? TunnelService.lastKey() : null;
+        gamesOriginUdp = games && TunnelService.health.state == Health.State.CONNECTED ? TunnelService.health.calls : 0;
         if (calls && TunnelService.lastKey() != null) { // the one that does not carry them
             bare.add(TunnelService.lastKey());
             wear(store.state, TunnelService.lastKey());
+        } else if (games && gamesOriginKey != null && gamesOriginUdp != 0) {
+            bare.add(gamesOriginKey);
         }
         mute = doubt = false;
         WAITS.clear();
@@ -598,6 +630,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (!RUN.search.giveUp()) RUN.search.cancel();
         RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
         RUN.callsMissed = false; // nobody has waited for the end
+        RUN.gamesMissed = false;
         RUN.unmet = null;
         RUN.site = null;
         RUN.refresh();
@@ -711,7 +744,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     @Override public String wish() {
-        return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : calls || wanted(context, saved.state) != null ? "country_silent" : null; // or one for calls
+        return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : calls || games || wanted(context, saved.state) != null ? "country_silent" : null; // or one for calls/games
     }
     @Override public boolean strangersAllowed() { return strangers(context) && !asks(); }
     @Override public boolean limited() { return limited(context); }
@@ -909,6 +942,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             edit.apply();
             origin = null;
             calls = false; // whatever replaces this server later only has to work
+            games = false;
+            gamesSampled = 0;
+            gamesEnd = 0;
             sought = false;
             site = null; // the next loss asks for any server again
             tapped = avoid = null; // later any of them may serve again
@@ -1238,6 +1274,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         missed = Objects.equals(asked, previous) || !Trouble.servers(search.given()) ? null : asked;
         callsMissed = calls && Look.link(context) != null; // a network that has gone says nothing about the servers
         calls = false;
+        gamesMissed = games && Look.link(context) != null;
+        games = false;
+        gamesSampled = 0;
+        gamesEnd = 0;
         if (sought) { // the ticks stay on the page, and a lost connection must not wait for them
             unmet = site != null ? Trouble.Reason.SITE_SILENT : Trouble.Reason.SERVICES_SILENT;
             if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
@@ -1261,6 +1301,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         restore();
         origin = null;
         hid = false;
+        games = gamesMissed = false;
+        gamesSampled = 0;
+        gamesEnd = 0;
         remember(null);
         stopOnGrant = ownsSession && asking(activity());
         if (ownsSession && !stopOnGrant) disconnect();
@@ -1285,7 +1328,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         else if (way == Way.WITHOUT_SERVER) {
             judge();
             apply(state.choose(OpenNodes.Mode.ALONE, null));
-        } else if (way == Way.OWN && !Shield.doubled(context) && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
+        } else if (way == Way.OWN && !Shield.doubled(context) && !games && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
         else if (way == Way.OWN && !Shield.doubled(context) && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(Pairs.without(state).choose(OpenNodes.Mode.AUTO, null));
         else if (way == Way.WARP) warping();
         else if (way == Way.TOR) tor(state.through(OpenNodes.TOR));
@@ -1380,6 +1423,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private void taken(OpenNodes next) {
         clearWork();
         origin = null;
+        games = gamesMissed = false;
+        gamesSampled = 0;
+        gamesEnd = 0;
         shown(false);
         TunnelService.hidden(context);
         hid = covers(next);
@@ -1839,11 +1885,44 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             all = total;
         }
         String wanted = strange ? wanted(context, saved.state) : null; // then a server counts only when sites see this country behind it
+        boolean forGames = games;
+        if (forGames && gamesEnd == 0) gamesEnd = SystemClock.elapsedRealtime() + Calls.LIMIT_MS;
+        long leftMs = forGames ? Math.max(0, gamesEnd - SystemClock.elapsedRealtime()) : 0;
+        Map<Integer, Integer> measuredUdp = new java.util.LinkedHashMap<>();
+        boolean[] settled = {false};
         Known.Shown shown = new Known.Shown(context, list);
         int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
         Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
         CoreSession[] mine = {null};
-        CoreSession run = mine[0] = checking = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + (asks ? 110_000 : 80_000), report -> {
+        Runnable settleGames = () -> {
+            if (settled[0] || search.current() != way) return;
+            settled[0] = true;
+            main.removeCallbacks(settleFor);
+            java.util.List<Calls.Measured> rows = new java.util.ArrayList<>();
+            for (Map.Entry<Integer, Integer> entry : measuredUdp.entrySet()) {
+                int idx = entry.getKey();
+                if (idx >= 0 && idx < list.nodes.size()) {
+                    rows.add(new Calls.Measured(list.nodes.get(idx).key, entry.getValue()));
+                }
+            }
+            String winner = Calls.pickBest(rows, gamesOriginKey, gamesOriginUdp);
+            if (winner != null) {
+                for (int i = 0; i < list.nodes.size(); i++) {
+                    if (winner.equals(list.nodes.get(i).key)) {
+                        take(list, i);
+                        return;
+                    }
+                }
+            }
+            if (checking != null) checking.cancel();
+            checking = null;
+            if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
+            if (strange) shown.end();
+            if (more && way == Way.PUBLIC && search.current() == way && measuredUdp.size() < Calls.SAMPLE && SystemClock.elapsedRealtime() < gamesEnd) further();
+            else none("no_key");
+            refresh();
+        };
+        CoreSession run = mine[0] = checking = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + (forGames ? Math.max(5_000, leftMs + 5_000) : asks ? 110_000 : 80_000), report -> {
             if (report.slow) search.patient();
             search.tick();
             if (search.current() != way || checking != mine[0]) {
@@ -1870,6 +1949,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 // No page of proof comes through a server that stops halfway. It is better than none, unless something is wanted of it.
                 boolean halfway = strange && report.cuts.contains(row.getKey());
                 if (asks && !report.passed.contains(row.getKey()) && !(halfway && services.isEmpty())) continue;
+                if (forGames) {
+                    if (!halfway) {
+                        alive.add(list.nodes.get(row.getKey()));
+                        int udpMs = report.udp.getOrDefault(row.getKey(), 0);
+                        if (udpMs > 0) measuredUdp.put(row.getKey(), udpMs);
+                    }
+                    continue;
+                }
                 // The order of the reserve says more than a delay: approved addresses are its first ones.
                 int rank = way == Way.RESERVE ? row.getKey() : row.getValue();
                 if (halfway) {
@@ -1884,6 +1971,14 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                         delay = rank;
                     }
                 }
+            }
+            if (forGames) {
+                if (strange && !alive.isEmpty()) ReserveKeeper.alive(context, alive);
+                gamesSampled = measuredUdp.size();
+                long elapsed = SystemClock.elapsedRealtime() - (gamesEnd - Calls.LIMIT_MS);
+                if (Calls.enough(measuredUdp.size(), 1, elapsed)) settleGames.run();
+                refresh();
+                return;
             }
             if (best < 0 && spare >= 0) {
                 // It has to do only when no better one answers soon.
@@ -1906,6 +2001,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         }, null, result -> {
             if (checking != mine[0]) return;
             checking = null;
+            if (forGames) {
+                settleGames.run();
+                return;
+            }
             // They all had their turn. A core that could not start names none of them, and one that is refused by a service
             // answers: both would come back at once and for ever.
             if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
@@ -1916,12 +2015,19 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             else none("no_key");
             refresh();
         });
+        if (forGames) {
+            main.removeCallbacks(settleFor);
+            main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) settleGames.run(); }, leftMs);
+        }
         if (strange) run.whole();
         if (asks) {
             Map<String, Object> question = ServiceDesk.catalog(context).question(services);
             question.put("Proof", strange);
+            if (forGames) question.put("Calls", true);
             run.needs(question);
             if (!services.isEmpty() && saved.state.hide) run.hiding();
+        } else if (forGames) {
+            run.needs(java.util.Collections.singletonMap("Calls", true));
         }
         if (wanted != null) run.places();
         new Thread(run, "test-keys").start();

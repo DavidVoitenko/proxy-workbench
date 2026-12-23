@@ -1018,6 +1018,7 @@ public final class OpenNodes {
         public final int form;                                      // of a session without a server: the first bytes that open sites here
         public final Set<Integer> passed = new HashSet<>();         // of a check with services: all of them work through it
         public final Map<Integer, String> places = new HashMap<>(); // of a check: the country that sites see behind a server
+        public final Map<Integer, Integer> udp;                     // of a check with Calls: UDP answer ms (-1 when none)
         public final Proof proof;                                   // a look at the certificates, or null. Told once
         public final boolean proving;                               // with hide(): nothing passes yet, because the address is being compared
         public final List<Integer> doubt = new ArrayList<>();       // and of these servers nobody could tell
@@ -1040,6 +1041,7 @@ public final class OpenNodes {
             exit = document.get("exit") == null ? null : exit(Json.object(document.get("exit")));
             why = document.get("why") == null ? "" : Json.string(document, "why");
             delays = pairs(document, "rows");
+            udp = pairs(document, "udp");
             sites = pairs(document, "sites");
             forms = pairs(document, "forms");
             for (Object position : Json.list(document, "denied")) denied.add(((Long) position).intValue());

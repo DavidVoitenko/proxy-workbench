@@ -317,6 +317,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	if fd == checkOnly && r.Places {
 		country = places(proxies)
 	}
+	udp := func(int) int { return 0 }
+	if fd == checkOnly && r.Calls {
+		udp = callTimes(proxies)
+	}
 	view := func(now int, rows []tested) report {
 		view := report{Now: now, Rows: slices.Clone(refused), Slow: crawling}
 		for _, row := range rows {
@@ -335,6 +339,9 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 					view.Places = map[int]string{}
 				}
 				view.Places[row.at] = place
+			}
+			if ms := udp(row.at); ms != 0 && row.delay > 0 {
+				view.Udp = append(view.Udp, [2]int{row.at, ms})
 			}
 		}
 		return view
@@ -370,7 +377,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		return surveyed(context.Background(), speed, list, usual, want, show, r.Prefer-1)
 	}
 	if fd == checkOnly && (r.Proof || len(r.Services) > 0) {
-		r.meet(conn, proxies, test, view)
+		r.meet(conn, proxies, test, view, udp)
 		return
 	}
 	var rows []tested

@@ -202,6 +202,7 @@ type openRequest struct {
 	Services     []need   // AI services that have to work through the node
 	Trace        string   // the page that names the country of an exit, for their published lists
 	Places       bool     // of a check: which country sites see behind every server that answers
+	Calls        bool     // of a check: UDP answer time through every server that answers, see calls.go
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs
@@ -225,6 +226,7 @@ type report struct {
 	Cuts   []int    `json:"cuts,omitempty"`   // of a check: positions that answer and then stop after the first kilobytes
 	// Of a check with Places: two letters for every position whose country sites have seen.
 	Places map[int]string `json:"places,omitempty"`
+	Udp    [][2]int       `json:"udp,omitempty"` // of a check with Calls: position, ms (-1 when no datagram came back)
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
 	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first

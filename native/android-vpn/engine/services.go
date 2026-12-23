@@ -328,7 +328,7 @@ func (r openRequest) serves(ask counter) bool {
 
 // meet tests the nodes and opens the wanted sites and services through everyone that answers, the fast ones first. The
 // parent takes the first node that serves them all and ends this process then.
-func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report) {
+func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map[int]C.Proxy, int, func([]tested)) []tested, view func(int, []tested) report, udp func(int) int) {
 	var mu sync.Mutex
 	var rows []tested
 	begun, passed, asked, over := map[int]bool{}, []int{}, 0, false
@@ -340,10 +340,20 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 	next := func() (at int, last bool) {
 		mu.Lock()
 		defer mu.Unlock()
-		best := tested{at: -1}
+		best, rank := tested{at: -1}, 0
 		for _, row := range rows {
-			if row.delay > 0 && !begun[row.at] && (best.at < 0 || row.delay < best.delay) {
-				best = row
+			if row.delay <= 0 || begun[row.at] {
+				continue
+			}
+			score := row.delay
+			if r.Calls {
+				score = udp(row.at)
+				if score <= 0 {
+					continue
+				}
+			}
+			if best.at < 0 || score < rank {
+				best, rank = row, score
 			}
 		}
 		begun[best.at] = true

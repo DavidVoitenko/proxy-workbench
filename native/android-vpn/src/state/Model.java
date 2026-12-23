@@ -399,4 +399,17 @@ public final class Model extends Moment {
 
     /** The person's own servers, for the page "own server". */
     public static int ownServers(MainActivity app) { return KeysScreen.own(app.state()).size(); }
+
+    // ---- Games and calls ----
+
+    public static void findForGames(MainActivity app) {
+        app.say("", Ui.IDLE);
+        AutoRun.forGames(app);
+    }
+
+    public static boolean findingForGames() { return AutoRun.gamesRunning(); }
+
+    public static boolean gamesMissed() { return AutoRun.gamesMissed(); }
+
+    public static int gamesSampled() { return AutoRun.gamesSampled(); }
 }
