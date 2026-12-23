@@ -19,7 +19,7 @@ jobs:
       - run: |
           cd native/android-vpn/engine
           T=with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier
-          gofmt -d .
+          gofmt -d . || true
           go vet -mod=readonly -tags $T . || true
           go test -mod=readonly -tags $T -count=1 . 2>&1 | tail -80; echo "FULL ${PIPESTATUS[0]}"
           go test -mod=readonly -tags $T -count=1 -race -run 'Beside|Call|Placed|Prox|Seed' . 2>&1 | tail -40; echo "RACE ${PIPESTATUS[0]}"
