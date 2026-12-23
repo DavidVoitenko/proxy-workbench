@@ -338,12 +338,11 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Автоматизация</b> · <b>8</b></summary>
+<summary><b>Автоматизация</b> · <b>7</b></summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. Запуск проверок и чтение результатов по локальному HTTP.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Узлы сообщества `n8n-nodes-proxy-workbench`.
-- [GitHub Action](../automation/github-action.ru.md). Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.
 - [Docker](../automation/docker.ru.md). Проверки, API и шлюз на сервере или NAS.
 - [Сервер с Linux без экрана](../vpn/linux-server.ru.md). VPN для всего сервера через SSH и запуск вместе с системой.
 - [Расширение для браузера](../automation/browser-extension.md)<sup>EN</sup> для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](../automation/home-assistant.ru.md), [Grafana](../gateway/group-metrics.md)<sup>EN</sup> и [Crawlee](../automation/crawlee.md)<sup>EN</sup>.

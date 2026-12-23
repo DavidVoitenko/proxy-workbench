@@ -21,7 +21,6 @@ nav:
 footer:
   about: "Free and open source, MIT license. Current version {version}."
   demo: "Demo"
-  map: "Feature map (in Russian)"
   manual: "User guide"
   privacy: "Privacy"
   changelog: "Changes"
@@ -252,8 +251,8 @@ features:
   found: "Functions found:"
   none: "Nothing matches."
   map_heading: "What was tested, and where"
-  map_text: "The feature map lists planned and finished functions and where each was tested. So far it covers the proxy part and the earlier VPN work. It is in Russian."
-  map: "Open the feature map"
+  map_text: "A list of 196 improvements up to version 3.3.3 says where each one was tested. It is history, and in Russian."
+  map: "Open the list"
 
 download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"

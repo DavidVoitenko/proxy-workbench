@@ -338,12 +338,11 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>Automation</b> · <b>8</b></summary>
+<summary><b>Automation</b> · <b>7</b></summary>
 
 - [API](docs/automation/api.md). Start checks and read results over local HTTP.
 - [MCP](docs/automation/mcp-status.md). A local server for AI agents. It only reads until you allow more.
 - [n8n](docs/automation/n8n.md). Community nodes `n8n-nodes-proxy-workbench`.
-- [GitHub Action](docs/automation/github-action.md). Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - [Docker](docs/automation/docker.md). Checks, API and gateway on a server or NAS.
 - [A Linux server without a screen](docs/vpn/linux-server.md). A VPN for the whole server over SSH, and a start together with the system.
 - [Browser extension](docs/automation/browser-extension.md) for Chrome and Firefox. There are ready files for [Home Assistant](docs/automation/home-assistant.md), [Grafana](docs/gateway/group-metrics.md) and [Crawlee](docs/automation/crawlee.md) too.

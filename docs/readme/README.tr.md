@@ -338,12 +338,11 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>Otomasyon</b> · <b>8</b></summary>
+<summary><b>Otomasyon</b> · <b>7</b></summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Topluluk düğümleri: `n8n-nodes-proxy-workbench`.
-- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - [Docker](../automation/docker.md)<sup>EN</sup>. Sunucu veya NAS üzerinde kontroller, API ve gateway.
 - [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
 - Chrome ve Firefox için [tarayıcı eklentisi](../automation/browser-extension.md)<sup>EN</sup>. [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> ve [Crawlee](../automation/crawlee.md)<sup>EN</sup> için de hazır dosyalar var.

@@ -338,12 +338,11 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>Automação</b> · <b>8</b></summary>
+<summary><b>Automação</b> · <b>7</b></summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. Inicie testes e leia os resultados por HTTP local.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Um servidor local para agentes de IA. Ele só lê até você permitir mais.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Nodes da comunidade `n8n-nodes-proxy-workbench`.
-- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - [Docker](../automation/docker.md)<sup>EN</sup>. Testes, API e gateway em um servidor ou NAS.
 - [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
 - [Extensão para navegador](../automation/browser-extension.md)<sup>EN</sup> no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> e [Crawlee](../automation/crawlee.md)<sup>EN</sup>.

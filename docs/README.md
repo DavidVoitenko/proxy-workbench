@@ -4,7 +4,7 @@
 
 [English user guide](program/guide.md) · [Руководство на русском](program/guide.ru.md) · [Release history](../CHANGELOG.md)
 
-**[Карта всех возможностей](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)** · [VPN и устройства](development/vpn-preview.ru.md) · [Что осталось проверить](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начатые функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)
+**[Все функции](https://davidvoitenko.github.io/proxy-workbench/features.ru.html)** · [VPN и устройства](development/vpn-preview.ru.md) · [Что осталось проверить](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начатые функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)
 
 [Proxy Workbench 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 

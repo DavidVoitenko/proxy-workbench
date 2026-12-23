@@ -18,7 +18,6 @@ nav:
 footer:
   about: "無料のオープンソースソフトです。MIT ライセンスで公開しています。現在のバージョンは {version} です。"
   demo: "デモ"
-  map: "機能マップ（ロシア語）"
   manual: "ユーザーガイド"
   privacy: "プライバシー"
   changelog: "変更履歴"

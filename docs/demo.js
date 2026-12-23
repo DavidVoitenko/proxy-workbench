@@ -35200,7 +35200,9 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
       if (!job && ++waiter.missed < 3) continue;
       if (job?.state === 'running') continue;
       waiters.delete(id);
-      if (job?.state === 'done') waiter.resolve(job.result || {});
+      // What took longer than one request keeps its private part back: a confirmation, a password, an invitation. It is given once.
+      if (job?.state === 'done' && job.more) act('answer', {job: id}).then(waiter.resolve, waiter.reject);
+      else if (job?.state === 'done') waiter.resolve(job.result || {});
       else waiter.reject(fault(!job ? 'job_lost' : job.state === 'cancelled' ? 'cancelled' : job.code, job?.reason));
     }
   }

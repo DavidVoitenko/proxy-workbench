@@ -1,11 +1,11 @@
 ---
 layout: base
 lang: ru
-title: "Карта возможностей"
+title: "Список улучшений до версии 3.3.3"
 description: "Какие функции Proxy Workbench уже проверены, что можно попробовать сейчас и что осталось сделать. Статус каждого из 196 предложений, включая VPN."
 elsewhere: features
-styles: ["roadmap.css"]
-scripts: ["roadmap-data.js", "roadmap.js"]
+styles: ["development/roadmap.css"]
+scripts: ["development/roadmap-data.js", "development/roadmap.js"]
 ---
 <style>
   /* The page keeps its own stylesheet. Here it takes the colours of the site, in both themes. */
@@ -29,14 +29,14 @@ scripts: ["roadmap-data.js", "roadmap.js"]
 </style>
 <main class="wrap">
     <div class="intro">
-      <div><p class="eyebrow">Proxy Workbench · {{ site.release.version }}</p><h1>Карта возможностей</h1>
+      <div><p class="eyebrow">История</p><h1>196 улучшений до версии 3.3.3</h1>
         <p>Выберите раздел или статус. Откройте пункт, чтобы узнать, что проверили и что ещё предстоит сделать.</p>
       </div>
       <a class="plan" href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Отчёты о проверках ↗</a>
     </div>
     <noscript>Для поиска нужен JavaScript. <a href="https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/development/implementation.ru.md">Открыть таблицы без JavaScript</a>.</noscript>
     <section class="summary" aria-label="Готовность выбранного раздела">
-      <div class="labels"><h2 id="scope">Все возможности</h2><strong id="fraction"></strong></div>
+      <div class="labels"><h2 id="scope">Все улучшения</h2><strong id="fraction"></strong></div>
       <div id="stripe" aria-hidden="true"></div>
       <div id="statuses" aria-label="Фильтр по статусу" role="group"></div>
       <p class="legend" id="meaning"></p>
@@ -49,7 +49,7 @@ scripts: ["roadmap-data.js", "roadmap.js"]
         <div id="topics" role="group" aria-label="Тема"></div>
         <a class="vpn" href="vpn-preview.ru.html">Как настроить VPN ↗</a>
       </aside>
-      <section id="items" tabindex="-1" aria-label="Возможности">
+      <section id="items" tabindex="-1" aria-label="Улучшения">
         <div class="tools">
           <label class="search"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
           <input type="search" id="search" placeholder="Поиск по названию или номеру" aria-label="Поиск по названию, описанию или номеру" maxlength="160" autocomplete="off"></label>

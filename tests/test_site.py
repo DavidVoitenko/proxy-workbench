@@ -165,7 +165,7 @@ class SiteSources(unittest.TestCase):
     def test_nothing_is_loaded_from_another_site(self):
         # demo.html and demo.css have their own check in test_offline_demo.py.
         files = [*(path for path in [*DOCS.glob('*.html'), *DOCS.glob('pages/*.html')] if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
-                 DOCS / 'site.css', DOCS / 'roadmap.css']
+                 DOCS / 'site.css', DOCS / 'development/roadmap.css']
         for path in files:
             with self.subTest(path=path.name):
                 self.assertNotRegex(path.read_text(encoding='utf-8'), OUTSIDE)
@@ -218,9 +218,9 @@ class SiteSources(unittest.TestCase):
                 self.assertIn(marker, text)
 
     def test_roadmap_keeps_its_address_and_scripts(self):
-        page = (DOCS / 'roadmap.html').read_text(encoding='utf-8')
+        page = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         self.assertIn('layout: base', page)
-        for part in ('id="items"', 'id="search"', 'id="rows"', '"roadmap-data.js"', '"roadmap.js"'):
+        for part in ('id="items"', 'id="search"', 'id="rows"', '"development/roadmap-data.js"', '"development/roadmap.js"'):
             self.assertIn(part, page)
 
     def test_the_front_page_tells_the_story_of_the_readme_in_its_order(self):

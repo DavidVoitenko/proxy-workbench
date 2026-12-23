@@ -18,7 +18,6 @@ nav:
 footer:
   about: "Darmowa aplikacja z otwartym kodem, licencja MIT. Aktualna wersja: {version}."
   demo: "Demo"
-  map: "Mapa funkcji (po rosyjsku)"
   manual: "Podręcznik użytkownika"
   privacy: "Prywatność"
   changelog: "Historia zmian"

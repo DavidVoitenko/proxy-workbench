@@ -18,7 +18,6 @@ nav:
 footer:
   about: "Gratis e open source, licenza MIT. Versione attuale: {version}."
   demo: "Demo"
-  map: "Mappa delle funzioni (in russo)"
   manual: "Guida utente"
   privacy: "Privacy"
   changelog: "Cronologia delle versioni"

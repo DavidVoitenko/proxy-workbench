@@ -338,12 +338,11 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>自动化</b> · <b>8</b></summary>
+<summary><b>自动化</b> · <b>7</b></summary>
 
 - [API](../automation/api.md)<sup>EN</sup>。 通过本地 HTTP 启动检查并读取结果。
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>。 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。
 - [n8n](../automation/n8n.md)<sup>EN</sup>。 社区节点 `n8n-nodes-proxy-workbench`。
-- [GitHub Action](../automation/github-action.md)<sup>EN</sup>. Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.
 - [Docker](../automation/docker.md)<sup>EN</sup>。 在服务器或 NAS 上运行检查、API 和网关。
 - [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
 - 适用于 Chrome 和 Firefox 的[浏览器扩展](../automation/browser-extension.md)<sup>EN</sup>。也提供 [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>、[Grafana](../gateway/group-metrics.md)<sup>EN</sup> 和 [Crawlee](../automation/crawlee.md)<sup>EN</sup> 的现成文件。

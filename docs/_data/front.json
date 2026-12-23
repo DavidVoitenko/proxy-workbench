@@ -181,7 +181,6 @@
     "auto.api",
     "auto.mcp",
     "auto.n8n",
-    "auto.action",
     "auto.docker",
     "auto.server",
     "auto.more",
@@ -562,10 +561,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -931,10 +926,6 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
-   ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.ru.html"
    ],
    "auto.docker": [
     "Docker",
@@ -1302,10 +1293,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -1671,10 +1658,6 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
-   ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -2042,10 +2025,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -2411,10 +2390,6 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
-   ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -2782,10 +2757,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -3151,10 +3122,6 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
-   ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -3522,10 +3489,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -3891,10 +3854,6 @@
    "auto.n8n": [
     "n8n",
     "n8n.html"
-   ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
    ],
    "auto.docker": [
     "Docker",
@@ -4262,10 +4221,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -4632,10 +4587,6 @@
     "n8n",
     "n8n.html"
    ],
-   "auto.action": [
-    "GitHub Action",
-    "github-action.html"
-   ],
    "auto.docker": [
     "Docker",
     "docker.html"
@@ -4803,7 +4754,6 @@
    "auto.api": "**[API](api.html).** Start checks and read results over local HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** A local server for AI agents. It only reads until you allow more.",
    "auto.n8n": "**[n8n](n8n.html).** Community nodes `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Checks, API and gateway on a server or NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Browser extension](browser-extension.html)** for Chrome and Firefox. There are ready files for [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) and [Crawlee](crawlee.html) too.",
@@ -4998,7 +4948,6 @@
    "auto.api": "**[API](api.html).** Запуск проверок и чтение результатов по локальному HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.",
    "auto.n8n": "**[n8n](n8n.html).** Узлы сообщества `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.ru.html).** Проверяет в репозитории список прокси или ваш прокси-сервер и делает значок с настоящими числами.",
    "auto.docker": "**[Docker](docker.ru.html).** Проверки, API и шлюз на сервере или NAS.",
    "auto.server": "**[Сервер с Linux без экрана](linux-server.ru.html).** VPN для всего сервера через SSH и запуск вместе с системой.",
    "auto.more": "**[Расширение для браузера](browser-extension.html)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](home-assistant.ru.html), [Grafana](group-metrics.html) и [Crawlee](crawlee.html).",
@@ -5193,7 +5142,6 @@
    "auto.api": "**[API](api.html).** Запускайте перевірки й читайте результати через локальний HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.",
    "auto.n8n": "**[n8n](n8n.html).** Вузли спільноти `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Перевірки, API і шлюз на сервері або NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Розширення для браузера](browser-extension.html)** для Chrome і Firefox. Також є готові файли для [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) та [Crawlee](crawlee.html).",
@@ -5388,7 +5336,6 @@
    "auto.api": "**[API](api.html).** Uruchamiaj testy i odczytuj wyniki przez lokalne HTTP.",
    "auto.mcp": "**[MCP](mcp-status.html).** Lokalny serwer dla agentów AI. Odczytuje dane, dopóki nie pozwolisz mu na więcej.",
    "auto.n8n": "**[n8n](n8n.html).** Społecznościowe węzły `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Testy, API i brama na serwerze lub NAS-ie.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Rozszerzenie do przeglądarki](browser-extension.html)** do Chrome i Firefoksa. Są też gotowe pliki dla [Home Assistant](home-assistant.html), [Grafany](group-metrics.html) i [Crawlee](crawlee.html).",
@@ -5583,7 +5530,6 @@
    "auto.api": "**[API](api.html).** Prüfungen starten und Ergebnisse über lokales HTTP abrufen.",
    "auto.mcp": "**[MCP](mcp-status.html).** Ein lokaler Server für KI-Agenten. Er liest nur, bis Sie mehr erlauben.",
    "auto.n8n": "**[n8n](n8n.html).** Community-Nodes `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Prüfungen, API und Gateway auf einem Server oder NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Browser-Erweiterung](browser-extension.html)** für Chrome und Firefox. Fertige Dateien gibt es auch für [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) und [Crawlee](crawlee.html).",
@@ -5778,7 +5724,6 @@
    "auto.api": "**[API](api.html).** Lancez des vérifications et consultez les résultats en HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un serveur local pour les agents IA. Il ne fait que lire tant que vous n’autorisez pas davantage.",
    "auto.n8n": "**[n8n](n8n.html).** Nœuds communautaires `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Vérifications, API et passerelle sur un serveur ou un NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Extension de navigateur](browser-extension.html)** pour Chrome et Firefox. Des fichiers prêts à l’emploi existent aussi pour [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) et [Crawlee](crawlee.html).",
@@ -5973,7 +5918,6 @@
    "auto.api": "**[API](api.html).** Inicia comprobaciones y consulta los resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un servidor local para agentes de IA. Solo lee datos hasta que le dé permiso para hacer más.",
    "auto.n8n": "**[n8n](n8n.html).** Nodos comunitarios `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Comprobaciones, API y puerta de enlace en un servidor o NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Extensión para el navegador](browser-extension.html)** para Chrome y Firefox. También hay archivos listos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) y [Crawlee](crawlee.html).",
@@ -6168,7 +6112,6 @@
    "auto.api": "**[API](api.html).** Inicie testes e leia os resultados por HTTP local.",
    "auto.mcp": "**[MCP](mcp-status.html).** Um servidor local para agentes de IA. Ele só lê até você permitir mais.",
    "auto.n8n": "**[n8n](n8n.html).** Nodes da comunidade `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Testes, API e gateway em um servidor ou NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "**[Extensão para navegador](browser-extension.html)** no Chrome e no Firefox. Também há arquivos prontos para [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
@@ -6363,7 +6306,6 @@
    "auto.api": "**[API](api.html).** Avvia i controlli e leggi i risultati con HTTP locale.",
    "auto.mcp": "**[MCP](mcp-status.html).** Un server locale per agenti IA. Legge soltanto, finché non gli dai altri permessi.",
    "auto.n8n": "**[n8n](n8n.html).** Nodi della community `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Controlli, API e gateway su un server o NAS.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "Anche un’**[estensione per il browser](browser-extension.html)** per Chrome e Firefox. Ci sono file pronti anche per [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) e [Crawlee](crawlee.html).",
@@ -6558,7 +6500,6 @@
    "auto.api": "**[API](api.html).** Yerel HTTP üzerinden kontrol başlatın ve sonuçları okuyun.",
    "auto.mcp": "**[MCP](mcp-status.html).** Yapay zekâ ajanları için yerel sunucu. Daha fazlasına izin verene kadar yalnızca okur.",
    "auto.n8n": "**[n8n](n8n.html).** Topluluk düğümleri: `n8n-nodes-proxy-workbench`.",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html).** Sunucu veya NAS üzerinde kontroller, API ve gateway.",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "Chrome ve Firefox için **[tarayıcı eklentisi](browser-extension.html)**. [Home Assistant](home-assistant.html), [Grafana](group-metrics.html) ve [Crawlee](crawlee.html) için de hazır dosyalar var.",
@@ -6753,7 +6694,6 @@
    "auto.api": "**[API](api.html)。** ローカル HTTP 経由でチェックを開始し、結果を取得できます。",
    "auto.mcp": "**[MCP](mcp-status.html)。** AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。",
    "auto.n8n": "**[n8n](n8n.html)。** コミュニティノード `n8n-nodes-proxy-workbench` を使えます。",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html)。** サーバーや NAS でチェック、API、ゲートウェイを動かせます。",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "Chrome と Firefox 用の**[ブラウザー拡張機能](browser-extension.html)**もあります。[Home Assistant](home-assistant.html)、[Grafana](group-metrics.html)、[Crawlee](crawlee.html)用のファイルも用意しています。",
@@ -6948,7 +6888,6 @@
    "auto.api": "**[API](api.html)。** 通过本地 HTTP 启动检查并读取结果。",
    "auto.mcp": "**[MCP](mcp-status.html)。** 为 AI 代理提供本地服务。默认只读，您可以允许更多操作。",
    "auto.n8n": "**[n8n](n8n.html)。** 社区节点 `n8n-nodes-proxy-workbench`。",
-   "auto.action": "**[GitHub Action](github-action.html).** Tests a list of proxies, or your own proxy server, in a repository and makes a badge with real numbers.",
    "auto.docker": "**[Docker](docker.html)。** 在服务器或 NAS 上运行检查、API 和网关。",
    "auto.server": "**[A Linux server without a screen](linux-server.html).** A VPN for the whole server over SSH, and a start together with the system.",
    "auto.more": "适用于 Chrome 和 Firefox 的**[浏览器扩展](browser-extension.html)**。也提供 [Home Assistant](home-assistant.html)、[Grafana](group-metrics.html) 和 [Crawlee](crawlee.html) 的现成文件。",

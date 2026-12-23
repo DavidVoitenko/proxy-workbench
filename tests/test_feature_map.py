@@ -15,7 +15,7 @@ STATES = {
 
 class FeatureMap(unittest.TestCase):
     def test_each_requirement_has_one_matching_status_and_link(self):
-        raw = (DOCS / 'roadmap-data.js').read_text(encoding='utf-8')
+        raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
         items = json.loads(raw.removeprefix('const roadmapItems = ').removesuffix(';\n'))
         indexed = {item['id']: item for item in items}
         self.assertEqual(len(items), len(indexed))
@@ -48,7 +48,7 @@ class FeatureMap(unittest.TestCase):
     def test_map_is_linked_from_both_manuals_and_readmes(self):
         for file in ('program/manual.ru.md', 'program/manual.en.md', '../README.md', 'readme/README.ru.md', 'development/next.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
-        html = (DOCS / 'roadmap.html').read_text(encoding='utf-8')
+        html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
-            self.assertIn(f'"{file}"', html)
-            self.assertTrue((DOCS / file).is_file())
+            self.assertIn(f'"development/{file}"', html)
+            self.assertTrue((DOCS / 'development' / file).is_file())
