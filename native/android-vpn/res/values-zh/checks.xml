@@ -29,4 +29,5 @@
     <string name="review_over">列表最多可添加 %1$s 台服务器。未添加：%2$s。</string>
     <string name="review_add_alive">添加可用项：%1$s</string>
     <string name="review_add_all">全部添加：%1$s</string>
+    <string name="home_unproven">国家/地区尚未确认</string>
 </resources>

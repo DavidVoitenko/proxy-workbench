@@ -116,7 +116,7 @@ Linux · `sha256sum 'FILE'`
 
 | Sistema | Baixar |
 | --- | --- |
-| **Android** 10 ou mais novo (ARM64, a maioria dos celulares) | [Download Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [How to install, step by step](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html) |
+| **Android** 10 ou mais novo (ARM64, a maioria dos celulares) | [Download Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [How to install, step by step](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.pt.html) · [TV, old phone, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Três formas de conectar, sem precisar do nosso aplicativo](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.pt.html) |
 | **Windows** (x64, quase qualquer PC) | [Instalador](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP portátil](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
 | **Mac**, chip Apple (M1 ou mais novo) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |

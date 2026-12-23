@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="service_works">काम करता है</string>
-    <string name="service_human">आपसे साबित करने को कहता है कि आप इंसान हैं</string>
+    <string name="service_human">आपसे इंसान होने का सबूत माँगता है</string>
     <string name="service_country">इस पते वाले देश में उपलब्ध नहीं</string>
     <string name="service_refused">यह पता स्वीकार नहीं करता</string>
     <string name="service_silent">जवाब नहीं देता</string>

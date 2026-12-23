@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">О проекте</string>
+    <string name="project_lead">Бесплатный VPN одной кнопкой и бесплатные прокси с открытым кодом. Всё работает и без GitHub.</string>
+    <string name="project_open">Без аккаунта</string>
+    <string name="project_account">С аккаунтом GitHub</string>
+    <string name="project_tell">Рассказать другу</string>
+    <string name="project_report">Приложение заполнит, отправите вы</string>
+    <string name="project_versions">Новые версии</string>
+    <string name="project_code">Исходный код</string>
+    <string name="project_star">Поставить звезду</string>
+    <string name="project_star_hint">Так приложение найдут другие</string>
+    <string name="project_vote">Идеи и голоса</string>
+    <string name="project_vote_hint">Напишите идею или поддержите чужую</string>
+    <string name="project_words">Исправить перевод</string>
+    <string name="project_words_hint">Хватит одной фразы</string>
+    <string name="project_list">Прислать список</string>
+    <string name="project_list_hint">Открытые прокси или серверы</string>
+    <string name="project_bug">Сообщить о проблеме</string>
+    <string name="project_public">Всё, что вы делаете на GitHub, видно всем рядом с именем аккаунта.</string>
+    <string name="project_safer">Если там, где вы живёте, это опасно, просто расскажите другу.</string>
+    <string name="project_message">Proxy Workbench: бесплатный VPN одной кнопкой и бесплатные прокси в одной программе. Для Windows, Mac, Linux и Android, код открыт. Скачать: %1$s</string>
+    <string name="project_send">Отправить ссылку</string>
+    <string name="project_closed">GitHub не открывается?</string>
+    <string name="project_closed_hint">Передайте приложение без интернета</string>
+    <string name="project_source">Новые версии и исходный код — на GitHub</string>
+    <string name="invite_text">Помогло? Поставьте звезду на GitHub: так приложение найдут другие</string>
+    <string name="invite_public">Звёзды видны всем. Нет аккаунта? Расскажите другу.</string>
+    <string name="invite_later">Не сейчас</string>
+    <string name="give_title">Передать приложение</string>
+    <string name="give_hint">Файлом через Bluetooth или по вашему Wi-Fi. Интернет не нужен.</string>
+    <string name="crash_github">Сообщить на GitHub</string>
+    <string name="report_form">Короткая форма на GitHub</string>
+    <string name="report_form_hint">Ответы на выбор, писать не нужно</string>
+</resources>

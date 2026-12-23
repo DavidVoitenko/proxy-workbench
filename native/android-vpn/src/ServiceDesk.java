@@ -44,7 +44,25 @@ final class ServiceDesk {
         memory(context).edit().putString("services", String.join(",", ids)).apply();
     }
 
-    static void untick(Context context) { memory(context).edit().remove("services").apply(); }
+    static void untick(Context context) { memory(context).edit().remove("services").remove("must").apply(); }
+
+    /** The sites that have to open, see Must. */
+    static List<String> sites(Context context) {
+        String saved = memory(context).getString("must", "");
+        return saved.isEmpty() ? Collections.emptyList() : Arrays.asList(saved.split(","));
+    }
+
+    static void sites(Context context, List<String> sites) { memory(context).edit().putString("must", String.join(",", sites)).apply(); }
+
+    /** Everything that the next server has to serve: the ticked services and the sites. */
+    static Set<String> wanted(Context context) {
+        Set<String> ids = new LinkedHashSet<>(ticked(context));
+        ids.addAll(sites(context));
+        return ids;
+    }
+
+    /** What the server in use has last answered about them, by their names. */
+    static Map<String, String> answers(MainActivity app) { return place(server(app)).equals(place) && !"".equals(place) ? said : Collections.emptyMap(); }
 
     // ---- Answers ----
 
@@ -74,8 +92,13 @@ final class ServiceDesk {
 
     static boolean asking() { return look != null; }
 
-    /** A question without a server would show the address of this phone, although the person never wants that. */
-    static boolean shows(MainActivity app) { return app.state().hide && server(app) == null; }
+    /**
+     * A question without a server would show the address of this phone, although the person never wants that, or although another
+     * way carries everything now: Tor, WARP, or a server that has just been lost.
+     */
+    static boolean shows(MainActivity app) {
+        return server(app) == null && (Shield.unseen(app) || TunnelService.openSession() && !TunnelService.alone());
+    }
 
     static void ask(MainActivity app) {
         if (look != null) return;
@@ -88,7 +111,9 @@ final class ServiceDesk {
         OpenNodes.Node server = server(app);
         String from = place(server);
         Services services = catalog(app);
-        look = Look.services(app, services.question(services.ids()), server, new Look.Answer<Map<String, Object>>() {
+        Set<String> all = new LinkedHashSet<>(services.ids());
+        all.addAll(sites(app));
+        look = Look.services(app, services.question(all), server, new Look.Answer<Map<String, Object>>() {
             @Override public void done(Map<String, Object> codes) {
                 Map<String, String> fresh = new HashMap<>();
                 for (Map.Entry<String, Object> row : codes.entrySet()) if (row.getValue() instanceof String) fresh.put(row.getKey(), (String) row.getValue());

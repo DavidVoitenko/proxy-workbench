@@ -4,7 +4,7 @@ package org.proxyworkbench.vpn;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
-/** All sites through the server, or only the blocked ones. */
+/** All sites through the server, or only the blocked ones, and the exceptions of the person. */
 final class RoutesScreen extends Screen {
     @Override String title() { return t("menu_sites"); }
 
@@ -17,7 +17,7 @@ final class RoutesScreen extends Screen {
         p.answer(page, "globe", "open", t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
         p.answer(page, "lock", "blocked", t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
         LinearLayout hide = p.tall(p.bare(page, null));
-        p.tile(hide, "shield", Parts.AZURE, 46);
+        p.tile(hide, "guard", Parts.AZURE, 46);
         p.text(hide, t("routes_hide"), t("routes_hide_hint"));
         p.toggle(hide, Model.alwaysHide(app), on -> {
             if (!Model.alwaysHide(app, on)) return false;
@@ -27,22 +27,35 @@ final class RoutesScreen extends Screen {
         // The app can close the internet only while it runs itself.
         if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
 
-        LinearLayout more = p.details(page, !state.sites.isEmpty());
+        LinearLayout more = p.details(page, !state.sites.isEmpty() || !state.direct.isEmpty());
+        p.note(more, Lang.join(t("routes_home"), TunnelService.lockdown() ? t("routes_home_locked") : ""));
         p.section(more, t("routes_sites"));
         p.note(more, t("routes_sites_hint"));
         Parts.Field sites = p.new Field(more, "globe", t("routes_sites_list"), "example.com", true);
-        sites.edit.setText(String.join("\n", state.sites));
+        sites.edit.setText(String.join("\n", OpenNodes.spoken(state.sites)));
+        p.section(more, t("routes_direct"));
+        p.note(more, t("routes_direct_hint"));
+        Parts.Field direct = p.new Field(more, "direct", t("routes_sites_list"), "bank.example", true);
+        direct.edit.setText(String.join("\n", OpenNodes.spoken(state.direct)));
+        if (state.hide && !state.direct.isEmpty()) p.hint(more, "shield", t("routes_direct_waits"), Parts.AMBER);
         Button save = p.second(more, t("save"), () -> {
-            OpenNodes next;
-            try { next = app.state().details(sites.edit.getText().toString(), app.state().outside); }
-            catch (OpenNodes.Failure invalid) {
-                sites.edit.setError(t("error_site"));
-                sites.edit.requestFocus();
-                return;
-            }
-            if (app.save(next)) app.say(t("saved"), Ui.GOOD);
+            if (!valid(sites) || !valid(direct)) return;
+            if (!app.save(app.state().details(sites.edit.getText().toString(), direct.edit.getText().toString(), app.state().outside))) return;
+            if (app.top() == this) redrawHere(); // a site of both lists is left in one of them
+            app.say(t("saved"), Ui.GOOD);
         });
         save.setTextColor(ui.accent());
+    }
+
+    private boolean valid(Parts.Field field) {
+        try {
+            OpenNodes.typed(field.edit.getText().toString());
+            return true;
+        } catch (OpenNodes.Failure invalid) {
+            field.edit.setError(t("error_site"));
+            field.edit.requestFocus();
+            return false;
+        }
     }
 
     private void choose(boolean everything) {

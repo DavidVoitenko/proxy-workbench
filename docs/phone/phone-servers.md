@@ -6,19 +6,19 @@ This guide shows how to add, check, organize, and share your own servers in [Wor
 ## Add a server subscription and keep it fresh
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
-2. Tap **My own proxy**.
+2. Tap **My own server or proxy**.
 3. Paste the `https://` subscription link, for example `https://example.org/sub`, into **Paste the line from the seller**.
 4. Tap **Check and connect**.
 5. Review the list that loads and tap **Add and connect**.
 
-To refresh the list later, open **More**, tap **For experienced people**, then **Servers** (or **More**, **My own proxy**, and **All servers**). Tap **More details**, then **Refresh the subscription**.
+To refresh the list later, open **More**, tap **For experienced people**, then **All servers** (or **More**, **My own server or proxy**, and **All servers**). Tap **More details**, then **Refresh the subscription**.
 
 Refreshing replaces the previous servers from that link and keeps any servers you added by hand. One list holds up to 512 servers. The subscription site sees your IP address, so add links only from people or providers you trust.
 
 ## Add a WireGuard or AmneziaWG file, a QR code, or a picture
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
-2. Tap **My own proxy**. You can paste WireGuard or AmneziaWG `.conf` text right into **Paste the line from the seller** and tap **Check and connect**, or continue below for a QR code, picture, or file.
+2. Tap **My own server or proxy**. You can paste WireGuard or AmneziaWG `.conf` text right into **Paste the line from the seller** and tap **Check and connect**, or continue below for a QR code, picture, or file.
 3. Tap **Scan a QR code** next to **Check and connect**.
 4. Allow the camera when Android asks.
 5. Point the camera at one QR code or a series of codes in any order. The screen shows how many codes are read and which numbers are still missing. If the servers are encrypted, enter **Password** on **A password is needed**, tap **Open**, then tap **Add and connect**.
@@ -40,7 +40,7 @@ Nothing is saved or contacted before you tap the button. Never use a stranger’
 ## Check your servers, pin one, or clean up the list
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
-2. Tap **For experienced people**, then **Servers**. If you already have your own server, you can also go to **More**, **My own proxy**, and **All servers**.
+2. Tap **For experienced people**, then **All servers**. If you already have your own server, you can also go to **More**, **My own server or proxy**, and **All servers**.
 3. Disconnect the VPN if it is on, tap **More details**, then **Check all**.
 4. Wait for the results. Each server shows **fast**, **normal**, or **slow**, or **does not answer** or **downloads break off**. Working servers move to the top.
 5. Tap a server and tap **Use only this one** to pin it. The app will not switch away, even if this server stops answering. To go back to automatic selection, tap **Choose automatically again** on the server’s page, or **Best available server** at the top of **Servers**.
@@ -67,7 +67,7 @@ You can also turn free servers back on from **Countries** by tapping **Use publi
 3. Tap **Change** next to **Sharing: the app**.
 4. Under **Your own servers**, turn on the servers you want to pass on and tap **Done**. To share just one server, open its page and tap **Share**.
 5. Tap **Show the codes of the servers**. The app encrypts them with a one-time **Password** and shows one or more QR codes.
-6. On the other phone, open **More**, tap **My own proxy**, then **Scan a QR code**, and scan each code. When there is more than one code, tap **Next code** on the first phone after each scan. Tell the **Password** in person, separately from the codes, then tap **Done**.
+6. On the other phone, open **More**, tap **My own server or proxy**, then **Scan a QR code**, and scan each code. When there is more than one code, tap **Next code** on the first phone after each scan. Tell the **Password** in person, separately from the codes, then tap **Done**.
 
 Only your own servers can be shared (up to 200 are shown in the list). Strangers’ servers and your subscription link never leave the phone. Share your servers only with people you trust. For Wi-Fi and USB stick handoff, see [Pass the app on without internet](../start/without-internet.md).
 

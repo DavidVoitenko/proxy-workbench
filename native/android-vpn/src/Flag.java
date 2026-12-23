@@ -48,6 +48,9 @@ final class Flag {
 
     /** The flag, or null when the name says nothing about a country. */
     static String of(String name) {
+        int chain = name.lastIndexOf('\u2192');
+        String end = chain < 0 ? null : of(name.substring(chain + 1));
+        if (end != null) return end;
         Matcher drawn = DRAWN.matcher(name);
         if (drawn.find()) return drawn.group();
         String code = code(name);
@@ -56,8 +59,11 @@ final class Flag {
 
     static boolean country(String code) { return CODES.contains(code); }
 
-    /** Two capital letters of the country, or null when the name says nothing about it. */
+    /** Two capital letters of the country, or null when the name says nothing about it. Of a chain it is the last one that has one, because sites see that. */
     static String code(String name) {
+        int chain = name.lastIndexOf('\u2192');
+        String end = chain < 0 ? null : code(name.substring(chain + 1));
+        if (end != null) return end;
         Matcher drawn = DRAWN.matcher(name);
         if (drawn.find()) {
             String flag = drawn.group(), code = "" + (char) (flag.codePointAt(0) - 0x1F1E6 + 'A') + (char) (flag.codePointAt(2) - 0x1F1E6 + 'A');
@@ -84,6 +90,7 @@ final class Flag {
 
     /** The name without a flag of its own, for a place that shows the flag beside it. */
     static String plain(String name) {
+        if (Pairs.codes(name) != null) return Pairs.words(name);
         String rest = DRAWN.matcher(name).replaceAll("").trim();
         return rest.isEmpty() ? name : rest;
     }

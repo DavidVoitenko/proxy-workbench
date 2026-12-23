@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="tile_off">Mati</string>
+    <string name="tile_search">Mencari server…</string>
+    <string name="tile_failed">Tidak dapat terhubung</string>
+    <string name="tile_add">Tambahkan tombol Setelan Cepat</string>
+    <string name="tile_hint">Ketuk sekali untuk menyalakan atau mematikan VPN tanpa membuka aplikasi.</string>
+    <string name="tile_added">Tombol ada di Setelan Cepat.</string>
+    <string name="tile_step_open">Buka Setelan Cepat, lalu ketuk ikon pensil</string>
+    <string name="tile_step_drag">Seret Workbench VPN ke atas</string>
+    <string name="routes_direct">Langsung tanpa VPN</string>
+    <string name="routes_direct_hint">Untuk situs yang menolak pengunjung dari luar negeri, seperti bank Anda. Situs akan melihat alamat Anda.</string>
+    <string name="routes_direct_waits">Daftar ini menunggu karena “Selalu sembunyikan alamat saya” aktif.</string>
+    <string name="exit_but">Situs melihat %1$s, bukan alamat Anda, kecuali situs yang Anda pilih</string>
+    <string name="address_hidden_but">Alamat Anda tersembunyi dari semua situs kecuali yang Anda pilih</string>
+    <string name="site_past">Buka tanpa VPN</string>
+    <string name="site_past_added">%1$s kini terbuka tanpa VPN dan melihat alamat Anda. Muat ulang halaman situs.</string>
+    <string name="ads_title">Blokir iklan dan pelacak</string>
+    <string name="ads_hint">Berfungsi saat VPN aktif. Iklan di dalam video mungkin tetap muncul.</string>
+    <string name="ads_on">Berfungsi saat VPN aktif. Situs bermasalah? Matikan fitur ini, lalu muat ulang.</string>
+    <string name="calls_good">Cocok untuk panggilan dan game · respons %1$s ms</string>
+    <string name="calls_slow">Panggilan mungkin tersendat · respons %1$s ms</string>
+    <string name="calls_none">Panggilan dan game mungkin tidak berfungsi di sini</string>
+    <string name="calls_vain">Tidak ada server yang cocok dari hasil pemeriksaan.</string>
+    <string name="calls_find">Cari server untuk panggilan</string>
+    <string name="must_title">Situs yang harus terbuka</string>
+    <string name="must_lead">Maksimal 4 situs. Kami hanya terhubung lewat server yang dapat membuka semuanya.</string>
+    <string name="must_find">Cari server yang dapat membukanya</string>
+    <string name="must_many">Maksimal 4 situs</string>
+    <string name="must_opens">Diperiksa, dapat dibuka: %1$s</string>
+    <string name="must_closed">Sekarang tidak dapat dibuka: %1$s</string>
+    <string name="must_none">Tidak ditemukan server yang dapat membuka %1$s</string>
+</resources>

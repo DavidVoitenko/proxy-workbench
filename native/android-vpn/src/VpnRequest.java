@@ -12,13 +12,13 @@ import java.util.regex.Pattern;
 final class VpnRequest {
     private static final Pattern NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+");
     static final long LIMIT_MS = 5 * 60_000L;
-    /** Apps that the open mode can leave outside. Banks and government services alone are more than a few. */
+    /** Limit of each list in the open mode. */
     static final int APART = 50;
     private static final int INSIDE = 8; // apps of the private pool
     final String ticket = UUID.randomUUID().toString();
     final int index;
     final boolean backup, cellularOnly, split;
-    final boolean open; // the open mode, whose list names the apps that stay outside
+    final boolean open;
     private final String owner;
     private final byte[] pool;
     private final long created;
@@ -61,25 +61,28 @@ final class VpnRequest {
         }
     }
 
-    private VpnRequest(byte[] state, String owner, long now) {
+    private VpnRequest(byte[] state, boolean only, String owner, long now) {
         open = true;
         pool = state.clone();
         index = 0;
-        backup = cellularOnly = split = false;
+        backup = cellularOnly = false;
+        split = only;
         created = now;
         this.owner = owner;
     }
 
-    /** Every other app is covered. A listed app that is no longer installed needs no exception. */
-    static VpnRequest open(byte[] state, String outside, String owner, int ownUid, Lookup lookup, long now) {
-        VpnRequest request = new VpnRequest(state, owner, now);
-        for (String name : parse(!outside.isEmpty(), outside, APART)) {
+    /** Android takes an empty allow list to mean every app. Refuse it even if the last app was just removed. */
+    static VpnRequest open(byte[] state, String packages, boolean only, String owner, int ownUid, Lookup lookup, long now) {
+        VpnRequest request = new VpnRequest(state, only, owner, now);
+        for (String name : parse(!packages.isEmpty(), packages, APART)) {
+            if (only && owner.equals(name)) continue;
             if (owner.equals(name) || request.apps.containsKey(name)) throw new IllegalArgumentException();
             Installed app;
             try { app = lookup.find(name); }
             catch (Exception missing) { continue; }
             if (app != null && app.uid >= 0 && app.uid != ownUid) request.apps.put(name, app);
         }
+        if (only && request.apps.isEmpty()) throw new IllegalArgumentException();
         return request;
     }
 
@@ -102,13 +105,17 @@ final class VpnRequest {
     int count() { return apps.size(); }
 
     void checkApps(Lookup lookup) throws Exception {
-        if (open) return; // An app outside the VPN gives it no access when replaced.
-        for (Map.Entry<String, Installed> entry : apps.entrySet())
-            if (!entry.getValue().matches(lookup.find(entry.getKey()))) throw new IllegalStateException();
+        if (!split) return; // An app outside the VPN gives it no access when replaced.
+        for (Map.Entry<String, Installed> entry : apps.entrySet()) {
+            Installed current = lookup.find(entry.getKey());
+            // An update keeps the chosen UID. Only the private pool needs a new review after it.
+            if (open ? current == null || current.uid != entry.getValue().uid : !entry.getValue().matches(current))
+                throw new IllegalStateException();
+        }
     }
 
     private void check(byte[] revision, long now, Lookup lookup) throws Exception {
-        if (!MessageDigest.isEqual(pool, revision) || (split && (now < created || now - created >= LIMIT_MS)))
+        if (!MessageDigest.isEqual(pool, revision) || (!open && split && (now < created || now - created >= LIMIT_MS)))
             throw new IllegalStateException();
         checkApps(lookup);
     }

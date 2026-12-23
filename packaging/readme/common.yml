@@ -191,6 +191,9 @@ links:
     default: docs/program/functions.md
   double:
     default: docs/vpn/double-protection.md
+  whichfile:
+    default: "docs/phone/personal-vpn-android.md#which-file-to-take"
+    ru: "docs/development/vpn-preview.ru.md#какой-файл-скачать"
   phoneextras:
     default: docs/phone/phone-extras.md
   tv:
@@ -319,6 +322,7 @@ downloads:
         name: "workbench-vpn-{version}-android-arm64.apk"
       - text: asset.howto
         link: start_android
+      - text: asset.tv
   - system: system.iphone
     files:
       - text: asset.iphone

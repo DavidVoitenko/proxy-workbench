@@ -47,7 +47,7 @@ Up to three devices can open the page. The first has 15 minutes to join. Keep th
 
 1. On the computer, follow steps 1 to 4 under “Put the app and servers in one file”.
 2. Press **Show codes (servers only)**. The codes contain only the selected keys. The installers and the extra reserve stay out.
-3. In Workbench VPN on the phone, go to **More** → **My own proxy** → **Scan a QR code**.
+3. In Workbench VPN on the phone, go to **More** → **My own server or proxy** → **Scan a QR code**.
 4. Scan every code in the set, in any order. Use **Next** and **Previous** on the computer if there is more than one.
 5. Enter the password shown on the computer.
 6. Tap **Open**.

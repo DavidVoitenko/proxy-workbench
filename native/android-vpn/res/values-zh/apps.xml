@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="apps_except">除所选应用外的所有应用</string>
+    <string name="apps_only">仅所选应用</string>
+    <string name="apps_only_hint">其他应用会直接连接，网站会看到您的地址。</string>
+    <string name="apps_only_none">至少选择一个应用。</string>
+    <string name="apps_reconnect_now">立即重新连接</string>
+    <string name="apps_locked">Android 现在会阻止未使用 VPN 的应用上网。</string>
+    <string name="apps_gap">几秒钟内，网站会看到您的地址。</string>
+</resources>

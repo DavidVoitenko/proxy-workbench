@@ -27,7 +27,7 @@ You bought a proxy: the seller sent an address, a port, a login and a password. 
 
 ## On a phone
 
-- **Android:** in [Workbench VPN](phone-android.md), tap **More**, then **My own proxy**. Paste the line and tap **Check and connect**.
+- **Android:** in [Workbench VPN](phone-android.md), tap **More**, then **My own server or proxy**. Paste the line and tap **Check and connect**.
 - **iPhone:** add the proxy on the computer, then [pass it on with a code](phone-iphone.md#3-with-my-own-proxy).
 
 ## One address or many

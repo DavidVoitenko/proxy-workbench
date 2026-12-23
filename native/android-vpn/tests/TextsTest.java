@@ -19,7 +19,7 @@ public final class TextsTest {
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     /** A person knows a server. Only the private pool has a key, which encrypts its file. */
     private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|(?<!wy)klucz|\\bchaves?\\b|anahtar|密钥"
-        + "|کلید|مفتاح|مفاتيح|कुंजी|\\bkunci\\b|(?<!로)키(?!보드|워드|백)|\\bkhóa\\b");
+        + "|کلید|مفتاح|مفاتيح|कुंजी|\\bkunci\\b|(?<!로)키(?!보드|워드|백)|(?<!ổ )\\bkhóa\\b");
     private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
     /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
     private static final String OLD_WORDS = "(?:pool|usb|health|home|fail|way|route)_.*";

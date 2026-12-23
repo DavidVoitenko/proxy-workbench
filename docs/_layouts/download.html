@@ -50,6 +50,9 @@ layout: base
           <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a></p>
         <p>{{ p.android.permission }}</p>
         <p>{% include text.html s=p.android.text %}</p>
+        {%- comment -%}The names of processors are the same in all languages. The guide says which device needs which file.{%- endcomment %}
+        <p class="actions"><a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-armv7.apk">{{ p.android.apk }} <small>ARMv7</small></a>
+          <a class="button quiet" href="{{ files }}workbench-vpn-{{ version }}-android-x86_64.apk">{{ p.android.apk }} <small>x86-64</small></a></p>
       </div>
     </section>
     <section id="iphone">

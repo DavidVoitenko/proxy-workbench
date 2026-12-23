@@ -19,7 +19,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 1. On the phone, open the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html) and tap the Android file, `.apk`. Take it only from there, never from a chat.
 2. Open the file. Android asks whether your browser may install apps. Allow it and tap **Install**.
-3. Open **Workbench VPN**, tap **Get started**, then **Connect** and **Got it, connect**. To go without free servers, tap **Skip shared servers**.
+3. Open **Workbench VPN**, tap **Get started**, then **Connect** and **Got it, connect**. To go without free servers, tap **Without strangers’ servers**.
 4. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.
 5. When you see **Connected**, open the site that did not open before.
 
@@ -29,12 +29,12 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## What else the app can do
 
-<p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own proxy with the button Check and connect" width="260"></p>
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="The page Countries: Fastest and the list, bars show how fast each country answers" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="The page My own server or proxy with the button Check and connect" width="260"></p>
 
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**. [More about it](choose-country.md)
 - **Is this server any good?** Tap **Speed and address**, then **Check**. [What the words mean](check-connection.md)
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
-- **Your own proxy.** Tap **More**, then **My own proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
+- **Your own proxy.** Tap **More**, then **My own server or proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
 - **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
@@ -58,7 +58,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 
 ## For experienced people
 
-- **Your own server.** The field in **More → My own proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
-- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own proxy → Scan a QR code**.
+- **Your own server.** The field in **More → My own server or proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
+- **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own server or proxy → Scan a QR code**.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

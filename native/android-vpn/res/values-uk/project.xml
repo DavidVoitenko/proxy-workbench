@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="project_title">Про проєкт</string>
+    <string name="project_lead">Безкоштовний VPN з однією кнопкою та безкоштовними проксі, відкритий код. Усе працює і без GitHub.</string>
+    <string name="project_open">Без облікового запису</string>
+    <string name="project_account">З обліковим записом GitHub</string>
+    <string name="project_tell">Розповісти другу</string>
+    <string name="project_report">Застосунок заповнить, ви надішлете</string>
+    <string name="project_versions">Нові версії</string>
+    <string name="project_code">Вихідний код</string>
+    <string name="project_star">Поставити зірку</string>
+    <string name="project_star_hint">Так інші знайдуть застосунок</string>
+    <string name="project_vote">Ідеї та голоси</string>
+    <string name="project_vote_hint">Запропонуйте ідею або підтримайте іншу</string>
+    <string name="project_words">Покращити переклад</string>
+    <string name="project_words_hint">Досить однієї фрази</string>
+    <string name="project_list">Надіслати список</string>
+    <string name="project_list_hint">Відкриті проксі або сервери</string>
+    <string name="project_bug">Повідомити про проблему</string>
+    <string name="project_public">Усе, що ви робите на GitHub, бачать усі поруч з ім’ям вашого облікового запису.</string>
+    <string name="project_safer">Якщо там, де ви живете, це небезпечно, просто розкажіть другу.</string>
+    <string name="project_message">Proxy Workbench: безкоштовний VPN з однією кнопкою та безкоштовними проксі в одному застосунку. Для Windows, Mac, Linux та Android, відкритий код. Завантажити: %1$s</string>
+    <string name="project_send">Надіслати посилання</string>
+    <string name="project_closed">GitHub не відкривається?</string>
+    <string name="project_closed_hint">Передайте застосунок без інтернету</string>
+    <string name="project_source">Нові версії та вихідний код — на GitHub</string>
+    <string name="invite_text">Допомогло? Поставте зірку на GitHub: так інші знайдуть застосунок</string>
+    <string name="invite_public">Зірки бачать усі. Немає облікового запису? Розкажіть другу.</string>
+    <string name="invite_later">Не зараз</string>
+    <string name="give_title">Передати застосунок</string>
+    <string name="give_hint">Файлом через Bluetooth або вашу мережу Wi-Fi. Інтернет не потрібен.</string>
+    <string name="crash_github">Повідомити на GitHub</string>
+    <string name="report_form">Коротка форма на GitHub</string>
+    <string name="report_form_hint">Кілька варіантів відповіді, нічого писати не треба</string>
+</resources>

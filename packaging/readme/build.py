@@ -287,6 +287,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         label = t(file['text']) if 'text' in file else file['label']
         if 'link' in file:
             return f'[{label}]({link(file["link"])})'
+        if 'name' not in file:        # The words have their link inside, with the mark of an English page.
+            return label
         return f'[{label}]({download}{asset(file["name"])})'
 
     def table(head, rows, marks=False):

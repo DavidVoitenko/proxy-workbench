@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">Her şey VPN üzerinden geçiyor.</string>
     <string name="check_leaks_apart">Hariç tuttuğunuz uygulamalar dışında her şey VPN üzerinden geçiyor: %1$s.</string>
     <string name="check_leaks_part">Yalnızca bazı siteler gizli</string>
-    <string name="check_leaks_part_more">Bunu “VPN’i hangi siteler kullanıyor” bölümünde seçtiniz. Diğer siteler adresinizi görüyor.</string>
+    <string name="check_leaks_part_more">Bunu “VPN kullanan siteler” bölümünde seçtiniz. Diğer siteler adresinizi görüyor.</string>
     <string name="check_leaks_open">Sızıntı var</string>
     <string name="check_leaks_open_more">Bir şey VPN dışına çıkıyor. Yeniden bağlanın.</string>
     <string name="check_leaks_unknown_more">Her soruya yanıt alınamadı. Daha sonra yeniden deneyin.</string>

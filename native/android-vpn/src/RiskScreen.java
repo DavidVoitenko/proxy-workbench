@@ -14,6 +14,8 @@ final class RiskScreen extends Screen {
         p = new Parts(this);
         p.head(title(), false, true);
         p.lead(page, t("risk_lead"), false);
+        // Whoever reads this about the bank wants to pay a bill now, without losing the VPN for the rest.
+        p.row(page, "apps", Parts.GREEN, t("home_bank"), t("apps_lead"), "", () -> app.open(new AppsScreen()));
 
         p.section(page, t("risk_who"));
         way("people", Parts.AMBER, t("risk_free"), t("risk_free_sees"), t("risk_free_good"), t("risk_free_never"));
@@ -26,6 +28,8 @@ final class RiskScreen extends Screen {
 
         p.section(page, t("risk_protects"));
         shield("lock", t("risk_lock"), t("risk_lock_text"));
+        shield("close", t("risk_plain"), t("risk_plain_text"));
+        shield("double", t("risk_two"), t("risk_two_text"));
         shield("check", t("risk_forged"), t("risk_forged_text"));
 
         p.section(page, t("risk_limits"));

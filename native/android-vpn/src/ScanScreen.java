@@ -55,6 +55,9 @@ final class ScanScreen extends Screen {
             place.gravity = android.view.Gravity.CENTER_HORIZONTAL;
             page.addView(frame, place);
             camera = new CodeCamera(view, this::read, () -> app.say(t("scan_broken"), Ui.BAD));
+        } else if (!Remote.camera(app)) {
+            p.emblem(page, "scan", Parts.GREEN);
+            p.lead(page, t("scan_no_camera"), true);
         } else {
             p.emblem(page, "scan", Parts.GREEN);
             p.lead(page, t(refused ? "scan_refused" : "scan_permission"), true);

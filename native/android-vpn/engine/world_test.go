@@ -297,6 +297,8 @@ func TestListsFromAnyMirror(t *testing.T) {
 	}
 	// Four lists, one of them nowhere. A closed one does not hold up the others.
 	list = gather(t, &gatherTask{Lists: [][]string{{a + "/1"}, {b + "/2"}, {b + "/none"}, {b + "/3"}}, Limit: 1 << 20, Wait: 4})
+	// They come side by side, each with its number, and whichever is ready goes first.
+	slices.SortFunc(list, func(a, b taken) int { return a.At - b.At })
 	if len(list) != 2 || list[0].At != 1 || list[1].At != 3 || list[1].when > 2*time.Second {
 		t.Fatal(tell(list))
 	}
@@ -555,4 +557,22 @@ func newDelay(t *testing.T, target string, wait time.Duration) int {
 		}
 	}()
 	return l.Addr().(*net.TCPAddr).Port
+}
+
+// ---- What the last session has learned ----
+
+func TestFormOfTheLastTimeGoesFirst(t *testing.T) {
+	for asked, want := range map[int]int{0: 0, 1: 1, 2: 2, 3: 0, 99: 0, -1: 0} {
+		cfg, err := openRequest{Form: asked}.config(checkOnly, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := openRequest{}.pilot(io.Discard, cfg, nil, nil)
+		if p.direct == nil || p.direct.first() != want {
+			t.Error(asked, p.direct)
+		}
+		if order := p.direct.turns("new.example"); order[0] != want || len(order) != len(serverless) {
+			t.Error("a form is missing", order)
+		}
+	}
 }

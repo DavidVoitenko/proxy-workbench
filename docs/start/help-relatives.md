@@ -37,7 +37,7 @@ Never post the invitation in a group chat: anyone who has it can use your intern
 2. Paste the whole invitation and press **Add**.
 3. Go back to the first page and press **Connect**.
 
-On an Android phone, tap **More**, then **My own proxy**, and paste it there. On an iPhone, take the [third way](phone-iphone.md#3-with-my-own-proxy). They do not have the app and cannot download it? [Pass it on without internet](without-internet.md).
+On an Android phone, tap **More**, then **My own server or proxy**, and paste it there. On an iPhone, take the [third way](phone-iphone.md#3-with-my-own-proxy). They do not have the app and cannot download it? [Pass it on without internet](without-internet.md).
 
 ## If it did not work
 

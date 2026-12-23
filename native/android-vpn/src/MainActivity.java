@@ -45,6 +45,8 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private ScrollView scroll;
     private Parts.Backdrop light;   // behind all pages
+    private Remote remote;
+    private boolean back;           // the page that comes was left before
     private Screen displayed;
     private Sheet sheet;
     private TextView banner;
@@ -76,8 +78,13 @@ public final class MainActivity extends Activity {
         root.setLayoutDirection(getResources().getConfiguration().getLayoutDirection());
         root.setClipToPadding(false);
         root.setClipChildren(false);
+        remote = new Remote(ui, root);
+        boolean tv = Remote.tv(this);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             fit(view, insets);
+            // Some televisions cut the edges of the picture off.
+            if (tv) view.setPadding(Math.max(view.getPaddingLeft(), ui.dp(48)), Math.max(view.getPaddingTop(), ui.dp(27)),
+                Math.max(view.getPaddingRight(), ui.dp(48)), Math.max(view.getPaddingBottom(), ui.dp(27)));
             cover();
             return insets;
         });
@@ -297,6 +304,8 @@ public final class MainActivity extends Activity {
         page.setAccessibilityPaneTitle(screen.title());
         ui.tell(banner, message, tone); // TalkBack reads only a change of a text that is on the screen
         screen.refresh();
+        remote.arrive(screen, !changed, back);
+        back = false;
         keepAwake();
     }
 
@@ -318,6 +327,7 @@ public final class MainActivity extends Activity {
     void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
 
     void open(Screen screen) {
+        remote.leave(top());
         top().leave();
         message = "";
         stack.add(screen);
@@ -364,8 +374,11 @@ public final class MainActivity extends Activity {
         top().leave();
         stack.remove(stack.size() - 1).closed();
         message = "";
+        back = true;
         show(top());
     }
+
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) { return remote.early(event) || super.dispatchKeyEvent(event); }
 
     void refresh() {
         AutoRun.changed(this);
@@ -415,13 +428,38 @@ public final class MainActivity extends Activity {
 
     /** For a step that cannot be undone. */
     void confirm(String question, String yes, Runnable action) {
+        confirm(question, yes, action, () -> { });
+    }
+
+    void confirm(String question, String yes, Runnable action, Runnable cancel) {
         AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
-            .setNegativeButton(Lang.t("cancel"), null).setPositiveButton(yes, null));
+            .setNegativeButton(Lang.t("cancel"), (d, which) -> cancel.run()).setPositiveButton(yes, null));
+        window.setOnCancelListener(d -> cancel.run());
         window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (preview != window) return;
             dismissPreview();
             action.run();
         });
+    }
+
+    /** The same before something that strangers can see. Whoever wants to know more reads the page about it, and nothing is agreed. */
+    void consent(String question, String yes, Runnable action) {
+        confirm(question, yes, action);
+        if (preview == null) return;
+        AlertDialog window = preview;
+        TextView words = window.findViewById(android.R.id.message);
+        if (words == null) return;
+        String link = Lang.t("risk_title");
+        android.text.SpannableString text = new android.text.SpannableString(question + "\n\n" + link);
+        text.setSpan(new android.text.style.ClickableSpan() {
+            @Override public void onClick(View view) {
+                if (preview != window) return;
+                dismissPreview();
+                open(new RiskScreen());
+            }
+        }, text.length() - link.length(), text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setText(text);
+        words.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
     }
 
     // ---- Saved keys ----
@@ -443,13 +481,32 @@ public final class MainActivity extends Activity {
      * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
      * also when it was saved and the session had to end: that is no success to talk about.
      */
-    boolean save(OpenNodes next) {
+    boolean save(OpenNodes next) { return save(next, true); }
+
+    /** `now` false: only servers were added, and the session goes on as it is until a search beside it has found a way. */
+    boolean save(OpenNodes next, boolean now) {
+        if (!write(next)) return false;
+        if (!now) return true;
+        if (!TunnelService.update(store.state)) {
+            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
+            return false;
+        }
+        return true;
+    }
+
+    /** Android fixes the apps when the tunnel opens. Leave the running core alone until then. */
+    boolean saveApps(OpenNodes next) {
+        if (!write(next)) return false;
+        AutoRun.changed(this);
+        return true;
+    }
+
+    private boolean write(OpenNodes next) {
         if (!readable()) return false;
         if (starting()) {
             say(Lang.t("error_busy"), Ui.WAIT);
             return false;
         }
-        boolean outside = !next.outside.equals(store.state.outside);
         try {
             store = OpenStore.save(this, store, next);
         } catch (Exception failed) {
@@ -457,11 +514,6 @@ public final class MainActivity extends Activity {
             say(Problem.text(failed instanceof OpenNodes.Failure ? ((OpenNodes.Failure) failed).code : "not_saved"), Ui.BAD);
             return false;
         }
-        if (!TunnelService.update(store.state)) {
-            home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
-            return false;
-        }
-        if (outside && TunnelService.openSession()) say(Lang.t("apps_reconnect"), Ui.WAIT);
         return true;
     }
 
@@ -491,18 +543,28 @@ public final class MainActivity extends Activity {
     void connect() {
         if (TunnelService.active >= 0 && !TunnelService.openSession()) say(Lang.t("disconnect_first"), Ui.WAIT);
         if (!idle() || store == null) return;
-        VpnRequest request;
+        VpnRequest request = openRequest();
+        if (request != null) start(request);
+    }
+
+    void reconnect() {
+        if (!TunnelService.openSession() || starting() || store == null) return;
+        VpnRequest request = openRequest();
+        if (request != null) TunnelService.reconnect(request);
+    }
+
+    private VpnRequest openRequest() {
         try {
-            request = VpnRequest.open(store.identity(), store.state.outside, getPackageName(), android.os.Process.myUid(),
-                new AndroidApps(this), SystemClock.elapsedRealtime());
+            VpnRequest request = VpnRequest.open(store.identity(), store.state.packages(), store.state.only, getPackageName(),
+                android.os.Process.myUid(), new AndroidApps(this), SystemClock.elapsedRealtime());
             request.confirmOpen(OpenStore.load(this).identity());
+            return request;
         } catch (Exception stale) {
             load();
             top().redraw();
-            say(Lang.t("error_generic"), Ui.BAD);
-            return;
+            say(Lang.t(stale instanceof IllegalArgumentException && state().only ? "apps_only_none" : "error_generic"), Ui.BAD);
+            return null;
         }
-        start(request);
     }
 
     /** The page has already confirmed the exact saved choice. */

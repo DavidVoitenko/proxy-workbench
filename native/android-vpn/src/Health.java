@@ -23,6 +23,8 @@ final class Health {
         ALLOWED_ONLY,   // the network opens only approved sites
         NO_KEY,         // the internet works, but no key answers
         CLOCK,          // the date of the phone is wrong, so no certificate counts
+        UNPROVEN,       // the address always has to be hidden, and nobody can tell whether this key does it. Everything is closed
+        VISIBLE,        // the same, and sites would see the phone behind it
         UNCLEAR,        // something answers, and it proves nothing
         STOPPED         // Android or a changed app ended the session
     }
@@ -31,29 +33,36 @@ final class Health {
     static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     static final String[] SITES = {"YouTube", "Discord", "Instagram"};
-    static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0, false);
+    static final Health OFF = new Health(State.OFF, null, false, false, 0, false, true, Collections.emptyList(), 0, false, 0, false);
 
     final State state;
     final String server;        // the name of the key in use, or null
     final boolean stranger;     // that key comes from a public list: no passwords or card details through it
+    final boolean service;      // it is the Tor network or WARP, by `server`
     final int ms;               // of the last page that came the whole way
     final boolean cut;          // the network stops long downloads, so some sites may not open
     final boolean ordinary;     // sites that need no key open now. False means that all traffic is closed
     final List<String> sites;   // test sites that opened without a server
     final long since;           // SystemClock.elapsedRealtime() of the last change of state
     final boolean worked;       // this session has opened a page, now or before
+    final int calls;            // of the server that carries everything, see Calls. 0 while nobody knows
 
-    private Health(State state, String server, boolean stranger, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
-                   boolean worked) {
+    final boolean pair;         // that key is two servers in a row. Its name proves nothing, because any list can use such names
+
+    private Health(State state, String server, boolean stranger, boolean service, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
+                   boolean worked, int calls, boolean pair) {
         this.state = state;
         this.server = server;
         this.stranger = stranger;
+        this.service = service;
         this.ms = ms;
         this.cut = cut;
         this.ordinary = ordinary;
         this.sites = sites;
         this.since = since;
         this.worked = worked;
+        this.calls = calls;
+        this.pair = pair;
     }
 
     /** Whether blocked sites are expected to open. */
@@ -62,14 +71,14 @@ final class Health {
     /** The app is still working on it, so the screen shows progress and not an error. */
     boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
 
-    static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now, false); }
+    static Health stopped(long now) { return new Health(State.STOPPED, null, false, false, 0, false, true, Collections.emptyList(), now, false, 0, false); }
 
     /** The state after an event. `report` belongs to the current attempt or is null. */
     static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
         boolean alone = nodes.mode == OpenNodes.Mode.ALONE, works = phase == Recovery.Phase.WORKS;
         State state;
         String server = null;
-        boolean stranger = false;
+        boolean stranger = false, pair = false;
         List<String> sites = new ArrayList<>();
         // Android names the network a moment after the start, so the first words are not "no network".
         if (phase == Recovery.Phase.WAITING) state = before.state == State.OFF || before.state == State.STOPPED
@@ -79,19 +88,24 @@ final class Health {
             state = !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
         else if (report == null) state = works ? State.STARTING : State.UNCLEAR;
         else if (!report.why.isEmpty()) state = reason(report.why);
-        else if (works && report.real > 0 && (alone || report.now >= 0 && report.now < nodes.nodes.size()))
+        else if (report.proving) state = before.good() || before.state == State.SEARCHING ? State.SEARCHING : State.STARTING;
+        else if (works && report.real > 0 && (alone || report.now >= 0 && report.now < nodes.used().size()))
             state = alone ? State.BYPASS : State.CONNECTED;
         else state = !works ? State.UNCLEAR
             : !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
         if (state == State.CONNECTED) {
-            server = nodes.nodes.get(report.now).name;
-            stranger = nodes.strangers.contains(nodes.nodes.get(report.now).key);
+            server = nodes.used().get(report.now).name;
+            OpenNodes.Node used = nodes.used().get(report.now);
+            pair = Pairs.pair(used);
+            // Of two servers the second one sees the sites. The last station of Tor belongs to somebody whom nobody here knows.
+            stranger = nodes.tor() || nodes.strangers.contains(used.key) && !(pair && Pairs.ownLater(nodes, used));
         }
         if (state == State.BYPASS) for (Map.Entry<Integer, Integer> row : report.sites.entrySet())
             if (row.getValue() > 0 && row.getKey() < SITES.length) sites.add(SITES[row.getKey()]);
         boolean proven = state == State.CONNECTED || state == State.BYPASS;
-        return new Health(state, server, stranger, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
-            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked);
+        return new Health(state, server, stranger, nodes.service != null, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
+            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked,
+            state == State.CONNECTED && nodes.everything ? report.calls : 0, pair);
     }
 
     private static State reason(String why) {
@@ -101,6 +115,8 @@ final class Health {
             case "keys": return State.NO_KEY;
             case "blocked": return State.BYPASS_FAILS;
             case "clock": return State.CLOCK;
+            case AutoWay.UNPROVEN: return State.UNPROVEN;
+            case "visible": return State.VISIBLE;
             default: return State.UNCLEAR;
         }
     }
@@ -115,6 +131,7 @@ final class Health {
             case BYPASS: return cut ? Lang.t("health_cut") : "";
             case NO_KEY: return Lang.join(Lang.t("health_no_key_more"), Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed"));
             case ALLOWED_ONLY: return Lang.t("health_allowed_only_more");
+            case UNPROVEN: case VISIBLE: return Lang.t("health_all_closed");
             case BYPASS_FAILS: return Lang.t("health_bypass_fails_more");
             default: return "";
         }

@@ -87,7 +87,7 @@ final class AddressCheck {
         final String address, six, names;   // hidden, closed, visible or unknown
         final Boolean routes;               // Android sends every public address into the VPN. Null: it does not tell
         final boolean everything;           // the setting "all sites"
-        final int apart;                    // apps that the person keeps outside
+        final int apart, inside;            // only one list applies to the connection
         final Verdict verdict;
 
         /** What the core cannot know is added by the app: routes, everything, apart and own. */
@@ -99,6 +99,7 @@ final class AddressCheck {
             routes = answer.get("routes") instanceof Boolean ? (Boolean) answer.get("routes") : null;
             everything = !Boolean.FALSE.equals(answer.get("everything"));
             apart = number(answer, "apart");
+            inside = number(answer, "inside");
             verdict = Boolean.TRUE.equals(answer.get("own")) ? Verdict.OWN : judge();
         }
 
@@ -111,7 +112,10 @@ final class AddressCheck {
 
         private String name() { return "check_leaks_" + verdict.name().toLowerCase(Locale.ROOT); }
         String word() { return Lang.t(verdict == Verdict.UNKNOWN ? "check_unknown" : name()); }
-        String advice() { return verdict == Verdict.NONE && apart > 0 ? Lang.t("check_leaks_apart", apart) : Lang.t(name() + "_more"); }
+        String advice() {
+            if (verdict == Verdict.NONE && inside > 0) return Lang.t("note_only_apps", inside);
+            return verdict == Verdict.NONE && apart > 0 ? Lang.t("check_leaks_apart", apart) : Lang.t(name() + "_more");
+        }
 
         String facts() {
             StringBuilder text = new StringBuilder();
@@ -120,6 +124,7 @@ final class AddressCheck {
             line(text, "check_names", state(names));
             if (routes != null) line(text, "check_routes", Lang.t(routes ? "check_yes" : "check_no"));
             if (apart > 0) line(text, "check_apart", Lang.number(apart));
+            if (inside > 0) line(text, "apps_only", Lang.number(inside));
             return text.toString();
         }
 

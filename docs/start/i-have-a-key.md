@@ -39,7 +39,7 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 ## If it did not work
 
 - **The app does not recognize the line.** A part is missing. Copy it again.
-- **It is a file or a picture with a square code.** On an Android phone, tap **More**, then **My own proxy** and **Scan a QR code**. On a computer, paste the link as text. A file whose name ends with `.pwopen` opens in the same place: press **What else fits**, then **Open the file**.
+- **It is a file or a picture with a square code.** On an Android phone, tap **More**, then **My own server or proxy** and **Scan a QR code**. On a computer, paste the link as text. A file whose name ends with `.pwopen` opens in the same place: press **What else fits**, then **Open the file**.
 - **No server answered.** The server is off or blocked here. Check it in the panel of the hosting company, or [set it up again](own-server.md).
 - **The server refused you.** The link is out of date. Take a new one from the server.
 - **You have a proxy with a login and password.** See [My own proxy](own-proxy.md).

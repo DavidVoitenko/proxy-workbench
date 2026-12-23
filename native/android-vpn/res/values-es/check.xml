@@ -45,7 +45,7 @@
     <string name="check_leaks_none_more">Todo pasa por la VPN.</string>
     <string name="check_leaks_apart">Todo pasa por la VPN, salvo las aplicaciones que excluyó: %1$s.</string>
     <string name="check_leaks_part">Solo se ocultan algunos sitios</string>
-    <string name="check_leaks_part_more">Lo eligió en «Qué sitios usan la VPN». Los demás sitios ven su dirección.</string>
+    <string name="check_leaks_part_more">Lo eligió en «Sitios que usan la VPN». Los demás sitios ven su dirección.</string>
     <string name="check_leaks_open">Hay una fuga</string>
     <string name="check_leaks_open_more">Algo evita la VPN. Vuelva a conectarse.</string>
     <string name="check_leaks_unknown_more">No se respondieron todas las preguntas. Vuelva a comprobarlo más tarde.</string>

@@ -29,4 +29,5 @@
     <string name="review_over">목록에는 서버를 %1$s개까지 담을 수 있어요. 추가하지 못한 서버: %2$s개</string>
     <string name="review_add_alive">작동하는 서버 추가: %1$s</string>
     <string name="review_add_all">모두 추가: %1$s</string>
+    <string name="home_unproven">국가를 확인하지 못했어요</string>
 </resources>

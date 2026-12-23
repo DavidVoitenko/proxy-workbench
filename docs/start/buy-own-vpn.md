@@ -197,7 +197,7 @@ We did not guess: “not found” means that the pages we read have no such pric
 ### Check before a large order
 
 1. Buy the smallest thing: one address, one gigabyte or one day.
-2. In the app, open **My own proxy**, paste the line of the seller and press **Check and connect**.
+2. On the computer press **I have my own proxy**, on Android open **More → My own server or proxy**. Paste the line of the seller and press **Check and connect**.
 3. On the page [Speed and cleanliness](../vpn/speed-and-cleanliness.md) look at the country, the speed and the lists that name the address.
 4. Open the site you need. It works for a day or two? Then buy more.
 

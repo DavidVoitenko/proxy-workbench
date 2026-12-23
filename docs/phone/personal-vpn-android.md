@@ -45,7 +45,7 @@ come without the window in which Android asks about a VPN. The app then says so.
 1. Open the app and tap the big button.
 2. The first time choose how to connect. A tap on an answer connects at once:
    **Got it, connect** also tries servers of strangers. Do not enter
-   passwords or open your banking app through them. **Skip shared servers** never does.
+   passwords or open your banking app through them. **Without strangers’ servers** never does.
    Then Android asks for the VPN permission. Agree in its window. Its warning is the same for
    every VPN.
 3. Wait for **Connected**. This word means that a page really came through. Below it you
@@ -528,7 +528,7 @@ phone, and every control has a name for TalkBack.
 ## Коротко по-русски
 
 1. Нажмите большую кнопку. В первый раз выберите, как подключаться: **Понятно, подключить**
-   разрешает и бесплатные серверы незнакомых людей, **Только без чужих серверов** обходится без них. Согласитесь в окне Android.
+   разрешает и бесплатные серверы незнакомых людей, **Без чужих серверов** обходится без них. Согласитесь в окне Android.
 2. Дождитесь слова **Подключено**: оно значит, что страница действительно открылась.
    Ниже видно сервер, его скорость и то, видят ли сайты ваш адрес.
 

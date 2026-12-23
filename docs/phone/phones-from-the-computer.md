@@ -19,7 +19,7 @@ Keep codes, links and files with your keys private. Anyone who gets them can use
 2. Scan the first code with the phone camera to download Workbench VPN.
 3. Install the downloaded `.apk` file. [Help with installation](../start/phone-android.md)
 4. On the computer, press **The app is installed**.
-5. In Workbench VPN, open **More → My own proxy → Scan a QR code**. On first launch, tap **Get started** first.
+5. In Workbench VPN, open **More → My own server or proxy → Scan a QR code**. On first launch, tap **Get started** first.
 6. Scan the server code in the app. If there are several, press **Next** on the computer after each scan until the phone has read them all.
 7. On the phone, tap **Add and connect**. Allow the VPN connection if Android asks.
 

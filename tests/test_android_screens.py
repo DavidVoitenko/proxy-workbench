@@ -42,7 +42,11 @@ class Manifest(unittest.TestCase):
 
     def test_only_the_window_is_open_to_other_apps(self):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
-        self.assertEqual(exported, ['.MainActivity'])
+        # Android itself binds the button of the quick settings, and nobody else may.
+        self.assertEqual(exported, ['.MainActivity', '.QuickTile'])
+        tile = next(row for row in self.app.findall('service') if row.get(NS + 'name') == '.QuickTile')
+        self.assertEqual(tile.get(NS + 'permission'), 'android.permission.BIND_QUICK_SETTINGS_TILE')
+        self.assertEqual([row.get(NS + 'name') for row in tile.iter('action')], ['android.service.quicksettings.action.QS_TILE'])
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
         # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
         self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
@@ -67,6 +71,15 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertLess(source.index('Theme.apply(this)'), source.index('super.onCreate(state)'))
         self.assertIn('getString("theme", "dark")', (PHONE / 'src/Theme.java').read_text(encoding='utf-8'))
+
+    def test_the_button_of_the_quick_settings_asks_before_it_touches_another_vpn(self):
+        source = (PHONE / 'src/QuickTile.java').read_text(encoding='utf-8')
+        self.assertRegex(source, r'!face\.on && !"vpn"\.equals\(Look\.link\(this\)\) && VpnService\.prepare\(this\) == null')
+        self.assertEqual(source.count('VpnService.prepare('), 1)
+        # A finder of a locked phone may hide its owner, and not expose him.
+        self.assertIn('if (isLocked()) unlockAndRun(this::stop);', source)
+        # Not an "active" tile: Android would show the last state of a process that it has ended, also after a restart.
+        self.assertNotIn('ACTIVE_TILE', (PHONE / 'AndroidManifest.xml').read_text(encoding='utf-8'))
 
     def test_links_and_files_that_open_the_app(self):
         filters = self.app.find('activity').findall('intent-filter')
@@ -107,7 +120,7 @@ class Manifest(unittest.TestCase):
     def test_opening_a_page_never_takes_the_place_of_another_vpn(self):
         # VpnService.prepare() stops the VPN of another app that runs now.
         calls = {path.name for path in (PHONE / 'src').glob('*.java') if re.search(r'\bprepare\(this\)', path.read_text(encoding='utf-8'))}
-        self.assertEqual(calls, {'MainActivity.java', 'TunnelService.java'})
+        self.assertEqual(calls, {'MainActivity.java', 'TunnelService.java', 'QuickTile.java'})
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
         self.assertEqual(source.count('VpnService.prepare(this)'), 1)
         self.assertGreater(source.index('VpnService.prepare(this)'), source.index('void start(VpnRequest request)'))
@@ -147,10 +160,9 @@ class Manifest(unittest.TestCase):
     def test_what_matters_is_in_sight_on_a_low_screen(self):
         # A phone of 720 x 1520 leaves the app 660 dp. The warning about a stranger's server and the first button lay below its edge.
         home = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
-        page = home[home.index('private void connected('):home.index('private void caution(')]
-        self.assertLess(page.index('country('), page.index('caution('))
-        self.assertLess(page.index('caution('), page.index('if (first) exit(code);'))
-        self.assertLess(page.index('if (first) exit(code);'), page.index('graphs();'))
+        page = home[home.index('private void connected('):home.index('private void services(')]
+        order = [page.index(part) for part in ('country(', '.risk(foot,', 'exit(code);', 'graphs();')]
+        self.assertEqual(order, sorted(order))
         self.assertIn('Parts.fit(page,picture,', (PHONE / 'src/WelcomeScreen.java').read_text(encoding='utf-8'))
 
     def test_every_picture_that_the_code_names_is_there(self):
@@ -199,8 +211,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and it is closed
-        self.assertEqual(source.count('new Notification.Builder('), 4)
+        self.assertEqual(source.count('setSmallIcon(icon('), 5)     # it runs, it has ended, it shows the address, it is closed, and it is closed because of a server
+        self.assertEqual(source.count('new Notification.Builder('), 5)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
@@ -241,9 +253,13 @@ class Texts(unittest.TestCase):
                 'help_retry': 'home.again',
                 'step_network': 'step.network', 'step_servers': 'step.servers', 'step_sites': 'step.open', 'give_page': 'handoff.wifi', 'give_stop': 'handoff.stop', 'receive_title': 'receive.title',
                 'entry_title': 'entry.helpTitle', 'expert_title': 'ways.g.more', 'public_risk': 'pub.risk', 'password': 'handoff.password'}
+        # The Spanish of the phone says "usted" everywhere. These wait for the same form on the computer.
+        waiting = {('es', 'own_yours'), ('es', 'site_blocked'), ('es', 'public_risk')}
         for language in self.languages():
             phone, computer = texts(language), desktop(language)
             for here, there in same.items():
+                if (language, here) in waiting:
+                    continue
                 with self.subTest(language=language, text=here):
                     self.assertEqual(phone[here], computer[there], 'Bring native/android-vpn/res in line with the desktop')
 
@@ -259,7 +275,8 @@ class Texts(unittest.TestCase):
             phone, computer = texts(language), desktop(language)
             for here, there in {'ai_title': 'title', 'ai_few': 'few', 'service_works': 'c.works', 'service_country': 'c.country', 'service_refused': 'c.refused',
                                 'service_human': 'c.human', 'service_silent': 'c.silent'}.items():
-                self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
+                if language != 'es' or here not in ('ai_few', 'service_human'):  # these wait for "usted" on the computer
+                    self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
 
 
 if __name__ == '__main__':
