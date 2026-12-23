@@ -180,7 +180,7 @@ class ReleaseWorkflow(unittest.TestCase):
         self.assertIn('for kind in arm64 armv7 x86_64; do test -s "dist/workbench-vpn-${TAG#v}-android-$kind.apk"; done', job)
 
     def test_a_release_becomes_the_latest_one_only_when_it_is_complete(self):
-        steps = re.findall(r'uses: softprops/action-gh-release@v3\n        with:\n((?: {10}.+\n)+)', WORKFLOW)
+        steps = re.findall(r'uses: softprops/action-gh-release@[0-9a-f]{40}  # v\d+\.\d+\.\d+\n        with:\n((?: {10}.+\n)+)', WORKFLOW)
         self.assertEqual(len(steps), WORKFLOW.count('softprops/action-gh-release@'))
         for step in steps:
             self.assertIn("          make_latest: 'false'\n", step)

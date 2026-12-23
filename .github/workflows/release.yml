@@ -17,10 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
-  pull-requests: read
+  contents: read
 
 env:
   PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
@@ -37,10 +34,10 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Install runtime and offline wheel build dependencies
@@ -67,6 +64,11 @@ jobs:
   source-archive:
     needs: [release-tests, full-tests]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      pull-requests: read
     outputs:
       source: ${{ steps.review.outputs.source }}
       android: ${{ steps.android.outputs.required }}
@@ -76,9 +78,11 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Check tag matches product version
@@ -206,7 +210,7 @@ jobs:
             dist/notes.md
       - name: Publish GitHub release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -231,6 +235,10 @@ jobs:
   python-package:
     needs: source-archive
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     outputs:
       python: ${{ steps.review.outputs.python }}
     env:
@@ -238,9 +246,11 @@ jobs:
       NO_PROXY: 127.0.0.1,localhost
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Build and smoke test the wheel
@@ -296,7 +306,7 @@ jobs:
             dist/*.whl.sha256
       - name: Attach the wheel to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -334,10 +344,10 @@ jobs:
           if ($env:MODE -cne 'signpath' -or $env:PIN -cnotmatch '\A[0-9A-Fa-f]{40}\z' -or $env:TRUSTED -cne 'true' -or $env:CONFIGURED -cne 'true') {
             throw 'SignPath requires an owner-pushed tag, hosted runner, project, policy and certificate pin'
           }
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
       - run: python -m pip install --requirement requirements.txt pyinstaller==6.22.3 pystray==0.19.5 Pillow==13.0.0
@@ -381,10 +391,10 @@ jobs:
     outputs:
       artifact: ${{ steps.store.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
       - run: python -m pip install --requirement requirements.txt
@@ -460,6 +470,10 @@ jobs:
     if: >-
       needs.source-archive.result == 'success' && !cancelled() &&
       (vars.PWB_WINDOWS_SIGNING != 'signpath' || needs.signpath-setup.result == 'success')
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     runs-on: >-
       ${{ vars.PWB_WINDOWS_SIGNING == 'enabled' && vars.PROXY_WORKBENCH_SIGN_THUMBPRINT != '' &&
           vars.SIGNPATH_ORGANIZATION_ID == '' && vars.SIGNPATH_PROJECT_SLUG == '' && vars.SIGNPATH_SIGNING_POLICY_SLUG == '' &&
@@ -488,11 +502,11 @@ jobs:
             throw 'Windows signing requires both settings and an owner-pushed tag on the dedicated runner'
           }
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.13'
       - name: Fetch the submitted files and raw signed archives by immutable ID
@@ -585,7 +599,7 @@ jobs:
             dist/*.sha256
       - name: Attach the artifacts to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -603,6 +617,10 @@ jobs:
   macos-desktop:
     needs: source-archive
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     strategy:
       fail-fast: false
       matrix:
@@ -619,9 +637,11 @@ jobs:
       NO_PROXY: 127.0.0.1,localhost
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Build the encryption library for every macOS that the app promises
@@ -717,7 +737,7 @@ jobs:
             dist/SHA256SUMS-macos-${{ matrix.arch }}
       - name: Attach the artifacts to the release
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -754,11 +774,11 @@ jobs:
       NO_PROXY: 127.0.0.1,localhost
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Install the packaging tools
@@ -798,13 +818,17 @@ jobs:
       !cancelled() && needs.source-archive.outputs.portable == 'true' &&
       needs.linux-appimage.result == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     outputs:
       linux: ${{ steps.review.outputs.linux }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Check out the verification tools
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Fetch the AppImages of this run
@@ -840,7 +864,7 @@ jobs:
             dist/proxy-workbench-*.AppImage.sha256
       - name: Attach the AppImages and checksums
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -862,10 +886,10 @@ jobs:
       contents: read
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
@@ -900,6 +924,10 @@ jobs:
       !cancelled() && needs.source-archive.result == 'success' &&
       needs.source-archive.outputs.android == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     timeout-minutes: 45  # three cores, each compiled from nothing
     outputs:
       android: ${{ steps.review.outputs.android }}
@@ -916,7 +944,7 @@ jobs:
             exit 1
           fi
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Check Android tag matches product version
@@ -931,7 +959,7 @@ jobs:
         with:
           go-version: '1.27.5'
           cache: false
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961  # v5.7.0
         with:
           distribution: temurin
           java-version: '21'
@@ -983,7 +1011,7 @@ jobs:
             dist/workbench-vpn-*-android-*.apk.sha256
       - name: Attach the signed APK and checksum
         if: vars.PWB_VT_REVIEW != 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1015,7 +1043,7 @@ jobs:
     steps:
       - name: Check out verification tools
         if: vars.PWB_VT_REVIEW == 'enabled'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Fetch every reviewed set of this run separately
@@ -1039,7 +1067,7 @@ jobs:
         run: python3 packaging/review_release_reports.py --verify-staged --tag "$TAG" --commit "$GITHUB_SHA" staged
       - name: Publish all reviewed packages together
         if: vars.PWB_VT_REVIEW == 'enabled'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1068,15 +1096,19 @@ jobs:
     needs: python-package-and-desktop-release
     if: ${{ !cancelled() && needs.python-package-and-desktop-release.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Check out the trusted release tools
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: '3.12'
       - name: Verify every uploaded file and build the common SHA-256 list
@@ -1090,7 +1122,7 @@ jobs:
         with:
           subject-path: release-assets/SHA256SUMS
       - name: Attach the verified list to the release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3  # v3.1.0
         with:
           tag_name: ${{ env.TAG }}
           make_latest: 'false'
@@ -1132,9 +1164,14 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Log in to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
       - name: Load and test the native image before pushing this architecture
         env:
           ARCH: ${{ matrix.arch }}
@@ -1166,7 +1203,10 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Log in to GitHub Container Registry
-        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_ACTOR: ${{ github.actor }}
+        run: printf '%s\n' "$GH_TOKEN" | docker login ghcr.io --username "$GH_ACTOR" --password-stdin
       - name: Build and verify the multi-platform index
         id: index
         run: |
