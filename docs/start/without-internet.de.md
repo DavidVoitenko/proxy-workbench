@@ -20,7 +20,7 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 ## Sie sind im selben Raum: über WLAN
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**.
+2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**. Öffnen Sie **GitHub does not open?** und klicken Sie auf **Give it without internet**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
 4. Klicken Sie auf **Über WLAN teilen**. Ein Code und eine Zahl erscheinen.
 5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den Code und gibt die Zahl ein.
@@ -47,7 +47,7 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App
 ## Wenn es nicht geklappt hat
 
 - **Sie finden die gespeicherte Datei nicht.** Klicken Sie neben dem Pfad auf **Kopieren**. Öffnen Sie auf einem Mac den Finder, drücken Sie Cmd+Shift+G und fügen Sie den Pfad ein. Unter Windows fügen Sie ihn in die Adresszeile eines Ordners ein, löschen den Dateinamen am Ende und drücken Enter.
-- **Auf dem anderen Computer fehlt ein Teil der App.** Dieser Teil kommt von GitHub und ist etwa 20 MB groß. Verbinden Sie den Computer einmal mit einem offenen Netz. Oder klicken Sie auf **Aus einer Datei nehmen** und wählen Sie die `.pwopen`-Datei, wenn Sie die App für dieses System hinzugefügt haben.
+- **Auf dem anderen Computer fehlt ein Teil der App.** Wahrscheinlich hat ein Virenschutzprogramm ihn entfernt: [das können Sie tun](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Oder klicken Sie auf **Aus einer Datei nehmen** und wählen Sie die `.pwopen`-Datei, wenn Sie die App für dieses System dort abgelegt haben.
 - **Das Passwort stimmt nicht.** Vergleichen Sie es Zeichen für Zeichen mit dem Zettel. Die Buchstaben I, L, O und U kommen darin nie vor.
 - **Der Browser warnt vor dem Zertifikat der Seite.** Das ist zu erwarten: Die Seite liegt auf Ihrem Computer. Vergleichen Sie die Zahl.
 - **Die andere Person hat ein iPhone.** Siehe [Ein iPhone verbinden](phone-iphone.de.md).

@@ -21,10 +21,9 @@ Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `tr
 
 1. Copie la línea entera, desde la primera letra hasta la última.
 2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Pulse **Tengo mi propio proxy**. El campo que se abre también admite enlaces de servidores.
-4. Pegue la línea. La aplicación le dirá qué ha reconocido.
-5. Pulse **Comprobar y conectar**. La primera vez, la aplicación también descargará un componente que falta, de unos 20 MB.
-6. Cuando aparezca **Estás conectado**, abra el sitio que antes no se abría.
+3. Pulse **Tengo mi propio proxy** y pegue la línea. El campo también admite enlaces de servidores y la aplicación le dirá qué ha reconocido.
+4. Pulse **Comprobar y conectar**.
+5. Cuando aparezca **Está conectado**, abra el sitio que antes no se abría.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Campo con un enlace pegado y el botón Comprobar y conectar" width="440">
 
@@ -40,7 +39,7 @@ Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `tr
 ## Si no ha funcionado
 
 - **La aplicación no reconoce la línea.** Falta una parte. Vuelva a copiarla.
-- **Es un archivo o una imagen con un código cuadrado.** En un teléfono Android, pulse **Más**, después **Mi propio proxy** y **Escanear un código QR**. En un ordenador, pegue el enlace como texto. Un archivo cuyo nombre termina en `.pwopen` se abre en el mismo lugar: pulse **Qué más puede usar** y después **Abrir el archivo**.
+- **Es un archivo o una imagen con un código cuadrado.** En un teléfono Android, pulse **Más**, después **Mi servidor o proxy** y **Escanear un código QR**. En un ordenador, pegue el enlace como texto. Un archivo cuyo nombre termina en `.pwopen` se abre en el mismo lugar: en el teléfono pulse **Abrir un archivo**; en el ordenador, pulse **Qué más puede usar** y después **Abrir el archivo**.
 - **Ningún servidor responde.** El servidor está apagado o bloqueado en su red. Compruébelo en el panel de la empresa de alojamiento o [vuelva a configurarlo](own-server.es.md).
 - **El servidor le rechaza.** El enlace está desactualizado. Obtenga otro desde el servidor.
 - **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).

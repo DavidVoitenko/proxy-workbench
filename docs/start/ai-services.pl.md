@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Nie otwiera się ChatGPT ani inne usługi AI"
-description: "Wybierz potrzebne usługi. Aplikacja znajdzie sposób, który naprawdę pozwoli Ci z nich korzystać, i połączy się."
+description: "Wybierz potrzebne usługi. Aplikacja poszuka sposobu, który naprawdę pozwoli Ci z nich korzystać, i połączy się."
 entrance: open
 order: 5
 ---
@@ -19,17 +19,17 @@ Usługa AI może wyświetlić swoją stronę, a mimo to odmówić dostępu z Two
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Dla usług AI: ChatGPT, Claude, Gemini**.
-3. Wybierz potrzebne usługi. ChatGPT, Claude i Gemini są już wybrane: naciśnij nazwę, aby je odznaczyć. Im więcej usług wybierzesz, tym trudniej znaleźć jeden adres dla wszystkich.
-4. Naciśnij **Sprawdź stąd**. Jeśli wszędzie jest napis **działa**, problem nie dotyczy sieci i nic więcej nie musisz robić.
-5. Naciśnij **Znajdź sposób i połącz**. Aplikacja najpierw spróbuje użyć Twoich serwerów, a przed użyciem serwerów innych osób zapyta Cię o zgodę.
-6. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**. Aplikacja połączy się dopiero wtedy, gdy wszystkie wybrane usługi wpuszczą Cię. Potem otwórz usługę i zaloguj się jak zwykle.
+3. Wybierz tylko potrzebne usługi i naciśnij **Sprawdź stąd**. Jeśli przy wszystkich jest napis **działa**, problem nie dotyczy sieci.
+4. Naciśnij **Znajdź sposób i połącz**. Aplikacja najpierw spróbuje użyć Twoich serwerów, a przed użyciem serwerów innych osób zapyta Cię o zgodę.
+5. Poczekaj na komunikat **Połączono** albo **Włączone, bez serwera**, otwórz usługę i zaloguj się jak zwykle.
+
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Lista usług AI z wynikami sprawdzania" width="440">
 
 ## Na telefonie z Androidem
 
-1. W aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, a potem **Usługi AI**.
-2. Wybierz potrzebne usługi. Aplikacja znajdzie serwer, który pozwoli korzystać z nich wszystkich, i połączy się.
+1. W aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, a potem **Dla usług AI**.
+2. Wybierz potrzebne usługi. Aplikacja poszuka serwera, który pozwoli korzystać z nich wszystkich, i połączy się.
 
 ## Co oznaczają wyniki
 

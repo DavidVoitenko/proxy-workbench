@@ -20,7 +20,7 @@ La otra persona no puede abrir la página de descarga. Llévele la aplicación y
 ## Están en la misma habitación: por Wi-Fi
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Pulse **Todas las opciones y ajustes** y después **Comparta la aplicación**.
+2. Pulse **Todas las opciones y ajustes** y después **Comparta la aplicación**. Abra **GitHub does not open?** y pulse **Give it without internet**.
 3. En **Añadir la aplicación para**, elija el sistema del otro dispositivo.
 4. Pulse **Compartir por Wi-Fi**. Aparecerán un código y un número.
 5. La otra persona se conecta a la misma red Wi-Fi, apunta la cámara al código y escribe el número.
@@ -47,7 +47,7 @@ Desde un teléfono Android es más sencillo: pulse **Más**, luego **Comparta la
 ## Si no ha funcionado
 
 - **No encuentra el archivo guardado.** Pulse **Copiar** junto a la ruta. En Mac, pulse Cmd+Mayús+G en Finder y pegue la ruta. En Windows, péguela en la barra de direcciones de una carpeta, borre el nombre del archivo al final y pulse Intro.
-- **El otro ordenador dice que no se descargó una parte de la aplicación.** Viene de GitHub y ocupa unos 20 MB. Conecte ese ordenador una vez a una red abierta o pulse **Tomarlo de un archivo** y elija el archivo `.pwopen`, si incluyó la aplicación para ese sistema.
+- **El otro ordenador dice que falta una parte de la aplicación.** Probablemente la haya quitado un antivirus: [qué hacer](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). O pulse **Tomarlo de un archivo** y elija el archivo `.pwopen`, si incluyó en él la aplicación para ese sistema.
 - **La contraseña no coincide.** Compárela con lo que apuntó, grupo por grupo. No contiene las letras I, L, O ni U.
 - **El navegador avisa del certificado de la página.** Es normal: la página está en su ordenador. Compare el número.
 - **La otra persona tiene un iPhone.** Consulte [Conectar un iPhone](phone-iphone.es.md) (en inglés).

@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "Festlegen, was durch das VPN läuft"
-description: "Der ganze Computer oder nur der Browser, alle Webseiten oder nur einige."
+description: "Der ganze Computer oder nur der Browser, alle Websites oder nur einige."
 entrance: open
 order: 7
 ---
@@ -19,7 +19,7 @@ Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Program
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Drücken Sie **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
-3. Schalten Sie **Ganzer Computer** ein. Sehen Sie **Eingeschaltet, ohne Server** und keinen solchen Schalter? Die App hat die Webseiten ohne Server geöffnet, deshalb gibt es kein VPN, das erweitert werden könnte. Klicken Sie auf **Über einen Server verbinden**. Oder klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen**, klicken Sie auf **Speichern** und verbinden Sie sich erneut.
+3. Klicken Sie auf **Alle Wege und Einstellungen** und schalten Sie **Ganzer Computer** ein. Sehen Sie **Eingeschaltet, ohne Server** und keinen solchen Schalter? Die App hat die Websites ohne Server geöffnet, deshalb gibt es kein VPN, das erweitert werden könnte. Klicken Sie auf **Über einen Server verbinden**. Oder klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen**, klicken Sie auf **Speichern** und verbinden Sie sich erneut.
 4. Das System fragt nach Ihrer Zustimmung. Geben Sie auf einem Mac oder unter Linux Ihr Passwort ein. Unter Windows drücken Sie **Ja**. Das Fenster gehört zum System; die App sieht Ihr Passwort nicht.
 5. Warten Sie, bis unter dem Schalter **Alle Browser und Apps** steht.
 
@@ -27,21 +27,21 @@ Zu Beginn schützt das VPN den Browser und die meisten Programme. Manche Program
 
 Solange der Schalter eingeschaltet ist, nutzt die App nur Wege über einen Server. Schalten Sie ihn aus, nutzt das VPN wieder nur den Browser und die meisten Programme. Es wird nichts im System installiert. Deshalb fragt es nach einem Neustart der App erneut nach Ihrer Zustimmung.
 
-## Nur bestimmte Webseiten
+## Nur bestimmte Websites
 
 1. Drücken Sie **Alle Wege und Einstellungen** und dann **Wählen, welche Seiten über die Verbindung gehen**.
 2. Wählen Sie eine der drei Möglichkeiten:
    - **Alles.**
-   - **Nur Webseiten aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
-   - **Alles außer.** Das eignet sich für Ihre Bank und andere Webseiten, die ein VPN ablehnen.
-3. Geben Sie die Webseiten ein, eine pro Zeile.
+   - **Nur Websites aus meiner Liste.** Alle anderen werden direkt geöffnet, ohne VPN.
+   - **Alles außer.** Das eignet sich für Ihre Bank und andere Websites, die ein VPN ablehnen.
+3. Geben Sie die Websites ein, eine pro Zeile.
 4. Drücken Sie **Speichern**.
 
-Webseiten, die direkt geöffnet werden, sehen immer Ihre eigene Adresse.
+Websites, die direkt geöffnet werden, sehen immer Ihre eigene Adresse.
 
 ## Wenn das VPN ausfällt
 
-Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht** und klicken Sie auf **Speichern**. Webseiten im Browser warten dann, bis das VPN wieder funktioniert. Die App nutzt nur Wege über einen Server. Programme, die das VPN ignorieren, gehen weiterhin daran vorbei: Schalten Sie für sie auch **Ganzer Computer** ein. Wenn Sie die App beenden oder auf **Trennen** klicken, endet dieser Schutz.
+Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht** und klicken Sie auf **Speichern**. Websites im Browser warten dann, bis das VPN wieder funktioniert. Die App nutzt nur Wege über einen Server. Programme, die das VPN ignorieren, gehen weiterhin daran vorbei: Schalten Sie für sie auch **Ganzer Computer** ein. Wenn Sie die App beenden oder auf **Trennen** klicken, endet dieser Schutz.
 
 ## Wenn es nicht funktioniert
 
@@ -49,6 +49,6 @@ Aktivieren Sie am selben Ort **Offline bleiben, wenn die Verbindung abbricht** u
 - **Sie nutzen einen Computer Ihrer Firma oder Schule.** Möglicherweise ist das nicht erlaubt. Lassen Sie den Schalter aus; der Browser funktioniert auch ohne ihn.
 - **Ein anderes VPN ist eingeschaltet.** Schalten Sie es zuerst aus.
 - **Unter Linux wird der Schalter nicht angezeigt.** Die Desktopumgebung braucht `pkexec`. Installieren Sie das Paket `polkit` (auf manchen Systemen `pkexec`) und starten Sie die App erneut.
-- **Eine Webseite lässt sich nicht öffnen.** Fügen Sie sie zu **Alle außer** hinzu.
+- **Eine Website lässt sich nicht öffnen.** Fügen Sie sie zu **Alle außer** hinzu.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

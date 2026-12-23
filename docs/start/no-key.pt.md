@@ -2,14 +2,14 @@
 layout: guide
 lang: pt
 title: "Sem servidor? Toque em um botão"
-description: "Esta página mudou: agora um botão encontra uma forma automaticamente."
+description: "Esta página mudou: agora um botão procura uma forma automaticamente."
 ---
 
 # Sem servidor? Toque em um botão
 
 [English](no-key.md)
 
-Você não precisa mais ter nada próprio. Toque em **Conectar** e o aplicativo procura uma forma sozinho: [abra sites bloqueados com um botão](connect.pt.md).
+Você não precisa mais ter nada próprio. Toque em **Conectar** e o aplicativo procura sozinho uma forma de conectar: [abra sites bloqueados com um botão](connect.pt.md).
 
 No celular: [Android](phone-android.pt.md) · [iPhone](phone-iphone.pt.md)
 

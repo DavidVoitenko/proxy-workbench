@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Engelli siteleri tek düğmeyle açın"
-description: "Bağlan'a basın. Uygulama ücretsiz olarak ve hesap gerektirmeden çalışan bir yol bulur."
+description: "Bağlan'a basın. Uygulama ücretsiz olarak ve hesap gerektirmeden çalışan bir yol arar."
 entrance: open
 order: 1
 ---
@@ -17,12 +17,11 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Büyük, yuvarlak bir düğme göreceksiniz.
-2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucuları kullanıp kullanmayacağınızı sorar.
-3. **Anladım, bağlan** düğmesine basın. Bu sunucuları kullanmak istemiyorsanız **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın. Böylece uygulamanın deneyebileceği yollar azalır.
-4. Bekleyin; genellikle bir dakikadan kısa sürer. **Sunucu aranıyor** yazısını ve arama adımlarını görürsünüz. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.
-5. **Bağlandınız** veya **Açık, sunucusuz** yazısını görünce daha önce açılmayan siteyi açın.
-6. İşiniz bittiğinde **Bağlantıyı kes** düğmesine basın.
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucularla ilgili soru sorar: kullanmak için **Anladım, bağlanın** düğmesine, kullanmadan devam etmek için **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın.
+3. Bekleyin; genellikle bir dakikadan kısa sürer.
+4. **Bağlandınız** veya **Açık, sunucusuz** yazısını görünce daha önce açılmayan siteyi açın.
+5. İşiniz bittiğinde **Bağlantıyı kes** düğmesine basın.
 
 ![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.webp)
 
@@ -30,12 +29,11 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 
 ## İşe yaramadıysa
 
-- **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden dene** düğmesine basın.
-- **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama yarım saat boyunca yeniden arama yapar. Olmazsa **Yeniden dene** düğmesine basın.
-- **“Bu ağda önce oturum açın veya ödeme yapın.”** Tarayıcıda bir site açıp istenenleri yapın. Arama kendiliğinden devam eder.
+- **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden deneyin** düğmesine basın.
+- **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama yarım saat boyunca kendi kendine yeniden arar. Bir şey olmuyor mu? **Yeniden deneyin** düğmesine basın.
+- **“Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor.”** Tarayıcıda herhangi bir siteyi açıp gerekeni yapın. Arama kendiliğinden devam eder.
 - **Hiçbiri işe yaramıyor.** Daha sonra veya başka bir ağda yeniden deneyin; ücretsiz sunucular gelip gider. Satın aldığınız bir proxy varsa [onun üzerinden bağlanın](own-proxy.tr.md).
-- **Eksik parça inmiyor.** Düğmeye yeniden basın; indirme kaldığı yerden sürer.
-- **Bir site hâlâ açılmıyor.** **Bir site açılmıyor mu?** düğmesine basın ve [adresini yazın](site-does-not-open.tr.md).
+- **Bir site hâlâ açılmıyor.** **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basın ve [adresini yazın](site-does-not-open.tr.md).
 - **Bir program VPN'i kullanmıyor.** [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini açın.
 - **Banka çalışmıyor.** Bankayı kullanırken **Bağlantıyı kes** düğmesine basın veya [bankanın VPN dışında açılmasını sağlayın](whole-computer.tr.md#yalnızca-bazı-siteler).
 - **Bir çökmeden sonra internet kesildi.** Uygulamayı yeniden başlatın. [Ayrıntılı bilgi](it-does-not-work.tr.md#internet-tamamen-kesildi).
@@ -45,9 +43,9 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 - **Ülke seçin.** **Ülke** düğmesine basın. Başlangıçta **En hızlısı** seçilidir. Bağlıyken ülkenin adının yazdığı karta basın.
 - **Sunucu bozulunca bir şey yapmayın.** Uygulama kendiliğinden sıradaki sunucuya geçer. Ücretsiz sunuculara izin verdiyseniz, kendi proxy’nizle başlamış olsanız bile uygulama yabancıların sunucularından birini kullanabilir.
 - **Sayfayı kapatın.** Bağlantı sürer. Bağlantıyı kesmek için Proxy Workbench'i yeniden açın. Mac'te saatin yanındaki menüden de kesebilirsiniz.
-- **Bilgisayarı yeniden başlatın.** **Tüm yollar ve ayarlar → Bağlantıdan geçecek siteleri seç** bölümünde **Bilgisayar açıldığında bağlan** kutusunu işaretleyin; uygulama açılır ve yeniden bağlanır. **Tüm bilgisayar** açıksa her seferinde sistem izin istediğinden **Bağlan** düğmesine kendiniz basın.
+- **Bilgisayarı yeniden başlatın.** **Tüm yollar ve ayarlar → Bağlantıdan geçecek siteleri seçin** bölümünde **Bilgisayar açıldığında bağlan** kutusunu işaretleyin; uygulama açılır ve yeniden bağlanır. **Tüm bilgisayar** açıksa her seferinde sistem izin istediğinden **Bağlan** düğmesine kendiniz basın.
 - **Açılması gereken siteleri belirtin.** **Tüm yöntemler ve ayarlar**, ardından **Açılması gereken siteleri belirle** ve **Hangi siteler açılmalı?** düğmelerine basın. En fazla sekiz site yazıp **Kaydet** düğmesine basın. Uygulama hepsini açan bir yol üzerinden bağlanır.
-- **Adresinizi her zaman gizleyin.** Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
+- **Adresinizi her zaman gizleyin.** Bazı yollar siteyi sunucu kullanmadan açar; bu durumda site kendi adresinizi görür. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın. **Adresimi her zaman gizle** kutusunu işaretleyip **Kaydet** düğmesine basın. Uygulama bu yolları kullanmaz. Tarayıcı aramaları ve bazı programlar yine de VPN dışından geçebilir; [**Tüm bilgisayar**](whole-computer.tr.md) seçeneğini de açın.
 
 ## Deneyimli kullanıcılar için
 

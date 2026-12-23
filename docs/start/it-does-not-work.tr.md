@@ -21,7 +21,7 @@ Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu s�
 | --- | --- |
 | **Bağlı değil** | Büyük yuvarlak düğmeye basın. |
 | Üç dakikadan uzun süredir **Sunucu aranıyor** | Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın. |
-| **Bağlandınız** veya **Açık, sunucusuz**, ancak site hâlâ açılmıyor | Sayfayı yenileyin. Hâlâ açılmıyorsa **Bir site açılmıyor mu?** düğmesine basıp [adresini yazın](site-does-not-open.tr.md). |
+| **Bağlandınız** veya **Açık, sunucusuz**, ancak site hâlâ açılmıyor | Sayfayı yenileyin. Hâlâ açılmıyorsa **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basıp [adresini yazın](site-does-not-open.tr.md). |
 | **Zayıf bağlantı** | Bir dakika bekleyin. Uygulama başka bir sunucu seçiyor. |
 | **Henüz olmadı** | **Yeniden dene** düğmesine basın, sonra başka bir Wi-Fi ağı veya telefon erişim noktası deneyin. |
 | **İnternet yok** | Wi-Fi'yi veya kabloyu denetleyin. İnternet yoksa uygulama yardımcı olamaz. |

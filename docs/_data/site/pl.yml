@@ -24,7 +24,7 @@ footer:
   ask: "Zadaj pytanie"
   problem: "Zgłoś problem"
   code: "Kod na GitHubie"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "Czy aplikacja Ci pomogła? Gwiazdka na [GitHubie](https://github.com/DavidVoitenko/proxy-workbench) pomoże innym ją znaleźć."
 
 common:
   foreign: "po angielsku"
@@ -34,7 +34,7 @@ common:
 home:
   title: "Darmowy VPN i darmowe proxy w jednej aplikacji · Proxy Workbench"
   description: "Darmowa aplikacja open source na Windows, Maca, Linuxa i Androida. Jeden przycisk otwiera zablokowane strony, bez konta. Aplikacja znajduje też darmowe proxy i je sprawdza."
-  try: "Wypróbuj wersję demo"
+  try: "Zobacz demo"
   more: "Znajdź funkcję"
   phones:
     heading: "Na telefonie"
@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "Potrzebujesz tego na telefonie"
-        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi i z własnym proxy."
+        text: "Android ma własną aplikację z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez aplikacji w tej samej sieci Wi-Fi albo z własnym proxy."
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,15 +245,15 @@ features:
   search: "Szukaj funkcji"
   found: "Znalezione funkcje:"
   none: "Nic nie znaleziono."
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "Każda funkcja"
+  map_text: "Pełna lista funkcji z kodu programu, każda w osobnym wierszu, wraz z instrukcją."
+  map: "Otwórz pełną listę"
 
 download:
   title: "Pobierz Proxy Workbench na Windows, Mac, Linux i Android"
   description: "Pobierz za darmo Proxy Workbench {version}: instalator dla Windows, DMG dla Maców z Apple Silicon i Intel, Linux, Android, Docker. Jak sprawdzić plik."
   heading: "Pobierz Proxy Workbench {version}"
-  lead: "Za darmo. W Windowsie i na Macu instalujesz jeden plik. Gdy pierwszy raz naciśniesz **Połącz**, aplikacja pobierze z GitHuba swój dodatkowy składnik, około 20 MB."
+  lead: "Za darmo. Na Windowsie i Macu instalujesz jeden plik. Mihomo, program open source obsługujący VPN, jest już w środku."
   recommended: "Dla tego urządzenia"
   notice: "**Wersje {version} dla Windows i Maca nie mają podpisu wydawcy**, dlatego system pokaże ostrzeżenie. Tego należy się spodziewać. Najpierw sprawdź plik, a potem go otwórz: ta strona pomoże w jednym i drugim."
   notice_link: "Sprawdź plik"
@@ -280,9 +280,9 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Plik podpisano kluczem tego projektu."
+    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Plik jest podpisany kluczem tego projektu."
     permission: "Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to, a po instalacji cofnij zezwolenie."
-    apk: "APK"
+    apk: "Pobierz na Androida"
     sum: "SHA-256"
     setup: "Jak zainstalować aplikację krok po kroku"
     setup_path: start/phone-android

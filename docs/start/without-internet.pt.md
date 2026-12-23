@@ -20,7 +20,7 @@ A outra pessoa não consegue abrir a página de download. Entregue o aplicativo 
 ## Vocês estão no mesmo lugar: usem o Wi-Fi
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**.
+2. Pressione **Todos os métodos e ajustes**, depois **Compartilhar o app**. Abra **GitHub does not open?** e pressione **Give it without internet**.
 3. Em **Incluir o aplicativo para**, escolha o sistema do outro aparelho.
 4. Pressione **Compartilhar por Wi-Fi**. Vai aparecer um código e um número.
 5. A outra pessoa se conecta ao mesmo Wi-Fi, aponta a câmera para o código e digita o número.
@@ -47,7 +47,7 @@ Num celular Android é mais simples: toque em **Mais**, depois em **Compartilhar
 ## Se não funcionou
 
 - **Você não encontra o arquivo salvo.** Pressione **Copiar** ao lado do caminho. No Mac, pressione Cmd+Shift+G no Finder e cole o caminho. No Windows, cole-o na barra de endereço de uma pasta, apague o nome do arquivo no fim e pressione Enter.
-- **O outro computador diz que uma parte do aplicativo não foi baixada.** Ela vem do GitHub e tem cerca de 20 MB. Conecte esse computador a uma rede liberada uma vez ou pressione **Usar um arquivo** e escolha o arquivo `.pwopen`, se você adicionou o aplicativo para esse sistema.
+- **O outro computador diz que falta uma parte do aplicativo.** Um antivírus provavelmente a removeu: [saiba o que fazer](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Ou pressione **Usar um arquivo** e escolha o arquivo `.pwopen`, se você colocou nele o aplicativo para esse sistema.
 - **A senha não confere.** Compare com o papel, grupo por grupo. Ela nunca contém as letras I, L, O ou U.
 - **O navegador avisa sobre o certificado da página.** Isso é esperado: a página está no seu computador. Confira o número.
 - **A outra pessoa tem iPhone.** Veja [Conectar um iPhone](phone-iphone.pt.md).

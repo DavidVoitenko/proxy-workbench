@@ -19,7 +19,7 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 
 1. Skopiuj wszystko, co przysłał sprzedawca.
 2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Naciśnij **Mam własne proxy** i wklej skopiowany tekst.
+3. Naciśnij **Mój własny serwer lub proxy** i wklej skopiowany tekst.
 4. Naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Aplikacja powie Ci, jeśli różni się od kraju obiecanego przez sprzedawcę.
 

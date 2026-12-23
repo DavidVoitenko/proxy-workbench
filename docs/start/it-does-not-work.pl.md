@@ -21,7 +21,7 @@ Wybierz po lewej **Internet** i spójrz na duży komunikat. Wyjaśnia, co się d
 | --- | --- |
 | **Brak połączenia** | Naciśnij duży okrągły przycisk. |
 | **Szukamy serwera** trwa ponad trzy minuty | Naciśnij przycisk, aby zatrzymać wyszukiwanie, a potem naciśnij go ponownie. |
-| **Połączono** albo **Włączone, bez serwera**, ale strona nadal się nie otwiera | Odśwież stronę. Nadal się nie otwiera? Naciśnij **Strona się nie otwiera?** i [wpisz jej adres](site-does-not-open.pl.md). |
+| **Połączono** albo **Włączone, bez serwera**, ale strona nadal się nie otwiera | Odśwież stronę. Nadal się nie otwiera? Naciśnij **Wszystkie sposoby i ustawienia**, potem **Sprawdź, dlaczego strona się nie otwiera**, i [wpisz jej adres](site-does-not-open.pl.md). |
 | **Słabe połączenie** | Poczekaj minutę. Aplikacja wybiera inny serwer. |
 | **Jeszcze się nie udało** | Naciśnij **Spróbuj ponownie**, a potem połącz się z inną siecią Wi-Fi albo hotspotem telefonu. |
 | **Brak internetu** | Sprawdź Wi-Fi albo kabel. Aplikacja nie pomoże bez dostępu do internetu. |

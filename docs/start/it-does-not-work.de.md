@@ -21,7 +21,7 @@ Sehen Sie sich die große Zeile oben unter **Internet** an. Dort steht, was los 
 | --- | --- |
 | **Nicht verbunden** | Drücken Sie die große runde Taste. |
 | **Server wird gesucht** seit mehr als drei Minuten | Drücken Sie die Taste zum Anhalten und dann noch einmal. |
-| **Sie sind verbunden** oder **Eingeschaltet, ohne Server**, aber eine Webseite bleibt geschlossen | Laden Sie die Seite neu. Ist sie immer noch geschlossen? Drücken Sie **Eine Seite öffnet sich nicht?** und [geben Sie die Adresse ein](site-does-not-open.de.md). |
+| **Sie sind verbunden** oder **Eingeschaltet, ohne Server**, aber eine Webseite bleibt geschlossen | Laden Sie die Seite neu. Ist sie immer noch geschlossen? Drücken Sie **Alle Wege und Einstellungen** und dann **Herausfinden, warum sich eine Seite nicht öffnet**. [Geben Sie die Adresse ein](site-does-not-open.de.md). |
 | **Schwache Verbindung** | Warten Sie eine Minute. Die App sucht einen anderen Server. |
 | **Noch nicht geklappt** | Drücken Sie **Erneut versuchen** und probieren Sie dann ein anderes WLAN oder den Hotspot eines Handys. |
 | **Kein Internet** | Prüfen Sie das WLAN oder das Kabel. Ohne Internet kann die App nicht helfen. |

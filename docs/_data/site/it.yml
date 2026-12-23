@@ -24,7 +24,7 @@ footer:
   ask: "Fai una domanda"
   problem: "Segnala un problema"
   code: "Codice su GitHub"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "Ti è stata utile l’app? Una stella su [GitHub](https://github.com/DavidVoitenko/proxy-workbench) aiuta altre persone a trovarla."
 
 common:
   foreign: "in inglese"
@@ -34,7 +34,7 @@ common:
 home:
   title: "VPN e proxy gratuiti in una sola app · Proxy Workbench"
   description: "App gratuita e open source per Windows, Mac, Linux e Android. Un pulsante apre i siti bloccati, senza account. Trova e verifica anche proxy gratuiti."
-  try: "Prova la demo"
+  try: "Guarda la demo"
   more: "Scopri tutte le funzioni"
   phones:
     heading: "Sul telefono"
@@ -245,15 +245,15 @@ features:
   search: "Cerca tra le funzioni"
   found: "Funzioni trovate:"
   none: "Nessun risultato."
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "Ogni singola funzione"
+  map_text: "L’elenco completo, ricavato dal codice del programma, una riga per ogni funzione, con la relativa guida."
+  map: "Apri l’elenco completo"
 
 download:
   title: "Scarica Proxy Workbench per Windows, Mac, Linux e Android"
   description: "Scarica gratis Proxy Workbench {version}: programma di installazione per Windows, DMG per Mac con Apple Silicon e Intel, Linux, Android, Docker. Come controllare il file."
   heading: "Scarica Proxy Workbench {version}"
-  lead: "Gratis. Su Windows e Mac installi un solo file. La prima volta che premi **Connetti**, l’app scarica da GitHub un altro componente, circa 20 MB."
+  lead: "Gratis. Su Windows e Mac installi un solo file. Mihomo, il programma open source che gestisce la VPN, è già incluso."
   recommended: "Per questo dispositivo"
   notice: "**I file della {version} per Windows e Mac non hanno la firma digitale dell’editore**, quindi il sistema ti mostrerà un avviso. È previsto. Prima controlla il file, poi aprilo: questa pagina ti aiuta a fare tutte e due le cose."
   notice_link: "Controlla il file"
@@ -282,7 +282,7 @@ download:
     heading: "Android"
     text: "Un’app separata, Workbench VPN, con lo stesso pulsante. Per Android 10 o successivo su ARM64, cioè la maggior parte dei telefoni. Il file è firmato con la chiave di questo progetto."
     permission: "Android ti chiede se il browser può installare app. Dai il permesso e, dopo l’installazione, toglilo di nuovo."
-    apk: "APK"
+    apk: "Scarica per Android"
     sum: "SHA-256"
     setup: "Come installarla, passo dopo passo"
     setup_path: start/phone-android

@@ -21,6 +21,7 @@ L’autre personne ne peut pas ouvrir la page de téléchargement. Donnez-lui l�
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Partager l’application**.
+   Ouvrez **GitHub does not open?** et cliquez sur **Give it without internet**.
 3. Dans **Ajouter l’application pour**, choisissez le système de l’autre appareil.
 4. Cliquez sur **Partager par Wi-Fi**. Un code et un numéro s’affichent.
 5. L’autre personne se connecte au même Wi-Fi, pointe l’appareil photo vers le code et saisit le numéro.
@@ -47,7 +48,7 @@ C’est plus rapide depuis un téléphone Android : touchez **Plus**, puis **Par
 ## Si ça n’a pas marché
 
 - **Vous ne trouvez pas le fichier enregistré.** Cliquez sur **Copier** à côté de son chemin. Sur Mac, dans le Finder, appuyez sur Cmd+Shift+G et collez le chemin. Sur Windows, collez-le dans la barre d’adresse d’un dossier, effacez le nom du fichier à la fin et appuyez sur Entrée.
-- **L’autre ordinateur indique qu’un élément de l’application n’a pas été téléchargé.** Il vient de GitHub et pèse environ 20 MB. Connectez cet ordinateur une fois à un réseau ouvert, ou cliquez sur **Le prendre dans un fichier** et choisissez le fichier `.pwopen`, si vous aviez ajouté l’application pour ce système.
+- **L’autre ordinateur indique qu’un élément de l’application manque.** Un antivirus l’a probablement supprimé : [voici quoi faire](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Ou cliquez sur **Le prendre dans un fichier** et choisissez le fichier `.pwopen`, si vous aviez ajouté l’application pour ce système.
 - **Le mot de passe ne fonctionne pas.** Comparez-le au papier, groupe par groupe. Il ne contient jamais les lettres I, L, O ou U.
 - **Le navigateur signale un problème de certificat pour la page.** C’est normal : la page se trouve sur votre ordinateur. Comparez le numéro.
 - **L’autre personne a un iPhone.** Consultez [Connecter un iPhone](phone-iphone.fr.md).

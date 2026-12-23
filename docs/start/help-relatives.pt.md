@@ -37,7 +37,7 @@ Nunca publique o convite num grupo: qualquer pessoa com o convite pode usar a su
 2. Cole o convite inteiro e pressione **Adicionar**.
 3. Volte à primeira página e pressione **Conectar**.
 
-Em um celular Android, toque em **Mais**, depois em **Meu proxy** e cole o convite ali. No iPhone, siga o [terceiro método](phone-iphone.pt.md#3-com-meu-próprio-proxy). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
+Em um celular Android, toque em **Mais**, depois em **Meu servidor ou proxy** e cole o convite ali. No iPhone, siga o [terceiro método](phone-iphone.pt.md#3-com-meu-próprio-proxy). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
 
 ## Se não funcionou
 

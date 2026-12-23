@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Abra sites bloqueados com um botão"
-description: "Toque em Conectar. O aplicativo encontra sozinho uma forma que funciona, de graça e sem cadastro."
+description: "Toque em Conectar. O aplicativo procura uma forma que funciona, de graça e sem cadastro."
 entrance: open
 order: 1
 ---
@@ -17,12 +17,11 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ## O que fazer
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Você verá um botão redondo grande.
-2. Toque em **Conectar**. Na primeira vez, o aplicativo pergunta sobre servidores gratuitos.
-3. Toque em **Entendi, conectar**. Prefere não usar esses servidores? Toque em **Só sem servidores de outros**. Assim, o aplicativo terá menos opções para tentar.
-4. Espere. Geralmente leva menos de um minuto. Você verá **Procurando servidor** e as etapas da busca. Na primeira vez, o aplicativo também baixa uma parte que falta, com cerca de 20 MB.
-5. Quando aparecer **Você está conectado** ou **Ativado, sem servidor**, abra o site que não abria antes.
-6. Terminou? Toque em **Desconectar**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Conectar**. Na primeira vez, o aplicativo pergunta sobre servidores gratuitos: pressione **Entendi, conectar** ou **Só sem servidores de outros** para não usá-los.
+3. Espere. Geralmente leva menos de um minuto.
+4. Quando aparecer **Você está conectado** ou **Ativado, sem servidor**, abra o site que não abria antes.
+5. Terminou? Pressione **Desconectar**.
 
 ![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.webp)
 
@@ -31,11 +30,10 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## Se não funcionar
 
 - **“Ainda não”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
-- **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao roteador Wi-Fi de um celular. Por meia hora, o aplicativo tenta de novo sozinho. Se nada acontecer, toque em **Tentar de novo**.
-- **“Esta rede pede que você entre ou pague antes.”** Abra qualquer site no navegador e faça isso. A busca continua sozinha.
+- **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao roteador Wi-Fi de um celular. Por meia hora, o aplicativo tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
+- **“Esta rede exige que você faça login ou pague antes. Abra qualquer site no navegador e faça isso: a busca continua sozinha”**
 - **Nada ajuda.** Tente de novo mais tarde ou em outra rede: proxies gratuitos aparecem e desaparecem. Se comprou um proxy, [conecte-se por ele](own-proxy.pt.md).
-- **A parte que falta não baixa.** Toque no botão de novo. O download continua de onde parou.
-- **Um site continua sem abrir.** Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md).
+- **Um site continua sem abrir.** Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**, e [digite o endereço](site-does-not-open.pt.md).
 - **Um programa não passa pela VPN.** Ative [**Todo o computador**](whole-computer.pt.md).
 - **O banco não funciona.** Toque em **Desconectar** enquanto usa o banco ou [deixe o banco passar fora da VPN](whole-computer.pt.md#só-alguns-sites).
 - **A internet sumiu depois de uma falha.** Abra o aplicativo de novo. [Saiba mais](it-does-not-work.pt.md#a-internet-sumiu-por-completo).

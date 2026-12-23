@@ -13,7 +13,7 @@ order: 3
 
 Nie mamy własnej aplikacji na iPhone’a. Wszystko przygotowuje komputer, a iPhone skanuje jeden kod. Komputer i telefon muszą być w tej samej sieci Wi-Fi.
 
-**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Połącz telefon**, a potem **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Najpierw na komputerze:** otwórz Proxy Workbench, wybierz **Internet**, naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router** i **iPhone**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Czego potrzebujesz | Działa poza domem |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Ta metoda działa w Safari i większości aplikacji. Połączenia, gry, poczta i
 ## 3. Z własnym proxy
 
 1. Na komputerze [dodaj swoje proxy](own-proxy.pl.md) i połącz się.
-2. Naciśnij **Połącz telefon**, potem **iPhone** i **Przez mój serwer**. Pojawi się kod.
+2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Połącz telefon, telewizor, konsolę lub router**, **iPhone** i **Przez mój serwer**. Pojawi się kod.
 3. Na iPhonie wykonaj kroki od 2 do 7 z pierwszego sposobu.
 
 Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, więc nie pokazuj go nieznajomym. Link do [własnego serwera](i-have-a-key.pl.md) możesz przekazać na telefon w ten sam sposób.
@@ -67,6 +67,5 @@ Od tej pory telefon działa bez komputera. Kod daje dostęp do Twojego proxy, wi
 - **Twoje proxy nie pasuje.** Komputer poda przyczynę. Naciśnij **Wybierz inną aplikację**.
 - **Nie masz komputera.** Wystarczy komputer kogoś bliskiego, aby skorzystać z pierwszego albo trzeciego sposobu. Telefon potrzebuje go tylko raz.
 
-Te aplikacje tworzą inne osoby i projekt nie ma nad nimi kontroli.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

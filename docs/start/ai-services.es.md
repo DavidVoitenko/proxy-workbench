@@ -2,7 +2,7 @@
 layout: guide
 lang: es
 title: "No se abren ChatGPT ni otros servicios de IA"
-description: "Elija los servicios que necesita. La aplicación busca una conexión que los acepte y se conecta."
+description: "Elija los servicios que necesita. La aplicación busca una forma de acceder a ellos y se conecta."
 entrance: open
 order: 5
 ---
@@ -19,16 +19,15 @@ Un servicio de IA puede mostrar su página y aun así rechazar su país o su dir
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes** y después **Para servicios de IA: ChatGPT, Claude, Gemini**.
-3. Elija los servicios que necesita. ChatGPT, Claude y Gemini ya están seleccionados: pulse uno para quitarlo. Cuantos más elija, más difícil será encontrar una dirección que sirva para todos.
-4. Pulse **Comprobar desde aquí**. Si todos indican **funciona**, el problema no es la red y no necesita hacer nada más.
-5. Pulse **Buscar una forma y conectar**. La aplicación prueba primero sus propios servidores y le pregunta antes de usar servidores de otras personas.
-6. Espere a que aparezca **Estás conectado** o **Activado, sin servidor**. La aplicación solo se conecta cuando todos los servicios elegidos le dan acceso. Después, abra el servicio e inicie sesión como siempre.
+3. Elija solo los servicios que necesita y pulse **Comprobar desde aquí**. Si todos indican **funciona**, el problema no es la red.
+4. Pulse **Buscar una forma y conectar**. La aplicación prueba primero sus propios servidores y le pregunta antes de usar servidores de otras personas.
+5. Espere a que aparezca **Está conectado** o **Activado, sin servidor**, abra el servicio e inicie sesión como siempre.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Lista de servicios de IA con el resultado de la comprobación" width="440">
 
 ## En un teléfono Android
 
-1. En [Workbench VPN](phone-android.es.md), pulse **Más** y después **Servicios de IA**.
+1. En [Workbench VPN](phone-android.es.md), pulse **Más** y después **Para servicios de IA**.
 2. Elija los servicios que necesita. La aplicación busca un servidor que le dé acceso a todos y se conecta.
 
 ## Qué significan los resultados

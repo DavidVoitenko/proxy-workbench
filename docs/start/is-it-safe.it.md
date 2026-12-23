@@ -1,0 +1,73 @@
+---
+layout: guide
+lang: it
+title: "È sicuro?"
+description: "Chi vede i siti che apri, cosa puoi fare con il server di uno sconosciuto e cosa no, e come comportarti se hai già inserito una password."
+entrance: both
+order: 15.5
+---
+
+# È sicuro?
+
+[English](is-it-safe.md)
+
+Il server di uno sconosciuto va bene per visitare siti e guardare video. Non usarlo per password, banca, lavoro o documenti.
+
+I server e i proxy gratuiti sono gestiti da sconosciuti. Non li conosciamo e non possiamo garantire che siano affidabili. L’app prende i loro indirizzi da elenchi pubblici su internet. Non sappiamo perché qualcuno abbia aperto un server a tutti: potrebbe essere rimasto aperto per errore.
+
+## Chi vede cosa
+
+| Metodo | Chi vede i siti che apri | Va bene per | Non usarlo per |
+| --- | --- | --- | --- |
+| **Server gratuito** | Il proprietario, uno sconosciuto. Vede anche il tuo indirizzo. | Siti e video senza accedere | Password, banca, lavoro, documenti, torrent |
+| **Free proxy** | Il proprietario, uno sconosciuto, che vede anche il tuo indirizzo. Anche il tuo operatore: il collegamento al proxy di solito non è cifrato. | Pagine pubbliche e vedere come appare un sito da un altro paese | Password, banca, lavoro, documenti, torrent |
+| **Paid proxy or VPN** | Il venditore, che vede anche il tuo indirizzo e di solito sa chi ha pagato. Se il proxy non cifra la connessione, anche il tuo operatore. | Tutto quello che affideresti al venditore | Banca e documenti, se non sei sicuro del venditore |
+| [**Your own server**](own-server.it.md) | L’hosting vede dove va il traffico del server e di solito sa chi paga. Non ci sono sconosciuti. | Account, posta e attività quotidiane. Una banca può rifiutare l’indirizzo del server. | Condividerlo con sconosciuti: quello che fanno sembrerà fatto da te |
+| **Senza server** | Il tuo operatore, come sempre. | Tutto quello che fai su internet normalmente, banca compresa | Nascondere il tuo indirizzo: i siti lo vedono |
+
+Anche una chiave pubblicata per tutti in una chat o in un canale è un server gratuito: lo gestisce uno sconosciuto. L’app non distingue una chiave così dalla tua e la considera tua.
+
+Una chiave WARP gratuita è diversa: al posto del proprietario c’è Cloudflare, un’azienda che vede anche il tuo indirizzo.
+
+Perché evitare i torrent? Chi condivide lo stesso file vede l’indirizzo del server e il proprietario riceve eventuali reclami. Inoltre, un programma torrent può ignorare la connessione e mostrare il tuo indirizzo.
+
+## Cosa ti protegge
+
+- **Cifratura dei siti: `https://`.** Il proprietario del server vede il nome del sito, ma non quello che leggi o scrivi. Una pagina che il browser indica come “Non sicura” può essere letta e modificata. Se il browser segnala un problema con il certificato, chiudi la pagina.
+- **Certificate checks.** Prima di connettersi, l’app apre un sito autentico tramite il server e ne controlla il certificato. Non usa i server che lo sostituiscono.
+- **Pagine senza cifratura.** L’app non lascia passare le normali pagine `http://` tramite i server e proxy gratuiti che trova: il proprietario potrebbe leggerle e modificarle. Sul telefono puoi consentirle fino alla disconnessione: **Altro → Per chi se ne intende → Cosa è protetto ora**. Si aprono anche tramite una chiave che aggiungi tu.
+- **Due server.** La connessione può passare da due server in fila. Il primo vede il tuo indirizzo ma non i siti; il secondo vede i siti ma non il tuo indirizzo. È più lento. Non serve se entrambi appartengono alla stessa persona o se il secondo è un proxy senza cifratura.
+
+## Cosa non può fare l’app
+
+- Scoprire chi gestisce un server gratuito e cosa registra. Il controllo dice che il server funziona, non che sia affidabile.
+- Controllare ogni sito. Un server potrebbe falsificarne uno non verificato; in quel caso può avvisarti solo il browser.
+- Sorvegliare un proxy che hai copiato in un altro programma. Lì questi controlli non funzionano.
+- Nasconderti da un sito a cui hai effettuato l’accesso.
+- Proteggerti dai virus nei file o dai siti falsi.
+- Nascondere al tuo operatore che usi una VPN.
+
+## Se hai già inserito qualcosa passando da un server sconosciuto
+
+1. Disconnettiti. Fai il resto con la normale connessione. Se il sito non si apre, usa un tuo server o una VPN di cui ti fidi.
+2. Cambia la password su quel sito e su tutti gli altri dove usi la stessa.
+3. Attiva l’accesso in due passaggi: password e codice.
+4. Nelle impostazioni dell’account, disconnetti tutti gli altri dispositivi.
+5. Hai inserito i dati della carta? Chiama la banca al numero stampato sulla carta.
+
+Se l’indirizzo del sito era corretto e il browser non lo indicava come “Non sicuro” né mostrava avvisi, probabilmente nessuno ha visto la password. Vale comunque la pena cambiarla.
+
+## Cosa dipende da te
+
+- **La legge.** Le leggi su VPN e proxy cambiano da un paese all’altro. Informati su quelle del tuo: sei responsabile di come usi l’app.
+- **I server degli altri.** Non usarli per attacchi, spam, intrusioni o download enormi. Li usano anche altre persone.
+- **Nessuna garanzia.** L’app è gratuita e senza garanzia, come indicato nelle licenze: [per computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) e [per Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Questa pagina non è una consulenza legale.
+
+## Dove trovare queste informazioni nell’app
+
+- **Sul computer:** **Internet → Tutti i metodi e le impostazioni → How safe is it?** Trovi lo stesso collegamento nella domanda prima dei server gratuiti e sotto l’elenco dei proxy.
+- **Su un telefono Android:** **Altro → Aiuto → How safe is it?**
+
+Preferisci evitare del tutto gli sconosciuti? Scegli [un proxy o una VPN di cui ti fidi](i-have-a-key.it.md), oppure configura [un tuo server](own-server.it.md). La pagina [Privacy](../privacy.md) spiega quali indirizzi controlla l’app.
+
+Qualcosa non funziona? Chiedi a un’IA o [scrivi al progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

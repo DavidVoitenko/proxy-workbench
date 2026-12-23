@@ -13,7 +13,7 @@ order: 3
 
 Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iPhone lê um código. O computador e o celular precisam estar na mesma rede Wi-Fi.
 
-**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, toque em **Conectar um celular** e depois em **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, toque em **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | O que você precisa | Funciona fora de casa |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e 
 ## 3. Com meu próprio proxy
 
 1. No computador, [adicione seu proxy](own-proxy.pt.md) e conecte.
-2. Toque em **Conectar um celular**, depois em **iPhone** e **Com o meu servidor**. Um código aparecerá.
+2. Toque em **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador**, **iPhone** e **Com o meu servidor**. Um código aparecerá.
 3. No iPhone, siga as etapas 2 a 7 da primeira opção.
 
 Depois disso, o celular funciona sem o computador. O código dá acesso ao seu proxy, então não o mostre a desconhecidos. Um link do [seu próprio servidor](i-have-a-key.pt.md) também pode ser enviado ao celular da mesma forma.

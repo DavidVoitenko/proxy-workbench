@@ -19,7 +19,7 @@ Na początku VPN obsługuje przeglądarkę i większość programów. Niektóre 
 
 1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Połącz** i poczekaj na komunikat **Połączono**.
-3. Włącz **Cały komputer**. Widzisz **Włączone, bez serwera** i nie ma przełącznika? Aplikacja otworzyła strony bez serwera, więc nie ma VPN-u, który można rozszerzyć. Naciśnij **Połącz przez serwer**. Możesz też nacisnąć **Wszystkie sposoby i ustawienia**, potem **Wybierz, które strony idą przez połączenie**, zaznaczyć **Zawsze ukrywaj mój adres**, nacisnąć **Zapisz** i połączyć się ponownie.
+3. Naciśnij **Wszystkie sposoby i ustawienia** i włącz **Cały komputer**. Widzisz **Włączone, bez serwera** i nie ma przełącznika? Aplikacja otworzyła strony bez serwera, więc nie ma VPN-u, który można rozszerzyć. Naciśnij **Połącz przez serwer**. Możesz też wybrać **Wszystkie sposoby i ustawienia → Wybierz, które strony idą przez połączenie**, zaznaczyć **Zawsze ukrywaj mój adres**, nacisnąć **Zapisz** i połączyć się ponownie.
 4. System poprosi o zgodę. Na Macu lub Linuksie wpisz swoje hasło, a w Windows naciśnij **Tak**. To okno systemowe. Aplikacja nie widzi Twojego hasła.
 5. Poczekaj, aż pod przełącznikiem pojawi się informacja **Wszystkie przeglądarki i aplikacje**.
 

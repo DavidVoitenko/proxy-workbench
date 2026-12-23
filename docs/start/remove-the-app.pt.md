@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Desinstale o aplicativo"
-description: "Primeiro, devolva ao computador os ajustes dele. Depois, apague o programa e os dados."
+description: "Um botão devolve ao computador os ajustes dele. Depois, você apaga o programa."
 entrance: open
 order: 13
 ---
@@ -13,19 +13,21 @@ order: 13
 
 Não precisa mais do Proxy Workbench? Primeiro, devolva ao computador os ajustes dele. Depois, apague o aplicativo.
 
+**O botão de que você precisa: Remover tudo deste computador**
+
 ## No computador
 
-1. Abra o aplicativo, escolha **Internet** e pressione **Desconectar**.
-2. Pressione **Todos os métodos e ajustes** e depois **Escolher quais sites usam a conexão**. Desmarque **Conectar ao ligar o computador** e pressione **Salvar**.
-3. Você ativou o Telegram aqui? No Telegram, escolha **Definições → Avançado → Tipo de conexão** e **Desativar proxy**.
-4. Feche o aplicativo: no Mac, pelo menu ao lado do relógio; no Windows, escolha **Quit Proxy Workbench** no menu Iniciar.
-5. Apague o programa.
+1. Abra o aplicativo e escolha **Internet** à esquerda. Pressione **Todos os métodos e ajustes** e depois **Remover tudo deste computador**.
+2. Pressione **Restaurar tudo**. O aplicativo desconecta, restaura os ajustes de internet, fecha o acesso de outras pessoas e deixa de iniciar com o computador. Ele verifica cada item.
+3. Espere aparecer **As configurações do computador foram restauradas**. Uma linha sem marca indica o que falta fazer.
+4. Também quer apagar seus servidores, senhas e resultados? Marque **Entendo que não será possível recuperar nada** e pressione **Apagar tudo e fechar o app**. Não será possível recuperá-los.
+5. Você ativou o Telegram aqui? No Telegram, escolha **Configurações → Avançado → Tipo de conexão** e **Desativar proxy**.
+6. Feche o aplicativo e apague o programa.
    - **Windows:** abra **Definições → Aplicativos → Aplicativos instalados**, encontre **Proxy Workbench** e pressione **Desinstalar**. Usa a versão portátil? Apague a pasta dela.
    - **Mac:** em **Aplicativos**, arraste **Proxy Workbench** para o Lixo.
    - **Linux:** apague o arquivo AppImage.
-6. Seus links, proxies e resultados continuam no computador. Não precisa deles? Apague também [a pasta com os dados](new-computer.pt.md#o-que-fazer).
 
-O aplicativo configurou um servidor para você? Antes da etapa 4, pressione **Remover do servidor**, como [explicado aqui](own-server.pt.md#se-não-funcionou). Depois, encerre a hospedagem no site da empresa para não continuar pagando.
+O aplicativo configurou um servidor para você? Antes da etapa 1, pressione **Remover do servidor**, como [explicado aqui](own-server.pt.md#se-não-funcionou). Depois, encerre a hospedagem no site da empresa para não continuar pagando.
 
 ## No celular
 
@@ -35,6 +37,7 @@ O aplicativo configurou um servidor para você? Antes da etapa 4, pressione **Re
 ## Se não funcionar
 
 - **A internet parou.** Instale o aplicativo de novo, abra-o e deixe-o [restaurar os ajustes](it-does-not-work.pt.md#a-internet-sumiu-por-completo). Depois, apague-o mais uma vez.
-- **O Telegram não conecta.** O proxy dele continua ativado: faça a etapa 3.
+- **Você já apagou o programa.** Instale-o de novo, siga as etapas 1 a 3 e apague-o mais uma vez.
+- **O Telegram não conecta.** O proxy dele continua ativado: faça a etapa 5.
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

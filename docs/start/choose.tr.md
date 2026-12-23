@@ -23,6 +23,10 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).
 - **Telegram:** [mesajlarınızı geri getirin](telegram.tr.md).
 - **Tüm programlar veya yalnızca bazı siteler:** [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md).
+- **Yalnızca bir program veya biri hariç tüm programlar:** [tek programı VPN üzerinden bağlayın](one-program.tr.md).
+- **Televizyon, oyun konsolu veya tüm ev:** [VPN'i oraya taşıyın](tv-console-router.tr.md).
+- **Belirli bir ülke:** [ülke seçin](choose-country.tr.md).
+- **Bu sunucu iyi mi?** [Hızını ve adresini denetleyin](check-connection.tr.md).
 - **Satın aldığım bir proxy:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).
 
 ## 2. VPN değil, proxy arıyorum

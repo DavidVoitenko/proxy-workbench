@@ -1,0 +1,54 @@
+---
+layout: guide
+lang: pl
+title: "Wybierz kraj"
+description: "Wybierz darmowy serwer w potrzebnym kraju na komputerze albo telefonie z Androidem."
+entrance: open
+order: 14
+---
+
+# Wybierz kraj
+
+[English](choose-country.md)
+
+Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kraj, a aplikacja poszuka tam darmowego serwera. Połączy się dopiero wtedy, gdy strony naprawdę zobaczą ten kraj.
+
+**Potrzebny przycisk: Kraj**
+
+## Na komputerze
+
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Kraj**. Masz już połączenie? Naciśnij kartę z nazwą kraju.
+3. Wpisz nazwę kraju po polsku albo po angielsku. Wystarczą też jego dwie litery.
+4. Naciśnij nazwę kraju. Aplikacja sprawdzi tamtejsze serwery; może to potrwać minutę. Obecne połączenie pozostanie aktywne do znalezienia nowego serwera.
+5. Gdy zobaczysz **Połączono**, otwórz stronę.
+
+<img src="../assets/screenshots/open/countries.webp" alt="Lista krajów z szybkością każdego z nich" width="440">
+
+## Na telefonie z Androidem
+
+1. Otwórz [Workbench VPN](phone-android.pl.md) i naciśnij u dołu **Kraje**.
+2. Znajdź kraj i go wybierz. Kraj pod nagłówkiem **Jeszcze niesprawdzone** działa tak samo.
+3. Poczekaj. Zobaczysz, ile serwerów już sprawdzono. Obecne połączenie pozostanie aktywne, aż aplikacja znajdzie nowy serwer.
+4. Gdy zobaczysz **Połączono**, otwórz stronę.
+
+## Co pokazuje lista
+
+- **Liczba serwerów.** Tyle serwerów podaje, że znajduje się w tym kraju. Nie wiadomo jeszcze, ile z nich działa.
+- **Informacja o szybkości.** Serwer już działał, a aplikacja sprawdziła, że naprawdę znajduje się w tym kraju.
+- **Poszukamy tam serwera.** Dzisiejsze listy nie wymieniają żadnego serwera w tym kraju. Naciśnij ten kraj na komputerze, a aplikacja poszuka jeszcze raz. Telefon nie pokazuje takich krajów.
+- **Gwiazdka.** Telefon lub komputer najpierw próbuje połączyć się z oznaczonym serwerem. To Ty go wybierasz.
+
+Nie chcesz nigdy łączyć się przez konkretny kraj, na przykład swój? Na komputerze naciśnij na końcu listy **Nie łącz przez…** i zaznacz go.
+
+Aby wrócić do poprzedniego ustawienia, wybierz **Najszybszy**, a na telefonie z Androidem **Najszybszy**.
+
+**Warto wiedzieć.** Serwerami zarządzają nieznajomi i widzą, jakie strony otwierasz. Nie wpisuj przez nie haseł ani danych bankowych.
+
+## Jeśli się nie udało
+
+- **Nie znaleziono działającego serwera.** Naciśnij **Szukaj dalej**, a na telefonie z Androidem **Szukaj dalej**. Możesz też wybrać sąsiedni kraj, w którym serwery działają.
+- **Serwer działa wolno.** Naciśnij **Inny serwer**, aby wypróbować kolejny w tym samym kraju.
+- **Codziennie potrzebujesz jednego kraju.** Darmowe serwery znikają i pojawiają się ponownie. [Własny proxy](own-proxy.pl.md) w tym kraju działa pewniej.
+
+Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

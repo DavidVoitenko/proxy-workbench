@@ -37,7 +37,7 @@ No publique nunca la invitación en un chat de grupo: cualquiera que la tenga po
 2. Pegue la invitación completa y pulse **Añadir**.
 3. Vuelva a la primera página y pulse **Conectar**.
 
-En un teléfono Android, pulse **Más**, después **Mi propio proxy** y pegue allí la invitación. En un iPhone, use la [tercera opción](phone-iphone.es.md#3-con-mi-propio-proxy). ¿No tiene la aplicación y no puede descargarla? [Pásesela sin internet](without-internet.es.md).
+En un teléfono Android, pulse **Más**, después **Mi servidor o proxy** y pegue allí la invitación. En un iPhone, use la [tercera opción](phone-iphone.es.md#3-con-mi-propio-proxy). ¿No tiene la aplicación y no puede descargarla? [Pásesela sin internet](without-internet.es.md).
 
 ## Si no ha funcionado
 

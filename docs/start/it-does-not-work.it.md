@@ -21,7 +21,7 @@ A sinistra scegli **Internet** e guarda la riga grande: spiega cosa sta succeden
 | --- | --- |
 | **Non connesso** | Premi il grande pulsante rotondo. |
 | **Ricerca del server** da più di tre minuti | Premi il pulsante per fermare la ricerca, poi premilo di nuovo. |
-| **Sei connesso** oppure **Attivo, senza server**, ma un sito non si apre | Ricarica la pagina. Non si apre ancora? Premi **Un sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md). |
+| **Sei connesso** oppure **Attivo, senza server**, ma un sito non si apre | Ricarica la pagina. Non si apre ancora? Premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**, e [scrivi il suo indirizzo](site-does-not-open.it.md). |
 | **Connessione debole** | Aspetta un minuto. L’app sta scegliendo un altro server. |
 | **Non ancora** | Premi **Riprova**, poi prova un’altra rete Wi-Fi o l’hotspot di un telefono. |
 | **Nessuna connessione** | Controlla il Wi-Fi o il cavo. Senza internet l’app non può aiutarti. |

@@ -13,12 +13,12 @@ order: 9
 
 Saisissez l’adresse. L’application cherche ce qui bloque le site et propose un bouton qui peut aider.
 
-**Le bouton qu’il vous faut : Un site ne s’ouvre pas ?**
+**Le bouton qu’il vous faut : Savoir pourquoi un site ne s’ouvre pas**
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone Android, ouvrez [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Aide** et **Un site ne s’ouvre pas ?** Saisissez le site et touchez **Test** : l’application vous indique quoi faire.
-2. Appuyez sur **Un site ne s’ouvre pas ?**
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download). Sur un téléphone Android, ouvrez [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Savoir pourquoi un site ne s’ouvre pas**. Saisissez le site et touchez **Test** : l’application vous indique quoi faire.
+2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**.
 3. Saisissez l’adresse du site, par exemple `example.org`. Pour une messagerie, saisissez l’adresse de son site : `whatsapp.com`, `signal.org` ou `discord.com`. Telegram a [son propre bouton](telegram.fr.md).
 4. Appuyez sur **Chercher la cause**. Après un court instant, l’application explique le problème en termes simples, par exemple **Votre réseau bloque ce site**.
 5. Appuyez sur le gros bouton vert qui apparaît dessous, par exemple **Ouvrir par un serveur**.

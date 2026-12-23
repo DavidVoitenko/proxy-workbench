@@ -27,7 +27,7 @@ Você comprou um proxy: o vendedor enviou um endereço, uma porta, um login e um
 
 ## No celular
 
-- **Android:** no [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Meu proxy**. Cole a linha e toque em **Verificar e conectar**.
+- **Android:** no [Workbench VPN](phone-android.pt.md), toque em **Mais** e depois em **Meu servidor ou proxy**. Cole a linha e toque em **Verificar e conectar**.
 - **iPhone:** adicione o proxy no computador e [passe-o com um código](phone-iphone.pt.md#3-com-meu-próprio-proxy).
 
 ## Um endereço ou vários

@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Passa a un nuovo computer"
-description: "Proxy, impostazioni e risultati sono in una cartella. Copiala e riprendi da dove avevi lasciato."
+description: "Un file protetto da password trasferisce server, proxy e impostazioni."
 entrance: open
 order: 12
 ---
@@ -11,29 +11,26 @@ order: 12
 
 [English](new-computer.md)
 
-Proxy, server, impostazioni e risultati sono in una cartella. Copiala e riprendi da dove avevi lasciato.
+Un file protetto da password trasferisce server, proxy, impostazioni ed elenchi di siti. Il nuovo computer sarà configurato come quello vecchio.
+
+**Il pulsante che ti serve: Passa a un altro computer**
 
 ## Cosa fare
 
-1. Sul vecchio computer chiudi l’app: su Mac dal menu accanto all’orologio, su Windows scegli **Quit Proxy Workbench** nel menu Start. Chiudere la pagina non basta.
-2. Apri la cartella indicata nella tabella qui sotto e sali di un livello. Copia tutta la cartella `proxy-workbench` su una chiavetta USB.
-3. Sul nuovo computer [scarica l’app](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [preparala](../program/download-warnings.md#if-your-system-warns-about-a-download), ma non avviarla ancora.
-4. Metti la cartella `proxy-workbench` nel percorso indicato nella tabella.
-5. Avvia l’app. Troverai i proxy e le impostazioni. Premi **Connetti**.
-6. Elimina la copia dalla chiavetta.
+1. Sul vecchio computer apri Proxy Workbench e scegli **Internet** a sinistra. Premi **Tutti i metodi e le impostazioni**, poi **Passa a un altro computer**.
+2. Premi **Crea il file** e annota la password. Il browser salva il file nella cartella Download.
+3. Porta il file sul nuovo computer, per esempio con una chiavetta USB.
+4. Apri lì la stessa pagina e premi **Apri un file dal vecchio computer**. Scegli il file e inserisci la password. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. Premi **Sì, trasferisci tutto**, poi **Connetti**. Elimina il file dalla chiavetta.
 
-| Sistema | Dove si trova la cartella | Come aprirla |
-| --- | --- | --- |
-| Windows | `%LOCALAPPDATA%\proxy-workbench` | Incolla il percorso nella barra degli indirizzi di una qualsiasi cartella e premi Invio |
-| Mac | `~/Library/Application Support/proxy-workbench` | In Finder premi Cmd+Shift+G e incolla il percorso |
-| Linux | Accanto al file AppImage, con lo stesso nome seguito da `.profile` | Copia insieme il file e questa cartella |
+**Cosa resta sul vecchio computer.** Risultati delle verifiche, accessi ai servizi di hosting, inviti per le persone vicine, Tor e il file con una chiave SSH. La pagina ti indica quali hai.
 
-**Una cosa da sapere.** La cartella contiene i tuoi link e le password. Non inviarla per email e non lasciare la chiavetta in giro.
+**Una cosa da sapere.** Il file apre i tuoi server. Non inviarlo mai insieme alla password.
 
 ## Se non ha funzionato
 
-- **La cartella non c’è.** Usi la versione portatile per Windows? I suoi dati sono nella cartella `data`, accanto al programma: copia quella. Oppure avevi scelto un altro percorso: l’app lo mostra in **Come funziona**.
-- **Sul nuovo computer l’app è vuota.** La cartella è nel posto sbagliato oppure è dentro un’altra cartella con lo stesso nome. Chiudi l’app, confronta il percorso con la tabella e riprova.
-- **L’app chiede di nuovo le credenziali.** Quelle salvate dal sistema restano sul vecchio computer. Inseriscile di nuovo.
-
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+- **Non trovi il pulsante.** L’app sul vecchio computer è meno recente. [Aggiornala](../program/auto-update.md) e cerca di nuovo.
+- **Hai perso la password.** Crea un nuovo file sul vecchio computer: avrà una nuova password.
+- **Il vecchio computer non si avvia più.** Puoi ancora accedere al suo disco? Copia allora [la cartella dei dati](../program/storage.md#move-to-another-computer).
+- **Vuoi trasferire anche i risultati delle verifiche?** Copia tutta la cartella: [ecco come](../program/storage.md#move-to-another-computer).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

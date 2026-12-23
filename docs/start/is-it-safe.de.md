@@ -1,0 +1,73 @@
+---
+layout: guide
+lang: de
+title: "Wie sicher ist das?"
+description: "Wer sieht, welche Websites Sie öffnen, was über den Server eines Fremden in Ordnung ist und was nicht – und was Sie tun können, wenn Sie bereits ein Passwort eingegeben haben."
+entrance: both
+order: 15.5
+---
+
+# Wie sicher ist das?
+
+[English](is-it-safe.md)
+
+Ein Server von einem Fremden ist für Websites und Videos in Ordnung. Nutzen Sie ihn nicht für Passwörter, Ihre Bank, die Arbeit oder Dokumente.
+
+Die kostenlosen Server und Proxys werden von Fremden betrieben. Wir kennen sie nicht und können nicht für sie bürgen. Die App übernimmt ihre Adressen aus offenen Listen im Internet. Niemand weiß, warum jemand einen Server für alle geöffnet hat. Ein Proxy kann auch versehentlich offen sein.
+
+## Wer sieht was
+
+| Weg | Wer sieht, welche Websites Sie öffnen | Geeignet für | Nicht geeignet für |
+| --- | --- | --- | --- |
+| **Kostenloser Server** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. | Websites und Videos ohne Anmeldung | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
+| **Kostenloser Proxy** | Der Betreiber, ein Fremder. Er sieht auch Ihre Adresse. Außerdem Ihr Internetanbieter: Die Verbindung zum Proxy ist meist nicht verschlüsselt. | Öffentliche Seiten und der Blick darauf, wie eine Website in einem anderen Land aussieht | Passwörter, Ihre Bank, Arbeit, Dokumente, Torrents |
+| **Kostenpflichtiger Proxy oder VPN** | Der Anbieter sieht auch Ihre Adresse und weiß meist, wer bezahlt hat. Bei einem Proxy ohne Verschlüsselung sieht es auch Ihr Internetanbieter. | Alles, womit Sie dem Anbieter vertrauen würden | Ihre Bank und Dokumente, solange Sie dem Anbieter nicht sicher vertrauen |
+| [**Ihr eigener Server**](own-server.de.md) | Das Hosting-Unternehmen sieht, wohin der Datenverkehr des Servers geht, und weiß meist, wer bezahlt. Keine Fremden. | Konten, E-Mail und alltägliche Dinge. Eine Bank kann die Serveradresse ablehnen. | Mit Fremden teilen: Was sie tun, sieht so aus, als hätten Sie es getan |
+| **Ohne Server** | Wie immer Ihr Internetanbieter. | Alles, was Sie im normalen Internet tun, auch Bankgeschäfte | Ihre Adresse verbergen: Websites sehen sie |
+
+Ein Schlüssel, den jemand in einem Chat oder Kanal für alle veröffentlicht, gehört ebenfalls zu einem kostenlosen Server: Ein Fremder betreibt ihn. Die App kann so einen Schlüssel nicht von Ihrem eigenen unterscheiden und behandelt ihn wie Ihren.
+
+Ein kostenloser WARP-Schlüssel ist anders: Dort übernimmt das Unternehmen Cloudflare die Rolle des Betreibers und sieht ebenfalls Ihre Adresse.
+
+Warum keine Torrents? Alle, die dieselbe Datei teilen, sehen die Serveradresse, und der Betreiber bekommt die Beschwerden. Außerdem kann ein Torrent-Programm die Verbindung umgehen und Ihre eigene Adresse zeigen.
+
+## Was Sie schützt
+
+- **Verschlüsselte Websites: `https://`.** Damit sieht der Serverbetreiber den Namen der Website, aber nicht, was Sie lesen oder eingeben. Eine Seite, die der Browser als „Nicht sicher“ kennzeichnet, kann gelesen und verändert werden. Warnt der Browser vor dem Zertifikat, schließen Sie die Seite.
+- **Zertifikatsprüfung.** Vor dem Verbinden öffnet die App über den Server eine echte Website und prüft ihr Zertifikat. Ein Server, der es austauscht, wird nicht verwendet.
+- **Seiten ohne Verschlüsselung.** Die App lässt gewöhnliche `http://`-Seiten nicht über kostenlose Server und Proxys zu, die sie findet. Der Betreiber könnte sie lesen und verändern. Auf dem Handy können Sie sie bis zum Trennen der Verbindung erlauben: **Mehr → Für Erfahrene → Was ist jetzt geschützt**. Über einen selbst hinzugefügten Schlüssel öffnen sie sich.
+- **Zwei Server.** Die Verbindung kann nacheinander über zwei Server laufen. Der erste sieht Ihre Adresse, aber nicht die Websites. Der zweite sieht die Websites, aber nicht Ihre Adresse. Es ist langsamer. Es hilft nicht, wenn beide Server derselben Person gehören oder der zweite ein Proxy ohne Verschlüsselung ist.
+
+## Was die App nicht kann
+
+- Herausfinden, wer einen kostenlosen Server betreibt und was dort aufgezeichnet wird. Eine Prüfung zeigt, dass der Server funktioniert, nicht, dass Sie ihm vertrauen können.
+- Jede Website prüfen. Ein Server kann eine ungeprüfte Seite fälschen. Dann warnt nur der Browser.
+- Einen Proxy schützen, den Sie in ein anderes Programm kopiert haben. Dort funktionieren diese Prüfungen nicht.
+- Sie vor einer Website verbergen, bei der Sie angemeldet sind.
+- Sie vor einem Virus in einer Datei oder einer gefälschten Website schützen.
+- Vor Ihrem Internetanbieter verbergen, dass Sie ein VPN nutzen.
+
+## Wenn Sie bereits etwas über den Server eines Fremden eingegeben haben
+
+1. Trennen Sie die Verbindung. Erledigen Sie den Rest über Ihr normales Internet. Öffnet sich die Website dort nicht, verwenden Sie Ihren eigenen Server oder ein VPN, dem Sie vertrauen.
+2. Ändern Sie das Passwort auf dieser Website und überall dort, wo Sie dasselbe Passwort verwenden.
+3. Schalten Sie die Anmeldung in zwei Schritten ein: mit Passwort und einem Code.
+4. Melden Sie in den Kontoeinstellungen alle anderen Geräte ab.
+5. War es eine Karte? Rufen Sie Ihre Bank unter der Nummer auf der Karte an.
+
+War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“ angezeigt noch gewarnt, hat wahrscheinlich niemand das Passwort gesehen. Ändern sollten Sie es trotzdem.
+
+## Was in Ihrer Verantwortung liegt
+
+- **Das Gesetz.** Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Regeln bei Ihnen. Sie sind für die Nutzung der App verantwortlich.
+- **Server anderer.** Keine Angriffe, kein Spam, kein Einbrechen und keine riesigen Downloads über diese Server. Andere nutzen sie ebenfalls.
+- **Keine Gewährleistung.** Die App ist kostenlos und wird laut ihren Lizenzen ohne Gewährleistung bereitgestellt: [für den Computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) und [für Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Diese Seite ist keine Rechtsberatung.
+
+## Wo Sie das in der App finden
+
+- **Am Computer:** **Internet → Alle Wege und Einstellungen → How safe is it?** Denselben Link finden Sie in der Frage vor den kostenlosen Servern und unter der Proxy-Liste.
+- **Auf einem Android-Handy:** **Mehr → Hilfe → How safe is it?**
+
+Möchten Sie ganz ohne Fremde auskommen? Nutzen Sie [einen Proxy oder ein VPN von jemandem, dem Sie vertrauen](i-have-a-key.de.md), oder richten Sie [Ihren eigenen Server](own-server.de.md) ein. Welche Adressen die App selbst abfragt, steht unter [Datenschutz](../privacy.md).
+
+Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).

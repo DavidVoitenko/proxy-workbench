@@ -13,12 +13,12 @@ order: 9
 
 Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme önerir.
 
-**Size gereken düğme: Bir site açılmıyor mu?**
+**Size gereken düğme: Bir sitenin neden açılmadığını bulun**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunun. Siteyi yazıp **Test** düğmesine dokunun; uygulama ne yapacağınızı söyler.
-2. **Bir site açılmıyor mu?** düğmesine basın.
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunun. Siteyi yazıp **Test** düğmesine dokunun; uygulama ne yapacağınızı söyler.
+2. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** düğmesine basın.
 3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
 4. **Öğren** düğmesine basın. Kısa süre sonra, örneğin **Ağınız bu siteyi engelliyor** gibi sade bir açıklama görürsünüz.
 5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden aç** yazabilir.

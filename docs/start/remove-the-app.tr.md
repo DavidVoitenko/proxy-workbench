@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Uygulamayı kaldırın"
-description: "Önce bilgisayarın kendi ayarlarını geri yükleyin, sonra programı ve verilerini silin."
+description: "Tek düğmeyle bilgisayarın kendi ayarlarını geri yükleyin. Sonra programı silin."
 entrance: open
 order: 13
 ---
@@ -13,19 +13,21 @@ order: 13
 
 Proxy Workbench'e artık ihtiyacınız yok mu? Önce bilgisayarın kendi ayarlarını geri yüklemesini sağlayın, sonra uygulamayı silin.
 
+**Gereken düğme: Bu bilgisayardaki her şeyi kaldır**
+
 ## Bilgisayarda
 
-1. Uygulamayı açın, **İnternet** bölümünü seçin ve **Bağlantıyı kes** düğmesine basın.
-2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Bağlantıdan geçecek siteleri seç** seçeneğine basın. **Bilgisayar açıldığında bağlan** seçeneğinin işaretini kaldırıp **Kaydet** düğmesine basın.
-3. Telegram'ı burada etkinleştirdiniz mi? Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açıp **Proxy'yi devre dışı bırak** seçeneğini seçin.
-4. Uygulamadan çıkın: Mac'te saatin yanındaki menüden, Windows'ta Başlat menüsündeki **Quit Proxy Workbench** seçeneğiyle.
-5. Programı silin.
+1. Uygulamayı açıp soldan **İnternet** bölümünü seçin. **Tüm yöntemler ve ayarlar**, ardından **Bu bilgisayardaki her şeyi kaldır** düğmesine basın.
+2. **Her şeyi geri yükleyin** düğmesine basın. Uygulama bağlantıyı keser, internet ayarlarını geri yükler, başkalarının erişimini kapatır ve bilgisayar açıldığında artık başlamaz. Bunların her birini denetler.
+3. **Bilgisayar önceki hâline getirildi** yazmasını bekleyin. Yanında onay işareti olmayan satır, geriye ne kaldığını söyler.
+4. Sunucularınıza, parolalarınıza ve sonuçlarınıza artık ihtiyacınız yok mu? **Hiçbir şeyin geri getirilemeyeceğini anlıyorum** kutusunu işaretleyip **Her şeyi silin ve uygulamayı kapatın** düğmesine basın. Bunlar geri getirilemez.
+5. Telegram'ı burada etkinleştirdiniz mi? Telegram'da **Ayarlar → Gelişmiş → Bağlantı türü** bölümünü açıp **Proxy'yi devre dışı bırak** seçeneğini seçin.
+6. Uygulamadan çıkıp programı silin.
    - **Windows:** **Ayarlar → Uygulamalar → Yüklü uygulamalar** bölümünü açın, **Proxy Workbench**'i bulup **Kaldır** düğmesine basın. Taşınabilir sürümü mü kullanıyorsunuz? Klasörünü silin.
    - **Mac:** **Uygulamalar** klasöründe **Proxy Workbench**'i Çöp Sepeti'ne sürükleyin.
    - **Linux:** AppImage dosyasını silin.
-6. Bağlantılarınız, proxy'leriniz ve sonuçlarınız bilgisayarda kalır. Bunlara ihtiyacınız yok mu? [Verilerin bulunduğu klasörü](new-computer.tr.md#ne-yapmalısınız) de silin.
 
-Uygulama sizin için bir sunucu kurdu mu? 4. adımdan önce [burada anlatıldığı gibi](own-server.tr.md#işe-yaramadıysa) **Sunucudan kaldır** düğmesine basın. Ardından barındırma sitesindeki kiralamayı sonlandırın, yoksa ödeme yapmaya devam edersiniz.
+Uygulama sizin için bir sunucu kurdu mu? 1. adımdan önce [burada anlatıldığı gibi](own-server.tr.md#işe-yaramadıysa) **Sunucudan kaldır** düğmesine basın. Ardından barındırma sitesindeki kiralamayı sonlandırın, yoksa ödeme yapmaya devam edersiniz.
 
 ## Telefonda
 
@@ -35,6 +37,7 @@ Uygulama sizin için bir sunucu kurdu mu? 4. adımdan önce [burada anlatıldı�
 ## İşe yaramadıysa
 
 - **İnternet yok.** Uygulamayı yeniden yükleyip açın ve [ayarları geri yüklemesini](it-does-not-work.tr.md#internet-tamamen-kesildi) sağlayın. Sonra uygulamayı yeniden silin.
-- **Telegram bağlanmıyor.** Proxy hâlâ etkin: 3. adımı uygulayın.
+- **Programı zaten sildiniz.** Yeniden yükleyin, 1–3. adımları uygulayın ve bir kez daha silin.
+- **Telegram bağlanmıyor.** Proxy hâlâ etkin: 5. adımı uygulayın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

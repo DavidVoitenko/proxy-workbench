@@ -15,6 +15,8 @@ Certains réseaux n’ouvrent que les sites d’une liste autorisée, par exempl
 
 **Personne ne peut garantir une solution pour sortir d’un tel réseau, pas même cette application.** Cela dépend de l’opérateur et de la région, et la situation peut changer en une journée.
 
+Quand seuls quelques sites restent accessibles, personne ne peut sortir de ce réseau.
+
 **Le bouton qu’il vous faut : Vérifier si seuls les sites autorisés s’ouvrent ici**
 
 ## Sur un téléphone Android
@@ -22,7 +24,7 @@ Certains réseaux n’ouvrent que les sites d’une liste autorisée, par exempl
 Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du téléphone lui-même. Vous n’avez pas besoin d’un ordinateur.
 
 1. Désactivez le Wi-Fi et tout autre VPN : le téléphone utilise maintenant l’internet mobile.
-2. Ouvrez l’application et touchez **Plus**, puis **Aide** et **Un site ne s’ouvre pas ?**
+2. Ouvrez l’application et touchez **Plus**, puis **Savoir pourquoi un site ne s’ouvre pas**.
 3. Ouvrez **En savoir plus** et touchez **Vérifier si seuls les sites autorisés s’ouvrent ici**.
 4. Lisez la réponse.
    - **« D’autres sites s’ouvrent aussi. Ce réseau n’a pas de liste de sites autorisés »** Touchez **Accueil**, puis **Se connecter** : le bouton suffit.
@@ -37,7 +39,7 @@ Notre application [Workbench VPN](phone-android.fr.md) vérifie le réseau du t�
 
 1. Sur le téléphone, désactivez le Wi-Fi et tout VPN, puis activez le point d’accès (sur un iPhone, **Partage de connexion**). Connectez l’ordinateur au téléphone : il utilise maintenant l’internet mobile.
 2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Cliquez sur **Un site ne s’ouvre pas ?**
+3. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**.
 4. Cliquez sur **Vérifier si seuls les sites autorisés s’ouvrent ici** et lisez le résultat.
    - **« Ce réseau n’a pas de liste de sites autorisés. »** [Un seul bouton](connect.fr.md) suffit.
    - **« Seuls les sites d’une liste autorisée s’ouvrent sur ce réseau en ce moment. »** Passez à l’étape 5.

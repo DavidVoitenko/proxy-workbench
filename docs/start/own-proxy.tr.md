@@ -27,7 +27,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 ## Telefonda
 
-- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi proxy’m** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun.
+- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi sunucum veya proxy** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetleyin ve bağlanın** düğmesine dokunun.
 - **iPhone:** Proxy'yi bilgisayara ekleyin, ardından [bir kodla telefona aktarın](phone-iphone.tr.md#3-kendi-proxym).
 
 ## Tek adres veya birden fazla adres

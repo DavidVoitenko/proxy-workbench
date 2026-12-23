@@ -19,10 +19,10 @@ order: 6
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，然后点击 **免费方式：无需服务器、Telegram** 和 **Telegram**。
-3. 点击 **为 Telegram 开启**。按钮文字会变成 **在 Telegram 中打开**。
-4. 点击 **在 Telegram 中打开**。如果浏览器询问是否打开 Telegram，请同意。
-5. Telegram 会显示一个代理服务器小窗口，地址是 `127.0.0.1`。这是您自己的电脑。点击 **连接代理**。
-6. 几秒后，聊天内容就会开始更新。
+3. 点击 **为 Telegram 开启**。按钮变成 **在 Telegram 中打开** 后，再点击一次。
+4. Telegram 会显示一个代理服务器小窗口，地址是 `127.0.0.1`。这是您自己的电脑。点击 **连接代理**。
+5. 几秒后，聊天内容就会开始更新。
+
 
 <img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram 已开启，显示“在 Telegram 中打开”按钮" width="440">
 
