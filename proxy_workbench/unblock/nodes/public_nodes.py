@@ -630,6 +630,27 @@ def _usable(raw, allow_plain):
     return nodes, skipped
 
 
+def _expanded_mirrors(urls):
+    """Expand GitHub raw and jsDelivr URLs with independent CDN mirrors without mutating Source."""
+    result = []
+    common, github_raw = 'https://cdn.jsdelivr.net/', 'https://raw.githubusercontent.com/'
+    for url in urls:
+        if url not in result:
+            result.append(url)
+    for url in list(result):
+        if url.startswith(common):
+            suffix = url[len(common):]
+            for host in ('fastly', 'gcore', 'testingcf'):
+                candidate = f'https://{host}.jsdelivr.net/{suffix}'
+                if candidate not in result:
+                    result.append(candidate)
+        elif url.startswith(github_raw):
+            candidate = f'https://cdn.statically.io/gh/{url[len(github_raw):]}'
+            if candidate not in result:
+                result.append(candidate)
+    return tuple(result)
+
+
 async def _collect_one(fetch, source, allow_plain, silent):
     """Ask the addresses of one list, the next one when nothing has come for a few seconds. The first whole answer wins.
 
@@ -657,7 +678,8 @@ async def _collect_one(fetch, source, allow_plain, silent):
         return [], Report(source.id, 'failed', code, 0, {}), detail
 
     best, running = ([], Report(source.id, 'failed', 'source_failed', 0, {})), {}
-    left = [(number, url, httpx.URL(url).host) for number, url in enumerate((source.url, *source.mirrors))]
+    left = [(number, url, httpx.URL(url).host)
+            for number, url in enumerate(_expanded_mirrors((source.url, *source.mirrors)))]
     try:
         while left or running:
             if left:

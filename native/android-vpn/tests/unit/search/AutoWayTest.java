@@ -413,6 +413,12 @@ public final class AutoWayTest {
         expect(p.run.due() == 600_000);
         p.waitMs(600_000);
         expect(p.rests == 4 && p.run.due() == 600_000);
+        p.waitMs(600_000);
+        expect(p.rests == 5 && p.run.due() == 900_000);
+        p.waitMs(900_000);
+        expect(p.rests == 6 && p.run.due() == 1_800_000);
+        p.waitMs(1_800_000);
+        expect(p.rests == 7 && p.run.due() == 1_800_000);
         p.run.health(BYPASS); // the core has found the way back by itself
         p.chosen(WITHOUT_SERVER);
         expect(p.run.due() == -1);
@@ -421,6 +427,18 @@ public final class AutoWayTest {
         expect(p.run.due() == 45_000); // not sooner than a minute after the last change, and not ten
         p.run.cancel(); // only the person ends it
         expect(p.stops == 1 && p.run.due() == -1 && !p.run.failed());
+
+        // nudge() breaks out of rest immediately when another way is available.
+        Phone p2 = new Phone(false, true);
+        p2.hide = true;
+        p2.run.collected(1);
+        p2.run.health(PUBLIC_OK);
+        p2.run.health(BLOCKED);
+        p2.waitMs(15_000);
+        p2.run.collected(0);
+        p2.resting(PUBLIC, "subscription_unreachable");
+        p2.run.nudge();
+        p2.trying(PUBLIC);
 
         p = new Phone(true, false);
         p.run.health(OWN_OK);

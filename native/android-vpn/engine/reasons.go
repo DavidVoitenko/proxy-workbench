@@ -383,7 +383,7 @@ func all(list []string, test func(string) bool) bool {
 func dnsSign(system, truth answers) string {
 	switch {
 	case shares(sinkholes, system.Addresses, strings.ToLower):
-		return "private" // a published substitute needs no comparison
+		return "private" // a known substitute or sinkhole needs no comparison
 	case truth.Outcome != "ok":
 		return ""
 	case system.Outcome == "not_found" || system.Outcome == "no_data" || system.Outcome == "nxdomain":

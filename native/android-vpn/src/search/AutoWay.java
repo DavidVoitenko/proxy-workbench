@@ -62,7 +62,7 @@ public final class AutoWay {
     public static final String UNPROVEN = "unproven"; // servers have answered, and nobody could show that sites do not see the phone behind them
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
-    private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
+    private static final long[] PAUSE_MS = {60_000, 180_000, 600_000, 600_000, 900_000, 1_800_000};
     private final Phone phone;
     private final EnumMap<Way, Mark> marks = new EnumMap<>(Way.class);
     private final ArrayDeque<Way> left = new ArrayDeque<>();

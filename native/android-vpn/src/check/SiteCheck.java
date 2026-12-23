@@ -52,7 +52,8 @@ public final class SiteCheck {
             opened = Collections.unmodifiableList(names.isEmpty() ? Json.strings(answer, "addresses") : names);
             silent = Collections.unmodifiableList(Json.strings(answer, "blocked"));
             clock = Boolean.TRUE.equals(answer.get("clock"));
-            noDatagrams = "closed".equals(answer.get("udp"));
+            Object udpValue = answer.get("udp");
+            noDatagrams = "closed".equals(udpValue) || "filtered".equals(udpValue);
         }
 
         public String title() { return Lang.t(clock ? "trouble_clock" : active == null ? "allowed_unclear" : active ? "allowed_yes" : "allowed_no"); }

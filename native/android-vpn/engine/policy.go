@@ -282,8 +282,9 @@ var (
 	traceURL  = "https://1.1.1.1/cdn-cgi/trace"      // the same service as on the desktop. secureDNS asks this host anyway
 	traceTwin = "https://www.iana.org/cdn-cgi/trace" // the same page, where networks close the first one. The desktop asks both as well
 	secureDNS = []string{"https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query", "https://9.9.9.9/dns-query"}
-	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query"}
-	siteURLs  = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
+	twinDNS   = []string{"https://1.0.0.1/dns-query", "https://8.8.4.4/dns-query", "https://149.112.112.112/dns-query",
+		"https://94.140.14.140/dns-query", "https://94.140.14.141/dns-query"}
+	siteURLs = []string{"https://www.youtube.com/", "https://discord.com/", "https://www.instagram.com/"}
 	// The kernel joins writes that follow each other too closely.
 	segmentTime = 5 * time.Millisecond
 	answerTime  = 4 * time.Second // no reply to the first flight

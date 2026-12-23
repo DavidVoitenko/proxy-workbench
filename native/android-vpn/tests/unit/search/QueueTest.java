@@ -146,12 +146,94 @@ public final class QueueTest {
         expect(Queue.order(all, worked::equals, Queue.Sight.NOTHING, null, 77L).get(0).key.equals(worked));
     }
 
+    private static OpenNodes.Node ssNode(String server, String cipher, String password, String plugin, java.util.Map<String, Object> pluginOpts, String name) {
+        java.util.Map<String, Object> raw = new java.util.LinkedHashMap<>();
+        raw.put("type", "ss");
+        raw.put("server", server);
+        raw.put("port", 443L);
+        raw.put("cipher", cipher);
+        raw.put("password", password);
+        if (plugin != null) raw.put("plugin", plugin);
+        if (pluginOpts != null) raw.put("plugin-opts", pluginOpts);
+        return OpenNodes.Node.build(raw, name);
+    }
+
+    private static void kindsAndSilentWave() {
+        // Disguised Shadowsocks uses TLS/CARRIED instead of PLAIN.
+        java.util.Map<String, Object> tlsOpts = new java.util.LinkedHashMap<>();
+        tlsOpts.put("host", "a.example");
+        tlsOpts.put("password", "p");
+        tlsOpts.put("version", 3L);
+        java.util.Map<String, Object> wsOpts = new java.util.LinkedHashMap<>();
+        wsOpts.put("mode", "websocket");
+        wsOpts.put("host", "a.example");
+        expect(Queue.Kind.of(ssNode("5.0.0.10", "aes-256-gcm", "x", "shadow-tls", tlsOpts, "ss-stls")) == Queue.Kind.TLS);
+        expect(Queue.Kind.of(ssNode("5.0.0.11", "aes-256-gcm", "x", "restls", tlsOpts, "ss-restls")) == Queue.Kind.TLS);
+        expect(Queue.Kind.of(ssNode("5.0.0.12", "aes-256-gcm", "x", "v2ray-plugin", wsOpts, "ss-ws")) == Queue.Kind.CARRIED);
+
+        // Inside PLAIN, SS-2022 comes ahead of legacy SS on equal subnet turn.
+        String ss2022 = "ss://MjAyMi1ibGFrZTMtYWVzLTEyOC1nY206QUFBQUFBQUFBQUFBQUFBQUFBQUFBQQ@5.0.1.2:443#ss2022";
+        String ssLegacy = "ss://YWVzLTI1Ni1nY206eA@5.0.0.1:443#sslegacy";
+        same(names(Queue.order(nodes(ssLegacy, ss2022), key -> false, Queue.Sight.NOTHING)), "ss2022 sslegacy");
+
+        // Inside TUNNEL, AmneziaWG comes ahead of raw WireGuard.
+        java.util.Map<String, Object> wgRaw = new java.util.LinkedHashMap<>();
+        wgRaw.put("type", "wireguard");
+        wgRaw.put("server", "6.0.0.1");
+        wgRaw.put("port", 443L);
+        wgRaw.put("ip", "10.0.0.2");
+        wgRaw.put("private-key", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        wgRaw.put("public-key", "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=");
+        java.util.Map<String, Object> awgRaw = new java.util.LinkedHashMap<>(wgRaw);
+        awgRaw.put("server", "6.0.1.2");
+        awgRaw.put("amnezia-wg-option", java.util.Collections.singletonMap("jc", 4L));
+        List<OpenNodes.Node> tunnels = Arrays.asList(
+            OpenNodes.Node.build(wgRaw, "raw-wg"),
+            OpenNodes.Node.build(awgRaw, "awg"));
+        same(names(Queue.order(tunnels, key -> false, Queue.Sight.NOTHING)), "awg raw-wg");
+
+        // afterSilent drops stale passes and puts REALITY, DATAGRAMS, TLS, PLAIN, CARRIED in first 5 turns.
+        List<OpenNodes.Node> wave = nodes(
+            "vless://" + ID + "@2.0.1.1:443?security=reality&pbk=" + KEY + "&sni=a.example#reality",
+            "hysteria2://x@1.0.0.1:443?sni=a.example#hy2",
+            "trojan://x@4.0.0.1:443?sni=a.example#tls",
+            ss2022,
+            "vless://" + ID + "@3.0.0.1:443?security=tls&type=ws&path=/x&sni=a.example#ws",
+            "vless://" + ID + "@3.0.1.1:443?security=tls&type=ws&path=/x&sni=a.example#ws2");
+        same(names(Queue.order(wave, key -> false, new Queue.Sight(false, false, true), Queue.Kind.CARRIED)),
+            "reality hy2 tls ss2022 ws ws2");
+        // When datagrams are also closed, hy2 goes last.
+        same(names(Queue.order(wave, key -> false, new Queue.Sight(true, false, true), Queue.Kind.CARRIED)),
+            "reality tls ss2022 ws ws2 hy2");
+
+        // Sight.observe sets noDatagrams after 4 silent UDP and >=1 answered TCP, and clears it if UDP answers.
+        List<OpenNodes.Node> tested = nodes(
+            "hysteria2://x@1.0.0.1:443?sni=a.example#u1",
+            "hysteria2://x@1.0.0.2:443?sni=a.example#u2",
+            "hysteria2://x@1.0.0.3:443?sni=a.example#u3",
+            "hysteria2://x@1.0.0.4:443?sni=a.example#u4",
+            "trojan://x@4.0.0.1:443?sni=a.example#t1");
+        java.util.Set<String> tcpOnly = Collections.singleton(tested.get(4).key);
+        Queue.Sight observed = Queue.Sight.NOTHING.observe(tested, tcpOnly, Collections.emptySet());
+        expect(observed.noDatagrams && !observed.cuts);
+        java.util.Set<String> withUdp = new java.util.HashSet<>(Arrays.asList(tested.get(0).key, tested.get(4).key));
+        Queue.Sight cleared = observed.observe(tested, withUdp, Collections.singleton(tested.get(4).key));
+        expect(!cleared.noDatagrams && cleared.cuts);
+
+        // SiteCheck.Allowed treats both "closed" and "filtered" UDP as noDatagrams.
+        java.util.Map<String, Object> base = Json.read("{\"confidence\":\"high\",\"udp\":\"filtered\"}");
+        expect(new org.proxyworkbench.vpn.check.SiteCheck.Allowed(base).noDatagrams);
+        expect(new org.proxyworkbench.vpn.check.SiteCheck.Allowed(Json.read("{\"confidence\":\"high\",\"udp\":\"closed\"}")).noDatagrams);
+        expect(!new org.proxyworkbench.vpn.check.SiteCheck.Allowed(Json.read("{\"confidence\":\"high\",\"udp\":\"open\"}")).noDatagrams);
+    }
+
     public static void main(String[] args) throws Exception {
         Texts.use("en");
         order();
         stock();
         seeds();
         spreading();
+        kindsAndSilentWave();
         System.out.println("Queue OK");
     }
 }
