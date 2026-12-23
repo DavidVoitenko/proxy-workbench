@@ -8,8 +8,8 @@ This page is about versions newer than 4.0.0. You need none of it to [connect wi
 
 | When | What | Size |
 | --- | --- | --- |
-| You press **Connect** on a computer | 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
-| You choose a country on a computer | These 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
+| You press **Connect** on a computer | The pre-checked list from GitHub first, then 19 lists, 8 at a time, in the order of the catalog | about 0.5 MB |
+| You choose a country on a computer | The pre-checked list from GitHub, these 19, 4 more lists and one small file for each of 45 countries | about 0.9 MB |
 | The Android app needs new servers | As few of the whole lists as it needs, in the same order | usually under 0.05 MB for a list, 0.25 MB at most |
 
 The numbers are compressed sizes on 22 December 2026. Lists marked `late` in the catalog wait until many servers are wanted, so the first connection is not slower than before. If some country files do not arrive, the app uses the others and keeps the servers it already had. From every list the app takes one server in turn. A list of four thousand servers cannot push out a list of forty.
@@ -21,6 +21,12 @@ A list is only a list. The app opens your sites through a server first and conne
 Titles of servers often name the wrong country. On 22 December 2026 we tried 445 servers for 24 countries from 16 lists that sort by country. 180 opened a page, and 114 of them came out in the country of their list.
 
 One list looks at the exit itself, and the app reads it by country: [Au1rxx/free-vpn-subscriptions](https://github.com/Au1rxx/free-vpn-subscriptions). Of 392 servers 287 opened a page, 286 of them in the promised country. If another list calls the same server by another country, the app believes this one. The country counts as checked only after your own app has seen it.
+
+## Pre-checked list from GitHub
+
+Every 3 hours (and on demand), a GitHub Actions workflow collects the same open third-party lists from `proxy_workbench/unblock/public_sources.json`, asks each server once through the real engine (a page opens and sites see a country behind it without WARP), and publishes the working servers to the `servers` branch as `fresh.txt` (one link per line, titled with flag, English country name and delay, for example `🇩🇪 Germany 140 ms`) and `fresh.json` (timestamp and counts). The list keeps at most 40 servers per country and 1,500 in total, without cutting rare countries in favour of larger ones. If too few servers answer, the previous list stays.
+
+On a computer, Proxy Workbench reads `fresh.txt` first as a regular list of strangers' servers: the same consent, risk warnings and checks apply, and nothing is trusted because of its place. If `fresh.txt` is missing or damaged, the app uses the other lists as usual. A check from GitHub says nothing about your own network: a server that answered from GitHub may be blocked, slow or unreachable from your provider, and your own app still tests it before connecting.
 
 ## How many servers there are
 

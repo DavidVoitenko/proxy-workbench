@@ -89,6 +89,8 @@ class Catalog(Case):
     def test_bundled_lists_are_complete(self):
         items = public_nodes.catalog()
         self.assertTrue(10 <= len(items) <= 30)
+        self.assertEqual(items[0], public_nodes.FRESH)
+        self.assertEqual(items[0].url, 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt')
         urls = [url for item in items for url in (item.url, *item.mirrors)]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertFalse([url for url in urls if '@' in url.split('/')[2]])     # no sign-in
@@ -101,7 +103,33 @@ class Catalog(Case):
         # The first press reads no more than before: what was added for a choice of a country comes last and is marked.
         late = [item.late for item in items]
         self.assertEqual(late, sorted(late))
-        self.assertLessEqual(late.count(False), 19)
+        self.assertLessEqual([item.late for item in items[1:]].count(False), 19)
+
+    def test_fresh_list_follows_the_same_rules_and_falls_back_when_missing_or_damaged(self):
+        with self.fails('public_nodes_need_consent'):
+            asyncio.run(collect(lambda url: b'', consent=False, sources=[public_nodes.FRESH]))
+        unsafe = Parsed((
+            make('127.0.0.1', name='local'),
+            make('a.example', tls=False, name='plain'),
+            make('93.184.216.34', name='🇩🇪 Germany 140 ms'),
+        ), (), 'links')
+        with mock.patch.object(public_nodes, 'parse', lambda raw, source: unsafe):
+            found = asyncio.run(collect(lambda url: b'x', consent=True, sources=[public_nodes.FRESH]))
+        self.assertEqual([(n.server, n.source) for n in found.nodes], [('93.184.216.34', 'public')])
+        self.assertEqual(found.reports[0].skipped, {'local_server': 1, 'not_encrypted': 1})
+        backup = Source('backup', 'https://backup.example/list', 'links', 'https://backup.example/', '2026-12-22')
+        for broken in (UnblockError('source_not_found', 404), b'<html>not a list</html>', b''):
+            async def fetch(url, broken=broken):
+                if 'backup.example' in url:
+                    return lines('good.example')
+                if isinstance(broken, BaseException):
+                    raise broken
+                return broken
+
+            found = asyncio.run(collect(fetch, consent=True, sources=[public_nodes.FRESH, backup]))
+            self.assertEqual(servers(found.nodes), ['good.example'])
+            self.assertEqual(found.reports[0].state, 'failed')
+            self.assertFalse(found.complete)
 
     def test_the_lists_by_country_are_hidden_from_a_reader_that_does_not_know_them(self):
         data = json.loads(public_nodes.CATALOG.read_text(encoding='utf-8'))

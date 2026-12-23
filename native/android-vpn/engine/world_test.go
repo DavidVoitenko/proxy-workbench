@@ -521,6 +521,38 @@ func TestSeedsOfRelease(t *testing.T) {
 	}
 }
 
+// The workflow checks which servers open a page and which country sites see behind them.
+func TestPlacedOfFresh(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	tracer(t, true, "loc=DE\nwarp=off")
+	list, roads := lines(t, 3)
+	roads[1].mode.Store(closed)
+	body, _ := json.Marshal(append(list, map[string]any{"type": "future"}))
+	var out strings.Builder
+	if err := placedNodes(strings.NewReader(string(body)), &out, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	var rows []placedResult
+	if json.Unmarshal([]byte(out.String()), &rows) != nil || len(rows) != 2 || rows[0].At+rows[1].At != 2 ||
+		rows[0].Delay <= 0 || rows[1].Delay <= 0 || rows[0].Country != "DE" || rows[1].Country != "DE" {
+		t.Fatal(out.String())
+	}
+	tracer(t, true, "loc=DE\nwarp=plus")
+	single, _ := json.Marshal(list[:1])
+	out.Reset()
+	if err := placedNodes(strings.NewReader(string(single)), &out, 10*time.Second); err != nil {
+		t.Fatal(err)
+	}
+	rows = nil
+	if json.Unmarshal([]byte(out.String()), &rows) != nil || len(rows) != 1 || rows[0].Delay <= 0 || rows[0].Country != "" {
+		t.Fatal(out.String())
+	}
+	if placedNodes(strings.NewReader("{"), &out, time.Second) == nil {
+		t.Fatal("accepted")
+	}
+}
+
 // newDelay is a line on which every piece of an answer comes late.
 func newDelay(t *testing.T, target string, wait time.Duration) int {
 	l, err := net.Listen("tcp4", "127.0.0.1:0")
