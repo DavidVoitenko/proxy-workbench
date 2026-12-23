@@ -1,11 +1,13 @@
 """Write down who has taken part in the project, for the page "About the project" and the line after an update.
 
     python packaging/contributors.py            ask GitHub and write proxy_workbench/contributors.json
-    python packaging/contributors.py --check    only compare; 1 when the file misses somebody or is of another version
+    python packaging/contributors.py --check    only compare; 1 when the names differ or belong to another version
 
 Run it shortly before a release and commit the file, so that every package and the source archive hold the same names.
 It reads only what everybody can see on GitHub: whose changes were merged and who stands among the contributors.
 Robots and the owner are left out. The names are sorted by the alphabet, because this is a thank-you and no ranking.
+Whoever helped without a change stands in packaging/readme/people.json by hand, and whoever does not want to be named
+stands there under "hidden".
 A token in GITHUB_TOKEN is not needed. It only raises the limit of requests.
 """
 from __future__ import annotations
@@ -26,7 +28,8 @@ from proxy_workbench.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL   
 FILE = ROOT / 'proxy_workbench' / 'contributors.json'
 REPOSITORY = PROJECT_URL.removeprefix('https://github.com/')
 OWNER = REPOSITORY.partition('/')[0]
-ASSISTANTS = {'claude', 'copilot'}      # Accounts of programs that GitHub does not mark as robots.
+WISHES = ROOT / 'packaging' / 'readme' / 'people.json'
+ASSISTANTS = {'claude', 'codex', 'copilot', 'cursoragent', 'web-flow'}      # Accounts of programs that GitHub does not mark as robots.
 LOGIN = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})')
 
 
@@ -54,7 +57,16 @@ def person(user):
         and name != OWNER and name.lower() not in ASSISTANTS else None
 
 
-def collect(ask=ask):
+def wishes(path=WISHES):
+    """(names added by hand, names that nobody may show), both from the list of the README."""
+    try:
+        found = json.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return set(), set()
+    return {row['login'] for row in found['people'] if LOGIN.fullmatch(row['login'])}, {name.lower() for name in found['hidden']}
+
+
+def collect(ask=ask, wishes=wishes):
     """Everybody, and those whose changes were merged since the last release of another version."""
     released = max((row['published_at'] for row in ask('releases?per_page=100')
                     if not row['draft'] and not row['prerelease'] and row['tag_name'] != f'v{PRODUCT_VERSION}'), default='')
@@ -65,7 +77,9 @@ def collect(ask=ask):
             everybody.add(name)
             if row['merged_at'] > released:
                 here.add(name)
-    return dict(version=PRODUCT_VERSION, people=sorted(everybody - {None}, key=str.lower), here=sorted(here, key=str.lower))
+    added, hidden = wishes()
+    shown = lambda names: sorted((name for name in names if name and name.lower() not in hidden), key=str.lower)
+    return dict(version=PRODUCT_VERSION, people=shown(everybody | added), here=shown(here))
 
 
 def main(arguments=None):
@@ -78,7 +92,7 @@ def main(arguments=None):
     except (OSError, ValueError):
         known = {}
     if args.check:
-        fresh = known.get('version') == found['version'] and set(found['people']) <= set(known.get('people', ()))
+        fresh = known.get('version') == found['version'] and set(found['people']) == set(known.get('people', ()))
         print('The names are up to date.' if fresh else 'Run python packaging/contributors.py and commit the file.')
         return 0 if fresh else 1
     FILE.write_text(json.dumps(found, indent=1) + '\n', encoding='utf-8')

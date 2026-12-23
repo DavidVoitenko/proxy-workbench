@@ -5281,6 +5281,7 @@ const messages = {
     'workspace.github.tellText': "A link to GitHub, a QR code and a ready text.",
     'workspace.github.works': "Say whether it works for you",
     'workspace.github.worksText': "The app writes a short text without addresses and names, and you send it.",
+    'workspace.github.short': "Shorter: four answers on GitHub. They make the table “Where it works”",
     'workspace.github.ideas': "Suggest or vote",
     'workspace.github.ideasText': "Write an idea or support somebody else’s.",
     'workspace.github.words': "Improve a translation",
@@ -15177,6 +15178,7 @@ const messages = {
     'workspace.github.tellText': "Ссылка на GitHub, QR-код и готовый текст.",
     'workspace.github.works': "Сообщить, работает ли у вас",
     'workspace.github.worksText': "Программа напишет короткий текст без адресов и имён, а отправите его вы.",
+    'workspace.github.short': "Короче: четыре ответа на GitHub. Из них складывается таблица «Где работает»",
     'workspace.github.ideas': "Предложить или проголосовать",
     'workspace.github.ideasText': "Напишите идею или поддержите чужую.",
     'workspace.github.words': "Исправить перевод",
@@ -35208,8 +35210,8 @@ const aboutProject = (() => {
   }
 
   for (const [id, path] of [['gh-star', ''], ['gh-news-link', '/releases/tag/v' + PRODUCT_VERSION], ['gh-ideas', '/discussions/categories/ideas'],
-    ['gh-words', '/blob/main/docs/translating.md'], ['gh-link', ''],
-    ['gh-servers', '/discussions/new?category=ideas&title=' + encodeURIComponent('List of servers: ')]]) $(id).href = GITHUB_PROJECT + path;
+    ['gh-words', '/issues/new?template=translation.yml'], ['gh-link', ''], ['gh-servers', '/issues/new?template=list.yml'],
+    ['ob-report-short', '/issues/new?template=where-it-works.yml']]) if ($(id)) $(id).href = GITHUB_PROJECT + path;
   $('gh-link').textContent = GITHUB_PROJECT.replace('https://', '');
   $('gh-tell').onclick = () => open('share');
   $('gh-lists').onclick = () => open('lists');
@@ -35292,6 +35294,11 @@ if ($('gh-problem')) {
   const close = what => askProject('close', {what}).catch(() => {});
   function answer() {
     due = '';
+    if (card.contains(document.activeElement)) {
+      const title = $('page-' + currentTab)?.querySelector('h1');
+      if (title) title.tabIndex = -1;
+      title?.focus({preventScroll: true});
+    }
     hide();
     close('invite');
   }

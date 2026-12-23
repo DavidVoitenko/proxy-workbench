@@ -63,8 +63,10 @@ class ProjectPages(unittest.TestCase):
             return at.left >= big.right || at.top >= big.bottom; }"""))
         self.assertFalse(card.evaluate('node => node.contains(document.activeElement)'))
         expect(self.page.locator('#gh-invite-star')).to_have_attribute('href', branding.PROJECT_URL)
-        self.page.locator('#gh-invite-later').click()
+        self.page.locator('#gh-invite-later').focus()
+        self.page.keyboard.press('Enter')
         expect(card).to_be_hidden()
+        self.assertNotEqual(self.page.evaluate('document.activeElement.tagName'), 'BODY')
         self.page.wait_for_timeout(300)
         self.assertEqual(self.file(), dict(version=branding.PRODUCT_VERSION, thanked=True))
         self.stub.state['session']['since'] -= 500
@@ -133,7 +135,7 @@ class ProjectPages(unittest.TestCase):
         self.page.locator('#sidebar-about').click()
         about = self.page.locator('#gh-about')
         expect(about.locator('.gh-doors').first.locator('.gh-door')).to_have_count(6)
-        for ident, path in dict(star='', ideas='/discussions/categories/ideas', words='/blob/main/docs/translating.md').items():
+        for ident, path in dict(star='', ideas='/discussions/categories/ideas', words='/issues/new?template=translation.yml').items():
             expect(about.locator('#gh-' + ident)).to_have_attribute('href', branding.PROJECT_URL + path)
         expect(about.locator('#gh-news-link')).to_have_attribute('href', f'{branding.PROJECT_URL}/releases/tag/v{branding.PRODUCT_VERSION}')
         expect(about.locator('#gh-names li')).to_have_count(len(project_desk.people()['people']))

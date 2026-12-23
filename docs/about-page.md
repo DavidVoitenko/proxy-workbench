@@ -18,8 +18,8 @@ The page names the version with a link to **What is new**, the people who took p
 | Tell a friend | A link to GitHub, a QR code of it and a ready text to copy | Not needed |
 | Say whether it works for you | The [report about your operator](#say-what-works). You read it first. | Needed to post it; a file or a QR code works without one |
 | Suggest or vote | Ideas in the discussions. The arrow next to an idea is a vote. | Needed to write and to vote; reading is open to all |
-| Improve a translation | The [guide for translators](translating.md) | Needed to send a change |
-| Send a list | The [form for a list of proxies](source-proposal.md), or a new discussion for a list of VPN servers | Needed to post |
+| Improve a translation | A short form: how it is and how it would be better. To change the file yourself, see the [guide for translators](translating.md) | Needed to post |
+| Send a list | The [form for a list of proxies](source-proposal.md) in the app, or a short form on GitHub for a list of VPN servers | Needed to post |
 
 **Everything you post on GitHub is public** and stands next to your account name. A star is public too. If that is dangerous where you live, post nothing. Telling a friend needs no account.
 
@@ -37,7 +37,9 @@ For this the app keeps a few numbers in `project-sign.json` in its data folder: 
 
 ## Say what works
 
-**About the project → Say whether it works for you** opens the report about your operator. It contains only values from fixed lists: the country, the operator, the kind of internet, the week and which ways worked. There are no addresses, names or keys. You read the text and then choose: copy it, save a file, show a QR code, or open a filled-in discussion on GitHub. GitHub receives the text as soon as that page opens. Only you can post it. If the form is empty, paste the copied text.
+**About the project → Say whether it works for you** opens the report about your operator. It contains only values from fixed lists: the country, the operator, the kind of internet, the week and which ways worked. There are no addresses, names or keys. You read the text and then choose: copy it, save a file, show a QR code, or open a filled-in form on GitHub. GitHub receives the text as soon as that page opens. Only you can post it.
+
+The shorter way is a link in the same place: four answers to choose on GitHub, nothing to write. Both kinds of reports are counted for the table “Where it works” of the project.
 
 ## Report a problem
 

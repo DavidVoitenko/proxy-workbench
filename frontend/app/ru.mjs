@@ -5260,6 +5260,7 @@ export default {
     'workspace.github.tellText': "Ссылка на GitHub, QR-код и готовый текст.",
     'workspace.github.works': "Сообщить, работает ли у вас",
     'workspace.github.worksText': "Программа напишет короткий текст без адресов и имён, а отправите его вы.",
+    'workspace.github.short': "Короче: четыре ответа на GitHub. Из них складывается таблица «Где работает»",
     'workspace.github.ideas': "Предложить или проголосовать",
     'workspace.github.ideasText': "Напишите идею или поддержите чужую.",
     'workspace.github.words': "Исправить перевод",

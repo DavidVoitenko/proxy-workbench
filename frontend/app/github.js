@@ -93,8 +93,8 @@ const aboutProject = (() => {
   }
 
   for (const [id, path] of [['gh-star', ''], ['gh-news-link', '/releases/tag/v' + PRODUCT_VERSION], ['gh-ideas', '/discussions/categories/ideas'],
-    ['gh-words', '/blob/main/docs/translating.md'], ['gh-link', ''],
-    ['gh-servers', '/discussions/new?category=ideas&title=' + encodeURIComponent('List of servers: ')]]) $(id).href = GITHUB_PROJECT + path;
+    ['gh-words', '/issues/new?template=translation.yml'], ['gh-link', ''], ['gh-servers', '/issues/new?template=list.yml'],
+    ['ob-report-short', '/issues/new?template=where-it-works.yml']]) if ($(id)) $(id).href = GITHUB_PROJECT + path;
   $('gh-link').textContent = GITHUB_PROJECT.replace('https://', '');
   $('gh-tell').onclick = () => open('share');
   $('gh-lists').onclick = () => open('lists');
@@ -177,6 +177,11 @@ if ($('gh-problem')) {
   const close = what => askProject('close', {what}).catch(() => {});
   function answer() {
     due = '';
+    if (card.contains(document.activeElement)) {
+      const title = $('page-' + currentTab)?.querySelector('h1');
+      if (title) title.tabIndex = -1;
+      title?.focus({preventScroll: true});
+    }
     hide();
     close('invite');
   }

@@ -192,13 +192,23 @@ class PeopleTests(unittest.TestCase):
                    'contributors?per_page=100&page=1': [user('zoe'), user('DavidVoitenko'), user('claude'), user('dependabot[bot]', 'Bot')],
                    'pulls?state=closed&per_page=100&page=1': [change(user('Ada'), '2026-01-03'), change(user('bob'), '2026-01-01'),
                                                               change(user('eve'), None), change(None, '2026-01-03')]}
-        self.assertEqual(tool['collect'](answers.__getitem__), dict(version=branding.PRODUCT_VERSION, people=['Ada', 'bob', 'zoe'], here=['Ada']))
+        self.assertEqual(tool['collect'](answers.__getitem__, lambda: (set(), set())), dict(version=branding.PRODUCT_VERSION, people=['Ada', 'bob', 'zoe'], here=['Ada']))
+        # Somebody added by hand is named, and somebody who does not want it is named nowhere.
+        self.assertEqual(tool['collect'](answers.__getitem__, lambda: ({'carl'}, {'ada'})), dict(version=branding.PRODUCT_VERSION, people=['bob', 'carl', 'zoe'], here=[]))
 
 
 class PageTests(unittest.TestCase):
     def test_every_address_belongs_to_the_project(self):
         self.assertIn(f"const GITHUB_PROJECT = '{branding.PROJECT_URL}';", SCRIPT)
         self.assertEqual(set(re.findall(r'https?://[^\'"`\s<]+', SCRIPT + PAGE)), {branding.PROJECT_URL, 'https://github.com/'})
+
+    def test_every_form_that_is_opened_exists(self):
+        folder = ROOT / '.github' / 'ISSUE_TEMPLATE'
+        wanted = set(re.findall(r'template=([\w-]+\.yml)', SCRIPT))
+        self.assertIn(issue_report.FORM, wanted)
+        if not (folder / 'list.yml').exists():
+            self.skipTest('the short forms come with the branch quality/github-repo')
+        self.assertEqual([name for name in wanted if not (folder / name).exists()], [])
 
     def test_nothing_votes_or_sends_by_itself(self):
         # The page opens addresses in the browser. It never talks to GitHub and never opens a window without a click.

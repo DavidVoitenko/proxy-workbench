@@ -341,10 +341,10 @@ class Ways(Case):
     def test_github_address_holds_the_shown_text_and_nothing_else(self):
         draft = field_report.github_draft(TEXT, now=NOW)
         address = urlsplit(draft.url)
-        self.assertEqual(address[:3], ('https', 'github.com', '/DavidVoitenko/proxy-workbench/discussions/new'))
+        self.assertEqual(address[:3], ('https', 'github.com', '/DavidVoitenko/proxy-workbench/issues/new'))
         self.assertEqual(address.fragment, '')
         self.assertEqual(parse_qsl(address.query, strict_parsing=True),
-                         [('category', 'general'), ('title', 'Field report: ru-mts, mobile, 2026-W52'), ('body', TEXT)])
+                         [('title', 'Field report: ru-mts, mobile, 2026-W52'), ('body', TEXT)])
         self.assertEqual(draft.body, field_report.preview(TEXT, now=NOW)['text'])
 
     def test_longest_report_fits_everywhere(self):

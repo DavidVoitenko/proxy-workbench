@@ -8,7 +8,7 @@ for one report, and every function that hands a report out runs it first.
 
 The report is a short plain text. The person reads the same characters that will
 leave the computer and then chooses the way: a file, a QR code or a public GitHub
-discussion. Nothing in this module opens a connection.
+issue. Nothing in this module opens a connection.
 """
 from __future__ import annotations
 
@@ -481,11 +481,7 @@ def build(results, *, operator, region=None, network, whitelist=None, now=None) 
 #: person to its login page and repeats the address inside, encoded twice; a form of 5000
 #: characters survived that, one of 6000 came back empty and one of 7000 gave an error page.
 MAX_LINK = 5000
-#: Reports stand together in Discussions and not among the faults. An address with the category, the title and the
-#: text fills the form, as with issues. GitHub describes this only for issues, so the page can also copy the text.
-#: The category must exist: without it GitHub asks for one and loses the text.
-CATEGORY = 'general'
-DISCUSSIONS = f'{PROJECT_URL}/discussions/new'
+ISSUES = f'{PROJECT_URL}/issues/new'
 
 #: What the person must know before choosing a way. 'opening_shows_text': the whole report is a
 #: part of the address, so GitHub and the browser history have it as soon as the form opens.
@@ -498,7 +494,7 @@ WARNINGS = {
 
 @dataclass(frozen=True)
 class Draft:
-    """A filled GitHub discussion. Nothing is published until the person presses the button on that page,
+    """A filled GitHub form. Nothing is published until the person presses the button on that page,
     but opening `url` already hands the text to GitHub: show `WARNINGS['github']` before it."""
 
     title: str
@@ -510,11 +506,14 @@ class Draft:
 
 
 def github_draft(report, *, now=None) -> Draft:
-    """The address of a new discussion with the title and the text filled in, and nothing else."""
+    """The address of a new issue with the title and the text filled in, and nothing else.
+
+    No labels: GitHub answers 404 when a person without rights to the repository uses them.
+    """
     body = text_of(report, now=now)
     report = _read(body)
     title = f'Field report: {report.operator}, {report.network}, {report.week}'
-    url = f'{DISCUSSIONS}?{urlencode(dict(category=CATEGORY, title=title, body=body), quote_via=quote)}'
+    url = f'{ISSUES}?{urlencode(dict(title=title, body=body), quote_via=quote)}'
     if len(url) > MAX_LINK:
         raise UnblockError('link_too_long')
     return Draft(title, body, url)
