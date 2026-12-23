@@ -23,6 +23,8 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 4. Press it. The app checks servers there, which takes up to a minute. Your present connection stays on until then.
 5. When you see **You are connected**, open the site.
 
+The arrow beside a country opens its page: up to 50 servers that were found, each with its speed and the time of its last check. Press a server to change to it, the star to have it tried first, or the crossed circle to never use it again. **Find more servers here** does not interrupt your connection.
+
 <img src="../assets/screenshots/open/countries.webp" alt="The list of countries with the speed of each one" width="440">
 
 ## On an Android phone
@@ -40,8 +42,9 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 
 ## What the list tells you
 
-- **A number of servers.** So many servers say that they are in this country. How many of them work is not known yet.
-- **A word for the speed.** A server there has already worked, and the app has seen that it really is in this country.
+- **In the lists.** So many servers say that they are in this country. How many of them work is not known yet.
+- **Working.** So many servers have already opened sites on your computer or phone.
+- **Bars.** The more of them, the faster the country answers. A server there has already worked, and the app has seen that it really is in this country.
 - **We will look for a server there.** The lists of today name no server in this country. Press it on the computer and the app looks once more. The phone does not show such countries.
 - **A star.** Your phone or computer tries the server with the star first. You set it yourself.
 
