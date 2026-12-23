@@ -459,8 +459,15 @@ func TestSealedMTUCalculationAndLargePage(t *testing.T) {
 	}
 	proxy = woken{proxy}
 	defer proxy.Close()
-	// WireGuard repeats a lost greeting after five seconds, and a busy machine loses the first one now and then.
-	if elapsed := carried(via(proxy), "http://site.example/", 15*time.Second); elapsed <= 0 || elapsed >= 15*time.Second {
+	// WireGuard repeats a lost greeting after five seconds, just when a connection gives up. A busy machine loses the first one now
+	// and then, so the page is asked for again, as every program does.
+	elapsed := carried(via(proxy), "http://site.example/", 5*time.Second)
+	for range 2 {
+		if elapsed <= 0 {
+			elapsed = carried(via(proxy), "http://site.example/", 5*time.Second)
+		}
+	}
+	if elapsed <= 0 || elapsed >= 5*time.Second {
 		t.Fatalf("large page failed through MTU-capped first server -> WARP: elapsed=%v seenUDP=%v seenTCP=%v asked=%v visited=%v",
 			elapsed, alice.seenUDP(), alice.seenTCP(), handler.askedNames(), handler.visitedDsts())
 	}
