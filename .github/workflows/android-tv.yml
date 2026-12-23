@@ -9,6 +9,8 @@ on:
       - 'native/android-vpn/**'
       - '.github/workflows/android-tv.yml'
   workflow_dispatch:
+  push:
+    branches: [ci/android-tv]
 
 permissions:
   contents: read
