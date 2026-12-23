@@ -17,7 +17,7 @@ SUPPORTED_LANGS = {"python", "json", "toml"}
 
 def _iter_doc_files() -> list[Path]:
     files: list[Path] = []
-    for name in ("README.md", "README.ru.md"):
+    for name in ("README.md", "docs/readme/README.ru.md"):
         path = ROOT / name
         if path.is_file():
             files.append(path)

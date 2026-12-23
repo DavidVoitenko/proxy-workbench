@@ -16,7 +16,7 @@
   },
   "externalDocs": {
     "description": "Guide to the API",
-    "url": "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md"
+    "url": "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md"
   },
   "servers": [
     {

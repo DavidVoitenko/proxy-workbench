@@ -1,55 +1,72 @@
 ---
 layout: guide
 lang: pt
-title: "Conectar um iPhone"
-description: "Passe uma chave do computador para o iPhone escaneando um só código."
+title: "Conectar um iPhone: três maneiras"
+description: "Com servidores gratuitos pelo computador, sem aplicativo no mesmo Wi-Fi ou com seu próprio proxy."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Conectar um iPhone
+# Conectar um iPhone: três maneiras
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iPhone lê um código. O computador e o celular precisam estar na mesma rede Wi-Fi.
 
-**Não é possível conectar um iPhone sem [uma chave](i-have-a-key.pt.md).** O Proxy Workbench não tem aplicativo próprio para iPhone. O seu computador mostra um código, e um aplicativo da App Store lê esse código. Depois disso, o celular funciona sem o computador.
+**Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, toque em **Conectar um celular** e depois em **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
-**O botão que você procura: Mostrar código QR**
+| | O que você precisa | Funciona fora de casa |
+| --- | --- | --- |
+| [1. Com servidores gratuitos](#1-com-servidores-gratuitos) | Nada próprio | Sim, enquanto os servidores da lista funcionarem |
+| [2. Sem aplicativos, usando este Wi-Fi](#2-sem-aplicativos-usando-este-wi-fi) | Um computador ligado | Não |
+| [3. Com meu próprio proxy](#3-com-meu-próprio-proxy) | Um proxy comprado | Sim |
 
-## O que fazer
+## 1. Com servidores gratuitos
 
-1. No iPhone, instale um aplicativo da [lista abaixo](#qual-aplicativo-instalar). Confira o nome do desenvolvedor: existem imitações.
-2. No computador, abra o Proxy Workbench. Escolha **Internet aberta**, depois **O celular e outras pessoas** e **Conectar um celular**.
-3. Em **Aplicativo no celular**, escolha o mesmo aplicativo, na lista do iPhone. Em **Chave**, escolha a sua chave.
-4. Clique em **Mostrar código QR**. Aparece um quadrado preto e branco.
-5. No celular, abra o aplicativo, toque no sinal de mais e escolha escanear um código. Aponte a câmera para o quadrado.
-6. Ative a conexão nesse aplicativo. O iPhone pergunta se o aplicativo pode adicionar uma configuração de VPN. Permita.
-7. Abra o site que antes não abria.
+1. No computador, escolha **Com servidores grátis** e pressione **Encontrar servidores e mostrar o código**. O computador procura servidores gratuitos, verifica se funcionam e mostra um código.
+2. Aponte a câmera do iPhone para o código e abra a página. O Safari avisa que a conexão não é privada. Isso é esperado, pois a página está no seu computador: toque em **Mostrar detalhes** e depois em **visitar este site**.
+3. A página preenche os dados sozinha. Só se ela pedir um código, digite o que aparece no computador e toque em **Receber**.
+4. Toque em **Instalar** ao lado do nome do aplicativo e baixe-o na App Store.
+5. Volte à página e toque em **Adicionar ao** ao lado do mesmo nome.
+6. Ative a conexão nesse aplicativo. O iPhone pergunta sobre a configuração de VPN. Toque em **Permitir**.
+7. Abra o site que não abria antes.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.pt.png | alt: O computador mostra um código QR com uma chave para o celular -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="O computador mostra um código para o iPhone" width="440">
 
-## Qual aplicativo instalar
+A lista no celular se atualiza enquanto o computador está ligado e os dois aparelhos usam a mesma rede Wi-Fi. Fora de casa, o celular mantém a última lista; os servidores gratuitos podem parar de funcionar rapidamente.
 
-- **Hiddify Proxy & VPN**, desenvolvedor Holistic Resilience. Grátis, escaneia o código.
-- **Happ - Proxy Utility**, desenvolvedor Flyfrog LLC. Grátis, escaneia o código.
-- **Streisand**, desenvolvedor ARCADIA ODYSSEY INC. Grátis, escaneia o código.
-- **Shadowrocket**, desenvolvedor Shadow Launch Technology Limited. $2.99, escaneia o código. Também está na App Store russa.
-- **Karing**, desenvolvedor Supernova Nebula LLC. Grátis, você cola a chave. Também está na App Store russa.
+Esses servidores são mantidos por desconhecidos, que podem ver quais sites você acessa. Não digite senhas nem acesse o banco por eles.
 
-Isto é o que a App Store americana e a russa mostravam em 22 de dezembro de 2026. O preço é o da loja americana.
+## 2. Sem aplicativos, usando este Wi-Fi
 
-> O código é a sua chave. Não o mostre a desconhecidos nem publique uma foto dele. Estes aplicativos são feitos por outras pessoas, e este projeto não tem controle sobre eles.
+1. No computador, toque em **Conectar** e espere aparecer **Você está conectado**.
+2. Escolha **Sem aplicativos, por este Wi-Fi**. Um código aparecerá.
+3. Leia o código com o iPhone e toque em **Copiar o endereço** na página.
+4. No iPhone, abra **Definições → Wi-Fi** e toque no “i” ao lado da sua rede.
+5. No fim da página, abra **Configurar Proxy**, escolha **Automático**, cole o endereço no campo **URL** e toque em **Salvar**.
+6. Volte à página e toque em **Verificar**.
 
-## Se não deu certo
+Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Este método funciona em um celular e termina depois de duas horas, ou cerca de um minuto e meio depois que o computador perde a conexão. O iPhone não avisa: ele passa a acessar a internet diretamente, e os sites veem seu próprio endereço. Para continuar, mostre um código novo e informe o novo endereço.
 
-- **Não aparece nenhum código.** Para o Karing, o computador não mostra código. Envie a chave para você mesmo, por exemplo por e-mail, e copie no iPhone. No Karing, abra as configurações, adicione uma configuração, cole a chave, volte e conecte.
-- **Você não tem computador.** Copie a chave no iPhone e cole em um destes aplicativos do mesmo jeito.
-- **A App Store não tem esse aplicativo.** Pegue outro da lista.
-- **Um aplicativo gratuito pede dinheiro logo de cara.** Provavelmente não é o certo. Confira o desenvolvedor.
-- **“Chaves que este aplicativo não aceita.”** Escolha outro aplicativo ou outra chave.
-- **O celular conecta, mas os sites não abrem.** Tente outra chave. Se só abrem bancos e serviços do governo, leia [Só abrem alguns sites permitidos](allowed-sites-only.pt.md).
+**Quando terminar,** escolha **Desligado** no mesmo lugar. Caso contrário, quando o computador estiver desligado, os sites vão abrir muito devagar ou nem vão abrir.
+
+## 3. Com meu próprio proxy
+
+1. No computador, [adicione seu proxy](own-proxy.pt.md) e conecte.
+2. Toque em **Conectar um celular**, depois em **iPhone** e **Com o meu servidor**. Um código aparecerá.
+3. No iPhone, siga as etapas 2 a 7 da primeira opção.
+
+Depois disso, o celular funciona sem o computador. O código dá acesso ao seu proxy, então não o mostre a desconhecidos. Um link do [seu próprio servidor](i-have-a-key.pt.md) também pode ser enviado ao celular da mesma forma.
+
+## Se não funcionar
+
+- **A página não abre no celular.** Confira se ele está na mesma rede Wi-Fi. Uma rede de convidados muitas vezes impede que os aparelhos se comuniquem.
+- **A App Store não tem o aplicativo.** A seleção depende do país da sua conta. No computador, pressione **Escolher outro aplicativo**.
+- **O aplicativo pede dinheiro logo no início.** Confira se o nome do desenvolvedor é o mesmo que aparece na página: há cópias falsas. Alguns aplicativos legítimos também são pagos; nesse caso, escolha outro.
+- **O celular está conectado, mas os sites não abrem.** Mostre o código de novo e envie uma lista atualizada, ou use a segunda opção.
+- **Seu proxy não serve.** O computador explica o motivo. Toque em **Escolher outro aplicativo**.
+- **Você não tem computador.** O computador de alguém próximo serve para a primeira e a terceira opção: o celular só precisa dele uma vez.
+
+Esses aplicativos são feitos por outras pessoas, e o projeto não é responsável por eles.
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

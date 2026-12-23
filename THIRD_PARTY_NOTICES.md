@@ -12,7 +12,7 @@ Proxy Workbench itself is under the [MIT License](LICENSE). The [Android app](na
 | Container | The libraries keep theirs in the same way, the programs of Debian in `/usr/share/doc/*/copyright`. The label `MIT` of the image names only our program |
 | Source archive | The texts that the builds use are in [packaging/licences](packaging/licences) |
 
-[What you may do, where the source code is, and which license your contribution gets](docs/licences.md).
+[What you may do, where the source code is, and which license your contribution gets](docs/program/licences.md).
 
 The lists of servers and networks inside every package come from other people, under the MIT and the BSD-3-Clause license. Their owners stand in [seed_servers.json](proxy_workbench/unblock/seed_servers.json) and [whitelist_data.json](proxy_workbench/unblock/whitelist_data.json), and the app shows them with the terms. The networks of hosting companies in the second file come from [IPtoASN](https://iptoasn.com), which is in the public domain.
 
@@ -28,8 +28,8 @@ Since 4.0.0 the Windows, macOS and Linux downloads also carry one separate progr
 | What is inside | The unmodified release archive for one system and processor, under its own name. Its SHA-256 is in [vpn-cores.json](proxy_workbench/vpn-cores.json) and in `mihomo-SOURCE.txt` |
 | Complete source of exactly this version | [Tag v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35), commit `af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0`, as an [archive](https://github.com/MetaCubeX/mihomo/archive/af0c8cd6fe314e01cad8bb6bfbe3df717262a1a0.tar.gz). The authors publish no checksum of a source archive. The commit identifies every file, and `go.sum` lists the libraries with their checksums |
 
-[Where the files lie in each download](docs/vpn-distribution.md#inside-the-desktop-downloads). You may replace, remove or pass on Mihomo under its own license.
+[Where the files lie in each download](docs/development/vpn-distribution.md#inside-the-desktop-downloads). You may replace, remove or pass on Mihomo under its own license.
 
 The libraries inside Mihomo and their licenses are in [packaging/licences/mihomo.txt](packaging/licences/mihomo.txt), and the app shows them after its own.
 
-The Python package, the container image and the source archive contain no copy of Mihomo. The Android app includes Mihomo as a library: [its source and how to build it](docs/licences.md#source-code-of-the-parts-under-the-gpl).
+The Python package, the container image and the source archive contain no copy of Mihomo. The Android app includes Mihomo as a library: [its source and how to build it](docs/program/licences.md#source-code-of-the-parts-under-the-gpl).

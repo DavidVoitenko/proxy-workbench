@@ -1,0 +1,12 @@
+body:
+  - type: textarea
+    id: made
+    attributes:
+      label: What have you built? / Что вы сделали?
+      description: A few lines and a picture. Take addresses, passwords and links to servers out first. Несколько строк и картинка. Сначала уберите адреса, пароли и ссылки на серверы.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can somebody repeat it? / Как это повторить?

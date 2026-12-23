@@ -1186,7 +1186,7 @@ def _run_scenario(
                     partition_dirs.append(part_dir)
                     retained_reasons_history.append({'week': week, 'reasons': dict(rep['partition']['retained_reasons'])})
 
-                    # Continue operating on a clean complete working copy per docs/orphans.md.
+                    # Continue operating on a clean complete working copy per docs/development/orphans.md.
                     next_work_dir = root / f'work-w{week:02d}'
                     shutil.copytree(work_dir, next_work_dir, ignore=shutil.ignore_patterns(db.DB_FILENAME))
                     shutil.copy2(part_dir / db.DB_FILENAME, next_work_dir / db.DB_FILENAME)

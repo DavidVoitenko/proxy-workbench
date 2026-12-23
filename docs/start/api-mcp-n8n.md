@@ -4,7 +4,7 @@ lang: en
 title: "Connect a script, an AI agent or n8n"
 description: "Get a working proxy from a local address and choose the right way to connect more."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Connect a script, an AI agent or n8n
@@ -19,8 +19,8 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Rotating Gateway** on the left.
-2. At the bottom of the page, find the line **API for your programs:** and click **Copy**.
+1. Open Proxy Workbench and choose **Gateway** on the left.
+2. Open **More settings**. At the bottom of the page, find the line **API for your programs:** and click **Copy**.
 3. Paste the copied address into your browser. You see one proxy that works. Reload the page to get another one.
 4. Use the same address in your script:
 
@@ -32,15 +32,16 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 
 ## When you need more
 
-- **Start checks and read results from a program.** Turn on **Advanced mode** at the top, open **API Keys** and click **Issue the first key**. The secret is shown once. Then follow the [API guide](../api.md).
-- **An AI agent.** A local MCP server tells it how many proxies work and how a check is going. It only reads until you allow more. [MCP guide](../mcp-status.md)
-- **n8n.** On your own n8n server, install the community node `n8n-nodes-proxy-workbench`. [n8n guide](../n8n.md)
+- **Start checks and read results from a program.** Turn on **Advanced mode** at the top, open **API Keys** and click **Issue the first key**. The secret is shown once. Then follow the [API guide](../automation/api.md).
+- **An AI agent.** A local MCP server tells it how many proxies work and how a check is going. It only reads until you allow more. [MCP guide](../automation/mcp-status.md)
+- **n8n.** On your own n8n server, install the community node `n8n-nodes-proxy-workbench`. [n8n guide](../automation/n8n.md)
 
 ## If it did not work
 
 - **The browser shows an error instead of a proxy.** There may be no SOCKS5 proxy at the moment. Change `socks5` to `all` in the address, or search again.
 - **The browser cannot open the address.** Proxy Workbench must be running on the same computer. Compare the port with the one in the app.
 - **The API answers 403.** The key does not have the right it needs. Issue another one with that right.
-- **You use Docker.** Inside a container, `127.0.0.1` is the container itself. See the [Docker guide](../docker.md).
+- **You use Docker.** Inside a container, `127.0.0.1` is the container itself. See the [Docker guide](../automation/docker.md).
+- **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
 
-Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

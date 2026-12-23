@@ -1,0 +1,54 @@
+---
+layout: guide
+lang: en
+title: "Choose a country"
+description: "Take a free server in the country you need, on a computer or an Android phone."
+entrance: open
+order: 14
+---
+
+# Choose a country
+
+[Русский](choose-country.ru.md)
+
+Some sites open only for visitors from certain countries. Choose one, and the app looks for a free server there. It connects only when sites really see that country.
+
+**The button you need: Country**
+
+## On a computer
+
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **Country**. Already connected? Press the card with the name of the country.
+3. Type the country in your language or in English. Its two letters are enough too.
+4. Press it. The app checks servers there, which takes up to a minute. Your present connection stays on until then.
+5. When you see **You are connected**, open the site.
+
+<img src="../assets/screenshots/open/countries.webp" alt="The list of countries with the speed of each one" width="440">
+
+## On an Android phone
+
+1. Open [Workbench VPN](phone-android.md) and tap **Countries** at the bottom.
+2. Find the country and tap it. A country under **Not checked yet** works the same way.
+3. Wait. You see how many servers have been checked. Your present connection stays on until a new one is found.
+4. When you see **Connected**, open the site.
+
+## What the list tells you
+
+- **A number of servers.** So many servers say that they are in this country. How many of them work is not known yet.
+- **A word for the speed.** A server there has already worked, and the app has seen that it really is in this country.
+- **The country is not there.** The free lists have no server in it today.
+- **A star.** Your phone or computer tries the server with the star first. You set it yourself.
+
+You never want a certain country, for example your own? On a computer press **Don’t connect through…** at the end of the list and mark it.
+
+To go back, choose **The fastest one**, on an Android phone **Fastest**.
+
+**One thing to know.** Strangers run these servers and see which sites you open: no passwords and no bank through them.
+
+## If it did not work
+
+- **No working server was found there.** Press **Search for more**, on an Android phone **Keep looking**. Or take one of the countries beside it that work now.
+- **The server is slow.** Press **Another server**: it takes the next one in the same country.
+- **You need one country every day.** Free servers come and go. [Your own proxy](own-proxy.md) in that country is steadier.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

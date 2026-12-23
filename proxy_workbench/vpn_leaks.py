@@ -332,7 +332,7 @@ def main(argv=None):
               'python -m proxy_workbench.vpn_leaks --before PATH --after PATH --policy PATH '
               '[--webrtc-before PATH] [--webrtc-after PATH]\n'
               'python -m proxy_workbench.vpn_leaks --timezone < tab.json\n'
-              'Offline only. See docs/vpn-leaks.md for the v1 JSON contract.')
+              'Offline only. See docs/vpn/vpn-leaks.md for the v1 JSON contract.')
         return 0
     timezone_only = argv == ['--timezone']
     if argv and not timezone_only:

@@ -1020,7 +1020,7 @@ def self_test(rounds=1, transport='auto'):
 def _parser():
     parser = argparse.ArgumentParser(
         prog='python -m proxy_workbench.dns_lab',
-        description='Authoritative DNS checks against your own 127.0.0.1 stand. See docs/dns-lab.md.')
+        description='Authoritative DNS checks against your own 127.0.0.1 stand. See docs/vpn/dns-lab.md.')
     commands = parser.add_subparsers(dest='command', required=True)
     run = commands.add_parser('run', help='query a stand at 127.0.0.1:PORT')
     compare = commands.add_parser('compare', allow_abbrev=False,

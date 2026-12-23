@@ -23,7 +23,7 @@ class RepositoryNames(unittest.TestCase):
         self.files = [name for name in listed.decode('utf-8').split('\0') if name]
 
     def test_every_name_can_be_checked_out_on_windows(self):
-        self.assertTrue(unusable('" $0}') and unusable('docs/aux.md') and not unusable('docs/index.zh-CN.html'))
+        self.assertTrue(unusable('" $0}') and unusable('docs/aux.md') and not unusable('docs/pages/index.zh-CN.html'))
         self.assertEqual([name for name in self.files if unusable(name)], [])
         folded = {}
         for name in self.files:
@@ -32,7 +32,7 @@ class RepositoryNames(unittest.TestCase):
 
     def test_no_loose_data_in_the_root(self):
         loose = [name for name in self.files if '/' not in name and name.endswith(('.json', '.log', '.tmp', '.orig', '.rej'))]
-        self.assertEqual(sorted(loose), ['glama.json', 'service.example.json'])
+        self.assertEqual(sorted(loose), ['glama.json'])
 
 
 if __name__ == '__main__':

@@ -152,11 +152,11 @@ class ClientHelpers(unittest.TestCase):
 
         root = Path(__file__).resolve().parents[1]
         script = panel_script(root / 'proxy_workbench/ui/client-examples.js')
-        manual = (root / 'docs/clients.md').read_text(encoding='utf-8')
+        manual = (root / 'docs/automation/clients.md').read_text(encoding='utf-8')
         examples = re.findall(r'```python\n(.*?)\n```', manual, re.DOTALL)
         self.assertEqual(len(examples), 5)
         for sample in examples:
-            compile(sample, 'docs/clients.md', 'exec')
+            compile(sample, 'docs/automation/clients.md', 'exec')
         copied = node_ok("""
 let lang = 'en';
 const buttons = [], copies = [];

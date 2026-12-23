@@ -1,10 +1,11 @@
 {
-  "description": "Which proxies actually work on your site? Test HTTP and SOCKS lists locally, see why requests fail, and export the matches. Desktop, CLI, Docker and Android VPN.",
+  "description": "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with an app from the App Store. API, MCP, n8n, Docker.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,
   "has_wiki": false,
   "has_projects": false,
-  "topics": ["proxy", "proxy-checker", "proxy-list", "free-proxy", "http-proxy", "socks4", "socks5", "rotating-proxy", "proxy-gateway", "proxy-api", "desktop-app", "macos", "windows", "vpn", "android", "dnsbl", "geoip", "python", "self-hosted", "docker"],
+  "private_vulnerability_reporting": true,
+  "topics": ["vpn", "free-vpn", "vpn-client", "v2ray", "vless", "wireguard", "dpi-bypass", "anti-censorship", "censorship-circumvention", "free-proxy", "free-proxy-list", "proxy", "proxy-list", "proxy-checker", "rotating-proxy", "socks5", "web-scraping", "telegram-proxy", "android", "mcp-server"],
   "pages": {"branch": "main", "path": "/docs"}
 }

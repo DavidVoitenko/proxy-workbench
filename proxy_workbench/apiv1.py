@@ -972,7 +972,7 @@ def openapi_document():
             'contact': {'name': PRODUCT_NAME, 'url': PROJECT_URL},
             'license': {'name': 'MIT', 'identifier': 'MIT'},
         },
-        'externalDocs': {'description': 'Guide to the API', 'url': PROJECT_URL + '/blob/main/docs/api.md'},
+        'externalDocs': {'description': 'Guide to the API', 'url': PROJECT_URL + '/blob/main/docs/automation/api.md'},
         'servers': [
             {'url': 'http://127.0.0.1:8765', 'description': 'GUI and serve command on loopback'},
             {'url': f'http://127.0.0.1:{DEFAULT_PORT}', 'description': 'Standalone control API on loopback'},

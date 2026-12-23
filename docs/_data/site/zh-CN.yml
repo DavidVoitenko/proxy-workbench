@@ -2,15 +2,14 @@
 # 所有文本都支持 **粗体** 和 `代码`。按钮名称与应用界面一致：proxy_workbench/ui/i18n/zh.js。
 locale: zh_CN
 
-# 应用的两个部分。菜单、标题和筛选条件都从这里取名称。
 jobs:
-  open: "打开被屏蔽的网站"
-  proxies: "查找可用代理"
+  open: "免费 VPN"
+  proxies: "免费代理"
 
 nav:
   skip: "跳到正文"
   main: "主菜单"
-  features: "功能"
+  features: "全部功能"
   guides: "使用指南"
   download: "下载"
   language: "语言"
@@ -19,69 +18,29 @@ nav:
 footer:
   about: "免费开源，采用 MIT 许可证。当前版本 {version}。"
   demo: "在线演示"
-  map: "功能一览表（俄文）"
   manual: "用户手册"
   privacy: "隐私"
   changelog: "更新记录"
   ask: "提问"
   problem: "报告问题"
   code: "GitHub 上的代码"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
-  next_note: "**{version} 还没有这项功能。** 现在为此下载应用还太早，这项功能会随下一个版本推出。"
-  next_link: "查看新版本是否已经发布"
   foreign: "英文"
   guide: "分步说明"
   see: "您会看到"
 
 home:
-  title: "打开被屏蔽的网站，查找可用代理 · Proxy Workbench"
-  description: "适用于 Windows、Mac 和 Linux 的免费开源应用。打开您所在地被屏蔽的新闻网站和聊天应用，或者查找并检测代理。"
-  heading: "打开被屏蔽的网站。"
-  heading_2: "找到能用的代理。"
-  lead: "Proxy Workbench 是一款免费应用，这两件事都能做。无论做哪一件，它都会找出眼下走得通的路，走不通了就换一条。一切都在您自己的电脑上进行。代码公开，不需要注册账号。"
-  open:
-    who: "在您的网络里，新闻网站、聊天应用或其他服务打不开。"
-    steps:
-      - "在 **开放互联网** 中粘贴密钥，点击 **添加密钥**。密钥就是一行文字，来自 VPN 服务、朋友或您自己的服务器。"
-      - "点击 **连接**，等到出现 **已连接**。第一次使用时，按钮上写的是 **下载并连接**。"
-      - "没有密钥？点击 **我没有密钥**。有些网站没有密钥也能打开。"
-    button: "怎样打开网站"
-    situations: "网站打不开时"
-  proxies:
-    who: "代理是别人的电脑，由它替您转发请求。做测试、收集公开数据或运行家用服务器时，需要很多个代理。如果只是想看被屏蔽的新闻，代理并不合适。"
-    steps:
-      - "打开 **扫描 → 快速开始**，选择您要用代理做什么，或者填写您自己的网站。"
-      - "点击 **查找并检测**。应用会逐个测试公开列表里的地址，找到 20 个可用的就停下，最多用三分钟。"
-      - "点击 **复制**，或者只给您的程序一个地址：`127.0.0.1:8899`。它背后的代理由应用更换。"
-    button: "怎样查找代理"
-    situations: "需要代理时"
+  title: "一款应用，免费 VPN 和免费代理 · Proxy Workbench"
+  description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
+  try: "试用演示"
+  more: "搜索全部功能"
+  phones:
+    heading: "在手机上"
   shot:
     alt: "结果表：每个代理的响应时间、成功率和国家"
     caption: "通过检测的代理。图中是示例数据。"
-    link: "在浏览器里试一试"
-  facts:
-    heading: "安装前值得了解的事"
-    items:
-      - title: "您的数据留在您手里"
-        text: "没有账号，不收集使用统计，也不会自动发送崩溃报告。密钥和结果都保存在您的电脑上。"
-        more: "隐私详情"
-        path: privacy
-      - title: "我们不运营服务器，也不出售密钥"
-        text: "您通过自己的密钥或别人的服务器上网。服务器的主人能看到您访问了哪些网站。"
-      - title: "没有哪种方法处处管用"
-        text: "不同国家、地区和运营商的屏蔽方式各不相同。应用会寻找在您的网络里管用的方法，如果都不管用，也会告诉您。"
-      - title: "系统会显示警告"
-        text: "Windows 版和 Mac 版没有发布者签名。下载页会先核对您的文件，再告诉您怎样打开它。"
-      - title: "各地法律不同"
-        text: "请先了解您所在的地方允许什么。我们不是律师，没法替您解答。"
-      - title: "有问题可以问"
-        text: "欢迎在 GitHub 上用英文或俄文提问。您需要在那里注册一个免费账号。"
-        more: "提问"
-        path: ask
-  install:
-    heading: "下载"
-    text: "版本 {version}。请选择您的系统，下一页会列出合适的文件，并说明怎样打开。"
   developers:
     heading: "面向开发者"
     items:
@@ -103,59 +62,63 @@ home:
     more: "全部文档"
 
 open:
-  title: "怎样在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
-  description: "粘贴密钥，点击“连接”。没有密钥？有些网站可以直接打开，Telegram 消息也能恢复。还介绍怎样使用自己的服务器、连接手机和帮助亲友。"
-  heading: "打开您所在地被屏蔽的网站"
-  lead: "粘贴密钥，点击“连接”，打开网站。没有密钥？有些网站没有密钥也能打开。应用还能告诉您，某个网站为什么打不开。"
+  title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
+  description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
+  heading: "一个按钮的免费 VPN"
+  lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
   download: "下载应用"
   steps:
-    heading: "如果您有密钥"
-    items:
-      - title: "粘贴密钥"
-        text: "密钥就是一行文字，来自 VPN 服务、朋友或您自己的服务器，样子像 `vless://…` 或 `ss://…`。别人给您的密钥是一个 `https://` 地址？那是订阅，一次会带来好几个密钥。点击 **添加密钥**。"
-        see: "已添加密钥：1。"
-      - title: "点击“连接”"
-        text: "第一次使用时，按钮上写的是 **下载并连接**：应用会从 GitHub 下载一个组件，大约 20 MB。然后它会试用您的各个密钥，留下最快的那个。"
-        see: "已连接，可以打开网站了"
-      - title: "打开网站"
-        text: "如果密钥没有响应了，应用会换用您的另一个密钥。用完后，点击 **断开连接**。"
+    heading: "使用过程"
     notes:
-      - "我们不出售密钥，也不发放密钥。如果有人给您密钥，却要您提供短信验证码或银行密码，那就是诈骗。"
-      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **恢复设置**。"
+      - "免费服务器属于陌生人，服务器的主人能看到您打开了哪些网站。浏览网站和看视频没有问题，但最好不要通过它们输入密码或使用网上银行。"
+      - "应用崩溃或停电以后，什么都打不开了？请重新启动应用，点击 **详细信息**，再点击 **恢复设置**。"
     more: "同样的步骤，详细到每一次点击，以及不成功时怎么办"
-    shot_alt: "连接成功后的“开放互联网”页面"
   ways:
-    heading: "如果您有别的条件，或者什么都没有"
+    heading: "按您的情况选择"
     items:
-      - id: no-key
-        title: "没有密钥，也没有服务器"
-        text: "应用会尝试几种直接打开网站的方法，如果都不行，会告诉您。这样做是免费的，也不需要任何人的服务器。这种方法不会隐藏您的 IP 地址，也不是对每个网站都有用。"
-        path: start/no-key
+      - id: own
+        title: "您买了代理"
+        text: "点击 **我有自己的代理**，粘贴卖家发来的那一行，再点击 **检查并连接**。应用会识别代理类型，并检查网站能否通过它打开。可以一次添加多个，应用会选择最快的。"
+        path: start/own-proxy
+      - id: ai
+        title: "AI 服务不让您使用"
+        text: "勾选 ChatGPT、Claude、Gemini 或其他服务。应用会逐个询问它们是否接受您的地址，并寻找它们接受的地址。"
+        path: start/ai-services
       - id: telegram
         title: "只有 Telegram 被屏蔽"
-        text: "应用运行期间，这台电脑上的 Telegram 消息就能恢复。不需要密钥，也不需要服务器。打电话则需要密钥。如果您的网络连 Telegram 的网站也屏蔽了，这个方法可能不管用。"
+        text: "应用运行期间，无需服务器即可在这台电脑上恢复 Telegram 消息。如果您的网络连 Telegram 网站也屏蔽了，此方式可能无效，这时请按**连接**。"
         path: start/telegram
-      - id: own-server
-        title: "您愿意花钱租一台小服务器"
-        text: "在国外租一台装有 Debian 或 Ubuntu 的服务器。请先确认出租服务器的公司接受您的银行卡。应用会把每一处改动都列给您看，然后设置好服务器，并生成密钥。不会有陌生人和您共用。您需要打开一次“终端”，用来创建密钥文件。"
-        path: start/own-server
-      - id: allowlist
-        title: "只能打开少数获准的网站"
-        text: "先确认是不是真的这样，应用里有一个专门的检查按钮。换一个网络往往有帮助。不然，您就需要一台服务器，而且您的网络要肯放行它的地址。这样的服务器，谁也不能保证您能找到。"
-        path: start/allowed-sites-only
+      - id: whole
+        title: "所有程序，而不只是浏览器"
+        text: "只需一个开关：**整台电脑**。您也可以只选择部分网站，或让银行网站不经过 VPN。"
+        path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有单独的应用，目前还没有在真实手机上试过。iPhone 需要密钥：电脑上会显示一个二维码，您用 App Store 里的一款应用扫描它就行。"
+        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
         path: start/phone-android
         also: start/phone-iphone
-      - id: help
-        title: "您住在国外，想帮忙"
-        text: "您家里的电脑开着的时候，亲友可以通过它上网。只有您的运营商允许外面的人连到您的电脑，这个方法才行得通，应用会检查这一点。请只为您信任的人这样做：在别人看来，那些网站就像是您打开的。"
-        path: start/help-relatives
+      - id: free-proxies
+        title: "您想把免费代理当作 VPN 使用"
+        text: "应用会找到代理，检测您需要的网站能否通过它们打开，确认之后才会连接。"
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "只能打开少数获准的网站"
+        text: "请先确认情况确实如此，应用里有专门的按钮。换一个网络往往有用。应用还会为这种情况预存一批服务器，但没有人能保证它们一定可用。"
+        path: start/allowed-sites-only
       - id: offline
         title: "对方什么都下载不了"
-        text: "把应用和密钥装在 U 盘里带过去。"
+        text: "无需互联网，通过 Wi-Fi 把应用传给对方，或用 U 盘带过去。可用的服务器也可以加上密码一起交给对方。"
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "您有自己的服务器"
+        text: "粘贴服务器链接：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard，或订阅链接。"
+        path: start/i-have-a-key
+      - id: own-server
+        title: "您愿意花钱租一台小服务器"
+        text: "在国外租一台 Debian 或 Ubuntu 服务器。应用会显示每一项更改并完成设置。没有陌生人与您共用。只需使用一次终端。"
+        path: start/own-server
   why:
     heading: "查明网站为什么打不开"
     text: "输入网站的地址。应用会检查通往网站的每一步，并说出可能的原因。"
@@ -165,35 +128,39 @@ open:
       - found: "网络给出了这个网站的虚假地址"
         helps: "通过受保护的通道查询地址。点一个按钮就能开启。"
       - found: "网络根据名称认出了网站，并切断了连接"
-        helps: "不用服务器打开它，或者用任何一个可用的密钥"
+        helps: "不用服务器直接打开，或使用任意可用的服务器"
       - found: "网络屏蔽了网站的地址"
-        helps: "能连到其他国家服务器的密钥"
+        helps: "其他国家/地区的服务器"
       - found: "这里只能打开获准的网站"
-        helps: "换一个网络，或者用专为这类限制制作的密钥"
+        helps: "换一个网络，或使用预存的服务器"
       - found: "网络没有问题，是网站拒绝了您"
         helps: "换一个 IP 地址"
     more: "怎样进行这项检查"
     path: start/site-does-not-open
   who:
     heading: "谁能看到什么"
-    text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。"
+    text: "谁管理服务器，谁就能看到您打开了哪些网站。下表说明这个人是谁。这里说的是浏览器和其他经过这个连接的程序。浏览器里的通话和某些程序可能绕过它，这时网站会看到您的真实地址。"
     way: "方式"
     sees: "谁能看到您打开了哪些网站"
     hides: "网站能看到您的 IP 地址吗？"
     price: "费用"
     items:
-      - way: "VPN 服务提供的密钥"
-        sees: "这家 VPN 服务"
+      - way: "免费服务器和代理"
+        sees: "陌生人。使用免费代理时，您的网络服务提供商也能看到。请不要输入密码，也不要打开网上银行。"
         hides: "看不到，网站看到的是服务器的地址"
-        price: "通常收费"
+        price: "免费"
+      - way: "您自己的代理"
+        sees: "卖家和您的网络服务提供商"
+        hides: "看不到，网站看到的是服务器的地址"
+        price: "由卖家定价"
+      - way: "不用服务器"
+        sees: "您的运营商，和以前一样"
+        hides: "能看到"
+        price: "免费"
       - way: "您自己的服务器"
         sees: "您自己。出租服务器的公司知道是谁租的，也能看到它的流量去了哪里。"
         hides: "看不到，网站看到的是服务器的地址"
         price: "每月付租金"
-      - way: "亲友的电脑"
-        sees: "这位亲友和对方的运营商"
-        hides: "看不到，网站看到的是亲友的地址"
-        price: "免费"
       - way: "Tor（需要已安装 Tor Browser）"
         sees: "没有哪一台服务器能同时看到您和网站。您的运营商可能会发现您在使用 Tor。"
         hides: "看不到，网站看到的是 Tor 服务器的地址"
@@ -202,23 +169,7 @@ open:
         sees: "Cloudflare"
         hides: "看不到，网站看到的是 Cloudflare 的地址，显示的位置和您大致相同"
         price: "免费"
-      - way: "不用服务器"
-        sees: "您的运营商，和以前一样"
-        hides: "能看到"
-        price: "免费"
-      - way: "公共服务器"
-        sees: "陌生人。请不要输入密码，也不要打开网上银行。"
-        hides: "看不到，网站看到的是服务器的地址"
-        price: "免费"
-    note: "IP 地址就是您这条网络连接的编号。从它能看出您的运营商和大致的城市，看不出您住在哪条街、哪一户。"
-  limits:
-    heading: "谁也不能保证的事"
-    items:
-      - "在只能打开获准网站的地方，结果取决于服务器的地址、地区和运营商，一天之内就可能改变。"
-      - "这不等于匿名。它能帮您打开网站，但不会让您隐身。"
-      - "**已连接** 说的是浏览器和大多数程序。有些程序不理会电脑的设置，会像以前一样绕过密钥直接上网。对这些程序，请打开 **详细信息**，把其中的 **本地地址** 填到它们自己的设置里。在 Linux 上，“用于整台电脑”这个开关在 GNOME 中有效。"
-      - "我们没法测试每个国家的每一家运营商。如果某个方法在您那里不管用了，请告诉我们。"
-      - "各国法律不同，请查清您当地的规定。"
+    note: "IP 地址是您网络连接的编号。它会显示您的运营商和大致所在城市，但不会显示您的街道或住址。"
   stuck:
     heading: "还是不行？"
     text: "找到应用显示的那条提示，看看该点哪里。"
@@ -226,9 +177,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "免费代理查找与检测工具，支持 HTTP 和 SOCKS5 · Proxy Workbench"
+  title: "免费代理：查找并检测 HTTP 和 SOCKS5 · Proxy Workbench"
   description: "从 {sources} 个公开列表收集免费代理，或粘贴您自己的代理。用您需要的网站检测它们，然后导出列表，或者只用一个本地地址。"
-  heading: "找到能打开您所需网站的代理"
+  heading: "能打开您所需网站的免费代理"
   lead: "从 {sources} 个公开列表收集免费代理，或者粘贴您自己的代理。应用会通过它们向您的网站发送真实请求，留下能带回正确页面的代理。"
   download: "下载应用"
   demo: "试用在线演示"
@@ -236,18 +187,18 @@ proxies:
     - id: collect
       title: "收集"
       text: "公开列表已经选好了。您可以添加自己的列表，或者带用户名和密码的付费代理。支持 HTTP、HTTPS、SOCKS4 和 SOCKS5。"
-      shot: sources
-      alt: "“来源”页面：公开列表和填写您自己列表的输入框"
+      shot: open/sources
+      alt: "“来源”页面：公开列表分组显示，每组都有一个开关"
     - id: check
       title: "检测"
       text: "填写网站，以及正确的回应是什么样子：状态码或页面上的文字。您会看到响应时间、国家和每次失败的原因。"
-      shot: details
-      alt: "单个代理的详细情况：每次尝试及其结果"
+      shot: open/proxy-details
+      alt: "一个代理：所在国家、速度、是否隐藏您的地址，以及上次检测时间"
     - id: use
       title: "使用"
       text: "复制列表，保存成文件，或者开启网关。有了网关，您的程序只需要一个地址，背后的代理由应用更换。"
-      shot: gateway
-      alt: "网关页面：网关的地址和供程序使用的设置"
+      shot: open/gateway
+      alt: "“网关”页面：网关已开启，并显示地址、程序登录名和密码"
   uses:
     heading: "代理可以用在哪里"
     items:
@@ -283,50 +234,26 @@ proxies:
       - "只检测您自己的网站，或者您获准测试的网站。"
       - "代理不会让您匿名。"
   guides: "分步说明"
+  vpn: "只想打开被屏蔽的网站？请使用免费 VPN，只需一个按钮。"
 
 features:
-  title: "功能：被屏蔽的网站、代理检测、API · Proxy Workbench"
-  description: "Proxy Workbench 能做什么：有没有密钥都能打开被屏蔽的网站，查找并检测代理，再通过地址、API 或文件把代理交给您的程序。"
-  heading: "这款应用能做什么"
-  lead: "两件事：打开被屏蔽的网站，查找可用的代理。"
+  title: "全部功能：免费 VPN、免费代理、自动化 · Proxy Workbench"
+  description: "Proxy Workbench 的全部功能：电脑和手机上的 VPN、AI 服务、免费和自有代理、统一的本地地址、导出、API、MCP 和 n8n。"
+  lead: "每一行是一项功能，并链接到对应的指南。"
   filter: "显示"
   all: "全部"
-  released: "只看 {version} 已有的功能"
   search: "搜索功能"
   found: "找到的功能："
   none: "没有找到。"
-  needs: "您需要"
-  works_on: "适用于"
-  since: "起始版本"
-  status:
-    released: "已可使用"
-    next: "下一个版本"
-    simulated_only: "只在模拟环境中测试过"
-  need:
-    nothing: "不需要别的"
-    key: "密钥"
-    own_server: "自己的服务器"
-  short_open:
-    - "**密钥和订阅。** VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC 和 WireGuard。应用会选用最快的，失效时自动更换。"
-    - "**由您选择范围。** 可以让全部流量都走这个连接，也可以只让您列出的网站走，或者除了您列出的网站（例如您的银行）以外全都走。"
-    - "**没有自己的密钥也有办法。** 直接打开部分网站，恢复 Telegram 消息，使用 Tor（需要已安装 Tor Browser）、Cloudflare WARP 或公共服务器。"
-    - "**网站为什么打不开。** 告诉您可能的原因，以及有什么办法可以试。"
-    - "**您自己的服务器。** 应用会先列出服务器上的每一处改动，再进行设置。"
-    - "**手机和家人。** 给手机用的二维码，把您的网络分享给亲友。"
-  short_proxies:
-    - "**收集。** {sources} 个公开列表一开始就已启用。您还可以添加自己的列表和付费代理。"
-    - "**检测。** 向您选择的网站发送真实请求，显示响应时间、国家和失败原因。"
-    - "**使用。** 一个同时支持 HTTP 和 SOCKS5 的本地地址，供其他程序使用的文件，还有本地 API。"
-    - "**重复检测。** 在电脑或 NAS 上按计划进行。"
-  map_heading: "测试过什么，在哪里测试的"
-  map_text: "功能一览表列出了计划中和已完成的功能，以及每项功能在哪里测试过。目前它包括代理部分和早期的 VPN 开发工作。内容是俄文的。"
-  map: "打开功能一览表"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
   description: "免费下载 Proxy Workbench {version}：Windows 安装程序，适用于 Apple 芯片和 Intel Mac 的 DMG，还有 Linux、Android 和 Docker。附文件核对方法。"
   heading: "下载 Proxy Workbench {version}"
-  lead: "免费。在 Windows 和 Mac 上，您只需安装一个文件。要打开被屏蔽的网站，应用会在第一次连接时从 GitHub 再下载一个组件，大约 20 MB。"
+  lead: "免费。在 Windows 和 Mac 上只需安装一个文件。首次按下**连接**时，应用会从 GitHub 再下载一个自己的组件，约 20 MB。"
   recommended: "适合这台设备"
   notice: "**{version} 的 Windows 版和 Mac 版没有发布者签名**，所以系统会显示警告。这是正常的。请先核对文件，再打开它。这两步本页都会帮您。"
   notice_link: "核对文件"
@@ -353,15 +280,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "这是一款单独的应用，叫 Workbench VPN，适用于 Android 10 及更高版本的 ARM64 设备，也就是大多数手机。目前还没有在真实手机上试过。文件带有本项目自己的数字签名。"
+    text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
     apk: "APK"
     sum: "SHA-256"
-    setup: "怎样设置"
+    setup: "分步安装说明"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone 和 iPad"
-    text: "我们没有自己的 iPhone 应用，而且您需要有密钥。电脑上会显示一个二维码，您用 App Store 里的一款应用扫描它就行。"
+    text: "我们没有自己的 iPhone 应用。一切由您的电脑准备好，iPhone 只需扫描一个二维码。有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
     setup: "怎样连接 iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -393,11 +320,11 @@ download:
       mac: "打开下载好的磁盘映像，把 Proxy Workbench 拖到 **应用程序**。从那里打开它。在警告窗口中点击 **完成**，不要点 **移到废纸篓**。然后打开 **系统设置 → 隐私与安全性**，向下滚动，选择 **仍要打开**。向您要密码的是 Mac 系统，应用看不到密码。"
       more: "每一步的详细说明，以及系统仍然不让打开时怎么办"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "第一次安装？请跳过这一步。要更新？请先保存一份您的数据："
   update_more: "怎样保存"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: move-to-another-computer
   other: "其他文件"
   all: "{version} 的全部文件"
   source: "源代码"
@@ -408,10 +335,10 @@ try:
   description: "不用安装，就能试用 Proxy Workbench 的结果页面。筛选、排序和比较示例代理的检测结果。演示不会发出任何网络请求。"
 
 guides:
-  title: "使用指南：打开被屏蔽的网站、连接手机、查找代理 · Proxy Workbench"
-  description: "简短的分步指南，每页只讲一件事：网站打不开、您有密钥、手机、Telegram、自己的服务器、免费代理、API 和 n8n。"
+  title: "指南：免费 VPN、手机、自己的代理、免费代理 · Proxy Workbench"
+  description: "简短的分步指南，每页解决一个需求：一键打开网站、连接手机、使用自己的代理、Telegram、AI 服务，以及查找免费代理。"
   heading: "使用指南"
-  lead: "每篇指南用几个步骤解决一个问题。"
+  lead: "每页解决一个需求，最多七步。"
   both: "出问题时"
   reference: "参考资料"
   reference_text: "篇幅较长的文档，适合已经在使用这款应用的人。"
@@ -441,22 +368,3 @@ doc:
   back: "全部指南"
   edit: "在 GitHub 上查看本页"
   ask: "有不明白的地方？欢迎提问"
-
-# 在 _config.yml 的 next_since 所写的版本发布之前，用这里的文本代替上面的文本。
-# 那个版本发布后，这一段不再被读取，可以删除。
-before:
-  home:
-    title: "免费查找代理，并检测它们是否可用 · Proxy Workbench"
-    description: "适用于 Windows、Mac 和 Linux 的免费开源应用，查找代理，并用您需要的网站检测它们。下一个版本还能打开被屏蔽的网站。"
-    heading: "找到能用的代理。"
-    heading_2: "从下一个版本起，还能打开您所在地被屏蔽的网站。"
-    lead: "Proxy Workbench 是一款在您自己电脑上运行的免费应用。它收集免费代理，用您需要的网站检测它们，并让您的程序通过一个地址使用这些代理。代码公开，不需要注册账号。"
-    install: "版本 {version} 可以查找并检测代理。打开被屏蔽网站的功能会在下一个版本中加入。请选择您的系统，下一页会列出合适的文件，并说明怎样打开。"
-  open:
-    description: "Proxy Workbench 的下一个版本能打开被屏蔽的网站：粘贴密钥，点击“连接”，或者选用不需要密钥的方法。看看到时候怎么用。"
-  features:
-    description: "Proxy Workbench 能做什么：查找并检测代理，再通过地址、API 或文件把代理交给您的程序。下一个版本还能打开被屏蔽的网站。"
-  download:
-    lead: "免费。在 Windows 和 Mac 上不需要再安装别的东西。**{version} 可以查找并检测代理。** 打开被屏蔽网站的部分会在下一个版本中加入。"
-    android: "这是一款单独的应用，叫 Workbench VPN，适用于 Android 10 及更高版本的 ARM64 设备，也就是大多数手机。**在 {version} 中，它需要您自己的 Trojan/TLS 服务器**，而且界面是俄文的。目前还没有在真实手机上试过。文件带有本项目自己的数字签名。"
-    android_path: personal-vpn-android

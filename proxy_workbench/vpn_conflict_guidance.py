@@ -201,8 +201,8 @@ _S_LINE = ('Откройте файл и посмотрите строку с у
            'Open the file and look at the line with the given number; its content is not shown in the report.')
 _S_FORMAT = ('Если форма файла определилась неверно, укажите её явно флагом --format.',
              'If the file form was detected wrongly, set it explicitly with --format.')
-_S_DOCS = ('Сверьте конверт v1 с описанием в docs/vpn-conflicts.md.',
-           'Compare the envelope v1 with docs/vpn-conflicts.md.')
+_S_DOCS = ('Сверьте конверт v1 с описанием в docs/vpn/vpn-conflicts.md.',
+           'Compare the envelope v1 with docs/vpn/vpn-conflicts.md.')
 
 # Hints that depend on the OS of the export. Keys are referenced by the guides below.
 OS_HINTS = {

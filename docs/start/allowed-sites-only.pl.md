@@ -2,50 +2,71 @@
 layout: guide
 lang: pl
 title: "Otwierają się tylko dozwolone strony"
-description: "Sprawdź, czy Twoja sieć ma listę dozwolonych stron i co możesz z tym zrobić."
+description: "Sprawdź, czy Twoja sieć wpuszcza tylko na niektóre strony i co możesz jeszcze zrobić."
 entrance: open
-order: 9
+order: 10
 ---
 
 # Otwierają się tylko dozwolone strony
 
 [English](allowed-sites-only.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Potrzebujesz wersji nowszej niż 3.3.3.** Numer Twojej wersji widać na dole strony aplikacji. Jeśli na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases) nie ma nic nowszego, tych przycisków nie ma jeszcze w aplikacji.
-<!-- {% endcomment %} -->
+W niektórych sieciach otwierają się tylko strony z zatwierdzonej listy, na przykład banki, strony urzędów i kilku dużych firm z Twojego kraju. Pozostałe strony się nie ładują. Zwykłe serwery również nie odpowiadają. Najczęściej zdarza się to w sieciach komórkowych.
 
-W niektórych sieciach komórkowych otwierają się tylko strony z zatwierdzonej listy: urzędów, banków i kilku dużych firm. Reszta nie odpowiada, zwykłe klucze też nie.
-
-**Nikt nie może zagwarantować wyjścia z takiej sieci, ta aplikacja też nie.** Decyduje jedno: czy sieć przepuszcza adres **serwera wejściowego**, czyli pierwszego serwera, z którym się łączysz. To zależy od operatora i regionu i może się zmienić w ciągu jednego dnia.
+**Nikt nie może obiecać, że uda się ominąć takie ograniczenie. Aplikacja również tego nie zagwarantuje.** Zależy to od operatora i regionu, a sytuacja może zmienić się w ciągu jednego dnia.
 
 **Potrzebny przycisk: Sprawdź, czy otwierają się tu tylko dozwolone strony**
 
-## Co sprawdzić najpierw
+## Na telefonie z Androidem
 
-1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz w ustawieniach hotspot (na iPhonie **Hotspot osobisty**). Na komputerze wybierz ten telefon na liście sieci Wi-Fi. Komputer korzysta teraz z internetu komórkowego.
-2. W Proxy Workbench wybierz **Otwarty internet** i kliknij **Dlaczego ta strona się nie otwiera?**
-3. Kliknij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
+Nasza aplikacja [Workbench VPN](phone-android.pl.md) sprawdza sieć bezpośrednio w telefonie. Nie potrzebujesz komputera.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Odpowiedź na pytanie, czy w sieci działa lista dozwolonych stron -->
+1. Wyłącz Wi-Fi i każdy VPN: telefon będzie teraz korzystać z internetu komórkowego.
+2. Otwórz aplikację i naciśnij **Więcej**, potem **Pomoc** i **Strona się nie otwiera?**.
+3. Otwórz **Więcej** i naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony**.
+4. Przeczytaj odpowiedź.
+   - **„Inne strony też się otwierają. Ta sieć nie ma listy dozwolonych stron”.** Naciśnij **Start** i **Połącz**: wystarczy jeden przycisk.
+   - **„W tej sieci otwierają się teraz tylko dozwolone strony. Spróbuj innej sieci, na przykład domowego Wi-Fi”.** Przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Sprawdź samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
+5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**.
+6. Nie masz innej sieci? Naciśnij tutaj **Połącz**. Aplikacja spróbuje użyć wcześniej zapisanych serwerów.
 
-- **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [zwykły klucz](i-have-a-key.pl.md).
-- **„W tej sieci otwierają się teraz tylko dozwolone strony”.** Najpierw spróbuj innej sieci. W domowym internecie często nie ma takiej listy. Nie masz innej sieci? Poproś osobę, która dała Ci klucz, o taki, który jest przeznaczony dla sieci z listą dozwolonych stron.
+**Przygotuj zawczasu.** Raz zezwól na darmowe serwery przyciskiem **Rozumiem, połącz**, a potem od czasu do czasu otwieraj aplikację przez Wi-Fi. Raz dziennie odświeża zapas do 100 działających serwerów, jeśli są listy dla takiej sieci.
 
-Nie masz komputera? Jeśli w telefonie strona Twojego banku się otwiera, a `wikipedia.org` i `github.com` nie, wygląda to na listę dozwolonych stron.
+## Na komputerze
 
-## Zanim zapłacisz za własny serwer wejściowy
+1. W telefonie wyłącz Wi-Fi i każdy VPN, a potem włącz hotspot (na iPhonie **Hotspot osobisty**). Połącz z nim komputer: będzie teraz korzystać z internetu komórkowego.
+2. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Naciśnij **Strona się nie otwiera?**
+4. Naciśnij **Sprawdź, czy otwierają się tu tylko dozwolone strony** i przeczytaj odpowiedź.
+   - **„Ta sieć nie ma listy dozwolonych stron”.** Wystarczy [jedno naciśnięcie](connect.pl.md).
+   - **„W tej sieci otwierają się teraz tylko strony z listy dozwolonych”.** Przejdź do kroku 5.
+   - **Brak jasnej odpowiedzi.** Na razie aplikacja zna listę dozwolonych stron tylko dla jednego kraju. W pozostałych krajach sprawdź to samodzielnie: jeśli otwiera się strona banku, ale `wikipedia.org` i `github.com` nie, przejdź do kroku 5.
+5. Połącz się z inną siecią, na przykład z domowym Wi-Fi, i naciśnij **Połącz**. W domowym internecie często nie ma takiej listy.
+6. Nie masz innej sieci? Naciśnij **Połącz** tutaj. Aplikacja spróbuje użyć serwerów zapisanych wcześniej.
 
-- **Ile to kosztuje.** Płacisz za dwa serwery: jeden za granicą, a drugi w kraju. Każdy adres, który nie przejdzie, też kosztuje. Wybierz opłatę za godziny i ustal sobie limit wydatków.
-- **Kto będzie wiedzieć, kim jesteś.** Firma hostingowa w kraju, czyli ta, która wynajmuje serwer, wie, komu go wynajmuje, i może powiedzieć o tym władzom. Aplikacja nie może tego ukryć. W Rosji takie firmy od grudnia 2023 roku [muszą ustalać tożsamość klientów](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-29112023-n-2011-ob-utverzhdenii/).
-- **Szanse mogą być mniejsze niż wcześniej.** W styczniu 2026 roku [prasa podała](https://kod.ru/vpn-fail-bely-spisok), że wiele takich serwerów przestało działać. Przyczyny oficjalnie nie potwierdzono.
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Wynik sprawdzania, czy sieć ma listę dozwolonych stron" width="440">
 
-Mimo to chcesz spróbować? Przejdź do instrukcji [Własny serwer wejściowy](own-entry-server.pl.md).
+Nie masz komputera pod ręką i używasz iPhone’a? Jeśli w telefonie otwiera się strona Twojego banku, ale `wikipedia.org` i `github.com` nie, prawdopodobnie działa taka lista.
+
+## Przygotuj się, póki internet działa
+
+W takiej sieci nie da się już nic pobrać, dlatego aplikacja na komputerze zapisuje serwery wcześniej.
+
+1. Naciśnij raz **Połącz** i zezwól na użycie darmowych serwerów przyciskiem **Rozumiem, połącz**.
+2. Od czasu do czasu uruchamiaj aplikację. Raz dziennie odświeża ona zapas, do 200 działających serwerów, i przechowuje go na Twoim komputerze.
+3. Przekaż zapas komuś bliskiemu: [przekaż aplikację bez internetu](without-internet.pl.md).
+
+Gdy sieć działa, nie wiadomo, które serwery połączą się po wprowadzeniu ograniczeń. Niektóre mogą działać, a czasem nie zadziała żaden.
+
+## Ostatnia możliwość: własny serwer wejściowy
+
+Wynajmujesz dwa serwery: jeden za granicą, drugi w kraju. To kosztuje, a każdy adres, który nie zadziała, również kosztuje. Firma hostingowa w kraju wie, kto wynajmuje serwer, i może mieć obowiązek przekazać tę informację władzom. Zasady różnią się w zależności od kraju, więc najpierw sprawdź, jakie obowiązują u Ciebie. [Jak to działa](own-entry-server.pl.md)
 
 ## Jeśli się nie udało
 
-- **Sprawdzenie nie daje jasnej odpowiedzi.** Poczekaj kilka minut i spróbuj ponownie. Ograniczenia pojawiają się i znikają.
-- **Wczoraj działało.** Lista się zmienia. Powtórz sprawdzenie i jeszcze raz spróbuj innej sieci.
+- **Sprawdzenie nie daje jasnej odpowiedzi.** W większości krajów to na razie normalne: sprawdź to samodzielnie, jak opisano wyżej. W przeciwnym razie poczekaj kilka minut i spróbuj ponownie. Ograniczenia mogą się pojawiać i znikać.
+- **Wczoraj działało.** Lista się zmienia. Jeszcze raz spróbuj połączyć się z inną siecią.
 - **Chcesz tylko zadzwonić lub napisać.** Do zwykłych rozmów telefonicznych i SMS-ów internet nie jest potrzebny.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1,4 +1,18 @@
 ---
 layout: doc
 ---
+{%- comment -%}
+On GitHub a line under the heading leads to the other languages. Here the menu does that,
+so the line goes when nothing but names of languages is in it.
+{%- endcomment -%}
+{%- assign head = content | split: "</h1>" -%}
+{%- assign line = head[1] | split: "</p>" | first -%}
+{%- assign left = line | strip_html | remove: "·" -%}
+{%- for item in site.languages -%}{%- assign left = left | remove: item.name -%}{%- endfor -%}
+{%- assign left = left | strip -%}
+{%- if left == "" and line contains "<a " -%}
+{%- capture whole -%}{{ line }}</p>{%- endcapture -%}
+{{ content | remove_first: whole }}
+{%- else -%}
 {{ content }}
+{%- endif -%}

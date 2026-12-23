@@ -2,7 +2,7 @@
 {%- assign own = t[key] -%}
 {%- assign title = page.title -%}
 {%- assign description = page.description -%}
-{%- if own.title -%}{%- assign title = early.title | default: own.title -%}{%- assign description = early.description | default: own.description -%}{%- endif -%}
+{%- if own.title -%}{%- assign title = own.title -%}{%- assign description = own.description -%}{%- endif -%}
 {%- unless description -%}
   {%- comment -%}A document without a description gets its first real paragraph.{%- endcomment -%}
   {%- assign paragraphs = content | split: "<p>" -%}
@@ -22,19 +22,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#090d13" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f8f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#080c12" media="(prefers-color-scheme: dark)">
   <title>{{ title | strip_html | escape_once }}</title>
   <meta name="description" content="{{ description | escape_once }}">
   <link rel="canonical" href="{{ address }}">
   {%- capture alternates -%}
     {%- for item in site.languages -%}
       {%- capture there -%}|{{ stem }}.{{ item.code }}.{%- endcapture -%}
-      {%- capture plain_md -%}|{{ stem }}.md|{%- endcapture -%}
       {%- capture plain_html -%}|{{ stem }}.html|{%- endcapture -%}
       {%- assign target = "" -%}
       {%- if paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
-      {%- elsif item.code == "en" -%}{%- if paths contains plain_md or paths contains plain_html -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}{%- endif -%}
+      {%- elsif item.code == "en" -%}{%- if paths contains plain_html -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}{%- endif -%}
       {%- endif -%}
       {%- unless target == "" -%}{{ item.code }} {{ target | absolute_url | replace: "/index.html", "/" }}|{%- endunless -%}
     {%- endfor -%}

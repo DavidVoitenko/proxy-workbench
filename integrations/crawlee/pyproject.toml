@@ -17,7 +17,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/DavidVoitenko/proxy-workbench"
-Documentation = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md"
+Documentation = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/crawlee.md"
 Issues = "https://github.com/DavidVoitenko/proxy-workbench/issues"
 
 [tool.setuptools]

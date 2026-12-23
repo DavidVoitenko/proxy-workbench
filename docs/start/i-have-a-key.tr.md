@@ -1,49 +1,48 @@
 ---
 layout: guide
 lang: tr
-title: "Anahtarım var, bağlanmak istiyorum"
-description: "Size verilen anahtarı yapıştırın, tek bir düğmeye basın ve engellenen siteleri açın."
-entrance: open
-order: 2
+title: "Deneyimli kullanıcılar için: kendi sunucunuzu bağlayın"
+description: "Kendi sunucunuzdan veya VLESS, Shadowsocks ve Trojan bağlantılarından birini yapıştırıp bağlanın."
+entrance: expert
+order: 30
 ---
 
-# Anahtarım var, bağlanmak istiyorum
+# Deneyimli kullanıcılar için: kendi sunucunuzu bağlayın
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Başlamak için buna ihtiyacınız yok: [tek düğme](connect.tr.md) kendi başına ücretsiz sunucular bulur. VPN mi satın aldınız? O VPN'in uygulamasını kullanın. Bu sayfa kendi sunucusunu işletenler içindir.
 
-Anahtar, bilgisayarınızın başka bir ülkedeki bir sunucuyu kullanmasını sağlayan bir satır yazıdır. Engellenen siteler de böylece bu sunucu üzerinden açılır. Anahtarı bir VPN hizmetinden, bir tanıdığınızdan veya [kendi sunucunuzdan](own-server.tr.md) alırsınız.
+A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` veya `wireguard://` ile başlayan bir bağlantı alırsınız. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu getirebilir. Henüz sunucunuz yok mu? [Uygulama sizin için kurar](own-server.tr.md).
 
-**Size gereken düğme: Bağlan**
+**Size gereken düğme: Denetle ve bağlan**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve solda **Açık internet** bölümünü seçin. İlk seferinde **Engellenen siteleri açmak** seçeneğine tıklayın. Uygulama sizde henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Anahtarın tamamını, ilk harfinden son harfine kadar kopyalayın. `vless://`, `ss://`, `trojan://` veya benzer bir şeyle başlar.
-3. Anahtarı büyük kutuya yapıştırın ve **Anahtar ekle** düğmesine tıklayın. Büyük, yeşil bir düğme çıkar. Proxy de olur, satıcının yazdığı biçimde: `adres:port:kullanıcı:parola`, tablo veya “Login: …” gibi satırlar.
-4. O düğmeye tıklayın. Üzerinde **Bağlan** yazar. İlk seferinde **İndir ve bağlan** yazar: uygulama kendi eksik parçasını indirir, yaklaşık 20 MB. Bu normaldir.
-5. **Bağlandı. Siteleri açabilirsiniz** yazısını bekleyin.
-6. Daha önce açılmayan siteyi açın.
+1. Satırın tamamını, ilk harfinden son harfine kadar kopyalayın.
+2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. **Kendi proxy’m var** düğmesine basın. Açılan alana sunucu bağlantıları da yazılabilir.
+4. Satırı yapıştırın. Uygulama ne olduğunu anladığını size söyler.
+5. **Denetle ve bağlan** düğmesine basın. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.
+6. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Uygulamada şu yazıyor: Bağlandı. Siteleri açabilirsiniz -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Denetle ve bağlan düğmesinin bulunduğu alan" width="440">
 
-**İşiniz bitti mi? Her zaman Bağlantıyı kes düğmesine tıklayın.** Siz bağlıyken uygulama bilgisayarın ağ ayarlarını değiştirir. Bir çökmeden veya elektrik kesintisinden sonra internet yoksa uygulamayı başlatın: ayarları eski hâline getirir. **Ayarları geri yükle** düğmesini görürseniz ona tıklayın. Bu paragrafın fotoğrafını çekin: internet yokken bu sayfayı açamazsınız. Uygulamayı bağlantıyı kesmeden mi kapattınız? Bir sonraki açılışta kendiliğinden bağlanır.
+**Bilmeniz gereken bir şey var.** Sunucunuzun barındırma şirketi trafiğin nereye gittiğini görür. Bağlantı sunucunuzu açar; bunu kendinize saklayın.
 
-> Sunucunun sahibi hangi siteleri açtığınızı görebilir. Yalnızca güvendiğiniz kişilerin ve hizmetlerin anahtarlarını kullanın.
->
-> Bu proje anahtar satmaz ve göndermez. Size anahtar vermek için hiç kimsenin SMS ile gelen koda veya banka parolanıza ihtiyacı yoktur. Bunları isteyen kişi dolandırıcıdır.
+## Birden fazla sunucu
+
+- İstediğiniz kadar sunucu ekleyebilirsiniz. Uygulama en hızlısını kullanır, çalışmazsa diğerine geçer.
+- Kendi sunucularınız her zaman ücretsiz sunuculardan önce kullanılır.
+- Sunucu bildiriyorsa `https://` bağlantısında kalan veri miktarı ve bitiş tarihi de görünür.
+- Sunucuları telefona aktarmak için [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasına bakın.
 
 ## İşe yaramadıysa
 
-- **Size `https://` ile başlayan bir bağlantı verildi.** Anahtar diye verildiyse bu bir aboneliktir: aynı şekilde yapıştırın, bir seferde birkaç anahtar getirir. Sıradan bir sitenin adresi buraya uymaz.
-- **“Bu bir anahtara benzemiyor.”** Satırın bir parçası eksik. Yeniden kopyalayın.
-- **“Hiçbir anahtar yanıt vermedi.”** Sunucu kapalı veya engellenmiş. Başka bir anahtar isteyin ya da [ağın neyi engellediğini öğrenin](site-does-not-open.tr.md).
-- **“Bağlantı bileşeni indirilemedi.”** Bu parça GitHub'dan gelir, ağınız da GitHub'ı engelliyor olabilir. Başka bir ağ deneyin, örneğin telefonunuzun mobil internetini.
-- **Mac parolanızı istiyor.** Bazı Mac'ler ağ ayarları değişmeden önce bunu yapar. Pencere sisteme aittir, uygulama parolayı görmez.
-- **Bir banka veya devlet hizmeti açılmıyor.** Onu kullanırken **Bağlantıyı kes** düğmesine tıklayın. Bir dahaki sefere bununla uğraşmamak için **Anahtarlar ve ayarlar**, ardından **Hangi siteler bağlantıdan geçsin** bölümünü açın. **Şunlar dışında hepsi** seçeneğini seçin, siteyi yazın ve **Kaydet** düğmesine tıklayın.
-- **Bir program hâlâ hiçbir şey açmıyor.** “Bağlandı” yazısı tarayıcılar ve çoğu program için geçerlidir. Bazı programlar bilgisayarın ayarlarına bakmaz ve eskisi gibi anahtarı kullanmadan internete çıkar. **Ayrıntılar** bölümünü açın ve oradaki **Yerel adres** bilgisini o programın proxy ayarlarına girin.
+- **Uygulama satırı tanımıyor.** Bir bölümü eksik olabilir. Yeniden kopyalayın.
+- **Dosya veya kare kodlu bir resim var.** Android telefonda **Daha fazla**, ardından **Kendi proxy’m** ve **QR kodu tara** düğmelerine basın. Bilgisayarda bağlantıyı metin olarak yapıştırın. Adı `.pwopen` ile biten dosyayı aynı yerden açabilirsiniz: **Başka neler uygun?**, ardından **Dosyayı aç** düğmesine basın.
+- **Hiçbir sunucu yanıt vermedi.** Sunucu kapalı veya burada engellenmiş olabilir. Barındırma şirketinin panelinden kontrol edin ya da [yeniden kurun](own-server.tr.md).
+- **Sunucu bağlantınıza izin vermedi.** Bağlantının süresi dolmuş. Sunucudan yenisini alın.
+- **Kullanıcı adı ve parolası olan bir proxy'niz var.** [Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md) sayfasına bakın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

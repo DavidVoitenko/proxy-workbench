@@ -1,4 +1,4 @@
-"""Opt-in extension checks with disposable profiles. See docs/browser-extension.md."""
+"""Opt-in extension checks with disposable profiles. See docs/automation/browser-extension.md."""
 import base64
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone

@@ -4,39 +4,48 @@ lang: en
 title: "One address for my program"
 description: "Enter one address in your program, and the app changes the proxies behind it."
 entrance: proxies
-order: 14
+order: 22
 ---
 
 # One address for my program
 
 [Русский](one-address.ru.md)
 
-You do not have to change proxies by hand. Enter one address in your program, once. Each new connection goes through the next proxy that works, and the app skips the ones that fail.
+You do not have to change proxies by hand. Enter the address, the login and the password in your program once. Each new connection goes through the next proxy that works, and the app skips the ones that fail.
 
 First [find free proxies](find-free-proxies.md) or [check your own list](check-my-list.md): the app needs at least one that works.
 
-> **Do not set this address in your everyday browser.** Strangers run free proxies. Never open your mail, your bank or state services through them.
-
-**The button you need: Copy address**
+**The button you need: Copy**
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Rotating Gateway** on the left. At the top you see **Online** and an address, usually `127.0.0.1:8899`.
-2. It says **Offline**? Click **Start rotating proxy**.
-3. Click **Copy address**.
-4. Open the proxy settings of your program. Choose the type **SOCKS5** or **HTTP**. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows.
-5. In that program, open any page that shows your IP address. It should not be your own.
+1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
+2. It says **Off**? Turn on the switch next to it.
+3. Press **Copy** next to the address.
+4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**.
+5. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows. Copy the login and the password from the same page too: the address does not work without them. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it.
+6. In that program, open any page that shows your IP address. It should not be your own.
 
-![The Rotating Gateway page before the start, with the button Start rotating proxy](../assets/screenshots/gateway-dark.png)
+![The page with the address for your programs](../assets/screenshots/open/gateway.webp)
 
-Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer.
+Keep Proxy Workbench running while your program works. You may close its page in the browser. The address is open only to this computer. The password stays the same after a restart, so you enter it once. Does somebody else know it? Press **New password** next to it, then enter the new one in your program.
+
+**One thing to know.** Strangers run free proxies. Do not set this address in your everyday browser, and never open your mail or bank through it.
+
+## When you need more
+
+- **Another address on errors, every few minutes or at once when you ask.** See [Change the exit automatically](../gateway/exit-rotation.md).
+- **The same address for a while.** Put a session name into the login. See [the manual](../program/manual.en.md#gateway).
+- **One port for each country or task.** See [Group ports](../gateway/group-ports.md).
+- **Your own and paid proxies too.** Add them in [My proxies](../proxies/personal.md) and switch them on [in the same settings](../gateway/exit-rotation.md).
 
 ## If it did not work
 
-- **“Proxies in pool” shows 0.** No proxy works at the moment. Search or check again.
+- **“Proxies in pool” shows 0.** You see it under **More settings**. No proxy works at the moment: search or check again.
 - **The program cannot connect at all.** Compare the address and the port with those in the app. Try the other type, HTTP or SOCKS5.
 - **Some sites open and others do not.** A proxy that opens one site may be blocked by another. Check the proxies against the site you need.
-- **Your program is a script.** See ready examples for [several languages](../clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
+- **Your program is a script.** See ready examples for [several languages](../automation/clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
+- **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
 - **You want to go back.** Turn the proxy off in the settings of your program.
 
-Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

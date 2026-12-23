@@ -1,9 +1,8 @@
 {%- comment -%}
-Values every page needs: `lang`, the texts `t`, the list of page paths, the address
-of this page in other languages, whether the next version is out and `early`:
-the texts that replace the ones of this page until then.
+Values every page needs: `lang`, the texts `t`, the texts `f` that the README has too,
+the list of page paths and the address of this page in other languages.
 {%- endcomment -%}
-{%- assign stem = page.path | remove: ".md" | remove: ".html" -%}
+{%- assign stem = page.url | remove_first: "/" | remove: ".html" -%}{%- if stem == "" -%}{%- assign stem = "index" -%}{%- endif -%}
 {%- assign tail = stem | split: "." | last -%}
 {%- assign lang = page.lang -%}
 {%- for item in site.languages -%}
@@ -20,18 +19,13 @@ the texts that replace the ones of this page until then.
 {%- endunless -%}
 {%- assign t = site.data.site[lang] -%}
 {%- unless t -%}{%- assign t = site.data.site.en -%}{%- endunless -%}
-{%- assign paths = site.pages | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
+{%- assign front = site.data.front -%}
+{%- assign f = front.texts[lang] -%}
+{%- unless f -%}{%- assign f = front.texts.en -%}{%- endunless -%}
+{%- assign paths = site.pages | map: "url" | join: "|" | prepend: "|" | append: "|" | replace: "|/", "|" | replace: "||", "|index.html|" -%}
 {%- assign shots = site.static_files | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
 {%- assign key = page.key -%}
-{%- if page.path == "guides.md" -%}{%- assign key = "guides" -%}{%- endif -%}
+{%- if page.url == "/guides.html" -%}{%- assign key = "guides" -%}{%- endif -%}
 {%- assign repo = site.repo_url -%}
 {%- assign version = site.release.version -%}
-{%- assign now = version | split: "." -%}
-{%- assign now = now[0] | times: 100 | plus: now[1] | times: 100 | plus: now[2] -%}
-{%- assign due = site.release.next_since | split: "." -%}
-{%- assign due = due[0] | times: 100 | plus: due[1] | times: 100 | plus: due[2] -%}
-{%- assign next_out = false -%}
-{%- if now >= due -%}{%- assign next_out = true -%}{%- endif -%}
-{%- assign early = nil -%}
-{%- unless next_out -%}{%- assign early = t.before[key] -%}{%- endunless -%}
 {%- assign files = repo | append: "/releases/download/v" | append: version | append: "/" -%}

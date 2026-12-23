@@ -21,14 +21,17 @@ from proxy_workbench.workspace_yaml import loads_yaml
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 TEXTS = DOCS / '_data' / 'site'
+#: The folders of docs/ are for GitHub. On the site a page keeps its address without a folder, only start/ is one.
+SOURCES = {(f'start/{path.name}' if path.parent.name == 'start' else path.name): path
+           for path in DOCS.rglob('*') if path.suffix in ('.md', '.html') and path.parent.name not in ('readme', 'contributing', '_layouts', '_includes')}
 PAGES = {'index': 'home', 'open': 'open', 'proxies': 'proxies', 'features': 'features',
          'download': 'download', 'guides': 'guides', 'try': 'try'}
 # Fields that name a page, a section or a picture. They are the same in every language.
 FIXED = {'id', 'path', 'also', 'shot', 'update_path', 'update_anchor'}
 OUTSIDE = re.compile(r'''(?:src|srcset|action)=["']\s*(?:https?:)?//|@import|url\((?!#|%23)|'''
                      r'''<link[^>]+rel=["'](?:stylesheet|preload|preconnect)[^>]+href=["']\s*(?:https?:)?//''', re.I)
-TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png'}
-FEATURE_STATES = {'released', 'next', 'simulated_only'}
+TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png',
+         '.webp': 'image/webp'}
 
 
 def load(path):
@@ -67,7 +70,7 @@ def load_text(text):
 
 def target_exists(path, lang):
     names = [f'{path}.{lang}.md', f'{path}.{lang}.html', f'{path}.en.md', f'{path}.md', f'{path}.html']
-    return any((DOCS / name).is_file() for name in names)
+    return any(name in SOURCES for name in names)
 
 
 class SiteSources(unittest.TestCase):
@@ -93,10 +96,10 @@ class SiteSources(unittest.TestCase):
             for page, key in PAGES.items():
                 name = f'{page}.html' if code == 'en' else f'{page}.{code}.html'
                 if name == 'guides.html':       # The English list opens the older guides.md.
-                    self.assertTrue((DOCS / 'guides.md').is_file())
+                    self.assertTrue((DOCS / 'pages/guides.md').is_file())
                     continue
                 with self.subTest(page=name):
-                    fields = front_matter(DOCS / name)
+                    fields = front_matter(SOURCES[name])
                     self.assertEqual((fields['lang'], fields['key']), (code, key))
                     self.assertTrue((DOCS / '_layouts' / f'{fields["layout"]}.html').is_file())
 
@@ -110,38 +113,14 @@ class SiteSources(unittest.TestCase):
                     self.assertLessEqual(len(title), 85)
                     self.assertTrue(20 <= len(about) <= 175, len(about))
                     seen.update({(code, title), (code, about)})
-            for page, early in data.get('before', {}).items():
-                with self.subTest(code=code, before=page):
-                    self.assertLessEqual(len(early.get('title', '')), 85)
-                    self.assertLessEqual(len(early.get('description', '')), 175)
         self.assertEqual(len(seen), 2 * len(PAGES) * len(self.languages))
-
-    def test_nothing_is_promised_before_its_release(self):
-        """Until next_since is out, the pages say first what the published version does."""
-        note = (DOCS / '_includes/next-note.html').read_text(encoding='utf-8')
-        self.assertIn('{%- unless next_out -%}', note)
-        self.assertIn('{{ repo }}/releases', note)
-        now, coming = (tuple(map(int, self.config['release'][name].split('.'))) for name in ('version', 'next_since'))
-        if now >= coming:
-            self.skipTest('that version is out, the texts may be deleted')
-        for code, data in self.languages.items():
-            before = data['before']
-            with self.subTest(code=code):
-                self.assertTrue({'title', 'description', 'heading', 'heading_2', 'lead', 'install'} <= set(before['home']))
-                for text in (before['home']['install'], before['download']['lead'], before['download']['android'],
-                             data['common']['next_note']):
-                    self.assertIn('{version}', text)
-                self.assertIn('Trojan/TLS', before['download']['android'])
-        page = (DOCS / '_layouts/open.html').read_text(encoding='utf-8')
-        button = page.index('path="download"')
-        self.assertIn('{% if next_out %}', page[:button])
-        self.assertIn('next-note.html', page[button:page.index('</section>')])
 
     def test_the_two_parts_have_one_name_each(self):
         for code, data in self.languages.items():
             with self.subTest(code=code):
                 self.assertEqual(set(data['jobs']), {'open', 'proxies'})
-        for name in ('_includes/header.html', '_includes/guides-index.html', '_layouts/home.html', '_layouts/features.html'):
+        self.assertIn('t.jobs[job]', (DOCS / '_layouts/home.html').read_text(encoding='utf-8'))
+        for name in ('_includes/header.html', '_includes/guides-index.html', '_layouts/features.html'):
             text = (DOCS / name).read_text(encoding='utf-8')
             self.assertIn('t.jobs.open', text, name)
             self.assertIn('t.jobs.proxies', text, name)
@@ -154,6 +133,11 @@ class SiteSources(unittest.TestCase):
         self.assertEqual((args.url, args.want, args.check_as_collected, args.cancel_on_goal),
                          ('https://example.com/', 5, True, True))
 
+    def test_links_out_of_the_docs_lead_to_github(self):
+        layout = (DOCS / '_layouts/doc.html').read_text(encoding='utf-8')
+        self.assertIn('''{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: ''', layout)
+        self.assertEqual(re.findall(r'\{\{ content', layout), [])
+
     def test_named_pages_exist(self):
         for code, data in self.languages.items():
             for trail, text in texts(data):
@@ -161,7 +145,13 @@ class SiteSources(unittest.TestCase):
                 if field in {'path', 'also', 'setup_path', 'update_path', 'android_path'} and text != 'ask':
                     self.assertTrue(target_exists(text, code), f'{code} {trail}: {text}')
                 if field == 'shot':
-                    self.assertTrue((DOCS / f'assets/screenshots/{text}-dark.png').is_file(), text)
+                    for ending in ('.webp', '.ru.webp'):
+                        self.assertTrue((DOCS / f'assets/screenshots/{text}{ending}').is_file(), text)
+
+    def test_the_copy_before_an_update_is_the_complete_one(self):
+        download = self.languages['en']['download']
+        self.assertEqual(f"docs/program/{download['update_path']}.md#{download['update_anchor']}",
+                         load(ROOT / 'packaging' / 'readme' / 'common.yml')['links']['backup']['default'])
 
     def test_version_and_sources_come_from_the_product(self):
         release = self.config['release']
@@ -170,21 +160,21 @@ class SiteSources(unittest.TestCase):
         self.assertEqual(release['sources'], sum(item['enabled_by_default'] for item in catalog['sources']))
         shared = ROOT / 'packaging/readme/common.yml'
         if shared.is_file():
-            readme = load(shared)
-            self.assertEqual(release['next_since'], readme['open_internet_since'])
-            self.assertEqual(self.config['languages'], readme['languages'])
+            self.assertEqual(self.config['languages'], load(shared)['languages'])
 
     def test_nothing_is_loaded_from_another_site(self):
-        files = [*DOCS.glob('*.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
-                 DOCS / 'site.css', DOCS / 'roadmap.css', DOCS / 'demo.css']
+        # demo.html and demo.css have their own check in test_offline_demo.py.
+        files = [*(path for path in [*DOCS.glob('*.html'), *DOCS.glob('pages/*.html')] if path.name != 'demo.html'), *(DOCS / '_layouts').glob('*.html'), *(DOCS / '_includes').glob('*.html'),
+                 DOCS / 'site.css', DOCS / 'development/roadmap.css']
         for path in files:
             with self.subTest(path=path.name):
                 self.assertNotRegex(path.read_text(encoding='utf-8'), OUTSIDE)
 
     def test_old_sections_of_the_home_page_stay(self):
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
-        for anchor in ('install', 'vpn', 'api', 'workflow', 'workspace', 'documentation'):
+        for anchor in ('install', 'api', 'workflow', 'workspace', 'documentation'):
             self.assertEqual(home.count(f'id="{anchor}"'), 1, anchor)
+        self.assertIn('assign anchor = "vpn"', home)
 
     def test_download_page_warns_first_and_names_real_files(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
@@ -196,14 +186,10 @@ class SiteSources(unittest.TestCase):
                         "sha256sum 'FILE'"):
             self.assertIn(command, page)
         published = asset_names(f'v{PRODUCT_VERSION}') | {'SHA256SUMS'}
-        # The files of the next release appear only together with it.
-        coming = ''.join(re.findall(r'\{%-? if next_out -?%\}(.*?)\{%', page, re.S))
         names = re.findall(r'\{\{ files \}\}([^"]+)"', page)
         self.assertGreater(len(names), 8)
         for name in names:
             with self.subTest(name=name):
-                if 'AppImage' in name and f'}}}}{name}"' in coming:
-                    continue
                 self.assertIn(name.replace('{{ version }}', PRODUCT_VERSION), published)
 
     def test_checksums_belong_to_the_published_files(self):
@@ -218,7 +204,6 @@ class SiteSources(unittest.TestCase):
         if f'-{PRODUCT_VERSION}-' not in rows[0][1]:
             self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         self.assertLessEqual(names, asset_names(f'v{PRODUCT_VERSION}'))
-        page = re.sub(r'\{%-? if next_out -?%\}.*?\{%-? endif -?%\}', '', page, flags=re.S)
         linked = {name.replace('{{ version }}', PRODUCT_VERSION) for name in re.findall(r'\{\{ files \}\}([^"]+)"', page)}
         self.assertLessEqual({name for name in linked if not name.endswith(('.sha256', 'SHA256SUMS'))}, names)
 
@@ -233,27 +218,26 @@ class SiteSources(unittest.TestCase):
                 self.assertIn(marker, text)
 
     def test_roadmap_keeps_its_address_and_scripts(self):
-        page = (DOCS / 'roadmap.html').read_text(encoding='utf-8')
+        page = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         self.assertIn('layout: base', page)
-        for part in ('id="items"', 'id="search"', 'id="rows"', '"roadmap-data.js"', '"roadmap.js"'):
+        for part in ('id="items"', 'id="search"', 'id="rows"', '"development/roadmap-data.js"', '"development/roadmap.js"'):
             self.assertIn(part, page)
 
-    def test_functions_follow_the_contract_of_the_page(self):
-        path = DOCS / '_data/features.yml'
-        if not path.is_file():
-            self.skipTest('docs/_data/features.yml is not written yet, the page shows its short lists')
-        data = load(path)
-        groups = [group['id'] for group in data['groups']]
-        self.assertEqual(len(groups), len(set(groups)))
-        ids = [item['id'] for item in data['functions']]
-        self.assertEqual(len(ids), len(set(ids)))
-        for item in data['functions']:
-            with self.subTest(id=item['id']):
-                self.assertIn(item['entrance'], {'open', 'proxies', 'both'})
-                self.assertIn(item['group'], groups)
-                self.assertIn(item['status'], FEATURE_STATES)
-                for code in self.languages:
-                    self.assertTrue(item['title'][code].strip() and item['benefit'][code].strip())
+    def test_the_front_page_tells_the_story_of_the_readme_in_its_order(self):
+        front = json.loads((DOCS / '_data/front.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(front['texts']), set(self.languages))
+        english = front['texts']['en']
+        for code, own in front['texts'].items():
+            self.assertEqual(set(own), set(english), code)
+            self.assertEqual(set(front['names'][code]), {key for part in front['parts'] for key in part['lines']}, code)
+            for key, text in own.items():
+                self.assertNotRegex(text, r'\]\(@|\]\(docs/|\.md[)#]|\{\w+\}', f'{code} {key}')
+        home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
+        order = [home.index(part) for part in ('intro.line', 'readme/connected-light', 'id="workflow"', 'id="choice"', 'id="functions"',
+                                               'id="phones"', 'id="limits"')]
+        self.assertEqual(order, sorted(order))
+        for name in ('home', 'features'):
+            self.assertIn('front.parts', (DOCS / f'_layouts/{name}.html').read_text(encoding='utf-8'), name)
 
 
 class Page(HTMLParser):
@@ -302,6 +286,8 @@ class BuiltSite(unittest.TestCase):
         cls.pages = {path.relative_to(cls.folder).as_posix(): Page(path.read_text(encoding='utf-8'))
                      for path in cls.folder.rglob('*.html')}
         codes = [path.stem for path in TEXTS.glob('*.yml')]
+        # Until the checksums of this version are copied into _config.yml, the page can only show the steps by hand.
+        cls.sums = f'-{PRODUCT_VERSION}-' in config['release']['checksums'][0]
         cls.own = [f'{page}.html' if code == 'en' else f'{page}.{code}.html' for code in codes for page in PAGES]
 
     def local(self, page, link):
@@ -327,6 +313,10 @@ class BuiltSite(unittest.TestCase):
                 elif anchor and target.endswith('.html') and anchor not in self.pages[target].ids:
                     broken.append(f'{name}: no section {link}')
         self.assertEqual(broken, [])
+
+    def test_no_page_leads_out_of_the_site_by_a_relative_link(self):
+        for path in self.folder.glob('*.html'):
+            self.assertNotIn('href="../', path.read_text(encoding='utf-8'), path.name)
 
     def test_every_page_has_its_own_header_title_and_language(self):
         for name, page in self.pages.items():
@@ -390,8 +380,9 @@ class BuiltSite(unittest.TestCase):
                     self.assertTrue(button.is_visible())
                     self.assertLess(notice['y'] + notice['height'], button.bounding_box()['y'])
                     # The page checks a file itself. Without JavaScript the steps by hand are open.
-                    self.assertEqual(page.locator('label[for=picked]').is_visible(), script)
-                    self.assertEqual(page.locator('.sums').is_visible(), not script)
+                    self.assertEqual(page.locator('label[for=picked]').is_visible(), script and self.sums)
+                    self.assertEqual(page.locator('.sums').is_visible(), self.sums and not script)
+                    self.assertEqual(page.locator('#by-hand').get_attribute('open') is None, script and self.sums)
             context.close()
         self.assertEqual(outside, [])
 
@@ -416,6 +407,8 @@ class BuiltSite(unittest.TestCase):
         self.assertEqual(page.locator('.site-offer a').get_attribute('href'), urlsplit(self.root).path + 'download.ru.html')
         page.goto(self.root + 'download.ru.html')
         self.assertEqual(page.locator('.site-offer').count(), 0)
+        if not self.sums:
+            self.skipTest(f'the checksums of {PRODUCT_VERSION} are not in docs/_config.yml yet')
         before = len(sent)
         content = b'a downloaded file'
         name = page.locator('[data-sum]').first.locator('th').text_content()

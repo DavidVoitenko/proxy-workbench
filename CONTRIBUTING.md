@@ -1,15 +1,25 @@
 # Contributing to Proxy Workbench
 
-**English** · [Русский](CONTRIBUTING.ru.md) · [Українська](CONTRIBUTING.uk.md) · [Deutsch](CONTRIBUTING.de.md) · [Español](CONTRIBUTING.es.md) · [Français](CONTRIBUTING.fr.md) · [Italiano](CONTRIBUTING.it.md) · [Polski](CONTRIBUTING.pl.md) · [Português](CONTRIBUTING.pt.md) · [Türkçe](CONTRIBUTING.tr.md) · [日本語](CONTRIBUTING.ja.md) · [简体中文](CONTRIBUTING.zh-CN.md)
+**English** · [Русский](docs/contributing/CONTRIBUTING.ru.md) · [Українська](docs/contributing/CONTRIBUTING.uk.md) · [Deutsch](docs/contributing/CONTRIBUTING.de.md) · [Español](docs/contributing/CONTRIBUTING.es.md) · [Français](docs/contributing/CONTRIBUTING.fr.md) · [Italiano](docs/contributing/CONTRIBUTING.it.md) · [Polski](docs/contributing/CONTRIBUTING.pl.md) · [Português](docs/contributing/CONTRIBUTING.pt.md) · [Türkçe](docs/contributing/CONTRIBUTING.tr.md) · [日本語](docs/contributing/CONTRIBUTING.ja.md) · [简体中文](docs/contributing/CONTRIBUTING.zh-CN.md)
 
 Thanks for helping. Bug reports, new public proxy sources, translations, documentation and code are all welcome.
 
 ## Quick ways to help
 
-- **Report a bug:** open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) with your OS, the app version and what you expected to happen. The diagnostics in **How it works** help a lot.
-- **Suggest a source:** add it to [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) with the URL and the format it serves.
-- **Improve a translation.** Follow the [one-page translation guide](docs/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
-- **Pick up a task:** look for issues labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+**In five minutes, without code.** What you post on GitHub is public and shows your GitHub name. If that can harm you, do not post.
+
+- **[Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).** Four choices. The answers become the table [Where it works](README.md#where-it-works).
+- **[Vote for an idea](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)** with the arrow beside it, or add your own.
+- **[Send a list](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml)** of free proxies or servers that keeps itself up to date.
+- **[Name a phrase that sounds wrong](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml)** in your language.
+
+**With more time**
+
+- **Report a bug:** use the [form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=bug_report.yml) and name your system, the version and what you expected to happen. The diagnostics in **How it works** help a lot.
+- **Improve a translation.** Follow the [one-page translation guide](docs/development/translating.md). Run `python packaging/locale_coverage.py --summary` to see which of the 12 UI dictionaries need help.
+- **Take a task** with the label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) or [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), or an item on the [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
+
+Everybody whose change is merged is named in the text of the next version and shown on the front page. If you do not want that, say so in the pull request. Please read [how we treat each other](.github/CODE_OF_CONDUCT.md).
 
 ## Your first pull request
 
@@ -32,11 +42,18 @@ If you maintain a fork, review the recipient before enabling sponsorships.
 Workbench does not process payments, display affiliate offers or change
 the checks available to contributors.
 
+## For maintainers: the page on GitHub
+
+The files are in `packaging/community`. `python packaging/community/setup_github.py` compares the labels, the opening posts
+of the Discussions and the first tasks with the page and changes nothing. Name one part and add `--apply` to write it.
+Every Monday the workflow **Where it works** counts the network reports and refreshes the table and the pictures in the
+README. A report with the label `invalid` is left out. The text of a release names the people behind its commits by itself.
+
 ## Keep the guide current
 
 A change to user-visible behavior includes the matching documentation in
-the same pull request. Update [the English manual](docs/manual.en.md) and
-[the Russian manual](docs/manual.ru.md) together if the user action changes.
+the same pull request. Update [the English manual](docs/program/manual.en.md) and
+[the Russian manual](docs/program/manual.ru.md) together if the user action changes.
 Keep the same section identifiers in both languages so language switching
 preserves the reader’s place. Add a link to the specific guide in
 [the documentation index](docs/README.md) for a new feature. Label features
@@ -59,7 +76,7 @@ changes separately so reviewers can compare the two versions.
 
 ## Development setup
 
-Use Python 3.11 or newer and Git. The [API guide](docs/api.md) covers job submission, progress, results and retries.
+Use Python 3.11 or newer and Git. The [API guide](docs/automation/api.md) covers job submission, progress, results and retries.
 
 ```sh
 git clone https://github.com/DavidVoitenko/proxy-workbench.git
@@ -102,7 +119,7 @@ What you send is under the license of the folder that you change: GPL-3.0-only i
 
 - Send only what you wrote yourself or may pass on. For code of somebody else, name the author, the address and the license.
 - Do not copy code from `native/android-vpn` into other folders: the GPL would come along. The other direction is fine.
-- A new library may stop the build with "no known license". [What to do then](docs/licences.md#for-contributors).
+- A new library may stop the build with "no known license". [What to do then](docs/program/licences.md#for-contributors).
 
 ## Pull requests
 

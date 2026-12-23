@@ -1,0 +1,79 @@
+# Double protection: two servers instead of one
+
+[Русский](double-protection.ru.md) · [Privacy](../privacy.md#what-connects-and-how-to-opt-out)
+
+With one server its owner knows two things at once: your address and the sites that you open. With two servers nobody on the way knows both.
+
+| | Knows your address | Knows the sites |
+| --- | --- | --- |
+| First server | yes | no, only the address of the second server |
+| Second server | no, only the address of the first server | yes |
+| Your internet provider | yes | no, only the address of the first server |
+| The site | no, it sees the second server | itself |
+
+## Switch it on
+
+1. Open **Internet**, press **All ways and settings** and choose **Protection: usual, double or through Tor**.
+2. Choose **Double**. The choice stays until you change it.
+3. Press **Connect**. If you are connected already, the application finds the pair first and then changes over.
+
+The main page then shows both countries, for example **Double protection: Poland → Japan**. Both countries are measured: they are the ones that sites see behind each server.
+
+Servers of other people need your consent, as before. With two servers of your own in two countries no stranger takes part.
+
+## Three levels
+
+- **Usual.** One server. Sites see the server and not you. Its owner sees the addresses of the sites.
+- **Double.** Two servers in two countries. Slower, because every page makes a detour.
+- **Through Tor.** Three servers of volunteers. The slowest way. Tor has to be installed on the computer.
+
+## How the pair is chosen
+
+- The second server decides which country sites see. Choose it in **Choose the servers**, or leave **Any**.
+- The first one is a quick server in another country. You can choose its country as well.
+- The two never share an address, a network, a server name, an account or the channel that published them. Two big delivery companies, Cloudflare and Fastly, are recognised as well. Other hosting companies count only if the [provider database](../program/guide.md) is on this computer.
+- The second server must prove itself with a key or a checked certificate, so that the first one cannot open what passes through it. The passwords of public servers are published, so a password alone is not enough.
+- Your own server is always one of the two. By default it is the first one: it knows your address, and a stranger sees the sites. In **Choose the servers** you can make it the last one, so that sites see your server. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites. Two servers of your own in two countries are tried before all others. They are a pair only if nothing shows one owner: two servers of one provider or with one account do not count as two.
+- A server that has carried your connection alone knows your address together with your sites. For 30 days neither it nor another server with the same signs becomes the second one. A server that was only asked in a test has seen your address, but no site. The application takes such a second server only when hardly any others are left, and then the page says so.
+- If the core would have to ask a DNS server for the name of a public second server, that server is not taken.
+- **Another pair** takes a pair that is ready, or looks for a new one.
+
+## What is checked
+
+Before the application says that you are connected, it opens the sites you need through both servers and asks which address and country sites see. It also reads the list of connections of the network component: a connection to the second server has to go through the first one. Until then the page claims nothing, and no program gets into the pair: those that follow the system proxy wait from the press on. With **Entire computer** it also asks without any proxy settings, and that question has to come out at the second server as well. While it looks for pairs, it asks possible second servers only through a first one, so none of them sees your address during a search. Everybody who was asked directly counts as a possible first server only, and nobody with the same signs becomes a second one, not even when he did not answer or did not fit. While a pair is in use, **Check** and the daily refresh of the reserve leave its second server out, and it is not handed to a phone either: at home the phone has the same address as the computer.
+
+Up to four pairs are kept. When a server stops answering, the next pair takes over, and the application proves it in use in the same way. A pair that fails leaves at once and the next one is asked. When none works, the connection stays closed and the application looks for a new pair. With the system proxy it also stays closed when the very first search finds none, for example after a restart, and when you change from one server to two: the old server does not go on until a pair is found. It never goes over to one server by itself. **Connect through one server** appears as a question, and only if you have not chosen to always hide your address.
+
+While the connection is closed, sites do not open at all. **Disconnect** ends that, and sites see your address again. With **Entire computer** the kill switch lets nothing but the running network component out, so the application cannot look for a new pair from inside the closed connection. It says so and does not try: disconnect and connect again. While a pair still works, it looks for spare ones there too.
+
+The same holds for **Through Tor**: when Tor ends, the connection stays closed until Tor is back. If you give up a change of the level while it is being looked for, the connection you had goes on.
+
+## What it does not do
+
+- If you sign in to an account, the site knows you.
+- If one person owns both servers, or somebody watches both, the detour does not help. The application compares everything that is visible from outside, but nobody can prove who owns a server.
+- If your own first server is a proxy without encryption, your internet provider also sees the address of the second server, but not the sites.
+- If the first server is protected only by a published password, as many free servers are, somebody on the way who knows it can also learn the address of the second server, but not the sites. The application takes first servers with a key or a certificate before those.
+- If your own server is the first one, the second always sees its address. It does not learn your name, but it can tell that all visits come from one person.
+- The second server can read pages without HTTPS. Such pages do not open through servers of other people.
+- Sites that you have sent around the connection yourself still see your address.
+- A chain that you have put together yourself in **Which sites go through the connection** is not a checked pair. The page calls it your own chain: the application has compared neither its owners nor its countries, nor the encryption.
+- Without **Entire computer** only programs that follow the proxy settings of the system use the two servers, as with one server.
+- A mistake in the browser, a fingerprint or cookies can still give you away. For serious risks use the Tor Browser.
+
+## What to expect
+
+Numbers of 22 and 23 December 2026, public lists, one computer:
+
+- A first connection took 16 seconds, and 58 seconds while the computer was heavily overloaded. Each left three spare pairs.
+- A 3 MB file came at 24–39 Mbit/s through two servers and at 39–40 Mbit/s through one. One of the four downloads through two servers got no answer.
+- The system showed connections only to first servers. None of the 42 second servers that were tried was contacted directly.
+- With the present rules about half of the servers in the lists can be a second one. Out of 40 such servers 21 had a first server of another owner, and 7 of these pairs opened every test site and showed another country. The application tries up to 48 at once.
+
+The lists change every hour, so your numbers will differ.
+
+## From the command line
+
+The commands of the terminal follow the saved level: `up` finds a pair when **Double** is chosen. A command that would use one server is refused with an explanation.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

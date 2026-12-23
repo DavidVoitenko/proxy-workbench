@@ -1,9 +1,6 @@
 # Facts shared by every README. Text lives in <language>.yml.
 # The version comes from proxy_workbench/branding.py and the number of lists from source-catalog.json.
 
-# The first release with the "Open internet" tab. Older versions get a note instead of a promise.
-open_internet_since: "4.0.0"
-
 # In the order of the language line. The first one is README.md, the rest are README.<code>.md.
 languages:
   - code: en
@@ -34,123 +31,265 @@ languages:
 # Made by packaging/icon/build.py.
 icon: docs/assets/icon.png
 
-screenshot:
-  default: docs/assets/screenshots/results-dark.png
-  ru: docs/assets/screenshots/ru/results-dark.png
+# The table of functions in its order: where each one works today. The words are can.<name> in <language>.yml.
+# A function that is still being checked says later: nobody sees its line. To switch it on, write computer, phone or both
+# and move the line to its place.
+can:
+  button: computer phone
+  country: computer phone
+  speed: computer phone
+  proxy: computer phone
+  ai: computer phone
+  find: computer phone
+  why: computer phone
+  bank: computer phone
+  mustopen: computer phone
+  double: computer phone
+  guard: computer phone
+  ads: computer phone
+  calls: computer phone
+  reserve: computer phone
+  pass: computer phone
+  start: computer phone
+  television: phone
+  telegram: computer
+  avoid: computer
+  devices: computer
+  site: computer
+  clean: computer
 
-# A string uses [text](@name). A language without its own page gets the default one.
-# {version} works in links too.
+# A string uses [text](@name). {version} works in links too.
+# A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
 links:
   site:
     default: "https://davidvoitenko.github.io/proxy-workbench/"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/index.ru.html"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/index.uk.html"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/index.pl.html"
+    de: "https://davidvoitenko.github.io/proxy-workbench/index.de.html"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/index.fr.html"
+    es: "https://davidvoitenko.github.io/proxy-workbench/index.es.html"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/index.pt.html"
+    it: "https://davidvoitenko.github.io/proxy-workbench/index.it.html"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/index.tr.html"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/index.ja.html"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html"
+  features:
+    default: "https://davidvoitenko.github.io/proxy-workbench/features.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/features.ru.html"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/features.uk.html"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/features.pl.html"
+    de: "https://davidvoitenko.github.io/proxy-workbench/features.de.html"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/features.fr.html"
+    es: "https://davidvoitenko.github.io/proxy-workbench/features.es.html"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/features.pt.html"
+    it: "https://davidvoitenko.github.io/proxy-workbench/features.it.html"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/features.tr.html"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/features.ja.html"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/features.zh-CN.html"
   demo:
     default: "https://davidvoitenko.github.io/proxy-workbench/demo.html"
-  map:
-    default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html"
-  map_vpn:
-    default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel"
-  warnings:
-    default: "docs/download-warnings.md#if-your-system-warns-about-a-download"
-    ru: docs/download-warnings.md
+    ru: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ru"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pl"
+    de: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=de"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fr"
+    es: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=es"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pt"
+    it: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=it"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=tr"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
+  repo:
+    default: "https://github.com/DavidVoitenko/proxy-workbench"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
+  warnings:
+    default: "docs/program/download-warnings.md#if-your-system-warns-about-a-download"
+    ru: docs/program/download-warnings.md
   backup:
-    default: "docs/storage.md#copy-a-workspace-in-desktop"
+    default: "docs/program/storage.md#move-to-another-computer"
   manual:
-    default: docs/manual.en.md
-    ru: docs/manual.ru.md
+    default: docs/program/manual.en.md
+    ru: docs/program/manual.ru.md
+  manual_open:
+    default: "docs/program/manual.en.md#open"
+    ru: "docs/program/manual.ru.md#open"
   install:
-    default: "docs/manual.en.md#install"
-    ru: "docs/manual.ru.md#install"
-  start_site:
-    default: docs/start/site-does-not-open.md
-    ru: docs/start/site-does-not-open.ru.md
+    default: "docs/program/manual.en.md#install"
+    ru: "docs/program/manual.ru.md#install"
+  check:
+    default: "docs/program/manual.en.md#check"
+    ru: "docs/program/manual.ru.md#check"
+  gateway:
+    default: "docs/program/manual.en.md#gateway"
+    ru: "docs/program/manual.ru.md#gateway"
+  export:
+    default: "docs/program/manual.en.md#export"
+    ru: "docs/program/manual.ru.md#export"
+  start_choose:
+    default: docs/start/choose.md
+  start_connect:
+    default: docs/start/connect.md
+  start_whole:
+    default: docs/start/whole-computer.md
   start_key:
     default: docs/start/i-have-a-key.md
-    ru: docs/start/i-have-a-key.ru.md
-  start_nokey:
-    default: docs/start/no-key.md
-    ru: docs/start/no-key.ru.md
-  start_telegram:
-    default: docs/start/telegram.md
-    ru: docs/start/telegram.ru.md
-  start_allowed:
-    default: docs/start/allowed-sites-only.md
-    ru: docs/start/allowed-sites-only.ru.md
-  start_offline:
-    default: docs/start/without-internet.md
-    ru: docs/start/without-internet.ru.md
+  start_ownproxy:
+    default: docs/start/own-proxy.md
   start_server:
     default: docs/start/own-server.md
-    ru: docs/start/own-server.ru.md
+  start_freevpn:
+    default: docs/start/free-proxies-vpn.md
   start_android:
     default: docs/start/phone-android.md
-    ru: docs/start/phone-android.ru.md
   start_iphone:
     default: docs/start/phone-iphone.md
-    ru: docs/start/phone-iphone.ru.md
+  start_ai:
+    default: docs/start/ai-services.md
+  start_telegram:
+    default: docs/start/telegram.md
+  start_site:
+    default: docs/start/site-does-not-open.md
+  start_allowed:
+    default: docs/start/allowed-sites-only.md
+  start_entry:
+    default: docs/start/own-entry-server.md
+  start_offline:
+    default: docs/start/without-internet.md
   start_relatives:
     default: docs/start/help-relatives.md
-    ru: docs/start/help-relatives.ru.md
   start_trouble:
     default: docs/start/it-does-not-work.md
-    ru: docs/start/it-does-not-work.ru.md
+  start_move:
+    default: docs/start/new-computer.md
+  start_remove:
+    default: docs/start/remove-the-app.md
+  start_oneprogram:
+    default: docs/start/one-program.md
+  start_tv:
+    default: docs/start/tv-console-router.md
+  ownproxies:
+    default: docs/proxies/own-proxies.md
+  tools:
+    default: docs/program/all-tools.md
+  internet:
+    default: docs/vpn/internet-connection.md
+  linux:
+    default: docs/vpn/linux-server.md
+  start_buy:
+    default: docs/start/buy-own-vpn.md
+  start_safe:
+    default: docs/start/is-it-safe.md
+  guard:
+    default: docs/vpn/strangers-servers.md
+  torwarp:
+    default: docs/vpn/tor-and-warp.md
+  notices:
+    default: THIRD_PARTY_NOTICES.md
+  functions:
+    default: docs/program/functions.md
+  double:
+    default: docs/vpn/double-protection.md
+  whichfile:
+    default: "docs/phone/personal-vpn-android.md#which-file-to-take"
+    ru: "docs/development/vpn-preview.ru.md#какой-файл-скачать"
+  phoneextras:
+    default: docs/phone/phone-extras.md
+  tv:
+    default: "docs/phone/other-devices.md#android-tv"
+    ru: "docs/phone/other-devices.ru.md#android-tv"
+  start_country:
+    default: docs/start/choose-country.md
+  start_check:
+    default: docs/start/check-connection.md
   start_find:
     default: docs/start/find-free-proxies.md
-    ru: docs/start/find-free-proxies.ru.md
   start_list:
     default: docs/start/check-my-list.md
-    ru: docs/start/check-my-list.ru.md
   start_address:
     default: docs/start/one-address.md
-    ru: docs/start/one-address.ru.md
   start_scripts:
     default: docs/start/api-mcp-n8n.md
-    ru: docs/start/api-mcp-n8n.ru.md
   guides:
-    default: docs/README.md
+    default: "https://davidvoitenko.github.io/proxy-workbench/guides.html"
+    ru: "https://davidvoitenko.github.io/proxy-workbench/guides.ru.html"
+    uk: "https://davidvoitenko.github.io/proxy-workbench/guides.uk.html"
+    pl: "https://davidvoitenko.github.io/proxy-workbench/guides.pl.html"
+    de: "https://davidvoitenko.github.io/proxy-workbench/guides.de.html"
+    fr: "https://davidvoitenko.github.io/proxy-workbench/guides.fr.html"
+    es: "https://davidvoitenko.github.io/proxy-workbench/guides.es.html"
+    pt: "https://davidvoitenko.github.io/proxy-workbench/guides.pt.html"
+    it: "https://davidvoitenko.github.io/proxy-workbench/guides.it.html"
+    tr: "https://davidvoitenko.github.io/proxy-workbench/guides.tr.html"
+    ja: "https://davidvoitenko.github.io/proxy-workbench/guides.ja.html"
+    zh-CN: "https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html"
   privacy:
     default: docs/privacy.md
-    ru: docs/privacy.ru.md
   api:
-    default: docs/api.md
+    default: docs/automation/api.md
   mcp:
-    default: docs/mcp-status.md
+    default: docs/automation/mcp-status.md
   n8n:
-    default: docs/n8n.md
+    default: docs/automation/n8n.md
   docker:
-    default: docs/docker.md
+    default: docs/automation/docker.md
+  action:
+    default: docs/automation/github-action.md
   cli:
-    default: docs/guide.md
-    ru: docs/guide.ru.md
+    default: docs/program/guide.md
+  extension:
+    default: docs/automation/browser-extension.md
+  homeassistant:
+    default: docs/automation/home-assistant.md
+  grafana:
+    default: docs/gateway/group-metrics.md
+  crawlee:
+    default: docs/automation/crawlee.md
+  update:
+    default: docs/program/auto-update.md
+  results:
+    default: docs/proxies/speed-test.md
+  schedule:
+    default: docs/automation/schedule-cli.md
+  providers:
+    default: docs/proxies/provider-adapters.md
+  rotation:
+    default: docs/gateway/exit-rotation.md
+  groups:
+    default: docs/gateway/group-ports.md
+  antidetect:
+    default: docs/gateway/antidetect.md
+  ipv6:
+    default: docs/gateway/ipv6-prefix.md
   plans:
-    default: "docs/next.md#en"
-    ru: "docs/next.md#ru"
-    uk: docs/next.uk.md
-    de: docs/next.de.md
-    es: docs/next.es.md
-    fr: docs/next.fr.md
-    it: docs/next.it.md
-    pl: docs/next.pl.md
-    pt: docs/next.pt.md
-    tr: docs/next.tr.md
-    ja: docs/next.ja.md
-    zh-CN: docs/next.zh-CN.md
+    default: "docs/development/next.md#en"
+    ru: "docs/development/next.md#ru"
+    uk: docs/development/next.uk.md
+    de: docs/development/next.de.md
+    es: docs/development/next.es.md
+    fr: docs/development/next.fr.md
+    it: docs/development/next.it.md
+    pl: docs/development/next.pl.md
+    pt: docs/development/next.pt.md
+    tr: docs/development/next.tr.md
+    ja: docs/development/next.ja.md
+    zh-CN: docs/development/next.zh-CN.md
   changelog:
     default: CHANGELOG.md
   contributing:
     default: CONTRIBUTING.md
-    ru: CONTRIBUTING.ru.md
-    uk: CONTRIBUTING.uk.md
-    de: CONTRIBUTING.de.md
-    es: CONTRIBUTING.es.md
-    fr: CONTRIBUTING.fr.md
-    it: CONTRIBUTING.it.md
-    pl: CONTRIBUTING.pl.md
-    pt: CONTRIBUTING.pt.md
-    tr: CONTRIBUTING.tr.md
-    ja: CONTRIBUTING.ja.md
-    zh-CN: CONTRIBUTING.zh-CN.md
+    ru: docs/contributing/CONTRIBUTING.ru.md
+    uk: docs/contributing/CONTRIBUTING.uk.md
+    pl: docs/contributing/CONTRIBUTING.pl.md
+    de: docs/contributing/CONTRIBUTING.de.md
+    fr: docs/contributing/CONTRIBUTING.fr.md
+    es: docs/contributing/CONTRIBUTING.es.md
+    pt: docs/contributing/CONTRIBUTING.pt.md
+    it: docs/contributing/CONTRIBUTING.it.md
+    tr: docs/contributing/CONTRIBUTING.tr.md
+    ja: docs/contributing/CONTRIBUTING.ja.md
+    zh-CN: docs/contributing/CONTRIBUTING.zh-CN.md
   license:
     default: LICENSE
   license_android:
@@ -159,11 +298,35 @@ links:
     default: "https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue"
   discussions:
     default: "https://github.com/DavidVoitenko/proxy-workbench/discussions"
+  security:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new"
+  works_form:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml"
+  reports:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues?q=label%3A%22network%20report%22"
+  list_form:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml"
+  ideas:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop"
+  # The form for one phrase. It leads on to docs/development/translating.md, for whoever wants to change the file: a dictionary
+  # has almost ten thousand lines, too much for the first page that a reader opens.
+  wording:
+    default: "https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml"
 
 # Every file must belong to the release, see release_provenance.asset_names.
-# `system`, `soon` and `text` are keys of <language>.yml, `label` is the same in every language.
-# `soon` is a note that stays until open_internet_since.
+# `system` and `text` are keys of <language>.yml, `label` is the same in every language, `link` is a name from above.
 downloads:
+  - system: system.android
+    files:
+      - text: asset.apk
+        name: "workbench-vpn-{version}-android-arm64.apk"
+      - text: asset.howto
+        link: start_android
+      - text: asset.tv
+  - system: system.iphone
+    files:
+      - text: asset.iphone
+        link: start_iphone
   - system: system.windows
     files:
       - text: asset.installer
@@ -182,21 +345,7 @@ downloads:
         name: "proxy-workbench-{version}-macos-x86_64.dmg"
       - label: ZIP
         name: "proxy-workbench-{version}-macos-x86_64.zip"
-  - system: system.android
-    soon: system.android.soon
-    files:
-      - label: Workbench VPN (APK)
-        name: "workbench-vpn-{version}-android-arm64.apk"
-      - label: SHA-256
-        name: "workbench-vpn-{version}-android-arm64.apk.sha256"
-      - label: ARMv7
-        name: "workbench-vpn-{version}-android-armv7.apk"
-        since: "4.0.0"
-      - label: x86-64
-        name: "workbench-vpn-{version}-android-x86_64.apk"
-        since: "4.0.0"
   - system: system.linux
-    since: "4.0.0"
     files:
       - label: AppImage x86_64
         name: "proxy-workbench-{version}-linux-x86_64.AppImage"

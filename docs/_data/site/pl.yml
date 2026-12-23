@@ -2,15 +2,14 @@
 # We wszystkich tekstach działają **pogrubienie** i `kod`. Nazwy przycisków są takie jak w aplikacji: proxy_workbench/ui/i18n/pl.js.
 locale: pl_PL
 
-# Dwie części aplikacji. Menu, nagłówki i filtry biorą nazwy stąd.
 jobs:
-  open: "Otwórz zablokowane strony"
-  proxies: "Znajdź działające proxy"
+  open: "Darmowy VPN"
+  proxies: "Darmowe proxy"
 
 nav:
   skip: "Przejdź do treści"
   main: "Menu główne"
-  features: "Funkcje"
+  features: "Wszystkie funkcje"
   guides: "Instrukcje"
   download: "Pobierz"
   language: "Język"
@@ -19,69 +18,29 @@ nav:
 footer:
   about: "Darmowa aplikacja z otwartym kodem, licencja MIT. Aktualna wersja: {version}."
   demo: "Demo"
-  map: "Mapa funkcji (po rosyjsku)"
   manual: "Podręcznik użytkownika"
   privacy: "Prywatność"
   changelog: "Historia zmian"
   ask: "Zadaj pytanie"
   problem: "Zgłoś problem"
   code: "Kod na GitHubie"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
-  next_note: "**W {version} jeszcze tego nie ma.** Za wcześnie, żeby pobierać aplikację w tym celu: ta część pojawi się w następnej wersji."
-  next_link: "Sprawdź, czy już wyszła"
   foreign: "po angielsku"
   guide: "Krok po kroku"
   see: "Zobaczysz"
 
 home:
-  title: "Otwórz zablokowane strony, znajdź działające proxy · Proxy Workbench"
-  description: "Darmowa aplikacja z otwartym kodem na Windows, Mac i Linux. Otwieraj zablokowane u Ciebie serwisy z wiadomościami i komunikatory albo znajduj i sprawdzaj proxy."
-  heading: "Otwórz zablokowane strony."
-  heading_2: "Znajdź proxy, które działają."
-  lead: "Proxy Workbench to jedna darmowa aplikacja do obu tych rzeczy. W obu przypadkach szuka drogi, która działa w tej chwili, i zmienia ją na inną, gdy ta przestanie działać. Wszystko odbywa się na Twoim komputerze. Kod jest otwarty, a konto nie jest potrzebne."
-  open:
-    who: "W Twojej sieci nie otwierają się strony z wiadomościami, komunikatory lub inne usługi."
-    steps:
-      - "W sekcji **Otwarty internet** wklej klucz i naciśnij **Dodaj klucz**. Klucz to linijka tekstu z usługi VPN, od znajomego albo z własnego serwera."
-      - "Naciśnij **Połącz** i poczekaj na napis **Połączono**. Za pierwszym razem przycisk nazywa się **Pobierz i połącz**."
-      - "Nie masz klucza? Naciśnij **Nie mam klucza**. Niektóre strony otwierają się i bez niego."
-    button: "Jak otworzyć stronę"
-    situations: "Gdy strona się nie otwiera"
-  proxies:
-    who: "Proxy to cudzy komputer, który przekazuje dalej Twoje zapytania. Do testów, zbierania publicznych danych albo domowego serwera potrzeba ich wielu. Do czytania zablokowanych wiadomości to kiepski wybór."
-    steps:
-      - "Otwórz **Skanowanie → Szybki start** i wybierz, do czego potrzebujesz proxy, albo wpisz własną stronę."
-      - "Naciśnij **Znajdź i sprawdź**. Aplikacja sprawdza adresy z publicznych list, aż znajdzie 20 działających, ale nie dłużej niż trzy minuty."
-      - "Naciśnij **Kopiuj** albo podaj swojemu programowi jeden adres: `127.0.0.1:8899`. Aplikacja sama zmienia proxy, które za nim stoją."
-    button: "Jak znaleźć proxy"
-    situations: "Gdy potrzebujesz proxy"
+  title: "Darmowy VPN i darmowe proxy w jednej aplikacji · Proxy Workbench"
+  description: "Darmowa aplikacja open source na Windows, Maca, Linuxa i Androida. Jeden przycisk otwiera zablokowane strony, bez konta. Aplikacja znajduje też darmowe proxy i je sprawdza."
+  try: "Wypróbuj wersję demo"
+  more: "Znajdź funkcję"
+  phones:
+    heading: "Na telefonie"
   shot:
     alt: "Tabela wyników: przy każdym proxy czas odpowiedzi, odsetek udanych prób i kraj"
     caption: "Proxy, które przeszły sprawdzenie. To przykładowe dane."
-    link: "Wypróbuj w przeglądarce"
-  facts:
-    heading: "Co warto wiedzieć przed instalacją"
-    items:
-      - title: "Twoje dane zostają u Ciebie"
-        text: "Nie ma konta, statystyk użycia ani automatycznych raportów o awariach. Klucze i wyniki są zapisane na Twoim komputerze."
-        more: "Więcej o prywatności"
-        path: privacy
-      - title: "Nie prowadzimy serwerów i nie sprzedajemy kluczy"
-        text: "Łączysz się przez własny klucz albo przez cudzy serwer. Jego właściciel może widzieć, jakie strony odwiedzasz."
-      - title: "Nic nie działa wszędzie"
-        text: "Blokady są różne w różnych krajach, regionach i u różnych operatorów. Aplikacja szuka tego, co działa w Twojej sieci, i mówi wprost, gdy nic nie działa."
-      - title: "System pokaże ostrzeżenie"
-        text: "Wersje dla Windows i Maca nie mają podpisu wydawcy. Strona pobierania sprawdzi Twój plik, a potem pokaże, jak go otworzyć."
-      - title: "Przepisy są różne"
-        text: "Sprawdź, co jest dozwolone tam, gdzie mieszkasz. Nie jesteśmy prawnikami i nie możemy Ci tego powiedzieć."
-      - title: "Możesz zapytać"
-        text: "Pytania możesz zadawać na GitHubie, po angielsku lub po rosyjsku. Potrzebne jest tam darmowe konto."
-        more: "Zadaj pytanie"
-        path: ask
-  install:
-    heading: "Pobierz"
-    text: "Wersja {version}. Wybierz swój system: na następnej stronie znajdziesz właściwy plik i dowiesz się, jak go otworzyć."
   developers:
     heading: "Dla programistów"
     items:
@@ -103,59 +62,63 @@ home:
     more: "Cała dokumentacja"
 
 open:
-  title: "Jak otworzyć zablokowane strony na komputerze i telefonie · Proxy Workbench"
-  description: "Wklej klucz i naciśnij „Połącz”. Nie masz klucza? Otwórz część stron bezpośrednio lub przywróć wiadomości w Telegramie. Także: własny serwer, telefon, pomoc bliskim."
-  heading: "Otwórz strony, które są u Ciebie zablokowane"
-  lead: "Wklej klucz, naciśnij „Połącz”, otwórz stronę. Nie masz klucza? Niektóre strony otwierają się i bez niego. Aplikacja może też powiedzieć, dlaczego strona się nie otwiera."
+  title: "Darmowy VPN: otwieraj zablokowane strony na komputerze i telefonie · Proxy Workbench"
+  description: "Naciśnij jeden przycisk, a aplikacja poszuka działającego sposobu. Bez konta. Także z własnym proxy, na telefonie, dla Telegrama i usług AI."
+  heading: "Darmowy VPN z jednym przyciskiem"
+  lead: "Naciśnij **Połącz**, a aplikacja poszuka sposobu na otwarcie Twoich stron. Gdy przestanie działać, przełączy się na następny. Nie potrzebujesz konta ani własnego serwera."
   download: "Pobierz aplikację"
   steps:
-    heading: "Jeśli masz klucz"
-    items:
-      - title: "Wklej klucz"
-        text: "Klucz to linijka tekstu z usługi VPN, od znajomego albo z własnego serwera. Wygląda jak `vless://…` lub `ss://…`. Ktoś podał Ci jako klucz adres `https://`? To subskrypcja: daje od razu kilka kluczy. Naciśnij **Dodaj klucz**."
-        see: "Dodane klucze: 1."
-      - title: "Naciśnij „Połącz”"
-        text: "Za pierwszym razem przycisk nazywa się **Pobierz i połącz**: aplikacja pobiera z GitHuba jeden składnik, około 20 MB. Potem sprawdza Twoje klucze i zostawia najszybszy."
-        see: "Połączono. Możesz otwierać strony"
-      - title: "Otwórz stronę"
-        text: "Jeśli klucz przestanie odpowiadać, aplikacja przełączy się na inny z Twoich kluczy. Gdy skończysz, naciśnij **Rozłącz**."
+    heading: "Jak to działa"
     notes:
-      - "Nie sprzedajemy kluczy ani ich nie rozsyłamy. Jeśli ktoś w zamian za klucz chce kodu z SMS-a albo hasła do Twojego banku, to oszustwo."
-      - "Po awarii lub przerwie w dostawie prądu nic się nie otwiera? Uruchom aplikację ponownie i naciśnij **Przywróć ustawienia**."
+      - "Darmowe serwery należą do nieznajomych, a ich właściciel widzi, jakie strony otwierasz. Możesz przeglądać strony i oglądać filmy. Nie wpisuj tam haseł ani nie korzystaj z banku."
+      - "Po awarii lub przerwie w dostawie prądu nic się nie otwiera? Uruchom aplikację ponownie, naciśnij **Szczegóły**, a potem **Przywróć ustawienia**."
     more: "To samo kliknięcie po kliknięciu i co zrobić, jeśli się nie uda"
-    shot_alt: "Sekcja „Otwarty internet” po połączeniu"
   ways:
-    heading: "Jeśli masz coś innego albo nie masz nic"
+    heading: "W Twojej sytuacji"
     items:
-      - id: no-key
-        title: "Nie masz klucza ani serwera"
-        text: "Aplikacja próbuje kilku sposobów, żeby otworzyć stronę bezpośrednio, i powie Ci, jeśli żaden nie zadziała. To nic nie kosztuje i nie wymaga niczyjego serwera. Twój adres IP nie jest przy tym ukryty i nie przy każdej stronie to pomaga."
-        path: start/no-key
+      - id: own
+        title: "Kupione proxy"
+        text: "Naciśnij **Mam własne proxy**, wklej wiersz od sprzedawcy i naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy i sprawdzi, czy otwierają się przez nie strony. Możesz dodać kilka naraz — aplikacja wybierze najszybsze."
+        path: start/own-proxy
+      - id: ai
+        title: "Usługa AI nie wpuszcza"
+        text: "Zaznacz ChatGPT, Claude, Gemini lub inną usługę. Aplikacja zapyta każdą, czy akceptuje Twój adres, i poszuka takiej, która go przyjmuje."
+        path: start/ai-services
       - id: telegram
         title: "Zablokowany jest tylko Telegram"
-        text: "Aplikacja przywraca wiadomości w Telegramie na tym komputerze, dopóki jest uruchomiona. Bez klucza i bez serwera. Do dzwonienia potrzebny jest klucz. Jeśli Twoja sieć blokuje też stronę Telegrama, ten sposób może nie zadziałać."
+        text: "Gdy aplikacja działa, przywraca wiadomości Telegrama na tym komputerze bez serwera. Jeśli Twoja sieć blokuje też stronę Telegrama, ta metoda może nie zadziałać. Wtedy naciśnij **Połącz**."
         path: start/telegram
-      - id: own-server
-        title: "Możesz zapłacić za mały serwer"
-        text: "Wynajmij go za granicą, z systemem Debian lub Ubuntu. Najpierw sprawdź, czy firma hostingowa przyjmuje Twoją kartę. Aplikacja pokaże każdą zmianę, skonfiguruje serwer i utworzy klucze. Nikt obcy z niego nie korzysta. Raz będzie potrzebny terminal, żeby utworzyć plik klucza."
-        path: start/own-server
-      - id: allowlist
-        title: "Otwiera się tylko kilka dozwolonych stron"
-        text: "Najpierw sprawdź, czy naprawdę tak jest: służy do tego osobny przycisk. Często pomaga inna sieć. Jeśli nie, potrzebujesz serwera, którego adres Twoja sieć przepuszcza, a tego nikt nie może Ci obiecać."
-        path: start/allowed-sites-only
+      - id: whole
+        title: "Każdy program, nie tylko przeglądarka"
+        text: "Włącz **Cały komputer**. Możesz też wybrać tylko niektóre strony albo zostawić bank poza VPN-em."
+        path: start/whole-computer
       - id: phone
         title: "Potrzebujesz tego na telefonie"
-        text: "Na Androida jest osobna aplikacja. Nie była jeszcze wypróbowana na prawdziwych telefonach. Na iPhonie potrzebujesz klucza: komputer pokazuje kod, a odczytuje go aplikacja z App Store."
+        text: "Na Androida jest osobna aplikacja z tym samym przyciskiem. Na iPhonie są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi i z własnym proxy."
         path: start/phone-android
         also: start/phone-iphone
-      - id: help
-        title: "Mieszkasz za granicą i chcesz pomóc"
-        text: "Bliska osoba korzysta z internetu przez Twój domowy komputer, dopóki jest włączony. Zadziała to tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z Twoim komputerem. Aplikacja to sprawdza. Rób to tylko dla osób, którym ufasz: z zewnątrz wygląda to tak, jakby te strony były otwierane przez Ciebie."
-        path: start/help-relatives
+      - id: free-proxies
+        title: "Chcesz używać darmowych proxy jako VPN-u"
+        text: "Aplikacja znajdzie proxy, sprawdzi, czy otwierają Twoje strony, i dopiero wtedy się połączy."
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "Otwiera się tylko kilka dozwolonych stron"
+        text: "Najpierw sprawdź, czy tak jest — służy do tego przycisk. Często pomaga inna sieć. Aplikacja przechowuje też zapas serwerów na taką sytuację, ale nie ma gwarancji, że zadziałają."
+        path: start/allowed-sites-only
       - id: offline
         title: "Druga osoba nie może niczego pobrać"
-        text: "Przekaż jej aplikację i klucze na pendrivie."
+        text: "Przekaż aplikację przez Wi-Fi bez internetu albo na pamięci USB. Możesz dołączyć działające serwery zabezpieczone hasłem."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "Masz serwer"
+        text: "Wklej jego link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard albo subskrypcję."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "Możesz zapłacić za mały serwer"
+        text: "Wynajmij serwer za granicą z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i skonfiguruje serwer. Nie dzielisz go z nieznajomymi. Terminal będzie potrzebny tylko raz."
+        path: start/own-server
   why:
     heading: "Dowiedz się, dlaczego strona się nie otwiera"
     text: "Wpisz adres strony. Aplikacja sprawdzi każdy krok na drodze do niej i poda prawdopodobną przyczynę."
@@ -165,35 +128,39 @@ open:
       - found: "Sieć podaje fałszywy adres strony"
         helps: "Sprawdzanie adresu chronionym kanałem. Włączysz je jednym przyciskiem."
       - found: "Sieć rozpoznaje stronę po nazwie i zrywa połączenie"
-        helps: "Otwarcie jej bez serwera albo dowolny działający klucz"
+        helps: "Otwieranie bez serwera albo przez dowolny działający serwer"
       - found: "Sieć blokuje adres strony"
-        helps: "Klucz do serwera w innym kraju"
+        helps: "Serwer w innym kraju"
       - found: "Otwierają się tu tylko dozwolone strony"
-        helps: "Inna sieć albo klucz przeznaczony do takich ograniczeń"
+        helps: "Inna sieć albo zapisany zapas serwerów"
       - found: "Z siecią wszystko w porządku, to sama strona Cię nie wpuszcza"
         helps: "Inny adres IP"
     more: "Jak uruchomić to sprawdzenie"
     path: start/site-does-not-open
   who:
     heading: "Kto co widzi"
-    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy przeglądarki i innych programów, które korzystają z połączenia."
+    text: "Ten, kto prowadzi serwer, widzi, jakie strony otwierasz. Tabela pokazuje, kto to jest. Dotyczy przeglądarki i innych programów korzystających z połączenia. Połączenia w przeglądarce i niektórych programach mogą omijać VPN. Wtedy strony widzą Twój adres."
     way: "Sposób"
     sees: "Kto widzi, jakie strony otwierasz"
     hides: "Czy strony widzą Twój adres IP?"
     price: "Cena"
     items:
-      - way: "Klucz z usługi VPN"
-        sees: "Ta usługa"
+      - way: "Darmowe serwery i proxy"
+        sees: "Obca osoba. Przy darmowym proxy także Twój dostawca internetu. Nie wpisuj haseł i nie wchodź na stronę banku."
         hides: "Nie, widzą adres serwera"
-        price: "Zwykle płatny"
+        price: "Za darmo"
+      - way: "Własne proxy"
+        sees: "Sprzedawca i Twój dostawca internetu"
+        hides: "Nie, widzą adres serwera"
+        price: "Cena sprzedawcy"
+      - way: "Bez serwera"
+        sees: "Twój dostawca internetu, tak jak dotąd"
+        hides: "Tak"
+        price: "Za darmo"
       - way: "Własny serwer"
         sees: "Ty. Firma hostingowa wie, kto wynajmuje serwer, i widzi, dokąd idzie jego ruch."
         hides: "Nie, widzą adres serwera"
         price: "Opłata co miesiąc"
-      - way: "Komputer bliskiej osoby"
-        sees: "Ta osoba i jej dostawca internetu"
-        hides: "Nie, widzą adres tej osoby"
-        price: "Za darmo"
       - way: "Tor, jeśli masz zainstalowany Tor Browser"
         sees: "Żaden pojedynczy serwer nie widzi naraz Ciebie i strony. Dostawca internetu może zauważyć, że używasz Tora."
         hides: "Nie, widzą adres serwera Tor"
@@ -202,23 +169,7 @@ open:
         sees: "Cloudflare"
         hides: "Nie, widzą adres Cloudflare z mniej więcej tej samej okolicy"
         price: "Za darmo"
-      - way: "Bez serwera"
-        sees: "Twój dostawca internetu, tak jak dotąd"
-        hides: "Tak"
-        price: "Za darmo"
-      - way: "Serwery publiczne"
-        sees: "Obca osoba. Nie wpisuj haseł i nie wchodź na stronę banku."
-        hides: "Nie, widzą adres serwera"
-        price: "Za darmo"
-    note: "Adres IP to numer Twojego połączenia. Widać po nim dostawcę internetu i mniej więcej miasto, ale nie ulicę ani dom."
-  limits:
-    heading: "Czego nikt nie może obiecać"
-    items:
-      - "Tam, gdzie otwierają się tylko dozwolone strony, wynik zależy od adresu serwera, regionu i operatora. Może się zmienić w ciągu jednego dnia."
-      - "To nie jest anonimowość. Aplikacja pomaga dostać się na stronę, ale nie zapewnia niewidzialności."
-      - "Napis **Połączono** dotyczy przeglądarki i większości programów. Niektóre nie zwracają uwagi na ustawienia komputera i łączą się z internetem z pominięciem klucza, tak jak dotąd. W takim przypadku otwórz **Szczegóły** i wpisz **Adres lokalny** w ustawieniach samego programu. W Linuksie przełącznik dla całego komputera działa w GNOME."
-      - "Nie możemy sprawdzić każdego operatora w każdym kraju. Jeśli jakiś sposób przestał u Ciebie działać, daj nam znać."
-      - "Przepisy różnią się w zależności od kraju. Sprawdź te, które obowiązują u Ciebie."
+    note: "Adres IP to numer Twojego połączenia. Wskazuje dostawcę internetu i przybliżone miasto, ale nie ulicę ani dom."
   stuck:
     heading: "Nie działa?"
     text: "Znajdź komunikat, który pokazuje aplikacja, i zobacz, co nacisnąć."
@@ -226,9 +177,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Darmowe proxy: znajdź je i sprawdź, HTTP i SOCKS5 · Proxy Workbench"
+  title: "Darmowe proxy: znajdź i sprawdź HTTP oraz SOCKS5 · Proxy Workbench"
   description: "Zbierz darmowe proxy z {sources} publicznych list albo wklej własne. Sprawdź je na potrzebnej stronie, wyeksportuj listę albo używaj jednego lokalnego adresu."
-  heading: "Znajdź proxy, które działają z potrzebną Ci stroną"
+  heading: "Darmowe proxy działające z wybraną stroną"
   lead: "Zbierz darmowe proxy z {sources} publicznych list albo wklej własne. Aplikacja wysyła przez nie prawdziwe zapytania do Twojej strony i zostawia te, które zwracają właściwą stronę."
   download: "Pobierz aplikację"
   demo: "Wypróbuj demo"
@@ -236,18 +187,18 @@ proxies:
     - id: collect
       title: "Zbierz"
       text: "Publiczne listy są już wybrane. Dodaj własną listę albo płatne proxy z loginem i hasłem. Obsługiwane są HTTP, HTTPS, SOCKS4 i SOCKS5."
-      shot: sources
-      alt: "Sekcja „Źródła” z publicznymi listami i polem na własną listę"
+      shot: open/sources
+      alt: "Strona Źródła: publiczne listy w grupach, każda z przełącznikiem"
     - id: check
       title: "Sprawdź"
       text: "Podaj stronę i to, jak wygląda poprawna odpowiedź: kod statusu albo słowa na stronie. Zobaczysz czas odpowiedzi, kraj i przyczynę każdego niepowodzenia."
-      shot: details
-      alt: "Szczegóły jednego proxy: każda próba i jej wynik"
+      shot: open/proxy-details
+      alt: "Jedno proxy: kraj, szybkość, informacja, czy ukrywa Twój adres, i czas ostatniego sprawdzenia"
     - id: use
       title: "Używaj"
       text: "Skopiuj listę, zapisz ją jako plik albo włącz gateway. Wtedy Twojemu programowi wystarczy jeden adres, a proxy, które za nim stoją, zmienia aplikacja."
-      shot: gateway
-      alt: "Sekcja „Gateway rotacyjny” z adresem i ustawieniami dla programów"
+      shot: open/gateway
+      alt: "Strona Brama: włączona, z adresem, loginem i hasłem dla programów"
   uses:
     heading: "Dokąd możesz przekazać proxy"
     items:
@@ -283,50 +234,26 @@ proxies:
       - "Sprawdzaj tylko strony, które należą do Ciebie albo które wolno Ci testować."
       - "Proxy nie zapewnia anonimowości."
   guides: "Krok po kroku"
+  vpn: "Chcesz tylko otwierać zablokowane strony? Wybierz darmowy VPN z jednym przyciskiem."
 
 features:
-  title: "Funkcje: zablokowane strony, sprawdzanie proxy, API · Proxy Workbench"
-  description: "Co potrafi Proxy Workbench: otwiera zablokowane strony z kluczem lub bez niego, znajduje i sprawdza proxy, przekazuje je Twoim programom przez adres, API lub plik."
-  heading: "Co potrafi aplikacja"
-  lead: "Dwa zadania: otwieranie zablokowanych stron i wyszukiwanie działających proxy."
+  title: "Wszystkie funkcje: darmowy VPN, darmowe proxy, automatyzacja · Proxy Workbench"
+  description: "Wszystko, co potrafi Proxy Workbench: VPN na komputerze i telefonie, usługi AI, darmowe i własne proxy, jeden lokalny adres, eksport, API, MCP i n8n."
+  lead: "Każdy wiersz opisuje jedną funkcję i prowadzi do jej instrukcji."
   filter: "Pokaż"
   all: "Wszystko"
-  released: "Tylko to, co jest w {version}"
   search: "Szukaj funkcji"
   found: "Znalezione funkcje:"
   none: "Nic nie znaleziono."
-  needs: "Potrzebne"
-  works_on: "Działa na"
-  since: "od wersji"
-  status:
-    released: "Dostępne"
-    next: "Następna wersja"
-    simulated_only: "Sprawdzone tylko w symulacji"
-  need:
-    nothing: "nic więcej"
-    key: "klucz"
-    own_server: "własny serwer"
-  short_open:
-    - "**Klucze i subskrypcje.** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC i WireGuard. Aplikacja wybiera najszybszy klucz i zmienia go, gdy przestanie działać."
-    - "**Tylko to, co wybierzesz.** Przez połączenie idzie wszystko, tylko strony z Twojej listy albo wszystko oprócz stron z listy, na przykład Twojego banku."
-    - "**Sposoby bez własnego klucza.** Niektóre strony bezpośrednio, wiadomości w Telegramie, Tor, jeśli masz zainstalowany Tor Browser, Cloudflare WARP, serwery publiczne."
-    - "**Dlaczego strona się nie otwiera.** Prawdopodobna przyczyna i to, co może pomóc."
-    - "**Własny serwer.** Aplikacja wymieni każdą zmianę na serwerze, a potem go skonfiguruje."
-    - "**Telefon i bliscy.** Kod dla telefonu, Twój internet dla bliskiej osoby."
-  short_proxies:
-    - "**Zbieranie.** Od początku włączonych jest {sources} publicznych list. Dodaj własne listy i płatne proxy."
-    - "**Sprawdzanie.** Prawdziwe zapytania do wybranych stron, a w wynikach czas odpowiedzi, kraj i przyczyna niepowodzenia."
-    - "**Używanie.** Jeden lokalny adres dla HTTP i SOCKS5, pliki dla innych programów, lokalne API."
-    - "**Powtarzanie.** Sprawdzanie według harmonogramu, na komputerze lub NAS-ie."
-  map_heading: "Co i gdzie zostało sprawdzone"
-  map_text: "Mapa funkcji pokazuje funkcje planowane i gotowe oraz to, gdzie każdą z nich sprawdzono. Na razie obejmuje część o proxy i wcześniejsze prace nad VPN. Jest po rosyjsku."
-  map: "Otwórz mapę funkcji"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Pobierz Proxy Workbench na Windows, Mac, Linux i Android"
   description: "Pobierz za darmo Proxy Workbench {version}: instalator dla Windows, DMG dla Maców z Apple Silicon i Intel, Linux, Android, Docker. Jak sprawdzić plik."
   heading: "Pobierz Proxy Workbench {version}"
-  lead: "Za darmo. W Windows i na Macu instalujesz jeden plik. Aby otwierać zablokowane strony, aplikacja przy pierwszym połączeniu pobiera z GitHuba jeszcze jeden składnik, około 20 MB."
+  lead: "Za darmo. W Windowsie i na Macu instalujesz jeden plik. Gdy pierwszy raz naciśniesz **Połącz**, aplikacja pobierze z GitHuba swój dodatkowy składnik, około 20 MB."
   recommended: "Dla tego urządzenia"
   notice: "**Wersje {version} dla Windows i Maca nie mają podpisu wydawcy**, dlatego system pokaże ostrzeżenie. Tego należy się spodziewać. Najpierw sprawdź plik, a potem go otwórz: ta strona pomoże w jednym i drugim."
   notice_link: "Sprawdź plik"
@@ -353,15 +280,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "Osobna aplikacja, Workbench VPN, dla systemu Android 10 i nowszych na ARM64, czyli dla większości telefonów. Nie była jeszcze wypróbowana na prawdziwych telefonach. Plik jest podpisany kluczem tego projektu."
+    text: "Osobna aplikacja Workbench VPN z tym samym przyciskiem. Na Androida 10 lub nowszego z ARM64, czyli większość telefonów. Plik podpisano kluczem tego projektu."
     permission: "Android zapyta, czy przeglądarka może instalować aplikacje. Zezwól na to, a po instalacji cofnij zezwolenie."
     apk: "APK"
     sum: "SHA-256"
-    setup: "Jak ją skonfigurować"
+    setup: "Jak zainstalować aplikację krok po kroku"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone i iPad"
-    text: "Nie mamy tu własnej aplikacji, a do połączenia potrzebujesz klucza. Komputer pokazuje kod, a odczytuje go aplikacja z App Store."
+    text: "Nie mamy własnej aplikacji. Komputer przygotuje wszystko, a iPhone zeskanuje kod. Są trzy sposoby: z własnym serwerem, bez niego oraz bez żadnej aplikacji przez tę samą sieć Wi-Fi."
     setup: "Jak połączyć iPhone’a"
     setup_path: start/phone-iphone
   docker:
@@ -393,11 +320,11 @@ download:
       mac: "Otwórz pobrany obraz dysku i przeciągnij Proxy Workbench do folderu **Aplikacje**. Stamtąd otwórz aplikację. W ostrzeżeniu naciśnij **Gotowe**, a nie **Przenieś do Kosza**. Potem otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół i wybierz **Otwórz mimo to**. O hasło prosi sam Mac. Aplikacja go nie widzi."
       more: "Każdy krok dokładnie i co zrobić, jeśli system nadal na to nie pozwala"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "Instalujesz pierwszy raz? Pomiń to. Aktualizujesz? Najpierw zapisz kopię swoich danych:"
   update_more: "jak to zrobić"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: move-to-another-computer
   other: "Inne pliki"
   all: "Wszystkie pliki {version}"
   source: "Kod źródłowy"
@@ -408,10 +335,10 @@ try:
   description: "Wypróbuj ekran wyników Proxy Workbench bez instalowania czegokolwiek. Filtruj, sortuj i porównuj przykładowe wyniki. Demo nie wysyła żadnych zapytań do sieci."
 
 guides:
-  title: "Instrukcje: otwórz stronę, połącz telefon, znajdź proxy · Proxy Workbench"
-  description: "Krótkie instrukcje krok po kroku, każda o jednej sprawie: strona się nie otwiera, masz klucz, telefon, Telegram, własny serwer, darmowe proxy, API i n8n."
+  title: "Instrukcje: darmowy VPN, telefon, własne proxy i darmowe proxy · Proxy Workbench"
+  description: "Krótkie instrukcje krok po kroku: otwieranie stron jednym przyciskiem, telefon, własne proxy, Telegram, usługi AI i wyszukiwanie darmowych proxy."
   heading: "Instrukcje"
-  lead: "Każda instrukcja rozwiązuje jeden problem w kilku krokach."
+  lead: "Jeden cel na stronę, najwyżej siedem kroków."
   both: "Gdy coś pójdzie nie tak"
   reference: "Dokumentacja"
   reference_text: "Dłuższe dokumenty dla osób, które już korzystają z aplikacji."
@@ -441,22 +368,3 @@ doc:
   back: "Wszystkie instrukcje"
   edit: "Ta strona na GitHubie"
   ask: "Coś jest niejasne? Zadaj pytanie"
-
-# Zastępuje teksty powyżej, dopóki nie wyjdzie wersja next_since z _config.yml.
-# Po jej wydaniu nic nie czyta tego bloku i można go usunąć.
-before:
-  home:
-    title: "Znajdź proxy i sprawdź, czy działają, za darmo · Proxy Workbench"
-    description: "Darmowa aplikacja z otwartym kodem na Windows, Mac i Linux. Znajduje proxy i sprawdza je na potrzebnej stronie. Następna wersja będzie też otwierać zablokowane strony."
-    heading: "Znajdź proxy, które działają."
-    heading_2: "Od następnej wersji: otwórz strony, które są u Ciebie zablokowane."
-    lead: "Proxy Workbench to darmowa aplikacja na Twój komputer. Zbiera darmowe proxy, sprawdza je na potrzebnej Ci stronie i pozwala Twoim programom korzystać z nich przez jeden adres. Kod jest otwarty, a konto nie jest potrzebne."
-    install: "Wersja {version} znajduje i sprawdza proxy. Otwieranie zablokowanych stron pojawi się w następnej wersji. Wybierz swój system: na następnej stronie znajdziesz właściwy plik i dowiesz się, jak go otworzyć."
-  open:
-    description: "Następna wersja Proxy Workbench będzie otwierać zablokowane strony: wklej klucz i naciśnij „Połącz” albo wybierz sposób bez klucza. Zobacz, jak to będzie działać."
-  features:
-    description: "Co potrafi Proxy Workbench: znajduje i sprawdza proxy, przekazuje je Twoim programom przez adres, API lub plik. Następna wersja będzie też otwierać zablokowane strony."
-  download:
-    lead: "Za darmo. W Windows i na Macu nie trzeba instalować nic więcej. **{version} znajduje i sprawdza proxy.** Część, która otwiera zablokowane strony, pojawi się w następnej wersji."
-    android: "Osobna aplikacja, Workbench VPN, dla systemu Android 10 i nowszych na ARM64, czyli dla większości telefonów. **W {version} potrzebuje Twojego własnego serwera Trojan/TLS**, a jej interfejs jest po rosyjsku. Nie była jeszcze wypróbowana na prawdziwych telefonach. Plik jest podpisany kluczem tego projektu."
-    android_path: personal-vpn-android

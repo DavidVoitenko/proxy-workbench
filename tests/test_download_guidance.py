@@ -44,10 +44,16 @@ class DownloadGuidance(unittest.TestCase):
                 self.assertIn(marker, before)
 
     def test_readmes_include_the_commands_before_the_first_release_badge(self):
-        for lang, name in [('en', 'README.md'), ('ru', 'README.ru.md')]:
+        for lang, name in [('en', 'README.md'), ('ru', 'docs/readme/README.ru.md')]:
             with self.subTest(lang=lang):
-                self.check_guidance((ROOT / name).read_text(encoding='utf-8'), [lang])
-        guide = (ROOT / 'docs' / 'download-warnings.md').read_text(encoding='utf-8')
+                text = (ROOT / name).read_text(encoding='utf-8')
+                # The five buttons on the first screen lead straight to the files. The line under them leads to the check.
+                buttons, line, rest = text.partition('](#check-the-file)')
+                self.assertTrue(line)
+                self.assertLess(len(buttons) - buttons.rindex('/proxy-workbench/releases'), 700)
+                self.assertNotIn('\n## ', buttons)
+                self.check_guidance(rest, [lang])
+        guide = (ROOT / 'docs' / 'program/download-warnings.md').read_text(encoding='utf-8')
         for command in (WINDOWS, MAC):
             self.assertEqual(guide.count(command), 2)
         self.assertIn('# If your system warns about a download', guide)

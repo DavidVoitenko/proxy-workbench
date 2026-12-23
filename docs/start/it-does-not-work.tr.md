@@ -2,51 +2,63 @@
 layout: guide
 lang: tr
 title: "Çalışmıyor: şimdi ne yapmalı"
-description: "Uygulamanın gösterdiği mesajı bulun ve hangi düğmeye basacağınıza bakın."
+description: "Uygulamanın gösterdiği mesajı bulun ve hangi düğmeye basacağınızı öğrenin."
 entrance: both
-order: 16
+order: 30
 ---
 
 # Çalışmıyor: şimdi ne yapmalı
 
 [English](it-does-not-work.md)
 
-Önce **Açık internet** bölümünün üstündeki büyük yazıya bakın. Neler olduğu orada yazar. Solda **Açık internet** yok mu? Bu bölüm yalnızca 3.3.3'ten yeni sürümlerde bulunur. Sizdeki sürümün numarası, uygulama sayfasının en altında yazar.
+Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu söyler. Solda **İnternet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
-**Size gereken düğme: Hepsini denetle**
+**Size gereken düğme: Yeniden dene**
 
-## Yazı ne anlama geliyor
+## Yazıda ne yazıyor
 
 | Ne görüyorsunuz | Ne yapmalısınız |
 | --- | --- |
-| **Bağlı değil** | Büyük yeşil düğmeye tıklayın. |
-| Birkaç dakikadır **Bağlanıyor…** | Durdurmak için büyük düğmeye tıklayın. Sonra aşağıdaki adımlara geçin. |
-| **Bağlandı. Siteleri açabilirsiniz** | Sitenin sayfasını yenileyin. Hâlâ açılmıyor mu? 3. adıma geçin. |
-| **Bağlantı koptu. Yeniden bağlanıyor…** | Bir dakika bekleyin. Uygulama başka bir anahtar seçiyor. |
-| **İnternet duraklatıldı** | Anahtarlar yanıt vermiyor ve **Bağlantı koparsa internete çıkma** kutusu işaretli. İnterneti geri getirmek için **Bağlantıyı kes** düğmesine tıklayın. İnternet o zaman anahtarsız çalışır: sağlayıcınız hangi siteleri açtığınızı yeniden görür. |
-| **Durum öğrenilemedi** | Uygulamayı yeniden başlatın: saatin yanındaki simgesini bulun (Mac'te ekranın üstünde), **Çıkış (Quit)** seçeneğini seçin ve uygulamayı yeniden açın. |
+| **Bağlı değil** | Büyük yuvarlak düğmeye basın. |
+| Üç dakikadan uzun süredir **Sunucu aranıyor** | Durdurmak için düğmeye, ardından yeniden başlatmak için tekrar basın. |
+| **Bağlandınız** veya **Açık, sunucusuz**, ancak site hâlâ açılmıyor | Sayfayı yenileyin. Hâlâ açılmıyorsa **Bir site açılmıyor mu?** düğmesine basıp [adresini yazın](site-does-not-open.tr.md). |
+| **Zayıf bağlantı** | Bir dakika bekleyin. Uygulama başka bir sunucu seçiyor. |
+| **Henüz olmadı** | **Yeniden dene** düğmesine basın, sonra başka bir Wi-Fi ağı veya telefon erişim noktası deneyin. |
+| **İnternet yok** | Wi-Fi'yi veya kabloyu denetleyin. İnternet yoksa uygulama yardımcı olamaz. |
 
-## Ne yapmalısınız
+## Kendi proxy'niz yanıt vermiyor
 
-1. **Anahtarlar ve ayarlar**, ardından **Anahtarlarım** başlığına ve **Hepsini denetle** düğmesine tıklayın. Çalışan anahtarın yanında bir sayı görünür, örneğin **84 ms**.
-2. Hepsinde **Çalışmıyor** mu yazıyor? Yeni bir anahtar isteyin veya [anahtarsız bir yol](no-key.tr.md) seçin.
-3. **Bu site neden açılmıyor?** düğmesine tıklayın, adresi yazın ve **Öğren** düğmesine tıklayın. Nedenini ve işe yarayabilecek bir düğme görürsünüz.
+1. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Sunucularım** düğmelerine basın.
+2. **Hepsini denetle** düğmesine basın. Çalışan bir proxy'nin veya sunucunun yanında örneğin **84 ms** gibi bir süre görünür.
+3. Hepsinde **Çalışmıyor** mu yazıyor? Satıcıdan başka bir proxy isteyin veya hepsini kaldırıp **Bağlan** düğmesine basın. Uygulama ücretsiz sunucuları arar.
 
-<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra anahtar listesi: süreler ve Çalışmıyor işareti -->
+<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra sunucu listesi; yanıt süreleri ve Çalışmıyor işareti -->
+
+<a id="internet-tamamen-kesildi"></a>
 
 ## İnternet tamamen kesildi
 
-Bu bölümün fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsınız.
+Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsınız.
 
-1. Proxy Workbench'i başlatın. **Ayarları geri yükle** düğmesini görürseniz ona tıklayın. Görmezseniz **Bağlantıyı kes** düğmesine tıklayın.
+1. Proxy Workbench'i başlatıp **İnternet** bölümünü seçin. Bilgisayarın ağ ayarlarının geri gelmediğini mi söylüyor? **Ayrıntılar**, ardından **Ayarları geri yükle** düğmesine basın. Büyük düğmede **Bağlantıyı kes** yazıyorsa ona basın.
 2. Uygulama başlamıyor mu? Proxy'yi elle kapatın.
-   - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın. **Manuel proxy kurulumu** altında **Proxy sunucusu kullan** seçeneğini kapatın. Windows 11'de önce onun yanındaki düğmeye tıklayın, sonunda da **Kaydet** düğmesine basın.
-   - **Mac:** **Sistem Ayarları → Ağ** bölümünü açın, bağlantınızı seçin, sonra **Ayrıntılar → Proxy** bölümüne girin. **Web proxy (HTTP)** ve **Güvenli web proxy (HTTPS)** seçeneklerini kapatın ve **Tamam** düğmesine tıklayın.
+   - **Windows:** **Ayarlar → Ağ ve İnternet → Proxy** bölümünü açın. **Elle proxy kurulumu** altında **Proxy sunucusu kullan** seçeneğini kapatın. Windows 11'de önce yanındaki düğmeye, en son da **Kaydet** düğmesine basın.
+   - **Mac:** **Sistem Ayarları → Ağ** bölümünü açın, bağlantınızı seçin ve **Ayrıntılar → Proxy** bölümüne gidin. **Web proxy (HTTP)** ve **Güvenli web proxy (HTTPS)** seçeneklerini kapatıp **Tamam** düğmesine basın.
+
+<a id="insanlara-danışın"></a>
+
+## İnsanlara danışın
+
+1. **Gelişmiş mod** seçeneğini açın, **Nasıl çalışır** bölümünü açıp **Sorun bildir** düğmesine basın.
+2. Ne yaptığınızı anlatıp **Raporu kopyala** düğmesine basın.
+3. Raporu [proje tartışmalarında](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. İstediğiniz dilde yazabilirsiniz. Ücretsiz bir GitHub hesabı gerekir; site İngilizcedir.
+
+Herkes okuyabilir; bağlantılarınızı, parolalarınızı veya sunucu adreslerinizi asla paylaşmayın.
 
 ## İşe yaramadıysa
 
-- **Sistem uygulamayı açmanıza izin vermiyor.** [Uygulamayı güvenle nasıl açacağınıza](../download-warnings.md#if-your-system-warns-about-a-download) bakın.
-- **Çok az proxy var.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
-- **Birilerine sormak istiyorsunuz.** **Gelişmiş mod** düğmesini açın, **Nasıl çalışır** bölümüne girin ve **Sorun bildir** düğmesine tıklayın. Ne yaptığınızı anlatın, **Raporu kopyala** düğmesine tıklayın ve raporu [proje tartışmalarında](https://github.com/DavidVoitenko/proxy-workbench/discussions) paylaşın. Ücretsiz bir GitHub hesabı gerekir, o site de İngilizcedir. İngilizce veya Rusça yazabilirsiniz. Yazdıklarınızı herkes okuyabilir, bu yüzden anahtarlarınızı, parolalarınızı ve sunucu adreslerinizi asla yazmayın.
+- **Sistem uygulamayı açmanıza izin vermiyor.** [Uygulamayı güvenle nasıl açacağınıza](../program/download-warnings.md#if-your-system-warns-about-a-download) bakın.
+- **Proxy sayısı az.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
+- **Telefondaki uygulama çalışmıyor.** [Android](phone-android.tr.md#işe-yaramadıysa) veya [iPhone](phone-iphone.tr.md#işe-yaramadıysa) sayfasına bakın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

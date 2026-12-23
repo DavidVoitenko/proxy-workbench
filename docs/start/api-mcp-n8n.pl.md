@@ -4,7 +4,7 @@ lang: pl
 title: "Podłącz skrypt, agenta AI lub n8n"
 description: "Pobierz działające proxy z lokalnego adresu i wybierz, jak podłączyć więcej."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Podłącz skrypt, agenta AI lub n8n
@@ -19,8 +19,8 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Gateway rotacyjny**.
-2. Na dole strony znajdź wiersz **API dla Twoich programów:** i kliknij **Kopiuj**.
+1. Otwórz Proxy Workbench i wybierz po lewej **Brama**.
+2. Otwórz **Więcej ustawień**. Na dole strony znajdź wiersz **API dla Twoich programów:** i kliknij **Kopiuj**.
 3. Wklej skopiowany adres w przeglądarce. Zobaczysz jedno działające proxy. Odśwież stronę, żeby dostać inne.
 4. Użyj tego samego adresu w swoim skrypcie:
 
@@ -32,15 +32,16 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 
 ## Gdy potrzebujesz więcej
 
-- **Uruchamianie sprawdzania i odczytywanie wyników z programu.** Włącz u góry **Tryb zaawansowany**, otwórz **Klucze API** i kliknij **Wystaw pierwszy klucz**. Sekret jest pokazywany tylko raz. Dalej postępuj według [opisu API](../api.md) (po angielsku).
-- **Agent AI.** Lokalny serwer MCP mówi mu, ile proxy działa i jak przebiega sprawdzanie. Tylko odczytuje dane, dopóki nie zezwolisz na więcej. [Instrukcja MCP](../mcp-status.md) (po angielsku)
-- **n8n.** Na własnym serwerze n8n zainstaluj węzeł społeczności `n8n-nodes-proxy-workbench`. [Instrukcja n8n](../n8n.md) (po angielsku)
+- **Uruchamianie sprawdzania i odczytywanie wyników z programu.** Włącz u góry **Tryb zaawansowany**, otwórz **Klucze API** i kliknij **Wystaw pierwszy klucz**. Sekret jest pokazywany tylko raz. Dalej postępuj według [opisu API](../automation/api.md) (po angielsku).
+- **Agent AI.** Lokalny serwer MCP mówi mu, ile proxy działa i jak przebiega sprawdzanie. Tylko odczytuje dane, dopóki nie zezwolisz na więcej. [Instrukcja MCP](../automation/mcp-status.md) (po angielsku)
+- **n8n.** Na własnym serwerze n8n zainstaluj węzeł społeczności `n8n-nodes-proxy-workbench`. [Instrukcja n8n](../automation/n8n.md) (po angielsku)
 
 ## Jeśli się nie udało
 
 - **Przeglądarka pokazuje błąd zamiast proxy.** Być może nie ma teraz żadnego proxy SOCKS5. Zmień w adresie `socks5` na `all` albo wyszukaj ponownie.
 - **Przeglądarka nie może otworzyć adresu.** Proxy Workbench musi działać na tym samym komputerze. Porównaj port z tym w aplikacji.
 - **API odpowiada 403.** Klucz nie ma potrzebnego uprawnienia. Wystaw inny, z tym uprawnieniem.
-- **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../docker.md) (po angielsku).
+- **Używasz Dockera.** Wewnątrz kontenera `127.0.0.1` oznacza sam kontener. Zobacz [instrukcję dla Dockera](../automation/docker.md) (po angielsku).
+- **Nazwy po lewej są inne.** Jest włączony **Tryb zaawansowany**. Naciśnij go u góry, aby wrócić do prostego widoku opisanego na tej stronie.
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

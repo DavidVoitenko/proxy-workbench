@@ -1,55 +1,72 @@
 ---
 layout: guide
 lang: es
-title: "Conecte un iPhone"
-description: "Pase una clave del ordenador a un iPhone escaneando un solo código."
+title: "Conecte un iPhone: tres maneras"
+description: "Con servidores gratuitos del ordenador, sin aplicación por la misma Wi-Fi o con su propio proxy."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Conecte un iPhone
+# Conecte un iPhone: tres maneras
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Necesita una versión posterior a la 3.3.3.** El número aparece al final de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna más nueva, estos botones todavía no están en la aplicación.
-<!-- {% endcomment %} -->
+No tenemos una aplicación propia para iPhone. El ordenador lo prepara todo y el iPhone escanea un código. El ordenador y el teléfono deben estar conectados a la misma red Wi-Fi.
 
-**Un iPhone no se puede conectar sin [una clave](i-have-a-key.es.md).** Proxy Workbench no tiene una aplicación propia para iPhone. Su ordenador muestra un código, y una aplicación del App Store lo lee. Después el teléfono funciona sin el ordenador.
+**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Conectar un teléfono** y después **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
-**El botón que necesita: Mostrar código QR**
+| | Qué necesita | Funciona fuera de casa |
+| --- | --- | --- |
+| [1. Con servidores gratuitos](#1-con-servidores-gratuitos) | Nada propio | Sí, mientras sigan activos los servidores disponibles |
+| [2. Sin aplicaciones, con esta red Wi-Fi](#2-sin-aplicaciones-con-esta-red-wi-fi) | Un ordenador que permanezca encendido | No |
+| [3. Con mi propio proxy](#3-con-mi-propio-proxy) | Un proxy que haya comprado | Sí |
 
-## Qué hacer
+## 1. Con servidores gratuitos
 
-1. En el iPhone, instale una aplicación de [la lista de abajo](#qué-aplicación-instalar). Compare el nombre del desarrollador: hay imitaciones.
-2. En el ordenador, abra Proxy Workbench. Elija **Internet abierto**, después **El teléfono y otras personas** y **Conectar un teléfono**.
-3. En **Aplicación del teléfono**, elija la misma aplicación en la lista de iPhone. En **Clave**, elija su clave.
-4. Pulse **Mostrar código QR**. Aparece un cuadrado en blanco y negro.
-5. Abra la aplicación en el teléfono, toque el signo más y elija escanear un código. Apunte con la cámara al cuadrado.
-6. Active la conexión en esa aplicación. El iPhone pregunta si puede añadir una configuración de VPN. Permítalo.
+1. En el ordenador, elija **Con servidores gratuitos** y pulse **Buscar servidores y mostrar el código**. El ordenador busca servidores gratuitos, los comprueba y muestra un código.
+2. Apunte la cámara del iPhone al código y abra la página. Safari le avisará de que la conexión no es privada. Es normal, porque la página está en su ordenador: pulse **Mostrar detalles** y después **visitar este sitio web**.
+3. La página se rellena sola. Si le pide un código, escriba el que muestra el ordenador y pulse **Recibir**.
+4. Pulse **Instalar**, junto al nombre de la aplicación, y descárguela del App Store.
+5. Vuelva a la página y pulse **Añadir a**, junto al mismo nombre.
+6. En esa aplicación, active la conexión. El iPhone le preguntará si permite configurar una VPN; pulse **Permitir**.
 7. Abra el sitio que antes no se abría.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: El ordenador muestra un código QR con una clave para el teléfono -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="El ordenador muestra un código para el iPhone" width="440">
 
-## Qué aplicación instalar
+La lista del teléfono se actualiza mientras el ordenador está encendido y ambos siguen conectados a la misma red Wi-Fi. Fuera de casa, el teléfono conserva la última lista, pero los servidores gratuitos dejan de funcionar pronto.
 
-- **Hiddify Proxy & VPN**, del desarrollador Holistic Resilience. Gratis, escanea el código.
-- **Happ - Proxy Utility**, del desarrollador Flyfrog LLC. Gratis, escanea el código.
-- **Streisand**, del desarrollador ARCADIA ODYSSEY INC. Gratis, escanea el código.
-- **Shadowrocket**, del desarrollador Shadow Launch Technology Limited. $2.99, escanea el código. También está en el App Store ruso.
-- **Karing**, del desarrollador Supernova Nebula LLC. Gratis, la clave se pega a mano. También está en el App Store ruso.
+Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba contraseñas ni entre en su banco a través de ellos.
 
-Esto es lo que mostraban el App Store de Estados Unidos y el de Rusia el 22 de diciembre de 2026. El precio es el de Estados Unidos.
+## 2. Sin aplicaciones, con esta red Wi-Fi
 
-> El código es su clave. No se lo enseñe a desconocidos ni publique una foto de él. Estas aplicaciones las hacen otras personas, y este proyecto no las controla.
+1. En el ordenador, pulse **Conectar** y espere a que aparezca **Estás conectado**.
+2. Elija **Sin aplicaciones, por esta Wi-Fi**. Aparecerá un código.
+3. Escanéelo con el iPhone y pulse **Copiar la dirección** en la página.
+4. En el iPhone, abra **Ajustes → Wi-Fi** y pulse la «i» junto a su red.
+5. Abajo del todo, abra **Configurar proxy**, elija **Automático**, pegue la dirección en **URL** y pulse **Guardar**.
+6. Vuelva a la página y pulse **Comprobar**.
+
+Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos, el correo y algunos servicios de mensajería no pasan por el ordenador. Telegram tiene su propio botón en la misma página. Sirve para un teléfono y termina al cabo de dos horas o, si el ordenador pierde la conexión, en aproximadamente un minuto y medio. El iPhone no se lo avisa: se conecta directamente a internet y los sitios ven su dirección. Para continuar, muestre un código nuevo e introduzca la nueva dirección.
+
+**Cuando termine,** elija **Desactivada** en el mismo sitio. Si el ordenador está apagado, los sitios tardarán mucho en abrirse o no se abrirán.
+
+## 3. Con mi propio proxy
+
+1. En el ordenador, [añada su proxy](own-proxy.es.md) y conéctese.
+2. Pulse **Conectar un teléfono**, luego **iPhone** y **Con mi servidor**. Aparecerá un código.
+3. En el iPhone, siga los pasos 2 a 7 de la primera opción.
+
+Después, el teléfono funcionará sin el ordenador. El código da acceso a su proxy; no se lo enseñe a desconocidos. También puede pasar al teléfono un enlace de [su propio servidor](i-have-a-key.es.md) de la misma manera.
 
 ## Si no ha funcionado
 
-- **No aparece ningún código.** Para Karing, el ordenador no lo muestra. Envíese la clave, por ejemplo por correo electrónico, y cópiela en el iPhone. En Karing, abra los ajustes, añada una configuración, pegue la clave, vuelva atrás y conéctese.
-- **No tiene ordenador.** Copie la clave en el iPhone y péguela de la misma manera en una de estas aplicaciones.
-- **En su App Store no está esta aplicación.** Elija otra de la lista.
-- **Una aplicación gratis le pide dinero nada más abrirla.** Seguramente no es la correcta. Compare el desarrollador.
-- **«Claves que esta aplicación no admite».** Elija otra aplicación u otra clave.
-- **El teléfono se conecta, pero los sitios no se abren.** Pruebe otra clave. Si solo se abren los bancos y las páginas del Estado, lea [Solo se abren algunos sitios permitidos](allowed-sites-only.es.md).
+- **La página no se abre en el teléfono.** Compruebe que está conectado a la misma red Wi-Fi. A menudo, una red para invitados separa los dispositivos.
+- **El App Store no tiene la aplicación.** La selección depende del país de su cuenta. Pulse **Elegir otra aplicación** en el ordenador.
+- **La aplicación le pide dinero enseguida.** Compare el nombre del desarrollador con el de la página: algunas se hacen pasar por otras. Otras aplicaciones legítimas también son de pago; elija otra.
+- **El teléfono está conectado, pero los sitios no se abren.** Muestre el código de nuevo y pase una lista actualizada, o use la segunda opción.
+- **Su propio proxy no es compatible.** El ordenador se lo indicará y explicará el motivo. Pulse **Elegir otra aplicación**.
+- **No tiene ordenador.** Le basta con el ordenador de alguien cercano para la primera o la tercera opción; el teléfono solo lo necesita una vez.
+
+Otras personas crean estas aplicaciones y este proyecto no las controla.
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

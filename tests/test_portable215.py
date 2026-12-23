@@ -1,6 +1,6 @@
 """Acceptance probe for two disposable Linux guests sharing one virtual USB disk.
 
-See docs/portable.md (N32). This never formats or mounts a device. The guest
+See docs/program/portable.md (N32). This never formats or mounts a device. The guest
 harness supplies synthetic inputs, an empty HOME, an X display and the mount.
 """
 import ctypes

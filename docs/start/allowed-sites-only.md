@@ -1,51 +1,74 @@
 ---
 layout: guide
 lang: en
-title: "Only a few allowed sites open"
-description: "Find out whether your network has a list of allowed sites and what you can do about it."
+title: "Only approved sites open"
+description: "Find out whether your network lets only some sites through, and what you can still try."
 entrance: open
-order: 9
+order: 10
 ---
 
-# Only a few allowed sites open
+# Only approved sites open
 
 [Русский](allowed-sites-only.ru.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **You need a version newer than 3.3.3.** The number is at the bottom of the app page. If the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases) has nothing newer, these buttons are not in the app yet.
-<!-- {% endcomment %} -->
+Some networks open only sites from an approved list, for example banks, government sites and a few large companies of your country. Everything else stays silent, and so do ordinary servers. This happens most often in mobile networks.
 
-Some mobile networks open only sites from an approved list: state services, banks, a few large companies. Everything else stays silent, and so do ordinary keys.
+**Nobody can promise a way out of such a network, and neither can this app.** It depends on the operator and the region and can change within a day.
 
-**Nobody can guarantee a way out of such a network, and neither can this app.** One thing decides: whether the network lets through the address of the **entry server**, the first server your connection goes to. The answer depends on the operator and the region and can change within a day.
+When everything but a few sites is closed for you, nobody gets out.
 
 **The button you need: Check whether only allowed sites open here**
 
-## What to check first
+## On an Android phone
 
-1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot in the settings (on an iPhone, **Personal Hotspot**). On the computer, choose the phone in the list of Wi-Fi networks. The computer now uses the mobile internet.
-2. In Proxy Workbench, choose **Open internet** and click **Why does this site not open?**
-3. Click **Check whether only allowed sites open here** and read the answer.
+Our app [Workbench VPN](phone-android.md) checks the network of the phone itself. You need no computer.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: The answer to the check for a list of allowed sites -->
+1. Turn off Wi-Fi and any other VPN: now the phone uses the mobile internet.
+2. Open the app and tap **More**, then **Help** and **A site does not open?**
+3. Open **More details** and tap **Check whether only allowed sites open here**.
+4. Read the answer.
+   - **“This network has no allowed list.”** Tap **Home** and **Connect**: the button is enough.
+   - **“Only approved sites open in this network now.”** Go on with step 5.
+   - **No clear answer.** Test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
+5. Connect to another network, for example home Wi-Fi, and tap **Connect**.
+6. No other network? Tap **Connect** right here. The app tries the servers it saved in advance.
 
-- **“This network has no allowed list.”** An [ordinary key](i-have-a-key.md) is enough.
-- **“Only sites from an allowed list open.”** Try another network first. Home internet often has no such list. No other network? Ask the person who gave you the key for one made for allowed lists.
+**Prepare in advance.** Allow free servers once with **Got it, connect** and open the app now and then on Wi-Fi. Once a day it renews its reserve of up to 100 live servers, if there are lists for such a network.
 
-No computer? If your bank opens on the phone, but `wikipedia.org` and `github.com` do not, it looks like an allowed list.
+## On a computer
 
-## Before you pay for your own entry server
+1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot (on an iPhone, **Personal Hotspot**). Connect the computer to it: now it uses the mobile internet.
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Press **A site does not open?**
+4. Press **Check whether only allowed sites open here** and read the answer.
+   - **“This network has no allowed list.”** [One button](connect.md) is enough.
+   - **“Only sites from an allowed list open on this network now.”** Go on with step 5.
+   - **No clear answer.** So far the app knows the approved sites of three countries. Elsewhere, test by hand: if your bank opens, but `wikipedia.org` and `github.com` do not, go on with step 5.
+5. Connect to another network, for example home Wi-Fi, and press **Connect**. Home internet often has no such list.
+6. No other network? Press **Connect** right here. The app tries the servers it saved in advance.
 
-- **What it costs.** You pay for two servers, one abroad and one inside the country. Each address that does not pass costs money too. Rent by the hour and set a limit for yourself.
-- **Who will know you.** The hosting company inside the country knows who rents the server and can tell the authorities. The app cannot hide it. In Russia these companies [must identify customers](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-29112023-n-2011-ob-utverzhdenii/) since December 2023.
-- **The chances may be smaller than before.** In January 2026 [the press reported](https://kod.ru/vpn-fail-bely-spisok) that many such servers had stopped working. The reason was not confirmed officially.
+<img src="../assets/screenshots/open/allowed-check.webp" alt="The answer to the check for a list of allowed sites" width="440">
 
-Still want to try? Go to [Your own entry server](own-entry-server.md).
+An iPhone and no computer at hand? If your bank opens on the phone, but `wikipedia.org` and `github.com` do not, it looks like such a list.
+
+## Prepare while the internet is still open
+
+In such a network nothing can be downloaded any more, so the app on the computer saves servers beforehand.
+
+1. Press **Connect** once and allow free servers with **Got it, connect**.
+2. Let the app run now and then. Once a day it renews its reserve of up to 200 live servers and keeps it on your computer.
+3. Give the reserve to someone close as well: [pass the app on without internet](without-internet.md).
+
+While the network is open, nobody can say which of these servers will get through once it closes. Some do, sometimes none.
+
+## The last way: your own entry server
+
+You rent two servers, one abroad and one inside the country. It costs money, and every address that does not get through costs money too. The hosting company inside the country knows who rents the server and may have to tell the authorities. The rules differ from country to country: find out yours first. [How it works](own-entry-server.md)
 
 ## If it did not work
 
-- **The check gives no clear answer.** Wait a few minutes and try again. The limits come and go.
-- **It worked yesterday.** The list changes. Run the check again and try the other network once more.
+- **The check gives no clear answer.** In most countries that is usual so far: test by hand as described above. Otherwise wait a few minutes and try again, the limits come and go.
+- **It worked yesterday.** The list changes. Try the other network once more.
 - **You only need to call or write.** Ordinary phone calls and SMS do not need the internet.
 
-Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
