@@ -662,7 +662,7 @@ def handoff_platforms(service):
 
 
 def _components(folder, platforms):
-    """The pinned core archives for other computers, downloaded once and checked at each use."""
+    """The pinned core archives: that of this package, others downloaded once. Each is checked at each use."""
     from .. import vpn_distribution
     result = []
     for name in dict.fromkeys(platforms):
@@ -670,17 +670,24 @@ def _components(folder, platforms):
             raise UnblockError('unsupported_platform')
         pin = next(iter(vpn_distribution._pins(name).values()))
         path = folder / pin.archive
-        with suppress(OSError):
-            if hashlib.sha256(path.read_bytes()).hexdigest() == pin.archive_sha256:
-                result.append(path)
-                continue
-        raw = vpn_distribution._download(pin).getvalue()
-        handle, temporary = tempfile.mkstemp(prefix='.core-', dir=folder)
-        with os.fdopen(handle, 'wb') as stream:
-            stream.write(raw)
-        os.replace(temporary, path)
-        result.append(path)
+        for ready in filter(None, (vpn_distribution.packed(pin.archive), path)):
+            with suppress(OSError):
+                if hashlib.sha256(ready.read_bytes()).hexdigest() == pin.archive_sha256:
+                    result.append(ready)
+                    break
+        else:
+            result.append(_fetched(pin, path))
     return result
+
+
+def _fetched(pin, path):
+    from .. import vpn_distribution
+    raw = vpn_distribution._download(pin).getvalue()
+    handle, temporary = tempfile.mkstemp(prefix='.core-', dir=path.parent)
+    with os.fdopen(handle, 'wb') as stream:
+        stream.write(raw)
+    os.replace(temporary, path)
+    return path
 
 
 @job('handoff.inspect', wait=True, key='handoff', files=list)
@@ -696,15 +703,18 @@ async def handoff_inspect(service, job, files):
 async def handoff_create(service, job, ids, files, components, days, reserve):
     """One file with the application, the core for other computers and the keys.
 
-    With `components` the receiver connects the first time without GitHub, and with `reserve` there are public
-    servers for a network that lets only approved sites through. The password is only in this reply.
+    With `components` a receiver whose application lacks the core connects without GitHub. An installer that has it
+    inside does not get it a second time. With `reserve` there are public servers for a network that lets only
+    approved sites through. The password is only in this reply.
     """
     from . import handoff
     nodes, skipped = _chosen(service, ids, _reserved(service, reserve))
     password = handoff.new_password() if nodes else None
 
     def make():
-        sources = [local_path(item) for item in files] + _components(_folder(service, 'components'), components)
+        inside = {handoff.brings(Path(item).name) for item in files}
+        sources = [local_path(item) for item in files] + _components(
+            _folder(service, 'components'), [name for name in components if name not in inside])
         data = handoff.bundle(nodes, sources, password=password,
                               expires=int(time.time()) + days * 86400 if days else None)
         path = _folder(service, 'handoff') / f'workbench-{secrets.token_hex(4)}{handoff.SUFFIX}'

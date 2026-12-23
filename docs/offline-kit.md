@@ -2,6 +2,10 @@
 
 Use the offline kit to move the [pinned mihomo core](vpn-distribution.md) to a computer without internet access. Copy the kit folder to a USB stick or another local medium. The kit contains exact copies of the official release archives you already downloaded, plus one text listing. Workbench checks the kit against the release manifest packaged with Workbench on each computer. It downloads nothing, runs nothing and repacks nothing.
 
+Since 4.0.0 the Windows installer and ZIPs, the Mac app and the AppImages have the core for their own system inside. To hand one of them to somebody without internet, the file alone is enough: do not add a kit. Use a kit for pip and source installations, for a computer with another processor, and for older Intel or AMD computers that need the `compatible` build.
+
+In a desktop package `offline-kit create --kit ./my-kit` without an archive takes the core from the package itself, so you can make a kit for another computer of the same kind without downloading anything.
+
 ## Carry the Python dependencies separately
 
 Use a trusted local wheelhouse and the exact pins in the project's

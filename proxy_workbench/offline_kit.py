@@ -12,7 +12,8 @@ Integration interface (all paths are local; results contain no paths):
 * ``verify_portable(app, app_sha256) -> dict`` checks a portable source ZIP
   against an external digest and the canonical archive format, without extraction.
 * ``create(kit, archives) -> dict`` copies verified archives into a new folder
-  ``kit``. An existing ``kit`` path is refused and never overwritten.
+  ``kit``. An existing ``kit`` path is refused and never overwritten. Without
+  archives it takes the one that a desktop package brings for its own system.
 * ``verify(kit) -> dict`` checks the folder before installation. It refuses
   links, folders, extra or renamed files, a changed listing and any archive
   or contained binary whose size or SHA-256 differs from the packaged pins.
@@ -409,9 +410,15 @@ def _write_new(path, content, stage):
             raise VpnError('storage_error')
 
 
+def _brought():
+    """The archive inside of this desktop package. A bundle on a Mac reaches it through a link of its own."""
+    path = dist.packed(next(iter(dist._pins(dist._target()).values())).archive)
+    return [path.resolve()] if path else []
+
+
 def create(kit: Path, archives) -> dict:
     """Copy the owner's verified official archives into a new kit folder."""
-    archives = list(archives)
+    archives = list(archives) or _brought()
     pins = _kit_pins()
     if not 0 < len(archives) <= len(pins):
         raise VpnError('choose_archives')
@@ -511,7 +518,8 @@ def _parser():
     commands = parser.add_subparsers(dest='command', required=True)
     make = commands.add_parser('create', allow_abbrev=False)
     make.add_argument('--kit', required=True, type=Path)
-    make.add_argument('archives', nargs='+', type=Path)
+    make.add_argument('archives', nargs='*', type=Path,
+                      help='official archives (default: the one inside this desktop package)')
     make.add_argument('--python-wheels', action='store_true', help='use one trusted local wheelhouse directory')
     make.add_argument('--requirements', type=Path, help='local exact Python requirements for --python-wheels')
     check = commands.add_parser('verify', allow_abbrev=False)
@@ -571,6 +579,8 @@ def main(argv=None):
         elif getattr(args, 'requirements', None) is not None or getattr(args, 'lock_sha256', None) is not None:
             parser.error('expected --python-wheels')
         elif args.command == 'create':
+            if not args.archives and not _brought():
+                parser.error('expected archives')
             result = create(args.kit, args.archives)
         elif args.command == 'verify':
             result = verify(args.kit, details=args.details)

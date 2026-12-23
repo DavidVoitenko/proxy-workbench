@@ -366,7 +366,7 @@
         <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
         <div class="ob-review" id="ob-core-file" hidden>
-          <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file. The archive of the component and a .pwopen file both fit.</p>
+          <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file: the archive of the component.</p>
           <p class="ob-address" id="ob-core-file-name" dir="ltr"></p>
           <p class="hint" id="ob-core-file-where" hidden><span data-i18n="workspace.unblock.coreFile.where">Only exactly this file fits, not a newer one. It lies here:</span> <a id="ob-core-file-link" target="_blank" rel="noopener noreferrer">github.com/MetaCubeX/mihomo</a></p>
           <form id="ob-core-file-form" autocomplete="off">
@@ -393,6 +393,7 @@
           <summary data-i18n="workspace.unblock.details" data-tool-exclude>Details</summary>
           <p class="hint" id="ob-traffic"></p>
           <dl class="ob-facts" id="ob-facts-list"></dl>
+          <p class="hint"><span data-i18n="workspace.vpn.use">Uses mihomo (GPL-3.0) as a separate process. Proxy Workbench is independent of its authors.</span> <a id="ob-core-source" target="_blank" rel="noopener noreferrer">github.com/MetaCubeX/mihomo</a></p>
         </details>
         <details id="ob-more-keys" hidden>
           <summary id="ob-more-keys-summary" data-i18n="workspace.unblock.addMore">Add another key</summary>
@@ -1368,9 +1369,9 @@
             </div>
             <fieldset class="ob-choices" id="ob-handoff-apps">
               <legend data-i18n="workspace.unblock.handoff.apps">Add the app for</legend>
-              <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe" data-component="windows-amd64"><span>Windows</span></label>
-              <label><input type="checkbox" value="proxy-workbench-{v}-macos-arm64.dmg" data-component="darwin-arm64"><span>Mac (Apple M)</span></label>
-              <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg" data-component="darwin-amd64"><span>Mac (Intel)</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe"><span>Windows</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-arm64.dmg"><span>Mac (Apple M)</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg"><span>Mac (Intel)</span></label>
               <label><input type="checkbox" value="workbench-vpn-{v}-android-arm64.apk"><span>Android</span></label>
             </fieldset>
             <label class="check-label" id="ob-handoff-reserve-box" hidden><input type="checkbox" id="ob-handoff-reserve" autocomplete="off"><span data-i18n="workspace.unblock.handoff.reserve">Add the reserve: servers for restricted networks</span></label>

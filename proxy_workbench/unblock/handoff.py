@@ -95,6 +95,18 @@ class Verdict:
         return self.code in ('release', 'signed', 'core', 'listed')
 
 
+#: Since 4.0.0 these files of a release have the component of their own system inside.
+_WITH_CORE = re.compile(r'proxy-workbench-(?:[4-9]|[1-9][0-9]+)(?:\.[0-9]+){2}-(?:(windows-x64)-(?:setup\.exe|portable'
+                        r'(?:-kit)?\.zip)|(macos-(?:arm64|x86_64))\.(?:dmg|zip)|(linux-(?:arm64|x86_64))\.AppImage)')
+
+
+def brings(name):
+    """The system whose component an installer already contains, such as `windows-amd64`, or None."""
+    found = _WITH_CORE.fullmatch(name)
+    system, _, processor = found[found.lastindex].partition('-') if found else ('', '', '')
+    return f'{system.replace("macos", "darwin")}-{"arm64" if processor == "arm64" else "amd64"}' if found else None
+
+
 #: What `download` has checked against the list on GitHub since the start: (version, name) -> digest.
 _listed = {}
 

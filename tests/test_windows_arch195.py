@@ -138,7 +138,18 @@ class PayloadTests(unittest.TestCase):
             self.encoding = 'utf-8'
             self.assertEqual(build.verify_portable_cli(self.cli),
                              dict(core_target=arch, desktop_mode=mode, unicode_paths=True))
-        self.arch = 'windows-amd64'
+        # With the packed component beside the program, the CLI has to take it. The Arm core is another one.
+        packed = self.folder / 'mihomo-LICENSE.txt'
+        packed.write_text('GPL')
+        self.downloads, self.spoiled = 0, False
+        for arch, asked in (('windows-arm64', 0), ('windows-amd64', 1)):
+            target.return_value = self.arch = arch
+            self.assertEqual(build.verify_portable_cli(self.cli, [packed])['core_target'], arch)
+            self.assertEqual(self.downloads, asked)
+        self.spoiled = True
+        with self.assertRaisesRegex(build.BuildError, 'failed vpn'):
+            build.verify_portable_cli(self.cli, [packed])
+        target.return_value = 'windows-arm64'
         with self.assertRaisesRegex(build.BuildError, 'windows-arm64'):
             build.verify_portable_cli(self.cli)
         self.encoding = 'cp1252'
@@ -171,6 +182,11 @@ class PayloadTests(unittest.TestCase):
             result = dict(frozen=True, layout=dict(mode='portable', data=str(data)), executable=str(program))
             return subprocess.CompletedProcess(command, 0, json.dumps(result, ensure_ascii=False).encode(
                 self.encoding, errors='replace'))
+        if command[1:] == ['vpn', '--data', str(data), '--download']:
+            self.downloads += 1
+            packed = (program.parent / 'mihomo-LICENSE.txt').is_file() and not self.spoiled
+            status = dict(ok=packed, code='ok' if packed else 'download_failed', platform=self.arch)
+            return subprocess.CompletedProcess(command, 0 if packed else 1, json.dumps(status).encode())
         self.assertEqual(command[1:], ['vpn', '--data', str(data), '--status'])
         status = dict(ok=False, code='not_installed', platform=self.arch)
         return subprocess.CompletedProcess(command, 1, json.dumps(status).encode())

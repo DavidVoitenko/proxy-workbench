@@ -18,7 +18,9 @@
 #   * the local explanation helper. It checks FoundationModels availability
 #     on the user's Mac, independently of the build machine's model state.
 #   * the interface assets.  ui/ and sources.json are read at run time, so an
-#     app without them starts and shows nothing.
+#     app without them starts and shows nothing;
+#   * the network component, Mihomo, as the unchanged archive of its authors
+#     with its licence. The first connection then needs no download.
 import os
 from pathlib import Path
 import platform
@@ -32,6 +34,7 @@ package = root / 'proxy_workbench'
 # instead of repeating how the menu bar program is compiled.
 sys.path.insert(0, str(root))
 sys.path.insert(0, str(Path(SPECPATH)))
+import pack_core
 import package_files
 import tray_helper
 from build_macos import cryptography_binaries
@@ -60,11 +63,16 @@ subprocess.run(['swiftc', '-O', '-target', f'{arch}-apple-macosx{tray_helper.MIN
                check=True, timeout=300)
 os.chmod(staged_local_explanation, 0o755)
 
+# One folder per processor, so that two builds never share it. An archive that is there already is only checked.
+core = root / 'build' / 'core' / arch
+pack_core.pack('darwin-arm64' if arch == 'arm64' else 'darwin-amd64', core)
+
 analysis = Analysis(
     [str(root / 'packaging' / 'desktop_launcher.py')],
     pathex=[str(root)],
     binaries=cryptography_binaries(),
-    datas=[*package_files.frozen_data(), (str(tray), tray_helper.BUNDLE_SUBFOLDER)],
+    datas=[*package_files.frozen_data(), (str(tray), tray_helper.BUNDLE_SUBFOLDER),
+           *((str(path), 'proxy_workbench/core') for path in pack_core.packed_files(core))],
     # Hooks collect keyring backends and tzdata's IANA files and resource packages.
     hiddenimports=package_files.frozen_imports(),
     excludes=['tkinter', 'unittest', 'pydoc'],

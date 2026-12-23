@@ -3641,7 +3641,7 @@
     const count = !counted ? '' : trying.stage === 'download' ? label('progress', {done: size(counted.done), total: size(counted.total)}) :
       trying.stage === 'connect' ? label('step.percent', {percent: counted.done}) : label('progress', counted);
     // One number at a time: nothing can be tried before the missing part of the application is here.
-    const loading = auto().installing || (auto().running && !view.core?.installed);
+    const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label(far || 'step.servers'), statusText: counted && !loading ? count : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
@@ -4322,6 +4322,8 @@
   function allSites() {
     return work('main', () => apply({mode: 'all'}));
   }
+  /** The package brought the component along. Putting it in its place takes a moment and is no download. */
+  const packedCore = () => view?.core?.download_bytes === 0;
   const downloadSize = () => view && !view.core?.installed && !running() && view.core?.download_bytes ? size(view.core.download_bytes) : '';
   /** The size of a download stands on the very button that starts it. */
   const withSize = key => () => {
@@ -4334,7 +4336,7 @@
   // A list in which everything is as promised says nothing that "You are connected" does not say.
   const keepsNews = () => notices.get('main')?.key === 'addedPart' || Boolean(notices.get('main')?.lines) && !notices.get('main').plain;
   async function connect(changes = {}, sizeShown = false) {
-    if (view && !view.core?.installed && !sizeShown) {
+    if (view && !view.core?.installed && !sizeShown && !packedCore()) {
       // Pressed on a button that did not mention the download, so this is only a question.
       notice('main', {key: 'needCore', values: () => ({size: downloadSize() || '—'}), buttons: [connectButton(changes)]});
       if (homeReady) goTo('connection');
@@ -4634,7 +4636,7 @@
     // The service knows what a site in the browser meets right now: our connection, a direct way or nothing.
     const now = live.sites || (live.system_proxy === true ? on ? 'connection' : 'closed' : live.system_proxy === false ? 'direct' : '');
     const appsOnly = on && now === 'direct' && address, direct = now === 'direct' && saved.system_proxy;
-    const loading = auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running');
+    const loading = !packedCore() && (auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running'));
     const looking = auto().running && !on;
     const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
     el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
@@ -4707,6 +4709,8 @@
         ['kind', row?.kind], ['transport', row?.transport], ['security', protection(row)], ['sni', row?.sni],
         ['version', view.core?.version]]);
     }
+    // The page of the project without a version shows another program, so the link leads to the source of this very one.
+    if (/^[\w.-]+$/.test(view?.core?.version || '')) el('core-source').href = 'https://github.com/MetaCubeX/mihomo/tree/' + view.core.version;
     el('recover').hidden = view?.recovery !== true && view?.dns_recovery !== true;
     if (view?.core?.installed) el('core-file').hidden = true;
     // Only this very file fits, so a friend must see the whole name and where it lies.
@@ -6543,9 +6547,8 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     return work('handoff', async () => {
       const files = await installers();
       if (!ids.length && !files.length && !givesReserve()) throw fault('nothing_to_share');
-      // With the component inside, the receiver connects for the first time without any download.
-      const components = [...el('handoff-apps').querySelectorAll('input:checked')].map(box => box.dataset.component).filter(Boolean);
-      const made = await task('handoff.create', {ids, files, ...(components.length && {components}), ...(givesReserve() && {reserve: true})});
+      // The installers bring the component along, so the receiver connects for the first time without any download.
+      const made = await task('handoff.create', {ids, files, ...(givesReserve() && {reserve: true})});
       const skippedCount = Array.isArray(made.skipped) ? made.skipped.length : Number(made.skipped) || 0;
       showHandoff(node('p', '', label('handoff.fileReady', {size: size(made.size)})), copyPath(made.path, true),
         ...(skippedCount > 0 ? [node('p', 'hint', label('handoff.skipped', {count: skippedCount}))] : []),

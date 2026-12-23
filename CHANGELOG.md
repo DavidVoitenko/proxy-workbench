@@ -39,7 +39,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Обновляется сама** на компьютере и телефоне: скачивает новую версию с GitHub, сверяет её и ставит. Это можно выключить.
 - Новый вид: чёрная тема, новая иконка, 12 языков на компьютере и в описании, 18 на телефоне.
 - После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
-- Недостающая часть скачивается и в плохой сети: обрыв не начинает всё сначала.
+- Сетевой компонент Mihomo уже внутри загрузок для Windows, Mac и Linux: первое подключение ничего не скачивает и работает там, где GitHub закрыт.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
 
 **Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Программа проверена на настоящих серверах, в сети Tor и на Windows, macOS и Linux. На настоящем телефоне она подключилась с первого раза, но проверена пока только на одном. В сети с настоящими блокировками её ещё никто не пробовал. [Расскажите](https://github.com/DavidVoitenko/proxy-workbench/discussions), как работает у вас.
@@ -75,7 +75,7 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - **It updates itself** on the computer and the phone: it downloads the new version from GitHub, checks it and installs it. You can turn this off.
 - A new look: a black theme, a new icon, 12 languages on the computer and in the documentation, 18 on the phone.
 - After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
-- The missing component downloads in a bad network too: a break does not start it all over.
+- The network component Mihomo is already inside the Windows, Mac and Linux downloads: the first connection downloads nothing and works where GitHub is closed.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
 
 **Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. The app was tested with real servers, in the Tor network and on Windows, macOS and Linux. On a real phone it connected at once, but so far it has been tried on one only. Nobody has tried it in a network with real blocking yet. [Tell us](https://github.com/DavidVoitenko/proxy-workbench/discussions) how it works for you.

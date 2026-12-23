@@ -1380,7 +1380,15 @@ A file was damaged, so the application put it aside and started a new one. Every
 
 ### The first download was interrupted
 
-The first connection downloads a missing part of the application, about 20 MB. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+The Windows installer and ZIP, the Mac app and the AppImage bring the network component along, so their first connection downloads nothing. A copy from pip, Docker or a source folder downloads it first, about 20 MB, and so does an app whose component is missing. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+
+### An antivirus removed the network component
+
+The component is the open-source program Mihomo. The app starts it to connect you. Some antivirus programs distrust every program of this kind and take it away. The application notices that and offers to install the component again. If it disappears once more, [restore it and check where it comes from](download-warnings.md#the-antivirus-removes-only-the-network-component). Do not turn the antivirus off.
+
+### There is not enough space for the component
+
+It needs about 60 MB in your data folder, even when it came with the app. If the disk is full, the application says so and changes nothing. Free some space and press the button again.
 
 ### A proxy I bought does not connect
 

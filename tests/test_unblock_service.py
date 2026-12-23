@@ -1114,6 +1114,21 @@ class OwnerTests(Case):
         self.assertFalse((self.data / 'unblock' / 'owner.json').exists())
         self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'stopped')
 
+    @unittest.skipUnless(os.name == 'posix' and Path('/tmp').is_dir(), 'an AppImage runs on Linux')
+    def test_the_folder_of_a_portable_copy_holds_no_socket(self):
+        from proxy_workbench import desktop, desktop_control, portable_profile
+        self.service.close()
+        profile = desktop.Layout(self.data, self.data / 'cache', self.data / 'logs', 'portable', self.data, 'AppImage')
+        linux = functools.partial(desktop_control.ControlServer, platform='linux')
+        with mock.patch.object(desktop, '_portable_session', profile), mock.patch.object(desktop_control, 'ControlServer', linux):
+            self.service = self.make(control=True)
+            self.addCleanup(self.service.close)
+            self.connect('One')
+        portable_profile._inspect(self.data)            # What a second start looks at before anything else.
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'connected')
+
     def test_a_key_saved_by_another_process_reaches_the_session(self):
         self.connect('One')
         other = self.make()
