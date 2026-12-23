@@ -7,10 +7,12 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.proxyworkbench.vpn.AutoNetStore;
 import org.proxyworkbench.vpn.QuickTile;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.Widget;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.state.AutoNet;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
@@ -36,6 +38,11 @@ public final class AutoScreen extends Screen {
         p.step(steps, 3, t("auto_step_block"));
         p.main(page, t("auto_open"), app::vpnSettings);
         p.note(page, t("auto_block_hint"));
+
+        AutoNet.Config net = AutoNetStore.load(app);
+        p.row(p.group(page), "wifi", net.enabled() ? Parts.GREEN : Parts.AZURE,
+            t("autonet_title"), t("autonet_row_hint"), AutoNet.summary(net),
+            () -> app.open(new AutoNetScreen()));
 
         boolean quiet = !TunnelService.tells(app), saved = !app.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(app.getPackageName());
         if (quiet || saved) {

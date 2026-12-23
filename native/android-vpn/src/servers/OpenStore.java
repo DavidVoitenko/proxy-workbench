@@ -15,6 +15,7 @@ import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
+import org.proxyworkbench.vpn.AutoNetWatch;
 import org.proxyworkbench.vpn.PauseAlarm;
 import org.proxyworkbench.vpn.QuickStore;
 import org.proxyworkbench.vpn.check.Checkup;
@@ -239,6 +240,7 @@ public final class OpenStore {
         bodies(context, -1);
         ReserveKeeper.cleared(context);
         QuickStore.cleared(context);
+        AutoNetWatch.cleared(context);
         PauseAlarm.cancel(context);
         Known.cleared(context);
         Tor.cleared(context);

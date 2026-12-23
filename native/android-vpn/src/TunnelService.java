@@ -715,11 +715,16 @@ public final class TunnelService extends VpnService {
             PauseAlarm.pause(this, PauseTimer.FIFTEEN_MIN_MS);
             return kept();
         }
-        if (STOP.equals(action)) PauseAlarm.cancel(this);
+        if (STOP.equals(action)) {
+            PauseAlarm.cancel(this);
+            if (!intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.manualOff(this);
+        }
         // Android itself starts an always-on VPN with the name of its interface.
         boolean saved = intent == null || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action);
         if (saved && (connection != null || starting())) return kept(); // it runs already, whatever the mode
         if (saved) Shield.again(); // the consent to one server was for the connection before
+        if (AGAIN.equals(action) && intent.getBooleanExtra(AutoNetWatch.EXTRA_AUTO, false)) AutoNetWatch.onAutoStart(this);
+        else if (CONNECT.equals(action) || SERVICE_INTERFACE.equals(action) || AGAIN.equals(action)) AutoNetWatch.manualOn(this);
         VpnRequest resumed = saved ? again(intent == null) : null;
         if (resumed == null && !CONNECT.equals(action)) {
             boolean promised = queued != null || AGAIN.equals(action);
@@ -863,6 +868,7 @@ public final class TunnelService extends VpnService {
         }
         exit = null;
         if (QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF) PauseAlarm.cancel(this);
+        AutoNetWatch.onStopped(this);
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
         publish(-1, stopped);
         instance = null;
