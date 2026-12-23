@@ -615,13 +615,24 @@ class ReasonTests(base.Case, Trusting):
         until(lambda: next(row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting'])['total'] == 6)
         self.assertEqual({row['state'] for row in self.ok('state')['jobs']}, {'running'})
         row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting']
-                                  and row['state'] != 'running'), None), 10)
+                                  and row['state'] != 'running'), None))
         self.assertEqual((row['done'], [item['code'] for item in row['result']['unknown']]), (6, ['proxy_kind_needed'] * 6))
         self.assertLess(time.monotonic() - start, 15)               # Twenty seconds before, and eighteen more for a check.
         self.ok('add', text='\n'.join(f'{port}:bob:pw' for port in ports), kind='http')
-        start = time.monotonic()
-        self.assertEqual({item['code'] for item in self.job('proxies.check')['result']['rows']}, {'proxy_silent'})
-        self.assertLess(time.monotonic() - start, 8)
+        spans, examine = [], proxy_check.examine
+
+        def timed(node):
+            begin = time.monotonic()
+            report = examine(node)
+            spans.append((begin, time.monotonic()))
+            return report
+        with mock.patch.object(proxy_check, 'examine', timed):
+            self.assertEqual({item['code'] for item in self.job('proxies.check')['result']['rows']}, {'proxy_silent'})
+        self.assertEqual({node['last'] and node['last']['code'] for node in self.ok('state')['nodes']}, {'proxy_silent'})    # And saved.
+        begun, ended = zip(*spans)
+        self.assertEqual(len(spans), 6)
+        self.assertLess(max(begun), min(ended))     # All are asked before the first gives up. A busy machine changes nothing.
+        self.assertLess(min(end - begin for begin, end in spans), 9)    # Six seconds, and 9.4 with its questions in a row.
 
     def test_a_given_kind_is_only_for_lines_without_one(self):
         self.add('socks5 8.8.4.4:1080\n8.8.4.5:80', kind='http')

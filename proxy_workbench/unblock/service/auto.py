@@ -686,7 +686,8 @@ class Auto(Double, Steps, FarWays):
             self.network = look.result()
         self._remember(way)
         if way in ('public', 'reserve') and (current := service.connection.view()['current']):
-            await blocking(service.reserve.mark, current['id'])
+            with suppress(UnblockError):        # A full disk or a held file must not end a connection that works.
+                await blocking(service.reserve.mark, current['id'])
         service.sites.soon(20)                  # More nodes for the day when the first ones stop.
         return None, None
 

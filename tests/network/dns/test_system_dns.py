@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import random
 import signal
 import socket
 import ssl
@@ -1200,6 +1201,11 @@ class SessionTest(SwitchCase):
         self.assertLess(time.monotonic() - started, 1.2)
 
 
+def quiet_port():
+    """A free port that no system hands out by itself: the helper binds it late, and the tests beside it take such ports."""
+    return next(port for port in random.sample(range(20_000, 32_000), 100) if code_of(dns.check_port, port) is None)
+
+
 class GuardTest(unittest.TestCase):
     """The helper as a real process, with a fake core and a marker instead of a restore."""
 
@@ -1239,7 +1245,7 @@ class GuardTest(unittest.TestCase):
         self.assertTrue(condition())
 
     def test_a_normal_end_restores_nothing_and_a_core_crash_is_repaired(self):
-        port = dns.free_port()
+        port = quiet_port()
         guard = dns.Guard(self.folder, self.choice, self.folder, port, self.command)
         try:
             self.assertEqual(dns.ask_local(port, 'dns.google').addresses, ('1.1.1.1',))
@@ -1261,7 +1267,7 @@ class GuardTest(unittest.TestCase):
             return False
 
     def test_the_death_of_the_owner_restores_and_stops_the_core(self):
-        port = dns.free_port()
+        port = quiet_port()
         owner = subprocess.run([sys.executable, '-c', textwrap.dedent(f'''
             import os, sys
             sys.path.insert(0, {str(ROOT)!r})
@@ -1277,12 +1283,17 @@ class GuardTest(unittest.TestCase):
             self.until(lambda: not any(running(pid) for pid in self.pids()))
 
     def test_a_declined_restore_leaves_the_resolver_until_the_record_is_gone(self):
-        port, journal = dns.free_port(), self.folder / dns.JOURNAL
+        port, journal = quiet_port(), self.folder / dns.JOURNAL
         journal.write_text('{}')
         (self.folder / 'refuse').write_text('')
         guard = dns.Guard(self.folder, self.choice, self.folder, port, self.command)
-        self.addCleanup(lambda: guard._child.poll() is None and guard._child.kill())
-        self.addCleanup(dns.end_leftover, self.folder / 'resolver')
+
+        def end():                              # The helper first, or it starts its core again.
+            if guard._child.poll() is None:
+                guard._child.kill()
+            if guard._child.wait(40):           # After a normal end nothing is left to search for.
+                dns.end_leftover(self.folder / 'resolver')
+        self.addCleanup(end)
         started = time.monotonic()
         self.assertTrue(guard.close(restored=False))
         self.assertLess(time.monotonic() - started, 2)
@@ -1298,7 +1309,7 @@ class GuardTest(unittest.TestCase):
     def test_a_logout_waits_for_the_owner_and_restores_when_it_is_gone(self):
         for owner_dies in (False, True):
             (self.folder / 'patience').write_text('5' if owner_dies else '0.3')
-            guard = dns.Guard(self.folder, self.choice, self.folder, dns.free_port(), self.command)
+            guard = dns.Guard(self.folder, self.choice, self.folder, quiet_port(), self.command)
             guard._child.send_signal(signal.SIGTERM)
             if owner_dies:
                 with contextlib.suppress(subprocess.TimeoutExpired):
@@ -1311,7 +1322,7 @@ class GuardTest(unittest.TestCase):
 
     @unittest.skipUnless(POSIX, 'POSIX signals')
     def test_a_killed_helper_is_noticed_and_its_core_can_be_ended(self):
-        guard = dns.Guard(self.folder, self.choice, self.folder, dns.free_port(), self.command)
+        guard = dns.Guard(self.folder, self.choice, self.folder, quiet_port(), self.command)
         guard._child.kill()
         self.until(lambda: not guard.alive)
         self.assertFalse(guard.close())
