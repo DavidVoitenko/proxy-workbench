@@ -83,9 +83,9 @@ class Case(base.Case):
         async def exit_address(proxy=None):
             self.asked.append('address')
             session = self.sessions[-1] if proxy else None
-            if not self.exits:
-                return '203.0.113.200' if proxy else '203.0.113.5'
-            return self.exits.get(session.now.name if session else None)
+            found = self.exits.get(session.now.name if session else None) if self.exits else (
+                '203.0.113.200' if proxy else '203.0.113.5')
+            return found and service_auto.Address(found)        # The real answer knows its country as well.
 
         self.real_look, self.real_whitelist = service_sites.Sites._look, diagnose.whitelist
         for patch in (mock.patch.object(service_auto, 'exit_address', exit_address),
