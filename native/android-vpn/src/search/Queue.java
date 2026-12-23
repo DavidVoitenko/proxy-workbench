@@ -32,6 +32,13 @@ final class Queue {
             if (type.equals("hysteria2") || type.equals("tuic")) return DATAGRAMS;
             if (type.equals("wireguard")) return TUNNEL;
             if (node.options.containsKey("reality-opts")) return REALITY;
+            if (type.equals("ss")) {
+                String plugin = String.valueOf(node.options.get("plugin"));
+                Object rawOpts = node.options.get("plugin-opts");
+                String mode = rawOpts instanceof Map ? String.valueOf(((Map<?, ?>) rawOpts).get("mode")) : "";
+                if (plugin.equals("shadow-tls") || plugin.equals("restls") || mode.equals("tls")) return TLS;
+                if (mode.equals("websocket")) return CARRIED;
+            }
             boolean secure = Boolean.TRUE.equals(node.options.get("tls")) || type.equals("trojan") || type.equals("anytls");
             if (!secure) return PLAIN;
             return Arrays.asList("ws", "grpc", "h2", "http", "xhttp").contains(network) ? CARRIED : TLS;
@@ -41,12 +48,36 @@ final class Queue {
     /** What a look at the network has shown. False is also "nobody knows". */
     static final class Sight {
         static final Sight NOTHING = new Sight(false, false);
-        final boolean noDatagrams, cuts;
+        final boolean noDatagrams, cuts, afterSilent;
         Sight(boolean noDatagrams, boolean cuts) {
+            this(noDatagrams, cuts, false);
+        }
+        Sight(boolean noDatagrams, boolean cuts, boolean afterSilent) {
             this.noDatagrams = noDatagrams;
             this.cuts = cuts;
+            this.afterSilent = afterSilent;
+        }
+
+        /** Updates the sight from a completed wave of tested servers. */
+        Sight observe(List<OpenNodes.Node> tested, Set<String> answeredKeys, Set<String> cutKeys) {
+            int udpTested = 0, udpAnswered = 0, tcpAnswered = 0;
+            for (OpenNodes.Node node : tested) {
+                boolean isUdp = datagrams(node);
+                boolean answered = answeredKeys.contains(node.key);
+                if (isUdp) {
+                    udpTested++;
+                    if (answered) udpAnswered++;
+                } else if (answered) {
+                    tcpAnswered++;
+                }
+            }
+            boolean nextNoDatagrams = udpAnswered > 0 ? false : (udpTested >= 4 && tcpAnswered >= 1 ? true : noDatagrams);
+            boolean nextCuts = cuts || !cutKeys.isEmpty();
+            return new Sight(nextNoDatagrams, nextCuts, afterSilent);
         }
     }
+
+    private static final Kind[] SILENT_ORDER = {Kind.REALITY, Kind.DATAGRAMS, Kind.TLS, Kind.PLAIN, Kind.CARRIED, Kind.TUNNEL};
 
     private Queue() { }
 
@@ -68,20 +99,26 @@ final class Queue {
             else kinds.computeIfAbsent(Kind.of(node), kind -> new ArrayList<>()).add(node);
         }
         List<List<OpenNodes.Node>> rows = new ArrayList<>();
-        for (Map.Entry<Kind, List<OpenNodes.Node>> row : kinds.entrySet()) {
-            boolean closed = sight.noDatagrams && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.TUNNEL);
-            if (closed) last.addAll(spread(row.getValue(), seed));
+        Kind[] sequence = sight.afterSilent ? SILENT_ORDER : Kind.values();
+        for (Kind kind : sequence) {
+            List<OpenNodes.Node> group = kinds.get(kind);
+            if (group == null || group.isEmpty()) continue;
+            boolean closed = sight.noDatagrams && (kind == Kind.DATAGRAMS || kind == Kind.TUNNEL);
+            if (closed) last.addAll(spread(group, seed));
             // One connection for everything is stopped less often than many.
-            else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED)) rows.add(0, spread(row.getValue(), seed));
-            else rows.add(spread(row.getValue(), seed));
+            else if (!sight.afterSilent && sight.cuts && (kind == Kind.DATAGRAMS || kind == Kind.CARRIED)) rows.add(0, spread(group, seed));
+            else rows.add(spread(group, seed));
         }
-        // The kind that has passed here goes first and has two places in every turn, so the others are not held up for long.
-        for (List<OpenNodes.Node> row : new ArrayList<>(rows)) if (Kind.of(row.get(0)) == passes) {
-            rows.remove(row);
-            List<OpenNodes.Node> odd = new ArrayList<>(), even = new ArrayList<>();
-            for (int i = 0; i < row.size(); i++) (i % 2 == 0 ? odd : even).add(row.get(i));
-            rows.add(0, even);
-            rows.add(0, odd);
+        // After a silent wave, do not double-slot a stale kind that failed to answer.
+        if (!sight.afterSilent) {
+            // The kind that has passed here goes first and has two places in every turn, so the others are not held up for long.
+            for (List<OpenNodes.Node> row : new ArrayList<>(rows)) if (Kind.of(row.get(0)) == passes) {
+                rows.remove(row);
+                List<OpenNodes.Node> odd = new ArrayList<>(), even = new ArrayList<>();
+                for (int i = 0; i < row.size(); i++) (i % 2 == 0 ? odd : even).add(row.get(i));
+                rows.add(0, even);
+                rows.add(0, odd);
+            }
         }
         for (int turn = 0, left = nodes.size() - first.size() - last.size(); left > 0; turn++)
             for (List<OpenNodes.Node> row : rows) if (turn < row.size()) {
@@ -90,6 +127,19 @@ final class Queue {
             }
         first.addAll(last);
         return first;
+    }
+
+    /** Prefers SS-2022 over legacy SS/bare VMess inside PLAIN, and AmneziaWG over raw WireGuard inside TUNNEL. */
+    private static int variantRank(OpenNodes.Node node) {
+        String type = node.kind();
+        if (type.equals("ss")) {
+            String cipher = String.valueOf(node.options.get("cipher")).toLowerCase(java.util.Locale.ROOT);
+            return cipher.startsWith("2022-blake3-") ? 0 : 1;
+        }
+        if (type.equals("wireguard")) {
+            return node.options.containsKey("amnezia-wg-option") ? 0 : 1;
+        }
+        return Kind.of(node) == Kind.PLAIN ? 1 : 0;
     }
 
     /** The usual port first, because strict networks close the others, and every neighbourhood before the second server of any. */
@@ -101,7 +151,9 @@ final class Queue {
             turn.put(node.key, seen.merge(((String) node.options.get("server")).replaceFirst("[.:][^.:]*$", "") + usual(node), 1, Integer::sum));
         // Somebody on the way could take the place of a server that proves nothing, so such a one waits for the others.
         java.util.Comparator<OpenNodes.Node> order = java.util.Comparator.comparing(OpenNodes.Node::unverified)
-            .thenComparing(node -> turn.get(node.key)).thenComparing(node -> !usual(node));
+            .thenComparing(node -> turn.get(node.key))
+            .thenComparing(node -> !usual(node))
+            .thenComparingInt(Queue::variantRank);
         if (seed != 0L) order = order.thenComparing((a, b) -> Spread.compare(seed, a.key, b.key));
         rows.sort(order);
         return rows;

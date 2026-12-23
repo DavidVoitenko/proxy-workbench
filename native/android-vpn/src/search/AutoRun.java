@@ -61,6 +61,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Learned.Memory learned = Learned.Memory.NONE; // of this network
     private boolean hungry;         // every server that is here has been tested, and the search waits for the lists on their way
     private boolean furthest;       // no list is left that could bring others
+    private int wave;               // zero for the first public wave, incremented after a silent wave
     private Queue.Sight sight = Queue.Sight.NOTHING; // what this network was seen to close
     private CoreSession checking;
     private Object sorting;         // of the test whose servers are being put in order
@@ -108,7 +109,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
     private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
-    private static final long AGAIN_MS = 30 * 60_000L; // so long after a search in vain the next network begins another one, as on the computer
+    private static final long AGAIN_MS = 90 * 60_000L; // covers an hourly shutdown plus margin before stopping automatic retries
     private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
     private final Runnable peek = this::peek;
     private long awake;             // when the screen was last seen on
@@ -685,6 +686,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         unmet = null;
         pressed = kept = false;
         hungry = furthest = false;
+        wave = 0;
         sight = Queue.Sight.NOTHING;
         unwatch();
         failedAt = 0;
@@ -1315,6 +1317,12 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
      * Another network, or the end of a sign-in, is a new chance that needs no press. A session whose traffic is closed takes
      * it at once, and a new one starts only for a page that is open.
      */
+    private static boolean hasValidated(ConnectivityManager networks, Network network) {
+        if (network == null) return false;
+        NetworkCapabilities caps = networks.getNetworkCapabilities(network);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
     private void awaitNetwork() {
         if (watcher != null || context == null || late() || !NETWORK.contains(search.reason())) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
@@ -1322,6 +1330,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         if (failedAt == 0) failedAt = SystemClock.elapsedRealtime();
         ConnectivityManager.NetworkCallback mine = new ConnectivityManager.NetworkCallback() {
             private boolean portal = Look.portal(context);
+            private boolean wasOpen = hasValidated(networks, before);
 
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
                 if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return;
@@ -1329,10 +1338,15 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (!open && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
                     if (portal) return;
                     portal = true;
+                    wasOpen = false;
                     if (TunnelService.changed != null) TunnelService.changed.run(); // the page offers the sign-in
                     return;
                 }
-                if (network.equals(before) && !(portal && open)) return;
+                if (network.equals(before)) {
+                    boolean recovered = open && (!wasOpen || portal);
+                    wasOpen = open;
+                    if (!recovered) return;
+                }
                 // Not in the first moment: Android needs some seconds to find such a page. But where its own test address is
                 // blocked, it never calls a network open, so nothing waits for that word alone.
                 if (settleNetwork != null) main.removeCallbacks(settleNetwork);
@@ -1724,6 +1738,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         judge();
         candidates = null;
         furthest = false;
+        wave = 0;
         widened = false;
         counted = all = 0;
         enough();
@@ -1866,6 +1881,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
 
     /** Every server of the last test is silent. Others that are here come next, then other lists, then another way. */
     private void further() {
+        wave++;
         if (hunted != null) {
             portion(false);
             refresh();
@@ -2006,8 +2022,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             return;
         }
         // What the network was seen to close since the last test decides the order.
-        Queue.Sight now = sight;
-        Queue.Kind known = learned.kind;
+        Queue.Sight now = wave > 0 ? new Queue.Sight(sight.noDatagrams, sight.cuts, true) : sight;
+        Queue.Kind known = wave > 0 ? null : learned.kind;
         Object mine = sorting = new Object();
         if (hunted != null) { // it has an order of its own
             check(all, way, network, more);
@@ -2215,6 +2231,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         Known.Shown shown = new Known.Shown(context, list);
         int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
         Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
+        Set<String> answeredKeys = new HashSet<>(), cutKeys = new HashSet<>();
         CoreSession[] mine = {null};
         Runnable settleGames = () -> {
             if (settled[0] || search.current() != way) return;
@@ -2238,8 +2255,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             if (checking != null) checking.cancel();
             checking = null;
-            if (strange) for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
-            if (strange) shown.end();
+            if (strange) {
+                sight = sight.observe(list.nodes, answeredKeys, cutKeys);
+                for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
+                shown.end();
+            }
             if (more && way == Way.PUBLIC && search.current() == way && priorSampled + measuredUdp.size() < Calls.SAMPLE && SystemClock.elapsedRealtime() < gamesEnd) further();
             else none("no_key");
             refresh();
@@ -2277,8 +2297,10 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                     continue;
                 }
                 if (row.getValue() <= 0) continue;
+                answeredKeys.add(candidate.key);
                 // No page of proof comes through a server that stops halfway. It is better than none, unless something is wanted of it.
                 boolean halfway = strange && report.cuts.contains(row.getKey());
+                if (halfway) cutKeys.add(candidate.key);
                 if (asks && !report.passed.contains(row.getKey()) && !(halfway && services.isEmpty())) continue;
                 if (forGames) {
                     if (!halfway) {
@@ -2371,8 +2393,11 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             }
             // They all had their turn. A core that could not start names none of them, and one that is refused by a service
             // answers: both would come back at once and for ever.
-            if (strange) for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
-            if (strange) shown.end();
+            if (strange) {
+                sight = sight.observe(list.nodes, answeredKeys, cutKeys);
+                for (OpenNodes.Node node : list.nodes) addBounded(silent, node.key, MAX_TRACKED);
+                shown.end();
+            }
             if (sure[0] >= 0 && search.current() == way) take(list, sure[0]);
             else if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);
             else if (more && way == Way.PUBLIC && search.current() == way) further();

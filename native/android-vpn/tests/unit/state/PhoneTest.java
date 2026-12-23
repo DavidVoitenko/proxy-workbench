@@ -611,6 +611,9 @@ public final class PhoneTest {
         for (List<String> addresses : asked) expect(addresses.stream().allMatch(address -> address.startsWith("https://"))
             && addresses.stream().map(address -> address.split("/")[2]).distinct().count() >= 2);
         expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://fastly.jsdelivr.net/gh/"))).count() > 5);
+        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://testingcf.jsdelivr.net/gh/"))).count() > 5);
+        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://cdn.statically.io/gh/"))).count() > 5);
+        for (List<String> addresses : asked) expect(addresses.size() <= 16 && addresses.stream().distinct().count() == addresses.size());
         read.clear();
         PublicLists.load(suited, true, web, (source, nodes) -> { read.add(source.id); return false; });
         expect(read.size() == 1);

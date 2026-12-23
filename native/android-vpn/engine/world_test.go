@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
 )
@@ -687,5 +688,138 @@ func TestFormOfTheLastTimeGoesFirst(t *testing.T) {
 		if order := p.direct.turns("new.example"); order[0] != want || len(order) != len(serverless) {
 			t.Error("a form is missing", order)
 		}
+	}
+}
+
+var defaultTwinDNS = twinDNS // before TestMain clears twinDNS for loopback tests
+
+func TestIndependentFallbackDoH(t *testing.T) {
+	if !slices.Contains(defaultTwinDNS, "https://94.140.14.140/dns-query") || !slices.Contains(defaultTwinDNS, "https://94.140.14.141/dns-query") {
+		t.Fatalf("twinDNS missing independent fallback endpoints: %v", defaultTwinDNS)
+	}
+	fallback := dnsServer(t)
+	primary := &failing{}
+	clearDNS := &failing{}
+	names := &ordered{Resolver: &twins{primary, client([]string{fallback.URL + "/dns-query"}, "https", "")}, second: clearDNS, gate: new(gate)}
+	ips, err := names.LookupIPv4(context.Background(), "a.example")
+	if err != nil || len(ips) != 1 || ips[0].String() != "192.0.2.7" || clearDNS.count.Load() != 0 {
+		t.Fatalf("expected fallback DoH without calling second: ips=%v err=%v clear=%d", ips, err, clearDNS.count.Load())
+	}
+}
+
+func TestListsFailoverAcrossManyMirrors(t *testing.T) {
+	swap(t, &nextMirror, 100*time.Millisecond)
+	swap(t, &nodeTurn, 400*time.Millisecond)
+	swap(t, &silence, 400*time.Millisecond)
+	swap(t, &backoffBase, 10*time.Second)
+	body := strings.Repeat("trojan://x@one.example:443\n", 1500)
+	l1, m1 := mirror(t, body)
+	l1.mode.Store(mute)
+	l2, m2 := mirror(t, body)
+	l2.mode.Store(closed)
+	_, m3 := host(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+	})
+	_, m4 := mirror(t, body) // /none returns 404
+	l5, m5 := mirror(t, body)
+	l5.mode.Store(mute)
+	_, m6 := mirror(t, body)
+	list := gather(t, &gatherTask{
+		Lists: [][]string{{m1 + "/a", m2 + "/b", m3 + "/c", m4 + "/none", m5 + "/e", m6 + "/f"}},
+		Limit: 1 << 20,
+		Wait:  10,
+	})
+	if len(list) != 1 || !list[0].Whole || list[0].text != body {
+		t.Fatalf("failed to reach 6th mirror: %s", tell(list))
+	}
+}
+
+type sinkholeNet struct {
+	silentNetwork
+	addr string
+}
+
+func (s sinkholeNet) systemDNS(name string) answers {
+	if name == "github.com" {
+		return answers{"ok", []string{"140.82.121.3"}}
+	}
+	return answers{"ok", []string{s.addr}}
+}
+func (s sinkholeNet) visit(_ string, _ int, name string, _ manner) visit {
+	if name == "github.com" {
+		return visit{TCP: "ok", TLS: "ok"}
+	}
+	return visit{TCP: "timeout"}
+}
+
+func TestPoisonedDNSSinkholes(t *testing.T) {
+	for _, addr := range []string{"0.0.0.0", "::", "127.0.0.1", "::1", "127.0.0.2", "d0::11"} {
+		report := newInquiry(sinkholeNet{addr: addr}).diagnose("example.org", 443, "")
+		if report.Code != "dns_poisoned" {
+			t.Errorf("sinkhole %s: got %s, want dns_poisoned", addr, report.Code)
+		}
+	}
+	priv := newInquiry(sinkholeNet{addr: "10.0.0.5"}).diagnose("example.org", 443, "")
+	if priv.Code != "unknown" {
+		t.Errorf("private 10.0.0.5: got %s, want unknown", priv.Code)
+	}
+}
+
+type stubProxy struct {
+	C.Proxy
+	kind C.AdapterType
+	wait time.Duration
+	ok   bool
+}
+
+func (s stubProxy) Type() C.AdapterType { return s.kind }
+func (s stubProxy) Close() error        { return nil }
+func (s stubProxy) URLTest(ctx context.Context, _ string, _ utils.IntRanges[uint16]) (uint16, error) {
+	if s.ok {
+		return 15, nil
+	}
+	select {
+	case <-time.After(s.wait):
+		return 0, errors.New("timeout")
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
+}
+
+func TestSurveyCutsWaitOnSilentUDP(t *testing.T) {
+	proxies := map[int]C.Proxy{
+		0: stubProxy{kind: C.Trojan, ok: true},
+		1: stubProxy{kind: C.Vless, ok: true},
+	}
+	// First 8 UDP probes fail quickly so udpFailed >= 4 before any slow UDP probe starts.
+	for i := 2; i < 10; i++ {
+		proxies[i] = stubProxy{kind: C.Hysteria2, wait: 40 * time.Millisecond}
+	}
+	for i := 10; i < 14; i++ {
+		kind := C.Hysteria2
+		if i%2 == 0 {
+			kind = C.WireGuard
+		}
+		proxies[i] = stubProxy{kind: kind, wait: 10 * time.Second}
+	}
+	began := time.Now()
+	rows := surveyed(context.Background(), pace{lanes: 4, most: 4, limit: 3 * time.Second}, proxies,
+		func(int) string { return testURL }, 0, func([]tested) {})
+	elapsed := time.Since(began)
+	if len(rows) != len(proxies) {
+		t.Fatalf("got %d rows, want %d", len(rows), len(proxies))
+	}
+	// With limit=3s, capped UDP tests after 4 failures + 2 TCP successes take ~1s instead of 3s.
+	if elapsed >= 2200*time.Millisecond {
+		t.Fatalf("silent UDP wave was not sped up: elapsed=%v", elapsed)
+	}
+	alive := 0
+	for _, r := range rows {
+		if r.delay > 0 {
+			alive++
+		}
+	}
+	if alive != 2 {
+		t.Fatalf("got %d alive, want 2", alive)
 	}
 }

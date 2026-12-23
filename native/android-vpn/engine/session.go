@@ -66,6 +66,17 @@ func surveyPace(slow, light bool, limit time.Duration) pace {
 	return pace{parallel, 2 * parallel, limit}
 }
 
+func isUDPProxy(p C.Proxy) bool {
+	if p == nil {
+		return false
+	}
+	switch p.Type() {
+	case C.Hysteria, C.Hysteria2, C.Tuic, C.WireGuard:
+		return true
+	}
+	return false
+}
+
 func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -79,6 +90,7 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 			queue = slices.Insert(slices.Delete(queue, place, place+1), 0, at)
 		}
 	}
+	var udpFailed, udpAnswered, tcpAnswered atomic.Int32
 	jobs, results, places := make(chan int), make(chan tested, len(queue)), make(chan struct{}, speed.most)
 	for range min(speed.lanes, len(queue)) {
 		go func() {
@@ -87,7 +99,22 @@ func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls fun
 				done := make(chan struct{})
 				go func() {
 					defer func() { <-places; close(done) }()
-					delay, err := measure(ctx, speed.limit, proxies[at], urls(at))
+					node := proxies[at]
+					udp := isUDPProxy(node)
+					limit := speed.limit
+					if udp && udpFailed.Load() >= 4 && udpAnswered.Load() == 0 && tcpAnswered.Load() >= 2 {
+						limit = min(limit, max(time.Second, limit/3))
+					}
+					delay, err := measure(ctx, limit, node, urls(at))
+					if delay > 0 {
+						if udp {
+							udpAnswered.Add(1)
+						} else {
+							tcpAnswered.Add(1)
+						}
+					} else if udp {
+						udpFailed.Add(1)
+					}
 					results <- tested{at, delay, denied(err)}
 				}()
 				select {
