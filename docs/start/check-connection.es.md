@@ -25,7 +25,7 @@ order: 15
 
 ## En un teléfono Android
 
-1. En [Workbench VPN](phone-android.es.md), espere a que aparezca **Conectado** y pulse **Velocidad y dirección**. También encontrará esa página en **Más**.
+1. En [Workbench VPN](phone-android.es.md), espere a que aparezca **Conectado** y pulse **Más** y **Velocidad y dirección**. La tarjeta con el tráfico de la página principal abre la misma página.
 2. Pulse **Comprobar**. Tarda alrededor de medio minuto y usa hasta 25 MB. Si está con datos móviles, la aplicación le pregunta antes.
 3. ¿El resultado es malo? Pulse **Otro servidor** y elija otro país o servidor.
 

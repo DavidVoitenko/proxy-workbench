@@ -46,7 +46,7 @@ Diese Server werden von Fremden betrieben. Sie sehen, welche Websites Sie öffne
 5. Öffnen Sie ganz unten **Proxy konfigurieren**, wählen Sie **Automatisch**, fügen Sie die Adresse in das Feld **URL** ein und tippen Sie auf **Speichern**.
 6. Gehen Sie zurück zur Seite und tippen Sie auf **Prüfen**.
 
-Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und manche Messenger laufen nicht über den Computer. Für Telegram gibt es auf derselben Seite eine eigene Taste. Diese Verbindung gilt für ein Handy und endet nach zwei Stunden oder etwa anderthalb Minuten, nachdem der Computer die Verbindung verloren hat. Das iPhone weist Sie nicht darauf hin: Es geht dann direkt ins Internet, und Websites sehen Ihre eigene Adresse. Für die weitere Nutzung zeigen Sie einen neuen Code an und geben die neue Adresse ein.
+Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und manche Messenger laufen nicht über den Computer. Für Telegram gibt es auf derselben Seite eine eigene Taste. Diese Verbindung funktioniert, bis Sie die Freigabe am Computer ausschalten, auf bis zu acht Geräten gleichzeitig: Für das nächste Handy drücken Sie **Noch ein Telefon**. Wenn der Computer ausgeschaltet ist oder etwa anderthalb Minuten keine Verbindung hat, sagt das iPhone Ihnen nichts: Es geht direkt ins Internet, und Websites sehen Ihre eigene Adresse. Sobald die Verbindung wieder da ist, funktioniert dieselbe Adresse wieder. Einen neuen Code und eine neue Adresse brauchen Sie nur, wenn der Router dem Computer eine andere Adresse gegeben hat.
 
 **Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Ausgeschaltet**. Sonst werden Websites sehr langsam oder gar nicht geöffnet, sobald der Computer ausgeschaltet ist.
 

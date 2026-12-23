@@ -34,6 +34,7 @@ Soldan **İnternet** bölümünü seçip büyük yazıya bakın. Ne olduğunu s�
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Denetimden sonra sunucu listesi; yanıt süreleri ve Çalışmıyor işareti -->
 
+<a id="internet-tamamen-kesildi"></a>
 ## İnternet tamamen kesildi
 
 Bu kısmın fotoğrafını şimdi çekin: internet yokken bu sayfayı açamazsınız.

@@ -21,7 +21,7 @@ The question about free servers names both. Tor belongs to the answer **Got it, 
 
 If you agreed to free servers in an older version, the app connects as before. When nothing works, it offers **Try Tor and WARP**.
 
-To change your mind, open **All ways and settings → Which sites go through the connection** and use the two ticks there.
+To change your mind, open **All ways and settings → Choose which sites go through the connection** and use the two ticks there.
 
 ## Tor
 
@@ -33,13 +33,13 @@ To change your mind, open **All ways and settings → Which sites go through the
 
 The first connection usually takes from half a minute to two minutes. The page shows the percent.
 
-To prepare Tor yourself: **All ways and settings → Tor → Download Tor**.
+To prepare Tor yourself: **All ways and settings → For experienced people → Tor → Download Tor**.
 
 ## Cloudflare WARP
 
 - WARP is a service of the company Cloudflare. [Its terms](https://www.cloudflare.com/application/terms/) apply between you and the company.
 - After your yes the app registers this computer there and looks for an address of WARP that answers. It hides the beginning of the connection in several ways.
-- Sites see an address of Cloudflare. **The company knows your real address and may tell its own sites**, so the app never uses WARP when you asked to hide yours.
+- Sites see an address of Cloudflare. **When WARP works alone, the company knows your real address and may tell its own sites**, so the app never uses it alone when you asked to hide yours. With [**Sealed** protection](double-protection.md) WARP stands behind a server, and Cloudflare sees the address of that server.
 - Networks that block VPNs often block WARP too. Then the search goes on.
 
 To delete the registration: `proxy-workbench unblock warp --forget`.

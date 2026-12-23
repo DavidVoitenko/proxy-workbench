@@ -15,6 +15,7 @@ Native clients, optional dependencies and system services have separate installa
 - **Mac with an M-series chip (Apple Silicon)** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip)
 - **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
 - **Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
+- **Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage)
 - [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Full source archive](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS)
 
 ## Начните с задачи · Start here
@@ -590,7 +591,7 @@ Native clients, optional dependencies and system services have separate installa
 - [Trust a corporate CA for a specific service](gateway/personal-ca.md), [import multiple references](proxies/integrity.md#update-several-desktop-defaults-from-local-files) or [resume Webshare updates](proxies/provider-adapters.md#resume-an-interrupted-webshare-list).
 - [Use a saved system profile](gateway/host-vpn.md), [choose an owned Tailscale exit](gateway/tailnet-exit.md), [observe changes through your own service](vpn/vpn-leaks.md) or [grant a phone pause control](phone/phone-control.md#pause-one-limited-personal-port).
 
-See [release 3.2.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.2.0) for the Python wheel, source archive, Windows x64 and macOS Apple Silicon packages, and checksums.
+See the [newest release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) for the packages for Windows, macOS, Linux and Android, the Python wheel, the source archive and checksums.
 
 - [Recover a private search](proxies/quick-find.md), [continue a manual check](proxies/personal.md#continue-an-interrupted-manual-check) or [retry an interrupted service](proxies/outage-retry.md).
 - [Track progress for up to 50 jobs](automation/api.md), [manage runs from n8n](automation/n8n.md), [monitor a private pool in Home Assistant](automation/home-assistant.md) or [give MCP a collection summary](automation/mcp-status.md).

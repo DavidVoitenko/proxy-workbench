@@ -21,7 +21,7 @@ footer:
   demo: "Demo"
   manual: "Guía del usuario"
   privacy: "Privacidad"
-  press: "Press"
+  press: "Prensa"
   changelog: "Historial de cambios"
   ask: "Hacer una pregunta"
   problem: "Informar de un problema"
@@ -41,7 +41,7 @@ home:
   phones:
     heading: "En su teléfono"
   shot:
-    alt: "Tabla de resultados: cada proxy con su tiempo de respuesta, su tasa de éxito y su país"
+    alt: "La página Proxies: cada dirección con su rapidez de respuesta, su tipo y su país"
     caption: "Proxies que han superado la comprobación. Son datos de ejemplo."
   developers:
     heading: "Para desarrolladores"
@@ -80,11 +80,11 @@ open:
     items:
       - id: own
         title: "Ha comprado un proxy"
-        text: "Pulse **Tengo mi propio proxy**, pegue la línea del vendedor y pulse **Comprobar y conectar**. La aplicación identifica el tipo de proxy y comprueba si permite abrir sitios. Puede pegar varios: se usará el más rápido."
+        text: "Pulse **Tengo mi propio proxy**, pegue la línea del vendedor y pulse **Compruebe y conecte**. La aplicación identifica el tipo de proxy y comprueba si permite abrir sitios. Puede pegar varios: se usará el más rápido."
         path: start/own-proxy
       - id: ai
         title: "Un servicio de IA no le deja entrar"
-        text: "Marque ChatGPT, Claude, Gemini u otro servicio. La aplicación pregunta a cada uno si acepta su dirección y busca uno que sí."
+        text: "Marque ChatGPT, Claude, Gemini u otro servicio. La aplicación pregunta a cada uno si acepta su dirección y busca una que sí acepten."
         path: start/ai-services
       - id: telegram
         title: "Solo está bloqueado Telegram"
@@ -163,7 +163,7 @@ open:
         sees: "Usted. La empresa de alojamiento sabe quién lo alquila y ve adónde va el tráfico del servidor."
         hides: "No, ven la del servidor"
         price: "Alquiler mensual"
-      - way: "Tor, si está instalado Tor Browser"
+      - way: "Tor"
         sees: "Ningún servidor ve a la vez quién es usted y qué sitio abre. Su proveedor puede notar que usa Tor."
         hides: "No, ven la de un servidor de Tor"
         price: "Gratis, lento"
@@ -333,8 +333,8 @@ download:
   older: "Versiones anteriores"
 
 try:
-  title: "Demo del comprobador de proxies en el navegador · Proxy Workbench"
-  description: "Pruebe la pantalla de resultados de Proxy Workbench sin instalar nada. Filtre, ordene y compare comprobaciones de ejemplo. La demo no hace peticiones de red."
+  title: "Demo: pruebe la aplicación en el navegador · Proxy Workbench"
+  description: "Pulse Conectar, elija un país, busque proxies: las páginas reales de Proxy Workbench con datos inventados. No hay nada que instalar ni conexión real."
 
 guides:
   title: "Guías: VPN gratis, teléfono, proxy propio, proxies gratis · Proxy Workbench"

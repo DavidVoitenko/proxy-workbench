@@ -13,8 +13,7 @@ L’obiettivo: **un solo pulsante per accedere a Internet da ogni dispositivo di
 | **La nostra app per iPhone e Apple TV** | Così non devi cercare altre app | Per iniziare serve un account sviluppatore Apple a pagamento. |
 | **App firmate per Windows e Mac** | Installazione senza avvisi del sistema | Programmi di installazione firmati per Windows e Mac, oltre a WinGet, Microsoft Store e Homebrew. |
 | **Google Play e F-Droid** | Installare e aggiornare l’app Android in un solo passaggio | Pubblicare Workbench VPN su Google Play e F-Droid. |
-| **UDP e chiamate vocali quando il telefono condivide la VPN** | Giochi online e chat vocale tramite il telefono, senza router | Far passare UDP e le chiamate vocali quando Android condivide la VPN. Negozi, video e download passano già dal proxy. |
-| **Perdita di pacchetti nel controllo per i giochi** | Individuare i server instabili prima di una partita | Misurare la perdita di pacchetti UDP insieme al tempo di risposta su Android e computer. |
+| **Gioco online e voce su una console tramite il telefono** | Giocare online e usare la chat vocale sulla console, senza router | Un secondo telefono con l’app riceve già UDP, chiamate e giochi. Le console accettano solo un proxy HTTP, quindi per loro l’UDP è ancora da fare. |
 | **Solo alcune app tramite VPN** | Browser tramite VPN, banca e giochi con connessione diretta | Un solo interruttore sul computer, come su Android. |
 | **Mappa di cosa funziona e dove** | Sapere in anticipo quale soluzione funziona con il tuo operatore | Segnalazioni volontarie senza indirizzi né nomi e un riepilogo per Paese. |
 | **Server per la famiglia** | Un server per tutte le persone care, senza configurazioni da parte loro | Invito tramite link, limiti e un nuovo indirizzo quando quello vecchio viene chiuso. |
@@ -26,6 +25,6 @@ Sono progetti, non promesse: non ci sono date e l’ordine può cambiare. [Vota 
 
 ## Già disponibile nella versione 4.1.0
 
-VPN con un solo pulsante su computer e Android (anche Android TV con telecomando), protezione «sigillata» e protezione doppia, proxy gratuiti su computer e telefono, iPhone tramite computer, console, TV o router tramite computer. Il telefono condivide la VPN con un codice QR, la attiva da solo sulle reti Wi-Fi sconosciute, può nascondersi dietro un’altra icona e un blocco, trasferisce tutto su un nuovo telefono con un solo codice e passa a un altro server in circa tre secondi quando quello attuale smette di rispondere. Il server viene scelto in base all’uso: video, chiamate, giochi o IA. GitHub controlla ogni tre ore l’elenco dei server e dei proxy gratuiti. [Tutto quello che può fare l’app](../../README.md#everything)
+VPN con un solo pulsante su computer e Android (anche Android TV con telecomando), protezione «sigillata» e protezione doppia, proxy gratuiti su computer e telefono, iPhone tramite computer, console, TV o router tramite computer. Il telefono condivide la VPN con un codice QR, la attiva da solo sulle reti Wi-Fi sconosciute, può nascondersi dietro un’altra icona e un blocco, trasferisce tutto su un nuovo telefono con un solo codice e passa a un altro server in circa tre secondi quando quello attuale smette di rispondere. Il server viene scelto in base all’uso: video, chiamate, giochi o IA. GitHub controlla ogni tre ore l’elenco dei server e dei proxy gratuiti. [Tutto quello che può fare l’app](../readme/README.it.md#everything)
 
 L’elenco completo delle funzioni e del loro stato è nella [mappa interattiva](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), in russo.

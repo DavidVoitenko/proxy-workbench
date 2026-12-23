@@ -25,7 +25,7 @@ Sie sind verbunden und möchten wissen, ob der Server gut ist? Ein Knopf beantwo
 
 ## Auf einem Android-Handy
 
-1. Warten Sie in [Workbench VPN](phone-android.de.md), bis **Verbunden** angezeigt wird, und tippen Sie auf **Geschwindigkeit und Adresse**. Dieselbe Seite finden Sie unter **Mehr**.
+1. Warten Sie in [Workbench VPN](phone-android.de.md), bis **Verbunden** angezeigt wird, und tippen Sie dann auf **Mehr** und **Geschwindigkeit und Adresse**. Dieselbe Seite öffnet sich über die Karte mit dem Datenverkehr auf der Hauptseite.
 2. Tippen Sie auf **Prüfen**. Das dauert etwa eine halbe Minute und verbraucht bis zu 25 MB. Bei mobilen Daten fragt die App vorher nach.
 3. Ist das Ergebnis schlecht? Tippen Sie auf **Anderer Server** und wählen Sie ein anderes Land oder einen anderen Server.
 

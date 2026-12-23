@@ -19,13 +19,13 @@
         {%- for item in site.languages -%}
           {%- if site.data.site[item.code] -%}
             {%- capture there -%}|{{ stem }}.{{ item.code }}.{%- endcapture -%}
-            {%- capture plain -%}|{{ stem }}.{%- endcapture -%}
+            {%- capture plain -%}|{{ stem }}.html|{%- endcapture -%}
             {%- assign ending = ".html" -%}
             {%- unless item.code == "en" -%}{%- capture ending -%}.{{ item.code }}.html{%- endcapture -%}{%- endunless -%}
             {%- assign offer = site.data.site[item.code].nav.here -%}
             {%- if item.code == lang -%}{%- assign target = page.url -%}{%- assign offer = nil -%}
             {%- elsif paths contains there -%}{%- capture target -%}/{{ stem }}.{{ item.code }}.html{%- endcapture -%}
-            {%- elsif item.code == "en" and site.data.site[tail] -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}
+            {%- elsif item.code == "en" and paths contains plain -%}{%- capture target -%}/{{ stem }}.html{%- endcapture -%}
             {%- else -%}{%- capture target -%}/{{ page.elsewhere | default: "index" }}{{ ending }}{%- endcapture -%}{%- assign offer = nil -%}
             {%- endif -%}
             {%- if target == "/index.html" -%}{%- assign target = "/" -%}{%- endif %}

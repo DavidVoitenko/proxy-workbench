@@ -41,7 +41,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## O que mais você pode fazer
 
 - **Escolher um país.** Toque em **País**. No início, a opção é **O mais rápido**. Enquanto estiver conectado, toque no cartão com o nome do país.
-- **Não fazer nada quando um servidor parar.** O aplicativo passa para o próximo sozinho. Se você permitiu servidores gratuitos, ele pode usar o servidor de outra pessoa mesmo que tenha começado pelo seu proxy.
+- **Não fazer nada quando um servidor parar.** O aplicativo passa para o próximo sozinho. Se nenhum dos seus servidores ou proxies responder, o aplicativo pergunta antes de usar o servidor de outra pessoa. Até você responder, nenhum site abre.
 - **Fechar a janela.** A conexão continua. Para desconectar, abra o Proxy Workbench de novo. No Mac, o menu perto do relógio também permite fazer isso.
 - **Reiniciar o computador.** Marque **Conectar ao ligar o computador** em **Todos os métodos e ajustes → Escolher quais sites usam a conexão**. Assim, o aplicativo inicia e conecta de novo. Com **Todo o computador** ativado, pressione **Conectar** você mesmo: o sistema pede autorização toda vez.
 - **Indicar sites que precisam abrir.** Pressione **Todos os métodos e ajustes**, depois **Definir quais sites devem abrir** e **Quais sites precisam abrir?**. Digite até oito e pressione **Salvar**. O aplicativo só conecta por um caminho que abra todos eles.
@@ -49,7 +49,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 
 ## Para quem entende do assunto
 
-- **Tor.** Instale o Tor Browser em [torproject.org](https://www.torproject.org/). Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Tor**. Pressione **Ativar**, volte à primeira página e pressione **Conectar**. O Tor é lento, e seu provedor pode ver que você o usa, mas não quais sites acessa.
+- **Tor.** Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Tor**. Pressione **Baixar o Tor** se o aplicativo oferecer essa opção, depois **Ativar**, volte à primeira página e pressione **Conectar**. O Tor é lento, e seu provedor pode ver que você o usa, mas não quais sites acessa.
 - **Cloudflare WARP.** Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Cloudflare WARP**. Marque **Aceito os termos da Cloudflare** e pressione **Obter uma chave**.
 - **Mais opções.** [Conecte seu próprio servidor](i-have-a-key.pt.md) ou [compartilhe sua internet](help-relatives.pt.md).
 

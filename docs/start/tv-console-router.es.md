@@ -27,7 +27,7 @@ Guías breves por dispositivo: [PlayStation](playstation.es.md) · [Nintendo Swi
 ## PlayStation, Nintendo Switch o televisor con ajustes de proxy (desde un ordenador)
 
 1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download). Pulse **Conectar**.
-2. Pulse **Teléfono y otros dispositivos**, después **Televisor y consola** y **Consola o televisor con ajustes de proxy**.
+2. Pulse **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router**, después **Televisor y consola** y **Consola o televisor con ajustes de proxy**.
 3. Pulse **Mostrar dirección y puerto**. En esa página aparecen **Dirección** y **Puerto** (normalmente el puerto es `8888`, `8080` o `3128`). Si usa una red Wi-Fi pública sin contraseña, la aplicación se lo pregunta primero porque otras personas comparten esa red.
 4. En la consola o el televisor, abra los ajustes de red, elija su red doméstica, active el servidor proxy e introduzca esa dirección y ese puerto. Deje vacíos el usuario y la contraseña.
 5. Inicie la comprobación de internet en la consola. El ordenador le preguntará si el dispositivo es suyo: pulse **Sí, permitir**.
@@ -70,7 +70,7 @@ El archivo `/proxy.pac` envía los sitios públicos a través del teléfono sin 
 
 ## Para usuarios con experiencia: un router
 
-El router necesita [un servidor propio](i-have-a-key.es.md). Los servidores gratuitos se interrumpen a menudo y, cuando eso pasa, toda la casa se quedaría sin internet. En **Teléfono y otros dispositivos → Router**, la aplicación crea un archivo para routers con WireGuard u OpenClash y explica qué hacer con él.
+El router necesita [un servidor propio](i-have-a-key.es.md). Los servidores gratuitos se interrumpen a menudo y, cuando eso pasa, toda la casa se quedaría sin internet. En **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router → Router**, la aplicación crea un archivo para routers con WireGuard u OpenClash y explica qué hacer con él.
 
 ## Si no funciona
 

@@ -20,7 +20,7 @@ footer:
   demo: "Demo"
   manual: "Podręcznik użytkownika"
   privacy: "Prywatność"
-  press: "Press"
+  press: "Dla prasy"
   changelog: "Historia zmian"
   ask: "Zadaj pytanie"
   problem: "Zgłoś problem"
@@ -40,7 +40,7 @@ home:
   phones:
     heading: "Na telefonie"
   shot:
-    alt: "Tabela wyników: przy każdym proxy czas odpowiedzi, odsetek udanych prób i kraj"
+    alt: "Strona Proxy: przy każdym adresie szybkość odpowiedzi, rodzaj i kraj"
     caption: "Proxy, które przeszły sprawdzenie. To przykładowe dane."
   developers:
     heading: "Dla programistów"
@@ -83,7 +83,7 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Usługa AI nie wpuszcza"
-        text: "Zaznacz ChatGPT, Claude, Gemini lub inną usługę. Aplikacja zapyta każdą, czy akceptuje Twój adres, i poszuka takiej, która go przyjmuje."
+        text: "Zaznacz ChatGPT, Claude, Gemini lub inną usługę. Aplikacja zapyta każdą, czy akceptuje Twój adres, i poszuka adresu, który zostanie przyjęty."
         path: start/ai-services
       - id: telegram
         title: "Zablokowany jest tylko Telegram"
@@ -162,7 +162,7 @@ open:
         sees: "Ty. Firma hostingowa wie, kto wynajmuje serwer, i widzi, dokąd idzie jego ruch."
         hides: "Nie, widzą adres serwera"
         price: "Opłata co miesiąc"
-      - way: "Tor, jeśli masz zainstalowany Tor Browser"
+      - way: "Tor"
         sees: "Żaden pojedynczy serwer nie widzi naraz Ciebie i strony. Dostawca internetu może zauważyć, że używasz Tora."
         hides: "Nie, widzą adres serwera Tor"
         price: "Za darmo, wolno"
@@ -289,7 +289,7 @@ download:
     setup_path: start/phone-android
   iphone:
     heading: "iPhone i iPad"
-    text: "Nie mamy własnej aplikacji. Komputer przygotuje wszystko, a iPhone zeskanuje kod. Są trzy sposoby: z własnym serwerem, bez niego oraz bez żadnej aplikacji przez tę samą sieć Wi-Fi."
+    text: "Nie mamy własnej aplikacji. Komputer przygotuje wszystko, a iPhone zeskanuje kod. Są trzy sposoby: przez darmowe serwery, bez żadnej aplikacji w tej samej sieci Wi-Fi albo z własnym proxy."
     setup: "Jak połączyć iPhone’a"
     setup_path: start/phone-iphone
   docker:
@@ -332,8 +332,8 @@ download:
   older: "Starsze wersje"
 
 try:
-  title: "Demo sprawdzania proxy: obejrzyj wyniki w przeglądarce · Proxy Workbench"
-  description: "Wypróbuj ekran wyników Proxy Workbench bez instalowania czegokolwiek. Filtruj, sortuj i porównuj przykładowe wyniki. Demo nie wysyła żadnych zapytań do sieci."
+  title: "Demo: wypróbuj aplikację w przeglądarce · Proxy Workbench"
+  description: "Naciśnij Połącz, wybierz kraj, poszukaj proxy: prawdziwe strony Proxy Workbench ze zmyślonymi danymi. Niczego nie instalujesz i nic się naprawdę nie łączy."
 
 guides:
   title: "Instrukcje: darmowy VPN, telefon, własne proxy i darmowe proxy · Proxy Workbench"

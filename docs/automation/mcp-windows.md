@@ -60,8 +60,7 @@ Workbench constructs the command itself. Node and Chrome use an isolated
 temporary directory and a restricted environment without the Desktop token.
 Windows assigns Node to a kill-on-close Job Object at process creation.
 The probe verifies membership before sending any MCP messages. Browser
-descendants stay in the job. The same [navigation restrictions and meter
-checks](mcp-status.md#run-the-export-through-installed-playwright-mcp)
+descendants stay in the job. The same [navigation restrictions and meter checks](mcp-status.md#run-the-export-through-installed-playwright-mcp)
 apply on Windows. The probe allows one document GET and blocks redirects,
 scripts, downloads and subresources.
 

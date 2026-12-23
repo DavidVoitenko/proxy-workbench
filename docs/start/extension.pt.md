@@ -15,31 +15,30 @@ A extensão serve para um computador onde não é possível instalar nada. Ela m
 
 **O botão de que você precisa: Conectar**
 
-## Criar o arquivo compactado
+## Baixe o arquivo compactado
 
-Gere arquivos ZIP reproduzíveis a partir do código-fonte:
+- Para Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
+- Para Firefox 109 ou mais recente: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
 
-```sh
-python3 packaging/build_extension.py --target all --out dist/extension --unpack
-```
-
-Isso cria arquivos ZIP para Chrome e Firefox em `dist/extension`, arquivos auxiliares `.sha256` e as pastas descompactadas `chrome` e `firefox`. Confira a soma de verificação antes de carregar a extensão.
+As lojas dos navegadores ainda não têm a extensão, então carregue-a manualmente. Você não precisa de Python nem de outro programa. Se o download não começar, pegue os mesmos arquivos [no GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
 ## Instalar no Chrome, Edge, Brave e Opera
 
-1. Descompacte `proxy-workbench-extension-chrome-*.zip` em uma pasta (ou use `dist/extension/chrome`).
+1. Descompacte o arquivo compactado em uma pasta que ficará no lugar, por exemplo, nos seus documentos. O navegador lê a extensão dali, então não exclua nem mova a pasta.
 2. Abra a página de extensões: `chrome://extensions`, `edge://extensions`, `brave://extensions` ou `opera://extensions`.
 3. Ative o **Modo do desenvolvedor**.
 4. Clique em **Carregar sem compactação** e escolha a pasta que contém `manifest.json`.
 5. Fixe o Proxy Workbench na barra de ferramentas.
 
+Uma nova versão não chega sozinha. Baixe o arquivo compactado novamente, substitua os arquivos na mesma pasta e clique na seta redonda no cartão da extensão.
+
 ## Instalar no Firefox
 
-1. Descompacte `proxy-workbench-extension-firefox-*.zip` em uma pasta (ou use `dist/extension/firefox`).
+1. Descompacte o arquivo compactado em uma pasta.
 2. Abra `about:debugging#/runtime/this-firefox`.
 3. Clique em **Carregar extensão temporária** e escolha o arquivo `manifest.json` nessa pasta.
 
-Enquanto a extensão não for publicada nas lojas, o Firefox esquece os complementos temporários depois de cada reinicialização. Ao abrir o Firefox de novo, carregue `manifest.json` mais uma vez.
+O Firefox mantém um complemento carregado dessa forma somente até você fechar o navegador. Depois de cada inicialização, carregue `manifest.json` novamente. Isso continuará assim até a extensão chegar à loja.
 
 ## Como usar
 
@@ -70,11 +69,20 @@ Abra **Configurações** na janela da extensão:
 
 ## Se não funcionou
 
+- **O modo do desenvolvedor não pode ser ativado.** Quem administra este computador proibiu isso, e não é possível carregar a extensão nele.
 - **Nenhum proxy funcionando foi encontrado.** A extensão tentou até 12 endereços e desativou o proxy. Tente outro país, clique em **Atualizar lista** ou tente de novo mais tarde.
 - **Não foi possível carregar a lista de proxies do GitHub ou dos espelhos.** Esta rede bloqueia o GitHub e os espelhos. Use **Meu proxy** ou **Gateway local**.
 - **Um proxy parou de funcionar durante o uso.** Para proxies grátis, a extensão tenta o próximo candidato e atualiza o selo (`...` durante a busca, **ON** quando conectado, `X` em caso de falha). Seu proxy e o gateway local nunca recorrem a um servidor de outra pessoa.
 - **Seu banco ou um site local não abre.** Adicione o domínio a **Ignorar proxy** e clique em **Salvar**.
 - **Seu proxy com senha não conecta.** Confira o nome de usuário e a senha e clique em **Permitir login no proxy**.
 - **Você precisa de uma VPN para o computador inteiro.** Use o app Proxy Workbench para computador: [Abra sites bloqueados com um botão](connect.md).
+
+## Crie você mesmo
+
+Os arquivos compactados são gerados a partir da pasta [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser). Se quiser criá-los você mesmo, pegue o código-fonte e execute este comando com Python 3.11 ou mais recente. Ele gera os mesmos arquivos:
+
+```sh
+python3 packaging/build_extension.py --target all --out dist/extension --unpack
+```
 
 Algo não funciona? Pergunte a uma IA ou [escreva para o projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

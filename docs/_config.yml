@@ -4,6 +4,7 @@ url: "https://davidvoitenko.github.io"
 baseurl: "/proxy-workbench"
 repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
 plugins:
+  - jekyll-include-cache
   - jekyll-sitemap
 
 # The pages for downloads follow these values.

@@ -188,8 +188,7 @@ projection must fit within 9,007,199,254,740,991 bytes (`invalid_number`).
 
 ## Compare two saved Decodo readings
 
-Use this source-checkout command for the single [Decodo Residential
-sub-user](provider-adapters.md#decodo-residential) connected in **System**
+Use this source-checkout command for the single [Decodo Residential sub-user](provider-adapters.md#decodo-residential) connected in **System**
 storage. The provider can count other clients using that login. This
 comparison measures the change in its reported counter between two local
 sync times. It cannot verify a billing period, payment or invoice.

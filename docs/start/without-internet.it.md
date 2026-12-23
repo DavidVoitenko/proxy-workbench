@@ -28,7 +28,7 @@ L’altra persona non riesce ad aprire la pagina di download. Puoi passarle tu l
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Codice e numero da usare sull’altro dispositivo" width="440">
 
-Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi l'app** e **Condividi via Wi-Fi**. Il Wi-Fi non deve essere collegato a internet: basta l’hotspot di un telefono.
+Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi l’app**, **GitHub non si apre?** e **Condividi via Wi-Fi**. Il Wi-Fi non deve essere collegato a internet: basta l’hotspot di un telefono.
 
 ## La porti su una chiavetta USB
 

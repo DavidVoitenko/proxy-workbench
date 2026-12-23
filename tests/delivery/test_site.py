@@ -79,6 +79,14 @@ class SiteSources(unittest.TestCase):
         cls.config = load(DOCS / '_config.yml')
         cls.languages = {path.stem: load(path) for path in sorted(TEXTS.glob('*.yml'))}
 
+    def test_every_include_is_one_that_jekyll_can_read(self):
+        """GitHub Pages refuses the whole site for one `id=pair[0]`, and nobody hears of it: the old pages simply stay."""
+        value = r'''(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[\w.-]+)'''
+        tag = re.compile(rf'\{{%-?\s*include(?:_cached)?\s+[\w./-]+(?:\s+[\w-]+\s*=\s*{value})*\s*-?%\}}')
+        for path in sorted([*DOCS.rglob('*.html'), *DOCS.rglob('*.md')]):
+            for found in re.findall(r'\{%-?\s*include(?:_cached)?\s.*?%\}', path.read_text(encoding='utf-8')):
+                self.assertIsNotNone(tag.fullmatch(found), f'{path.name}: {found}')
+
     def test_every_language_has_the_same_texts(self):
         english = shape(self.languages['en'])
         known = {item['code'] for item in self.config['languages']}

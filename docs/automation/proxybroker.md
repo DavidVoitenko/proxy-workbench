@@ -2065,8 +2065,7 @@ Use this mode only on a trusted single-user computer. Local processes
 can reach the control port without a password. SOCKS5 does not encrypt
 your upstream login or your data.
 
-1. On your server and on the Workbench computer, [configure the UDP
-   echo address and private key](../vpn/vpn-devices.md#measuring-one-approved-socks-exit).
+1. On your server and on the Workbench computer, [configure the UDP echo address and private key](../vpn/vpn-devices.md#measuring-one-approved-socks-exit).
    Start `python -m proxy_workbench.vpn_udp --serve-once` on your server.
 2. Run your application on the **same public IPv4 address**. It can use
    a different UDP port from the echo responder. Replace `SERVER_IPV4`

@@ -20,7 +20,7 @@ footer:
   demo: "デモ"
   manual: "ユーザーガイド"
   privacy: "プライバシー"
-  press: "Press"
+  press: "報道関係者向け"
   changelog: "変更履歴"
   ask: "質問する"
   problem: "問題を報告する"
@@ -40,7 +40,7 @@ home:
   phones:
     heading: "スマートフォンで"
   shot:
-    alt: "結果の表：プロキシごとの応答時間、成功率、国"
+    alt: "「プロキシ」ページ：アドレスごとの応答の速さ、種類、国"
     caption: "チェックに合格したプロキシです。表示されているのはサンプルデータです。"
   developers:
     heading: "開発者の方へ"
@@ -83,7 +83,7 @@ open:
         path: start/own-proxy
       - id: ai
         title: "AI サービスにアクセスできない"
-        text: "ChatGPT、Claude、Gemini などを選びます。アプリが各サービスにアドレスを受け付けるか確認し、使えるものを探します。"
+        text: "ChatGPT、Claude、Gemini などを選びます。アプリが各サービスにアドレスを受け付けるか確認し、受け付けてもらえるアドレスを探します。"
         path: start/ai-services
       - id: telegram
         title: "ブロックされているのは Telegram だけ"
@@ -162,7 +162,7 @@ open:
         sees: "あなた自身。サーバーを貸している会社にも、誰が借りているかと、サーバーの通信先がわかります。"
         hides: "いいえ。見えるのはサーバーのアドレスです"
         price: "毎月のレンタル料"
-      - way: "Tor（Tor Browser がインストールされている場合）"
+      - way: "Tor"
         sees: "あなたとサイトの両方が見えるサーバーは、1 つもありません。Tor を使っていることは、プロバイダーに気づかれるかもしれません。"
         hides: "いいえ。見えるのは Tor のサーバーのアドレスです"
         price: "無料、低速"
@@ -170,7 +170,7 @@ open:
         sees: "Cloudflare"
         hides: "いいえ。見えるのは、だいたい同じ地域の Cloudflare のアドレスです"
         price: "無料"
-    note: "IP アドレスは接続先を示す番号です。プロバイダーとおおよその市区町村はわかりますが、通りや自宅まではわかりません。"
+    note: "IP アドレスはあなたの接続に割り当てられた番号です。プロバイダーとおおよその市区町村はわかりますが、通りや自宅まではわかりません。"
   stuck:
     heading: "うまくいきませんか？"
     text: "アプリに表示されたメッセージを探して、何を押せばよいかを確認してください。"
@@ -332,8 +332,8 @@ download:
   older: "以前のバージョン"
 
 try:
-  title: "プロキシチェックのデモ：ブラウザーで結果を見る · Proxy Workbench"
-  description: "Proxy Workbench の結果画面を、何もインストールせずに試せます。サンプルのチェック結果を絞り込み、並べ替え、比べてみてください。デモはネットワークに一切アクセスしません。"
+  title: "デモ：ブラウザーでアプリを試す · Proxy Workbench"
+  description: "「接続」を押し、国を選び、プロキシを探せます。Proxy Workbench の実際の画面に架空のデータを入れたものです。インストールは不要で、実際には接続しません。"
 
 guides:
   title: "ガイド：無料 VPN、スマートフォン、自分のプロキシ、無料プロキシ · Proxy Workbench"

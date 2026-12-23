@@ -10,13 +10,17 @@
 
 **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip)
 
+**Windows x64** · [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip)
+
+**Linux** · [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage)
+
 ## New in 4.1.0
 
 - **Countries without riddles.** You see how many servers of a country work and how many are in the lists, and choose any of them. [Choose a country](../start/choose-country.md).
 - **What the app is doing now** stands below the big button in one line.
 - **A list checked every three hours.** GitHub checks the open lists and publishes the servers and free proxies that answered. [How it works](../vpn/server-lists.md).
 - **On the phone:** what opens through the server, games and calls, closed networks, a pause, a new address by the clock, sharing the VPN with a TV. [Android](../start/phone-android.md).
-- **[A browser extension](../start/extension.md)** for a computer on which programs cannot be installed.
+- **[A browser extension](../start/extension.md)** for a computer on which programs cannot be installed. It is not in the browser stores yet: build it from the source with Python on any computer.
 - **Stricter protection:** with “Always hide my address” the app asks before it reads a list without a connection.
 
 ## New in 4.0.0
@@ -56,15 +60,12 @@ or [inspect a partial direct comparison](../proxies/control-intervals.md). Use
 On a dedicated Linux machine, [authorize automatic tunnel recovery](../development/vpn-linux-tun.md#recover-after-a-network-change)
 only if you accept reconnecting through a different network.
 
-Open **Gateway → Personal TLS nodes** to [check your own VLESS, VMess
-or Trojan links](../proxies/personal-nodes.md#check-nodes-in-desktop) against your
-HTTPS service. Under **Sources → My proxies** you can [save an SSH
-profile](../gateway/ssh-port.md#my-ssh-servers-in-my-proxies) for a future connection.
+Open **Gateway → Personal TLS nodes** to [check your own VLESS, VMess or Trojan links](../proxies/personal-nodes.md#check-nodes-in-desktop) against your
+HTTPS service. Under **Sources → My proxies** you can [save an SSH profile](../gateway/ssh-port.md#my-ssh-servers-in-my-proxies) for a future connection.
 
 For repeated failures, [compare connectivity across saved jobs](../vpn/target-health.md#check-whether-connectivity-returned)
 before removing an address. [Compare target and exit families](../proxies/personal-history.md#compare-exit-and-target-families-in-one-run)
-with your own HTTPS echo endpoint. On Linux you can [stop sharing with
-LAN devices](../development/vpn-linux-tun.md#control-home-sharing-in-desktop) while keeping the host tunnel.
+with your own HTTPS echo endpoint. On Linux you can [stop sharing with LAN devices](../development/vpn-linux-tun.md#control-home-sharing-in-desktop) while keeping the host tunnel.
 
 Open **Results → Local check failures → Compare the whole job** for a
 [diagnosis across all intervals](../vpn/target-health.md#read-the-overall-diagnosis).
@@ -346,9 +347,10 @@ The interface has dark and light themes and 12 languages. HTTP(S), SOCKS4, SOCKS
 | System | Install or run | Requirements |
 | --- | --- | --- |
 | **Mac with an M-series chip (Apple Silicon)** | Open the [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) or extract the [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) to a separate directory. | No Python needed |
-| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) | [3.3.3](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) |
+| **macOS, Intel** | **Mac · Intel** · [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) | No Python needed |
 | **Windows x64** | [Installer](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) or [Portable ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) | No Python needed |
-| **Linux, or any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pypa.io/pipx/) |
+| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) or [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage). Allow the file to run in its properties or with `chmod u+x FILE`, then open it. | No Python needed |
+| **Any OS with Python** | `pipx install git+https://github.com/DavidVoitenko/proxy-workbench.git@v4.1.0` then `proxy-workbench` | Python 3.11+, Git and [pipx](https://pipx.pypa.io/) |
 | **Source checkout** | `Start.bat` on Windows, `Start.command` on macOS, or `./run.sh` on Linux. | Python 3.11+ |
 | **Docker server/NAS** | Set distinct `PROXY_WORKBENCH_API_TOKEN` and `PROXY_WORKBENCH_GATEWAY_TOKEN` and run `docker compose up -d --build` with [`compose.yml`](../../compose.yml). | Docker; headless CLI/API/gateway, no GUI |
 

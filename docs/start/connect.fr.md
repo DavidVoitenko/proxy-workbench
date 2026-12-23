@@ -41,7 +41,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 ## Ce que vous pouvez aussi faire
 
 - **Choisir un pays.** Appuyez sur **Pays**. Au départ, le choix est **Le plus rapide**. Une fois connecté, appuyez sur la carte avec le nom du pays.
-- **Laisser l’application faire si un serveur tombe.** Elle passe toute seule au suivant. Si vous avez autorisé les serveurs gratuits, elle peut en choisir un qui appartient à quelqu’un d’autre, même si vous aviez commencé avec votre propre proxy.
+- **Laisser l’application faire si un serveur tombe.** Elle passe toute seule au suivant. Si aucun de vos serveurs ou proxys ne répond, elle vous demande avant d’utiliser le serveur de quelqu’un d’autre. Aucun site ne s’ouvre tant que vous n’avez pas répondu.
 - **Fermer la page.** La connexion reste active. Pour vous déconnecter, rouvrez Proxy Workbench. Sur Mac, le menu près de l’horloge permet aussi de le faire.
 - **Redémarrer l’ordinateur.** Cochez **Se connecter au démarrage de l’ordinateur** dans **Toutes les méthodes et réglages → Choisir les sites passant par la connexion** : l’application démarre et se connecte de nouveau. Avec **Tout l’ordinateur** activé, appuyez vous-même sur **Se connecter** : le système demande une autorisation à chaque fois.
 - **Indiquer les sites qui doivent s’ouvrir.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Indiquer les sites qui doivent s’ouvrir** et **Quels sites doivent s’ouvrir ?** Saisissez-en jusqu’à huit et appuyez sur **Enregistrer**. L’application ne se connecte qu’avec une solution qui les ouvre tous.
@@ -49,7 +49,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ## Pour les utilisateurs avertis
 
-- **Tor.** Installez Tor Browser depuis [torproject.org](https://www.torproject.org/). Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Tor**. Appuyez sur **Activer**, revenez à la première page et appuyez sur **Se connecter**. Tor est lent. Votre fournisseur peut savoir que vous l’utilisez, mais pas quels sites vous ouvrez.
+- **Tor.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Tor**. Appuyez sur **Télécharger Tor** si l’application vous le propose, puis sur **Activer**. Revenez à la première page et appuyez sur **Se connecter**. Tor est lent. Votre fournisseur peut savoir que vous l’utilisez, mais pas quels sites vous ouvrez.
 - **Cloudflare WARP.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Cloudflare WARP**. Cochez **J’accepte les conditions de Cloudflare**, puis appuyez sur **Obtenir une clé**.
 - **Plus.** [Connecter votre propre serveur](i-have-a-key.fr.md) ou [partager votre internet](help-relatives.fr.md).
 

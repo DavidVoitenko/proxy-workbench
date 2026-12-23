@@ -13,7 +13,7 @@ Workbench exports a Clash YAML profile alongside its other client formats. For a
 
 Import the file locally into a compatible client. If the client supports per-app routing, select only a disposable test app. If you cannot verify which apps will use the profile, leave it disconnected. Open only your own credential-free test endpoint, then disconnect and confirm normal connectivity returns.
 
-A client showing Android's VPN indicator does not turn a public proxy into your own VPN server. Workbench VPN for Android is a separate workflow for a privately managed server. Do not use an unknown public exit for accounts, messages or payment traffic.
+A client showing Android's VPN indicator does not turn a public proxy into your own VPN server. [Workbench VPN](personal-vpn-android.md) for Android is a separate app: it finds free servers by itself or takes your own server or proxy, and needs no Clash profile. Do not use an unknown public exit for accounts, messages or payment traffic.
 
 ## From checked results to a local profile
 

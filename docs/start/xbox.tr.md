@@ -34,7 +34,7 @@ Bazı Windows sürümlerinde Mobil etkin nokta, VPN tüneli yerine doğrudan fiz
 
 ## Yönlendirici
 
-Xbox için en güvenilir yöntem budur ve bilgisayar kapalı kalabilir. [Kendi sunucunuz](i-have-a-key.tr.md) gerekir. Proxy Workbench'te **Telefon ve diğer cihazlar** → **Yönlendirici** bölümünü açıp WireGuard veya OpenClash için bir dosya kaydedin. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) ve [yönlendirici kurulumu](../phone/other-devices.md#router) rehberlerine bakın.
+Xbox için en güvenilir yöntem budur ve bilgisayar kapalı kalabilir. [Kendi sunucunuz](i-have-a-key.tr.md) gerekir. Proxy Workbench'te **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın** → **Yönlendirici** bölümünü açıp WireGuard veya OpenClash için bir dosya kaydedin. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) ve [yönlendirici kurulumu](../phone/other-devices.md#router) rehberlerine bakın.
 
 ## Çalıştığını nasıl anlarsınız
 

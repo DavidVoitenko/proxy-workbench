@@ -69,6 +69,12 @@ Standardowe testy bramy używają symulowanego interfejsu i sprawdzają wskazany
 
 Przy zmianach API sterującego zaktualizuj powiązane trasy i dołączony [dokument OpenAPI](../../proxy_workbench/openapi.json). Sprawdź API poleceniem `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Opcjonalny długi test API działa na macOS i Linuxie: `python -m tests.support.soak_api --seconds 900`.
 
+## Licencja twojego wkładu
+
+Nowe wkłady są objęte licencją folderu, który zmieniasz: GPL-3.0-only w `native/android-vpn`, MIT w `integrations/n8n`, `integrations/home-assistant`, `examples/` i przepisach integracji w `integrations/`, AGPL-3.0-only we wszystkich pozostałych folderach.
+
+Przesyłając wkład, zezwalasz także autorowi projektu (Davyd Voitenko) publikować go również na innych warunkach. Zachowujesz prawa autorskie i prawo do używania własnego kodu w dowolnym miejscu. Nie musisz niczego podpisywać. [Cała sekcja po angielsku](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull requesty
 
 - Każdy pull request powinien obejmować jedną zmianę. Dodaj lub zaktualizuj testy.
@@ -82,4 +88,4 @@ Luki w zabezpieczeniach zgłaszaj prywatnie przez [GitHub Security Advisories](h
 
 ## Odpowiedzialne użycie
 
-Wkład musi być zgodny z przeznaczeniem projektu: eksperymentami inżynieryjnymi, testami dostępności i kontrolą jakości. Zobacz sekcję **Odpowiedzialne użycie** w pliku [README](../../README.md).
+Wkład musi być zgodny z przeznaczeniem projektu: eksperymentami inżynieryjnymi, testami dostępności i kontrolą jakości. Zobacz [Privacy and responsible use](../privacy.md#before-your-first-check) (po angielsku).

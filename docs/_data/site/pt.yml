@@ -21,7 +21,7 @@ footer:
   demo: "Demo"
   manual: "Guia do usuário"
   privacy: "Privacidade"
-  press: "Press"
+  press: "Imprensa"
   changelog: "Histórico de mudanças"
   ask: "Fazer uma pergunta"
   problem: "Relatar um problema"
@@ -41,7 +41,7 @@ home:
   phones:
     heading: "No celular"
   shot:
-    alt: "A tabela de resultados: cada proxy com o tempo de resposta, a taxa de sucesso e o país"
+    alt: "A página Proxies: cada endereço com a rapidez da resposta, o tipo e o país"
     caption: "Proxies que passaram em uma verificação. Os dados são de exemplo."
   developers:
     heading: "Para desenvolvedores"
@@ -84,7 +84,7 @@ open:
         path: start/own-proxy
       - id: ai
         title: "Um serviço de IA não deixa você entrar"
-        text: "Marque ChatGPT, Claude, Gemini ou outro serviço. O aplicativo pergunta a cada um se aceita seu endereço e procura um que aceite."
+        text: "Marque ChatGPT, Claude, Gemini ou outro serviço. O aplicativo pergunta a cada um se aceita seu endereço e procura um que seja aceito."
         path: start/ai-services
       - id: telegram
         title: "Só o Telegram está bloqueado"
@@ -163,7 +163,7 @@ open:
         sees: "Você. A empresa de hospedagem sabe quem aluga o servidor e vê para onde vai o tráfego dele."
         hides: "Não, eles veem o do servidor"
         price: "Aluguel mensal"
-      - way: "Tor, se o Tor Browser estiver instalado"
+      - way: "Tor"
         sees: "Nenhum servidor vê você e o site ao mesmo tempo. O seu provedor pode perceber que você usa o Tor."
         hides: "Não, eles veem o de um servidor do Tor"
         price: "Grátis, lento"
@@ -333,8 +333,8 @@ download:
   older: "Versões anteriores"
 
 try:
-  title: "Demo do verificador de proxies: veja os resultados no navegador · Proxy Workbench"
-  description: "Experimente a tela de resultados do Proxy Workbench sem instalar nada. Filtre, ordene e compare verificações de exemplo. A demo não faz nenhum pedido à rede."
+  title: "Demo: experimente o aplicativo no navegador · Proxy Workbench"
+  description: "Pressione Conectar, escolha um país, procure proxies: as páginas reais do Proxy Workbench com dados inventados. Nada para instalar, nenhuma conexão de verdade."
 
 guides:
   title: "Guias: VPN grátis, celular, proxy próprio, proxies grátis · Proxy Workbench"

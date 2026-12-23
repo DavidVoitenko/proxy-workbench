@@ -26,8 +26,8 @@ the list of page paths and the address of this page in other languages.
 {%- assign front = site.data.front -%}
 {%- assign f = front.texts[lang] -%}
 {%- unless f -%}{%- assign f = front.texts.en -%}{%- endunless -%}
-{%- assign paths = site.pages | map: "url" | join: "|" | prepend: "|" | append: "|" | replace: "|/", "|" | replace: "||", "|index.html|" -%}
-{%- assign shots = site.static_files | map: "path" | join: "|" | prepend: "|" | append: "|" -%}
+{%- capture paths -%}{%- include_cached paths.html -%}{%- endcapture -%}
+{%- capture shots -%}{%- include_cached shots.html -%}{%- endcapture -%}
 {%- assign key = page.key -%}
 {%- if page.url == "/guides.html" -%}{%- assign key = "guides" -%}{%- endif -%}
 {%- assign repo = site.repo_url -%}

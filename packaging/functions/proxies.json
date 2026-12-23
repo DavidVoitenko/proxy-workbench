@@ -688,7 +688,7 @@
   "group": "Источники",
   "level": "simple",
   "ru": "Собирать адреса из 113 списков",
-  "en": "Collect addresses from 112 feeds",
+  "en": "Collect addresses from 113 feeds",
   "what_ru": "Включаются все поддерживаемые ленты из встроенного каталога.",
   "what_en": "All supported feeds in the built-in catalogue are enabled.",
   "where": "proxy-workbench source set all-supported",
@@ -1183,7 +1183,7 @@
   "en": "Assign an address to a browser profile",
   "what_ru": "У каждого профиля будет свой постоянный локальный порт.",
   "what_en": "Each profile gets a persistent local port.",
-  "where": "Интернет → Все способы и настройки → Отдельный адрес для профиля браузера → Выделить адрес",
+  "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → стрелка слева вверху → Отдельный адрес для профиля браузера → Выделить адрес",
   "guide": "own-proxies.ru.md",
   "guide_ok": true
  },
@@ -1243,7 +1243,7 @@
   "en": "Rotate your own IP on a timer",
   "what_ru": "Приложение по кругу переключается между вашими рабочими серверами.",
   "what_en": "The app cycles through your working servers.",
-  "where": "Интернет → Все способы и настройки → Сменить IP-адрес → Менять адрес каждые → Включить",
+  "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Менять адрес каждые → Включить",
   "guide": "own-proxies.ru.md",
   "guide_ok": true
  },
@@ -1255,7 +1255,7 @@
   "en": "Change the proxy of a browser profile",
   "what_ru": "Локальный порт и аккаунты профиля сохранятся при смене сервера.",
   "what_en": "The local port and profile accounts stay in place when switching servers.",
-  "where": "Интернет → Все способы и настройки → Отдельный адрес для профиля браузера → Сменить сервер",
+  "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → стрелка слева вверху → Отдельный адрес для профиля браузера → Сменить сервер",
   "guide": "own-proxies.ru.md",
   "guide_ok": true
  },
@@ -1291,7 +1291,7 @@
   "en": "Open a browser with an assigned proxy",
   "what_ru": "Chrome, Chromium или Edge запустится с отдельной папкой профиля.",
   "what_en": "Chrome, Chromium or Edge opens with a separate profile folder.",
-  "where": "Интернет → Все способы и настройки → Отдельный адрес для профиля браузера → Открыть браузер",
+  "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → стрелка слева вверху → Отдельный адрес для профиля браузера → Открыть браузер",
   "guide": "own-proxies.ru.md",
   "guide_ok": true
  },

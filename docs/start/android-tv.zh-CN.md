@@ -23,7 +23,7 @@ order: 18.4
 
 - **通过电视上的浏览器或 Downloader。** 在电视上打开浏览器或 Downloader 应用，进入[下载页面](https://davidvoitenko.github.io/proxy-workbench/download.html)，下载 Android APK。
 - **使用 U 盘。** 在电脑上下载 APK，复制到 U 盘，将 U 盘插入电视，再用文件管理器打开文件。
-- **通过 Android 手机的 Wi-Fi 分享功能。** 在手机上打开 **Workbench VPN**，点按 **更多 → 分享应用 → 通过 Wi-Fi 分享**。在连接同一 Wi-Fi 的电视浏览器或 Downloader 中打开手机显示的地址，输入数字代码，即使没有互联网也能下载 APK。
+- **通过 Android 手机的 Wi-Fi 分享功能。** 在手机上打开 **Workbench VPN**，点按 **更多 → 分享应用 → 无法打开 GitHub？ → 通过 Wi-Fi 分享**。在连接同一 Wi-Fi 的电视浏览器或 Downloader 中打开手机显示的地址，输入数字代码，即使没有互联网也能下载 APK。
 
 ### 允许安装并用遥控器连接
 
@@ -47,7 +47,7 @@ order: 18.4
 多数家用 Samsung（Tizen）和 LG（webOS）电视的网络设置中没有代理选项，只有 IP 和 DNS 设置。只有部分旧款或商用型号提供手动代理。
 
 - **Apple TV（tvOS）。** 家用 Apple TV 型号在 Wi-Fi 或网络设置中没有手动代理菜单（tvOS 只能通过 MDM 或 Apple Configurator 配置描述文件设置代理）。可以使用配置了[自己的服务器](i-have-a-key.zh-CN.md)的路由器，从已连接 VPN 的电脑或手机通过 AirPlay 镜像整个屏幕，或用 HDMI 线连接电脑。
-- **如果电视提供代理设置。** 可以从 Android 手机（**更多 → 共享 VPN**）或电脑（**手机和其他设备 → 电视和游戏机**）分享 VPN。在电视的代理菜单中填写地址和端口，用户名和密码留空，然后点按 **允许**。通过代理访问的应用商店、视频和下载会走 VPN（仅 TCP）；使用 UDP 的在线游戏以及忽略电视代理的应用不会走 VPN。停止分享后，请关闭电视上的代理，否则电视将无法上网。
+- **如果电视提供代理设置。** 可以从 Android 手机（**更多 → 共享 VPN**）或电脑（**所有方式与设置 → 连接手机、电视、游戏机或路由器 → 电视和游戏机**）分享 VPN。在电视的代理菜单中填写地址和端口，用户名和密码留空，然后点按 **允许**。通过代理访问的应用商店、视频和下载会走 VPN（仅 TCP）；使用 UDP 的在线游戏以及忽略电视代理的应用不会走 VPN。停止分享后，请关闭电视上的代理，否则电视将无法上网。
 - **HDMI 线或全屏镜像。** 用 HDMI 线将运行 Proxy Workbench 的电脑连接到电视，然后在电脑上播放视频。视频播放器里的投屏或 AirPlay 按钮不起作用，因为电视会绕过 VPN，自己加载视频。请镜像整个屏幕（某些付费服务不允许镜像）。
 - **路由器。** 支持 WireGuard 或 OpenClash 并连接[自己的服务器](i-have-a-key.zh-CN.md)的路由器，无需让电脑一直开着。请参阅[电视、游戏机或路由器](tv-console-router.zh-CN.md)。
 

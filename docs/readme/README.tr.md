@@ -34,8 +34,8 @@ Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="şu anda çalışan sunucular" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ülke" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3 saatte bir kontrol edilir" height="20"></a><br>
-<sub>Kontrol edilen liste: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">haritalı canlı sayfa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">ülkelere göre dosyalar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">sunucular</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy’ler</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.tr.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="şu anda çalışan sunucular" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.tr.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ülke" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.tr.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3 saatte bir kontrol edilir" height="20"></a><br>
+<sub>Kontrol edilen liste: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.tr.html">haritalı canlı sayfa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">ülkelere göre dosyalar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">sunucular</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy’ler</a></sub>
 
 </div>
 
@@ -49,7 +49,7 @@ Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 
 [Adım adım bağlantı kılavuzu](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi" width="31%"></a><br><sub>Android telefonda aynı düğme.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN, Kendi sunucum veya proxy sayfası: Denetle ve bağlan düğmesi" width="31%"></a><br><sub>Android telefonda aynı düğme.</sub></p>
 
 <a id="free-proxies"></a>
 
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | **Windows** (x64, çoğu bilgisayar) | [Yükleyici](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Taşınabilir ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple işlemcili (M1 ve sonrası) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, Intel işlemcili | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| **Linux** (dosyanın özelliklerinden çalıştırılmasına izin verin, sonra açın) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | Python 3.11 veya sonrası olan her sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Kurulum](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Tüm indirmeler](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Kaynak kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,24 +165,24 @@ Birisi sizden uygulamayı mı istedi? Dosyayı değil, bu sayfanın bağlantıs�
 | Yalnızca izin verilen sitelerin açıldığı ağlar için sunucu yedeği tutun | ✓ | ✓ |
 | Uygulamayı internet olmadan ulaştırın | ✓ | ✓ |
 | Yeniden başlatınca yeniden bağlanın | ✓ | ✓ |
+| Oyun konsolu veya televizyon bağlayın | ✓ | ✓ |
 | Android TV veya Google TV’li televizyonlarda kendi uygulamamız | – | ✓ |
 | Sunucusuz Telegram’ı yeniden kullanın | ✓ | – |
 | Bulunmak istemediğiniz ülkeleri devre dışı bırakın | ✓ | – |
-| Oyun konsolu, televizyon veya yönlendirici bağlayın | ✓ | – |
 | Proxy’leri kendi sitenizde kontrol edin | ✓ | – |
 | Uygulamayı kaldırmadan önce tüm ayarları sıfırlayın | ✓ | – |
 
 Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 
 <details>
-<summary><b>Bilgisayarınızda VPN</b> · <b>20</b></summary>
+<summary><b>Bilgisayarınızda VPN</b> · <b>21</b></summary>
 
 - [Tek düğme](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - [Ülke](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.tr.html). En hızlı ülkeyi veya ücretsiz listelerdeki herhangi bir ülkeyi seçin. Uygulama orada sunucu arar ve sitelerin gerçekten o ülkeden göründüğünü kontrol eder.
 - Bulunmak istemediğiniz, örneğin kendi ülkeniz gibi ülkeleri [devre dışı bırakın](../vpn/internet-connection.md)<sup>EN</sup>.
 - [Hız ve temiz adres](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.tr.html). Tek düğmeyle hızı, sitelerin adresi nasıl gördüğünü ve VPN dışına veri çıkıp çıkmadığını öğrenin.
-- [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.
-- [Sunucu çalışmazsa](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.
+- [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetleyin ve bağlanın** düğmesine basın.
+- [Sunucu çalışmazsa](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Size ait sunucuların hiçbiri yanıt vermezse başka birinin sunucusunu kullanmadan önce sorar.
 - [Tüm bilgisayar veya tarayıcı](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
 - [Oyun konsolu, televizyon veya yönlendirici](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Telefon veya bilgisayar PlayStation, Switch, Apple TV, Samsung, LG ya da Xbox’ı bağlamanıza yardımcı olur; bilgisayar yönlendirici için dosya hazırlar.
 - [Hangi siteler](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
@@ -190,26 +190,27 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 - [Reklamları ve izleyicileri engelleyin](../vpn/internet-connection.md)<sup>EN</sup>. Başlangıçta kapalıdır. Videoların içindeki reklamlar kalabilir.
 - [Adresimi her zaman gizle](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Sertifikayı değiştiren veya sayfayı bozan ücretsiz sunucu devre dışı bırakılır; şifresiz sayfalar bu sunucudan geçmez.
+- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
 - [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. İki ülkede art arda iki sunucu kullanılır: aradaki hiç kimse hem sizi hem sitelerinizi bilemez. Daha yavaştır.
 - [Bağlantı kesilince çevrimdışı kal](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - Sayfa kapalıyken de bağlantı kesildiğinde [bildirim alın](../vpn/internet-connection.md)<sup>EN</sup>.
-- [Yeniden başlatınca yeniden bağlanır](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
+- [Yeniden başlatınca yeniden bağlanır](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlanın** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.tr.html). Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
 - [Bir site neden açılmıyor?](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.tr.html). Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
-- [Tarayıcı eklentisi](https://davidvoitenko.github.io/proxy-workbench/start/extension.tr.html). Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.
+- [Tarayıcı eklentisi](https://davidvoitenko.github.io/proxy-workbench/start/extension.tr.html). Program yükleyemediğinizde Chrome, Edge, Brave, Opera veya Firefox için tek düğme. Hazır ZIP dosyası projenin sitesinde var, tarayıcı mağazalarında henüz yok.
 
 </details>
 
 <details>
 <summary><b>Proxy’ler</b> · <b>8</b></summary>
 
-- [Ücretsiz listeler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). **Bul** hızlı başlangıç için seçilen 14 listeyi okur. **Diğer ayarlar** altında **Tüm etkin kaynaklar**’ı işaretlerseniz 113 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.
+- [Ücretsiz listeler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). **Bulun** hızlı başlangıç için seçilen 14 listeyi okur. **Diğer ayarlar** altında **Etkin tüm kaynaklar**’ı işaretlerseniz 113 listenin tümünü okur. Kendi listenizi de ekleyebilirsiniz.
 - [Kendi proxy’lerinizi farklı biçimlerde ekleyin](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Bir satır, tablo, satıcı mesajı veya bağlantı yapıştırın.
 - [Ücretsiz proxy’ler üzerinden VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.tr.html). Uygulama, siteleriniz proxy üzerinden açıldığında bağlanır.
 - [Sitelerinizde kontrol](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.tr.html). Gerçek istekler, istediğiniz sıklıkta ve beklediğiniz yanıtla.
 - Her aramada çalışan proxy’lerin [yanıt süresini](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> görün.
 - [Ülke](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> bilgisi, **Kaynaklar** sayfasındaki ülke veritabanını bir kez ücretsiz indirdikten sonra gelir.
-- [Hız ve kara listeler](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.tr.html) için **Hızı ve temizliği kontrol et** düğmesini kullanın. Aramadan önce **Yalnızca hızlı** veya **Yalnızca temiz**’i de seçebilirsiniz.
+- [Hız ve kara listeler](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.tr.html) için **Hızı ve adres temizliğini kontrol edin** düğmesini kullanın. Aramadan önce **Yalnızca hızlı** veya **Yalnızca temiz**’i de seçebilirsiniz.
 - [Nedenler](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Her başarısızlık açıklanır: yanıt yok, parola yanlış, site reddetti ve diğerleri.
 
 </details>
@@ -217,7 +218,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 <details>
 <summary><b>Android</b> · <b>27</b></summary>
 
-- [Telefonda da aynı düğme](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bilgisayar ve hesap gerektirmeyen kendi uygulamamız.
+- [Telefonda da aynı düğme](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bilgisayar ve hesap gerektirmeyen, 24 dilde kendi uygulamamız.
 - [Ülkeler](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.tr.html). En hızlı ülkeyi ya da istediğiniz herhangi bir ülkeyi seçin; sıralama yapabilir ve her ülkede çalışan en fazla 20 sunucu görebilirsiniz.
 - [Bağlantıyı kontrol edin](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.tr.html). Hız, temiz adres ve sızıntılar.
 - [Hangi siteler açılıyor](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). YouTube, Telegram, Instagram, yapay zekâ hizmetleri ve daha fazlasını kontrol eder; açılmayanlar için çalışan bir sunucu bulur.
@@ -225,7 +226,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 - [Ücretsiz proxy’ler](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html). Ülkeye göre şu anda çalışan en fazla 30 proxy. Kopyalayın veya birine bağlanın.
 - [VPN’i hangi uygulamalar kullanıyor?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Banka ve diğer uygulamaları VPN dışında bırakın.
 - [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Satıcının gönderdiği satırı yapıştırın veya kodu tarayın.
-- [Çift koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
+- [Mühürlü koruma](../vpn/double-protection.md)<sup>EN</sup>. Arkasında Cloudflare WARP bulunan bir sunucu kullanır: sunucu sahibi hangi sitelere girdiğinizi, Cloudflare ise adresinizi göremez.
 - [Çift koruma](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). İki ülkede iki sunucu: ilki sizi bilir, siteleri bilmez; ikincisi tersini bilir.
 - [Yabancı sunuculara karşı koruma](../vpn/strangers-servers.md)<sup>EN</sup>. Bağlıyken uygulama tanınmış sitelerin sertifikalarını kontrol eder ve sahtesini gösteren sunucuyu devre dışı bırakır.
 - [Bir site açılmıyor mu?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) Telefon nedeni kendi bulur.
@@ -235,7 +236,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 - [Reklamları ve izleyicileri engelleyin](../phone/phone-extras.md)<sup>EN</sup>. Liste uygulamayla birlikte gelir. Videoların içindeki reklamlar kalabilir.
 - [Oyunlar ve aramalar](../phone/phone-extras.md)<sup>EN</sup>. Aramalar ve oyunlar için sunucu yanıt süresini ölçer, daha hızlı bir sunucu bulur ve yalnızca seçtiğiniz oyunu VPN üzerinden yönlendirir.
 - [İhtiyacınıza göre seçin](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Video, arama, oyun veya yapay zekâ: uygulama birkaç sunucuyu kontrol eder ve size uygun olanı seçer.
-- [VPN’i paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Televizyon, oyun konsolu, bilgisayar veya başka bir telefon ekrandaki QR kodunu okutup kendi kurulum adımlarını görür.
+- [VPN’i paylaş](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.tr.html). Başka bir telefon veya tablet QR kodunu tarayıp kendine uygun adımları görür. TV, oyun konsolu veya bilgisayarda adresi ve portu yazın.
 - [Duraklatma ve hızlı denetimler](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). 5, 15 veya 60 dakika duraklatın, bir saat sonra kapanmasını ayarlayın; bildirim düğmelerini ve ana ekran aracını kullanın.
 - [Belirli aralıklarla yeni adres](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). Bağlantıyı kesmeden her 10, 30 veya 60 dakikada bir başka çalışan sunucuya geçer.
 - [Tanımadığınız Wi-Fi ağlarında otomatik](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html). İsterseniz VPN bilinmeyen ağlarda açılır, evde kapanır.
@@ -250,7 +251,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 <details>
 <summary><b>iPhone: üç yol</b> · <b>3</b></summary>
 
-- [Kendinize ait bir şey olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.
+- [Kendinize ait bir şey olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). Bilgisayar ücretsiz sunucuları bulur ve telefona bir liste verir. Bilgisayar açıkken ve ikisi aynı Wi-Fi ağındayken liste kendini yeniler.
 - [Uygulama olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.
 - [Kendi proxy’nizle](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). Bilgisayarınızdaki bir kodu taradıktan sonra telefon bilgisayar olmadan çalışır.
 
@@ -310,7 +311,7 @@ Başlamak için bunlara ihtiyacınız yok.
 - [Yeni sunucuyu baştan kurun](https://davidvoitenko.github.io/proxy-workbench/start/own-server.tr.html). Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
 - [İnternetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.tr.html). Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.
 - [Kendi giriş sunucunuz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.tr.html). Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Bilgisayarda Tor Browser gerekir; Android’de uygulamanın içindedir. Tor’u engelleyen ağlarda köprü kullanır.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Bilgisayarda, izin verdiğinizde uygulama Tor’u indirir (19–34 MB); Android’de uygulamanın içindedir. Tor’u engelleyen ağlar için köprüler içerir.
 - Cloudflare şartlarını kabul ettikten sonra bilgisayarda ve Android’de [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> kullanın.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Kendi getirdiğiniz Psiphon konsol istemcisiyle ve ayar dosyasıyla çalışır.
 - [Başka hiçbir yol işe yaramadığında](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS üzerinden tünel veya aramalar için bir sunucu (TURN).
@@ -388,7 +389,7 @@ Adresler aynı; uygulama bu listeleri de okur. Fark, kontrolün nasıl yapıldı
 
 |  | Hazır liste | Uygu&shy;lama |
 | --- | --- | --- |
-| **Ne zaman** | Dosya&shy;nın hazır&shy;landığı zaman: daki&shy;kalar, saatler veya günler önce | Şimdi, **Bul**’a bastıktan sonra |
+| **Ne zaman** | Dosya&shy;nın hazır&shy;landığı zaman: daki&shy;kalar, saatler veya günler önce | Şimdi, **Bulun**’a bastıktan sonra |
 | **Nereden** | Listeyi hazır&shy;layan kişinin bilgi&shy;saya&shy;rından | Sizin bilgisayarınızdan ve ağınızdan |
 | **Neye göre** | Varsa listeyi hazır&shy;layan kişinin seçtiği siteye göre | Sizin yazdığınız siteye göre |
 | **Biri çalış&shy;mazsa** | Betik hata verir | Ağ geçidi sıradakini dener |
@@ -398,7 +399,7 @@ Adresler aynı; uygulama bu listeleri de okur. Fark, kontrolün nasıl yapıldı
 **Her proxy hakkında öğrenecekleriniz**
 
 - **Her aramada:** sitenizi açıp açmadığı, yanıt hızı ve çalışmadığında nedeni.
-- **Bir düğme daha:** **Hızı ve temizliği kontrol et** ile hız (Mbit/sn) ve adresin kara listelerde olup olmadığını görün.
+- **Bir düğme daha:** **Hızı ve adres temizliğini kontrol edin** ile hız (Mbit/sn) ve adresin kara listelerde olup olmadığını görün.
 - **Bir kez ücretsiz indirdikten sonra:** her proxy’nin ülkesi. **Ülke veritabanı**, **Kaynaklar** sayfasındadır.
 - **Gelişmiş modda:** proxy’nin kendi adresinizi iletip iletmediği ve herkese açık spam listelerinde (DNSBL) bulunup bulunmadığı.
 
@@ -476,6 +477,7 @@ Katkıda bulunanlar:
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## Geliştiriciler için
 

@@ -6,7 +6,7 @@ Vielen Dank für Ihre Hilfe. Fehlermeldungen, neue öffentliche Proxy-Quellen, �
 
 ## Schnell helfen
 
-- **Einen Fehler melden:** Eröffnen Sie ein [Issue](https://github.com/DavidVoitenko/proxy-workbench/issues) mit Ihrem Betriebssystem, der App-Version und einer Beschreibung dessen, was Sie erwartet haben. Die Diagnose unter **So funktioniert es** hilft sehr.
+- **Einen Fehler melden:** Eröffnen Sie ein [Issue](https://github.com/DavidVoitenko/proxy-workbench/issues) mit Ihrem Betriebssystem, der App-Version und einer Beschreibung dessen, was Sie erwartet haben. Die Diagnose unter **Anleitung** hilft sehr.
 - **Eine Quelle vorschlagen:** Fügen Sie sie mit der URL und dem Format der bereitgestellten Liste zu [Issue Nr. 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) hinzu.
 - **Eine Übersetzung verbessern.** Folgen Sie der [kurzen Übersetzungsanleitung](../development/translating.md). Mit `python packaging/locale_coverage.py --summary` sehen Sie, bei welchen der 12 Wörterbücher der Benutzeroberfläche Hilfe gebraucht wird.
 - **Eine Aufgabe übernehmen:** Suchen Sie nach Issues mit den Markierungen [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) oder [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted) oder nach einem Eintrag in der [Roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
@@ -69,6 +69,12 @@ Die regulären Gateway-Tests verwenden eine simulierte Schnittstelle und prüfen
 
 Aktualisieren Sie bei Änderungen an der Steuerungs-API die zugehörigen Routen und das mitgelieferte [OpenAPI-Dokument](../../proxy_workbench/openapi.json) gemeinsam. Prüfen Sie die API mit `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Der optionale Dauertest der API läuft unter macOS und Linux mit `python -m tests.support.soak_api --seconds 900`.
 
+## Lizenz Ihres Beitrags
+
+Neue Beiträge stehen unter der Lizenz des Ordners, den Sie ändern: GPL-3.0-only in `native/android-vpn`, MIT in `integrations/n8n`, `integrations/home-assistant`, `examples/` und Integrationsrezepten in `integrations/`, AGPL-3.0-only in allen anderen Ordnern.
+
+Mit dem Einsenden eines Beitrags erlauben Sie dem Projektautor (Davyd Voitenko) außerdem, ihn auch unter anderen Bedingungen zu veröffentlichen. Sie behalten Ihr Urheberrecht und das Recht, Ihren eigenen Code überall zu verwenden. Sie müssen nichts unterschreiben. [Der ganze Abschnitt auf Englisch](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull Requests
 
 - Beschränken Sie jeden Pull Request auf eine Änderung und fügen Sie Tests hinzu oder aktualisieren Sie sie.
@@ -82,4 +88,4 @@ Melden Sie Sicherheitslücken vertraulich über [GitHub Security Advisories](htt
 
 ## Verantwortungsvolle Nutzung
 
-Beiträge müssen zum Zweck des Projekts passen: technische Experimente, Verfügbarkeitsmessungen und Qualitätsprüfungen. Siehe **Verantwortungsvolle Nutzung** in der [README](../readme/README.de.md).
+Beiträge müssen zum Zweck des Projekts passen: technische Experimente, Verfügbarkeitsmessungen und Qualitätsprüfungen. Siehe [Privacy and responsible use](../privacy.md#before-your-first-check) (auf Englisch).

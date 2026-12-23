@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: AGPL-3.0-only
 (function (root, factory) {
   root.PwbChromeAdapter = factory(root.PwbConstants, root.PwbPac);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (PwbConstants, PwbPac) {

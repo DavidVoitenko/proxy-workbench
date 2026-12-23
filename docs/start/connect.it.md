@@ -41,7 +41,7 @@ order: 1
 ## Altre cose che puoi fare
 
 - **Scegliere un paese.** Premi **Paese**. All’inizio è selezionato **Il più veloce**. Quando sei connesso, premi la scheda con il nome del paese.
-- **Lasciare che l’app cambi server.** Se uno smette di funzionare, passa da sola al successivo. Se hai consentito i server gratuiti, può passare a quello di uno sconosciuto anche se avevi iniziato con il tuo proxy.
+- **Lasciare che l’app cambi server.** Se uno smette di funzionare, passa da sola al successivo. Se non risponde nessuno dei tuoi server o proxy, ti chiede prima di usare il server di uno sconosciuto. Finché non rispondi, non si apre nessun sito.
 - **Chiudere la pagina.** La connessione resta attiva. Per disconnetterti, riapri Proxy Workbench. Su Mac puoi farlo anche dal menu accanto all’orologio.
 - **Riavviare il computer.** Seleziona **Connetti all’avvio del computer** in **Tutti i metodi e le impostazioni → Scegliere quali siti passano dalla connessione**: l’app si avvia e si riconnette. Se è attivo **Tutto il computer**, premi tu **Connetti**: il sistema chiede il permesso ogni volta.
 - **Indicare i siti che devono aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Impostare quali siti devono aprirsi** e **Quali siti devono aprirsi?**. Scrivine fino a otto e premi **Salva**. L’app si connette solo tramite un modo che li apre tutti.
@@ -50,7 +50,7 @@ order: 1
 
 ## Per chi se ne intende
 
-- **Tor.** Installa Tor Browser da [torproject.org](https://www.torproject.org/). Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Tor**. Premi **Attiva**, torna alla prima pagina e premi **Connetti**. Tor è lento e il provider può vedere che lo usi, ma non quali siti apri.
+- **Tor.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Tor**. Premi **Scarica Tor** se l’app te lo propone, poi **Attiva**. Torna alla prima pagina e premi **Connetti**. Tor è lento e il provider può vedere che lo usi, ma non quali siti apri.
 - **Cloudflare WARP.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
 

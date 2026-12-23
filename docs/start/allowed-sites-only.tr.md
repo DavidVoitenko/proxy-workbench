@@ -55,7 +55,7 @@ iPhone kullanıyor ve bilgisayar yanınızda değil mi? Telefonda bankanız aç�
 
 Böyle bir ağda artık hiçbir şey indirilemez. Bu nedenle bilgisayardaki uygulama sunucuları önceden kaydeder.
 
-1. Bir kez **Bağlan** düğmesine basın ve **Anladım, bağlan** düğmesiyle ücretsiz sunuculara izin verin.
+1. Bir kez **Bağlan** düğmesine basın ve **Anladım, bağlanın** düğmesiyle ücretsiz sunuculara izin verin.
 2. Uygulamayı ara sıra çalıştırın. Günde bir kez, en fazla 200 çalışan sunucudan oluşan yedeği yeniler ve bilgisayarınızda saklar.
 3. Bu yedeği yakınlarınıza da verin: [uygulamayı internet olmadan paylaşın](without-internet.tr.md).
 

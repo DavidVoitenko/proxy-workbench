@@ -1733,8 +1733,8 @@
   "level": "simple",
   "ru": "Раздать VPN телевизору, приставке, компьютеру или второму телефону",
   "en": "Share the VPN with a TV, console, computer or another phone",
-  "what_ru": "Показывает QR-код. Второе устройство открывает страницу с шагами для себя, а вы разрешаете его на один сеанс.",
-  "what_en": "Shows a QR code. The other device opens a page with the steps for itself, and you allow it for one session.",
+  "what_ru": "Показывает QR-код для второго телефона, а для телевизора, приставки и компьютера адрес и порт. Каждое устройство вы разрешаете на один сеанс.",
+  "what_en": "Shows a QR code for another phone, and the address and port for a TV, a console or a computer. You allow each device for one session.",
   "where": "Ещё → Раздать VPN",
   "guide": "docs/start/tv-console-router.md",
   "guide_ok": true
@@ -1832,7 +1832,7 @@
   "what_ru": "Замечает молчание сервера и примерно за три секунды переходит на другой. Ожидающие страницы загружаются через него.",
   "what_en": "Notices a silent server and changes to another one in about three seconds. Waiting pages load through it.",
   "where": "Работает само после подключения",
-  "guide": "docs/start/phone-android.ru.md",
+  "guide": "docs/phone/phone-extras.ru.md",
   "guide_ok": true
  },
  {
@@ -1905,6 +1905,30 @@
   "what_en": "When GitHub is closed, the list comes from a mirror. A list of somebody else or a changed one is refused.",
   "where": "Работает само при загрузке списков",
   "guide": "docs/vpn/server-lists.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-address-by-clock",
+  "group": "Подключение",
+  "level": "expert",
+  "ru": "Менять адрес каждые 10, 30 или 60 минут",
+  "en": "Change the address every 10, 30 or 60 minutes",
+  "what_ru": "Приложение само ищет другой сервер и переключается, только когда он уже отвечает.",
+  "what_en": "The app looks for another server by itself and changes only when it answers already.",
+  "where": "Ещё → Для опытных → Менять адрес самому",
+  "guide": "docs/start/phone-android.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-off-in-an-hour",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Отключить VPN через час",
+  "en": "Turn the VPN off in an hour",
+  "what_ru": "VPN выключится сам в показанное время. Отключение можно отменить.",
+  "what_en": "The VPN turns off by itself at the time shown. You can cancel that.",
+  "where": "Главная → Пауза → Отключить через час",
+  "guide": "docs/start/phone-android.ru.md",
   "guide_ok": true
  },
  {

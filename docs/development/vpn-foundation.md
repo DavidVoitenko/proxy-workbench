@@ -3,7 +3,8 @@
 This is an internal, opt-in foundation for a separate process. It does not
 start a tunnel, change a system setting, install a service, download a binary,
 or contact a provider. The intended external core is mihomo (GPL-3.0).
-Proxy Workbench is independent of its authors. No core is linked or bundled.
+Proxy Workbench is independent of its authors. The core is not linked into the
+app. The desktop downloads [carry its unchanged archive](vpn-distribution.md#inside-the-desktop-downloads).
 
 See [the Linux service pair](vpn-linux-tun.md) to use the default-route
 export with a dedicated Linux account and an independent firewall guard.

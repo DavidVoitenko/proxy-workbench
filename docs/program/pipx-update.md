@@ -45,8 +45,7 @@ destination machine reads a local catalog without a GitHub account,
 registry, HTTP service or network connection. No online fallback is
 configured. The existing single-delivery commands remain available.
 
-On the publishing computer, prepare each [offline delivery and its detached
-signature](../proxies/offline-kit.md#authenticate-the-complete-delivery-with-ed25519)
+On the publishing computer, prepare each [offline delivery and its detached signature](../proxies/offline-kit.md#authenticate-the-complete-delivery-with-ed25519)
 and the matching [Python wheel kit](../proxies/offline-kit.md#carry-the-python-dependencies-separately).
 Use the application wheel digest and the dependency lock digest obtained
 independently when approving those inputs. Each delivery and the catalog

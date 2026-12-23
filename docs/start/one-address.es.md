@@ -19,7 +19,7 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Puerta** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). Arriba verá **Activada** y debajo una dirección, normalmente `127.0.0.1:8899`.
+1. Abra Proxy Workbench y elija **Pasarela** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download). Arriba verá **Activada** y debajo una dirección, normalmente `127.0.0.1:8899`.
 2. ¿Aparece **Desactivada**? Active el interruptor de al lado.
 3. Pulse **Copiar** junto a la dirección.
 4. Abra los ajustes de proxy de su programa y elija **SOCKS5** o **HTTP**.

@@ -34,8 +34,8 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a><br>
-<sub>已检查列表： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">实时地图页面</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">按国家/地区分类的文件</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">服务器</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">代理</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a><br>
+<sub>已检查列表： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html">实时地图页面</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">按国家/地区分类的文件</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">服务器</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">代理</a></sub>
 
 </div>
 
@@ -49,7 +49,7 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 [连接步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-on.webp" alt="手机上的 Workbench VPN：已连接，显示国家和速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮" width="31%"></a><br><sub>Android 手机上也是按一下按钮。</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-on.webp" alt="手机上的 Workbench VPN：已连接，显示国家和速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN 的“自己的服务器或代理”页面，带有“检查并连接”按钮" width="31%"></a><br><sub>Android 手机上也是按一下按钮。</sub></p>
 
 <a id="free-proxies"></a>
 
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | <b>Windows</b>（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>，Apple 芯片（M1 及更新型号） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <b>Linux</b>（在文件属性中允许运行，然后打开） | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | 任何安装了 Python 3.11 或更高版本的系统 | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [安装说明](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [全部下载](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [源代码](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,24 +165,24 @@ Linux · `sha256sum 'FILE'`
 | 为只能访问获准网站的网络保存服务器 | ✓ | ✓ |
 | 不用互联网也能把应用传给别人 | ✓ | ✓ |
 | 重启后重新连接 | ✓ | ✓ |
+| 连接游戏机或电视 | ✓ | ✓ |
 | 在 Android TV 和 Google TV 上使用我们的应用 | – | ✓ |
 | 不经过服务器，恢复 Telegram | ✓ | – |
 | 排除您不想使用的国家/地区 | ✓ | – |
-| 连接游戏机、电视或路由器 | ✓ | – |
 | 在您指定的网站上检查代理 | ✓ | – |
 | 查看代理速度和黑名单 | ✓ | – |
 
 还有更多功能，每项都有操作说明：
 
 <details>
-<summary><b>电脑上的 VPN</b> · <b>20</b></summary>
+<summary><b>电脑上的 VPN</b> · <b>21</b></summary>
 
 - [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [国家/地区](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.zh-CN.html)。 选择速度最快的国家/地区，或从免费列表中任选一个。应用会寻找该地区的服务器，并检查网站看到的是否确实是该地区。
 - [排除国家/地区](../vpn/internet-connection.md)<sup>EN</sup>，不使用您不想连接的地区，例如您自己的国家/地区。
 - [速度和地址是否干净](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.zh-CN.html)。按一下按钮即可查看速度、网站看到的地址，以及是否有流量绕过 VPN。
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
-- [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会自动切换到下一个可用的服务器。
+- [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会切换到下一个可用的服务器。如果您自己的服务器都没有响应，应用会先征求您的同意，再使用别人的服务器。
 - [整台电脑或仅浏览器](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
 - [游戏机、电视或路由器](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 手机或电脑可以帮助 PlayStation、Switch、Apple TV、Samsung、LG 或 Xbox 联网；电脑还可以生成路由器配置文件。
 - [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
@@ -190,13 +190,14 @@ Linux · `sha256sum 'FILE'`
 - [屏蔽广告和跟踪器](../vpn/internet-connection.md)<sup>EN</sup>。 默认关闭。视频中的广告可能仍会显示。
 - [始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
 - [防范陌生服务器](../vpn/strangers-servers.md)<sup>EN</sup>。如果免费服务器替换证书或更改网页，应用会将其排除；未加密的网页不会通过它传输。
+- [封闭保护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
 - [双重保护](../vpn/double-protection.md)<sup>EN</sup>。 依次经过两个国家/地区的服务器：中途没有任何人能同时知道您是谁以及您访问哪些网站。速度会慢一些。
 - [断线时保持离线](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
 - [连接断开时通知您](../vpn/internet-connection.md)<sup>EN</sup>，即使页面已关闭也会通知。
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
-- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/extension.zh-CN.html)。 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。
+- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/extension.zh-CN.html)。 无法安装程序时，可在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。项目网站上有现成的 ZIP 文件，浏览器商店里暂时还没有。
 
 </details>
 
@@ -225,7 +226,7 @@ Linux · `sha256sum 'FILE'`
 - [免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html)。 按国家/地区查找最多 30 个当前可用的代理。您可以复制，也可以通过其中一个连接。
 - [哪些应用使用 VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。可让除指定应用（例如银行应用）外的所有应用使用，也可只让指定应用使用。
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 粘贴卖家发来的那一行，或扫描二维码。
-- [双重防护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
+- [封闭保护](../vpn/double-protection.md)<sup>EN</sup>。 先连接服务器，再经由 Cloudflare WARP 访问网络：服务器所有者看不到您访问的网站，Cloudflare 看不到您的地址。
 - [双重保护](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 依次经过两个国家/地区的服务器：第一台知道您是谁，但不知道您访问哪些网站；第二台则相反。
 - [防范陌生人服务器](../vpn/strangers-servers.md)<sup>EN</sup>。 连接期间，应用会继续检查知名网站的证书，并断开伪造证书的服务器。
 - [网站打不开？](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) 手机会自动查找原因。
@@ -235,7 +236,7 @@ Linux · `sha256sum 'FILE'`
 - [屏蔽广告和跟踪器](../phone/phone-extras.md)<sup>EN</sup>。应用自带屏蔽列表。视频中的广告可能仍会出现。
 - [游戏和通话](../phone/phone-extras.md)<sup>EN</sup>。 检查服务器对通话和游戏的响应时间，寻找更快的服务器，也可以只让指定游戏通过 VPN。
 - [按用途选择](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 看视频、通话、玩游戏或使用 AI：应用会检查多台服务器，并选择合适的一台。
-- [共享 VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 电视、游戏机、电脑或另一部手机扫描屏幕上的二维码，就能查看适合自己的操作步骤。
+- [共享 VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.zh-CN.html)。 另一部手机或平板扫描二维码，就能查看适合自己的操作步骤。在电视、游戏机或电脑上输入地址和端口。
 - [暂停和快捷控制](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 可暂停 5、15 或 60 分钟，也可设置一小时后关闭；还提供通知栏按钮和主屏幕小组件。
 - [定时更换地址](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 每隔 10、30 或 60 分钟自动切换到另一台可用服务器，连接不会中断。
 - [在陌生 Wi-Fi 中自动连接](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html)。 VPN 可在陌生网络中自动开启；如果愿意，也可以设置为回家后自动关闭。
@@ -250,7 +251,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>iPhone：三种连接方式</b> · <b>3</b></summary>
 
-- [不用自己的资源](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 电脑会查找免费服务器，并生成会自动更新的手机连接列表。
+- [不用自己的资源](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 电脑会查找免费服务器，并把列表提供给手机。电脑开着且两台设备连在同一个 Wi-Fi 网络时，列表会自动更新。
 - [不用安装任何应用](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
 - [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 手机扫描电脑生成的二维码后，就能脱离电脑使用。
 
@@ -310,7 +311,7 @@ Linux · `sha256sum 'FILE'`
 - [一次设置新服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html)。 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)。 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
 - [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html)。 只需七步，付款之前还会先测试地址。
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>。 电脑上需要 Tor Browser；Android 上可直接在应用里使用。还支持用于绕过 Tor 屏蔽的网桥。
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>。 在电脑上，您同意后应用会下载 Tor（19–34 MB）；Android 版已内置 Tor。还支持用于绕过 Tor 屏蔽的网桥。
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>，可在电脑和 Android 上使用；需要先接受 Cloudflare 的条款。
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
 - [其他方法都行不通时](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 通过 DNS 建立隧道，或使用通话服务器（TURN）。
@@ -476,6 +477,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## 开发者
 

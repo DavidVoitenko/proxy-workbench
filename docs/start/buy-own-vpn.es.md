@@ -197,7 +197,7 @@ No inventamos los datos: «no lo encontramos» significa que no figuraba en las 
 ### Compruébelo antes de hacer un pedido grande
 
 1. Compre lo mínimo: una dirección, un gigabyte o un día.
-2. En el ordenador, pulse **Tengo mi propio proxy**; en Android, abra **Más → Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Comprobar y conectar**.
+2. En el ordenador, pulse **Tengo mi propio proxy**; en Android, abra **Más → Mi servidor o proxy**. Pegue la línea del vendedor y pulse **Compruebe y conecte**.
 3. En la página [Velocidad y limpieza](../vpn/speed-and-cleanliness.md), revise el país, la velocidad y las listas donde aparece la dirección.
 4. Abra el sitio que necesita. ¿Funciona durante uno o dos días? Entonces compre más.
 

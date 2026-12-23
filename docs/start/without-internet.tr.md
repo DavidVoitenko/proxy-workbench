@@ -28,7 +28,7 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Diğer cihaz için gösterilen kod ve numara" width="440">
 
-Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamayı paylaşın** ve **Wi-Fi ile paylaş** seçeneklerine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
+Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamayı paylaşın**, **GitHub açılmıyor mu?** ve **Wi-Fi ile paylaş** seçeneklerine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
 
 ## USB bellekle götürün
 

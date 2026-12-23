@@ -13,7 +13,7 @@ With one server its owner knows two things at once: your address and the sites t
 
 ## Switch it on
 
-1. Open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**.
+1. On the computer open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone tap **More**, then **Protection**.
 2. Choose **Double**. The choice stays until you change it.
 3. Press **Connect**. If you are connected already, the application finds the pair first and then changes over.
 
@@ -21,14 +21,14 @@ The main page then shows both countries, for example **Double protection: Poland
 
 Servers of other people need your consent, as before. With two servers of your own in two countries no stranger takes part.
 
-## Three levels
+## The levels
 
-- **Usual.** One server. Sites see the server and not you. Its owner sees the addresses of the sites.
-- **Sealed** (in the Android app). A free server (or your own) and the network of Cloudflare behind it: `phone -> server -> Cloudflare WARP -> site`. The owner of the server sees only an encrypted stream to Cloudflare, no sites, no names, and cannot change a page. Cloudflare sees the sites and the address of the server, not your address. Sites see a Cloudflare address.
+- **Usual** (on the phone **Standard**). One server. Sites see the server and not you. Its owner sees the addresses of the sites.
+- **Sealed** (on the computer and on the phone). A free server (or your own) and the network of Cloudflare behind it: `your device -> server -> Cloudflare WARP -> site`. The owner of the server sees only an encrypted stream to Cloudflare, no sites, no names, and cannot change a page. Cloudflare sees the sites and the address of the server, not your address. Sites see a Cloudflare address.
 - **Double.** Two servers in two countries. Slower, because every page makes a detour.
-- **Through Tor.** Three servers of volunteers. The slowest way. Tor has to be installed on the computer.
+- **Through Tor.** Three servers of volunteers. The slowest way. This choice is on the computer, and the app downloads Tor itself. [Tor and WARP](tor-and-warp.md)
 
-## Sealed protection (Android app)
+## Sealed protection
 
 | | Knows your address | Knows the sites |
 | --- | --- | --- |
@@ -39,9 +39,9 @@ Servers of other people need your consent, as before. With two servers of your o
 
 ### How to switch it on
 
-1. Open the protection settings in the Android app.
-2. Choose **Sealed**. The three choices stand together (**Usual**, **Sealed**, **Double**) with a route drawing showing who sees what.
-3. If Cloudflare WARP terms are not accepted yet, the app opens the existing WARP consent page. Terms are never ticked automatically.
+1. On the computer open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**. On an Android phone tap **More**, then **Protection**.
+2. Choose **Sealed**. The choices stand together, with a drawing of the route.
+3. If you have not accepted the terms of Cloudflare WARP yet, the phone opens the page with them, and the computer shows the button **Open Cloudflare terms**. Terms are never ticked automatically.
 4. Press **Connect**. The app verifies the route before saying that you are connected.
 
 ### How Sealed works
@@ -49,9 +49,9 @@ Servers of other people need your consent, as before. With two servers of your o
 - **Consent and registration through a server.** When you hide your address or set up Sealed without a registration yet, device registration goes strictly through a server, so Cloudflare never sees your address. If a registration was created directly earlier, the app tells you honestly and offers to delete it and register again through a server.
 - **First server and transport.** The first server must carry UDP and pass the usual checks. Inside the encrypted outer tunnel, WireGuard masking is not used. MTU is sized to fit inside the outer tunnel so large pages do not break.
 - **DNS inside the inner tunnel.** Site names are resolved only inside Cloudflare WARP, never directly or by the first server.
-- **Proof before connected.** Before claiming connected, the app opens a page through both hops and checks that the trace reports `warp=on` (or `plus`) and an exit address that is neither your phone nor the first server. The country shown on the main page is the exit country that sites see.
+- **Proof before connected.** Before claiming connected, the app opens a page through both hops and checks that the trace reports `warp=on` (or `plus`) and an exit address that is neither yours nor that of the first server. The country shown on the main page is the exit country that sites see.
 - **No silent fallback.** If the sealed route breaks, traffic stops as with **Double**, another first server is searched beside it, and only you may choose one server for this time through the existing question.
-- **What works with it.** Always hide address, pause, rotation, own server as the first server, country choice for the first server, TV sharing, reserve routes, forged-site and address checks, and the self check work with Sealed. Games and **only blocked sites** say in one sentence why they are not available while Sealed is on.
+- **What works with it on the phone.** Always hide address, pause, rotation, own server as the first server, country choice for the first server, TV sharing, reserve routes, forged-site and address checks, and the self check work with Sealed. Games and **only blocked sites** say in one sentence why they are not available while Sealed is on. On the computer the address does not change by the clock with Sealed.
 - **Limits.** Slower than one server because traffic goes through both. Cloudflare is one company that sees the sites you open. Some sites refuse WARP addresses or ask more questions. Your provider still sees that a VPN is used. If you sign in to an account, the site knows you.
 
 ## Server identity verification
@@ -60,7 +60,7 @@ On **What is protected now** and on the connection check page, the app shows one
 
 In automatic choice, checked servers are preferred even when an unchecked server answers up to 300 ms faster. When connected through an unchecked server and a checked one is found beside it, the app switches to the checked server.
 
-In protection settings there is a switch **Only with a checked identity** (off by default, hint: fewer servers). When turned on, the app refuses unchecked servers.
+There is a switch **Only with a checked identity** (off by default, hint: fewer servers). On the computer it is on the same page as the levels, under **What else protects you**. On the phone it is under **More → For experienced people → What is protected now**. When turned on, the app refuses unchecked servers.
 
 ## How the pair is chosen
 

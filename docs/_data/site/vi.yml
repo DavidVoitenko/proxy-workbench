@@ -10,7 +10,7 @@ nav:
   guides: "Hướng dẫn"
   download: "Tải xuống"
   language: "Ngôn ngữ"
-  here: "Trang này có bản tiếng Anh"
+  here: "Trang này có bản tiếng Việt"
 footer:
   about: "Miễn phí, mã nguồn mở, giấy phép AGPL-3.0. Phiên bản hiện tại {version}."
   demo: "Bản dùng thử"
@@ -59,20 +59,20 @@ open:
   title: "VPN miễn phí: mở trang bị chặn trên máy tính, điện thoại · Proxy Workbench"
   description: "Nhấn một nút, ứng dụng tìm cách kết nối. Không cần tài khoản. Dùng được với proxy riêng, trên điện thoại, cho Telegram và dịch vụ AI."
   heading: "VPN miễn phí chỉ với một nút"
-  lead: "Nhấn **Kết nối**, ứng dụng tìm cách mở các trang web bạn cần. Nếu cách này ngừng hoạt động, ứng dụng chuyển sang cách tiếp theo. Không cần tài khoản hay máy chủ riêng."
+  lead: "Trên máy tính, nhấn **Connect**, trên điện thoại, nhấn **Kết nối**, rồi ứng dụng tìm cách mở các trang web bạn cần. Nếu cách này ngừng hoạt động, ứng dụng chuyển sang cách tiếp theo. Không cần tài khoản hay máy chủ riêng."
   download: "Tải ứng dụng"
   steps:
     heading: "Cách hoạt động"
     notes:
       - "Máy chủ miễn phí thuộc về người lạ, chủ máy chủ thấy bạn mở trang nào. Dùng được cho trang web và video. Tránh dùng cho mật khẩu và ngân hàng."
-      - "Ứng dụng gặp sự cố hoặc mất điện rồi không mở được gì? Khởi động lại ứng dụng, nhấn **Chi tiết**, rồi **Khôi phục cài đặt**."
+      - "Ứng dụng gặp sự cố hoặc mất điện rồi không mở được gì? Khởi động lại ứng dụng, nhấn **Details**, rồi **Restore the settings**."
     more: "Mỗi lần nhấn sẽ làm gì và cách xử lý khi gặp lỗi"
   ways:
     heading: "Theo nhu cầu của bạn"
     items:
       - id: "own"
         title: "Bạn đã mua proxy"
-        text: "Nhấn **Tôi có proxy riêng**, dán dòng bên bán gửi rồi nhấn **Kiểm tra và kết nối**. Ứng dụng nhận diện loại proxy và kiểm tra xem trang web có mở được qua proxy không. Có thể nhập nhiều proxy cùng lúc; ứng dụng chọn proxy nhanh nhất."
+        text: "Nhấn **I have my own proxy**, dán dòng bên bán gửi rồi nhấn **Check and connect**. Ứng dụng nhận diện loại proxy và kiểm tra xem trang web có mở được qua proxy không. Có thể nhập nhiều proxy cùng lúc; ứng dụng chọn proxy nhanh nhất."
         path: "start/own-proxy"
       - id: "ai"
         title: "Dịch vụ AI không cho bạn truy cập"
@@ -80,11 +80,11 @@ open:
         path: "start/ai-services"
       - id: "telegram"
         title: "Chỉ Telegram bị chặn"
-        text: "Khi ứng dụng đang chạy, tin nhắn Telegram hoạt động lại trên máy tính này mà không cần máy chủ. Nếu mạng cũng chặn trang Telegram, cách này có thể không hiệu quả: khi đó nhấn **Kết nối**."
+        text: "Khi ứng dụng đang chạy, tin nhắn Telegram hoạt động lại trên máy tính này mà không cần máy chủ. Nếu mạng cũng chặn trang Telegram, cách này có thể không hiệu quả: khi đó nhấn **Connect**."
         path: "start/telegram"
       - id: "whole"
         title: "Mọi chương trình, cả trình duyệt"
-        text: "Bật **Toàn bộ máy tính** bằng một nút. Bạn cũng có thể chỉ chọn một số trang web hoặc loại trừ ngân hàng."
+        text: "Bật **Entire computer** bằng một nút. Bạn cũng có thể chỉ chọn một số trang web hoặc loại trừ ngân hàng."
         path: "start/whole-computer"
       - id: "phone"
         title: "Dùng trên điện thoại"
@@ -155,7 +155,7 @@ open:
         sees: "Bạn. Công ty lưu trữ biết ai thuê máy chủ và thấy lưu lượng truy cập đi đâu."
         hides: "Không, họ thấy địa chỉ máy chủ"
         price: "Tiền thuê hằng tháng"
-      - way: "Tor, nếu đã cài Tor Browser"
+      - way: "Tor"
         sees: "Không máy chủ riêng lẻ nào thấy cả bạn và trang web. Nhà mạng có thể nhận ra bạn dùng Tor."
         hides: "Không, họ thấy địa chỉ máy chủ Tor"
         price: "Miễn phí, chậm"
@@ -163,7 +163,7 @@ open:
         sees: "Cloudflare"
         hides: "Không, họ thấy địa chỉ Cloudflare ở gần cùng khu vực"
         price: "Miễn phí"
-    note: "Địa chỉ IP là số nhận dạng kết nối của bạn. Nhà mạng và khu vực thành phố có thể biết số này, nhưng không biết đường phố hay nhà bạn."
+    note: "Địa chỉ IP là số nhận dạng kết nối của bạn. Địa chỉ này cho biết nhà mạng và khu vực thành phố của bạn, không cho biết đường phố hay nhà bạn."
   stuck:
     heading: "Không hoạt động?"
     text: "Tìm thông báo ứng dụng hiển thị rồi xem cần nhấn gì."
@@ -307,7 +307,7 @@ download:
       sums: "Mã kiểm tra của {version}"
     open:
       title: "Mở"
-      windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Tiếp theo**, **Cài đặt** rồi **Hoàn tất**. Ứng dụng mở dưới dạng trang trong trình duyệt. Sau này, bạn có thể tìm ứng dụng trong menu Start."
+      windows: "Chạy tệp. Trong cửa sổ màu xanh, chọn **Thông tin khác**, rồi **Vẫn chạy**. Trong bộ cài, nhấn **Next**, **Install** rồi **Finish**. Ứng dụng mở dưới dạng trang trong trình duyệt. Sau này, bạn có thể tìm ứng dụng trong menu Start."
       mac: "Mở ảnh đĩa đã tải rồi kéo Proxy Workbench vào **Applications**. Mở ứng dụng tại đó. Trong cảnh báo, nhấn **Xong**, không chọn **Chuyển vào thùng rác**. Sau đó mở **Cài đặt hệ thống → Quyền riêng tư & Bảo mật**, cuộn xuống và chọn **Vẫn mở**. Mac sẽ yêu cầu mật khẩu. Ứng dụng không nhìn thấy mật khẩu đó."
       more: "Xem chi tiết từng bước và cách xử lý nếu hệ thống vẫn không cho phép"
       path: "download-warnings"
@@ -322,7 +322,7 @@ download:
   older: "Phiên bản cũ hơn"
 try:
   title: "Dùng thử trên trình duyệt · Proxy Workbench"
-  description: "Nhấn Kết nối, chọn quốc gia, tìm proxy: trải nghiệm các trang thật của Proxy Workbench với dữ liệu giả. Không cần cài đặt, không kết nối thật."
+  description: "Nhấn Connect, chọn quốc gia, tìm proxy: trải nghiệm các trang thật của Proxy Workbench với dữ liệu giả. Không cần cài đặt, không kết nối thật."
 guides:
   title: "Hướng dẫn VPN, điện thoại và proxy · Proxy Workbench"
   description: "Hướng dẫn ngắn từng bước: mở trang bằng một nút, kết nối điện thoại, dùng proxy riêng, Telegram, dịch vụ AI và tìm proxy miễn phí."

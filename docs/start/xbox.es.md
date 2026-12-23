@@ -34,7 +34,7 @@ En algunas versiones de Windows, la zona con cobertura inalámbrica móvil compa
 
 ## Un router
 
-Es la opción más fiable para Xbox y permite dejar apagado el ordenador. Necesita [su propio servidor](i-have-a-key.es.md). En Proxy Workbench, abra **Teléfono y otros dispositivos** → **Router** y guarde un archivo para WireGuard u OpenClash. Consulte [un televisor, una consola o un router](tv-console-router.es.md) y [la configuración del router](../phone/other-devices.md#router).
+Es la opción más fiable para Xbox y permite dejar apagado el ordenador. Necesita [su propio servidor](i-have-a-key.es.md). En Proxy Workbench, abra **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router** → **Router** y guarde un archivo para WireGuard u OpenClash. Consulte [un televisor, una consola o un router](tv-console-router.es.md) y [la configuración del router](../phone/other-devices.md#router).
 
 ## Cómo comprobar que funciona
 

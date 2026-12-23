@@ -15,7 +15,7 @@ description: "点一下按钮，就能查看服务器速度、网站看到的 IP
 3. 某项结果不好？点击卡片中的 <b>更换服务器</b>。应用会换到下一台服务器并重新检查。
 <img src="../assets/screenshots/open/speed-check.webp" alt="三张卡片：速度、地址纯净度和泄漏" width="440">
 ## 在 Android 手机上
-1. 在 [Workbench VPN](phone-android.zh-CN.md) 中等到显示 <b>已连接</b>，再点 <b>网速和地址</b>。也可以在 <b>更多</b> 页面找到它。
+1. 在 [Workbench VPN](phone-android.zh-CN.md) 中等到显示 <b>已连接</b>，再点 <b>更多</b> 和 <b>网速和地址</b>。主页上的流量卡片也会打开同一页面。
 2. 点击 <b>检查</b>。检查约需半分钟，最多使用 25 MB 流量。使用移动网络时，应用会先询问您。
 3. 结果不好？点击 <b>其他服务器</b>，再选择其他国家或服务器。
 ## 这些提示是什么意思

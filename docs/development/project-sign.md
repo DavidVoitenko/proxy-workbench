@@ -22,7 +22,7 @@ Plain lists of proxies, CSV, JSON and sing-box files stay clean, so every progra
 
 ## Turn it off
 
-Open the **Internet** page, then **All ways and settings** → **Phone and other people**, and clear **Show the address of the project on pages and in files for others**. One switch covers everything in the table. Files that already exist do not change.
+Open the **Internet** page, then **All ways and settings** → **Connect a phone, a TV, a console or a router**. Press the arrow at the top left and clear **Show the address of the project on pages and in files for others**. One switch covers everything in the table. Files that already exist do not change.
 
 For a script or a container set `PROXY_WORKBENCH_SIGN=off`. `on` turns the line on. The variable wins over the switch.
 

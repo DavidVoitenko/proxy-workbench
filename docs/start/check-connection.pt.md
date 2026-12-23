@@ -25,7 +25,7 @@ Você está conectado e quer saber se o servidor é bom? Um botão responde a tr
 
 ## No celular Android
 
-1. Em [Workbench VPN](phone-android.pt.md), espere aparecer **Conectado** e toque em **Velocidade e endereço**. A mesma página fica em **Mais**.
+1. Em [Workbench VPN](phone-android.pt.md), espere aparecer **Conectado**, depois toque em **Mais** e **Velocidade e endereço**. A mesma página abre pelo cartão de tráfego na página inicial.
 2. Toque em **Verificar**. Leva cerca de meio minuto e usa até 25 MB. Se estiver nos dados móveis, o aplicativo pergunta antes.
 3. O resultado foi ruim? Toque em **Outro servidor** e escolha outro país ou servidor.
 

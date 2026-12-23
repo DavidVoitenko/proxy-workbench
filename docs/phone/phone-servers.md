@@ -64,7 +64,7 @@ You can also turn free servers back on from **Countries** by tapping **Use publi
 
 1. Open **Workbench VPN** and tap **More** at the bottom.
 2. Tap **Share the app**.
-3. Tap **Change** next to **Sharing: the app**.
+3. Tap **GitHub does not open?**, then **Change** next to **Sharing: the app**.
 4. Under **Your own servers**, turn on the servers you want to pass on and tap **Done**. To share just one server, open its page and tap **Share**.
 5. Tap **Show the codes of the servers**. The app encrypts them with a one-time **Password** and shows one or more QR codes.
 6. On the other phone, open **More**, tap **My own server or proxy**, then **Scan a QR code**, and scan each code. When there is more than one code, tap **Next code** on the first phone after each scan. Tell the **Password** in person, separately from the codes, then tap **Done**.

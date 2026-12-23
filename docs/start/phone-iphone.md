@@ -46,7 +46,7 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 5. At the very bottom, open **Configure Proxy**, choose **Automatic**, paste the address into **URL** and tap **Save**.
 6. Go back to the page and tap **Check**.
 
-This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. This works for one phone and ends after two hours, or about a minute and a half after the computer loses its connection. The iPhone does not tell you: it then goes online directly, and sites see your own address. To go on, show a new code and enter the new address.
+This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. This works until you turn it off on the computer, for up to eight devices at once: press **One more phone** for the next one. If the computer is off or has had no connection for about a minute and a half, the iPhone does not tell you: it goes online directly, and sites see your own address. When the connection is back, the same address works again. You need a new code and a new address only if the router has given the computer another one.
 
 **When you are done,** choose **Off** in the same place. Otherwise sites open very slowly or not at all once the computer is off.
 

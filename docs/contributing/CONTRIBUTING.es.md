@@ -72,6 +72,12 @@ Las pruebas normales de la pasarela usan una interfaz simulada y comprueban la d
 
 Si cambia la API de control, actualice a la vez las rutas correspondientes y el [documento OpenAPI incluido en el paquete](../../proxy_workbench/openapi.json). Compruebe la API con `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. La prueba de carga opcional de la API funciona en macOS y Linux: `python -m tests.support.soak_api --seconds 900`.
 
+## Licencia de su contribución
+
+Las nuevas contribuciones se rigen por la licencia de la carpeta que modifique: GPL-3.0-only en `native/android-vpn`, MIT en `integrations/n8n`, `integrations/home-assistant`, `examples/` y las recetas de integración en `integrations/`, AGPL-3.0-only en todas las demás carpetas.
+
+Al enviar una contribución, permite que el autor del proyecto (Davyd Voitenko) la publique también bajo otras condiciones. Conserva los derechos de autor y el derecho a usar su propio código donde quiera. No tiene que firmar nada. [Toda la sección en inglés](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Solicitudes de cambios
 
 - Limite cada solicitud de cambios a una sola modificación y añada o actualice las pruebas correspondientes.
@@ -85,4 +91,4 @@ Informe de las vulnerabilidades de forma privada mediante los [avisos de segurid
 
 ## Uso responsable
 
-Las contribuciones deben ajustarse al propósito del proyecto: experimentos de ingeniería, mediciones de disponibilidad y comprobaciones de calidad. Consulte **Uso responsable** en el [README](../readme/README.es.md).
+Las contribuciones deben ajustarse al propósito del proyecto: experimentos de ingeniería, mediciones de disponibilidad y comprobaciones de calidad. Consulte [Privacy and responsible use](../privacy.md#before-your-first-check) (en inglés).

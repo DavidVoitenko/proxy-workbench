@@ -15,7 +15,7 @@ Başlamak için buna ihtiyacınız yok: [tek düğme](connect.tr.md) kendi baş�
 
 A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` veya `wireguard://` ile başlayan bir bağlantı alırsınız. `https://` ile başlayan bir bağlantı aynı anda birkaç sunucu getirebilir. Henüz sunucunuz yok mu? [Uygulama sizin için kurar](own-server.tr.md).
 
-**Size gereken düğme: Denetle ve bağlan**
+**Size gereken düğme: Denetleyin ve bağlanın**
 
 ## Ne yapmalısınız
 
@@ -25,7 +25,7 @@ A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic:
 4. **Denetleyin ve bağlanın** düğmesine basın.
 5. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 
-<img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Denetle ve bağlan düğmesinin bulunduğu alan" width="440">
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Denetleyin ve bağlanın düğmesinin bulunduğu alan" width="440">
 
 **Bilmeniz gereken bir şey var.** Sunucunuzun barındırma şirketi trafiğin nereye gittiğini görür. Bağlantı sunucunuzu açar; bunu kendinize saklayın.
 

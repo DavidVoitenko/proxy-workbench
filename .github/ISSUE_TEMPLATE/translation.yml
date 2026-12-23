@@ -25,6 +25,18 @@ body:
         - Türkçe
         - 日本語
         - 简体中文
+        - فارسی
+        - العربية
+        - हिन्दी
+        - Bahasa Indonesia
+        - Tiếng Việt
+        - 한국어
+        - اردو
+        - বাংলা
+        - Oʻzbekcha
+        - Қазақша
+        - Azərbaycanca
+        - မြန်မာ
         - A new language / Новый язык
     validations:
       required: true

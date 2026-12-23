@@ -25,7 +25,7 @@ Masz połączenie i chcesz sprawdzić, czy serwer jest dobry? Jeden przycisk odp
 
 ## Na telefonie z Androidem
 
-1. W [Workbench VPN](phone-android.pl.md) poczekaj, aż pojawi się **Połączono**, i naciśnij **Szybkość i adres**. Tę samą stronę znajdziesz w **Więcej**.
+1. W [Workbench VPN](phone-android.pl.md) poczekaj, aż pojawi się **Połączono**, a potem naciśnij **Więcej** i **Szybkość i adres**. Tę samą stronę otwiera karta z ruchem na stronie głównej.
 2. Naciśnij **Sprawdź**. Zajmie to około pół minuty i zużyje do 25 MB. Przy internecie komórkowym aplikacja najpierw zapyta o zgodę.
 3. Zły wynik? Naciśnij **Inny serwer** i wybierz inny kraj lub serwer.
 

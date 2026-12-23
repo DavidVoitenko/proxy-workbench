@@ -117,8 +117,7 @@ raise an error. Do not resubmit a report or switch routes.
 Use the [local packages](#install-the-local-packages) from a trusted
 integration with an authenticated Desktop session.
 
-1. Choose one checked access in **My proxies**. Issue a [metered grant for
-   this access](../gateway/listener-usage.md) with a destination policy allowing just
+1. Choose one checked access in **My proxies**. Issue a [metered grant for this access](../gateway/listener-usage.md) with a destination policy allowing just
    the exact hostname of your service. Confirm the traffic allowance and
    any provider charges before starting the private gateway for the grant.
 2. Keep the access ID (`acc_…`) and personal listener port selected by

@@ -538,6 +538,7 @@ class _SingleEndpointWireGuardPeer:
         self.stolen = 0
         self.lock = threading.Lock()
         self.handshakes = []
+        self.together = 0           # So many handshakes come before the first answer.
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.sock.bind(('127.0.0.1', 0))
         self.sock.settimeout(0.05)
@@ -594,6 +595,8 @@ class _SingleEndpointWireGuardPeer:
             try:
                 data, addr = self.sock.recvfrom(2048)
             except TimeoutError:
+                if len(self.handshakes) < self.together:
+                    continue            # Both have asked before anybody is answered, on a slow machine too.
                 now = time.monotonic()
                 due, pending = [p for p in pending if p[0] <= now], [p for p in pending if p[0] > now]
                 for _, static, orig_addr, reply in due:
@@ -865,28 +868,29 @@ class SingleKeyWireGuardPeerTests(unittest.TestCase):
         key2 = _b64(X25519PrivateKey.from_private_bytes(b'\x33' * 32).private_bytes_raw())
 
         # Same private key from two concurrent sockets: first loses its reply to second.
+        peer.together = 2
         results_same = {}
-        t1 = threading.Thread(target=lambda: results_same.__setitem__('a', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 0.3)))
-        t2 = threading.Thread(target=lambda: results_same.__setitem__('b', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 0.3)))
+        t1 = threading.Thread(target=lambda: results_same.__setitem__('a', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 3)))
+        t2 = threading.Thread(target=lambda: results_same.__setitem__('b', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 3)))
         t1.start()
-        time.sleep(0.02)
+        until(lambda: len(peer.handshakes) == 1)
         t2.start()
-        t1.join(2)
-        t2.join(2)
+        t1.join(9)
+        t2.join(9)
         self.assertEqual(results_same['a'], False)
         self.assertEqual(results_same['b'], True)
         self.assertEqual(peer.stolen, 1)
 
         # Distinct private keys from two concurrent sockets: both receive replies.
-        peer.stolen = 0
+        peer.stolen, peer.together = 0, 4
         results_diff = {}
-        t1 = threading.Thread(target=lambda: results_diff.__setitem__('a', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 0.5)))
-        t2 = threading.Thread(target=lambda: results_diff.__setitem__('b', _udp_handshake(key2, SERVER_KEY, peer.port, 0.5)))
+        t1 = threading.Thread(target=lambda: results_diff.__setitem__('a', _udp_handshake(CLIENT_KEY, SERVER_KEY, peer.port, 5)))
+        t2 = threading.Thread(target=lambda: results_diff.__setitem__('b', _udp_handshake(key2, SERVER_KEY, peer.port, 5)))
         t1.start()
         time.sleep(0.02)
         t2.start()
-        t1.join(2)
-        t2.join(2)
+        t1.join(9)
+        t2.join(9)
         self.assertEqual(results_diff, {'a': True, 'b': True})
         self.assertEqual(peer.stolen, 0)
 

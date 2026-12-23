@@ -85,7 +85,7 @@ layout: base
         {%- if job == "open" %}
         <div class="site-svc-strip" aria-label="YouTube, Instagram, X, TikTok, Facebook, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral">
           {%- assign all_svcs = "youtube:YouTube,instagram:Instagram,x:X,tiktok:TikTok,facebook:Facebook,telegram:Telegram,whatsapp:WhatsApp,discord:Discord,chatgpt:ChatGPT,claude:Claude,gemini:Gemini,copilot:Copilot,grok:Grok,perplexity:Perplexity,deepseek:DeepSeek,midjourney:Midjourney,mistral:Mistral" | split: "," -%}
-          {%- for pair in all_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc" title="{{ kv[1] }}">{% include service-sign.html id=kv[0] %}</span>{% endfor -%}
+          {%- for pair in all_svcs %}{% assign kv = pair | split: ":" %}{% assign sign = kv[0] %}<span class="site-svc" title="{{ kv[1] }}">{% include service-sign.html id=sign %}</span>{% endfor -%}
         </div>
         {%- endif %}
         {% include link.html path=job %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f[more] }}</a></p>

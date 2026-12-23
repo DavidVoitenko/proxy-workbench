@@ -34,7 +34,7 @@ Bei manchen Windows-Versionen teilt der mobile Hotspot direkt den physischen WLA
 
 ## Ein Router
 
-Das ist die zuverlässigste Lösung für die Xbox, und der Computer kann ausgeschaltet bleiben. Sie brauchen [einen eigenen Server](i-have-a-key.de.md). Öffnen Sie in Proxy Workbench **Telefon und andere Geräte** → **Router** und speichern Sie eine Datei für WireGuard oder OpenClash. Siehe [Fernseher, Konsole oder Router](tv-console-router.de.md) und [Router einrichten](../phone/other-devices.md#router).
+Das ist die zuverlässigste Lösung für die Xbox, und der Computer kann ausgeschaltet bleiben. Sie brauchen [einen eigenen Server](i-have-a-key.de.md). Öffnen Sie in Proxy Workbench **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden** → **Router** und speichern Sie eine Datei für WireGuard oder OpenClash. Siehe [Fernseher, Konsole oder Router](tv-console-router.de.md) und [Router einrichten](../phone/other-devices.md#router).
 
 ## So prüfen Sie, ob es funktioniert
 

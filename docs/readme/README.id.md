@@ -10,7 +10,7 @@
 
 ### VPN gratis, proxy gratis, dan pencarian gratis untuk memeriksanya.<br>Satu aplikasi, tanpa akun.
 
-VPN: tekan satu tombol untuk mencari server yang aktif dan terhubung saat halaman dibuka melalui server itu.
+VPN: satu tombol mencari server aktif, lalu terhubung saat halaman dapat dibuka melalui server tersebut.
 
 Proxy: aplikasi mengenal 113 Daftar publik dan hanya menyimpan proxy yang saat ini merespons.
 
@@ -18,7 +18,7 @@ Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versi&amp;color=0f9d6b" alt="versi" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=unduhan&amp;color=0f9d6b" alt="unduhan" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisensi&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisensi" height="20"></a>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Halaman Internet: terhubung, dengan Negara dan tombol bulat besar" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Aplikasi menemukan proxy yang berfungsi dan menampilkan tombol Salin" width="410"></picture></a>
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Halaman Internet: terhubung, dengan Negara dan tombol bulat besar" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Aplikasi menemukan proxy yang berfungsi dan menampilkan tombol Copy" width="410"></picture></a>
 
 <sub>Aplikasi dengan data contoh.</sub>
 
@@ -34,8 +34,8 @@ Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer.
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="server yang berfungsi sekarang" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="Negara" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="diperiksa setiap 3 jam" height="20"></a><br>
-<sub>Daftar yang diperiksa: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">halaman aktif dengan peta</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">file menurut Negara</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">server</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.id.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="server yang berfungsi sekarang" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.id.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="Negara" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.id.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="diperiksa setiap 3 jam" height="20"></a><br>
+<sub>Daftar yang diperiksa: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.id.html">halaman aktif dengan peta</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">file menurut Negara</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">server</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
 
 </div>
 
@@ -44,20 +44,20 @@ Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer.
 ## VPN gratis
 
 1. Buka aplikasi. Di komputer, pilih **Internet**.
-2. Tekan **Hubungkan** dan setujui penggunaan server gratis.
-3. Tunggu sampai muncul **Anda terhubung** atau **Terhubung**, lalu buka situsnya.
+2. Tekan **Connect** di komputer atau **Hubungkan** di ponsel, lalu setujui penggunaan server gratis.
+3. Tunggu sampai muncul **You are connected** di komputer atau **Terhubung** di ponsel, lalu buka situsnya.
 
 [Cara menghubungkan, langkah demi langkah](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN di ponsel: status terhubung, negara, dan kecepatan" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: halaman Negara, bilah menunjukkan kecepatan respons tiap negara" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: halaman Proxy saya dengan tombol Periksa dan hubungkan" width="31%"></a><br><sub>Tombol yang sama di ponsel Android.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN di ponsel: status terhubung, negara, dan kecepatan" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: halaman Negara, bilah menunjukkan kecepatan respons tiap negara" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: halaman Server atau proxy saya dengan tombol Periksa dan hubungkan" width="31%"></a><br><sub>Tombol yang sama di ponsel Android.</sub></p>
 
 <a id="free-proxies"></a>
 
 ## Proxy gratis
 
-1. Pilih **Periksa**, lalu masukkan situs yang harus bisa dibuka oleh proxy, atau biarkan kolom kosong.
-2. Tekan **Cari** dan tunggu sampai hasil pertama muncul.
-3. Tekan **Salin**, lalu tempelkan ke aplikasi Anda.
+1. Pilih **Check**, lalu masukkan situs yang harus bisa dibuka oleh proxy, atau biarkan kolom kosong.
+2. Tekan **Find** dan tunggu sampai hasil pertama muncul.
+3. Tekan **Copy**, lalu tempelkan ke aplikasi Anda.
 
 20 proxy yang berfungsi ditemukan dalam 4 sampai 5 detik. Di versi 3.3.3, perlu 10 sampai 31 detik (hasil pengukuran kami pada koneksi rumah).
 
@@ -75,7 +75,7 @@ Di ponsel Android: **Lainnya → Proxy gratis → Cari proxy**.
 | **Proxy Anda**<br><sub>Harga penjual</sub> | Penjual dan penyedia internet Anda | Setiap hari<br>**Jangan pernah:** kata sandi tanpa HTTPS |
 | **Server Anda**<br><sub>Biaya sewa server</sub> | Hanya penyedia hosting | Surel dan akun, setiap hari<br>**Jangan pernah:** berbagi tautannya dengan orang asing |
 
-Alamat Anda tidak selalu tersembunyi. Jika layar menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Selalu sembunyikan alamat saya](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+Alamat Anda tidak selalu tersembunyi. Jika layar komputer menampilkan **On, without a server** atau layar ponsel menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Selalu sembunyikan alamat saya) mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>Hal lain yang perlu diketahui</b></summary>
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | **Windows** (x64, hampir semua PC) | [Pemasang](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ZIP portabel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, chip Apple (M1 dan yang lebih baru) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, prosesor Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| **Linux** (izinkan file berjalan melalui propertinya, lalu buka) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | Sistem apa pun dengan Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Pemasangan](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Semua unduhan](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Kode sumber](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,51 +165,52 @@ Ada yang meminta aplikasinya? Kirim tautan halaman ini, bukan filenya. [Jika Git
 | Simpan server untuk jaringan yang hanya membuka situs yang disetujui | ✓ | ✓ |
 | Bagikan aplikasi tanpa internet | ✓ | ✓ |
 | Terhubung kembali setelah perangkat dinyalakan ulang | ✓ | ✓ |
+| Hubungkan konsol gim atau TV | ✓ | ✓ |
 | Aplikasi kami untuk Android TV dan Google TV | – | ✓ |
 | Gunakan Telegram lagi tanpa server | ✓ | – |
 | Kecualikan negara yang tidak Anda inginkan | ✓ | – |
-| Hubungkan konsol gim, TV, atau router | ✓ | – |
 | Periksa proxy di situs Anda sendiri | ✓ | – |
 | Lihat kecepatan proxy dan daftar hitamnya | ✓ | – |
 
 Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 
 <details>
-<summary><b>VPN di komputer Anda</b> · <b>20</b></summary>
+<summary><b>VPN di komputer Anda</b> · <b>21</b></summary>
 
 - [Satu tombol](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Aplikasi mencari cara untuk terhubung: tanpa server, lewat server gratis, atau lewat proxy gratis yang sudah diperiksa.
 - [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih yang tercepat atau negara mana saja dari daftar gratis. Aplikasi mencari server di sana dan memeriksa apakah situs benar-benar melihat negara tersebut.
 - [Kecualikan negara](../vpn/internet-connection.md)<sup>EN</sup> yang tidak ingin Anda gunakan, misalnya negara Anda sendiri.
 - [Kecepatan dan kebersihan alamat](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Satu tombol menampilkan kecepatan, bagaimana situs melihat alamat Anda, dan apakah ada koneksi yang melewati VPN.
-- [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris dari penjual, lalu tekan **Periksa dan hubungkan**.
-- [Jika server berhenti berfungsi](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, aplikasi beralih ke server berikutnya yang berfungsi. Jika Anda mengizinkan server gratis, aplikasi dapat memakai salah satunya.
+- [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris dari penjual, lalu tekan **Check and connect**.
+- [Jika server berhenti berfungsi](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, aplikasi beralih ke server berikutnya yang berfungsi. Jika server milik Anda tidak ada yang merespons, aplikasi akan bertanya sebelum memakai server milik orang lain.
 - [Seluruh komputer atau browser](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Satu tombol mengarahkan semua aplikasi lewat VPN. Jika dimatikan, VPN melindungi browser dan sebagian besar aplikasi.
 - [Konsol gim, TV, atau router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Ponsel atau komputer membantu menghubungkan PlayStation, Switch, Apple TV, Samsung, LG, atau Xbox. Komputer menyiapkan file untuk router.
 - [Situs yang menggunakan VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Semua situs, hanya situs dalam daftar Anda, atau semua situs kecuali yang ada di daftar, misalnya bank Anda.
 - [Aplikasi tanpa VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Pilih file aplikasinya: cara ini tidak berlaku untuk Snap, Flatpak, dan AppImage. Di Mac dengan macOS 27, tentukan situs yang dikecualikan.
 - [Blokir iklan dan pelacak](../vpn/internet-connection.md)<sup>EN</sup>. Awalnya nonaktif. Iklan di dalam video mungkin tetap muncul.
-- [Selalu sembunyikan alamat saya](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Aplikasi akan melewati cara yang tidak memakai server. Jika **Seluruh komputer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap melewati VPN.
+- [Selalu sembunyikan alamat saya](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Aplikasi akan melewati cara yang tidak memakai server. Jika **Entire computer** tidak aktif, panggilan di browser dan beberapa aplikasi mungkin tetap berjalan di luar VPN.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Aplikasi memutus koneksi dari server gratis yang mengganti sertifikat atau mengubah halaman. Halaman tanpa enkripsi tidak akan dibuka lewat server itu.
+- [Perlindungan tertutup](../vpn/double-protection.md)<sup>EN</sup>. Server terhubung melalui Cloudflare WARP. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.
 - [Perlindungan ganda](../vpn/double-protection.md)<sup>EN</sup>. Koneksi melewati dua server di dua negara: tidak ada pihak di antaranya yang tahu alamat Anda sekaligus situs yang Anda buka. Koneksi menjadi lebih lambat.
-- [Tetap offline jika koneksi terputus](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Awalnya nonaktif. Jika diaktifkan, situs di browser menunggu VPN tersambung dan tidak terbuka tanpa perlindungan. Untuk semua aplikasi, aktifkan juga **Seluruh komputer**.
+- [Tetap offline jika koneksi terputus](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. Awalnya nonaktif. Jika diaktifkan, situs di browser menunggu VPN tersambung dan tidak terbuka tanpa perlindungan. Untuk semua aplikasi, aktifkan juga **Entire computer**.
 - [Pemberitahuan saat koneksi terputus](../vpn/internet-connection.md)<sup>EN</sup>, termasuk ketika halaman ditutup.
-- [Terhubung kembali setelah komputer dinyalakan ulang](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> jika Anda mencentang **Hubungkan saat komputer dinyalakan**. Jika **Seluruh komputer** aktif, tekan **Hubungkan** sendiri: sistem akan meminta izin setiap kali.
+- [Terhubung kembali setelah komputer dinyalakan ulang](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> jika Anda mencentang **Connect when the computer starts**. Jika **Entire computer** aktif, tekan **Connect** sendiri: sistem akan meminta izin setiap kali.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. Pesan dapat digunakan lagi tanpa server dan tanpa akun di layanan lain.
 - [Mengapa situs tidak terbuka](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. Masukkan alamatnya untuk mengetahui penyebabnya dengan kata-kata sederhana dan melihat tombol yang dapat membantu.
-- [Ekstensi browser](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. Satu tombol untuk Chrome, Edge, Brave, Opera, atau Firefox jika Anda tidak dapat memasang aplikasi di komputer.
+- [Ekstensi browser](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. Satu tombol untuk Chrome, Edge, Brave, Opera, atau Firefox saat Anda tidak dapat memasang program. File ZIP siap pakai ada di situs proyek, tetapi belum ada di toko browser.
 
 </details>
 
 <details>
 <summary><b>Proxy</b> · <b>8</b></summary>
 
-- [Daftar gratis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Tombol **Cari** membaca 14 daftar pilihan untuk memulai dengan cepat. Centang **Semua sumber yang diaktifkan** di bagian **Setelan lainnya** agar aplikasi membaca semua 113. Anda juga dapat menambahkan daftar sendiri.
+- [Daftar gratis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Tombol **Find** membaca 14 daftar pilihan untuk memulai dengan cepat. Centang **All enabled sources** di bagian **More settings** agar aplikasi membaca semua 113. Anda juga dapat menambahkan daftar sendiri.
 - [Proxy Anda sendiri dalam format apa pun](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Tempelkan baris, tabel, pesan dari penjual, atau tautan.
 - [VPN lewat proxy gratis](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Aplikasi hanya terhubung jika situs Anda dapat dibuka lewat proxy.
 - [Periksa situs Anda](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>. Kirim permintaan sungguhan sesering yang Anda perlukan dan cocokkan dengan jawaban yang diharapkan.
 - [Waktu respons](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> setiap proxy yang berfungsi, pada setiap pencarian.
-- [Negara](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> tersedia setelah Anda mengunduh basis data negara secara gratis satu kali di halaman **Sumber**.
-- [Kecepatan dan daftar hitam](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> lewat tombol **Periksa kecepatan dan kebersihan**. Atau centang **Hanya yang cepat** atau **Hanya yang bersih** sebelum mencari.
+- [Negara](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> tersedia setelah Anda mengunduh basis data negara secara gratis satu kali di halaman **Sources**.
+- [Kecepatan dan daftar hitam](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> lewat tombol **Check speed and cleanliness**. Atau centang **Only fast** atau **Only clean** sebelum mencari.
 - [Penyebab](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Setiap kegagalan disertai penjelasan: tidak ada respons, kata sandi salah, situs menolak, dan lainnya.
 
 </details>
@@ -217,7 +218,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 <details>
 <summary><b>Android</b> · <b>27</b></summary>
 
-- [Tombol yang sama di ponsel](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 18 bahasa.
+- [Tombol yang sama di ponsel](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi kami sendiri, tanpa komputer atau akun, tersedia dalam 24 bahasa.
 - [Negara](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.id.html). Pilih negara tercepat atau negara mana saja, lalu urutkan daftar dan pilih hingga 20 server yang berfungsi di setiap negara.
 - [Periksa koneksi](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Kecepatan, kebersihan alamat, dan kebocoran.
 - [Situs yang bisa dibuka](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi memeriksa YouTube, Telegram, Instagram, layanan AI, dan lainnya, lalu mencari server yang bisa membuka situs yang gagal.
@@ -225,7 +226,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 - [Proxy gratis](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Hingga 30 proxy yang sedang berfungsi, dikelompokkan menurut negara. Salin atau hubungkan lewat salah satunya.
 - [Aplikasi yang menggunakan VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Semua aplikasi kecuali yang Anda pilih, misalnya bank, atau hanya aplikasi pilihan Anda.
 - [Proxy Anda sendiri](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Tempelkan baris dari penjual atau pindai kode.
-- [Perlindungan ekstra](../vpn/double-protection.md)<sup>EN</sup>. Server terhubung melalui Cloudflare WARP. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.
+- [Perlindungan tertutup](../vpn/double-protection.md)<sup>EN</sup>. Server terhubung melalui Cloudflare WARP. Pemilik server tidak melihat situs yang Anda buka, dan Cloudflare tidak melihat alamat Anda.
 - [Perlindungan ganda](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Koneksi melewati dua server di dua negara: server pertama mengetahui alamat Anda, tetapi tidak tahu situs yang Anda buka; server kedua tahu situsnya, tetapi tidak tahu alamat Anda.
 - [Perlindungan dari server orang asing](../vpn/strangers-servers.md)<sup>EN</sup>. Saat Anda terhubung, aplikasi terus memeriksa sertifikat situs terkenal dan memutus koneksi dari server yang memalsukannya.
 - [Situs tidak terbuka?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html) Ponsel akan mencari penyebabnya sendiri.
@@ -235,7 +236,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 - [Blokir iklan dan pelacak](../phone/phone-extras.md)<sup>EN</sup>. Daftarnya sudah disertakan dalam aplikasi. Iklan di dalam video mungkin tetap muncul.
 - [Gim dan panggilan](../phone/phone-extras.md)<sup>EN</sup>. Aplikasi memeriksa waktu respons server untuk panggilan dan gim, mencari server yang lebih cepat, dan hanya mengarahkan gim pilihan Anda lewat VPN.
 - [Pilih sesuai kebutuhan](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Video, panggilan, gim, atau layanan AI: aplikasi memeriksa beberapa server dan memilih yang sesuai.
-- [Bagikan VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. TV, konsol gim, komputer, atau ponsel lain dapat memindai kode QR di layar dan melihat panduan untuk perangkatnya.
+- [Bagikan VPN](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. Ponsel atau tablet lain memindai kode QR dan melihat langkah untuk perangkatnya sendiri. Di TV, konsol, atau komputer, masukkan alamat dan port.
 - [Jeda dan kontrol cepat](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Jeda selama 5, 15, atau 60 menit, matikan otomatis setelah satu jam, gunakan tombol di notifikasi atau widget layar utama.
 - [Ganti alamat sesuai jadwal](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). Aplikasi beralih ke server lain yang berfungsi setiap 10, 30, atau 60 menit tanpa memutus koneksi.
 - [Otomatis di Wi-Fi yang tidak dikenal](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.id.html). VPN menyala saat tersambung ke jaringan yang tidak dikenal dan, jika Anda mau, mati saat di rumah.
@@ -250,7 +251,7 @@ Semua itu dan masih banyak lagi, dengan panduan untuk setiap fitur:
 <details>
 <summary><b>iPhone, tiga cara</b> · <b>3</b></summary>
 
-- [Tanpa apa pun milik Anda](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Komputer mencari server gratis dan memberi ponsel daftar yang diperbarui otomatis.
+- [Tanpa apa pun milik Anda](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Komputer mencari server gratis dan memberi ponsel daftar. Daftar diperbarui otomatis selama komputer menyala dan keduanya berada di Wi-Fi yang sama.
 - [Tanpa aplikasi apa pun](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone terhubung ke internet lewat komputer Anda melalui Wi-Fi yang sama.
 - [Dengan proxy sendiri](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Setelah satu kali memasukkan kode dari komputer, ponsel dapat berfungsi tanpa komputer.
 
@@ -286,7 +287,7 @@ Tidak ada yang dapat menjamin bahwa Anda bisa mengakses internet melalui jaringa
 <details>
 <summary><b>Kenyamanan dan privasi</b> · <b>7</b></summary>
 
-- 12 bahasa di komputer, 18 di ponsel, serta tema gelap dan terang.
+- 12 bahasa di komputer, 24 di ponsel, serta tema gelap dan terang.
 - [Semua alat dalam satu halaman](../program/all-tools.md)<sup>EN</sup>, dengan pencarian berdasarkan hal yang ingin Anda lakukan.
 - [Aplikasi memperbarui dirinya sendiri](../program/auto-update.md)<sup>EN</sup> dari GitHub dan memeriksa file lebih dulu. Di Mac, langkah terakhir dilakukan oleh Anda, dan Android mungkin meminta konfirmasi. Fitur ini bisa dinonaktifkan.
 - Tanpa akun dan tanpa statistik penggunaan.
@@ -310,7 +311,7 @@ Anda tidak perlu ini untuk memulai.
 - [Siapkan server baru sekaligus](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. Sewa server dengan Debian atau Ubuntu. Aplikasi menunjukkan setiap perubahan lalu menyiapkannya.
 - [Bagikan internet Anda](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. Orang terdekat bisa terhubung ke internet melalui komputer Anda, dengan batas harian yang Anda tentukan.
 - [Server pintu masuk sendiri](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. Tujuh langkah, dan alamatnya diperiksa sebelum Anda membayar lebih.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Di komputer, Anda perlu Tor Browser; di Android, Tor sudah ada di dalam aplikasi. Tersedia jembatan untuk jaringan yang memblokir Tor.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Di komputer aplikasi mengunduhnya setelah Anda menyetujui (19–34 MB), sedangkan di Android sudah ada di dalam aplikasi. Tersedia jembatan untuk jaringan yang memblokir Tor.
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, di komputer dan Android, setelah Anda menyetujui ketentuan Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Berfungsi dengan klien konsol Psiphon dan file setelannya, yang perlu Anda siapkan sendiri.
 - [Saat cara lain tidak berhasil](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Terowongan melalui DNS atau server untuk panggilan (TURN).
@@ -323,7 +324,7 @@ Anda tidak perlu ini untuk memulai.
 <summary><b>VPN secara terperinci</b> · <b>5</b></summary>
 
 - [Situs yang harus terbuka](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Sebutkan hingga delapan situs. Aplikasi hanya terhubung lewat cara yang dapat membuka semuanya.
-- [Menu di samping jam](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> di Mac. Di Windows, aktifkan **Mode lanjutan**, lalu **Cara kerja → Lapisan latar belakang → Tampilkan ikon baki sistem**, dan tekan **Terapkan**.
+- [Menu di samping jam](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> di Mac. Di Windows, aktifkan **Advanced mode**, lalu **How it works → The background layer → Show the system tray icon**, dan tekan **Apply**.
 - [Buka situs tanpa server](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. Aplikasi mengirim nama situs dalam beberapa bagian sehingga beberapa pemblokiran tidak mengenalinya.
 - [DNS terenkripsi](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Aplikasi meminta alamat situs melalui saluran yang dilindungi. Jika tidak ada respons, aplikasi akan bertanya ke jaringan Anda seperti sebelumnya.
 - [Alamat lain](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Pilih server lain, atau dapatkan alamat baru untuk modem, proxy seluler, atau server cloud Anda.
@@ -334,7 +335,7 @@ Anda tidak perlu ini untuk memulai.
 <summary><b>Pemeriksaan proxy secara terperinci</b> · <b>7</b></summary>
 
 - [Banyak proxy milik Anda](../proxies/own-proxies.md)<sup>EN</sup>. Tempel seluruh daftar dari penjual. Alamatnya dapat berubah setiap beberapa menit, dan tiap profil browser bisa memakai proxy sendiri.
-- [Anonimitas](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Lihat di **Mode lanjutan** apakah proxy meneruskan alamat Anda ke situs.
+- [Anonimitas](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Lihat di **Advanced mode** apakah proxy meneruskan alamat Anda ke situs.
 - [Sertifikat palsu](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Proxy yang ketahuan mengganti sertifikat situs yang diperiksa akan dihapus.
 - [Riwayat](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Hasil pemeriksaan sebelumnya tetap tersimpan, jadi Anda bisa melihat proxy mana yang bertahan lama.
 - [Jadwal](../automation/schedule-cli.md)<sup>EN</sup>. Aplikasi memeriksa ulang pada waktu yang Anda tentukan, termasuk di server rumah.
@@ -347,7 +348,7 @@ Anda tidak perlu ini untuk memulai.
 <summary><b>Satu alamat untuk program Anda</b> · <b>7</b></summary>
 
 - [Satu alamat](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` dengan nama pengguna dan kata sandi, menerima HTTP dan SOCKS5 lalu memakai proxy yang berfungsi untuk setiap koneksi.
-- [Berganti otomatis](../gateway/exit-rotation.md)<sup>EN</sup> saat koneksi gagal atau setiap beberapa menit, setelah Anda mengaktifkannya. Jika situs https:// menolak koneksi, tekan **Ganti sekarang** atau minta pergantian dari skrip Anda.
+- [Berganti otomatis](../gateway/exit-rotation.md)<sup>EN</sup> saat koneksi gagal atau setiap beberapa menit, setelah Anda mengaktifkannya. Jika situs https:// menolak koneksi, tekan **Change now** atau minta pergantian dari skrip Anda.
 - [Proxy sendiri dan berbayar](../gateway/exit-rotation.md)<sup>EN</sup> juga digunakan, dengan batas harian untuk proxy berbayar.
 - [Proxy seluler](../gateway/exit-rotation.md)<sup>EN</sup>. Aplikasi membuka tautan penyedia dan menunggu alamat baru.
 - [Pertahankan satu alamat](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. Nama sesi pada nama pengguna akan mempertahankan proxy yang sama selama waktu yang Anda tentukan.
@@ -382,13 +383,13 @@ Anda tidak perlu ini untuk memulai.
 <details>
 <summary><b>Apa bedanya dengan mengambil Daftar dari GitHub?</b></summary>
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Halaman Proxy: dua puluh alamat, masing-masing menampilkan Negara, jenis, dan waktu respons" width="100%"></picture></a><br><sub>Data contoh.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Halaman Proxies: dua puluh alamat, masing-masing menampilkan Negara, jenis, dan waktu respons" width="100%"></picture></a><br><sub>Data contoh.</sub></p>
 
 Alamatnya sama, aplikasi juga membaca Daftar seperti itu. Bedanya ada pada pemeriksaannya.
 
 |  | Daftar siap pakai | Aplikasi |
 | --- | --- | --- |
-| **Kapan** | Saat file dibuat: beberapa menit, jam, atau hari yang lalu | Sekarang, setelah Anda menekan **Cari** |
+| **Kapan** | Saat file dibuat: beberapa menit, jam, atau hari yang lalu | Sekarang, setelah Anda menekan **Find** |
 | **Dari mana** | Komputer pembuat Daftar | Komputer dan jaringan Anda |
 | **Memeriksa apa** | Situs pilihan pembuat Daftar, jika ada | Situs yang Anda masukkan |
 | **Jika satu proxy berhenti** | Skrip Anda akan mendapat pesan kesalahan | Gerbang akan memakai proxy berikutnya |
@@ -398,9 +399,9 @@ Banyak proxy gratis berhenti berfungsi dalam hitungan menit. Cari proxy sesaat s
 **Informasi tentang setiap proxy**
 
 - **Setiap kali mencari:** apakah proxy bisa membuka situs Anda, seberapa cepat responsnya, dan alasan jika gagal.
-- **Dengan satu tombol lagi,** **Periksa kecepatan dan kebersihan:** kecepatan dalam Mbit/s dan apakah alamatnya tercantum di Daftar hitam.
-- **Setelah satu kali unduh gratis:** Negara setiap proxy. **Basis data Negara** tersedia di halaman **Sumber**.
-- **Dalam mode Lanjutan:** apakah proxy meneruskan alamat asli Anda dan apakah alamat itu tercantum di Daftar spam publik (DNSBL).
+- **Dengan satu tombol lagi,** **Check speed and cleanliness:** kecepatan dalam Mbit/s dan apakah alamatnya tercantum di Daftar hitam.
+- **Setelah satu kali unduh gratis:** Negara setiap proxy. **Country database** tersedia di halaman **Sources**.
+- **Dalam Advanced mode:** apakah proxy meneruskan alamat asli Anda dan apakah alamat itu tercantum di Daftar spam publik (DNSBL).
 
 </details>
 
@@ -476,6 +477,7 @@ Mereka telah membantu:
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## Untuk pengembang
 

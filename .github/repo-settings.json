@@ -1,5 +1,5 @@
 {
-  "description": "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with an app from the App Store. API, MCP, n8n, Docker.",
+  "description": "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with the help of your computer. API, MCP, n8n, Docker.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,

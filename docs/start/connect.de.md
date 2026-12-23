@@ -41,7 +41,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 ## Was Sie noch tun können
 
 - **Ein Land auswählen.** Drücken Sie **Land**. Anfangs ist **Das schnellste** ausgewählt. Während Sie verbunden sind, drücken Sie auf die Karte mit dem Ländernamen.
-- **Nichts tun, wenn ein Server ausfällt.** Die App wechselt selbst zum nächsten. Wenn Sie kostenlose Server erlaubt haben, kann sie auch dann einen fremden Server nehmen, wenn Sie mit Ihrem eigenen Proxy angefangen haben.
+- **Nichts tun, wenn ein Server ausfällt.** Die App wechselt selbst zum nächsten. Wenn keiner Ihrer Server oder Proxys antwortet, fragt sie Sie, bevor sie einen Server von jemand Fremdem nimmt. Bis Sie antworten, öffnen sich keine Websites.
 - **Das Fenster schließen.** Die Verbindung bleibt bestehen. Zum Trennen öffnen Sie Proxy Workbench erneut. Auf dem Mac geht das auch über das Menü neben der Uhr.
 - **Den Computer neu starten.** Aktivieren Sie unter **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen** die Option **Beim Start des Computers verbinden**. Dann startet die App und verbindet sich erneut. Wenn **Ganzer Computer** eingeschaltet ist, drücken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Zustimmung.
 - **Websites angeben, die erreichbar sein müssen.** Drücken Sie **Alle Wege und Einstellungen**, dann **Seiten festlegen, die sich öffnen müssen** und **Welche Webseiten müssen sich öffnen?** Geben Sie bis zu acht ein und drücken Sie **Speichern**. Die App verbindet sich nur über einen Weg, der alle diese Seiten öffnet.
@@ -49,7 +49,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 
 ## Für erfahrene Nutzer
 
-- **Tor.** Installieren Sie den Tor Browser von [torproject.org](https://www.torproject.org/). Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Tor**. Drücken Sie **Einschalten**, gehen Sie zurück zur ersten Seite und drücken Sie **Verbinden**. Tor ist langsam. Ihr Anbieter kann sehen, dass Sie Tor nutzen, aber nicht, welche Websites Sie öffnen.
+- **Tor.** Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Tor**. Drücken Sie **Tor herunterladen**, falls die App diese Option anbietet, dann **Einschalten**, gehen Sie zurück zur ersten Seite und drücken Sie **Verbinden**. Tor ist langsam. Ihr Anbieter kann sehen, dass Sie Tor nutzen, aber nicht, welche Websites Sie öffnen.
 - **Cloudflare WARP.** Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Cloudflare WARP**. Aktivieren Sie **Ich akzeptiere die Bedingungen von Cloudflare** und drücken Sie **Schlüssel holen**.
 - **Mehr.** [Eigenen Server verbinden](i-have-a-key.de.md) oder [Internetverbindung teilen](help-relatives.de.md).
 

@@ -65,20 +65,20 @@ open:
   title: "Pulsuz VPN: bloklanmış saytlar kompüterdə və telefonda · Proxy Workbench"
   description: "Bir düyməyə basın, tətbiq işlək yol tapsın. Hesab lazım deyil. Öz proxy-nizlə, telefonda, Telegram və süni intellekt xidmətləri üçün."
   heading: "Bir düyməli pulsuz VPN"
-  lead: "**Qoşul** düyməsinə basın, tətbiq saytlarınızı açan yol axtarsın. Bu yol dayananda növbəti serverə keçir. Hesab və öz serveriniz lazım deyil."
+  lead: "Kompüterdə **Connect** düyməsinə basın, telefonda **Qoşulun** düyməsinə basın, tətbiq saytlarınızı açan yol axtarsın. Bu yol dayananda növbəti yola keçir. Hesab və öz serveriniz lazım deyil."
   download: "Tətbiqi yüklə"
   steps:
     heading: "Necə işləyir"
     notes:
       - "Pulsuz serverlər başqalarına məxsusdur və sahibi açdığınız saytları görür. Saytlar və videolar olar. Parolları və bankı onlardan uzaq saxlayın."
-      - "Xəta və ya elektrik kəsilməsindən sonra heç nə açılmır? Tətbiqi başladın, **Təfərrüatlar**, sonra **Ayarları bərpa et** düyməsinə basın."
+      - "Xəta və ya elektrik kəsilməsindən sonra heç nə açılmır? Tətbiqi başladın, **Details**, sonra **Restore the settings** düyməsinə basın."
     more: "Hər düymənin işi və alınmasa nə etməli"
   ways:
     heading: "Sizin vəziyyətiniz üçün"
     items:
       - id: own
         title: "Proxy almısınız"
-        text: "**Öz proxy-m var** düyməsinə basın, satıcının verdiyi sətri yapışdırın, sonra **Yoxla və qoşul** düyməsinə basın. Tətbiq proxy növünü müəyyən edib saytların açıldığını yoxlayır. Bir neçəsi də olar: ən sürətlisini seçir."
+        text: "**I have my own proxy** düyməsinə basın, satıcının verdiyi sətri yapışdırın, sonra **Check and connect** düyməsinə basın. Tətbiq proxy növünü müəyyən edib saytların açıldığını yoxlayır. Bir neçəsi də olar: ən sürətlisini seçir."
         path: start/own-proxy
       - id: ai
         title: "Süni intellekt xidməti giriş vermir"
@@ -86,11 +86,11 @@ open:
         path: start/ai-services
       - id: telegram
         title: "Telegram bloklanıb"
-        text: "Tətbiq işləyərkən bu kompüterdə Telegram mesajlarını serversiz bərpa edir. Şəbəkəniz Telegram saytını da bloklayırsa, bu yol işləməyə bilər. Onda **Qoşul** düyməsinə basın."
+        text: "Tətbiq işləyərkən bu kompüterdə Telegram mesajlarını serversiz bərpa edir. Şəbəkəniz Telegram saytını da bloklayırsa, bu yol işləməyə bilər. Onda **Connect** düyməsinə basın."
         path: start/telegram
       - id: whole
         title: "Təkcə brauzer yox, bütün proqramlar"
-        text: "Bir düymə: **Bütün kompüter**. Yalnız bəzi saytları da seçə, bankı kənarda saxlaya bilərsiniz."
+        text: "Bir düymə: **Entire computer**. Yalnız bəzi saytları da seçə, bankı kənarda saxlaya bilərsiniz."
         path: start/whole-computer
       - id: phone
         title: "Telefonda lazımdır"
@@ -161,7 +161,7 @@ open:
         sees: "Siz. Hostinq şirkəti onu kimin icarəyə götürdüyünü və trafikin hara getdiyini bilir."
         hides: "Xeyr, serverin ünvanını görürlər"
         price: "Aylıq icarə"
-      - way: "Tor, Tor Browser quraşdırılıbsa"
+      - way: "Tor"
         sees: "Heç bir server həm sizi, həm saytı görmür. Provayderiniz Tor istifadə etdiyinizi görə bilər."
         hides: "Xeyr, Tor serverinin ünvanını görürlər"
         price: "Pulsuz, yavaş"
@@ -316,7 +316,7 @@ download:
       sums: "{version} yoxlama cəmləri"
     open:
       title: "Açın"
-      windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcıda **Növbəti**, **Quraşdır** və **Bitir** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız."
+      windows: "Faylı başladın. Mavi pəncərədə **Ətraflı məlumat**, sonra **Hər halda işə sal** seçin. Quraşdırıcıda **Next**, **Install** və **Finish** düymələrinə basın. Tətbiq brauzerinizdə səhifə kimi açılır. Sonra Başlat menyusunda tapacaqsınız."
       mac: "Yüklənmiş faylı açıb Proxy Workbench-i **Proqramlar** qovluğuna sürükləyin. Oradan açın. Xəbərdarlıqda **Bitdi** seçin, **Zibil qutusuna at** yox. Sonra **Sistem ayarları → Məxfilik və təhlükəsizlik** bölməsini açın, aşağı sürüşdürüb **Hər halda aç** seçin. Parolu Mac soruşur. Tətbiq onu görmür."
       more: "Bütün addımlar və sistem yenə icazə verməsə nə etməli"
       path: download-warnings
@@ -332,7 +332,7 @@ download:
 
 try:
   title: "Nümunə: Proxy Workbench-i brauzerdə yoxlayın"
-  description: "Qoşul düyməsinə basın, ölkə seçin, proxy axtarın: uydurma məlumatlarla Proxy Workbench-in həqiqi səhifələri. Quraşdırma yoxdur, bağlantı həqiqi deyil."
+  description: "Connect düyməsinə basın, ölkə seçin, proxy axtarın: uydurma məlumatlarla Proxy Workbench-in həqiqi səhifələri. Quraşdırma yoxdur, bağlantı həqiqi deyil."
 
 guides:
   title: "Təlimatlar: pulsuz VPN, telefon və proxy · Proxy Workbench"

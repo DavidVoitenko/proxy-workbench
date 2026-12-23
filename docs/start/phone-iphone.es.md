@@ -46,7 +46,7 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 5. Abajo del todo, abra **Configurar proxy**, elija **Automático**, pegue la dirección en **URL** y pulse **Guardar**.
 6. Vuelva a la página y pulse **Comprobar**.
 
-Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos, el correo y algunos servicios de mensajería no pasan por el ordenador. Telegram tiene su propio botón en la misma página. Sirve para un teléfono y termina al cabo de dos horas o, si el ordenador pierde la conexión, en aproximadamente un minuto y medio. El iPhone no se lo avisa: se conecta directamente a internet y los sitios ven su dirección. Para continuar, muestre un código nuevo e introduzca la nueva dirección.
+Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos, el correo y algunos servicios de mensajería no pasan por el ordenador. Telegram tiene su propio botón en la misma página. Funciona hasta que desactive la conexión compartida en el ordenador, en un máximo de ocho dispositivos a la vez: pulse **Otro teléfono** para añadir el siguiente. Si el ordenador está apagado o lleva sin conexión aproximadamente un minuto y medio, el iPhone no se lo avisa: se conecta directamente a internet y los sitios ven su dirección real. Cuando vuelva la conexión, la misma dirección volverá a funcionar. Solo necesita un código nuevo y una dirección nueva si el router le ha dado otra dirección al ordenador.
 
 **Cuando termine,** elija **Desactivada** en el mismo sitio. Si el ordenador está apagado, los sitios tardarán mucho en abrirse o no se abrirán.
 

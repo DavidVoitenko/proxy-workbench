@@ -32,7 +32,7 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 
 ## Jeden adres czy kilka
 
-- **Kilka proxy.** Wklej je wszystkie, każde w osobnym wierszu. Aplikacja wybierze najszybsze i przejdzie do następnego, jeśli przestanie działać.
+- **Kilka proxy.** Wklej je wszystkie, każde w osobnym wierszu. Aplikacja wybierze najszybsze i przejdzie do następnego, jeśli przestanie działać. Jeśli żaden z Twoich serwerów ani proxy nie odpowiada, aplikacja zapyta, zanim użyje darmowego serwera.
 - **Zawsze ten sam adres.** Otwórz **Wszystkie sposoby i ustawienia → Dla zaawansowanych → Moje serwery** i naciśnij **Użyj** obok jednego proxy. Aplikacja będzie używać właśnie tego adresu.
 - **Nowy adres przy każdym połączeniu.** Ta opcja jest dla programów, nie dla przeglądarki: [jeden adres dla mojego programu](one-address.pl.md).
 - **Sprawdź długą listę na swojej stronie.** Zobacz [sprawdź własną listę](check-my-list.pl.md).

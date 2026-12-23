@@ -23,7 +23,7 @@ Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da b
 
 ## 1. Ücretsiz sunucularla
 
-1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bul ve kodu göster** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
+1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bulun ve kodu gösterin** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
 2. iPhone kamerasını koda tutup sayfayı açın. Safari bağlantının gizli olmadığını söyler. Bu beklenen bir durumdur; sayfa kendi bilgisayarınızdadır. **Ayrıntıları Göster**, ardından **bu web sitesini ziyaret et** seçeneğine dokunun.
 3. Sayfa bilgileri kendisi doldurur. Yalnızca kod sorarsa bilgisayardaki kodu yazıp **Al** düğmesine dokunun.
 4. Uygulamanın adıyla başlayan **… uygulamasını yükle** düğmesine dokunup App Store'dan indirin.
@@ -46,7 +46,7 @@ Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebili
 5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
 6. Sayfaya geri dönüp **Denetle** düğmesine dokunun.
 
-Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu yol tek telefon içindir; iki saat sonra veya bilgisayarın bağlantısı kesildikten yaklaşık bir buçuk dakika sonra sona erer. iPhone bunu size bildirmez: doğrudan internete bağlanır ve siteler kendi adresinizi görür. Devam etmek için yeni bir kod gösterip yeni adresi girin.
+Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu, bilgisayardaki Wi-Fi paylaşımını kapatana kadar aynı anda en fazla sekiz cihazda çalışır: sıradaki telefon için **Bir telefon daha** düğmesine basın. Bilgisayar kapalıysa veya yaklaşık bir buçuk dakika bağlantısı yoksa iPhone size haber vermez: doğrudan internete bağlanır ve siteler gerçek adresinizi görür. Bağlantı geri geldiğinde aynı adres yeniden çalışır. Yeni kod ve yeni adres yalnızca yönlendirici bilgisayara başka bir adres verdiyse gerekir.
 
 **İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler çok yavaş açılır veya hiç açılmaz.
 
@@ -63,10 +63,10 @@ Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim veri
 ## İşe yaramadıysa
 
 - **Sayfa telefonda açılmıyor.** Telefonun aynı Wi-Fi ağında olduğunu denetleyin. Misafir ağı cihazların birbirine bağlanmasını engelleyebilir.
-- **App Store’da uygulama yok.** Seçim, hesabınızın ülkesine bağlıdır. Bilgisayarda **Başka bir uygulama seç** düğmesine basın.
+- **App Store’da uygulama yok.** Seçim, hesabınızın ülkesine bağlıdır. Bilgisayarda **Başka bir uygulama seçin** düğmesine basın.
 - **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
 - **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya ikinci yolu deneyin.
-- **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seç** düğmesine basın.
+- **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seçin** düğmesine basın.
 - **Bilgisayarınız yok.** İlk ve üçüncü yöntem için yakındaki birinin bilgisayarı yeterlidir; telefonun bilgisayara yalnızca bir kez ihtiyacı olur.
 
 Bu uygulamaları başkaları yapar; bu proje onları denetlemez.

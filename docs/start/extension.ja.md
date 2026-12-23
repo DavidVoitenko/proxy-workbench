@@ -15,31 +15,30 @@ order: 3.5
 
 **使うボタン：接続**
 
-## ZIPファイルを作成する
+## アーカイブをダウンロード
 
-ソースから再現可能なZIPファイルを作成します。
+- Chrome、Edge、Brave、Opera用：[proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
+- Firefox 109以降用：[proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
 
-```sh
-python3 packaging/build_extension.py --target all --out dist/extension --unpack
-```
-
-`dist/extension` にChrome用とFirefox用のアーカイブ、`.sha256` チェックサムファイル、展開済みの `chrome` と `firefox` フォルダーが作成されます。読み込む前にチェックサムを確認してください。
+ブラウザーのストアにはまだ拡張機能がないため、手動で読み込んでください。Pythonもほかのプログラムも必要ありません。ダウンロードが始まらない場合は、同じファイルを[GitHubから](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension)取得してください。
 
 ## Chrome、Edge、Brave、Operaにインストールする
 
-1. `proxy-workbench-extension-chrome-*.zip` をフォルダーに展開します（または `dist/extension/chrome` を使います）。
+1. アーカイブは、たとえばドキュメント内など、移動しないフォルダーに展開してください。ブラウザーはそこから拡張機能を読み込むため、フォルダーを削除したり移動したりしないでください。
 2. 拡張機能のページを開きます：`chrome://extensions`、`edge://extensions`、`brave://extensions`、または `opera://extensions`。
 3. **デベロッパー モード**をオンにします。
 4. **パッケージ化されていない拡張機能を読み込む**をクリックし、`manifest.json` があるフォルダーを選びます。
 5. Proxy Workbenchをツールバーに固定します。
 
+新しいバージョンは自動では入りません。アーカイブをもう一度ダウンロードし、同じフォルダーのファイルを置き換えて、拡張機能のカードにある丸い矢印をクリックしてください。
+
 ## Firefoxにインストールする
 
-1. `proxy-workbench-extension-firefox-*.zip` をフォルダーに展開します（または `dist/extension/firefox` を使います）。
+1. アーカイブをフォルダーに展開してください。
 2. `about:debugging#/runtime/this-firefox` を開きます。
 3. **一時的なアドオンを読み込む**をクリックし、そのフォルダーの `manifest.json` を選びます。
 
-拡張機能がストアで公開されるまでは、Firefoxを再起動するたびに一時的なアドオンが解除されます。Firefoxを再び開いたら、`manifest.json` をもう一度読み込んでください。
+Firefoxでは、この方法で読み込んだアドオンはブラウザーを閉じるまでしか保持されません。起動するたびに`manifest.json`をもう一度読み込んでください。拡張機能がストアに入るまで、この状態が続きます。
 
 ## 使い方
 
@@ -70,11 +69,20 @@ python3 packaging/build_extension.py --target all --out dist/extension --unpack
 
 ## うまくいかないとき
 
+- **デベロッパー モードは有効にできません。** このパソコンを管理する人が禁止しているため、ここでは拡張機能を読み込めません。
 - **「使えるプロキシが見つかりません」。** 最大12個のアドレスを確認して、プロキシをオフにしました。別の国を試すか、**リストを更新**をクリックするか、時間をおいて再度お試しください。
-- **「プロキシリストを読み込めません」。<b> このネットワークではGitHubとミラーへの接続が遮断されています。</b>自分のプロキシ**または**ローカルゲートウェイ**を使ってください。
+- **「プロキシリストを読み込めません」。** このネットワークではGitHubとミラーへの接続が遮断されています。**自分のプロキシ**または**ローカルゲートウェイ**を使ってください。
 - **使用中にプロキシが停止した。** 無料プロキシでは次の候補を試し、バッジを更新します（検索中は `...`、接続中は `ON`、失敗時は `X`）。自分のプロキシとローカルゲートウェイは、他人のサーバーに切り替わりません。
 - **銀行またはローカルサイトを開けない。** そのドメインを **プロキシを使わないサイト**に追加し、**保存**をクリックします。
 - **パスワード付きの自分のプロキシを使えない。** ユーザー名とパスワードを確認し、**プロキシ認証を許可**をクリックします。
 - **パソコン全体にVPNが必要。** デスクトップ版Proxy Workbenchを使ってください：[ボタン1つでブロックされたサイトを開く](connect.ja.md)。
+
+## 自分で作成する
+
+アーカイブは[extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser)フォルダーから作成されます。自分で作成する場合は、ソースコードを取得し、Python 3.11以降でこのコマンドを実行してください。同じファイルが作成されます:
+
+```sh
+python3 packaging/build_extension.py --target all --out dist/extension --unpack
+```
 
 うまくいきませんでしたか。AI に尋ねるか、[プロジェクトに連絡](https://github.com/DavidVoitenko/proxy-workbench/discussions)してください。

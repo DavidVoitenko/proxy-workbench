@@ -32,6 +32,13 @@ There is a shorter way: check the site under **A site does not open?** while you
 - A site is in one list only. If you write it into the other one, it moves there.
 - To send a whole app past the VPN, use **Which apps use the VPN**.
 
+## When a server falls silent
+
+Usually you do not have to press anything. When the server you are connected to stops answering, the app changes to another one after about three seconds, and open pages go on loading by themselves. It also notices a network that cuts connections after their first kilobytes.
+
+- When your own servers fall silent, the app first asks whether it may take a free one.
+- A server chosen with **Use only this one** is not changed.
+
 ## Sites that must open
 
 “Connected” normally means that a page came through the server. Your own site may still be closed for this server. Name up to four sites, and the app takes only a server that opens them all.

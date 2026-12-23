@@ -23,14 +23,14 @@ Niektóre strony otwierają się tylko dla osób z wybranych krajów. Wybierz kr
 4. Naciśnij nazwę kraju. Aplikacja sprawdzi tamtejsze serwery; może to potrwać minutę. Obecne połączenie pozostanie aktywne do znalezienia nowego serwera.
 5. Gdy zobaczysz **Połączono**, otwórz stronę.
 
-Strzałka obok kraju otwiera jego stronę. Zobaczysz tam do 50 znalezionych serwerów, ich szybkość i czas ostatniego sprawdzenia. Naciśnij serwer, aby się z nim połączyć, gwiazdkę, aby aplikacja wypróbowała go najpierw, albo przekreślone kółko, aby już go nie używać. **Znajdź tu więcej serwerów** nie przerywa połączenia.
+Strzałka obok kraju otwiera jego stronę. Zobaczysz tam do 50 znalezionych serwerów, ich szybkość i czas ostatniego sprawdzenia. Naciśnij serwer, aby się z nim połączyć, gwiazdkę, aby aplikacja wypróbowała go najpierw, albo przekreślone kółko, aby już go nie używać. **Szukaj więcej** nie przerywa połączenia.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Lista krajów z szybkością każdego z nich" width="440">
 
 ## Na telefonie z Androidem
 
 1. Otwórz [Workbench VPN](phone-android.pl.md) i naciśnij u dołu **Kraje**.
-2. Znajdź kraj i go wybierz. Kraj pod nagłówkiem **Jeszcze niesprawdzony** działa tak samo.
+2. Znajdź kraj i go wybierz. Kraj pod nagłówkiem **Jeszcze nie sprawdzono** działa tak samo.
 3. Poczekaj. Zobaczysz, ile serwerów z tego kraju już sprawdzono. Obecne połączenie pozostanie aktywne, aż aplikacja znajdzie nowy serwer.
 4. Gdy zobaczysz **Połączono**, otwórz stronę.
 

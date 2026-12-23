@@ -1,0 +1,5 @@
+{%- comment -%}
+The files of the whole site in one line. It is the same for every page, so it is made once: GitHub gives
+the site ten minutes, and a thousand pages that each ask all the others would need more.
+{%- endcomment -%}
+{{- site.static_files | map: "path" | join: "|" | prepend: "|" | append: "|" -}}

@@ -36,7 +36,7 @@ layout: base
           {%- if item.id == "ai" %}
           <div class="site-svc-chips" aria-hidden="true">
             {%- assign ai_svcs = "chatgpt:ChatGPT,claude:Claude,gemini:Gemini,copilot:Copilot,grok:Grok,perplexity:Perplexity,deepseek:DeepSeek,midjourney:Midjourney,mistral:Mistral" | split: "," -%}
-            {%- for pair in ai_svcs %}{% assign kv = pair | split: ":" %}<span class="site-svc-chip" title="{{ kv[1] }}">{% include service-sign.html id=kv[0] %}<span>{{ kv[1] }}</span></span>{% endfor -%}
+            {%- for pair in ai_svcs %}{% assign kv = pair | split: ":" %}{% assign sign = kv[0] %}<span class="site-svc-chip" title="{{ kv[1] }}">{% include service-sign.html id=sign %}<span>{{ kv[1] }}</span></span>{% endfor -%}
           </div>
           {%- elsif item.id == "telegram" %}
           <div class="site-svc-chips" aria-hidden="true"><span class="site-svc-chip">{% include service-sign.html id="telegram" %}<span>Telegram</span></span></div>

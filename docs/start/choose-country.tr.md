@@ -23,7 +23,7 @@ Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir 
 4. Ülkeyi seçin. Uygulama oradaki sunucuları kontrol eder; bu işlem bir dakikaya kadar sürebilir. O sırada mevcut bağlantınız kesilmez.
 5. **Bağlandınız** yazısını görünce siteyi açın.
 
-Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Burada daha fazla sunucu bul** mevcut bağlantınızı kesmez.
+Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 sunucu, her birinin hızı ve son denetim zamanı görünür. Bir sunucuya basarak ona geçin, yıldızına basarak önce denenmesini sağlayın veya üzeri çizili daireye basarak bir daha kullanılmamasını seçin. **Daha fazla sunucu bul** mevcut bağlantınızı kesmez.
 
 <img src="../assets/screenshots/open/countries.webp" alt="Ülkelerin ve her birinin hızının yer aldığı liste" width="440">
 

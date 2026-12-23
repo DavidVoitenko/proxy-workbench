@@ -6,7 +6,7 @@ Grazie per il tuo aiuto. Sono benvenute segnalazioni di bug, nuove fonti pubblic
 
 ## Come puoi aiutare
 
-- **Segnala un bug:** apri una [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) indicando il sistema operativo, la versione dell’app e cosa ti aspettavi. Le informazioni diagnostiche in **How it works** sono molto utili.
+- **Segnala un bug:** apri una [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) indicando il sistema operativo, la versione dell’app e cosa ti aspettavi. Le informazioni diagnostiche in **Come funziona** sono molto utili.
 - **Proponi una fonte:** aggiungila alla [issue #6](https://github.com/DavidVoitenko/proxy-workbench/issues/6) con l’URL e il formato dei dati.
 - **Migliora una traduzione.** Segui la [guida rapida alla traduzione](../development/translating.md). Esegui `python packaging/locale_coverage.py --summary` per vedere quali dei 12 dizionari dell’interfaccia hanno bisogno di aiuto.
 - **Scegli un’attività:** cerca le issue con l’etichetta [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) o [`help wanted`](https://github.com/DavidVoitenko/proxy-workbench/labels/help%20wanted), oppure un’attività nella [roadmap](https://github.com/DavidVoitenko/proxy-workbench/issues/17).
@@ -69,6 +69,12 @@ I normali test del gateway usano un’interfaccia simulata e verificano l’indi
 
 Per le modifiche all’API di controllo, aggiorna insieme le route corrispondenti e il [documento OpenAPI incluso nel pacchetto](../../proxy_workbench/openapi.json). Verifica l’API con `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Il test API facoltativo e prolungato si esegue su macOS e Linux con `python -m tests.support.soak_api --seconds 900`.
 
+## Licenza del tuo contributo
+
+I nuovi contributi sono soggetti alla licenza della cartella che modifichi: GPL-3.0-only in `native/android-vpn`, MIT in `integrations/n8n`, `integrations/home-assistant`, `examples/` e nelle ricette di integrazione in `integrations/`, AGPL-3.0-only in tutte le altre cartelle.
+
+Inviando un contributo, permetti all’autore del progetto (Davyd Voitenko) di pubblicarlo anche secondo altri termini. Mantieni i diritti d’autore e il diritto di usare il tuo codice ovunque. Non devi firmare nulla. [Tutta la sezione in inglese](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull request
 
 - Limita ogni pull request a una sola modifica e aggiungi o aggiorna i test.
@@ -82,4 +88,4 @@ Segnala le vulnerabilità in privato tramite gli [avvisi di sicurezza GitHub](ht
 
 ## Uso responsabile
 
-I contributi devono rispettare lo scopo del progetto: esperimenti tecnici, misurazioni della disponibilità e controlli di qualità. Vedi **Uso responsabile** nel [README](../../README.md).
+I contributi devono rispettare lo scopo del progetto: esperimenti tecnici, misurazioni della disponibilità e controlli di qualità. Vedi [Privacy and responsible use](../privacy.md#before-your-first-check) (in inglese).

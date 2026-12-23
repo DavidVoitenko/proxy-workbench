@@ -17,7 +17,7 @@ Ba’zi tarmoqlarda faqat ruxsat berilgan saytlar ro‘yxatidagi saytlar ochilad
 
 Siz uchun bir nechta saytdan boshqasi yopiq bo‘lsa, hech kim tashqariga chiqa olmaydi.
 
-**Kerakli tugma: Bu yerda faqat ruxsat berilgan saytlar ochilishini tekshirish**
+**Kerakli tugma: Bu yerda faqat ruxsat berilgan saytlar ochilayotganini tekshiring**
 
 ## Android telefonda
 
@@ -37,15 +37,17 @@ Siz uchun bir nechta saytdan boshqasi yopiq bo‘lsa, hech kim tashqariga chiqa 
 
 ## Kompyuterda
 
+Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
+
 1. Telefonda Wi-Fi va VPN’ni o‘chiring, keyin internet ulashish nuqtasini yoqing (iPhone’da **Shaxsiy ulanish nuqtasi**). Kompyuterni telefonga ulang. Endi u mobil internetdan foydalanadi.
 2. Proxy Workbench’ni ochib, chap tomondan **Internet** bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://davidvoitenko.github.io/proxy-workbench/download.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Barcha usullar va sozlamalar**, keyin **Sayt nega ochilmayotganini aniqlash** tugmasini bosing.
-4. **Bu yerda faqat ruxsat berilgan saytlar ochilishini tekshirish** tugmasini bosib, javobni o‘qing.
-   - **“Bu tarmoqda ruxsat berilgan saytlar ro‘yxati yo‘q.”** [Bitta tugma](connect.md) yetarli.
-   - **“Bu tarmoqda hozir faqat ruxsat berilgan ro‘yxatdagi saytlar ochiladi.”** 5-bosqichga o‘ting.
+3. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Find out why a site does not open** (Sayt nega ochilmayotganini aniqlash) tugmasini bosing.
+4. **Check whether only allowed sites open here** (Bu yerda faqat ruxsat berilgan saytlar ochilayotganini tekshiring) tugmasini bosib, javobni o‘qing.
+   - **“This network has no allowed list.”** (“Bu tarmoqda ruxsat berilgan saytlar ro‘yxati yo‘q.”) [Bitta tugma](connect.md) yetarli.
+   - **“Only sites from an allowed list open on this network now.”** (“Bu tarmoqda hozir faqat ruxsat berilgan ro‘yxatdagi saytlar ochiladi.”) 5-bosqichga o‘ting.
    - **Aniq javob yo‘q.** Hozircha ilova uchta mamlakatdagi ruxsat berilgan saytlarni biladi. Boshqa joylarda qo‘lda tekshiring: bankingiz ochilib, `wikipedia.org` va `github.com` ochilmasa, 5-bosqichga o‘ting.
-5. Masalan, uydagi Wi-Fi kabi boshqa tarmoqqa ulanib, **Ulanish** tugmasini bosing. Uy internetida odatda bunday ro‘yxat bo‘lmaydi.
-6. Boshqa tarmoq yo‘qmi? Shu yerning o‘zida **Ulanish** tugmasini bosing. Ilova oldindan saqlangan serverlarni sinab ko‘radi.
+5. Masalan, uydagi Wi-Fi kabi boshqa tarmoqqa ulanib, **Connect** (Ulanish) tugmasini bosing. Uy internetida odatda bunday ro‘yxat bo‘lmaydi.
+6. Boshqa tarmoq yo‘qmi? Shu yerning o‘zida **Connect** (Ulanish) tugmasini bosing. Ilova oldindan saqlangan serverlarni sinab ko‘radi.
 
 <img src="../assets/screenshots/open/allowed-check.webp" alt="Ruxsat berilgan saytlar ro‘yxatini tekshirish javobi" width="440">
 
@@ -55,7 +57,7 @@ Yoningizda kompyuter bo‘lmasa va iPhone ishlatsangiz: telefonda bankingiz ochi
 
 Bunday tarmoqda endi hech narsa yuklab bo‘lmaydi, shuning uchun kompyuterdagi ilova serverlarni oldindan saqlaydi.
 
-1. **Ulanish** tugmasini bir marta bosing va **Tushundim, ulanish** orqali bepul serverlarga ruxsat bering.
+1. **Connect** (Ulanish) tugmasini bir marta bosing va **Got it, connect** (Tushundim, ulanish) orqali bepul serverlarga ruxsat bering.
 2. Ilovani vaqti-vaqti bilan ishga tushiring. U kuniga bir marta ishlayotgan 200 tagacha serverdan iborat zaxirani yangilab, kompyuteringizda saqlaydi.
 3. Zaxirani yaqinlaringizga ham bering: [ilovani internetsiz ulashing](without-internet.md).
 

@@ -31,7 +31,7 @@ Você tem uma lista de proxies e quer saber quais deles abrem o site de que prec
 
 - **Seus proxies têm usuário e senha.** Esta lista não aceita esses dados. Use [Meu proxy](own-proxy.pt.md) para conectar por eles ou [Meus proxies](../proxies/personal.md) para verificar vários.
 - **O aplicativo parou em 20.** Na página **Teste**, abra **Mais configurações** e digite em **Parar após encontrar** quantos proxies há na sua lista.
-- **Nada foi encontrado.** Escolha **Proxies** à esquerda, abra **Mais configurações** e escolha **Com falha** para ver os motivos. Se as linhas não tiverem protocolo, abra **Mais definições** em **Fontes** e marque **Testar HTTP, SOCKS4 e SOCKS5 para endereços sem protocolo**.
+- **Nada foi encontrado.** Escolha **Proxies** à esquerda, abra **Mais configurações** e escolha **Com falha** para ver os motivos. Se as linhas não tiverem protocolo, abra **Mais configurações** em **Fontes** e marque **Testar HTTP, SOCKS4 e SOCKS5 para endereços sem protocolo**.
 - **Há endereços que não são seus.** O aplicativo se lembra do que reuniu antes.
 - **Não deu tempo de verificar tudo.** Esta verificação rápida para depois de três minutos. Para uma lista longa, use o formulário completo em **Mais configurações**, na página **Teste**. [O manual](../program/manual.en.md#check) explica como fazer.
 - **Os nomes à esquerda são diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visualização simples descrita nesta página.

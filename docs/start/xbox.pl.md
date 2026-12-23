@@ -34,7 +34,7 @@ W niektórych wersjach Windows hotspot mobilny udostępnia bezpośrednio fizyczn
 
 ## Router
 
-To najpewniejszy sposób dla Xbox, a komputer może być wyłączony. Potrzebujesz [własnego serwera](i-have-a-key.pl.md). W Proxy Workbench otwórz **Telefon i inne urządzenia** → **Router** i zapisz plik dla WireGuard lub OpenClash. Zobacz [telewizor, konsola albo router](tv-console-router.pl.md) oraz [konfigurację routera](../phone/other-devices.md#router).
+To najpewniejszy sposób dla Xbox, a komputer może być wyłączony. Potrzebujesz [własnego serwera](i-have-a-key.pl.md). W Proxy Workbench otwórz **Wszystkie sposoby i ustawienia → Połącz telefon, telewizor, konsolę lub router** → **Router** i zapisz plik dla WireGuard lub OpenClash. Zobacz [telewizor, konsola albo router](tv-console-router.pl.md) oraz [konfigurację routera](../phone/other-devices.md#router).
 
 ## Jak sprawdzić, czy działa
 

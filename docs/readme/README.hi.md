@@ -18,7 +18,7 @@ Windows, macOS, Linux और Android। iPhone कंप्यूटर के �
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E0%A4%B5%E0%A4%B0%E0%A5%8D%E0%A4%B6%E0%A4%A8&amp;color=0f9d6b" alt="वर्शन" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1&amp;color=0f9d6b" alt="डाउनलोड" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E0%A4%B2%E0%A4%BE%E0%A4%87%E0%A4%B8%E0%A5%87%E0%A4%82%E0%A4%B8&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="लाइसेंस" height="20"></a>
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="इंटरनेट पेज: कनेक्ट है, देश और बड़ा गोल बटन दिख रहा है" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="ऐप को काम की प्रॉक्सी मिली हैं और कॉपी करने का बटन दिख रहा है" width="410"></picture></a>
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet पेज: कनेक्ट है, देश और बड़ा गोल बटन दिख रहा है" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="ऐप को काम की प्रॉक्सी मिली हैं और Copy बटन दिख रहा है" width="410"></picture></a>
 
 <sub>उदाहरण डेटा वाला ऐप।</sub>
 
@@ -34,8 +34,8 @@ Windows, macOS, Linux और Android। iPhone कंप्यूटर के �
 
 <div align="center">
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="अभी काम कर रहे सर्वर" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="देश" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="हर 3 घंटे में जाँच" height="20"></a><br>
-<sub>जाँची हुई सूची: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.html">नक्शे वाला लाइव पेज</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">देश के हिसाब से फ़ाइलें</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">सर्वर</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">प्रॉक्सी</a></sub>
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="अभी काम कर रहे सर्वर" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="देश" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="हर 3 घंटे में जाँच" height="20"></a><br>
+<sub>जाँची हुई सूची: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html">नक्शे वाला लाइव पेज</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">देश के हिसाब से फ़ाइलें</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">सर्वर</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">प्रॉक्सी</a></sub>
 
 </div>
 
@@ -43,21 +43,21 @@ Windows, macOS, Linux और Android। iPhone कंप्यूटर के �
 
 ## मुफ़्त VPN
 
-1. ऐप खोलें। कंप्यूटर पर <b>इंटरनेट</b> चुनें।
-2. <b>कनेक्ट करें</b> दबाएँ और मुफ़्त सर्वर इस्तेमाल करने की मंज़ूरी दें।
-3. <b>आप कनेक्ट हैं</b> दिखने तक इंतज़ार करें; फ़ोन पर <b>कनेक्ट है</b> दिखेगा। फिर साइट खोलें।
+1. ऐप खोलें। कंप्यूटर पर <b>Internet</b> चुनें।
+2. कंप्यूटर पर <b>Connect</b> या फ़ोन पर <b>कनेक्ट करें</b> दबाएँ और मुफ़्त सर्वर इस्तेमाल करने की मंज़ूरी दें।
+3. कंप्यूटर पर <b>You are connected</b> या फ़ोन पर <b>कनेक्ट है</b> दिखने तक इंतज़ार करें, फिर साइट खोलें।
 
 [कनेक्ट करने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-on.webp" alt="फ़ोन पर Workbench VPN: कनेक्टेड, देश और रफ़्तार" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: देश वाला पेज, पट्टियाँ बताती हैं कि हर देश कितनी जल्दी जवाब देता है" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: अपना प्रॉक्सी वाला पेज और जाँचें और कनेक्ट करें बटन" width="31%"></a><br><sub>Android फ़ोन पर वही बटन।</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-on.webp" alt="फ़ोन पर Workbench VPN: कनेक्टेड, देश और रफ़्तार" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: देश वाला पेज, पट्टियाँ बताती हैं कि हर देश कितनी जल्दी जवाब देता है" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: ‘मेरा सर्वर या प्रॉक्सी’ पेज और ‘जाँचें और कनेक्ट करें’ बटन" width="31%"></a><br><sub>Android फ़ोन पर वही बटन।</sub></p>
 
 <a id="free-proxies"></a>
 
 ## मुफ़्त प्रॉक्सी
 
-1. <b>जाँचें</b> चुनें और वह साइट लिखें जिसे प्रॉक्सी से खुलना चाहिए, या जगह खाली छोड़ें।
-2. <b>ढूँढें</b> दबाएँ और पहली प्रॉक्सी मिलने तक इंतज़ार करें।
-3. <b>कॉपी करें</b> दबाएँ और प्रॉक्सी अपने ऐप में चिपकाएँ।
+1. <b>Check</b> चुनें और वह साइट लिखें जिसे प्रॉक्सी से खुलना चाहिए, या जगह खाली छोड़ें।
+2. <b>Find</b> दबाएँ और पहली प्रॉक्सी मिलने तक इंतज़ार करें।
+3. <b>Copy</b> दबाएँ और प्रॉक्सी अपने ऐप में चिपकाएँ।
 
 20 काम की प्रॉक्सी 4 से 5 सेकंड में मिलीं; वर्शन 3.3.3 में 10 से 31 सेकंड लगे थे (हमारे घरेलू कनेक्शन पर माप)।
 
@@ -75,7 +75,7 @@ Android फ़ोन पर: <b>और → मुफ़्त प्रॉक्
 | <b>आपकी प्रॉक्सी</b><br><sub>बेचने वाले की तय कीमत</sub> | विक्रेता और आपका इंटरनेट सेवा प्रदाता | रोज़मर्रा के काम के लिए<br><b>कभी नहीं:</b> HTTPS के बिना पासवर्ड |
 | <b>आपका सर्वर</b><br><sub>सर्वर का किराया</sub> | सिर्फ़ होस्टिंग कंपनी | ईमेल और खाते, रोज़मर्रा के काम के लिए<br><b>कभी नहीं:</b> इसका लिंक अनजान लोगों को देना |
 
-आपका पता हमेशा छिपा नहीं होता। अगर स्क्रीन पर <b>चालू है, बिना सर्वर</b> लिखा है, तो साइटें आपका असली पता देखती हैं। [मेरा पता हमेशा छिपाएँ](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> चुनने पर ऐसा नहीं होगा। [कौन क्या देखता है, पूरी जानकारी](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+आपका पता हमेशा छिपा नहीं होता। अगर कंप्यूटर पर <b>On, without a server</b> या फ़ोन पर <b>चालू है, बिना सर्वर</b> लिखा है, तो साइटें आपका असली पता देखती हैं। [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (मेरा पता हमेशा छिपाएँ) इसे रोकता है। [कौन क्या देखता है, पूरी जानकारी](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>और क्या जानें</b></summary>
@@ -128,7 +128,7 @@ Linux · `sha256sum 'FILE'`
 | <b>Windows</b> (x64, लगभग हर कंप्यूटर) | [इंस्टॉलर](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [बिना इंस्टॉल किए ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>, Apple चिप (M1 और नए) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>, Intel प्रोसेसर | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <b>Linux</b> (फ़ाइल के गुणों में उसे चलाने की अनुमति दें, फिर खोलें) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
 | Python 3.11+ वाला कोई भी सिस्टम | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [सेटअप](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [सभी डाउनलोड](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [सोर्स कोड](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
@@ -165,51 +165,52 @@ Linux · `sha256sum 'FILE'`
 | उन नेटवर्क के लिए सर्वर बचाकर रखें जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं | ✓ | ✓ |
 | इंटरनेट के बिना ऐप आगे दें | ✓ | ✓ |
 | रीस्टार्ट के बाद फिर कनेक्ट करें | ✓ | ✓ |
+| गेम कंसोल या TV कनेक्ट करें | ✓ | ✓ |
 | Android TV और Google TV पर हमारा ऐप | – | ✓ |
 | सर्वर के बिना Telegram फिर चलाएँ | ✓ | – |
 | जो देश नहीं चाहिए उन्हें सूची से हटाएँ | ✓ | – |
-| गेम कंसोल, TV या राउटर कनेक्ट करें | ✓ | – |
 | अपनी साइट पर प्रॉक्सी जाँचें | ✓ | – |
 | प्रॉक्सी की रफ़्तार और काली सूचियाँ देखें | ✓ | – |
 
 यह सब और भी बहुत कुछ, हर काम के लिए अपनी गाइड:
 
 <details>
-<summary><b>कंप्यूटर पर VPN</b> · <b>20</b></summary>
+<summary><b>कंप्यूटर पर VPN</b> · <b>21</b></summary>
 
 - [एक बटन](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। ऐप खुद तरीका ढूँढता है: सर्वर के बिना, मुफ़्त सर्वरों से या जाँचे हुए मुफ़्त प्रॉक्सी से।
 - [देश](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html)। सबसे तेज़ देश चुनें या मुफ़्त सूचियों में से कोई भी देश चुनें। ऐप वहाँ सर्वर ढूँढेगा और जाँचेगा कि साइटों को सचमुच वही देश दिखता है।
 - [देश हटाएँ](../vpn/internet-connection.md)<sup>EN</sup> जहाँ आप नहीं दिखना चाहते, जैसे अपना देश।
 - [रफ़्तार और साफ़ पता](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>। एक बटन से रफ़्तार, साइटों को दिखने वाला पता और VPN से बाहर जा रही चीज़ें जाँचें।
-- [अपना प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>। विक्रेता की दी हुई लाइन चिपकाएँ और <b>जाँचें और कनेक्ट करें</b> दबाएँ।
-- [सर्वर बंद हो जाए](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, तो ऐप अगले काम कर रहे सर्वर पर चला जाता है। अगर आपने मुफ़्त सर्वरों की अनुमति दी है, तो उनमें से कोई सर्वर इस्तेमाल हो सकता है।
+- [अपना प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>। विक्रेता की दी हुई लाइन चिपकाएँ और <b>Check and connect</b> दबाएँ।
+- [जब कोई सर्वर जवाब देना बंद कर दे](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>, ऐप अगले काम करने वाले सर्वर पर चला जाता है। अगर आपके अपने सर्वर हैं और उनमें से कोई भी जवाब नहीं देता, तो किसी और का सर्वर इस्तेमाल करने से पहले ऐप आपसे पूछता है।
 - [पूरा कंप्यूटर या ब्राउज़र](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>। एक स्विच से सभी ऐप VPN से जुड़ जाते हैं। इसे बंद रखने पर VPN ब्राउज़र और ज़्यादातर ऐप के लिए काम करता है।
 - [गेम कंसोल, टीवी या राउटर](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. फ़ोन या कंप्यूटर PlayStation, Switch, Apple TV, Samsung, LG या Xbox को कनेक्ट करने में मदद करता है; राउटर के लिए कंप्यूटर कॉन्फ़िगरेशन फ़ाइल बनाता है।
 - [कौन-सी साइटें](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>। सभी साइटें, सिर्फ़ आपकी सूची वाली साइटें, या आपकी सूची वाली साइटों को छोड़कर बाकी सभी, जैसे आपका बैंक।
 - [VPN के बिना ऐप](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>। ऐप की अपनी फ़ाइल चुनें: Snap, Flatpak और AppImage के साथ यह तरीका काम नहीं करता। macOS 27 वाले Mac पर ऐप के बजाय साइटें बताएँ।
 - [विज्ञापन और ट्रैकर ब्लॉक करें](../vpn/internet-connection.md)<sup>EN</sup>। शुरू में बंद रहता है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।
-- [हमेशा मेरा पता छिपाएँ](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। फिर ऐप बिना सर्वर वाले तरीके छोड़ देता है। <b>पूरा कंप्यूटर</b> बंद होने पर ब्राउज़र में कॉल और कुछ ऐप VPN से बाहर जा सकते हैं।
+- [हमेशा मेरा पता छिपाएँ](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। फिर ऐप बिना सर्वर वाले तरीके छोड़ देता है। <b>Entire computer</b> बंद होने पर ब्राउज़र में कॉल और कुछ ऐप VPN से बाहर जा सकते हैं।
 - [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। जो मुफ़्त सर्वर प्रमाणपत्र बदलता है या पेज में बदलाव करता है, उसे हटा दिया जाता है। बिना एन्क्रिप्शन वाले पेज उससे नहीं खुलते।
+- [सीलबंद सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। सर्वर के पीछे Cloudflare WARP जुड़ा है: सर्वर का मालिक यह नहीं देखता कि आप कौन-सी साइटें खोलते हैं और Cloudflare आपका पता नहीं देखता।
 - [दोहरी सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। दो देशों के दो सर्वर एक के बाद एक: रास्ते में किसी को आपके और आपकी साइटों, दोनों के बारे में पता नहीं चलता। रफ़्तार कम हो जाती है।
-- [कनेक्शन टूटने पर इंटरनेट से बाहर रहें](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>। शुरू में बंद रहता है। फिर ब्राउज़र की साइटें VPN का इंतज़ार करती हैं, उसके बिना नहीं खुलतीं। सभी ऐप के लिए <b>पूरा कंप्यूटर</b> भी चालू करें।
+- [कनेक्शन टूटने पर इंटरनेट से बाहर रहें](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>। शुरू में बंद रहता है। फिर ब्राउज़र की साइटें VPN का इंतज़ार करती हैं, उसके बिना नहीं खुलतीं। सभी ऐप के लिए <b>Entire computer</b> भी चालू करें।
 - [कनेक्शन टूटने पर सूचना](../vpn/internet-connection.md)<sup>EN</sup>, पेज बंद होने पर भी।
-- [रीस्टार्ट के बाद फिर कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> के लिए <b>कंप्यूटर चालू होने पर कनेक्ट करें</b> चुनें। <b>पूरा कंप्यूटर</b> चालू हो, तो खुद <b>कनेक्ट करें</b> दबाएँ: सिस्टम हर बार अनुमति माँगता है।
+- [रीस्टार्ट के बाद फिर कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> के लिए <b>Connect when the computer starts</b> चुनें। <b>Entire computer</b> चालू हो, तो खुद <b>Connect</b> दबाएँ: सिस्टम हर बार अनुमति माँगता है।
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>। सर्वर और कहीं नया खाता बनाए बिना संदेश फिर आने लगते हैं।
 - [साइट क्यों नहीं खुल रही](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>। पता लिखें और आसान शब्दों में वजह और मदद करने वाला बटन पाएँ।
-- [ब्राउज़र एक्सटेंशन](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>। Chrome, Edge, Brave, Opera या Firefox के लिए एक बटन, जब कंप्यूटर पर ऐप इंस्टॉल नहीं कर सकते।
+- [ब्राउज़र एक्सटेंशन](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>। कंप्यूटर पर ऐप इंस्टॉल न कर सकें तो Chrome, Edge, Brave, Opera या Firefox के लिए एक बटन। प्रोजेक्ट की वेबसाइट पर तैयार ZIP फ़ाइल है, लेकिन ब्राउज़र स्टोर में अभी नहीं है।
 
 </details>
 
 <details>
 <summary><b>प्रॉक्सी</b> · <b>8</b></summary>
 
-- [मुफ़्त सूचियाँ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>। <b>खोजें</b> जल्दी शुरू करने के लिए चुनी गई 14 सूचियाँ पढ़ता है। <b>ज़्यादा सेटिंग</b> में <b>सभी चालू स्रोत</b> चुनें, तो यह सभी 113 पढ़ेगा। आप अपनी सूची भी जोड़ सकते हैं।
+- [मुफ़्त सूचियाँ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>। <b>Find</b> जल्दी शुरू करने के लिए चुनी गई 14 सूचियाँ पढ़ता है। <b>More settings</b> में <b>All enabled sources</b> चुनें, तो यह सभी 113 पढ़ेगा। आप अपनी सूची भी जोड़ सकते हैं।
 - [अपने प्रॉक्सी किसी भी रूप में](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>। कोई लाइन, तालिका, विक्रेता का संदेश या लिंक चिपकाएँ।
 - [मुफ़्त प्रॉक्सी से VPN](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>। ऐप तभी कनेक्ट होता है जब आपकी साइटें प्रॉक्सी से खुलती हों।
 - [अपनी साइटों पर जाँच](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>। असली अनुरोध, जितनी बार चाहें, और वह जवाब जिसकी आपको उम्मीद है।
 - हर काम कर रहे प्रॉक्सी का [जवाब देने का समय](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> हर खोज पर दिखेगा।
-- [देश](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> के लिए <b>स्रोत</b> पेज से देशों का डेटाबेस एक बार मुफ़्त डाउनलोड करें।
-- [रफ़्तार और काली सूचियाँ](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> देखने के लिए <b>रफ़्तार और साफ़-सफ़ाई जाँचें</b> बटन दबाएँ। या खोजने से पहले <b>सिर्फ़ तेज़</b> या <b>सिर्फ़ साफ़</b> चुनें।
+- [देश](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> के लिए <b>Sources</b> पेज से देशों का डेटाबेस एक बार मुफ़्त डाउनलोड करें।
+- [रफ़्तार और काली सूचियाँ](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> देखने के लिए <b>Check speed and cleanliness</b> बटन दबाएँ। या खोजने से पहले <b>Only fast</b> या <b>Only clean</b> चुनें।
 - [वजहें](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>। हर नाकामी की वजह बताई जाती है: जवाब नहीं मिला, पासवर्ड गलत था, साइट ने मना किया और दूसरी वजहें।
 
 </details>
@@ -217,7 +218,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>Android</b> · <b>27</b></summary>
 
-- [फ़ोन पर वही बटन](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 18 भाषाओं में।
+- [फ़ोन पर वही बटन](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 24 भाषाओं में।
 - [देश](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html). सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।
 - [कनेक्शन जाँचें](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>। रफ़्तार, साफ़ पता और लीक।
 - [क्या खुलता है](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). YouTube, Telegram, Instagram, AI सेवाओं और दूसरी साइटों को जाँचता है, फिर जो नहीं खुलती उसके लिए सर्वर ढूँढता है।
@@ -225,7 +226,7 @@ Linux · `sha256sum 'FILE'`
 - [मुफ़्त प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>। देश के हिसाब से अभी काम कर रहे ज़्यादा से ज़्यादा 30 प्रॉक्सी। इन्हें कॉपी करें या किसी एक से कनेक्ट करें।
 - [कौन-से ऐप VPN इस्तेमाल करें](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। चुने हुए ऐप को छोड़कर सभी, जैसे बैंक वाला ऐप, या सिर्फ़ चुने हुए ऐप।
 - [अपना प्रॉक्सी](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। विक्रेता की दी हुई लाइन चिपकाएँ या कोड स्कैन करें।
-- [डबल सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>. Cloudflare WARP के पीछे एक सर्वर: सर्वर का मालिक यह नहीं देखता कि आप कौन-सी साइटें खोलते हैं, और Cloudflare आपका पता नहीं देखता।
+- [सीलबंद सुरक्षा](../vpn/double-protection.md)<sup>EN</sup>। सर्वर के पीछे Cloudflare WARP जुड़ा है: सर्वर का मालिक यह नहीं देखता कि आप कौन-सी साइटें खोलते हैं और Cloudflare आपका पता नहीं देखता।
 - [दोहरी सुरक्षा](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। दो देशों में दो सर्वर: पहले को आपके बारे में पता होता है, साइटों के बारे में नहीं; दूसरे को इसका उलटा।
 - [अनजान सर्वरों से सुरक्षा](../vpn/strangers-servers.md)<sup>EN</sup>। कनेक्ट रहने पर ऐप जानी-मानी साइटों के प्रमाणपत्र बार-बार जाँचता है और उनकी नक़ल करने वाले सर्वर को हटा देता है।
 - [साइट नहीं खुल रही?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html) फ़ोन खुद वजह ढूँढ लेता है।
@@ -235,7 +236,7 @@ Linux · `sha256sum 'FILE'`
 - [विज्ञापन और ट्रैकर ब्लॉक करें](../phone/phone-extras.md)<sup>EN</sup>। सूची ऐप के साथ आती है। वीडियो के अंदर के विज्ञापन फिर भी दिख सकते हैं।
 - [गेम और कॉल](../phone/phone-extras.md)<sup>EN</sup>. कॉल और गेम के लिए सर्वर का जवाब देने का समय जाँचता है, तेज़ सर्वर ढूँढता है और चुने हुए गेम को ही VPN से चलाता है।
 - [काम के हिसाब से चुनें](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). वीडियो, कॉल, गेम या AI: ऐप कई सर्वर जाँचता है और सही सर्वर चुनता है।
-- [VPN साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. टीवी, गेम कंसोल, कंप्यूटर या दूसरा फ़ोन स्क्रीन पर QR कोड खोलता है और अपने लिए सेटअप के चरण देखता है।
+- [VPN साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>। दूसरा फ़ोन या टैबलेट QR कोड स्कैन करके अपने लिए चरण देखता है। टीवी, कंसोल या कंप्यूटर पर पता और पोर्ट लिखें।
 - [रोकें और तुरंत नियंत्रण](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). 5, 15 या 60 मिनट के लिए रोकें, एक घंटे बाद अपने आप बंद करें, और सूचना के बटन या होम स्क्रीन विजेट इस्तेमाल करें।
 - [समय-समय पर नया पता](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). कनेक्शन टूटे बिना हर 10, 30 या 60 मिनट में किसी दूसरे काम करने वाले सर्वर पर बदल जाता है।
 - [अनजान Wi-Fi पर अपने आप](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html). चाहें तो VPN अनजान नेटवर्क पर चालू और घर पर बंद हो जाता है।
@@ -250,7 +251,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>iPhone, तीन तरीके</b> · <b>3</b></summary>
 
-- [अपना कुछ भी न हो](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। कंप्यूटर मुफ़्त सर्वर ढूँढता है और फ़ोन को अपने आप अपडेट होने वाली सूची देता है।
+- [अपना कुछ भी न हो](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। कंप्यूटर मुफ़्त सर्वर ढूँढकर फ़ोन को सूची देता है। कंप्यूटर चालू रहने और दोनों एक ही Wi-Fi पर होने तक सूची अपने आप अपडेट होती रहती है।
 - [किसी ऐप के बिना](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। iPhone उसी Wi-Fi से कंप्यूटर के ज़रिए इंटरनेट चलाता है।
 - [अपने प्रॉक्सी के साथ](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। कंप्यूटर से एक कोड लेने के बाद फ़ोन उसके बिना काम करता है।
 
@@ -286,7 +287,7 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>सुविधा और निजता</b> · <b>7</b></summary>
 
-- कंप्यूटर पर 12 भाषाएँ, फ़ोन पर 18, गहरी और हल्की थीम।
+- कंप्यूटर पर 12 भाषाएँ, फ़ोन पर 24, गहरी और हल्की थीम।
 - [सारे औज़ार एक पेज पर](../program/all-tools.md)<sup>EN</sup>, जो करना है उसे ढूँढने की सुविधा के साथ।
 - [ऐप अपने आप अपडेट होता है](../program/auto-update.md)<sup>EN</sup> GitHub से और पहले फ़ाइल जाँचता है। Mac पर आख़िरी कदम आपको करना होगा, और Android आपसे पुष्टि माँग सकता है। इसे बंद भी कर सकते हैं।
 - कोई खाता नहीं और इस्तेमाल के आँकड़े भी नहीं।
@@ -310,7 +311,7 @@ Linux · `sha256sum 'FILE'`
 - [एक बार में नया सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. Debian या Ubuntu वाला सर्वर किराए पर लें। ऐप हर बदलाव दिखाकर उसे सेट कर देगा।
 - [अपना इंटरनेट साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. आपका कोई करीबी आपके कंप्यूटर से इंटरनेट चला सकता है। रोज़ की सीमा आप तय करते हैं।
 - [आपका अपना प्रवेश सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. सात चरणों में पता जाँच लें, फिर बाकी के लिए पैसे दें।
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. कंप्यूटर पर Tor Browser चाहिए, Android पर यह ऐप में ही है। Tor को रोकने वाले नेटवर्क के लिए ब्रिज भी हैं।
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>। कंप्यूटर पर आपकी मंज़ूरी के बाद ऐप इसे डाउनलोड करता है (19–34 MB), Android पर यह ऐप में है। Tor को रोकने वाले नेटवर्क के लिए ब्रिज हैं।
 - [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, कंप्यूटर और Android पर, Cloudflare की शर्तें मानने के बाद।
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Psiphon के कंसोल प्रोग्राम और उसकी सेटिंग फ़ाइल के साथ चलता है। ये आपको खुद लानी होंगी।
 - [जब कोई और तरीका न चले](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS से टनल या कॉल के लिए सर्वर (TURN)।
@@ -323,7 +324,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>VPN की पूरी जानकारी</b> · <b>5</b></summary>
 
 - [ज़रूरी साइटें](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। आठ तक साइटें बताएँ। ऐप सिर्फ़ उस तरीके से कनेक्ट होगा जो सभी को खोलता हो।
-- Mac पर [घड़ी के पास मेन्यू](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। Windows पर पहले <b>उन्नत मोड</b> चालू करें, फिर <b>यह कैसे काम करता है → बैकग्राउंड परत → सिस्टम ट्रे का आइकन दिखाएँ</b> चुनें और <b>लागू करें</b> दबाएँ।
+- Mac पर [घड़ी के पास मेन्यू](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। Windows पर पहले <b>Advanced mode</b> चालू करें, फिर <b>How it works → The background layer → Show the system tray icon</b> चुनें और <b>Apply</b> दबाएँ।
 - [बिना सर्वर साइट खोलें](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>। ऐप साइट का नाम टुकड़ों में भेजता है, जिससे कुछ ब्लॉक उसे पकड़ नहीं पाते।
 - [एन्क्रिप्टेड DNS](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>। ऐप सुरक्षित चैनल से साइटों के पते पूछता है। वहाँ जवाब न मिले, तो पहले की तरह आपके नेटवर्क से पूछता है।
 - [दूसरा पता](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. कोई दूसरा सर्वर चुनें, या अपने मॉडेम, मोबाइल प्रॉक्सी या क्लाउड सर्वर के लिए नया पता लें।
@@ -334,7 +335,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>प्रॉक्सी की पूरी जाँच</b> · <b>7</b></summary>
 
 - [अपने कई प्रॉक्सी](../proxies/own-proxies.md)<sup>EN</sup>. बेचने वाले से मिली पूरी सूची यहाँ पेस्ट करें। पता हर कुछ मिनट में बदल सकता है, और हर ब्राउज़र प्रोफ़ाइल का अपना प्रॉक्सी हो सकता है।
-- [गुमनामी](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>उन्नत मोड</b> में देखें कि प्रॉक्सी आपका अपना पता साइट को बताता है या नहीं।
+- [गुमनामी](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> में देखें कि प्रॉक्सी आपका अपना पता साइट को बताता है या नहीं।
 - [जाली सर्टिफ़िकेट](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. जाँच वाली साइट का सर्टिफ़िकेट बदलते पकड़े गए प्रॉक्सी को हटा दिया जाता है।
 - [पुरानी जाँच](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. पिछली जाँचें सेव रहती हैं, ताकि पता चले कौन-से प्रॉक्सी लंबे समय तक चलते हैं।
 - [समय तय करें](../automation/schedule-cli.md)<sup>EN</sup>. ऐप आपके तय समय पर फिर जाँच करता है, घर के सर्वर पर भी।
@@ -347,7 +348,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>आपके प्रोग्रामों के लिए एक पता</b> · <b>7</b></summary>
 
 - [एक पता](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` लॉगिन और पासवर्ड के साथ HTTP और SOCKS5 लेता है और हर कनेक्शन के लिए काम करने वाला प्रॉक्सी चुनता है।
-- कनेक्शन टूटने पर या हर कुछ मिनट में [अपने आप बदलें](../gateway/exit-rotation.md)<sup>EN</sup>, इसे चालू करने के बाद। https:// वाली साइट मना करे, तो <b>अभी बदलें</b> दबाएँ या अपनी स्क्रिप्ट से बदलने को कहें।
+- कनेक्शन टूटने पर या हर कुछ मिनट में [अपने आप बदलें](../gateway/exit-rotation.md)<sup>EN</sup>, इसे चालू करने के बाद। https:// वाली साइट मना करे, तो <b>Change now</b> दबाएँ या अपनी स्क्रिप्ट से बदलने को कहें।
 - [आपके अपने और पैसे देकर लिए प्रॉक्सी](../gateway/exit-rotation.md)<sup>EN</sup> भी इसमें शामिल होते हैं। पैसे देकर लिए प्रॉक्सी की रोज़ की सीमा है।
 - [मोबाइल प्रॉक्सी](../gateway/exit-rotation.md)<sup>EN</sup>. ऐप सेवा प्रदाता का लिंक खोलता है और नए पते का इंतज़ार करता है।
 - [एक ही पता रखें](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#gateway)<sup>EN</sup>. लॉगिन में दिया सेशन नाम, आपके तय समय तक वही प्रॉक्सी रखता है।
@@ -382,13 +383,13 @@ Linux · `sha256sum 'FILE'`
 <details>
 <summary><b>GitHub से सूची सीधे क्यों न लें?</b></summary>
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="प्रॉक्सी पेज: बीस पते, हर एक के साथ उसका देश, प्रकार और जवाब देने की रफ़्तार" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies पेज: बीस पते, हर एक के साथ उसका देश, प्रकार और जवाब देने की रफ़्तार" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub></p>
 
 पते वही हैं, ऐप ऐसी सूचियाँ भी पढ़ता है। फ़र्क जाँचने के तरीके में है।
 
 |  | पहले से बनी सूची | ऐप |
 | --- | --- | --- |
-| <b>कब</b> | फ़ाइल कब बनी: मिनटों, घंटों या दिनों पहले | <b>ढूँढें</b> दबाते ही, अभी |
+| <b>कब</b> | फ़ाइल कब बनी: मिनटों, घंटों या दिनों पहले | <b>Find</b> दबाते ही, अभी |
 | <b>कहाँ से</b> | सूची बनाने वाले के कंप्यूटर से | आपके कंप्यूटर और नेटवर्क से |
 | <b>किस पर</b> | सूची बनाने वाले की चुनी साइट पर, अगर जाँच की गई हो | आपकी लिखी साइट पर |
 | <b>अगर कोई बंद हो जाए</b> | आपकी स्क्रिप्ट में गड़बड़ी आएगी | गेटवे अगली प्रॉक्सी लेगा |
@@ -398,9 +399,9 @@ Linux · `sha256sum 'FILE'`
 <b>हर प्रॉक्सी के बारे में क्या पता चलेगा</b>
 
 - <b>हर खोज में:</b> क्या वह आपकी साइट खोलती है, कितनी जल्दी जवाब देती है और नाकाम होने पर वजह क्या है।
-- <b>एक और बटन से,</b> <b>रफ़्तार और साफ़-सुथरापन जाँचें:</b> Mbit/s में रफ़्तार और पता ब्लैकलिस्ट में है या नहीं।
-- <b>एक मुफ़्त डाउनलोड के बाद:</b> हर प्रॉक्सी का देश। <b>देशों का डेटाबेस</b> <b>स्रोत</b> पेज पर है।
-- <b>उन्नत मोड में:</b> क्या प्रॉक्सी आपका अपना पता आगे भेजती है और क्या सार्वजनिक स्पैम सूचियों (DNSBL) में उसका नाम है।
+- <b>एक और बटन से,</b> <b>Check speed and cleanliness:</b> Mbit/s में रफ़्तार और पता ब्लैकलिस्ट में है या नहीं।
+- <b>एक मुफ़्त डाउनलोड के बाद:</b> हर प्रॉक्सी का देश। <b>Country database</b> <b>Sources</b> पेज पर है।
+- <b>Advanced mode में:</b> क्या प्रॉक्सी आपका अपना पता आगे भेजती है और क्या सार्वजनिक स्पैम सूचियों (DNSBL) में उसका नाम है।
 
 </details>
 
@@ -476,6 +477,7 @@ EN के निशान वाले पेज अंग्रेज़ी म
 <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
 <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
 <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
+<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
 
 ## डेवलपर के लिए
 

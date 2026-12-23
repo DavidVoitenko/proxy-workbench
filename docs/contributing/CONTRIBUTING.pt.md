@@ -72,6 +72,12 @@ Os testes comuns do gateway fornecem uma interface simulada e verificam o endere
 
 Se alterar a API de controle, atualize as rotas correspondentes e o [documento OpenAPI incluído no pacote](../../proxy_workbench/openapi.json). Verifique a API com `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. O teste prolongado opcional da API roda no macOS e no Linux com `python -m tests.support.soak_api --seconds 900`.
 
+## Licença da sua contribuição
+
+As novas contribuições ficam sujeitas à licença da pasta que você alterar: GPL-3.0-only em `native/android-vpn`, MIT em `integrations/n8n`, `integrations/home-assistant`, `examples/` e nas receitas de integração em `integrations/`, AGPL-3.0-only em todas as outras pastas.
+
+Ao enviar uma contribuição, você permite que o autor do projeto (Davyd Voitenko) a publique também sob outros termos. Você mantém os direitos autorais e o direito de usar seu próprio código onde quiser. Não precisa assinar nada. [A seção inteira em inglês](../../CONTRIBUTING.md#license-of-your-contribution)
+
 ## Pull requests
 
 - Limite cada pull request a uma alteração e adicione ou atualize os testes.
@@ -85,4 +91,4 @@ Relate vulnerabilidades em particular pelos [avisos de segurança do GitHub](htt
 
 ## Uso responsável
 
-As contribuições devem seguir o objetivo do projeto: experimentos de engenharia, testes de disponibilidade e verificações de qualidade. Consulte **Uso responsável** no [README](../../README.md).
+As contribuições devem seguir o objetivo do projeto: experimentos de engenharia, testes de disponibilidade e verificações de qualidade. Consulte [Privacy and responsible use](../privacy.md#before-your-first-check) (em inglês).

@@ -19,7 +19,7 @@ order: 2
 
 1. Trên điện thoại, mở [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.html) rồi chạm vào tệp Android `.apk`. Chỉ tải tệp ở đó, đừng tải từ tin nhắn.
 2. Mở tệp. Android sẽ hỏi trình duyệt có được phép cài ứng dụng không. Hãy cho phép rồi chạm **Cài đặt**.
-3. Mở **Workbench VPN**, chạm **Bắt đầu**, sau đó chạm **Kết nối** rồi **Đã hiểu, kết nối**. Để không dùng máy chủ miễn phí, chạm **Không dùng máy chủ**.
+3. Mở **Workbench VPN**, chạm **Bắt đầu**, sau đó chạm **Kết nối** rồi **Đã hiểu, kết nối**. Để không dùng máy chủ miễn phí, chạm **Không dùng máy chủ của người khác**.
 4. Android cảnh báo rằng ứng dụng có thể theo dõi lưu lượng mạng. Android cảnh báo như vậy với mọi ứng dụng VPN vì toàn bộ lưu lượng đều đi qua ứng dụng đó. Chủ sở hữu máy chủ miễn phí có thể thấy bạn mở những trang web nào. Nếu bạn đồng ý, hãy chấp nhận cảnh báo.
 5. Khi thấy **Đã kết nối**, hãy mở trang web trước đây không mở được.
 
@@ -33,22 +33,22 @@ order: 2
 
 - **Quốc gia khác.** Chạm **Quốc gia** ở dưới cùng rồi chọn quốc gia. Ban đầu ứng dụng chọn **Nhanh nhất**. [Tìm hiểu thêm](choose-country.vi.md)
 - **Mục đích.** Chạm **Dùng cho: mọi việc** bên dưới quốc gia trên màn hình chính rồi chọn **Mọi việc**, **Video** (ưu tiên tốc độ tải xuống cao và máy chủ ổn định), **Cuộc gọi** (hỗ trợ UDP, độ trễ thấp và ổn định), **Trò chơi** (độ trễ thấp nhất và UDP) hoặc **AI** (dùng lại các dịch vụ trong **Dành cho dịch vụ AI**). Một lượt kiểm tra ngắn so sánh các máy chủ tiềm năng hàng đầu; mỗi video tải xuống tối đa 1 MB và tự bỏ qua khi dùng dữ liệu di động cho đến khi bạn chạm để tiếp tục. Ứng dụng ghi nhớ lựa chọn và giữ nguyên khi thay máy chủ, không làm giảm mức bảo vệ hay đổi quốc gia. Nếu không có máy chủ phù hợp, ứng dụng vẫn kết nối như thường lệ và báo cho bạn biết.
-- **Máy chủ này có tốt không.** Chạm **Tốc độ và địa chỉ**, sau đó chạm **Kiểm tra**. [Ý nghĩa các mục](check-connection.md)
-- **Trang web nào mở được qua máy chủ này.** Chạm **Tốc độ và địa chỉ**, sau đó chạm **Trang web nào mở được**. Ứng dụng kiểm tra YouTube, Telegram, Instagram, các dịch vụ AI và những dịch vụ khác. Chạm dịch vụ nào không mở được để ứng dụng tìm máy chủ có thể mở dịch vụ đó.
+- **Máy chủ này có tốt không.** Chạm **Thêm → Tốc độ và địa chỉ**, sau đó chạm **Kiểm tra**. [Ý nghĩa các mục](check-connection.md)
+- **Trang web nào mở được qua máy chủ này.** Chạm **Thêm**, sau đó chạm **Trang web nào mở được**. Ứng dụng kiểm tra YouTube, Telegram, Instagram, các dịch vụ AI và những dịch vụ khác. Chạm dịch vụ nào không mở được để ứng dụng tìm máy chủ có thể mở dịch vụ đó.
 - **Bảo vệ.** Chạm **Thêm**, sau đó chạm **Bảo vệ**. Chọn **Tiêu chuẩn** (một máy chủ), **Kín** (một máy chủ có Cloudflare WARP ở phía sau, để chủ máy chủ không thấy các trang bạn mở và Cloudflare không thấy địa chỉ của bạn) hoặc **Hai lớp** (hai máy chủ ở hai quốc gia). [Tìm hiểu thêm](../vpn/double-protection.md)
 - **Mạng chỉ mở các trang được phép.** Chạm **Thêm**, sau đó chạm **Mạng bị hạn chế**. Ứng dụng cho biết mạng hiện tại có bị giới hạn như vậy không và danh sách máy chủ dự phòng đã sẵn sàng chưa. [Tìm hiểu thêm](allowed-sites-only.vi.md)
 - **Chia sẻ VPN với TV hoặc máy chơi game.** Chạm **Thêm**, sau đó chạm **Chia sẻ VPN** để chia sẻ VPN của điện thoại qua Wi-Fi hoặc điểm phát sóng với PlayStation, Switch hoặc TV có mục cài đặt proxy. [Tìm hiểu thêm](tv-console-router.md)
 - **Loại trừ ngân hàng.** Chạm **Thêm**, sau đó chạm **Ứng dụng nào dùng VPN** rồi tắt VPN cho ứng dụng ngân hàng trong danh sách.
 - **Trò chơi và cuộc gọi.** Chạm **Thêm**, sau đó chạm **Trò chơi và cuộc gọi**. Bạn sẽ thấy thời gian phản hồi của máy chủ cho cuộc gọi và trò chơi, có thể tìm máy chủ có độ trễ thấp hơn và chỉ cho trò chơi đã chọn dùng VPN. VPN hiếm khi giảm ping, nhưng có ích khi trò chơi hoặc máy chủ của trò chơi bị chặn.
-- **Proxy của bạn.** Chạm **Thêm**, sau đó chạm **Máy chủ hoặc proxy của tôi**. Dán dòng thông tin do người bán gửi rồi chạm **Kiểm tra và kết nối**. [Tìm hiểu thêm](own-proxy.md)
+- **Proxy của bạn.** Chạm **Thêm**, sau đó chạm **Proxy của tôi**. Dán dòng thông tin do người bán gửi rồi chạm **Kiểm tra và kết nối**. [Tìm hiểu thêm](own-proxy.md)
 - **ChatGPT và các dịch vụ AI khác.** Chạm **Thêm**, sau đó chạm **Dành cho dịch vụ AI**. Chọn dịch vụ cần dùng để ứng dụng tìm máy chủ mà các dịch vụ đó chấp nhận. [Tìm hiểu thêm](ai-services.md)
-- **Tự bật.** Chạm **Thêm**, sau đó chạm **Tự bật**. Trang này hướng dẫn hai bước trong phần cài đặt Android.
+- **Tự bật.** Chạm **Thêm**, sau đó chạm **Tự bật**. Trang này hướng dẫn ba bước trong phần cài đặt Android.
 - **Tự bật khi dùng Wi-Fi lạ.** Trong **Thêm → Tự bật → Tự bật khi dùng Wi-Fi lạ** (mặc định tắt), VPN tự kết nối trên mọi mạng Wi-Fi chưa được đánh dấu **Đây là mạng ở nhà**, dùng quốc gia, mức bảo vệ và các trang web bạn đã chọn lần gần nhất. Mạng di động có công tắc riêng. Mạng được nhận diện mà không cần quyền vị trí hoặc tên Wi-Fi, vì vậy hãy đánh dấu lại **Đây là mạng ở nhà** nếu bạn đổi bộ định tuyến. VPN bị bạn tắt thủ công sẽ giữ trạng thái tắt cho đến khi mạng thay đổi; Wi-Fi có trang đăng nhập sẽ chờ bạn đăng nhập. Khi ứng dụng đóng, VPN luôn bật của Android đáng tin cậy hơn; nếu không bị giới hạn pin, ứng dụng cũng có thể chạy nền, còn nếu Android chặn thì sẽ hiện thông báo có một nút **Kết nối**.
 - **Tạm dừng và tự tắt.** Khi đã kết nối, chạm **Tạm dừng** để tắt VPN trong 5 phút, 15 phút hoặc 1 giờ rồi tự bật lại, hoặc chọn **Tắt sau 1 giờ**.
 - **Nút trong thông báo.** Khi đã kết nối, thông báo có các nút **Ngắt kết nối**, **Máy chủ khác** và **Tạm dừng** (15 phút).
 - **Tiện ích trên màn hình chính.** Thêm nút 2x1 bằng cách vào **Thêm → Tự bật → Thêm nút vào màn hình chính** để xem trạng thái và bật hoặc tắt VPN.
 - **Quốc gia gần đây.** Trên trang chính, chạm một trong ba lá cờ quốc gia gần đây nhất để kết nối với quốc gia đó. Nhấn giữ lá cờ để xóa.
-- **Chia sẻ ứng dụng với người ở gần.** Chạm **Thêm**, sau đó chạm **Chia sẻ ứng dụng**. Điện thoại kia cần có Internet để mở mã. Nếu không có Internet, hãy dùng **Chia sẻ qua Wi-Fi** hoặc **Gửi dưới dạng tệp**.
+- **Chia sẻ ứng dụng với người ở gần.** Chạm **Thêm**, sau đó chạm **Chia sẻ ứng dụng**. Điện thoại kia cần có Internet để mở mã. Nếu không có Internet, hãy chạm vào **Không mở được GitHub?** trên cùng trang, rồi chạm vào **Chia sẻ qua Wi-Fi** hoặc **Gửi dưới dạng tệp**.
 - **Chuyển sang điện thoại khác.** Chạm **Thêm**, sau đó chạm **Chuyển sang điện thoại khác** (hoặc chạm **Tôi đã có ứng dụng này** ở trang đầu khi cài mới). Xem hướng dẫn bên dưới.
 - **Luôn ẩn địa chỉ.** Chạm **Thêm → Dành cho người có kinh nghiệm → Trang web nào dùng VPN**, rồi bật **Luôn ẩn địa chỉ của tôi**. Khi đó, trang web chỉ mở qua máy chủ. Nếu Android tự đóng ứng dụng, trang web sẽ lại thấy địa chỉ của bạn. Bật **Chặn kết nối khi không có VPN** trong phần cài đặt VPN của Android để ngăn việc đó.
 - **Mọi thứ ổn chứ.** Chạm **Thêm → Trợ giúp → Mọi thứ ổn chứ** để kiểm tra điện thoại, mạng và ứng dụng chỉ bằng một lần chạm rồi sao chép báo cáo riêng tư. [Tìm hiểu thêm](it-does-not-work.vi.md#mọi-thứ-ổn-chứ)
@@ -83,7 +83,7 @@ Không bao giờ gửi tệp cùng với cụm từ. Ứng dụng cũ trên đi�
 ## Dành cho người có kinh nghiệm
 
 - **Tự đổi địa chỉ.** Trong **Thêm → Dành cho người có kinh nghiệm → Tự đổi địa chỉ**, chọn chu kỳ 10, 30 hoặc 60 phút. Ứng dụng tìm một máy chủ khác bên cạnh kết nối hiện tại và chỉ chuyển sang khi máy chủ đó hoạt động.
-- **Máy chủ của bạn.** Trường trong **Thêm → Máy chủ hoặc proxy của tôi** cũng nhận liên kết, chẳng hạn `vless://…`. [Máy chủ của bạn](i-have-a-key.md)
-- **Máy chủ của bạn từ máy tính.** Trên máy tính, chạm **Tất cả cách kết nối và cài đặt**, sau đó chạm **Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến**, chọn **Android** rồi hướng camera vào mã để tải ứng dụng. Chạm **Ứng dụng đã được cài đặt**. Quét mã tiếp theo có chứa máy chủ của bạn ngay trong ứng dụng: **Thêm → Máy chủ hoặc proxy của tôi → Quét mã QR**.
+- **Máy chủ của bạn.** Trường trong **Thêm → Proxy của tôi** cũng nhận liên kết, chẳng hạn `vless://…`. [Máy chủ của bạn](i-have-a-key.md)
+- **Máy chủ của bạn từ máy tính.** Trên máy tính, chạm **All ways and settings** (Tất cả cách kết nối và cài đặt), sau đó chạm **Connect a phone, a TV, a console or a router** (Kết nối điện thoại, TV, máy chơi game hoặc bộ định tuyến), chọn **Android** rồi hướng camera vào mã để tải ứng dụng. Chạm **The app is installed** (Ứng dụng đã được cài đặt). Quét mã tiếp theo có chứa máy chủ của bạn ngay trong ứng dụng: **Thêm → Proxy của tôi → Quét mã QR**.
 
 Có gì không hoạt động? Hãy hỏi AI hoặc [viết cho dự án](https://github.com/DavidVoitenko/proxy-workbench/discussions).

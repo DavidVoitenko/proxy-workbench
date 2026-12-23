@@ -15,31 +15,30 @@ order: 3.5
 
 **要找的按钮：连接**
 
-## 构建压缩包
+## 下载压缩包
 
-从源代码构建可复现的 ZIP 文件：
+- 适用于 Chrome、Edge、Brave 和 Opera：[proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
+- 适用于 Firefox 109 或更高版本：[proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
 
-```sh
-python3 packaging/build_extension.py --target all --out dist/extension --unpack
-```
-
-这会在 `dist/extension` 中生成 Chrome 和 Firefox 的压缩包、`.sha256` 校验文件，以及解压后的 `chrome` 和 `firefox` 文件夹。加载前请验证校验和。
+浏览器商店还没有这个扩展程序，因此请手动加载。您不需要 Python 或其他程序。如果下载没有开始，请从 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension) 获取相同的文件。
 
 ## 在 Chrome、Edge、Brave 和 Opera 中安装
 
-1. 将 `proxy-workbench-extension-chrome-*.zip` 解压到一个文件夹（也可以使用 `dist/extension/chrome`）。
+1. 将压缩包解压到一个会一直放在原处的文件夹中，例如您的文档文件夹。浏览器会从那里读取扩展程序，因此不要删除或移动这个文件夹。
 2. 打开扩展程序页面：`chrome://extensions`、`edge://extensions`、`brave://extensions` 或 `opera://extensions`。
 3. 开启 **开发者模式**。
 4. 点击 **加载已解压的扩展程序**，然后选择包含 `manifest.json` 的文件夹。
 5. 将 Proxy Workbench 固定到浏览器工具栏。
 
+扩展程序不会自动更新。再次下载压缩包，替换同一文件夹中的文件，然后点击扩展程序卡片上的圆形箭头。
+
 ## 在 Firefox 中安装
 
-1. 将 `proxy-workbench-extension-firefox-*.zip` 解压到一个文件夹（也可以使用 `dist/extension/firefox`）。
+1. 将压缩包解压到一个文件夹中。
 2. 打开 `about:debugging#/runtime/this-firefox`。
 3. 点击 **临时加载附加组件**，然后从该文件夹中选择 `manifest.json`。
 
-扩展程序尚未发布到应用商店期间，Firefox 每次重启后都会忘记临时附加组件。重新打开 Firefox 后，请再次加载 `manifest.json`。
+Firefox 只会保留以这种方式加载的附加组件，直到您关闭浏览器。每次启动后都要再次加载 `manifest.json`。在扩展程序上架之前，都会如此。
 
 ## 使用方法
 
@@ -70,11 +69,20 @@ python3 packaging/build_extension.py --target all --out dist/extension --unpack
 
 ## 如果没有成功
 
+- **开发者模式无法开启。** 这台电脑的管理者禁止了此操作，因此无法在这里加载扩展程序。
 - **“未找到可用代理”。** 扩展程序最多检测了 12 个地址，并已关闭代理。请换一个国家/地区，点击 **刷新列表**，或稍后重试。
 - **“无法加载代理列表”。** 此网络屏蔽了 GitHub 和其镜像。请使用 **自己的代理** 或 **本地网关**。
 - **代理在使用期间失效。** 使用免费代理时，扩展程序会尝试下一个候选地址并更新图标（搜索时显示 `...`，连接成功时显示 `ON`，失败时显示 `X`）。自己的代理和本地网关不会切换到他人的服务器。
 - **银行网站或本地网站无法打开。** 将其域名添加到 **绕过代理**，然后点击 **保存**。
 - **带密码的自有代理无法连接。** 检查用户名和密码，然后点击 **允许代理登录**。
 - **需要让整台电脑通过 VPN 连接。** 请使用桌面版 Proxy Workbench：[一键打开被屏蔽的网站](connect.zh-CN.md)。
+
+## 自行构建
+
+压缩包由 [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser) 文件夹生成。如果您想自行构建，请获取源代码，并使用 Python 3.11 或更高版本运行此命令。它会生成相同的文件：
+
+```sh
+python3 packaging/build_extension.py --target all --out dist/extension --unpack
+```
 
 没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

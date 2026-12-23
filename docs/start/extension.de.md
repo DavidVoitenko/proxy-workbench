@@ -15,31 +15,30 @@ Die Erweiterung eignet sich für einen Computer, auf dem nichts installiert werd
 
 **Die benötigte Taste: Verbinden**
 
-## Archiv erstellen
+## Archiv herunterladen
 
-Erstellen Sie die reproduzierbaren ZIP-Dateien aus dem Quellcode:
+- Für Chrome, Edge, Brave und Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
+- Für Firefox 109 oder neuer: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
 
-```sh
-python3 packaging/build_extension.py --target all --out dist/extension --unpack
-```
-
-Dadurch entstehen Archive für Chrome und Firefox im Ordner `dist/extension`, `.sha256`-Prüfsummendateien sowie die entpackten Ordner `chrome` und `firefox`. Prüfen Sie die Prüfsumme vor dem Laden.
+In den Browser-Stores gibt es die Erweiterung noch nicht, deshalb laden Sie sie von Hand. Sie brauchen kein Python und kein anderes Programm. Wenn der Download nicht startet, holen Sie dieselben Dateien [von GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 
 ## In Chrome, Edge, Brave und Opera installieren
 
-1. Entpacken Sie `proxy-workbench-extension-chrome-*.zip` in einen Ordner (oder verwenden Sie `dist/extension/chrome`).
+1. Entpacken Sie das Archiv in einen Ordner, der an seinem Platz bleibt, zum Beispiel in Ihren Dokumenten. Der Browser liest die Erweiterung von dort. Löschen oder verschieben Sie den Ordner deshalb nicht.
 2. Öffnen Sie die Erweiterungsseite: `chrome://extensions`, `edge://extensions`, `brave://extensions` oder `opera://extensions`.
 3. Aktivieren Sie den **Entwicklermodus**.
 4. Klicken Sie auf **Entpackte Erweiterung laden** und wählen Sie den Ordner mit `manifest.json` aus.
 5. Heften Sie Proxy Workbench an die Symbolleiste an.
 
+Eine neue Version kommt nicht von selbst. Laden Sie das Archiv erneut herunter, ersetzen Sie die Dateien im selben Ordner und klicken Sie auf den runden Pfeil auf der Karte der Erweiterung.
+
 ## In Firefox installieren
 
-1. Entpacken Sie `proxy-workbench-extension-firefox-*.zip` in einen Ordner (oder verwenden Sie `dist/extension/firefox`).
+1. Entpacken Sie das Archiv in einen Ordner.
 2. Öffnen Sie `about:debugging#/runtime/this-firefox`.
 3. Klicken Sie auf **Temporäres Add-on laden** und wählen Sie `manifest.json` aus diesem Ordner.
 
-Solange die Erweiterung nicht in den Erweiterungs-Stores veröffentlicht ist, vergisst Firefox temporäre Add-ons nach jedem Neustart. Laden Sie `manifest.json` nach dem erneuten Öffnen von Firefox wieder.
+Firefox behält ein auf diese Weise geladenes Add-on nur, bis Sie den Browser schließen. Nach jedem Start laden Sie `manifest.json` erneut. Das bleibt so, bis die Erweiterung im Store ist.
 
 ## So verwenden Sie die Erweiterung
 
@@ -70,11 +69,20 @@ Solange die Erweiterung nicht in den Erweiterungs-Stores veröffentlicht ist, ve
 
 ## Wenn es nicht funktioniert
 
+- **Der Entwicklermodus kann nicht aktiviert werden.** Die Person, die diesen Computer verwaltet, hat das verboten, und die Erweiterung kann dort nicht geladen werden.
 - **Kein funktionierender Proxy gefunden.** Die Erweiterung hat bis zu 12 Adressen geprüft und den Proxy ausgeschaltet. Wählen Sie ein anderes Land, klicken Sie auf **Liste aktualisieren** oder versuchen Sie es später erneut.
 - **Die Proxy-Liste von GitHub oder den Spiegelservern konnte nicht geladen werden.** Dieses Netzwerk blockiert GitHub und seine Spiegelserver. Verwenden Sie **Mein Proxy** oder **Lokales Gateway**.
 - **Ein Proxy fällt während der Nutzung aus.** Bei kostenlosen Proxys versucht die Erweiterung den nächsten Kandidaten und aktualisiert das Symbol (`...` während der Suche, `ON` bei Verbindung, `X` bei einem Fehler). Ihr eigener Proxy und das lokale Gateway wechseln nie zu einem fremden Server.
 - **Ihre Bank oder eine lokale Website funktioniert nicht.** Fügen Sie ihre Domain unter **Proxy umgehen** hinzu und klicken Sie auf **Speichern**.
 - **Ihr eigener Proxy mit Passwort funktioniert nicht.** Prüfen Sie Benutzername und Passwort und klicken Sie auf **Proxy-Anmeldung erlauben**.
 - **Sie brauchen ein VPN für den ganzen Computer.** Verwenden Sie die Proxy Workbench Desktop-App: [Gesperrte Websites mit einer Taste öffnen](connect.de.md).
+
+## Selbst erstellen
+
+Die Archive werden aus dem Ordner [extensions/browser](https://github.com/DavidVoitenko/proxy-workbench/tree/main/extensions/browser) erstellt. Wenn Sie sie selbst erstellen möchten, nehmen Sie den Quellcode und führen Sie diesen Befehl mit Python 3.11 oder neuer aus. Er erzeugt dieselben Dateien:
+
+```sh
+python3 packaging/build_extension.py --target all --out dist/extension --unpack
+```
 
 Funktioniert etwas nicht? Fragen Sie eine KI oder [schreiben Sie an das Projekt](https://github.com/DavidVoitenko/proxy-workbench/discussions).
