@@ -18,8 +18,8 @@ order: 18
 | [PlayStation（PS5、PS4）](playstation.ja.md)、[Nintendo Switch、Switch 2](nintendo-switch.ja.md)、プロキシ設定のあるテレビ | Androidスマホまたはパソコンのアドレスとポートを使う | はい（またはスマホ） |
 | [Android TV、Google TV、テレビ端末、Fire TV](android-tv.ja.md) | テレビにアプリを直接入れる | いいえ |
 | [Xbox（Series X\|S、One）](xbox.ja.md) | Windowsのホットスポット、Windowsパソコンとのイーサネットケーブル接続、またはルーター | はい、またはルーター |
-| [Apple TV（tvOS）](android-tv.ja.md#tvs-without-android-samsung-lg-and-others) | ルーター、AirPlayで画面全体をミラーリング、またはHDMIケーブル | はい、またはルーター |
-| [Android以外のテレビ（Samsung、LG）](android-tv.ja.md#tvs-without-android-samsung-lg-and-others) | HDMIケーブル、画面全体のミラーリング、またはルーター（プロキシを設定できるのは一部の機種のみ） | はい、またはルーター |
+| [Apple TV（tvOS）](android-tv.ja.md#android非搭載のテレビsamsunglgなど) | ルーター、AirPlayで画面全体をミラーリング、またはHDMIケーブル | はい、またはルーター |
+| [Android以外のテレビ（Samsung、LG）](android-tv.ja.md#android非搭載のテレビsamsunglgなど) | HDMIケーブル、画面全体のミラーリング、またはルーター（プロキシを設定できるのは一部の機種のみ） | はい、またはルーター |
 | 家のすべての機器 | ルーターと自分のサーバーを使う | いいえ |
 
 機器別の短いガイド：[PlayStation](playstation.ja.md) · [Nintendo Switch](nintendo-switch.ja.md) · [Xbox](xbox.ja.md) · [Android TV、Fire TV、Apple TV、Samsung、LG](android-tv.ja.md)。

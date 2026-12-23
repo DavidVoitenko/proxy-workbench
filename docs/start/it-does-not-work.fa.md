@@ -66,6 +66,6 @@ order: 30
 
 - **سیستم اجازه نمی‌دهد برنامه را باز کنید.** [روش امن باز کردن آن](../program/download-warnings.md#if-your-system-warns-about-a-download) را ببینید.
 - **پروکسی‌ها خیلی کم‌اند.** [پروکسی‌های رایگان و سالم پیدا کنید](find-free-proxies.md) را ببینید.
-- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#if-it-did-not-work) یا [iPhone](phone-iphone.md#if-it-did-not-work) را ببینید.
+- **برنامهٔ تلفن کار نمی‌کند.** بخش [Android](phone-android.fa.md#اگر-کار-نکرد) یا [iPhone](phone-iphone.md#if-it-did-not-work) را ببینید.
 
 چیزی کار نمی‌کند؟ از هوش مصنوعی بپرسید یا [برای پروژه بنویسید](https://github.com/DavidVoitenko/proxy-workbench/discussions).

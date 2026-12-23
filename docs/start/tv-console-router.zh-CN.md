@@ -18,8 +18,8 @@ order: 18
 | [PlayStation（PS5、PS4）](playstation.zh-CN.md)、[Nintendo Switch 和 Switch 2](nintendo-switch.zh-CN.md)、可设置代理的电视 | Android 手机或电脑提供的地址和端口 | 需要（或使用手机） |
 | [Android TV、Google TV、电视盒子、Fire TV](android-tv.zh-CN.md) | 直接在电视上安装我们的应用 | 不需要 |
 | [Xbox（Series X|S、One）](xbox.zh-CN.md) | Windows 移动热点、Windows 网线连接或路由器 | 需要，或使用路由器 |
-| [Apple TV（tvOS）](android-tv.zh-CN.md#tvs-without-android-samsung-lg-and-others) | 路由器、AirPlay 镜像整个屏幕或 HDMI 线 | 需要，或使用路由器 |
-| [不带 Android 的电视（Samsung、LG）](android-tv.zh-CN.md#tvs-without-android-samsung-lg-and-others) | HDMI 线、镜像整个屏幕或路由器（只有少数机型可设置代理） | 需要，或使用路由器 |
+| [Apple TV（tvOS）](android-tv.zh-CN.md#没有-android-系统的电视samsunglg-等) | 路由器、AirPlay 镜像整个屏幕或 HDMI 线 | 需要，或使用路由器 |
+| [不带 Android 的电视（Samsung、LG）](android-tv.zh-CN.md#没有-android-系统的电视samsunglg-等) | HDMI 线、镜像整个屏幕或路由器（只有少数机型可设置代理） | 需要，或使用路由器 |
 | 家里所有设备 | 路由器和自己的服务器 | 不需要 |
 
 按设备查看简短指南：[PlayStation](playstation.zh-CN.md) · [Nintendo Switch](nintendo-switch.zh-CN.md) · [Xbox](xbox.zh-CN.md) · [Android TV、Fire TV、Apple TV、Samsung 和 LG](android-tv.zh-CN.md)。

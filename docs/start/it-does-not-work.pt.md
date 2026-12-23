@@ -66,6 +66,6 @@ Qualquer pessoa pode ler sua mensagem. Nunca publique seus links, senhas nem end
 
 - **O sistema não deixa abrir o aplicativo.** Veja [como abri-lo com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Há poucos proxies.** Veja [encontrar proxies gratuitos que funcionam](find-free-proxies.pt.md).
-- **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#if-it-did-not-work) ou [iPhone](phone-iphone.pt.md#if-it-did-not-work).
+- **O aplicativo no celular não funciona.** Veja [Android](phone-android.pt.md#se-não-funcionar) ou [iPhone](phone-iphone.pt.md#se-não-funcionar).
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

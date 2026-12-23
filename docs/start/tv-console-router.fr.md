@@ -18,8 +18,8 @@ Une console ou un téléviseur ne peut pas toujours installer un VPN. Un proxy e
 | [PlayStation (PS5, PS4)](playstation.fr.md), [Nintendo Switch et Switch 2](nintendo-switch.fr.md), téléviseur avec réglage de proxy | Une adresse et un port fournis par un téléphone Android ou un ordinateur | Oui (ou un téléphone) |
 | [Android TV, Google TV, boîtiers et Fire TV](android-tv.fr.md) | Notre application directement sur le téléviseur | Non |
 | [Xbox (Series X|S, One)](xbox.fr.md) | Un point d’accès Windows, un câble Ethernet relié à Windows ou un routeur | Oui, ou un routeur |
-| [Apple TV (tvOS)](android-tv.fr.md#tvs-without-android-samsung-lg-and-others) | Un routeur, la recopie de l’écran entier par AirPlay ou un câble HDMI | Oui, ou un routeur |
-| [Téléviseurs sans Android (Samsung, LG)](android-tv.fr.md#tvs-without-android-samsung-lg-and-others) | Un câble HDMI, la recopie de l’écran entier ou un routeur (proxy sur de rares modèles seulement) | Oui, ou un routeur |
+| [Apple TV (tvOS)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un routeur, la recopie de l’écran entier par AirPlay ou un câble HDMI | Oui, ou un routeur |
+| [Téléviseurs sans Android (Samsung, LG)](android-tv.fr.md#téléviseurs-sans-android--samsung-lg-et-autres) | Un câble HDMI, la recopie de l’écran entier ou un routeur (proxy sur de rares modèles seulement) | Oui, ou un routeur |
 | Toute la maison | Un routeur et votre propre serveur | Non |
 
 Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nintendo-switch.fr.md) · [Xbox](xbox.fr.md) · [Android TV, Fire TV, Apple TV, Samsung et LG](android-tv.fr.md).

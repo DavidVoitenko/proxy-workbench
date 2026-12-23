@@ -66,6 +66,6 @@ order: 30
 
 - **لا يسمح النظام بفتح التطبيق.** راجع [طريقة فتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **عدد البروكسيات قليل.** راجع [اعثر على بروكسيات مجانية تعمل](find-free-proxies.md).
-- **لا يعمل التطبيق على الهاتف.** راجع [Android](phone-android.ar.md#if-it-did-not-work) أو [iPhone](phone-iphone.md#if-it-did-not-work).
+- **لا يعمل التطبيق على الهاتف.** راجع [Android](phone-android.ar.md#إذا-لم-يعمل) أو [iPhone](phone-iphone.md#if-it-did-not-work).
 
 هل هناك شيء لا يعمل؟ اسأل مساعدًا ذكيًا أو [اكتب إلى المشروع](https://github.com/DavidVoitenko/proxy-workbench/discussions).
