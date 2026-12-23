@@ -1,0 +1,16 @@
+    <!-- Page: everything the application can do, by what a person wants. Filled by app/all-tools.js -->
+    <section class="page" id="page-tools">
+      <div class="shell-home shell-home-tools">
+        <div class="shell-hero shell-hero-compact">
+          <h1 data-i18n="nav.tools">Tools</h1>
+          <div class="tools-search">
+            <svg class="pw-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="tools-query" autocomplete="off" spellcheck="false" maxlength="120" aria-label="What do you want to do?" data-i18n-aria-label="alltools.ask" placeholder="What do you want to do?" data-i18n-placeholder="alltools.ask">
+            <button type="button" id="tools-clear" aria-label="Clear the search" data-i18n-aria-label="alltools.clear" hidden><svg class="pw-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <nav class="tools-jump" id="tools-jump" aria-label="Tools" data-i18n-aria-label="nav.tools"></nav>
+        </div>
+        <p class="tools-none" id="tools-none" role="status"></p>
+        <div id="tools-groups" data-tool-exclude></div>
+      </div>
+    </section>

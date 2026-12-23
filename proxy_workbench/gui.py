@@ -448,6 +448,8 @@ class App(
                          all_columns=list(ALL_COLUMNS))
             if getattr(self, 'system_proxy', None) is not None:
                 state['system_proxy'] = self.system_proxy.status()
+            if getattr(self, '_unblock', None) is not None:
+                state['line_check'] = True          # Speed and cleanliness of proxies are measured by that service.
             if getattr(self, 'damaged_files', None):
                 state['damaged_files'] = list(self.damaged_files)
             if not active and self.job.get('exit_code', 0) not in (0, 130):

@@ -90,6 +90,7 @@ class Connection:
     """One live connection. No host or address, only what the runtime needs."""
     id: str
     chain: tuple                    # Exit first, outer groups after it.
+    rule: str = ''                  # The name of our own rule set that has sent it there.
 
 
 @dataclass(frozen=True)
@@ -258,7 +259,8 @@ class Controller:
 
     def connections(self):
         rows = self._object('/connections').get('connections') or []
-        return [Connection(row['id'], tuple(row.get('chains') or ())) for row in rows
+        return [Connection(row['id'], tuple(row.get('chains') or ()),
+                           str(row.get('rulePayload') or '') if row.get('rule') == 'RuleSet' else '') for row in rows
                 if type(row) is dict and type(row.get('id')) is str and _ID.fullmatch(row['id'])]
 
     def close_all(self):
@@ -272,6 +274,10 @@ class Controller:
         for row in rows:
             self._done('DELETE', '/connections/' + row.id)
         return len(rows)
+
+    def close_rule(self, name):
+        """Close what a rule set has sent past everything else."""
+        self.close_rows([row.id for row in self.connections() if row.rule == name])
 
     def others(self, group, keep):
         """What goes through `group` and not through `keep` now, for `close_rows`."""

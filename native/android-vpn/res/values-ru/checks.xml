@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="shows_address">Сайты увидят ваш настоящий адрес. Всё равно проверить?</string>
+    <string name="site_server_opens">Через этот сервер открывается</string>
+    <string name="site_server_refuses">Сайт не принимает адрес этого сервера</string>
+    <string name="site_find">Найти сервер, который открывает этот сайт</string>
+    <string name="site_direct">Проверить без сервера</string>
+    <string name="site_direct_opens">Без сервера сайт тоже открывается</string>
+    <string name="trouble_site_silent">Этот сайт не открылся ни через один проверенный сервер. Часто помогает свой прокси с домашним адресом.</string>
+    <string name="note_closed">Серверы не отвечают, интернет закрыт</string>
+    <string name="note_closed_more">Приложение ищет дальше. Без сервера сайты увидят ваш адрес.</string>
+    <string name="note_closed_search">Приложение ищет дальше.</string>
+    <string name="note_open">Открыть без сервера</string>
+    <string name="sign_in_past">Мимо VPN идёт только эта страница</string>
+    <string name="trouble_clock">Дата или время на телефоне неверны, поэтому сайты не открываются.</string>
+    <string name="help_date">Открыть настройки даты</string>
+    <string name="health_clock">На телефоне неверная дата</string>
+    <string name="auto_step_block">Чтобы адрес не был виден ни секунды, включите и «Блокировать соединения без VPN»</string>
+    <string name="auto_block_hint">Приложения, которые вы оставили без VPN, тогда будут без интернета. Чтобы всё это выключить, откройте то же место.</string>
+    <string name="auto_is_on">«Постоянная VPN» включена</string>
+    <string name="auto_is_locked">«Постоянная VPN» включена, мимо VPN ничего не идёт</string>
+    <string name="auto_silent">Уведомления выключены</string>
+    <string name="auto_silent_hint">Вы не узнаете, если VPN отключится</string>
+    <string name="auto_battery">VPN выключается сам?</string>
+    <string name="auto_battery_hint">Разрешите приложению работать без ограничений батареи</string>
+    <string name="routes_lock">И когда приложение не работает</string>
+    <string name="routes_lock_hint">Это умеет только сам Android</string>
+    <string name="review_over">В списке помещается до %1$s серверов. Не добавлено: %2$s.</string>
+    <string name="review_add_alive">Добавить рабочие: %1$s</string>
+    <string name="review_add_all">Добавить все: %1$s</string>
+</resources>

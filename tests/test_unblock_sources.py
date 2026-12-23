@@ -2,6 +2,7 @@ import asyncio
 import base64
 from collections import namedtuple
 import contextlib
+from dataclasses import replace
 import datetime
 import gzip
 import http.client
@@ -97,12 +98,34 @@ class Catalog(Case):
                 self.assertGreater(item.nodes, 0)
                 self.assertTrue(item.mirrors, 'one blocked host must not switch the list off')
         self.assertTrue(any(item.purpose == 'whitelist' and item.region == 'ru' for item in items))
+        # The first press reads no more than before: what was added for a choice of a country comes last and is marked.
+        late = [item.late for item in items]
+        self.assertEqual(late, sorted(late))
+        self.assertLessEqual(late.count(False), 19)
+
+    def test_the_lists_by_country_are_hidden_from_a_reader_that_does_not_know_them(self):
+        data = json.loads(public_nodes.CATALOG.read_text(encoding='utf-8'))
+        self.assertEqual(data['schema'], 1)
+        self.assertNotIn('{CC}', json.dumps(data['sources']))
+        self.assertFalse([row['id'] for row in data['sources'] if 'places' in row])
+        for item in public_nodes.catalog():
+            if not item.places:
+                continue
+            with self.subTest(item.id):
+                self.assertTrue(item.late, 'one request for each country is too much for a first press')
+                self.assertTrue(all('{CC}' in url for url in (item.url, *item.mirrors)))
+                self.assertEqual(list(item.places), sorted(set(item.places)))
+                one = item.of('NZ')
+                self.assertEqual((one.places, '{CC}' in ''.join((one.url, *one.mirrors))), ((), False))
+                self.assertIn('/NZ/', one.url)
 
     def test_a_source_needs_https_and_a_known_format(self):
         good = dict(id='mine', url='https://a.example/x', format='links', homepage='https://a.example/',
                     checked='2026-12-22')
         Source(**good)
-        for change in ({'url': 'http://a.example/x'}, {'format': 'exe'}, {'id': 'A b'}, {'mirrors': ('ftp://a/x',)}):
+        Source(**dict(good, url='https://a.example/{CC}/x', places=('NZ', 'UA')))
+        for change in ({'url': 'http://a.example/x'}, {'format': 'exe'}, {'id': 'A b'}, {'mirrors': ('ftp://a/x',)},
+                       {'url': 'https://a.example/{CC}/x'}, {'places': ('nz',)}, {'places': ('../..',)}):
             with self.subTest(change), self.assertRaises(UnblockError):
                 Source(**dict(good, **change))
 
@@ -258,6 +281,88 @@ class Collect(Case):
     def xhttp(**download):
         """The core takes replies of such a node from a second server with TLS settings of its own."""
         return make('up.example', network='xhttp', **{'xhttp-opts': {'path': '/', 'download-settings': download}})
+
+    def test_late_lists_are_read_only_when_many_servers_are_wanted(self):
+        answers = {name: lines(f'{name}.example') for name in ('aa', 'bb')}
+        first, second = sources('aa', 'bb')
+        with mock.patch.object(public_nodes, 'catalog', lambda: (first, replace(second, late=True))):
+            for limit, asked in ((600, 1), (public_nodes.MAX_NODES - 1, 1), (public_nodes.MAX_NODES, 2)):
+                with self.subTest(limit):
+                    result = self.collect(answers, None, limit=limit)
+                    self.assertEqual((len(self.asked), len(result.reports), result.complete), (asked, asked, True))
+            self.collect(answers, ['bb'], limit=1)              # Chosen by name it is always read.
+            self.assertEqual(self.asked, ['https://bb.example/list'])
+
+    def test_a_list_by_country_names_the_country_of_its_servers(self):
+        """The country is in the address only. Whoever wrote the title elsewhere has not looked, so it gives way."""
+        places = Source('aa', 'https://aa.example/{CC}', 'links', 'https://aa.example/', '2026-12-22',
+                        mirrors=('https://bb.example/{CC}',), late=True, places=('CZ', 'NZ', 'UA'))
+        plain, = sources('cc')
+        pages = {'https://aa.example/CZ': b'', 'https://bb.example/CZ': UnblockError('source_not_found', 404),
+                 'https://aa.example/NZ': UnblockError('source_timeout'),
+                 'https://bb.example/NZ': b'node one.example 443 a vmess-1\nnode two.example 443 b vmess-2',
+                 'https://aa.example/UA': b'node three.example 443 c ' + b'x' * 200,
+                 'https://bb.example/UA': b'node three.example 443 c ' + b'x' * 200,
+                 'https://cc.example/list': b'node two.example 443 b DE-1\nnode four.example 443 d FR-1'}
+
+        async def fetch(url):
+            if isinstance(pages[url], BaseException):
+                raise pages[url]
+            return pages[url]
+
+        result = asyncio.run(collect(fetch, consent=True, sources=[plain, places]))
+        self.assertEqual({node.server: node.name[:10] for node in result.nodes}, {
+            'one.example': '\U0001F1F3\U0001F1FF vmess-1', 'two.example': '\U0001F1F3\U0001F1FF vmess-2',
+            'three.example': '\U0001F1FA\U0001F1E6 xxxxxxx', 'four.example': 'FR-1'})
+        self.assertTrue(all(len(node.name) <= 128 and node.source == 'public' for node in result.nodes))
+        # A country without servers today is no failure, and the whole list has one report.
+        self.assertEqual([(row.id, row.state, row.nodes) for row in result.reports], [('cc', 'ok', 2), ('aa', 'ok', 3)])
+        self.assertTrue(result.complete)
+        pages.update(dict.fromkeys([url for url in pages if '/cc.' not in url], UnblockError('source_timeout')))
+        result = asyncio.run(collect(fetch, consent=True, sources=[plain, places]))
+        self.assertEqual([(row.id, row.state, row.code) for row in result.reports],
+                         [('cc', 'ok', None), ('aa', 'failed', 'source_timeout')])
+
+    def test_countries_that_do_not_answer_take_nothing_away(self):
+        """What has arrived is used, and the rest is not taken for countries without servers."""
+        places = Source('aa', 'https://aa.example/{CC}', 'links', 'https://aa.example/', '2026-12-22', late=True,
+                        places=('CZ', 'NZ', 'UA'))
+
+        async def fetch(url):
+            if url.endswith('CZ'):
+                raise UnblockError('source_not_found', 404)
+            if url.endswith('UA'):
+                if refused:
+                    raise UnblockError('source_http_error', 429)
+                await asyncio.sleep(60)
+            return lines('one.example')
+
+        for refused, code in ((True, 'source_http_error'), (False, 'source_timeout')):
+            with self.subTest(code):
+                result = asyncio.run(collect(fetch, consent=True, sources=[places], timeout=.3))
+                self.assertEqual(servers(result.nodes), ['one.example'])
+                self.assertEqual([(row.state, row.code, row.nodes) for row in result.reports], [('ok', code, 1)])
+                self.assertFalse(result.complete)       # So the servers of yesterday stay.
+
+    def test_a_cancelled_reading_of_countries_ends(self):
+        places = Source('aa', 'https://aa.example/{CC}', 'links', 'https://aa.example/', '2026-12-22', late=True,
+                        places=('NZ', 'UA'))
+        ended = []
+
+        async def fetch(url):
+            try:
+                await asyncio.sleep(60)
+            finally:
+                ended.append(url)
+
+        async def scenario():
+            task = asyncio.create_task(collect(fetch, consent=True, sources=[places]))
+            await asyncio.sleep(.1)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        asyncio.run(scenario())
+        self.assertEqual(len(ended), 2)
 
     def test_choice_and_limit_are_checked(self):
         for options, code in (({'sources': ['nope']}, 'unknown_source'), ({'sources': []}, 'unknown_source'),
