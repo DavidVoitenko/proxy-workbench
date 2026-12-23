@@ -650,4 +650,6 @@
     <string name="proxies_old">%1$s dk önce denetlendi. Bazıları artık çalışmıyor olabilir.</string>
     <string name="proxies_how">Bir proxy, ancak içinden gerçek sertifikalı güvenli bir sayfa iki kez açıldıktan sonra bu listeye eklenir. Ülke, sitenin gördüğü ülkedir. Saniye ne kadar azsa yanıt o kadar hızlıdır.</string>
     <string name="proxies_sources">Adresler şu açık listelerden alınıyor:</string>
+    <string name="apk_device">Geliştiricilerden, ancak başka tür bir cihaz için. Burada kullanılamaz.</string>
+    <string name="scan_no_camera">Bu cihazda kamera yok. Kodun resmini veya bir dosyayı açın.</string>
 </resources>

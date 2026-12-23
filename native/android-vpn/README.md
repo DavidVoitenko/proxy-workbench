@@ -1,8 +1,8 @@
 # Workbench VPN for Android
 
 Standalone GPL-3.0-only source project, package `org.proxyworkbench.vpn`.
-The app is for **arm64-v8a devices running Android 10 (API 29) or later** and
-speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
+The app is for **devices running Android 10 (API 29) or later**, with a package each for arm64-v8a, armeabi-v7a and x86_64,
+also for [televisions](#television-and-other-processors), and speaks 18 languages, the 12 of the desktop app among them. It needs no desktop process, account
 or local proxy port. What a person does with it is described in
 [Workbench VPN for Android](../../docs/personal-vpn-android.md). It has three
 independent parts:
@@ -605,11 +605,49 @@ with the Open internet tab of the desktop and the list of permissions with the
 reviewed one. A phone with a language that is not among the 12 gets English, or
 Russian where that is understood more often. `resources.arsc` holds all of it.
 
+## Television and other processors
+
+`ABIS` names the packages that `build.sh` makes. Everything but the core is the same in all of them, also the `versionCode`.
+
+| `ABIS` | File | Devices |
+| --- | --- | --- |
+| `arm64-v8a` (default) | `…-android-arm64.apk` | nearly every phone |
+| `armeabi-v7a` | `…-android-armv7.apk` | older and small phones, most TV boxes |
+| `x86_64` | `…-android-x86_64.apk` | Chromebooks, emulators |
+
+```sh
+OUT_DIR="$(mktemp -d)" NDK=/path/to/ndk ABIS="arm64-v8a armeabi-v7a x86_64" ./build.sh --test-only
+```
+
+Go links a program for Android on ARM64 by itself. For the other two it needs the C compiler of the Android NDK. Only the start of a
+thread comes from C then: names and users stay in Go (`netgo`, `osusergo`), so all three behave alike. The segments of every core
+have an alignment of 16 KiB.
+
+**Updates.** `Updates.installed()` takes the kind of the package from the folder of its core, never from what the device understands:
+an ARM64 phone can also run the 32-bit package. `Updates.judge()` compares the folders of `lib/` in the file and in the installed app, so a
+mirror cannot hand out another kind.
+
+**The remote control.** `Remote.java` draws the light around the control that has the focus, gives it to the bright button of a page
+first (`setFocusedByDefault`), returns it to the same row after Back or when a list is filled again, and ignores OK for 450 ms
+after a new page or after the light had to move to another control by itself, so a double press never answers the question about shared
+servers and never cancels the search that it has started. With a finger on the screen it does nothing. New controls need no code for
+this as long as they come from `Ui` or `Parts`. On a television the window has margins of 48 and 27 dp.
+
+`tests/device/remote.py` walks through the app with keys on an emulator. The workflow `android-tv.yml` does it on images of
+Android TV, Google TV with memory pages of 16 KiB, and a phone with Android 10, all x86_64, and runs the tests of the core as a 32-bit program. The package
+for armeabi-v7a is only built there, because no emulator runs it.
+
+**Why not Android 8 and 9.** D8 names what is missing below API 29 (`tests/levels`, with another `setMinApiLevel`). For Android 9: `DnsResolver` (`Look.resolve`),
+`VpnService.Builder.setMetered` and `VpnService.isLockdownEnabled`, on which "always hide my address" and the words about a closed
+network rest. Android 8 adds `SigningInfo` for the certificate of an update, `ImageDecoder`, `Typeface.create` with a weight,
+`DisplayCutout` and headings for TalkBack. Below Java, the ARM64 core uses a place in the memory of a thread that Android keeps free for apps since version 10.
+Without the NDK it would overwrite somebody else's there.
+
 ## Private pool quick start
 
 1. **Requirements.** You need your own Trojan/TLS server(s), a public IPv4
    DNS resolver reachable from those servers over TCP and UDP port 53, and
-   an arm64-v8a Android 10+ device.
+   an Android 10+ device.
 2. **App build.** Use
    [Build and test](#build-and-test),
    [Build a disposable test APK](#build-a-disposable-test-apk), or
@@ -797,8 +835,8 @@ python3 release/seeds.py /path/to/seed_servers.json --engine /path/to/engine
 runs it, and keeps up to 240 of many kinds and places. This makes hundreds of short connections to servers of strangers.
 Without a network the file is empty.
 
-Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`
-(only the verified entries of `PAYLOAD` in `release/release.py`, v2/v3 signatures only, no
+Outputs are `workbench-vpn-VERSION-android-arm64.apk` and `.apk.sha256`, and the same for every other package in `ABIS`
+(only the verified entries of `contents()` in `release/release.py`, v2/v3 signatures only, no
 `android:testOnly` or `android:debuggable`). For CI (real tag push by the
 repository owner only), `apksigner` verification against
 `release/certificate.sha256`, attestation and `keytool` validity checks,

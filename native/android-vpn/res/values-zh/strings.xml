@@ -650,4 +650,6 @@
     <string name="proxies_old">%1$s 分钟前检查。部分代理可能已无法使用。</string>
     <string name="proxies_how">代理只有在通过它两次成功打开带有有效证书的受保护网页后，才会列入此列表。国家/地区是网站识别到的国家/地区。秒数越少，响应越快。</string>
     <string name="proxies_sources">地址来自以下公开列表：</string>
+    <string name="apk_device">这是开发者提供的应用，但适用于其他类型的设备，无法在此使用。</string>
+    <string name="scan_no_camera">此设备没有摄像头。请打开包含二维码的图片或文件。</string>
 </resources>

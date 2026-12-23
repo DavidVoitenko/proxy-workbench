@@ -24,6 +24,7 @@
     <string name="allowed_unclear">Could not find out whether only allowed sites open here. Check the connection and try again.</string>
     <string name="allowed_yes">Only approved sites open in this network now. Try another network, such as Wi-Fi at home.</string>
     <string name="apk_damaged">The app file is damaged or was changed. Do not install it.</string>
+    <string name="apk_device">From the developers, but for another kind of device. It does not fit here.</string>
     <string name="apk_newer">A newer version from the developers. The signature is right.</string>
     <string name="apk_older">From the developers, but not newer than yours.</string>
     <string name="apk_other">Another app. Nobody here knows who made it.</string>
@@ -509,6 +510,7 @@
     <string name="scan_broken">The camera did not open. Close other apps that use it, or choose a picture with the code.</string>
     <string name="scan_hint">Point the camera at the QR code.</string>
     <string name="scan_left">Still missing: %1$s.</string>
+    <string name="scan_no_camera">This device has no camera. Open a picture of the code or a file.</string>
     <string name="scan_nothing">No QR code was found in the picture. Choose a sharper one.</string>
     <string name="scan_other">This code belongs to another set. Show the codes of one set.</string>
     <string name="scan_permission">The camera works only on this page. No pictures are saved.</string>

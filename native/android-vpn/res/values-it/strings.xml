@@ -650,4 +650,6 @@
     <string name="proxies_old">Verificati %1$s min fa. Alcuni potrebbero non funzionare più.</string>
     <string name="proxies_how">Un proxy entra in questo elenco solo dopo aver aperto due volte una pagina protetta con un certificato valido. Il paese è quello rilevato dal sito. Meno secondi significa una risposta più rapida.</string>
     <string name="proxies_sources">Gli indirizzi provengono da questi elenchi pubblici:</string>
+    <string name="apk_device">È degli sviluppatori, ma per un altro tipo di dispositivo. Qui non è compatibile.</string>
+    <string name="scan_no_camera">Questo dispositivo non ha una fotocamera. Apri un’immagine del codice o un file.</string>
 </resources>

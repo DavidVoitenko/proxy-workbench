@@ -105,7 +105,11 @@ public final class ShareFiles extends ContentProvider {
         throw new FileNotFoundException();
     }
 
-    @Override public boolean onCreate() { return true; }
+    /** Android makes a provider before everything else in the process, so the names of the packages are right from the start. */
+    @Override public boolean onCreate() {
+        Updates.installed(getContext().getApplicationInfo().nativeLibraryDir);
+        return true;
+    }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new FileNotFoundException();

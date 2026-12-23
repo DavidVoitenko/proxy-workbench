@@ -650,4 +650,6 @@
     <string name="proxies_old">%1$s분 전에 확인했어요. 일부는 작동을 멈췄을 수 있어요.</string>
     <string name="proxies_how">보호된 페이지가 유효한 인증서와 함께 두 번 열려야 프록시가 목록에 추가돼요. 국가는 사이트에 표시된 국가예요. 초가 짧을수록 응답이 빨라요.</string>
     <string name="proxies_sources">주소 출처인 공개 목록:</string>
+    <string name="apk_device">개발자가 제공한 앱이지만 다른 기기용이라 여기서는 사용할 수 없어요.</string>
+    <string name="scan_no_camera">이 기기에는 카메라가 없어요. 코드가 있는 이미지나 파일을 여세요.</string>
 </resources>

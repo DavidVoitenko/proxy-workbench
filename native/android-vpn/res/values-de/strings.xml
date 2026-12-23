@@ -650,4 +650,6 @@
     <string name="proxies_old">Vor %1$s Min. geprüft. Manche funktionieren vielleicht nicht mehr.</string>
     <string name="proxies_how">Ein Proxy wird erst in diese Liste aufgenommen, wenn sich darüber zweimal eine geschützte Seite mit gültigem Zertifikat öffnen ließ. Angezeigt wird das Land, das eine Website erkannt hat. Weniger Sekunden bedeuten eine schnellere Antwort.</string>
     <string name="proxies_sources">Die Adressen stammen aus diesen öffentlichen Listen:</string>
+    <string name="apk_device">Von den Entwicklern, aber für einen anderen Gerätetyp. Diese App passt hier nicht.</string>
+    <string name="scan_no_camera">Dieses Gerät hat keine Kamera. Öffnen Sie ein Bild des Codes oder eine Datei.</string>
 </resources>

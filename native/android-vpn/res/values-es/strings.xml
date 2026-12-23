@@ -650,4 +650,6 @@
     <string name="proxies_old">Comprobados hace %1$s min. Es posible que algunos ya no funcionen.</string>
     <string name="proxies_how">Un proxy solo aparece en esta lista si una página protegida con un certificado válido se ha abierto dos veces a través de él. Se indica el país que vio el sitio. Cuantos menos segundos, más rápida es la respuesta.</string>
     <string name="proxies_sources">Las direcciones proceden de estas listas públicas:</string>
+    <string name="apk_device">Es de los desarrolladores, pero para otro tipo de dispositivo. No sirve para este.</string>
+    <string name="scan_no_camera">Este dispositivo no tiene cámara. Abra una imagen del código o un archivo.</string>
 </resources>

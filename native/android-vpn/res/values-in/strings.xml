@@ -650,4 +650,6 @@
     <string name="proxies_old">Diperiksa %1$s menit lalu. Beberapa mungkin sudah tidak berfungsi.</string>
     <string name="proxies_how">Proxy masuk ke daftar ini hanya setelah halaman terlindungi dengan sertifikat asli berhasil dibuka dua kali melaluinya. Negara menunjukkan lokasi yang dilihat situs. Makin sedikit detik, makin cepat responsnya.</string>
     <string name="proxies_sources">Alamat berasal dari daftar terbuka ini:</string>
+    <string name="apk_device">Dari pengembang, tetapi untuk jenis perangkat lain. Tidak cocok untuk perangkat ini.</string>
+    <string name="scan_no_camera">Perangkat ini tidak memiliki kamera. Buka gambar kode atau file.</string>
 </resources>

@@ -104,7 +104,8 @@ final class Parts {
         bar.setClipChildren(false);
         page.addView(bar, from, Ui.wide(0));
         View side = back ? square(bar, "back", Lang.t("back"), 48, app::onBackPressed) : new View(app);
-        if (!back) bar.addView(side, new LinearLayout.LayoutParams(0, dp(48)));
+        if (back) side.setId(android.R.id.home);
+        else bar.addView(side, new LinearLayout.LayoutParams(0, dp(48)));
         LinearLayout sign = new LinearLayout(app);
         sign.setGravity(Gravity.CENTER);
         bar.addView(sign, new LinearLayout.LayoutParams(0, dp(Ui.BAR), 1));
@@ -595,6 +596,7 @@ final class Parts {
         button.setMinHeight(dp(64));
         button.setMinimumHeight(dp(64));
         button.setTextColor(0xFF03150F);
+        button.setFocusedByDefault(true);
         button.setBackground(new Pane(this, Pane.MAIN, 24, null));
         button.setLayoutParams(Ui.wide(dp(18)));
         return button;
@@ -651,6 +653,7 @@ final class Parts {
         if (Integer.valueOf(now).equals(button.getTag())) return;
         button.setTag(now);
         boolean bright = style == Ui.PRIMARY && on;
+        button.setFocusedByDefault(bright);
         button.setAlpha(on ? 1 : .5f);
         button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
             : style == Ui.TONAL ? ui.accent() : ui.text());

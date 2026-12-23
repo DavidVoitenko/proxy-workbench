@@ -650,4 +650,6 @@
     <string name="proxies_old">Đã kiểm tra %1$s phút trước. Một số proxy có thể đã ngừng hoạt động.</string>
     <string name="proxies_how">Proxy chỉ được thêm vào danh sách sau khi một trang được bảo vệ bằng chứng chỉ hợp lệ mở thành công qua proxy đó hai lần. Quốc gia là nơi trang web nhận diện được. Số giây càng ít thì phản hồi càng nhanh.</string>
     <string name="proxies_sources">Địa chỉ được lấy từ các danh sách công khai này:</string>
+    <string name="apk_device">Từ nhà phát triển, nhưng dành cho loại thiết bị khác nên không dùng được ở đây.</string>
+    <string name="scan_no_camera">Thiết bị này không có camera. Hãy mở ảnh mã hoặc một tệp.</string>
 </resources>

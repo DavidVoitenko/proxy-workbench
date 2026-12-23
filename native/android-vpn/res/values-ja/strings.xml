@@ -650,4 +650,6 @@
     <string name="proxies_old">%1$s分前に確認しました。現在は動作しないものもあります。</string>
     <string name="proxies_how">正規の証明書がある保護されたページを2回開けたプロキシだけが、このリストに表示されます。国はサイト側で確認されたものです。秒数が短いほど応答が速いことを示します。</string>
     <string name="proxies_sources">アドレスの取得元となる公開リスト：</string>
+    <string name="apk_device">開発元が提供するアプリですが、別の種類の端末向けです。この端末では使えません。</string>
+    <string name="scan_no_camera">この端末にはカメラがありません。コードの画像またはファイルを開いてください。</string>
 </resources>
