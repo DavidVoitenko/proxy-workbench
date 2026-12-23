@@ -6,6 +6,8 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
@@ -13,6 +15,7 @@ import org.proxyworkbench.vpn.search.Finds;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Parts;
@@ -26,6 +29,10 @@ final class CountryScreen extends Screen {
     private LinearLayout state, list;
     private TextView busy;
     private TextView extra;
+    private TextView serversHeading;
+    private final List<String> shownKeys = new ArrayList<>();
+    private final List<String> shownSigs = new ArrayList<>();
+    private String lastUsing;
     private String shape, rows;
     private boolean asked;      // more servers have been looked for since this page was opened
 
@@ -56,6 +63,10 @@ final class CountryScreen extends Screen {
         state = part();
         state.setMinimumHeight(p.dp(156));
         list = p.column(page);
+        shownKeys.clear();
+        shownSigs.clear();
+        serversHeading = null;
+        lastUsing = null;
         shape = rows = null;
     }
 
@@ -136,6 +147,12 @@ final class CountryScreen extends Screen {
         LinearLayout.LayoutParams wp = Ui.share();
         wp.setMarginStart(p.dp(12));
         word.setLayoutParams(wp);
+        Countries.Speed activeSpeed = Countries.Speed.of(Model.now(app).ms);
+        if (activeSpeed != Countries.Speed.UNKNOWN && !p.large()) {
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+            sp.setMarginStart(p.dp(8));
+            head.addView(CountriesScreen.signalWithWord(ui, activeSpeed, false), sp);
+        }
         state.addView(head, Ui.wide(p.dp(12)));
         if (now.hidden) p.lead(state, t("address_hidden"), false); // the headline has the country already
         if (now.vain) p.hint(state, "help", Face.word("no_other"), Parts.AMBER);
@@ -186,50 +203,99 @@ final class CountryScreen extends Screen {
         for (Countries.Country item : now.near) {
             LinearLayout row = p.bare(near, () -> open(app, item.code));
             p.flag(row, item.code, p.large() ? 36 : Parts.TILE);
-            p.text(row, item.name(), item.speed().word());
+            p.text(row, item.name(), p.large() ? item.speed().word() : "");
+            if (!p.large() && item.speed() != Countries.Speed.UNKNOWN) {
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+                sp.setMarginStart(p.dp(8));
+                row.addView(CountriesScreen.signalWithWord(ui, item.speed(), false), sp);
+            }
             p.arrow(row);
         }
         p.second(state, Face.word("seek_more"), () -> Model.hunt(app, code, null, false));
     }
 
-    /** What was found here before, or just now. A star makes a server the first one to try. */
+    /** What was found here before, or just now. The server in use stays first; new finds fade in without jumping. */
     private void servers(Countries.Place now) {
+        List<Finds.Found> ordered = Polish.orderServers(now.servers, now.using);
+        int count = Math.min(SERVERS, ordered.size());
         StringBuilder version = new StringBuilder().append(now.using);
-        int count = Math.min(SERVERS, now.servers.size());
-        for (Finds.Found row : now.servers.subList(0, count)) version.append(':').append(row.node.key, 0, 16).append(row.star).append(pace(row));
-        if (version.toString().equals(rows)) return;
-        int prevY = app.place();
-        rows = version.toString();
-        list.removeAllViews();
-        if (count == 0) return;
-        p.section(list, Face.word("found", now.servers.size()));
         for (int i = 0; i < count; i++) {
-            Finds.Found item = now.servers.get(i);
-            String key = item.node.key, name = Face.word("server", i + 1);
-            boolean used = key.equals(now.using);
-            LinearLayout row = p.bare(list, used ? null : () -> Model.hunt(app, code, key, false));
-            if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
-            row.setSelected(used);
-            row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN, used),
-                new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
-            LinearLayout words = p.text(row, name, brief(item));
-            row.setContentDescription(used ? Lang.join(name + ".", t("health_connected") + ".", pace(item)) : Lang.join(name + ".", pace(item)));
-            if (used) {
-                p.bright(words);
-                View mark = new View(app);
-                mark.setBackground(new Parts.Mark(p, true));
-                LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
-                mp.setMarginStart(p.dp(8));
-                row.addView(mark, mp);
+            Finds.Found row = ordered.get(i);
+            version.append(':').append(row.node.key, 0, Math.min(16, row.node.key.length())).append(row.star).append(brief(row));
+        }
+        if (version.toString().equals(rows)) return;
+
+        // Soft incremental append when only new servers arrived at the tail.
+        boolean canAppend = count > shownKeys.size() && !shownKeys.isEmpty()
+            && serversHeading != null && java.util.Objects.equals(now.using, lastUsing);
+        if (canAppend) {
+            for (int i = 0; i < shownKeys.size(); i++) {
+                Finds.Found item = ordered.get(i);
+                String sig = item.star + ":" + brief(item);
+                if (!shownKeys.get(i).equals(item.node.key) || !shownSigs.get(i).equals(sig)) {
+                    canAppend = false;
+                    break;
+                }
             }
-            ImageView star = p.iconButton(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), () -> {
-                Known.star(app, key, !item.star);
-                refresh();
-            });
-            star.setSelected(item.star);
-            p.iconButton(row, "dots", Face.word("about", name), () -> app.open(new ServerScreen(code, key, name)));
+        }
+        rows = version.toString();
+        lastUsing = now.using;
+        if (canAppend) {
+            Ui.put(serversHeading, Face.word("found", now.servers.size()));
+            for (int i = shownKeys.size(); i < count; i++) {
+                Finds.Found item = ordered.get(i);
+                LinearLayout row = addServerRow(now, item, i);
+                shownKeys.add(item.node.key);
+                shownSigs.add(item.star + ":" + brief(item));
+                if (Ui.motion()) {
+                    row.setAlpha(0f);
+                    row.animate().alpha(1f).setDuration(180).setInterpolator(Ui.EASE).start();
+                }
+            }
+            return;
+        }
+
+        int prevY = app.place();
+        list.removeAllViews();
+        shownKeys.clear();
+        shownSigs.clear();
+        serversHeading = null;
+        if (count == 0) return;
+        serversHeading = p.section(list, Face.word("found", now.servers.size()));
+        for (int i = 0; i < count; i++) {
+            Finds.Found item = ordered.get(i);
+            addServerRow(now, item, i);
+            shownKeys.add(item.node.key);
+            shownSigs.add(item.star + ":" + brief(item));
         }
         if (prevY > 0) app.place(prevY);
+    }
+
+    private LinearLayout addServerRow(Countries.Place now, Finds.Found item, int index) {
+        String key = item.node.key, name = Face.word("server", index + 1);
+        boolean used = key.equals(now.using);
+        LinearLayout row = p.bare(list, used ? null : () -> Model.hunt(app, code, key, false));
+        if (used) row.setBackground(new Parts.Pane(p, Parts.Pane.SELECTED, Ui.RADIUS_CARD, null));
+        row.setSelected(used);
+        row.addView(new CountriesScreen.Signal(ui, item.fresh(System.currentTimeMillis()) ? Countries.Speed.of(item.ms) : Countries.Speed.UNKNOWN, used),
+            new LinearLayout.LayoutParams(p.dp(32), p.dp(24)));
+        LinearLayout words = p.text(row, name, brief(item));
+        row.setContentDescription(used ? Lang.join(name + ".", t("health_connected") + ".", pace(item)) : Lang.join(name + ".", pace(item)));
+        if (used) {
+            p.bright(words);
+            View mark = new View(app);
+            mark.setBackground(new Parts.Mark(p, true));
+            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(p.dp(Parts.MARK), p.dp(Parts.MARK));
+            mp.setMarginStart(p.dp(8));
+            row.addView(mark, mp);
+        }
+        ImageView star = p.iconButton(row, item.star ? "starred" : "star", Face.word(item.star ? "unstar" : "star"), () -> {
+            Known.star(app, key, !item.star);
+            refresh();
+        });
+        star.setSelected(item.star);
+        p.iconButton(row, "dots", Face.word("about", name), () -> app.open(new ServerScreen(code, key, name)));
+        return row;
     }
 
     /** "340 ms · checked 5 min ago" */
@@ -248,6 +314,9 @@ final class CountryScreen extends Screen {
         long now = System.currentTimeMillis();
         if (!row.fresh(now)) return Face.word("untested");
         String when = words.apply(Math.max(0, now - row.at) / 60_000);
-        return row.ms <= 0 ? when : Lang.t("ms", row.ms) + " · " + when;
+        if (row.ms <= 0) return when;
+        String speedWord = Countries.Speed.of(row.ms).word();
+        String time = Lang.t("ms", row.ms) + " · " + when;
+        return speedWord.isEmpty() ? time : speedWord + " · " + time;
     }
 }

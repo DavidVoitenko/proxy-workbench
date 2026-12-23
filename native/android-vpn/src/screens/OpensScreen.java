@@ -2,35 +2,51 @@
 package org.proxyworkbench.vpn.screens;
 
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.List;
 import org.proxyworkbench.vpn.check.ServiceDesk;
 import org.proxyworkbench.vpn.check.Services;
 import org.proxyworkbench.vpn.screens.settings.ServicesScreen;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.ServiceFace;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** What people use a VPN for: which of it opens through the server in use, and one tap to a server that opens the rest. */
 public final class OpensScreen extends Screen {
-    private String drawn;       // what the page shows, to draw it again only after a change
+    private String drawn;
+    private String structKey;
+    private TextView usualSummary, aiSummary;
+    private final List<ServicesScreen.ServiceRow> usualViews = new ArrayList<>();
+    private final List<ServicesScreen.ServiceRow> aiViews = new ArrayList<>();
 
     @Override public String title() { return t("opens_title"); }
 
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), false, true);
+        usualViews.clear();
+        aiViews.clear();
         List<Services.Row> people = ServiceDesk.usual(app), minds = Model.services(app);
-        drawn = state(people, minds);
         boolean through = Model.servicesThroughServer(app), asking = Model.askingServices(), closed = false, known = false;
         for (Services.Row row : people) {
             known |= row.answer != null;
             closed |= through && shut(row);
         }
+        drawn = state(people, minds);
+        structKey = structure(through, asking, closed, known, people, minds);
+
         p.lead(page, t(closed ? "opens_tip" : "opens_lead"), false);
-        p.section(page, t(through ? "ai_through" : "ai_from"));
+        usualSummary = ServicesScreen.summaryHeader(p, ui, page, t(through ? "ai_through" : "ai_from"),
+            ServiceFace.summarize(people, asking).text());
         LinearLayout list = p.group(page);
-        for (Services.Row row : people)
-            ServicesScreen.answer(p, ui, list, row, asking, through && !asking && shut(row) ? () -> seek(row) : null);
+        for (Services.Row row : people) {
+            usualViews.add(ServicesScreen.ServiceRow.add(p, ui, list, row, asking,
+                through && !asking && shut(row) ? () -> seek(row) : null));
+        }
+        ServicesScreen.updateSummary(usualSummary, ui, ServiceFace.summarize(people, asking));
+
         if (asking) p.busy(page, t("ai_asking"), () -> {
             ServiceDesk.stop();
             redrawHere();
@@ -39,10 +55,15 @@ public final class OpensScreen extends Screen {
             ServiceDesk.askAll(app);
             redrawHere();
         });
-        p.section(page, t("ai_title"));
+
+        aiSummary = ServicesScreen.summaryHeader(p, ui, page, t("ai_title"),
+            ServiceFace.summarize(minds, asking).text());
         LinearLayout more = p.group(page);
-        for (Services.Row row : minds)
-            ServicesScreen.answer(p, ui, more, row, asking, through && !asking && shut(row) ? () -> app.open(new ServicesScreen()) : null);
+        for (Services.Row row : minds) {
+            aiViews.add(ServicesScreen.ServiceRow.add(p, ui, more, row, asking,
+                through && !asking && shut(row) ? () -> app.open(new ServicesScreen()) : null));
+        }
+        ServicesScreen.updateSummary(aiSummary, ui, ServiceFace.summarize(minds, asking));
     }
 
     private static boolean shut(Services.Row row) { return row.answer != null && row.answer != Services.Answer.WORKS; }
@@ -51,8 +72,16 @@ public final class OpensScreen extends Screen {
     private void seek(Services.Row row) {
         app.confirm(t("opens_find", row.name), t("opens_find_yes"), () -> {
             Model.seekSite(app, row.id);
-            app.home("", Ui.IDLE); // the search and its end are there
+            app.home("", Ui.IDLE);
         });
+    }
+
+    private String structure(boolean through, boolean asking, boolean closed, boolean known,
+            List<Services.Row> people, List<Services.Row> minds) {
+        StringBuilder sb = new StringBuilder().append(through).append(':').append(asking).append(':').append(closed).append(':').append(known);
+        for (Services.Row row : people) sb.append(':').append(through && !asking && shut(row) ? 1 : 0);
+        for (Services.Row row : minds) sb.append(':').append(through && !asking && shut(row) ? 1 : 0);
+        return sb.toString();
     }
 
     private String state(List<Services.Row> people, List<Services.Row> minds) {
@@ -63,6 +92,24 @@ public final class OpensScreen extends Screen {
     }
 
     @Override public void refresh() {
-        if (drawn != null && !drawn.equals(state(ServiceDesk.usual(app), Model.services(app)))) page.post(this::redrawHere);
+        if (drawn == null) return;
+        List<Services.Row> people = ServiceDesk.usual(app), minds = Model.services(app);
+        String next = state(people, minds);
+        if (drawn.equals(next)) return;
+        boolean through = Model.servicesThroughServer(app), asking = Model.askingServices(), closed = false, known = false;
+        for (Services.Row row : people) {
+            known |= row.answer != null;
+            closed |= through && shut(row);
+        }
+        String nextStruct = structure(through, asking, closed, known, people, minds);
+        if (nextStruct.equals(structKey) && usualViews.size() == people.size() && aiViews.size() == minds.size()) {
+            drawn = next;
+            for (int i = 0; i < people.size(); i++) usualViews.get(i).update(ui, people.get(i), asking);
+            for (int i = 0; i < minds.size(); i++) aiViews.get(i).update(ui, minds.get(i), asking);
+            ServicesScreen.updateSummary(usualSummary, ui, ServiceFace.summarize(people, asking));
+            ServicesScreen.updateSummary(aiSummary, ui, ServiceFace.summarize(minds, asking));
+            return;
+        }
+        page.post(this::redrawHere);
     }
 }

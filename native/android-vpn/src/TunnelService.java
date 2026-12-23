@@ -14,6 +14,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.TrafficStats;
 import android.net.VpnService;
 import android.os.Handler;
 import android.os.Looper;
@@ -35,6 +36,7 @@ import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Warp;
 import org.proxyworkbench.vpn.search.Where;
+import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.servers.OpenStore;
 import org.proxyworkbench.vpn.servers.Pool;
@@ -52,6 +54,7 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
 import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Rotate;
+import org.proxyworkbench.vpn.state.SessionSummary;
 import org.proxyworkbench.vpn.state.Trouble;
 
 public final class TunnelService extends VpnService {
@@ -89,6 +92,15 @@ public final class TunnelService extends VpnService {
     private static volatile TunnelService instance;
     private static final Beside beside = new Beside();
     private static final Rotate rotate = new Rotate();
+    /** In-memory summary of the last ended session, never saved to disk. */
+    public static final SessionSummary.Tracker sessionSummary = new SessionSummary.Tracker();
+
+    private static long uidBytes() {
+        int uid = android.os.Process.myUid();
+        long rx = TrafficStats.getUidRxBytes(uid);
+        long tx = TrafficStats.getUidTxBytes(uid);
+        return rx >= 0L && tx >= 0L ? rx + tx : -1L;
+    }
     /** The state in words of the present language. */
     public static String status() {
         if (active >= 0 && openSession()) {
@@ -624,6 +636,7 @@ public final class TunnelService extends VpnService {
         VpnRequest request = resumed != null ? resumed : queued;
         queued = null;
         if (connection != null || active >= 0) return kept();
+        sessionSummary.clear();
         establish(request, resumed != null);
         return kept();
     }
@@ -734,6 +747,11 @@ public final class TunnelService extends VpnService {
         }
         usesBackup = usesCellularOnly = false;
         Safety.ended(this);
+        if (stopped[0].equals(IDLE) && !QuickStore.timer(this).paused(System.currentTimeMillis())) {
+            sessionSummary.disconnected(SystemClock.elapsedRealtime(), uidBytes());
+        } else {
+            sessionSummary.abort();
+        }
         exit = null;
         if (QuickStore.timer(this).kind == PauseTimer.Kind.AUTO_OFF) PauseAlarm.cancel(this);
         health = stopped[0].equals(IDLE) ? Health.OFF : Health.stopped(SystemClock.elapsedRealtime());
@@ -905,6 +923,9 @@ public final class TunnelService extends VpnService {
                 else if (health.good() && nodes.hide) hidden(TunnelService.this);
                 if (health.state == Health.State.CONNECTED) {
                     if (exit != null && exit.country != null) QuickStore.recordCountry(TunnelService.this, exit.country);
+                    String seenCountry = exit != null && exit.country != null ? exit.country
+                        : (health.stranger || health.pair ? null : Flag.code(health.server));
+                    sessionSummary.connected(seenCountry, now(), uidBytes());
                     OpenNodes.Node current = nodes.used().get(report.now);
                     if (!current.key.equals(lastKey) && nodes.strangers.contains(current.key)) {
                         String contact = Pairs.publicContact(nodes, current);

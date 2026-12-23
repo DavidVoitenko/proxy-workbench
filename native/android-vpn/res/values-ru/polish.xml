@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Проверяем</string>
+    <string name="polish_opens_summary">Открываются %1$s из %2$s</string>
+    <string name="polish_was_place_vol">Вы были: %1$s, %2$s, %3$s</string>
+    <string name="polish_was_place">Вы были: %1$s, %2$s</string>
+    <string name="polish_was_vol">Подключение длилось %1$s, %2$s</string>
+    <string name="polish_was">Подключение длилось %1$s</string>
+    <string name="polish_under_min">меньше минуты</string>
+    <string name="polish_min_one">%1$s минута</string>
+    <string name="polish_min_few">%1$s минуты</string>
+    <string name="polish_min_many">%1$s минут</string>
+    <string name="polish_hour_one">%1$s час</string>
+    <string name="polish_hour_few">%1$s часа</string>
+    <string name="polish_hour_many">%1$s часов</string>
+    <string name="polish_connect_again">Подключиться снова</string>
+    <string name="polish_connect_there">Подключиться туда снова</string>
+</resources>

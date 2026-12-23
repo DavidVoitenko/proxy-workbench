@@ -77,7 +77,7 @@ public final class Navigation extends LinearLayout {
         if (previous >= 0 && previous != index && Ui.motion()) {
             slide = android.animation.ValueAnimator.ofFloat(previous,index);
             slide.setInterpolator(Ui.EASE);
-            slide.setDuration(220);
+            slide.setDuration(200);
             slide.addUpdateListener(a -> { light = (Float)a.getAnimatedValue(); invalidate(); });
             slide.start();
         }

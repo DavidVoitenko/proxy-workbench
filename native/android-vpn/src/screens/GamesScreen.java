@@ -32,7 +32,9 @@ import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.state.ServiceFace;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.ServiceBadgeView;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** Shows UDP answer time for calls and games, finds a lower-latency server, and lets games alone use the VPN. */
@@ -76,21 +78,22 @@ public final class GamesScreen extends Screen {
             } else if (otherSearch || now.state == Model.State.SEARCHING || now.state == Model.State.WEAK) {
                 p.busy(stateCard, t("games_connecting"), () -> AutoRun.cancel(app));
             } else {
-                p.hint(stateCard, "call", t("games_off"), Parts.AZURE);
+                serviceStatus(p, stateCard, t("games_off"), ServiceFace.Badge.NOT_CHECKED, ui.muted());
                 p.main(stateCard, t("connect"), this::connect);
             }
         } else {
             if (now.serverless) {
-                p.hint(stateCard, "call", t("games_no_server"), Parts.AMBER);
+                serviceStatus(p, stateCard, t("games_no_server"), ServiceFace.Badge.SLOW, ui.warn());
             } else if (!app.state().everything) {
-                p.hint(stateCard, "call", t("games_only_blocked"), Parts.AMBER);
+                serviceStatus(p, stateCard, t("games_only_blocked"), ServiceFace.Badge.SLOW, ui.warn());
             } else if (now.calls == 0) {
-                p.hint(stateCard, "clock", t("games_measuring"), Parts.AZURE);
+                serviceStatus(p, stateCard, t("games_measuring"), ServiceFace.Badge.CHECKING, ui.muted());
             } else {
                 Calls.Level level = Calls.level(now.calls);
-                int tint = level == Calls.Level.GOOD ? Parts.GREEN : level == Calls.Level.CALLS ? Parts.AZURE
-                    : level == Calls.Level.SLOW ? Parts.AMBER : Parts.RED;
-                p.hint(stateCard, "call", Calls.verdict(now.calls), tint);
+                ServiceFace.Badge badge = ServiceFace.badgeForCalls(level, false);
+                int color = badge == ServiceFace.Badge.OPENED ? ui.good()
+                    : badge == ServiceFace.Badge.SLOW ? ui.warn() : ui.tone(Ui.BAD);
+                serviceStatus(p, stateCard, Calls.verdict(now.calls), badge, color);
             }
             if (!finding && Model.gamesMissed()) {
                 p.hint(stateCard, "help", t("games_none_better"), Parts.AMBER);
@@ -135,15 +138,32 @@ public final class GamesScreen extends Screen {
         p.second(page, t("games_all_apps"), () -> app.open(new AppsScreen()));
 
         p.section(page, t("games_honest_section"));
-        LinearLayout honest = p.card(page);
-        p.note(honest, t("games_honest_ping"));
-        p.note(honest, t("games_honest_own"));
-        LinearLayout own = p.group(page);
+        LinearLayout info = p.group(page);
+        TextView pingNote = p.note(info, t("games_honest_ping"));
+        pingNote.setPadding(p.dp(16), p.dp(12), p.dp(16), p.dp(12));
+        ((LinearLayout.LayoutParams) pingNote.getLayoutParams()).topMargin = 0;
         int ownCount = Model.ownServers(app);
-        p.row(own, "server", Parts.BLUE, t("help_own_server"), t("games_own_hint"),
+        p.row(info, "server", Parts.BLUE, t("help_own_server"), t("games_own_hint"),
             ownCount > 0 ? Lang.number(ownCount) : "", () -> app.open(new AddScreen()));
+        LinearLayout more = p.details(page, false);
+        p.note(more, t("games_honest_own"));
 
         drawn = snapshot(now, connected, finding, otherSearch);
+    }
+
+    private void serviceStatus(Parts p, LinearLayout card, String text, ServiceFace.Badge badge, int color) {
+        LinearLayout row = new LinearLayout(app);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int side = p.dp(p.large() ? 36 : Parts.TILE);
+        row.addView(new ServiceBadgeView(ui, ServiceFace.Sign.of("games"), badge, false), new LinearLayout.LayoutParams(side, side));
+        TextView label = p.words(row, text, 16, 600, color);
+        label.setLineSpacing(0f, 1.15f);
+        label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        label.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams lp = Ui.share();
+        lp.setMarginStart(p.dp(12));
+        label.setLayoutParams(lp);
+        card.addView(row, Ui.wide(0));
     }
 
     private void portion(Parts p, LinearLayout area, LinearLayout group, List<String> keys, int target) {

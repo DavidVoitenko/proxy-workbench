@@ -152,7 +152,7 @@ public final class Ui {
         if (spaces >= 2 && lastSp > start) {
             int lastLen = end - (lastSp + 1);
             int pairLen = end - (prevSp + 1);
-            if (lastLen > 0 && lastLen <= 7 && pairLen <= 18) {
+            if (lastLen > 0 && lastLen <= 11 && pairLen <= 21) {
                 buf[lastSp] = '\u00A0';
                 changed = true;
             }
@@ -391,16 +391,20 @@ public final class Ui {
     }
 
     private void sink(View target) {
+        if (!motion()) {
+            target.setStateListAnimator(null);
+            return;
+        }
         StateListAnimator states = new StateListAnimator();
         for (boolean down : new boolean[]{true, false}) {
             float value = down ? .97f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(target,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
             move.setInterpolator(EASE);
-            move.setDuration(down ? 110 : 210);
+            move.setDuration(down ? 100 : 190);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
-        target.setStateListAnimator(motion() ? states : null);
+        target.setStateListAnimator(states);
     }
 
     public static void haptic(View view, boolean strong) {
@@ -506,7 +510,7 @@ public final class Ui {
         if (page) view.setTranslationX(dp(24) * (rtl() ? -1 : 1));
         else view.setTranslationY(dp(6));
         view.animate().alpha(1).translationX(0).translationY(0).setInterpolator(EASE)
-            .setDuration(200).setStartDelay(delay).start();
+            .setDuration(190).setStartDelay(delay).start();
     }
 
     public boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
@@ -620,6 +624,7 @@ public final class Ui {
         box.setTextColor(text());
         box.setSaveEnabled(false);
         box.setFilterTouchesWhenObscured(true);
+        box.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669), null, box(Color.WHITE, 0, RADIUS_SMALL)));
     }
 
     public CheckBox check(LinearLayout parent, String text, boolean value) {
@@ -679,6 +684,7 @@ public final class Ui {
 
     /** A button that needs this field says so, instead of doing nothing. */
     public static void missing(EditText field) {
+        Haptics.error(field);
         field.setError(Lang.t("field_empty"));
         field.requestFocus();
     }

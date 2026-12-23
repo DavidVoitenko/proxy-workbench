@@ -25,8 +25,10 @@ import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.state.Offer;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.state.ServiceFace;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.ServiceBadgeView;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /**
@@ -93,7 +95,7 @@ public final class WhyScreen extends Screen {
             return;
         }
         Parts.Flow chips = p.chips(page);
-        for (String[] known : SITES) p.chip(chips, p.brand(known[0], 24), known[1], known[2].equals(typed), () -> {
+        for (String[] known : SITES) p.chip(chips, ServiceBadgeView.drawable(ui, ServiceFace.Sign.of(known[2]), null, 24), known[1], known[2].equals(typed), () -> {
             field.edit.setText(known[2]);
             check();
         });
@@ -107,12 +109,20 @@ public final class WhyScreen extends Screen {
         p.row(more, "wifi", Parts.AZURE, t("why_allowed"), this::network);
     }
 
-    /** The sign of a known site beside its address, and a globe for all others. */
+    /** The sign of any known service beside its address, and a globe for all others. */
     private void sign(Parts p) {
-        String text = field.text().toLowerCase(java.util.Locale.ROOT).replaceFirst("^(?:https?://)?(?:www\\.|m\\.)?", "").replaceFirst("/.*$", "");
-        Drawable sign = null;
-        for (String[] known : SITES) if (known[2].equals(text)) sign = p.brand(known[0], 32);
-        field.icon.setImageDrawable(sign != null ? sign : p.line("globe", 28, p.tints()[Parts.GREEN][2]));
+        ServiceFace.Sign sign = ServiceFace.Sign.of(field.text());
+        field.icon.setImageDrawable(sign.id != null ? ServiceBadgeView.drawable(ui, sign, null, 26)
+            : p.line("globe", 28, p.tints()[Parts.GREEN][2]));
+    }
+
+    private void attachServiceBadge(Parts p, LinearLayout card, String host, ServiceFace.Badge badge) {
+        if (card.getChildCount() == 0 || !(card.getChildAt(0) instanceof LinearLayout)) return;
+        LinearLayout headRow = (LinearLayout) card.getChildAt(0);
+        if (headRow.getChildCount() == 0) return;
+        int side = p.dp(p.large() ? 36 : Parts.TILE);
+        headRow.removeViewAt(0);
+        headRow.addView(new ServiceBadgeView(ui, ServiceFace.Sign.of(host), badge, false), 0, new LinearLayout.LayoutParams(side, side));
     }
 
     @Override public void leave() {
@@ -260,11 +270,13 @@ public final class WhyScreen extends Screen {
         LinearLayout card;
         if (answer.isEmpty()) {
             card = p.result(page, "open", t("site_server_opens"), t("site_opens_more"));
+            attachServiceBadge(p, card, served, ServiceFace.Badge.OPENED);
             p.main(card, t("site_visit"), () -> visit(served));
         } else {
             Services.Answer said = Services.Answer.of(answer);
             card = p.result(page, "blocked", t(said == Services.Answer.SILENT ? "site_still" : "site_server_refuses"),
                 said == Services.Answer.HUMAN || said == Services.Answer.COUNTRY ? said.text() : "");
+            attachServiceBadge(p, card, served, ServiceFace.badge(said, false));
             p.main(card, t("site_find"), () -> another(served));
             instead(p, card, served);
             p.quiet(page, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
@@ -311,6 +323,7 @@ public final class WhyScreen extends Screen {
                 t(refused ? "site_refuses_more" : few ? "site_few_more" : "site_blocked_more"));
             p.main(card, t("site_through"), () -> through(connected));
         }
+        attachServiceBadge(p, card, site.host, ServiceFace.badgeForSite(site.opens(), site.code));
         reason(p, steps, connected && state.mode == OpenNodes.Mode.ALONE);
     }
 
