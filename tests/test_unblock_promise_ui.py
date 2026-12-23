@@ -69,6 +69,24 @@ class PromiseTests(unittest.TestCase):
             self.page.wait_for_timeout(50)
         self.assertEqual((found, started, len(self.asked)), ([None, True], [True], 1))
 
+    def test_after_a_refused_password_the_page_offers_the_press(self):
+        """Nobody has pressed for that try, so the app does not ask the system again by itself."""
+        from playwright.sync_api import expect
+        self.stub.state['nodes'] = [base.node(1, name='Mine', last=base.passed(20))]
+        self.stub.state['truth'] = dict(sealed=True, goes_on=False, address=None, calls=None, other_vpn=False, partly=False)
+        self.home()
+        self.stub.state['options'].update(device=True, hide_address=True)
+        self.stub.state['session'].update(running=True, phase='blocked', sites='closed', current=None, code='device_refused', way=None)
+        self.page.reload()
+        expect(self.page.locator('#ob-note')).to_contain_text('Connect again')
+        expect(self.page.locator('#ob-open-anyway')).to_be_visible()
+        self.page.locator('#ob-again').click()
+        for _ in range(60):
+            if {'start', 'auto.start'} & set(self.stub.actions()):
+                break
+            self.page.wait_for_timeout(50)
+        self.assertTrue({'start', 'auto.start'} & set(self.stub.actions()))
+
     def test_exceptions_say_when_they_do_not_count(self):
         from playwright.sync_api import expect
         self.stub.state['saved'] = dict(rules=dict(programs=[], waits=None, names=0, sites_wait='hide'))
