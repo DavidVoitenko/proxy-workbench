@@ -14,7 +14,7 @@ One person maintains the project in his free time, so there is no promised time 
 
 ## Which versions get fixes
 
-Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). The app updates itself unless you have turned that off.
+Only the newest [release](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). The installed app updates itself unless you have turned that off.
 
 ## What belongs here
 
@@ -40,7 +40,7 @@ The app opens blocked sites and checks proxies. It contains no exploits and take
 
 Проект ведёт один человек в свободное время, поэтому срок ответа не обещаем. Дайте на исправление разумное время, прежде чем публиковать. Если захотите, мы назовём вас в описании версии с исправлением. Денег за сообщения нет.
 
-Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Программа обновляется сама, если вы это не выключили.
+Исправления получает только последняя [версия](https://github.com/DavidVoitenko/proxy-workbench/releases/latest). Установленная программа обновляется сама, если вы это не выключили.
 
 Бесплатный сервер или прокси принадлежит незнакомому человеку, и он видит, какие сайты вы открываете. Это [известное ограничение](README.ru.md), а не уязвимость. А вот сервер, который подменяет страницы, и программа этого не замечает, — уязвимость.
 
