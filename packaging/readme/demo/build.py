@@ -81,7 +81,7 @@ def collect(app):
     from proxy_workbench.base.branding import PRODUCT_VERSION
     from proxy_workbench.unblock.service import actions as service_actions
     from proxy_workbench.unblock.sharing import share
-    from proxy_workbench.workspace.yaml import loads_yaml
+    from proxy_workbench.workspace.yaml import loads_own_texts
 
     ui = app / 'proxy_workbench' / 'ui'
     page = (ui / 'index.html').read_text(encoding='utf-8').replace('__PRODUCT_VERSION__', PRODUCT_VERSION)
@@ -98,7 +98,7 @@ def collect(app):
     groups = {word for word in re.findall(r'''['"`]([\w-]+(?:\.[\w-]+)*\.)(?=['"`]|\$\{)''', source)} - {'workspace.'}
     scripts['app'] = scripts['app'][:start] + slim(scripts['app'][start:stop], words, groups).rstrip('\n') + scripts['app'][stop:]
 
-    names = {path.stem: loads_yaml(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
+    names = {path.stem: loads_own_texts(path.read_bytes())['nav']['download'] for path in (ROOT / 'docs/_data/site').glob('*.yml')}
     data = {
         'note': NOTE, 'download': {code.split('-')[0]: name for code, name in sorted(names.items())}, 'places': PLACES,
         'releases': RELEASES, 'codes': {name: share.qr_svg(text).replace('"', "'") for name, text in (('app', RELEASES), ('example', 'https://example.org/'))},

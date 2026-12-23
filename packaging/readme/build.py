@@ -29,7 +29,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.delivery.release_provenance import asset_names
 from proxy_workbench.vpn.controller import PINNED_VERSION
-from proxy_workbench.workspace.yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_own_texts
 from report_form import countries
 
 
@@ -100,7 +100,7 @@ def load(name, folder=HERE):
         pairs.extend(sorted({key for key in keys if keys.count(key) > 1}))
         return dict(items)
 
-    data = loads_yaml((folder / name).read_bytes(), object_pairs_hook=unique)
+    data = loads_own_texts((folder / name).read_bytes(), object_pairs_hook=unique)
     if pairs:
         raise ValueError(f'{name}: repeated {", ".join(pairs)}')
     return data

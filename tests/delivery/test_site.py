@@ -15,7 +15,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.cli.parser import parser as cli_parser
 from proxy_workbench.delivery.release_provenance import asset_names
-from proxy_workbench.workspace.yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_own_texts, loads_yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +35,7 @@ TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/j
 
 
 def load(path):
-    return loads_yaml(path.read_bytes())
+    return loads_own_texts(path.read_bytes())
 
 
 def shape(value, name=''):
