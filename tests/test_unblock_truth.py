@@ -501,7 +501,7 @@ class ClosedLiveTests(unittest.TestCase):
     """The real core on both ends, 127.0.0.1 only, and the settings of an imaginary computer."""
     setUpClass = classmethod(base.LiveTests.setUpClass.__func__)
     setUp, mihomo, request = base.LiveTests.setUp, base.LiveTests.mihomo, base.LiveTests.request
-    children = staticmethod(base.LiveTests.children)
+    children, processes = base.LiveTests.children, staticmethod(base.LiveTests.processes)
 
     def test_from_a_dead_server_to_the_next_one_nothing_opens(self):
         async def address(proxy=None):
