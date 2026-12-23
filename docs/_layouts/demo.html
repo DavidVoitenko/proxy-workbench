@@ -1,0 +1,20 @@
+---
+layout: base
+---
+{%- comment -%}
+The demo is a page of its own, demo.html: packaging/readme/demo/build.py makes it from the files of the app,
+and the app shows the same file. Here it stands under the common header in the language of the page.
+{%- endcomment -%}
+{%- include setup.html -%}
+<main class="stage">
+  <h1 class="site-hidden">{{ t.try.title | split: " · " | first }}</h1>
+  <iframe src="{{ '/demo.html' | relative_url }}?lang={{ lang }}" title="{{ t.try.title | split: " · " | first | escape }}"></iframe>
+</main>
+<script>
+  // The demo takes exactly what the header leaves of the window.
+  (() => {
+    const fit = () => document.querySelector('.stage').style.setProperty('--head', document.getElementById('main').offsetTop + 'px');
+    fit();
+    addEventListener('resize', fit);
+  })();
+</script>

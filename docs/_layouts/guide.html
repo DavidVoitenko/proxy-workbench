@@ -1,70 +1,18 @@
-<!doctype html>
-<html lang="{{ page.lang | default: 'en' }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page.title | escape }}</title>
-  <meta name="description" content="{{ page.description | escape }}">
-  <link rel="canonical" href="{{ page.url | absolute_url }}">
-  <meta property="og:type" content="article">
-  <meta property="og:site_name" content="Proxy Workbench">
-  <meta property="og:url" content="{{ page.url | absolute_url }}">
-  <meta property="og:title" content="{{ page.title | escape }}">
-  <meta property="og:description" content="{{ page.description | escape }}">
-  <meta property="og:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
-  <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "TechArticle",
-    "headline": {{ page.title | jsonify }},
-    "description": {{ page.description | jsonify }},
-    "url": {{ page.url | absolute_url | jsonify }},
-    "inLanguage": {{ page.lang | default: 'en' | jsonify }},
-    "isPartOf": {"@type": "WebSite", "name": "Proxy Workbench", "url": {{ '/' | absolute_url | jsonify }}}
-  }
-  </script>
-  <style>
-    :root{color-scheme:dark;--bg:#0b121b;--panel:#111c28;--text:#edf6f7;--muted:#a8bdc8;--line:#263747;--accent:#48e3b7}
-    *{box-sizing:border-box}
-    body{margin:0;color:var(--text);background:var(--bg);font:1rem/1.65 system-ui,sans-serif;overflow-wrap:anywhere}
-    header,main,footer{max-width:54rem;padding:1.25rem clamp(1rem,4vw,2.4rem);margin:auto}
-    header,footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;color:var(--muted)}
-    header{border-bottom:1px solid var(--line)}
-    footer{border-top:1px solid var(--line);margin-top:3rem}
-    nav{display:flex;gap:1.2rem;flex-wrap:wrap}
-    a{color:var(--accent);text-underline-offset:.2em}
-    a:focus-visible{outline:2px solid currentColor;outline-offset:.25rem}
-    h1,h2,h3{line-height:1.22;text-wrap:balance}
-    h1{font-size:clamp(1.9rem,4.4vw,2.7rem)}
-    h2{margin-top:2.6rem;border-top:1px solid var(--line);padding-top:1.6rem}
-    h3{margin-top:1.8rem}
-    p,li{max-width:78ch}
-    img{display:block;width:100%;height:auto;border-radius:.65rem;border:1px solid var(--line)}
-    pre,code{font:.92em/1.5 ui-monospace,monospace;background:var(--panel);border-radius:.35rem}
-    code{padding:.12rem .27rem}pre{padding:1rem;overflow:auto}
-    pre code{padding:0}li{margin-block:.45rem}
-    table{display:block;overflow-x:auto;border-collapse:collapse;margin:1.2rem 0;overflow-wrap:normal}
-    th,td{border:1px solid var(--line);padding:.55rem .75rem;text-align:left;vertical-align:top}
-    th{background:var(--panel)}
-    blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--accent);color:var(--muted)}
-    @media print{body{color:black;background:white}header,footer{display:none}a{color:inherit}pre,code,th{background:none}}
-  </style>
-</head>
-<body id="top">
-  <header>
-    <a href="./">Proxy Workbench</a>
-    <nav aria-label="Site">
-      <a href="guides.html">Guides</a>
-      <a href="demo.html">Demo</a>
-      <a href="./#install">Download</a>
-      <a href="https://github.com/DavidVoitenko/proxy-workbench">GitHub</a>
-    </nav>
-  </header>
-  <main>{{ content }}</main>
-  <footer>
-    <a href="#top">Back to top</a>
-    <a href="https://github.com/DavidVoitenko/proxy-workbench/discussions">Ask a question</a>
-  </footer>
-</body>
-</html>
+---
+layout: doc
+---
+{%- comment -%}
+On GitHub a line under the heading leads to the other languages. Here the menu does that,
+so the line goes when nothing but names of languages is in it.
+{%- endcomment -%}
+{%- assign head = content | split: "</h1>" -%}
+{%- assign line = head[1] | split: "</p>" | first -%}
+{%- assign left = line | strip_html | remove: "·" -%}
+{%- for item in site.languages -%}{%- assign left = left | remove: item.name -%}{%- endfor -%}
+{%- assign left = left | strip -%}
+{%- if left == "" and line contains "<a " -%}
+{%- capture whole -%}{{ line }}</p>{%- endcapture -%}
+{{ content | remove_first: whole }}
+{%- else -%}
+{{ content }}
+{%- endif -%}

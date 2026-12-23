@@ -1,0 +1,19 @@
+{%- comment -%}
+Finds the page `path` in the language of the visitor, otherwise in English.
+Leaves `url` (empty when there is no such page yet) and `url_foreign`.
+{%- endcomment -%}
+{%- assign url = "" -%}
+{%- assign url_foreign = false -%}
+{%- capture own -%}|{{ include.path }}.{{ lang }}.{%- endcapture -%}
+{%- capture english -%}|{{ include.path }}.en.{%- endcapture -%}
+{%- capture plain_html -%}|{{ include.path }}.html|{%- endcapture -%}
+{%- if paths contains own -%}
+  {%- capture url -%}/{{ include.path }}.{{ lang }}.html{%- endcapture -%}
+{%- elsif paths contains english -%}
+  {%- capture url -%}/{{ include.path }}.en.html{%- endcapture -%}
+{%- elsif paths contains plain_html -%}
+  {%- capture url -%}/{{ include.path }}.html{%- endcapture -%}
+{%- endif -%}
+{%- unless url == "" or lang == "en" or paths contains own -%}{%- assign url_foreign = true -%}{%- endunless -%}
+{%- if url == "/index.html" -%}{%- assign url = "/" -%}{%- endif -%}
+{%- unless url == "" -%}{%- assign url = url | relative_url -%}{%- endunless -%}
