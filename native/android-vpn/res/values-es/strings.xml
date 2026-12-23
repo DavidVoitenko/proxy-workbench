@@ -395,7 +395,7 @@
     <string name="pool_unlock">Descifrar</string>
     <string name="pool_unlocked">El archivo protegido está descifrado.</string>
     <string name="pool_unreadable">No se puede leer el grupo guardado. Toque «Eliminar el grupo» y abra el archivo de nuevo.</string>
-    <string name="public_risk">Estos servidores son de desconocidos. El dueño ve qué sitios abre y puede leer las páginas sin protección. No escriba contraseñas ni abra su banco a través de ellos.</string>
+    <string name="public_risk">Estos servidores pertenecen a desconocidos. Su propietario puede ver qué sitios visita y leer las páginas sin protección. No introduzca contraseñas ni acceda a su banco a través de ellos.</string>
     <string name="quic">El vídeo puede empezar antes, pero sin servidor los sitios se abren peor</string>
     <string name="receive_add">Ver y añadir los servidores</string>
     <string name="receive_check">Comprobar el archivo</string>

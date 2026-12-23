@@ -395,7 +395,7 @@
     <string name="pool_unlock">復号する</string>
     <string name="pool_unlocked">保護されたファイルを復号しました。</string>
     <string name="pool_unreadable">保存したプールを読み取れません。「プールを削除」をタップしてから、ファイルを開き直してください。</string>
-    <string name="public_risk">見知らぬ人が運営するサーバーです。運営者には開いたサイトがわかり、保護されていないページは読まれることがあります。パスワードの入力や銀行の利用は避けてください。</string>
+    <string name="public_risk">見知らぬ人が運営するサーバーです。運営者には、あなたが開いたサイトがわかり、保護されていないページの内容も読まれる可能性があります。パスワードの入力や銀行の利用は避けてください。</string>
     <string name="quic">動画が早く始まることがありますが、サーバーなしではサイトが開きにくくなります</string>
     <string name="receive_add">サーバーを見て追加</string>
     <string name="receive_check">ファイルを確認</string>

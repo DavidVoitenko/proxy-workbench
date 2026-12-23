@@ -395,7 +395,7 @@
     <string name="pool_unlock">Odszyfruj</string>
     <string name="pool_unlocked">Chroniony plik został odszyfrowany.</string>
     <string name="pool_unreadable">Nie można odczytać zapisanej puli. Dotknij „Usuń pulę”, potem otwórz plik ponownie.</string>
-    <string name="public_risk">Te serwery prowadzą obcy ludzie. Właściciel widzi, jakie strony otwierasz, i może czytać niechronione strony. Nie wpisuj przez nie haseł i nie otwieraj banku.</string>
+    <string name="public_risk">Te serwery prowadzą obcy ludzie. Właściciel widzi, jakie strony otwierasz, i może czytać niechronione strony. Nie wpisuj przez nie haseł ani nie loguj się przez nie do banku.</string>
     <string name="quic">Filmy mogą ruszać szybciej, ale bez serwera strony otwierają się gorzej</string>
     <string name="receive_add">Zobacz i dodaj serwery</string>
     <string name="receive_check">Sprawdź plik</string>

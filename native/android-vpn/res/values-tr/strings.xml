@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="add">Ekle</string>
-    <string name="add_file">Dosyayı aç</string>
+    <string name="add_file">Dosyayı açın</string>
     <string name="add_key">Sunucu ekle</string>
     <string name="add_scan">QR kodu tara</string>
     <string name="advice_cdn_front">Sunucunun adresi engellenmiş, ama başka bir adres aynı sunucuya götürebilir.</string>
@@ -172,7 +172,7 @@
     <string name="own_line">Bir bağlantı veya satır yapıştırın</string>
     <string name="own_paste">Bağlantıyı yapıştır</string>
     <string name="own_yours">Kendi sunucularınız</string>
-    <string name="review_add">Ekle ve bağlan</string>
+    <string name="review_add">Ekleyin ve bağlanın</string>
     <string name="review_checking">Çalışıyor mu, kontrol ediliyor…</string>
     <string name="review_silent">Şu an yanıt vermiyor</string>
     <string name="review_works">Çalışıyor</string>
@@ -227,7 +227,7 @@
     <string name="trouble_no_space">Kaydedilemedi. Boş alanı kontrol edin.</string>
     <string name="trouble_damaged">Kayıtlı sunucular okunamıyor.</string>
     <string name="trouble_unknown">Bağlanılamadı.</string>
-    <string name="help_retry">Yeniden dene</string>
+    <string name="help_retry">Yeniden deneyin</string>
     <string name="help_sign_in">Oturum açın</string>
     <string name="help_other_network">Başka ağ seç</string>
     <string name="help_fastest">En hızlı ülkeyi kullan</string>

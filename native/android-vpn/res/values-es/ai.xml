@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ai_title">Para servicios de IA</string>
-    <string name="ai_few">Elige solo lo que necesitas: cuantos más sean, más difícil es hallar un servidor para todos.</string>
+    <string name="ai_few">Elija solo los servicios que necesita: cuantos más seleccione, más difícil será encontrar un servidor para todos.</string>
     <string name="ai_from">Desde su dirección</string>
     <string name="ai_through">A través de la conexión</string>
     <string name="ai_seek">Buscar un servidor y conectar</string>
