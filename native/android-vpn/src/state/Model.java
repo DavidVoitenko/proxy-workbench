@@ -105,9 +105,20 @@ public final class Model extends Moment {
     }
 
     private static void connect(MainActivity app) {
+        dismissSummary();
         app.say("", Ui.IDLE);
         Shield.again();
         AutoRun.start(app, others(app));
+    }
+
+    /** In-memory summary of the most recently ended connection, shown once on the main page. */
+    public static SessionSummary.Summary lastSummary() { return TunnelService.sessionSummary.current(); }
+
+    public static void dismissSummary() { TunnelService.sessionSummary.clear(); }
+
+    public static String summaryKey() {
+        SessionSummary.Summary s = lastSummary();
+        return s == null ? "" : s.country + ":" + s.durationMs + ":" + s.bytes;
     }
 
     /** A button of a failure. */
@@ -269,6 +280,7 @@ public final class Model extends Moment {
         }
         boolean own = false;
         for (Countries.Server row : servers(app)) own |= row.own && code.equals(row.code);
+        dismissSummary();
         app.say("", Ui.IDLE);
         if (own || others(app)) AutoRun.hunt(app, code, server, other);
         else app.consent(Lang.t("way_risk"), Lang.t("allow_public"), () -> {

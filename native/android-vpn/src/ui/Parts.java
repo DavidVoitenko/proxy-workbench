@@ -265,7 +265,14 @@ public final class Parts {
 
     /** The pictures of a page, which say nothing that the words do not say. */
     public static void pictures(ViewGroup page, boolean shown) {
-        for (int i = 0; i < page.getChildCount(); i++) if (page.getChildAt(i) instanceof Floating) page.getChildAt(i).setVisibility(shown ? View.VISIBLE : View.GONE);
+        for (int i = 0; i < page.getChildCount(); i++) {
+            View child = page.getChildAt(i);
+            if (child instanceof Floating) child.setVisibility(shown ? View.VISIBLE : View.GONE);
+            else if (child instanceof QuietScene) {
+                ((QuietScene) child).setSuppressed(!shown);
+                child.setVisibility(shown ? View.VISIBLE : View.GONE);
+            }
+        }
     }
 
     /** Before the page is drawn for the first time, the picture gives up what the rest of the page lacks. */
@@ -732,15 +739,20 @@ public final class Parts {
         return button;
     }
 
-    /** A second way, on glass. */
+    /** A second way: flat inside a card to avoid nested glass frames, glass on the page. */
     public Button second(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
         button.setTextSize(16);
         button.setMinHeight(dp(48));
         button.setMinimumHeight(dp(48));
-        button.setBackground(new Pane(this, Pane.CARD, Ui.RADIUS_BUTTON, null));
+        if (parent.getTag() == CARD) button.setBackground(insideButton());
+        else button.setBackground(new Pane(this, Pane.CARD, Ui.RADIUS_BUTTON, null));
         button.setLayoutParams(Ui.wide(gap(parent, 12)));
         return button;
+    }
+
+    private Drawable insideButton() {
+        return ui.box(dark ? 0x14FFFFFF : 0x0C047552, dark ? 0x4592DFC8 : 0x4D047552, Ui.RADIUS_BUTTON);
     }
 
     public Button danger(LinearLayout parent, String text, Runnable action) {
@@ -796,7 +808,11 @@ public final class Parts {
         button.setAlpha(on ? 1 : .5f);
         button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
             : style == Ui.TONAL ? ui.accent() : ui.text());
-        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, Ui.RADIUS_BUTTON, tints()[AMBER]) : new Pane(this, bright ? Pane.MAIN : Pane.CARD, Ui.RADIUS_BUTTON, null));
+        boolean insideCard = button.getParent() instanceof View && ((View) button.getParent()).getTag() == CARD;
+        button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, Ui.RADIUS_BUTTON, tints()[AMBER])
+            : bright ? new Pane(this, Pane.MAIN, Ui.RADIUS_BUTTON, null)
+            : insideCard && style == Ui.SECONDARY ? insideButton()
+            : new Pane(this, Pane.CARD, Ui.RADIUS_BUTTON, null));
     }
 
     public ImageView square(LinearLayout row, String icon, String title, int size, Runnable action) {
@@ -851,7 +867,7 @@ public final class Parts {
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
             move.setInterpolator(down ? EASE : new android.view.animation.OvershootInterpolator(1.3f));
-            move.setDuration(down ? 110 : 220);
+            move.setDuration(down ? 100 : 190);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
         view.setStateListAnimator(states);
@@ -859,10 +875,10 @@ public final class Parts {
 
     /** Rows come in one after another, once for every page. */
     public void appear(View view) {
-        if (!stagger || !first || !Ui.motion() || order > 6) return;
+        if (!stagger || !first || !Ui.motion() || order > 4) return;
         view.setAlpha(.35f);
         view.setTranslationY(dp(6));
-        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(180).setStartDelay(16L * order++).start();
+        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(160).setStartDelay(12L * order++).start();
     }
 
     // ---- More, only for those who ask ----
@@ -885,7 +901,7 @@ public final class Parts {
             if (!show || !Ui.motion()) return;
             more.setAlpha(0);
             more.setTranslationY(-dp(8));
-            more.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(220).start();
+            more.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(190).start();
         });
         turn(button[0], open, showText, hideText);
         more.setVisibility(open ? View.VISIBLE : View.GONE);
@@ -1794,7 +1810,7 @@ public final class Parts {
             settled = true;
             offset = height;
             drift = ValueAnimator.ofFloat(height, 0);
-            drift.setDuration(240);
+            drift.setDuration(200);
             drift.setInterpolator(EASE);
             drift.addUpdateListener(a -> {
                 offset = (Float) a.getAnimatedValue();

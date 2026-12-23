@@ -103,15 +103,15 @@ public final class Sheet extends FrameLayout {
         if (Ui.motion()) scroll.animate().translationY(0).setInterpolator(t -> {
             double time = t * .4;
             return (float)(1 - Math.exp(-16*time)*(Math.cos(9.165*time)+1.746*Math.sin(9.165*time)));
-        }).setDuration(400).start();
+        }).setDuration(210).start();
         else scroll.setTranslationY(0);
     }
 
     public void present() {
         if (!Ui.motion()) return;
         setAlpha(0);
-        animate().alpha(1).setDuration(220).setInterpolator(Ui.EASE).start();
+        animate().alpha(1).setDuration(180).setInterpolator(Ui.EASE).start();
         scroll.setTranslationY(ui.dp(96));
-        scroll.animate().translationY(0).setInterpolator(Ui.EASE).setDuration(400).start();
+        scroll.animate().translationY(0).setInterpolator(Ui.EASE).setDuration(210).start();
     }
 }

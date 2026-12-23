@@ -60,7 +60,11 @@ public final class ConnectView extends FrameLayout {
         setFocusedByDefault(true);
         setDefaultFocusHighlightEnabled(false); // Remote draws a ring around the lens, not a box
         setFilterTouchesWhenObscured(true);
-        setOnClickListener(v -> press.run());
+        setOnClickListener(v -> {
+            if (state == Model.State.CONNECTED || state == Model.State.WEAK) Haptics.off(this);
+            else Haptics.connect(this);
+            press.run();
+        });
         words = ui.column(null);
         words.setGravity(Gravity.CENTER);
         words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -171,7 +175,6 @@ public final class ConnectView extends FrameLayout {
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && isClickable()) {
             if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(PAD_DP - 10))/2f) return false;
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             pressedAt = SystemClock.uptimeMillis();
             velocity = -.15f;
         }
@@ -251,6 +254,10 @@ public final class ConnectView extends FrameLayout {
         brush(null,Color.WHITE,light+heat,1.25f);
         c.drawCircle(0,0,99,p);
         if (ring > 0) progress(c,time);
+        if (isPressed()) {
+            brush(null,ui.dark ? 0x22FFFFFF : 0x18042E22,1f,0);
+            c.drawCircle(0,0,99f,p);
+        }
         if (motion && now-pressedAt<320) {
             float t = ease(now-pressedAt,320);
             brush(null,Color.WHITE,1-t,2-t);
