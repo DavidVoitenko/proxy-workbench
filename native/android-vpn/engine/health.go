@@ -283,8 +283,11 @@ type pilot struct {
 	loaded     int64 // bytes that had come before it
 	mute       int   // looks in a row in which none of the sites has answered
 	proofs     chan finding
-	leave      bool                  // the node in use is closed since a moment ago
-	taskMissed bool                  // no server fit the requested task during spare selection
+	leave      bool        // the node in use is closed since a moment ago
+	taskMissed bool        // no server fit the requested task during spare selection
+	fit        map[int]int // the places of the servers that fit the task, from 1; nil until they are measured
+	fits       chan map[int]int
+	learnt     time.Time
 	plain      [3]int32              // as the parent knows it
 	carrier    atomic.Int32          // node exposed to shared local devices, -1 when unavailable
 	test       func(sample bool) int // one request through the node in use
@@ -322,7 +325,7 @@ func lockedWriter(w io.Writer) io.Writer {
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
 	p := &pilot{request: r, conn: lockedWriter(conn), members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string]tally{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
-		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
+		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1), fits: make(chan map[int]int, 1)}
 	p.carrier.Store(-1)
 	for name, proxy := range cfg.Proxies {
 		if at := position(name); at >= 0 {
@@ -993,6 +996,7 @@ func (p *pilot) wait() (asked bool) {
 	} else if p.busy || p.quiet > 0 || p.stuck || len(p.short) > 0 {
 		step = min(glance, glanceBusy)
 	}
+	p.learnTask()
 	began := time.Now()
 	timer := time.NewTimer(step)
 	defer timer.Stop()
@@ -1019,6 +1023,8 @@ func (p *pilot) wait() (asked bool) {
 			}
 		case row := <-p.rings:
 			p.picked(row)
+		case fit := <-p.fits:
+			p.fitted(fit)
 		case found := <-p.proofs:
 			if p.learn(found); p.leave {
 				return false // nothing goes through that node any more, so the next one is due now

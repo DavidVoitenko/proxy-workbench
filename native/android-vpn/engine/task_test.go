@@ -192,22 +192,44 @@ func TestPilotKeepsTaskOnSpare(t *testing.T) {
 
 	direct := adapter.NewProxy(outbound.NewDirect())
 	list, _ := lines(t, 2)
-	p := &pilot{
-		request: openRequest{Nodes: list, Task: "calls"},
-		members: map[int]C.Proxy{0: connectionsOnly{direct}, 1: direct},
-		rows:    []tested{{at: 0, delay: 40}, {at: 1, delay: 80}},
-		cut:     map[int]bool{},
+	learnt := func(second C.Proxy) *pilot {
+		p := &pilot{
+			request: openRequest{Nodes: list, Task: "calls"},
+			members: map[int]C.Proxy{0: connectionsOnly{direct}, 1: second},
+			rows:    []tested{{at: 0, delay: 40}, {at: 1, delay: 80}},
+			cut:     map[int]bool{},
+			fits:    make(chan map[int]int, 1),
+		}
+		p.running = true
+		p.learnTask()
+		p.running = false
+		p.fitted(<-p.fits)
+		return p
 	}
-	ranked := p.rankForTask(p.ranked())
-	if len(ranked) != 2 || ranked[0] != 1 || p.taskMissed {
+	p := learnt(direct)
+	if ranked := p.rankForTask(p.ranked()); len(ranked) != 2 || ranked[0] != 1 || p.taskMissed {
 		t.Fatalf("expected spare rank [1 0] without taskMissed, got %v missed=%v", ranked, p.taskMissed)
 	}
-
+	// The next question comes much later, and a change of the server asks nobody at all.
+	p.running = true
+	if p.learnTask(); len(p.fits) != 0 || time.Since(p.learnt) > time.Second {
+		t.Fatal("measured again at once")
+	}
+	swap(t, &stunServers, []string{"192.0.2.1:3478"})
+	began := time.Now()
+	if ranked := p.rankForTask(p.ranked()); ranked[0] != 1 || time.Since(began) > 50*time.Millisecond {
+		t.Fatal("a change of the server waits for measurements", time.Since(began))
+	}
+	swap(t, &stunServers, []string{stun(t, success)})
 	// Fallback when neither spare carries UDP.
-	p.members[1] = connectionsOnly{direct}
-	ranked = p.rankForTask(p.ranked())
-	if len(ranked) != 2 || ranked[0] != 0 || !p.taskMissed {
+	p = learnt(connectionsOnly{direct})
+	if ranked := p.rankForTask(p.ranked()); len(ranked) != 2 || ranked[0] != 0 || !p.taskMissed {
 		t.Fatalf("expected fallback [0 1] with taskMissed=true, got %v missed=%v", ranked, p.taskMissed)
+	}
+	// Nobody has measured yet: the order of the answers counts, and nothing is said about the task.
+	p.fit = nil
+	if ranked := p.rankForTask(p.ranked()); ranked[0] != 0 || p.taskMissed {
+		t.Fatal(ranked, p.taskMissed)
 	}
 }
 

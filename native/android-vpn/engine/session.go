@@ -495,6 +495,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	})
 	var taskKbps, taskUdp, taskSpread map[int]int
 	taskMissed := false
+	var taskFit map[int]int
 	if keepForTask && len(best) > 0 {
 		candidateIDs := make([]int, len(best))
 		for i, row := range best {
@@ -505,6 +506,9 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		})
 		taskKbps, taskUdp, taskSpread = kbpsMap, udpMap, spreadMap
 		taskMissed = !matched
+		if taskKbps != nil || taskUdp != nil {
+			taskFit = r.ranks(rankedIDs, taskKbps, taskUdp, taskSpread)
+		}
 		byAt := make(map[int]tested, len(best))
 		for _, row := range best {
 			byAt[row.at] = row
@@ -599,7 +603,11 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	if err != nil || !r.begin(cfg, names, sites) {
 		return
 	}
-	r.pilot(conn, cfg, rows, view).fly(names)
+	watch := r.pilot(conn, cfg, rows, view)
+	if taskFit != nil {
+		watch.fit, watch.taskMissed, watch.learnt = taskFit, taskMissed, time.Now()
+	}
+	watch.fly(names)
 }
 
 func order[T any](list map[int]T) (keys []int) {

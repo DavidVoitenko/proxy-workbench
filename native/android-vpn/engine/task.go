@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -299,17 +300,75 @@ func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, 
 	return append(fit, rest...), kbps, udp, spread, true
 }
 
+// rankForTask puts the servers first that are known to fit the task. It asks nobody: when the server in use has died, a call
+// must not wait for measurements. learn has made them before, while everything worked.
 func (p *pilot) rankForTask(order []int) []int {
-	if p.request.Task == "" || len(order) == 0 {
-		p.taskMissed = false
+	p.taskMissed = false
+	if p.request.Task == "" || len(order) == 0 || p.fit == nil {
 		return order
 	}
-	unverified := func(at int) bool {
-		return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+	list := slices.Clone(order)
+	slices.SortStableFunc(list, func(a, b int) int {
+		ra, rb := p.fit[a], p.fit[b]
+		if ra == 0 || rb == 0 {
+			return cmp.Compare(rb, ra) // one that does not fit has no rank
+		}
+		return cmp.Compare(ra, rb)
+	})
+	p.taskMissed = p.fit[list[0]] == 0
+	return list
+}
+
+// ranks turns an evaluation into the places of the servers that fit, from 1.
+func (r openRequest) ranks(order []int, kbps, udp, spread map[int]int) map[int]int {
+	fit := map[int]int{}
+	for _, at := range order {
+		if taskFits(r.Task, kbps[at], udp[at], spread[at]) {
+			fit[at] = len(fit) + 1
+		}
 	}
-	ranked, _, _, _, matched := p.request.evaluateTask(context.Background(), p.members, order, unverified)
-	p.taskMissed = !matched
-	return ranked
+	return fit
+}
+
+// Variables only for the loopback tests.
+var (
+	taskLearns = 15 * time.Minute // between two evaluations of the spare servers, for small questions
+	taskLoads  = 2 * time.Hour    // and for those that download something
+)
+
+// learn measures the servers for the task in the background, so that the next one is known before it is wanted.
+func (p *pilot) learnTask() {
+	every := taskLearns
+	if p.request.Task == "video" {
+		every = taskLoads
+	}
+	if p.request.Task == "" || p.request.isSealed() || p.request.Task == "video" && p.request.TaskMetered || len(p.members) < 2 ||
+		!p.running || p.chosen < 0 || p.busy || asleep.Load() || time.Since(p.learnt) < every {
+		return
+	}
+	p.learnt = time.Now()
+	members, order := maps.Clone(p.members), p.ranked()
+	go func() {
+		order, kbps, udp, spread, _ := p.request.evaluateTask(context.Background(), members, order, func(at int) bool {
+			return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+		})
+		p.fits <- p.request.ranks(order, kbps, udp, spread)
+	}()
+}
+
+// fitted takes the places over. A server that does not fit is left only while no app uses the connection.
+func (p *pilot) fitted(fit map[int]int) {
+	p.fit = fit
+	order := p.rankForTask(p.ranked())
+	if before := p.chosen; p.running && before >= 0 && len(order) > 0 && fit[before] == 0 && fit[order[0]] > 0 && !p.busy {
+		if p.use(order[0]); p.test(false) == 0 {
+			p.use(before)
+		}
+	}
+	p.taskMissed = p.chosen >= 0 && fit[p.chosen] == 0
+	if p.running {
+		p.send()
+	}
 }
 
 func (c *couple) measureTask(ctx context.Context, proxy C.Proxy, task string, metered bool) {
