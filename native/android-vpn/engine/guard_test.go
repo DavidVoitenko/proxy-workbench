@@ -206,7 +206,7 @@ func say(t *testing.T, host string, port int, text string) string {
 	return string(body)
 }
 
-const secret = "Cookie: password=12345"
+const password = "Cookie: password=12345"
 
 func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	list, robbers := strangersServers(t, 1)
@@ -216,7 +216,7 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 		t.Fatal("wrong proof", *first.Proof)
 	}
 	page := func(host string) string {
-		return "GET /a?b=1 HTTP/1.1\r\nHost: " + host + "\r\nAccept: text/html,*/*\r\n" + secret + "\r\n\r\n"
+		return "GET /a?b=1 HTTP/1.1\r\nHost: " + host + "\r\nAccept: text/html,*/*\r\n" + password + "\r\n\r\n"
 	}
 	if reply := say(t, "shop.example", 80, page("shop.example")); !strings.Contains(reply, "Location: https://shop.example/a?b=1\r\n") {
 		t.Fatal("the encrypted page was not offered", reply)
@@ -251,7 +251,7 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	}
 	// Files over the web have methods of their own, and the password stands in each of them.
 	for _, line := range []string{"PROPFIND /files", "MKCOL /new", "REPORT /calendar", "VERSION-CONTROL /x", "SOURCE /radio", "GET http://old.example/", "PROPFIND HTTP://old.example/", "CONNECT bank.example:443"} {
-		say(t, "old.example", 5000, line+" HTTP/1.1\r\nHost: old.example\r\nAuthorization: Basic "+secret+"\r\n\r\n")
+		say(t, "old.example", 5000, line+" HTTP/1.1\r\nHost: old.example\r\nAuthorization: Basic "+password+"\r\n\r\n")
 	}
 	if reply := say(t, "old.example", 80, "PROPFIND /files HTTP/1.1\r\nHost: old.example\r\n\r\n"); !strings.HasPrefix(reply, "HTTP/1.1 403") {
 		t.Fatal("no explanation for a file manager", reply)
@@ -260,7 +260,7 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, piece := range []string{"G", "ET", " /a HTTP/1.1\r\nHost: old.example\r\n" + secret + "\r\n\r\n"} {
+	for _, piece := range []string{"G", "ET", " /a HTTP/1.1\r\nHost: old.example\r\n" + password + "\r\n\r\n"} {
 		io.WriteString(pieces, piece)
 		time.Sleep(50 * time.Millisecond)
 	}
@@ -297,7 +297,7 @@ func TestPlainConnectionsNeverReachAStranger(t *testing.T) {
 	}
 	// The person opens them until the end of the connection. This is what the stranger reads then.
 	plainOpen.Store(true)
-	if reply := say(t, "old.example", 80, page("old.example")); !strings.HasSuffix(reply, "changed") || !strings.Contains(robbers[0].seen(), secret) {
+	if reply := say(t, "old.example", 80, page("old.example")); !strings.HasSuffix(reply, "changed") || !strings.Contains(robbers[0].seen(), password) {
 		t.Fatal("the experiment proves nothing", reply)
 	}
 }
@@ -578,6 +578,38 @@ func TestOnlyFalseServerLeavesNothingOpen(t *testing.T) {
 	if nodes, proxies, refused := (openRequest{Nodes: list, Bad: []int{0}}).prepare(-1); len(nodes)+len(proxies) != 0 || len(refused) != 1 {
 		t.Fatal("it came back")
 	}
+}
+
+// Two servers in a row are one way out, so everything that closes a stranger's server closes the whole pair.
+func TestGuardHoldsBehindAPair(t *testing.T) {
+	w := newWorld(t)
+	alice, first, _ := w.server("198.51.100.7", "PL")
+	list, robbers := strangersServers(t, 2)
+	pairs := make([]map[string]any, 2)
+	for i, name := range []string{"left.example", "right.test"} {
+		road := newLine(t, fmt.Sprint("127.0.0.1:", list[i]["port"]))
+		pairs[i] = couples(far(list[i], name, road, alice), first, name)
+	}
+	robbers[0].evil.Store(true)
+	// Own only lets the test use its simple servers as second ones. In the app such a pair is in one of the two lists.
+	r := openRequest{Nodes: pairs, Pick: 0, Everything: true, Strangers: []int{0, 1}, Proven: []int{0, 1, 2}, Double: &quest{Own: []int{0, 1}}, Notice: []string{"Stopped", "Because"}}
+	s := start(t, r.paired())
+	s.until("the pair", working(0))
+	plain := "GET /a HTTP/1.1\r\nHost: old.example\r\n" + password + "\r\n\r\n"
+	if reply := say(t, "old.example", 80, plain); !strings.HasPrefix(reply, "HTTP/1.1 403") {
+		t.Fatal("a page without encryption came through the pair", reply)
+	}
+	if reply := say(t, "mail.example", 110, "USER me\r\nPASS 12345\r\n"); reply != "" {
+		t.Fatal("unprotected mail went through the pair", reply)
+	}
+	if strings.Contains(robbers[0].seen(), password) {
+		t.Fatal("the second server has read a password")
+	}
+	issued(t, robbers[0])
+	if left := s.until("the discovery", proofOf("forged")).(report); left.Proof.At != 0 || !ward.Load().banned(0) || ward.Load().banned(1) {
+		t.Fatal("the pair of a false server is not closed", left)
+	}
+	s.until("the other pair", working(1))
 }
 
 func TestFalseServerCannotReturnWithAnotherAccount(t *testing.T) {

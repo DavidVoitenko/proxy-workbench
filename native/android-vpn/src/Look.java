@@ -103,6 +103,8 @@ final class Look {
     private void servers(OpenNodes source, List<OpenNodes.Node> selected) {
         this.source = source;
         this.selected = selected;
+        // A pair whose second server is one of the person carries this as well, or it would go out directly.
+        if (selected.size() == 1 && Pairs.pair(selected.get(0))) request.put("Own", Pairs.ownLater(source, selected.get(0)));
         if (selected.contains(OpenNodes.TOR)) request.putAll(Tor.task(context));
     }
 
@@ -205,7 +207,7 @@ final class Look {
          */
         Download through(OpenNodes.Node server, boolean alone) {
             carrier = server;
-            only = alone;
+            only = alone || server != null && Pairs.pair(server);
             return this;
         }
 
@@ -221,7 +223,21 @@ final class Look {
             if (look != null) look.cancel();
         }
 
+        /** The core may have moved to a reserve pair since the download was scheduled. Never retry outside it. */
+        private void protect() throws IOException {
+            if (TunnelService.openSession() && (Shield.doubled(context) || keys.hide || TunnelService.health.pair)) {
+                String key = TunnelService.lastKey();
+                if (TunnelService.health.state != Health.State.CONNECTED) throw new IOException();
+                carrier = null;
+                for (OpenNodes.Node candidate : keys.nodes) if (candidate.key.equals(key)) carrier = candidate;
+                if (carrier == null || Shield.doubled(context) && !Pairs.pair(carrier)) throw new IOException();
+                only = true;
+            }
+            if (carrier != null && keys.strangers.contains(carrier.key) && !AutoRun.strangers(context)) throw new IOException();
+        }
+
         private Map<String, Object> fetch(String address, long limit, boolean follow, OutputStream target) throws IOException {
+            protect();
             Look look = new Look(context, "fetch");
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("URL", address);
@@ -233,7 +249,7 @@ final class Look {
                 task.put("Through", true);
                 if (only) task.put("Only", true);
                 nodes.add(carrier);
-            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node);
+            } else for (OpenNodes.Node node : keys.nodes) if (!Pairs.pair(node) && !keys.strangers.contains(node.key) && Shield.direct(context, node)) nodes.add(node);
             look.servers(keys, nodes);
             look.target = target;
             look.progress = progress;
@@ -258,6 +274,8 @@ final class Look {
 
         /** The server of a stranger that carries the traffic now may bring lists of others, but nothing of the person. */
         @Override public void gather(List<List<String>> lists, int limit, BiPredicate<Integer, byte[]> taken) throws IOException {
+            if (!AutoRun.strangers(context)) throw new IOException();
+            protect();
             Look look = new Look(context, "lists");
             Map<String, Object> task = new LinkedHashMap<>();
             task.put("Lists", new ArrayList<Object>(lists));
@@ -270,8 +288,8 @@ final class Look {
             else {
                 // Where only Tor passes the lists come through it. WARP cannot help here: it knows one connection for this phone.
                 if (keys.tor() && TunnelService.openSession()) nodes.add(keys.service);
-                for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) ||
-                        node.key.equals(keys.picked) && node.key.equals(TunnelService.lastKey()) && TunnelService.health.state == Health.State.CONNECTED)
+                for (OpenNodes.Node node : keys.nodes) if (!Pairs.pair(node) && Shield.direct(context, node) && (!keys.strangers.contains(node.key) ||
+                        node.key.equals(keys.picked) && node.key.equals(TunnelService.lastKey()) && TunnelService.health.state == Health.State.CONNECTED))
                     nodes.add(node);
             }
             look.servers(keys, nodes);
@@ -348,6 +366,7 @@ final class Look {
         if (properties != null) for (InetAddress server : properties.getDnsServers())
             if (!server.isLinkLocalAddress() && !server.isLoopbackAddress() && !server.isAnyLocalAddress()) resolvers.add(server.getHostAddress());
         request.put("Resolvers", resolvers);
+        request.put("Apart", Shield.doubled(context)); // a pair asks at Cloudflare and Google, so this phone asks others
         try (LocalSocket channel = core.launch()) {
             channel.getOutputStream().write(frame((byte) 5, request));
             DataInputStream input = new DataInputStream(channel.getInputStream());

@@ -91,6 +91,9 @@ func answered(err error) bool {
 }
 
 func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]netip.Addr, error) {
+	if secret(host) {
+		return nil, resolver.ErrIPNotFound
+	}
 	if o.home != nil && atHome(host) {
 		return ask(ctx, o.home)
 	}
@@ -164,9 +167,10 @@ func (r openRequest) resolvers() (names, sites *ordered) {
 		}
 		return mdns.NewResolver(mdns.Config{Main: servers, IPv6: true}).Resolver
 	}
-	names = &ordered{Resolver: client(secureDNS, "https", ""), gate: new(gate)}
-	if len(twinDNS) > 0 {
-		names.Resolver = &twins{names.Resolver, client(twinDNS, "https", "")}
+	near, twin, far := r.services()
+	names = &ordered{Resolver: client(near, "https", ""), gate: new(gate)}
+	if len(twin) > 0 {
+		names.Resolver = &twins{names.Resolver, client(twin, "https", "")}
 	}
 	names.down.Store(r.SilentDNS) // the first question looks at them again, but does not wait
 	if local := r.local(); len(local) > 0 {
@@ -176,7 +180,7 @@ func (r openRequest) resolvers() (names, sites *ordered) {
 	if len(r.Nodes) == 0 {
 		return names, names
 	}
-	sites = &ordered{Resolver: names.Resolver, home: names.home, second: client(secureDNS, "https", autoGroup), gate: names.gate}
+	sites = &ordered{Resolver: names.Resolver, home: names.home, second: client(far, "https", autoGroup), gate: names.gate}
 	return
 }
 

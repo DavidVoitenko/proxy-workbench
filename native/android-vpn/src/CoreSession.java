@@ -42,6 +42,7 @@ final class CoreSession implements Runnable {
     private final CoreProcess core;
     private String prefer; // key of the node that worked last
     private boolean silentDns, whole;
+    private Pairs.Quest quest; // a check that looks for two servers in a row
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
@@ -105,6 +106,12 @@ final class CoreSession implements Runnable {
     /** A check that also finds servers whose connections stop after the first kilobytes. */
     CoreSession whole() {
         whole = true;
+        return this;
+    }
+
+    /** The same for two servers in a row, whose list is that of the check. */
+    CoreSession pairs(Pairs.Quest search) {
+        quest = search;
         return this;
     }
 
@@ -185,7 +192,14 @@ final class CoreSession implements Runnable {
     }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), more());
+        if (open != null) {
+            boolean allowed = AutoRun.strangers(context);
+            // In a quest the owner is recorded by position, separately from the list of candidates.
+            if (quest != null && !allowed)
+                for (int i = 0; i < open.nodes.size(); i++) if (!quest.mine(i)) throw new IOException();
+            return Pairs.mark(open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), allowed, more()),
+                quest, descriptor == null ? null : open, Shield.doubled(context));
+        }
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
@@ -204,6 +218,7 @@ final class CoreSession implements Runnable {
         Pool.Check result = Pool.Check.ERROR;
         try (LocalSocket channel = core.launch()) {
             if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
+            if (open != null && AutoRun.strangers(context)) Known.contacted(context, Pairs.contacts(open, quest)); // the core begins in a moment
             OutputStream output = channel.getOutputStream();
             int kind = open == null ? 1 : 3;
             if (descriptor == null) {

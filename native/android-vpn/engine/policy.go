@@ -205,6 +205,7 @@ type openRequest struct {
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs
+	Double       *quest   // two servers in a row, see double.go. Of a session: nothing but pairs may carry it
 	// About servers of other people, see guard.go.
 	Strangers []int    // their positions
 	Aliases   [][]int  // groups of strangers at the same address
@@ -224,6 +225,7 @@ type report struct {
 	Places map[int]string `json:"places,omitempty"`
 	Slow   bool           `json:"slow,omitempty"`  // of a check: this line needs more time, and the search has to give it
 	Forms  [][2]int       `json:"forms,omitempty"` // of an opened test site: 0 needs no bypass, else 1 to 3
+	Pairs  []couple       `json:"pairs,omitempty"` // of a check with Double: up to three that have opened a page, the best first
 	// Of a session. A started service proves nothing, so Real comes from a request that went
 	// the whole way through the rules, the names and the outbound of this core.
 	Real  int      `json:"real,omitempty"`  // milliseconds, 0 while nothing has answered
@@ -333,9 +335,17 @@ func atHome(host string) bool {
 	return slices.ContainsFunc(homeZones, func(zone string) bool { return strings.HasSuffix(host, zone[1:]) })
 }
 
+// Android may offer the very resolvers that the pair uses. A timeout of Quad9 must not join both ends again.
+var exitResolvers = ranges("1.1.1.0/24 1.0.0.0/24 2606:4700:4700::/48 8.8.8.8/32 8.8.4.4/32 2001:4860:4860::/48")[0]
+
 func (r openRequest) local() (servers []string) {
+	// A separate network check uses stayApart even when it has no nodes of its own.
+	apart := r.Double != nil || slices.Equal(secureDNS, pairNear)
 	for _, text := range r.Resolvers {
 		if ip, err := netip.ParseAddr(text); err == nil && ip.Zone() == "" && !ip.IsUnspecified() && len(servers) < 4 {
+			if apart && slices.ContainsFunc(exitResolvers, func(p netip.Prefix) bool { return p.Contains(ip.Unmap()) }) {
+				continue
+			}
 			servers = append(servers, net.JoinHostPort(ip.String(), "53"))
 		}
 	}
@@ -352,6 +362,9 @@ func position(name string) int {
 
 // config builds the whole profile. The nodes are already cleaned and tested.
 func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, error) {
+	if r.Double != nil && (len(nodes) == 0 || !r.Everything) {
+		return nil, errNode
+	}
 	if fd != checkOnly && fd < 3 {
 		return nil, errors.New("invalid descriptor")
 	}
@@ -360,7 +373,7 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 	names := []string{}
 	through := ""
 	for _, item := range nodes {
-		proxies = append(proxies, item)
+		proxies = append(proxies, outbounds(item)...)
 		names = append(names, item["name"].(string))
 	}
 	if r.gate != nil {
@@ -388,8 +401,9 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		// blocked site would miss its rule and see the person's own address.
 		sniffers["QUIC"] = map[string]any{"ports": secure}
 	}
-	nameservers := make([]string, len(secureDNS))
-	for i, server := range secureDNS {
+	near, _, far := r.services()
+	nameservers := make([]string, len(far))
+	for i, server := range far {
 		nameservers[i] = server + through
 	}
 	profile := map[string]any{
@@ -400,8 +414,8 @@ func (r openRequest) config(fd int, nodes []map[string]any) (*config.Config, err
 		"dns": map[string]any{"enable": true, "ipv6": true, "use-hosts": false, "use-system-hosts": false,
 			"enhanced-mode": "fake-ip", "fake-ip-range": placeholderBlock(time.Now()),
 			"fake-ip-filter": homeZones, "nameserver-policy": policy,
-			"default-nameserver": secureDNS, "nameserver": nameservers,
-			"proxy-server-nameserver": secureDNS, "direct-nameserver": secureDNS},
+			"default-nameserver": near, "nameserver": nameservers,
+			"proxy-server-nameserver": near, "direct-nameserver": near},
 		// An app with its own DNS, or one that cached a placeholder before a restart.
 		"sniffer": map[string]any{"enable": true, "parse-pure-ip": true, "override-destination": false, "sniff": sniffers},
 		"proxies": proxies, "proxy-groups": groups, "rules": r.rules(),
@@ -520,6 +534,9 @@ func runOpen(conn *net.UnixConn, fd int) {
 	plainOpen.Store(r.Plain)
 	guard(conn, r.CellularOnly || fd == checkOnly, nil)
 	r.settle()
+	if fd != checkOnly {
+		r = r.paired()
+	}
 	r.serve(conn, fd)
 }
 
@@ -527,6 +544,10 @@ func runOpen(conn *net.UnixConn, fd int) {
 func (r openRequest) settle() {
 	if r.Slow {
 		nodeTimeout = patient().limit
+	}
+	if r.Double != nil {
+		pairTime = max(pairTime, nodeTimeout)
+		stayApart()
 	}
 }
 

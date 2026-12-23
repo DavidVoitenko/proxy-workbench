@@ -224,9 +224,10 @@ type pilot struct {
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
 	names   *ordered
-	running bool  // the app has been told that the session works
-	exit    *exit // of the node `asked`
-	asked   int   // the node whose exit is known or on the way, else -1
+	running bool   // the app has been told that the session works
+	exit    *exit  // of the node `asked`
+	asked   int    // the node whose exit is known or on the way, else -1
+	round   uint64 // a delayed answer must not follow a switch away and back to the same node
 	exits   chan located
 	call    int // of the node `called`: milliseconds, noCalls or zero while nobody knows, see calls.go
 	called  int
@@ -289,6 +290,9 @@ func (p *pilot) say(tag byte) bool {
 // use sends new connections through a node and ends those of the previous one, or apps
 // would wait for a dead server until their own limit.
 func (p *pilot) use(at int) {
+	if p.chosen != at {
+		p.asked, p.exit = -1, nil
+	}
 	p.group.set("n" + strconv.Itoa(at))
 	if p.chosen >= 0 && p.chosen != at {
 		old := "n" + strconv.Itoa(p.chosen)
@@ -348,6 +352,7 @@ func (p *pilot) check() bool {
 // search tells the parent that no node is in use while the next step takes some seconds. The parent
 // ends a start that is silent for half a minute, and a network that answers nothing needs that long.
 func (p *pilot) search() {
+	p.asked, p.exit = -1, nil
 	p.now = p.view(-1, p.rows)
 	p.send()
 }
@@ -363,46 +368,57 @@ func (p *pilot) report(real int) {
 
 // located is the exit of one node, nil when nobody could tell.
 type located struct {
-	at   int
-	exit *exit
+	at    int
+	round uint64
+	exit  *exit
 }
 
-// locate asks once for every node in use what sites see through it, and beside that directly. The
-// answers come through exits, so nothing waits for them.
+// locate measures the exit of the node in use. A comparison is optional and requires both answers.
 func (p *pilot) locate() {
 	if traceURL == "" || p.asked == p.chosen {
 		return
 	}
 	p.asked, p.exit = p.chosen, nil
-	at := p.chosen
+	p.round++
+	at, round := p.chosen, p.round
+	// A direct question would tell one service both ends. Only compare a pair with a personal exit.
+	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {
 		direct := make(chan *exit, 1)
-		go func() {
-			bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
-			here := seen(bare)
-			if here == nil {
-				here = seen(bare) // one lost answer proves nothing
-			}
-			direct <- here
-		}()
-		found := seen(throughCore(autoGroup))
-		if found == nil {
-			found = seen(throughCore(autoGroup)) // one more try, or the page would stay without a country
+		if !silent {
+			go func() {
+				bare := via(&open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: []step{{}}})
+				here := seen(bare)
+				if here == nil {
+					here = seen(bare) // one lost answer proves nothing
+				}
+				direct <- here
+			}()
 		}
-		p.exits <- located{at, found}
+		// The automatic group can switch while the question is in flight.
+		dial := throughCore("n" + strconv.Itoa(at))
+		found := seen(dial)
 		if found == nil {
+			found = seen(dial) // one more try, or the page would stay without a country
+		}
+		p.exits <- located{at, round, found}
+		if found == nil || silent {
 			return
 		}
 		// Twice nothing, while the page has answered by the server: the way of the phone itself is closed, so the answer did not
-		// come by it. Many networks close it. Without a verdict there, each search would leave every server that works.
-		here := <-direct
-		own := here != nil && here.Address == found.Address
-		p.exits <- located{at, &exit{found.Address, found.Country, &own}}
+		// come by it. Many networks close it. Without a verdict there, each search would leave every server that works. Behind a
+		// pair of strangers nobody is asked, and none of them stands where this phone is.
+		own := false
+		if !silent {
+			here := <-direct
+			own = here != nil && here.Address == found.Address
+		}
+		p.exits <- located{at, round, &exit{found.Address, found.Country, &own}}
 	}()
 }
 
 func (p *pilot) hear(row located) {
-	if row.at != p.asked {
+	if row.at != p.asked || row.round != p.round {
 		return // of the node before
 	}
 	if p.exit = row.exit; p.exit == nil {

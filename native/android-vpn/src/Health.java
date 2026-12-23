@@ -31,7 +31,7 @@ final class Health {
     static final long FIRST_MS = 1_500;
     /** The order of siteURLs in engine/policy.go. */
     static final String[] SITES = {"YouTube", "Discord", "Instagram"};
-    static final Health OFF = new Health(State.OFF, null, false, false, 0, false, true, Collections.emptyList(), 0, false, 0);
+    static final Health OFF = new Health(State.OFF, null, false, false, 0, false, true, Collections.emptyList(), 0, false, 0, false);
 
     final State state;
     final String server;        // the name of the key in use, or null
@@ -45,8 +45,10 @@ final class Health {
     final boolean worked;       // this session has opened a page, now or before
     final int calls;            // of the server that carries everything, see Calls. 0 while nobody knows
 
+    final boolean pair;         // that key is two servers in a row. Its name proves nothing, because any list can use such names
+
     private Health(State state, String server, boolean stranger, boolean service, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
-                   boolean worked, int calls) {
+                   boolean worked, int calls, boolean pair) {
         this.state = state;
         this.server = server;
         this.stranger = stranger;
@@ -58,6 +60,7 @@ final class Health {
         this.since = since;
         this.worked = worked;
         this.calls = calls;
+        this.pair = pair;
     }
 
     /** Whether blocked sites are expected to open. */
@@ -66,14 +69,14 @@ final class Health {
     /** The app is still working on it, so the screen shows progress and not an error. */
     boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
 
-    static Health stopped(long now) { return new Health(State.STOPPED, null, false, false, 0, false, true, Collections.emptyList(), now, false, 0); }
+    static Health stopped(long now) { return new Health(State.STOPPED, null, false, false, 0, false, true, Collections.emptyList(), now, false, 0, false); }
 
     /** The state after an event. `report` belongs to the current attempt or is null. */
     static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
         boolean alone = nodes.mode == OpenNodes.Mode.ALONE, works = phase == Recovery.Phase.WORKS;
         State state;
         String server = null;
-        boolean stranger = false;
+        boolean stranger = false, pair = false;
         List<String> sites = new ArrayList<>();
         // Android names the network a moment after the start, so the first words are not "no network".
         if (phase == Recovery.Phase.WAITING) state = before.state == State.OFF || before.state == State.STOPPED
@@ -89,15 +92,17 @@ final class Health {
             : !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
         if (state == State.CONNECTED) {
             server = nodes.used().get(report.now).name;
-            // The last station of Tor belongs to somebody whom nobody here knows.
-            stranger = nodes.tor() || nodes.strangers.contains(nodes.used().get(report.now).key);
+            OpenNodes.Node used = nodes.used().get(report.now);
+            pair = Pairs.pair(used);
+            // Of two servers the second one sees the sites. The last station of Tor belongs to somebody whom nobody here knows.
+            stranger = nodes.tor() || nodes.strangers.contains(used.key) && !(pair && Pairs.ownLater(nodes, used));
         }
         if (state == State.BYPASS) for (Map.Entry<Integer, Integer> row : report.sites.entrySet())
             if (row.getValue() > 0 && row.getKey() < SITES.length) sites.add(SITES[row.getKey()]);
         boolean proven = state == State.CONNECTED || state == State.BYPASS;
         return new Health(state, server, stranger, nodes.service != null, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
             Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked,
-            state == State.CONNECTED && nodes.everything ? report.calls : 0);
+            state == State.CONNECTED && nodes.everything ? report.calls : 0, pair);
     }
 
     private static State reason(String why) {

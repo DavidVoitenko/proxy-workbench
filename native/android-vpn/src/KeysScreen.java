@@ -78,18 +78,18 @@ final class KeysScreen extends Screen {
     /** Asks and deletes one server. The last one of a running session stays: sites would see the person's address. */
     static void delete(MainActivity app, OpenNodes.Node node, Runnable then) {
         OpenNodes now = app.state();
-        if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && now.without(node).nodes.isEmpty()) {
+        if (TunnelService.openSession() && now.mode != OpenNodes.Mode.ALONE && Pairs.forget(now.without(node), node.key).nodes.isEmpty()) {
             app.say(Lang.t("disconnect_first"), Ui.WAIT);
             return;
         }
         app.confirm(Lang.t("key_delete_ask", Lang.quoted(node.name)), Lang.t("delete"), () -> {
-            if (app.save(app.state().without(node))) then.run();
+            if (app.save(Pairs.forget(app.state().without(node), node.key))) then.run();
         });
     }
 
     private void remove(List<String> keys) {
         OpenNodes next = app.state();
-        for (String key : keys) next = next.remove(key);
+        for (String key : keys) next = Pairs.forget(next, key);
         if (app.save(next)) redraw();
     }
 
@@ -114,10 +114,10 @@ final class KeysScreen extends Screen {
 
     // ---- One server in a list ----
 
-    /** Those of the person, without the ones that other people have opened. */
+    /** Those of the person, without the ones that other people have opened and without found pairs, which hold them once more. */
     static List<OpenNodes.Node> own(OpenNodes state) {
         List<OpenNodes.Node> result = new ArrayList<>();
-        for (int i : order(state)) if (!state.strangers.contains(state.nodes.get(i).key)) result.add(state.nodes.get(i));
+        for (int i : order(state)) if (!state.strangers.contains(state.nodes.get(i).key) && !Pairs.pair(state.nodes.get(i))) result.add(state.nodes.get(i));
         return result;
     }
 

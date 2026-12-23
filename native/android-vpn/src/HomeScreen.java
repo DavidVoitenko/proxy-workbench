@@ -178,7 +178,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -202,6 +202,7 @@ final class HomeScreen extends Screen {
             else {
                 country(code,Face.word("country"),null,code == null ? Face.word("fastest") : Countries.name(code));
             }
+            if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
             Invite.below(app,ui,foot,now);
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
@@ -241,9 +242,9 @@ final class HomeScreen extends Screen {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
         // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
-        Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others ? null : now.others ? Kind.FREE : Kind.OWN;
+        Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others && !TunnelService.health.pair ? null : TunnelService.health.pair ? Kind.TWO : now.others ? Kind.FREE : Kind.OWN;
         // Beside the longer sign there is no place for the speed, which stands in the graphs.
-        country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
+        if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
             return;
@@ -259,7 +260,7 @@ final class HomeScreen extends Screen {
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         String notice = Safety.notice();
-        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"shield",notice,true);
+        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new ShieldScreen())),"shield",notice,true);
     }
 
     /** A stranger's server has had time to show where it stands, and has not. */
@@ -355,7 +356,7 @@ final class HomeScreen extends Screen {
 
     /** The usual servers were silent, and nobody has asked this person about Tor yet. The search goes on beside the question. */
     private boolean offer() {
-        return now.state == Model.State.SEARCHING && Tor.here(app) && !Tor.on(app) && !AutoRun.wished()
+        return now.state == Model.State.SEARCHING && Tor.here(app) && !Tor.on(app) && !Shield.doubled(app) && !AutoRun.wished()
             && AutoRun.view().mark(AutoWay.Way.PUBLIC) == AutoWay.Mark.FAILED;
     }
 
@@ -431,6 +432,11 @@ final class HomeScreen extends Screen {
             TextView held = ui.type(foot,t("home_closed"),compact ? 17 : 19,600);
             held.setGravity(Gravity.CENTER);
             held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
+        } else if (!now.on && !TunnelService.closed() && (now.reason == Trouble.Reason.NO_PAIR || now.reason == Trouble.Reason.NO_PAIR_CLOSED)) {
+            // "We take no weaker way" does not mean that anything holds the traffic.
+            TextView off = ui.type(foot,t("home_off_visible"),compact ? 17 : 19,600);
+            off.setGravity(Gravity.CENTER);
+            off.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
         }
         Trouble.Help bright = Trouble.bright(now.reason);
         ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));

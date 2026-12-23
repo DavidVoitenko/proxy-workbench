@@ -217,6 +217,12 @@ final class OpenNodes {
             Map<String, Object> options = new LinkedHashMap<>();
             for (Map.Entry<String, ?> entry : raw.entrySet()) {
                 if (entry.getValue() == null || entry.getKey().equals("name")) continue;
+                if (entry.getKey().equals(Pairs.BEFORE)) { // the server in front of this one, which has none itself
+                    Node first = build(Json.object(entry.getValue()), "");
+                    require(!first.options.containsKey(Pairs.BEFORE), "invalid_field");
+                    options.put(Pairs.BEFORE, first.options);
+                    continue;
+                }
                 require(FIELDS.get(kind).contains(entry.getKey()), "unsupported_field");
                 options.put(entry.getKey(), plain(entry.getValue(), 0));
             }
@@ -321,8 +327,8 @@ final class OpenNodes {
 
         String kind() { return (String) options.get("type"); }
 
-        /** A proxy of a seller, and no server of a VPN. */
-        boolean proxy() { return kind().equals("socks5") || kind().equals("http"); }
+        /** A proxy of a seller, and no server of a VPN. Behind another server nobody on the way can read along. */
+        boolean proxy() { return !options.containsKey(Pairs.BEFORE) && (kind().equals("socks5") || kind().equals("http")); }
 
         /** Nothing hides from the network which sites are opened through it. */
         boolean open() { return proxy() && !Boolean.TRUE.equals(options.get("tls")); }
@@ -385,7 +391,8 @@ final class OpenNodes {
 
         /** True when anyone on the path could present another certificate. */
         boolean unverified() {
-            return Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
+            return !options.containsKey(Pairs.BEFORE) && // there the core insists on the certificate
+                Boolean.TRUE.equals(options.get("skip-cert-verify")) && options.get("fingerprint") == null;
         }
 
         /** Safe for the screen: protocol, protection and address. */
@@ -495,6 +502,9 @@ final class OpenNodes {
         return line.length() <= 2048 && line.matches("https://[^\\s@#]+") && line.indexOf('/', 8) > 0 ? line : null;
     }
 
+    /** Servers of this phone for another list of it. Only this also takes pairs. */
+    static Import own(List<Node> nodes) { return unique(nodes, 0, null); }
+
     static Import parse(String input) {
         require(input.length() <= MAX_BYTES, "too_large");
         String text = input.replace("\uFEFF", "").trim();
@@ -574,6 +584,7 @@ final class OpenNodes {
             try {
                 Map<String, Object> raw = Json.object(item);
                 Node node = Node.build(raw, raw.get("name") instanceof String ? (String) raw.get("name") : "");
+                require(!Pairs.pair(node), "unsupported_type"); // two servers in a row are found and proven here, or they are none
                 boolean stranger = ((List<?>) strangers).contains(position);
                 require(!stranger || !node.proxy() && node.closed(), "unsupported_type"); // the same rule as ofStrangers()
                 nodes.add(node);
@@ -630,6 +641,9 @@ final class OpenNodes {
         closed.removeIf(node -> !node.closed());
         return closed.isEmpty() ? EMPTY : EMPTY.add(unique(closed, 0, null).ofStrangers());
     }
+
+    /** Any servers in this order, also proxies of the person. */
+    static OpenNodes of(List<Node> nodes) { return nodes.isEmpty() ? EMPTY : EMPTY.add(unique(nodes, 0, null)); }
 
     final List<Node> nodes;
     private final Set<String> own; // keys of the nodes that a refreshed subscription must not remove
@@ -928,12 +942,12 @@ final class OpenNodes {
      * `silentDns` comes from the last report about the same network.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns) {
-        return request(check, resolvers, prefer, country, silentDns, false, false, Collections.emptyMap());
+        return request(check, resolvers, prefer, country, silentDns, false, false, true, Collections.emptyMap());
     }
 
     /** `whole`: a server that answers in a check also has to carry more than the first kilobytes. That costs some traffic. */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow) {
-        return request(check, resolvers, prefer, country, silentDns, whole, slow, Collections.emptyMap());
+        return request(check, resolvers, prefer, country, silentDns, whole, slow, true, Collections.emptyMap());
     }
 
     /**
@@ -941,10 +955,12 @@ final class OpenNodes {
      * such as the place of the program tor.
      */
     byte[] request(boolean check, List<String> resolvers, String prefer, String country, boolean silentDns, boolean whole, boolean slow,
-                   Map<String, Object> more) {
+                   boolean allowed, Map<String, Object> more) {
         Map<String, Object> request = new LinkedHashMap<>();
         List<Object> entries = new ArrayList<>();
-        if (mode != Mode.ALONE) for (Node node : used()) entries.add(node.outbound());
+        // Keep report positions stable, including Pick and Double.Own. The core refuses an empty entry.
+        if (mode != Mode.ALONE) for (Node node : used())
+            entries.add(!allowed && strangers.contains(node.key) ? Collections.emptyMap() : node.outbound());
         request.put("Nodes", entries);
         request.put("Pick", check || mode != Mode.PICKED ? -1L : (long) index());
         for (int i = 0; prefer != null && mode != Mode.ALONE && mode != Mode.SERVICE && i < nodes.size(); i++)
@@ -990,6 +1006,7 @@ final class OpenNodes {
         final Proof proof;                                   // a look at the certificates, or null. Told once
         final int stopped, raised;                           // connections without encryption: ended here, or sent to the encrypted page
         final int pages;                                     // of the stopped ones: a browser was opening them
+        final List<Pairs.Found> couples;                     // of a search for two servers in a row, the best first
 
         Report(String text) {
             Map<String, Object> document = Json.read(text);
@@ -1016,6 +1033,7 @@ final class OpenNodes {
             for (Object position : Json.list(document, "passed")) passed.add(((Long) position).intValue());
             if (document.get("places") != null) for (Map.Entry<String, Object> row : Json.object(document.get("places")).entrySet())
                 if (Flag.country(String.valueOf(row.getValue()))) places.put(Integer.valueOf(row.getKey()), (String) row.getValue());
+            couples = Pairs.found(Json.list(document, "pairs"));
         }
 
         private static Exit exit(Map<String, Object> seen) {

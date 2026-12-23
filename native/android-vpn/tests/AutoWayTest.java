@@ -436,6 +436,17 @@ public final class AutoWayTest {
         p.allowed = false;
         p.run.refused(); // a withdrawn consent ends a stranger's session, whatever has worked before
         p.failed("consent_required");
+
+        // A search for an own pair may be in progress while the last public pair still carries traffic.
+        p = new Phone(true, true);
+        p.run.move();
+        p.trying(OWN);
+        p.before = PUBLIC;
+        p.uses.add(PUBLIC);
+        p.allowed = false;
+        p.run.refused();
+        p.failed("consent_required");
+        expect(p.backs == 0);
     }
 
     /** The amber words come between a connection that worked and either another one or a failure, never before the first. */

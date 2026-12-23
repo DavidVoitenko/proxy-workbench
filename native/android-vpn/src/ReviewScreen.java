@@ -190,21 +190,24 @@ final class ReviewScreen extends Screen {
         }
         // Whoever adds a server wants to use it, also after trying to go without one and after a search that has pinned another.
         if (next.mode == OpenNodes.Mode.PICKED && next.strangers.contains(next.picked) && !AutoRun.strangers(app)) next = next.remove(next.picked);
-        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next)) next = next.choose(OpenNodes.Mode.AUTO, null);
+        // A pair in use goes on until one with the new server has opened a page.
+        boolean two = Shield.doubled(app), beside = two && Pairs.chosen(next);
+        if (next.mode == OpenNodes.Mode.ALONE || next.mode == OpenNodes.Mode.PICKED && !AutoRun.pinnedByHand(app, next) && !beside)
+            next = next.choose(OpenNodes.Mode.AUTO, null);
         // Neither the person's other servers nor a country chosen for the search take the place of a proxy that was just tapped.
-        boolean only = alone && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
+        boolean only = alone && !two && (next.nodes.size() - next.strangers.size() > 1 || AutoRun.country(app) != null);
         if (only) next = next.choose(OpenNodes.Mode.PICKED, this.list.nodes.get(0).key);
-        if (!app.save(next)) return;
+        if (!app.save(next, !beside)) return;
         int count = 0, picked = app.state().index();
         for (OpenNodes.Node node : app.state().nodes) for (OpenNodes.Node added : list.nodes) if (added.key.equals(node.key)) count++;
         String done = t("review_added", count);
         if (count < list.nodes.size()) done = Lang.join(done, t("review_over", OpenNodes.MAX_NODES, list.nodes.size() - count));
-        if (picked >= 0 && !only) { // the choice of one server stays, so the new ones wait
+        if (picked >= 0 && !only && !two) { // the choice of one server stays, so the new ones wait
             app.home(Lang.join(done, t("keys_only", Lang.quoted(app.state().nodes.get(picked).name))), Ui.WAIT);
             return;
         }
         boolean idle = app.idle();
         app.home(idle && count == list.nodes.size() ? "" : done, Ui.GOOD);
-        if (idle) app.connect();
+        if (idle || two) Shield.connect(app);
     }
 }

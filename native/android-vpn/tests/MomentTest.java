@@ -87,6 +87,10 @@ public final class MomentTest {
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.doubled = f.kept = true; });
+        expect(now.state == State.CONNECTED && now.reason == Reason.PAIR_KEPT && now.help.equals(Collections.singletonList(Help.RETRY)), "No other pair was found, and the page says so");
+        expect(now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.kept = true; f.missed = "NL"; }).reason == Reason.COUNTRY_SILENT, "The country says more");
+
         // A connection that has worked is weak, and one that has not is a search.
         Health lost = health(MINE, Recovery.Phase.CHECKING, null, own), begun = health(MINE, Recovery.Phase.CHECKING, null, Health.OFF);
         expect(now(f -> { f.on = true; f.health = lost; }).state == State.WEAK, "Lost");
@@ -108,6 +112,13 @@ public final class MomentTest {
         vain.start();
         if (vain.running()) vain.finish("no_key");
         expect(now(f -> { f.ended = true; f.search = vain; }).reason == Trouble.of(vain.reason()), "A search after that end has a reason of its own");
+        AutoWay pairs = new AutoWay(new Phone());
+        pairs.start();
+        pairs.finish("no_pair");
+        now = now(f -> { f.nodes = MINE; f.doubled = f.others = true; f.search = pairs; });
+        expect(now.reason == Reason.NO_PAIR && now.help.contains(Help.ONE_SERVER), "Two servers were not found, and the person decides about one");
+        now = now(f -> { f.nodes = MINE; f.doubled = f.asks = f.others = true; f.search = pairs; });
+        expect(now.reason == Reason.OWN_SILENT && !now.help.contains(Help.ONE_SERVER), "The own half is silent: one question, and it is about a stranger's server");
     }
 
     /** A person with a server is asked before one of a stranger is taken, so the page neither blames the others nor hides the question. */
@@ -183,7 +194,7 @@ public final class MomentTest {
         expect(Trouble.help(Reason.CLOCK, true, false, false).equals(Arrays.asList(Help.DATE, Help.RETRY)), "A wrong date");
         for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
         for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
-                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
+                "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable", "no_pair"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
             expect(Trouble.of(state.name().toLowerCase(java.util.Locale.ROOT)) != Reason.UNKNOWN, "No reason for " + state);

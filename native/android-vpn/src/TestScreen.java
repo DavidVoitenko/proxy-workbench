@@ -88,7 +88,7 @@ final class TestScreen extends Screen {
     }
 
     private void start() {
-        if (alone && app.state().hide && !agreed) { // the sites would see this phone
+        if (alone && Shield.unseen(app) && !agreed) { // the sites would see this phone
             page.post(() -> {
                 if (app.top() == this) app.confirm(t("shows_address"), t("check"), () -> {
                     agreed = true;
@@ -100,7 +100,7 @@ final class TestScreen extends Screen {
         }
         OpenNodes state = alone ? app.state().choose(OpenNodes.Mode.ALONE, null) : app.state();
         if (!alone && state.mode == OpenNodes.Mode.ALONE) state = state.choose(OpenNodes.Mode.AUTO, null);
-        OpenNodes list = state;
+        OpenNodes single = Pairs.without(state), list = single.nodes.isEmpty() ? state : single; // a pair is tested by its own search
         OpenNodes.Report[] latest = new OpenNodes.Report[1];
         CoreSession[] mine = new CoreSession[1];
         mine[0] = session = probe(app, list, fresh -> {
@@ -151,7 +151,7 @@ final class TestScreen extends Screen {
             if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
             app.bare(true);
             app.home("", Ui.IDLE);
-            app.connect();
+            Shield.connect(app);
         });
         else if (closed) p.main(page, t("connect"), () -> {
             app.home("", Ui.IDLE);

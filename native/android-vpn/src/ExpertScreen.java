@@ -17,6 +17,7 @@ final class ExpertScreen extends Screen {
         p.head(title(), false, true);
 
         LinearLayout ways = group(p, "expert_ways");
+        p.row(ways, "shield", Parts.GREEN, t("guard_title"), t("guard_two_title"), t(Shield.level(app) == Shield.Level.TWO ? "guard_two_short" : "guard_one_short"), () -> app.open(new ShieldScreen()));
         p.row(ways, "shield", Parts.AZURE, t("help_warp"), state(Warp.accepted(app), "warp_hint"), "", () -> app.open(new WarpScreen()));
         if (Tor.here(app)) p.row(ways, "globe", Parts.PURPLE, t("help_tor"), state(Tor.on(app), "tor_hint"), "", () -> app.open(new TorScreen()));
         LinearLayout strangers = p.bare(ways, null);
@@ -62,7 +63,7 @@ final class ExpertScreen extends Screen {
         usb = p.row(exchange, "usb", Parts.AZURE, t("usb_title"), t("usb_hint"), "", () -> { if (app.idle()) mobile.open(); });
 
         LinearLayout checks = group(p, "expert_checks");
-        p.row(checks, "shield", Parts.GREEN, t("safe_title"), t("safe_now"), "", () -> app.open(new SafetyScreen()));
+        p.row(checks, "shield", Parts.GREEN, t("safe_now"), t("safe_title"), "", () -> app.open(new ShieldScreen()));
         p.row(checks, "direct", Parts.GREEN, t("bypass_test"), String.join(", ", Health.SITES), "", () -> app.open(new TestScreen(true, false)));
         p.row(checks, "report", Parts.PURPLE, t("menu_report"), t("hint_report"), "", () -> app.open(new ReportScreen()));
         p.row(checks, "update", Parts.AMBER, t("menu_update"), t("hint_update"), app.version(), () -> app.open(new UpdateScreen()));

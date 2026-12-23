@@ -313,12 +313,16 @@ func (r openRequest) leaks(ctx context.Context) map[string]any {
 			far = seenAt(app, traceURL)
 		}
 	})
-	group.Go(func() { near = seenAt(past, traceURL) })
+	// Behind a pair that ends at a stranger nobody is asked from here as well: he would know both ends.
+	silent := r.Double != nil && len(r.Double.Own) == 0
+	if !silent {
+		group.Go(func() { near = seenAt(past, traceURL) })
+		group.Go(func() { near6 = seenAt(past, traceURL6) })
+	}
 	group.Go(func() { far6 = seenAt(app, traceURL6) })
-	group.Go(func() { near6 = seenAt(past, traceURL6) })
 	group.Go(func() { theirs = whoAsked(ctx, resolver.ServeMsg) })
 	group.Go(func() {
-		if local := r.local(); len(local) > 0 {
+		if local := r.local(); !silent && len(local) > 0 {
 			mine = whoAsked(ctx, plainly(local[0]))
 		}
 	})

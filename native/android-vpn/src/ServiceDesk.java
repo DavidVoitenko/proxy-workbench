@@ -93,7 +93,7 @@ final class ServiceDesk {
     static boolean asking() { return look != null; }
 
     /** A question without a server would show the address of this phone, although the person never wants that. */
-    static boolean shows(MainActivity app) { return app.state().hide && server(app) == null; }
+    static boolean shows(MainActivity app) { return Shield.unseen(app) && server(app) == null; }
 
     static void ask(MainActivity app) {
         if (look != null) return;

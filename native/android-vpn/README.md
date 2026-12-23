@@ -260,9 +260,9 @@ The status **On, without a server** appears with the first test site that opens.
 is still tried for a quarter of a minute. The sites are not asked again while they open. Only when
 apps send and not one byte comes back does the core look again, at most every two minutes.
 
-The core then asks `1.1.1.1/cdn-cgi/trace`, once for every node in use, which address and country
-sites see, through the node and directly. It tells the app the address of the node and whether that is
-the phone's own one. The app keeps the address in memory only and remembers the country of the node.
+The core asks `1.1.1.1/cdn-cgi/trace` through the active node which address and country sites see.
+It also asks directly for a single server or a pair with a personal exit. Only two answers allow
+an address comparison. The app keeps the exit address in memory only and remembers the country of the node.
 A direct request without an answer means that this way is closed, so the other answer came through
 the node. Behind Cloudflare WARP the answer proves nothing and is dropped.
 
@@ -432,6 +432,48 @@ main page offers Tor while a search is still on. A way whose consent is taken ba
 `Learned` and `Where` remember per network which way worked, the kind of the stranger's server and the form of the first bytes
 (`report.Form`, `openRequest.Form`). A network is a salted hash of the operator or the router. The memory changes only
 the order. Tor in front gets 90 seconds and another turn at the end, and in an unknown network neither of the two goes first.
+
+**Two servers in a row** (`Shield`, `Pairs`, `engine/double.go`). `Shield` keeps the level that the person has chosen, and
+`Shield.doubled` decides everywhere whether only a pair may carry traffic.
+
+* A pair is one node of the list whose field `via` holds the first server, so the search, the watch, the reserve of the
+  running core and the saved choice need no second kind of entry. The core gets both as outbounds, with `dialer-proxy` on
+  the second one, and only pairs are in the group.
+* A check with `Double` in its request (`quest`) tests `Entries` directly and `Exits` only through a living first server.
+  `Pairs.later` assigns a default position by hash. A country choice can change it, but a saved second server is excluded
+  from the public first servers. The search times up to 40 KiB of actual response bodies. A 204 cannot prove download
+  speed. Up to four first servers carry eight tests each. The first pair ends the search
+  within three seconds, and up to three pairs go to the session, with different first servers where possible.
+* `sealed` says what may be the second one: TLS or Reality inside of TCP, with its certificate always checked. An
+  encryption that rests on a password from a public list protects nobody from a first server that knows the same list.
+  `Pairs.sealed` is the same rule, and both tests have the same table.
+* `apart` refuses a common address, /16 or /32 network, domain, account or list sign, two addresses of one large front
+  company, and one country. The countries and the addresses come from `1.1.1.1/cdn-cgi/trace` through the first server and
+  through both. The name of a second server is asked at `pairFar` through the first one, that of a first server directly
+  (`stands`). `outer` repeats the comparison for every session, and `OpenNodes.parse` takes no pair from a file. The phone has
+  no database of provider numbers, so two networks of one provider can pass.
+* `services` gives the phone Quad9 for its own names and the pair the other two resolvers. Known public addresses of
+  those resolvers are excluded from the phone's fallback. The direct question to the trace service is asked only when
+  the search involves a personal server or the active pair has a personal exit. That service can then link the addresses.
+  Without both answers the exit report omits `own`. `TestNobodyIsAskedFromBothEnds` counts these questions.
+* `enclose` closes the direct way: `DefaultSocketHook` refuses a socket to the address of a second server, and `ordered` a
+  question about its name. `TestNoServerSeesBothEnds` runs real servers on loopback whose owners write down what they
+  see, and reads the connection list of the core.
+* A session with `Double` refuses every node without `via`. `Pairs.mark` sets it whenever the level is chosen, also when
+  Android starts the VPN with a choice saved before. Without a pair the search ends with `no_pair`. Then `NO_PAIR` asks for
+  one server (`Shield.lower`), which counts until the next start: `Shield.connect` and `onStartCommand` end it, and with **Always hide my address**
+  `NO_PAIR_CLOSED` does not ask.
+* Every start of a saved choice goes through `Shield.connect`, and `AutoRun.adopt` begins a search at once when the person
+  changes the choice of a running session to a single server, because the core refuses that one. Without consent the
+  core receives empty entries at the saved public positions. Two servers of the person are tried first (`ownKeys`).
+  `Known.met` uses bounded sets of hash prefixes across restarts. It ranks previously tested servers last among the
+  second servers and excludes remembered first servers that carried traffic, including a reserve that took over.
+* `Health.pair` comes from the entry in use. A name such as "🇵🇱 → 🇯🇵" proves nothing, because any list can use it.
+* `Look` sends downloads through the active pair only. A failed transfer cannot retry directly. Before a session,
+  `Shield.direct` restricts which personal servers may help with a download.
+* `ReserveKeeper` and the measurements of the page Countries rest while the level is chosen: they contact servers directly.
+
+`PWB_PAIRS=list.json PWB_PAIRS_STEP=search go test -run TestRealPairs -v .` tries it with real servers.
 
 **The reserve** (`Reserve`, `ReserveKeeper`) is for the day when nothing can be downloaded. It
 holds up to 100 live servers, encrypted like the keys. Names of servers become addresses while the

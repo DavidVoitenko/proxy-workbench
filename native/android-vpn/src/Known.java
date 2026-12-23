@@ -48,6 +48,8 @@ final class Known {
     private static final int WORKED = 40; // servers that have carried a connection
     private static final Map<String, String> named = new ConcurrentHashMap<>(); // names of servers, which take long to read
     private static final Map<String, Integer> speeds = new ConcurrentHashMap<>(); // ms of a test in this process
+    private static final int TESTED = 4000, USED = 1000; // servers of strangers that have heard from this phone, in a file of their own
+    private static final Object MET = new Object();
 
     private Known() { }
 
@@ -252,6 +254,7 @@ final class Known {
         keys.remove("");
         keys.add(0, brief(key));
         memory(context).edit().putString("worked", String.join(" ", keys.subList(0, Math.min(WORKED, keys.size())))).apply();
+        note(context, "used", java.util.Collections.singletonList(key), USED);
     }
 
     /** What load() has found, for the main thread. */
@@ -356,6 +359,7 @@ final class Known {
         speeds.clear();
         taken.clear();
         memory(context).edit().clear().apply();
+        met(context).edit().clear().apply();
     }
 
     // ---- For the page Countries, on the main thread ----
@@ -406,7 +410,7 @@ final class Known {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network network = networks.getActiveNetwork();
         long now = SystemClock.elapsedRealtime();
-        if (AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
+        if (Shield.doubled(context) || AutoRun.view().running() || tested != 0 && now - tested < TEST_AGAIN_MS || !CoreSession.current(networks, network, false)
             || !networks.getNetworkCapabilities(network).hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return;
         tested = now;
         Object mine = turn = new Object();
@@ -508,6 +512,24 @@ final class Known {
     }
 
     static void measured(String key, int ms) { speeds.put(key, ms); }
+
+    private static SharedPreferences met(Context context) { return context.getSharedPreferences("met", Context.MODE_PRIVATE); }
+
+    private static void note(Context context, String name, List<String> keys, int most) {
+        if (keys.isEmpty()) return;
+        synchronized (MET) { met(context).edit().putString(name, Pairs.remember(met(context).getString(name, ""), keys, most)).apply(); }
+    }
+
+    /** These servers of strangers hear from this phone now, also those whose answer nobody waits for. */
+    static void contacted(Context context, List<String> keys) { note(context, "tested", keys, TESTED); }
+
+    /** What a server of a stranger has learned about this phone, also before the last restart: see Pairs.quest. */
+    static java.util.function.Function<OpenNodes.Node, Pairs.Met> met(Context context, OpenNodes saved) {
+        Worked worked = worked(context);
+        Set<String> used = Pairs.signs(met(context).getString("used", "")), tested = Pairs.signs(met(context).getString("tested", ""));
+        return node -> worked.contains(node.key) || used.contains(Pairs.sign(node.key)) || node.key.equals(saved.picked) ? Pairs.Met.USED
+            : tested.contains(Pairs.sign(node.key)) ? Pairs.Met.TESTED : Pairs.Met.NEVER;
+    }
 
     /** Of the last test in this process, or 0. */
     static int speed(String key) { return Math.max(0, speeds.getOrDefault(key, 0)); }

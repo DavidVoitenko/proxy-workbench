@@ -55,6 +55,11 @@ final class Proof {
 
     // ---- What the core has to know ----
 
+    /** Whether false certificates came from this address, or from one of the two of a pair. */
+    static boolean bad(OpenNodes.Node node, Set<String> places) {
+        return places.contains(node.place()) || Pairs.pair(node) && places.contains(Pairs.halves(node).get(0).place());
+    }
+
     /** Look may use just one server or a subset of a saved list. Its positions belong to that smaller list. */
     static void carriers(Map<String, Object> request, OpenNodes source, List<OpenNodes.Node> selected,
                          java.util.function.Predicate<OpenNodes.Node> allowed) {
@@ -62,7 +67,7 @@ final class Proof {
         for (OpenNodes.Node node : selected) {
             if (source.strangers.contains(node.key)) {
                 if (!allowed.test(node)) throw new OpenNodes.Failure("consent_required");
-                strangers.add((long) nodes.size());
+                if (!Pairs.pair(node) || !Pairs.ownLater(source, node)) strangers.add((long) nodes.size());
             }
             nodes.add(node.outbound());
         }
@@ -81,9 +86,11 @@ final class Proof {
         Map<String, List<Long>> places = new LinkedHashMap<>();
         for (int i = 0; i < open.nodes.size(); i++) {
             if (!open.strangers.contains(open.nodes.get(i).key)) continue;
-            strangers.add((long) i);
-            String place = open.nodes.get(i).place();
-            if (ask || bad.contains(place)) closed.add((long) i);
+            OpenNodes.Node node = open.nodes.get(i);
+            // The sites of a pair go through its second server. When that belongs to the person, no stranger can touch a page.
+            if (!Pairs.pair(node) || !Pairs.ownLater(open, node)) strangers.add((long) i);
+            String place = node.place();
+            if (ask || bad(node, bad)) closed.add((long) i);
             else places.computeIfAbsent(place, key -> new ArrayList<>()).add((long) i);
         }
         for (int site : days(proven, day).keySet()) known.add((long) site);

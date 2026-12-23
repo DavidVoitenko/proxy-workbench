@@ -63,8 +63,8 @@ class Moment {
             since = on ? health.since : 0;
             exit = on ? facts.exit : null;
             country = !server ? null : exit != null && exit.country != null ? exit.country
-                : health.stranger ? null : Flag.code(health.server); // the title of a stranger's server is only a claim
-            this.server = server && !health.stranger ? Flag.plain(health.server) : null;
+                : health.stranger || health.pair ? null : Flag.code(health.server); // the title of a stranger's server is only a claim
+            this.server = server && !health.stranger && !health.pair ? Flag.plain(health.server) : null;
             service = server && health.service ? health.stranger ? AutoWay.Way.TOR : AutoWay.Way.WARP : null;
             ms = on ? health.ms : 0;
             hidden = server && facts.nodes.everything && exit != null && Boolean.TRUE.equals(exit.hidden);
@@ -91,7 +91,9 @@ class Moment {
         String wanted;          // the chosen country, or null
         Trouble.Reason unmet;   // no server serves the ticked services or the wanted site, and another connection goes on
         List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
+        boolean doubled;        // two servers in a row are wanted, and one never takes their place
         String missed;          // a country that was chosen in vain while another connection goes on, or null
+        boolean kept;           // another pair of servers was looked for in vain, and the one before goes on
         boolean others;         // servers of other people are allowed
         boolean asks;           // but only after a question, because the person has a server, and so none of them was tried
         boolean readable = true; // the saved servers
@@ -111,6 +113,8 @@ class Moment {
 
     private static Now failed(Facts facts, String code) {
         Trouble.Reason reason = Trouble.of(code);
+        if (!facts.asks && facts.doubled && facts.pool == null && (reason == Trouble.Reason.SERVERS_SILENT || reason == Trouble.Reason.COUNTRY_SILENT || reason == Trouble.Reason.BLOCKED
+            || reason == Trouble.Reason.UNKNOWN || reason == Trouble.Reason.NO_PAIR)) reason = facts.nodes.hide ? Trouble.Reason.NO_PAIR_CLOSED : Trouble.Reason.NO_PAIR;
         return new Now(State.FAILED, facts, null, facts.asks ? reason.own() : reason);
     }
 
@@ -124,7 +128,7 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed != null ? Trouble.Reason.COUNTRY_SILENT : facts.kept ? Trouble.Reason.PAIR_KEPT : null);
         // In front of such a page every server looks dead. Android can notice it later than the search.
         if (facts.portal && (facts.on || search.failed() && Trouble.portal(search.reason()))) return failed(facts, "sign_in");
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);

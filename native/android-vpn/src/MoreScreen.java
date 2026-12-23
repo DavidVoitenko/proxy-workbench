@@ -94,6 +94,7 @@ final class MoreScreen extends Screen {
             case "KeysScreen": return new KeysScreen();
             case "RoutesScreen": return new RoutesScreen();
             case "MustScreen": return new MustScreen();
+            case "ShieldScreen": return new ShieldScreen();
             case "WhyScreen": return new WhyScreen();
             case "GiveScreen": return new GiveScreen(null);
             case "LinkScreen": return new LinkScreen();
@@ -105,7 +106,6 @@ final class MoreScreen extends Screen {
             case "ScanScreen": return new ScanScreen(null);
             case "AppsScreen": return new AppsScreen();
             case "AutoScreen": return new AutoScreen();
-            case "SafetyScreen": return new SafetyScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();

@@ -102,7 +102,14 @@ final class WhyScreen extends Screen {
         super.leave();
     }
 
+    /** The test goes past the VPN, or it would say nothing about the network. Whoever counts on a hidden address is asked first. */
+    private boolean hidden() {
+        OpenNodes state = app.state();
+        return Shield.unseen(app) || TunnelService.openSession() && state.mode != OpenNodes.Mode.ALONE;
+    }
+
     private void check() {
+        if (busy != null) return;
         typed = field.text();
         String host = SiteCheck.site(typed);
         site = null;
@@ -119,7 +126,7 @@ final class WhyScreen extends Screen {
 
     /** Whatever leaves this phone past a server shows its address. A person who never wants that is asked. */
     private void direct(Runnable look) {
-        if (app.state().hide) app.confirm(t("shows_address"), t("check"), look);
+        if (hidden()) app.confirm(t("site_direct_ask"), t("check"), () -> { if (app.top() == this && busy == null) look.run(); });
         else look.run();
     }
 
@@ -303,6 +310,6 @@ final class WhyScreen extends Screen {
         if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
         app.bare(true);
         app.home("", Ui.IDLE);
-        app.connect();
+        Shield.connect(app);
     }
 }

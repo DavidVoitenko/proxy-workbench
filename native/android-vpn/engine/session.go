@@ -213,14 +213,14 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 		var item map[string]any
 		var err error
 		if raw["type"] == kindTor {
-			if r.gate == nil {
+			if r.gate == nil || r.Double != nil {
 				refused = append(refused, [2]int{at, -1})
 				continue
 			}
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
-		} else if item, err = clean(raw, "n"+strconv.Itoa(at)); err == nil {
-			proxies[at], err = adapter.ParseProxy(item)
+		} else if item, err = r.outer(raw, at); err == nil {
+			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
 			proxies[at] = woken{proxies[at]}
@@ -249,6 +249,12 @@ func (r openRequest) install() (names, sites *ordered) {
 // the parent ends it or asks for a new selection with '!'.
 func (r openRequest) serve(conn io.Writer, fd int) {
 	names, sites := r.install()
+	if r.Double != nil && len(r.Nodes) == 0 { // the person has chosen two servers, so there is no way without any
+		if (report{Now: -1, Why: "keys"}).send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
 	if len(r.Nodes) == 0 {
 		if fd == checkOnly {
 			r.checkSites(conn)
@@ -257,6 +263,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 			// opens only listed sites keeps those sites, and the start waits for nothing.
 			r.pilot(conn, cfg, nil, nil).fly(names)
 		}
+		return
+	}
+	if fd == checkOnly && r.Double != nil {
+		r.seek(conn)
 		return
 	}
 	if r.Tor != nil {

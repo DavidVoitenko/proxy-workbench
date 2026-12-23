@@ -71,8 +71,8 @@ final class Safety {
 
     /** Any thread. The server may stand in the lists with other accounts too, so its address decides. */
     static boolean bad(Context context, OpenNodes.Node node) {
-        String place = node.place();
-        return bad(context).contains(place) || doubtful.contains(place);
+        synchronized (doubtful) { if (Proof.bad(node, doubtful)) return true; }
+        return Proof.bad(node, bad(context));
     }
 
     private static synchronized void condemn(Context context, String place) {

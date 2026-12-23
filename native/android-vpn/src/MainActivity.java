@@ -481,8 +481,12 @@ public final class MainActivity extends Activity {
      * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
      * also when it was saved and the session had to end: that is no success to talk about.
      */
-    boolean save(OpenNodes next) {
+    boolean save(OpenNodes next) { return save(next, true); }
+
+    /** `now` false: only servers were added, and the session goes on as it is until a search beside it has found a way. */
+    boolean save(OpenNodes next, boolean now) {
         if (!write(next)) return false;
+        if (!now) return true;
         if (!TunnelService.update(store.state)) {
             home("", Ui.IDLE); // the session has ended rather than go on without its key, and the main page says it
             return false;

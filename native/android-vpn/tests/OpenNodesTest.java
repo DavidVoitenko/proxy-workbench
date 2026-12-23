@@ -852,7 +852,7 @@ public final class OpenNodesTest {
             // Neither the registration nor the way itself leaves the phone with a shared list.
             expect(!state.nodes.isEmpty() ? !state.export().contains("wireguard") && !state.export().contains("\"tor\"") : true);
             expect(state.only(node -> false).service != null && state.rules(false, true).service != null && state.details("", "").service != null);
-            Map<String, Object> request = Json.read(body(again.request(false, Collections.emptyList(), again.service.key, "XX", false, false, false,
+            Map<String, Object> request = Json.read(body(again.request(false, Collections.emptyList(), again.service.key, "XX", false, false, false, true,
                 Collections.singletonMap("Tor", Collections.singletonMap("Ask", true)))));
             expect(Json.list(request, "Nodes").size() == 1 && Long.valueOf(-1).equals(request.get("Pick")) && !request.containsKey("Spare") && request.containsKey("Tor"));
             expect(Boolean.TRUE.equals(request.get("Everything")));

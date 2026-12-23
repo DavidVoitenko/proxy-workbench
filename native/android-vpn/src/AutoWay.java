@@ -95,9 +95,9 @@ final class AutoWay {
 
     static boolean hasOwn(OpenNodes nodes) { return nodes.nodes.size() > nodes.strangers.size(); }
 
-    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. */
+    /** Check-only requests ignore PICKED and spare priority, so send just the requested group. A found pair is no single server. */
     static OpenNodes candidates(OpenNodes nodes, boolean strangers) {
-        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers);
+        OpenNodes result = nodes.only(node -> nodes.strangers.contains(node.key) == strangers && !Pairs.pair(node));
         return result.nodes.isEmpty() ? result : result.choose(OpenNodes.Mode.AUTO, null);
     }
 
@@ -105,7 +105,7 @@ final class AutoWay {
     static OpenNodes pick(OpenNodes saved, OpenNodes list, int index) {
         String key = list.nodes.get(index).key;
         if (list.strangers.contains(key) && !saved.strangers.contains(key))
-            saved = saved.add(OpenNodes.parse(list.export(Collections.singleton(key))).ofStrangers());
+            saved = saved.add(OpenNodes.own(Collections.singletonList(list.nodes.get(index))).ofStrangers());
         return saved.choose(OpenNodes.Mode.PICKED, key);
     }
 
@@ -348,7 +348,7 @@ final class AutoWay {
     /** The person has withdrawn the consent. */
     void refused() {
         download = Download.NONE;
-        if (withdrawn(current) || withdrawn(chosen)) finish("consent_required");
+        if (withdrawn(current) || withdrawn(chosen) || withdrawn(phone.session())) finish("consent_required");
     }
 
     private void restrict() {
