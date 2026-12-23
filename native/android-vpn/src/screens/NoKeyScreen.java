@@ -12,7 +12,7 @@ public final class NoKeyScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
-        p.art(page, "gift", 150);
+        p.art(page, "gift", 112);
         android.widget.LinearLayout steps = p.group(page);
         p.step(steps, 1, t("friend_step_install"));
         p.step(steps, 2, t("friend_step_share"));

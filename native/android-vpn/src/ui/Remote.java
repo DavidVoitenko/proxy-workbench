@@ -171,7 +171,7 @@ public final class Remote implements ViewTreeObserver.OnPreDrawListener {
         root.offsetDescendantRectToMyCoords(now, box);
         float radius = ui.dp(16);
         if (now instanceof ConnectView) {
-            int half = (now.getHeight() - ui.dp(50)) / 2 + ui.dp(5), x = box.centerX(), y = box.centerY();
+            int half = (now.getHeight() - ui.dp(ConnectView.PAD_DP)) / 2 + ui.dp(5), x = box.centerX(), y = box.centerY();
             box.set(x - half, y - half, x + half, y + half);
             radius = half;
         } else if (now.getBackground() != null) {

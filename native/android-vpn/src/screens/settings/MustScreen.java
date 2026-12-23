@@ -22,7 +22,7 @@ public final class MustScreen extends Screen {
         Parts.Field sites = p.new Field(page, "globe", t("routes_sites_list"), "example.org", true);
         sites.edit.setText(String.join("\n", OpenNodes.spoken(Model.mustOpen(app))));
         p.main(page, t("must_find"), () -> save(sites));
-        p.art(page, "server", 210);
+        p.art(page, "server", 128);
     }
 
     private void save(Parts.Field field) {

@@ -65,6 +65,7 @@ public final class Parts {
     public final LinearLayout page;
     public final boolean dark, first;
     private final float scale;
+    private boolean stagger = true;
     private int order;
 
     /** Called at the start of build(). */
@@ -95,8 +96,15 @@ public final class Parts {
 
     public int dp(float value) { return Math.round(value * app.getResources().getDisplayMetrics().density); }
 
+    /** Disables card stagger animation on tab roots so switching tabs never looks dim or empty. */
+    public Parts steady() {
+        stagger = false;
+        return this;
+    }
+
     public boolean large() { return scale > 1.35f; }
     public boolean narrow() { return app.getResources().getConfiguration().screenWidthDp < 350; }
+    public boolean shortScreen() { return app.getResources().getConfiguration().screenHeightDp < 700; }
     public boolean flat() { return app.getResources().getConfiguration().screenHeightDp < 520; }
 
     // ---- The top of a page ----
@@ -121,10 +129,10 @@ public final class Parts {
         ui.sign(sign);
         if (back) bar.addView(new View(app), new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        TextView head = headline(title, narrow() ? 30 : 34);
+        TextView head = headline(title, narrow() ? 28 : shortScreen() ? 29 : 32);
         head.setGravity(centred ? Gravity.CENTER_HORIZONTAL : Gravity.START);
         if (!centred) head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        head.setPadding(dp(4), dp(18), dp(4), dp(centred ? 6 : 10));
+        head.setPadding(dp(4), dp(shortScreen() ? 10 : 14), dp(4), dp(centred ? 4 : 8));
         page.addView(head, from + 1, Ui.wide(0));
         return head;
     }
@@ -178,12 +186,13 @@ public final class Parts {
         page.addView(new View(app), new LinearLayout.LayoutParams(1, 0, 2));
     }
 
-    /** A picture made of light. It has no edge, so it lies on any pane, and it floats a little while it is seen. */
+    /** A picture made of light. It has no edge, so it lies on any pane, and settles gently when shown. */
     public ImageView art(LinearLayout parent, String name, int height) {
         ImageView view = picture(ui, name);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(flat() ? Math.min(height, 130) : height));
-        place.topMargin = dp(8);
-        place.bottomMargin = dp(8);
+        int h = flat() ? Math.min(height, 96) : shortScreen() ? Math.min(height, 124) : height;
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(h));
+        place.topMargin = dp(6);
+        place.bottomMargin = dp(6);
         parent.addView(view, place);
         return view;
     }
@@ -220,11 +229,12 @@ public final class Parts {
 
     /** A large sign in a ball of glass, for a page without a picture of its own. */
     public View emblem(LinearLayout parent, String icon, int tint) {
+        int side = flat() ? 96 : shortScreen() ? 112 : 128;
         ImageView view = new Floating(app, dp(3));
-        view.setImageDrawable(new Orb(this, line(icon, 58, tints()[tint][2]), tints()[tint]));
+        view.setImageDrawable(new Orb(this, line(icon, Math.round(side * .34f), tints()[tint][2]), tints()[tint], side));
         view.setScaleType(ImageView.ScaleType.CENTER);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(flat() ? 150 : 172));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, dp(side));
         place.topMargin = dp(4);
         place.bottomMargin = dp(4);
         parent.addView(view, place);
@@ -316,8 +326,8 @@ public final class Parts {
     }
 
     public TextView section(LinearLayout parent, String text) {
-        TextView view = words(parent, text, 18, 700, dark ? 0xFFD9E6E3 : 0xFF23443A);
-        view.setPadding(dp(6), dp(22), dp(6), dp(4));
+        TextView view = words(parent, text, 17, 700, dark ? 0xFFD9E6E3 : 0xFF23443A);
+        view.setPadding(dp(6), dp(shortScreen() ? 14 : 18), dp(6), dp(4));
         view.setAccessibilityHeading(true);
         return view;
     }
@@ -429,8 +439,8 @@ public final class Parts {
         row.setClipChildren(false);
         row.setClipToPadding(false);
         boolean own = parent == page || parent.getTag() == page;
-        row.setMinimumHeight(dp(own ? 60 : 70));
-        row.setPadding(dp(narrow() ? 12 : 15), dp(own ? 8 : 12), dp(narrow() ? 10 : 14), dp(own ? 8 : 12));
+        row.setMinimumHeight(dp(60));
+        row.setPadding(dp(narrow() ? 13 : 16), dp(10), dp(narrow() ? 13 : 16), dp(10));
         if (own) row.setBackground(new Pane(this, Pane.CARD, 24, null));
         else if (parent.getChildCount() > 0) {
             View line = new View(app);
@@ -479,7 +489,7 @@ public final class Parts {
 
     public LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
-        tile(row, icon, tint, narrow() ? 42 : 44);
+        tile(row, icon, tint, narrow() ? 40 : 44);
         LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : hint.isEmpty() ? value : hint + " · " + value);
         if (!value.isEmpty() && !large()) {
             TextView now = words(row, value, 17, 400, ui.muted());
@@ -496,7 +506,7 @@ public final class Parts {
 
     /** More air for a row of its own with several lines. */
     public LinearLayout tall(LinearLayout row) {
-        row.setPadding(row.getPaddingLeft(), dp(14), row.getPaddingRight(), dp(14));
+        row.setPadding(row.getPaddingLeft(), dp(13), row.getPaddingRight(), dp(13));
         return row;
     }
 
@@ -509,7 +519,11 @@ public final class Parts {
         return row;
     }
 
-    public void arrow(LinearLayout row) { row.addView(image("next", 22, ui.ink()), new LinearLayout.LayoutParams(dp(22), dp(22))); }
+    public void arrow(LinearLayout row) {
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(20), dp(20));
+        place.setMarginStart(dp(8));
+        row.addView(image("next", 20, ui.ink()), place);
+    }
 
     /** TalkBack reads the whole row once and calls it a button. */
     private static void button(View row) {
@@ -529,7 +543,10 @@ public final class Parts {
         row.addView(toggle, new LinearLayout.LayoutParams(dp(54), dp(32)));
         press(row, 24, () -> {
             boolean wanted = !toggle.on;
-            if (turn.to(wanted)) toggle.set(wanted);
+            if (turn.to(wanted)) {
+                Ui.haptic(row, true);
+                toggle.set(wanted);
+            }
         });
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -583,7 +600,7 @@ public final class Parts {
     /** One line of a list from which one is chosen, with the tick at its end. */
     public void choice(LinearLayout list, String name, boolean chosen, Runnable action) {
         LinearLayout row = bare(list, action);
-        row.setMinimumHeight(dp(58));
+        row.setMinimumHeight(dp(60));
         text(row, name, "");
         View mark = new View(app);
         if (chosen) mark.setBackground(new Mark(this));
@@ -617,21 +634,24 @@ public final class Parts {
     /** The bright one. A page has exactly one. */
     public Button main(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
-        button.setTextSize(narrow() ? 19 : 21);
-        button.setMinHeight(dp(64));
-        button.setMinimumHeight(dp(64));
+        button.setTextSize(narrow() ? 18 : 19);
+        button.setMinHeight(dp(shortScreen() || narrow() ? 54 : 58));
+        button.setMinimumHeight(dp(shortScreen() || narrow() ? 54 : 58));
         button.setTextColor(0xFF03150F);
         button.setFocusedByDefault(true);
         button.setBackground(new Pane(this, Pane.MAIN, 24, null));
-        button.setLayoutParams(Ui.wide(dp(18)));
+        button.setLayoutParams(Ui.wide(dp(14)));
         return button;
     }
 
     /** A second way, on glass. */
     public Button second(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
+        button.setTextSize(17);
+        button.setMinHeight(dp(54));
+        button.setMinimumHeight(dp(54));
         button.setBackground(new Pane(this, Pane.CARD, 24, null));
-        button.setLayoutParams(Ui.wide(dp(12)));
+        button.setLayoutParams(Ui.wide(dp(10)));
         return button;
     }
 
@@ -644,12 +664,12 @@ public final class Parts {
     /** Only words, for what few people need. */
     public Button quiet(LinearLayout parent, String text, Runnable action) {
         Button button = make(parent, text, action);
-        button.setTextSize(17);
-        button.setMinHeight(dp(52));
+        button.setTextSize(16);
+        button.setMinHeight(dp(48));
         button.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
         button.setTextColor(dark ? 0xFFB9CBC7 : 0xFF3F5B53);
         button.setBackground(null);
-        button.setLayoutParams(Ui.wide(dp(8)));
+        button.setLayoutParams(Ui.wide(dp(6)));
         return button;
     }
 
@@ -719,7 +739,10 @@ public final class Parts {
         view.setFilterTouchesWhenObscured(true);
         view.setMinimumHeight(Math.max(view.getMinimumHeight(), dp(48)));
         view.setFocusable(true);
-        view.setOnClickListener(v -> action.run());
+        view.setOnClickListener(v -> {
+            Ui.haptic(v, false);
+            action.run();
+        });
         view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2636F1B0 : 0x18059669), null, ui.box(Color.WHITE, 0, radius)));
         if (!Ui.motion()) {
             view.setStateListAnimator(null);
@@ -730,8 +753,8 @@ public final class Parts {
             float value = down ? .97f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
-            move.setInterpolator(down ? EASE : new android.view.animation.OvershootInterpolator(1.6f));
-            move.setDuration(down ? 120 : 320);
+            move.setInterpolator(down ? EASE : new android.view.animation.OvershootInterpolator(1.3f));
+            move.setDuration(down ? 110 : 220);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
         view.setStateListAnimator(states);
@@ -739,49 +762,54 @@ public final class Parts {
 
     /** Rows come in one after another, once for every page. */
     public void appear(View view) {
-        if (!first || !Ui.motion() || order > 12) return;
-        view.setAlpha(0);
-        view.setTranslationY(dp(10));
-        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(260).setStartDelay(25L * order++).start();
+        if (!stagger || !first || !Ui.motion() || order > 6) return;
+        view.setAlpha(.35f);
+        view.setTranslationY(dp(6));
+        view.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(180).setStartDelay(16L * order++).start();
     }
 
     // ---- More, only for those who ask ----
 
     /** A small "more" and the place below it. */
     public LinearLayout details(LinearLayout parent, boolean open) {
+        return details(parent, open, Lang.t("details"), Lang.t("details_hide"));
+    }
+
+    public LinearLayout details(LinearLayout parent, boolean open, String showText, String hideText) {
         LinearLayout more = new LinearLayout(app);
         more.setOrientation(LinearLayout.VERTICAL);
         more.setClipChildren(false);
         more.setTag(parent == page ? page : null);
         Button[] button = new Button[1];
-        button[0] = quiet(parent, Lang.t("details"), () -> {
+        button[0] = quiet(parent, showText, () -> {
             boolean show = more.getVisibility() != View.VISIBLE;
             more.setVisibility(show ? View.VISIBLE : View.GONE);
-            turn(button[0], show);
+            turn(button[0], show, showText, hideText);
             if (!show || !Ui.motion()) return;
             more.setAlpha(0);
             more.setTranslationY(-dp(8));
             more.animate().alpha(1).translationY(0).setInterpolator(EASE).setDuration(220).start();
         });
-        turn(button[0], open);
+        turn(button[0], open, showText, hideText);
         more.setVisibility(open ? View.VISIBLE : View.GONE);
         parent.addView(more, Ui.wide(0));
         return more;
     }
 
-    private void turn(Button button, boolean open) {
-        button.setText(Lang.t(open ? "details_hide" : "details"));
+    private void turn(Button button, boolean open, String showText, String hideText) {
+        String label = open ? hideText : showText;
+        button.setText(label);
         Drawable arrow = line("down", 18, ui.muted());
         if (open) arrow = new Turned(arrow, dp(18));
         arrow.setBounds(0, 0, dp(18), dp(18));
         button.setCompoundDrawablePadding(dp(6));
         // Beside the words and not at the far edge of the button.
-        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(button.getText()).append("  ");
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(label).append("  ");
         int at = text.length();
         text.append("\u2009");
         text.setSpan(new android.text.style.ImageSpan(arrow, android.text.style.ImageSpan.ALIGN_BASELINE), at, at + 1, 0);
         button.setText(text);
-        button.setContentDescription(Lang.t(open ? "details_hide" : "details"));
+        button.setContentDescription(label);
     }
 
     // ---- Fields ----
@@ -913,15 +941,15 @@ public final class Parts {
     /** Work in progress: a ring of light and one line. Returns the line, which TalkBack reads when it changes. */
     public TextView busy(LinearLayout parent, String text, Runnable cancel) {
         LinearLayout box = card(parent);
-        box.setPadding(dp(18), dp(30), dp(18), dp(14));
+        box.setPadding(dp(18), dp(20), dp(18), dp(12));
         Ring ring = new Ring(this);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(132), dp(132));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(96), dp(96));
         place.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(ring, place);
-        TextView words = words(box, text, 20, 600, ui.text());
+        TextView words = words(box, text, 19, 600, ui.text());
         words.setGravity(Gravity.CENTER_HORIZONTAL);
         words.setLineSpacing(0, 1.12f);
-        words.setPadding(0, dp(22), 0, dp(10));
+        words.setPadding(0, dp(14), 0, dp(8));
         words.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (cancel != null) quiet(box, Lang.t("cancel"), cancel);
         return words;
@@ -933,8 +961,8 @@ public final class Parts {
         box.setPadding(dp(16), dp(14), dp(16), dp(16));
         boolean warm = picture.equals("blocked");
         box.setBackground(new Pane(this, warm ? Pane.WARM : Pane.FRESH, 26, null));
-        art(box, picture, 172);
-        TextView head = headline(box, title, 27);
+        art(box, picture, 124);
+        TextView head = headline(box, title, 25);
         head.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (!text.isEmpty()) lead(box, text, true).setPadding(dp(6), dp(4), dp(6), dp(4));
         return box;
@@ -1065,9 +1093,16 @@ public final class Parts {
         private void paint(Canvas canvas) {
             if (!pressed) canvas.drawRoundRect(box, radius, radius, glow);
             brush.setStyle(Paint.Style.FILL);
-            for (Shader shader : new Shader[]{base, light, gloss}) {
-                if (shader == null) continue;
-                brush.setShader(shader);
+            if (base != null) {
+                brush.setShader(base);
+                canvas.drawRoundRect(box, radius, radius, brush);
+            }
+            if (light != null) {
+                brush.setShader(light);
+                canvas.drawRoundRect(box, radius, radius, brush);
+            }
+            if (gloss != null) {
+                brush.setShader(gloss);
                 canvas.drawRoundRect(box, radius, radius, brush);
             }
             if (tide != null) {
@@ -1076,7 +1111,7 @@ public final class Parts {
             }
             brush.setShader(null);
             if (pressed) {
-                brush.setColor(dark ? 0x33000000 : 0x14053D2B);
+                brush.setColor(dark ? 0x16FFFFFF : 0x0C053D2B);
                 canvas.drawRoundRect(box, radius, radius, brush);
                 brush.setColor(0xFF000000);
             }
@@ -1240,44 +1275,59 @@ public final class Parts {
         private final int[] colours;
         private final boolean dark;
         private final float unit;
+        private final int side;
+        private Shader halo, body, bottomGlow, rim;
+        private float cx, cy, radius, outer;
 
-        Orb(Parts parts, Drawable sign, int[] colours) {
+        Orb(Parts parts, Drawable sign, int[] colours, int sideDp) {
             this.sign = sign;
             this.colours = colours;
             dark = parts.dark;
             unit = parts.dp(100) / 100f;
+            side = Math.round(sideDp * unit);
+        }
+
+        @Override protected void onBoundsChange(Rect b) {
+            if (b.isEmpty()) return;
+            cx = b.exactCenterX();
+            cy = b.exactCenterY();
+            radius = Math.min(b.width(), b.height()) * .34f;
+            outer = radius * 1.48f;
+            Shader.TileMode clamp = Shader.TileMode.CLAMP;
+            int light = colours[2] & 0xFFFFFF, edge = dark ? light : blend(colours[0], colours[2], .35f) & 0xFFFFFF;
+            halo = new RadialGradient(cx, cy, outer, new int[]{(dark ? 0x6B000000 : 0x40000000) | edge, (dark ? 0x4D000000 : 0x33000000) | edge, edge}, new float[]{0, .62f, 1}, clamp);
+            int middle = dark ? colours[0] : blend(colours[0], 0xFFFFFFFF, .35f), deep = dark ? blend(colours[1], 0xFF05090D, .35f) : blend(colours[0], colours[2], .12f);
+            body = new RadialGradient(cx - radius * .3f, cy - radius * .55f, radius * 1.9f, new int[]{dark ? blend(middle, 0xFFFFFFFF, .22f) : 0xFFFFFFFF, middle, deep}, new float[]{0, .4f, 1}, clamp);
+            bottomGlow = new RadialGradient(cx, cy + radius * .95f, radius * 1.05f, (dark ? 0x80000000 : 0x59000000) | edge, edge, clamp);
+            rim = new LinearGradient(0, cy - radius, 0, cy + radius, new int[]{dark ? 0xF2FFFFFF : 0xFFFFFFFF, (dark ? 0x66000000 : 0x99000000) | edge, 0xFF000000 | edge}, null, clamp);
+            int half = Math.round(radius * .5f);
+            sign.setBounds(Math.round(cx) - half, Math.round(cy) - half, Math.round(cx) + half, Math.round(cy) + half);
         }
 
         @Override public void draw(Canvas canvas) {
-            Rect b = getBounds();
-            float x = b.exactCenterX(), y = b.exactCenterY(), r = 58 * unit;
-            Shader.TileMode clamp = Shader.TileMode.CLAMP;
-            int light = colours[2] & 0xFFFFFF, edge = dark ? light : blend(colours[0], colours[2], .35f) & 0xFFFFFF;
+            if (radius <= 0 || halo == null) return;
             brush.setStyle(Paint.Style.FILL);
-            brush.setShader(new RadialGradient(x, y, 86 * unit, new int[]{(dark ? 0x6B000000 : 0x40000000) | edge, (dark ? 0x4D000000 : 0x33000000) | edge, edge}, new float[]{0, .62f, 1}, clamp));
-            canvas.drawCircle(x, y, 86 * unit, brush);
-            int middle = dark ? colours[0] : blend(colours[0], 0xFFFFFFFF, .35f), deep = dark ? blend(colours[1], 0xFF05090D, .35f) : blend(colours[0], colours[2], .12f);
-            brush.setShader(new RadialGradient(x - r * .3f, y - r * .55f, r * 1.9f, new int[]{dark ? blend(middle, 0xFFFFFFFF, .22f) : 0xFFFFFFFF, middle, deep}, new float[]{0, .4f, 1}, clamp));
-            canvas.drawCircle(x, y, r, brush);
-            brush.setShader(new RadialGradient(x, y + r * .95f, r * 1.05f, (dark ? 0x80000000 : 0x59000000) | edge, edge, clamp));
-            canvas.drawCircle(x, y, r, brush);
+            brush.setShader(halo);
+            canvas.drawCircle(cx, cy, outer, brush);
+            brush.setShader(body);
+            canvas.drawCircle(cx, cy, radius, brush);
+            brush.setShader(bottomGlow);
+            canvas.drawCircle(cx, cy, radius, brush);
             brush.setStyle(Paint.Style.STROKE);
-            brush.setStrokeWidth(1.8f * unit);
-            brush.setShader(new LinearGradient(0, y - r, 0, y + r, new int[]{dark ? 0xF2FFFFFF : 0xFFFFFFFF, (dark ? 0x66000000 : 0x99000000) | edge, 0xFF000000 | edge}, null, clamp));
-            canvas.drawCircle(x, y, r, brush);
+            brush.setStrokeWidth(1.6f * unit);
+            brush.setShader(rim);
+            canvas.drawCircle(cx, cy, radius, brush);
             brush.setStrokeCap(Paint.Cap.ROUND);
-            brush.setStrokeWidth(3.4f * unit);
+            brush.setStrokeWidth(3f * unit);
             brush.setShader(null);
             brush.setColor(dark ? 0x80FFFFFF : 0xD9FFFFFF);
-            canvas.drawArc(x - r * .84f, y - r * .84f, x + r * .84f, y + r * .84f, 196, 46, false, brush);
+            canvas.drawArc(cx - radius * .84f, cy - radius * .84f, cx + radius * .84f, cy + radius * .84f, 196, 46, false, brush);
             brush.setAlpha(255);
-            int half = Math.round(29 * unit);
-            sign.setBounds(Math.round(x) - half, Math.round(y) - half, Math.round(x) + half, Math.round(y) + half);
             sign.draw(canvas);
         }
 
-        @Override public int getIntrinsicWidth() { return Math.round(172 * unit); }
-        @Override public int getIntrinsicHeight() { return Math.round(172 * unit); }
+        @Override public int getIntrinsicWidth() { return side; }
+        @Override public int getIntrinsicHeight() { return side; }
         @Override public void setAlpha(int value) { }
         @Override public void setColorFilter(ColorFilter filter) { }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
@@ -1288,6 +1338,7 @@ public final class Parts {
         private final boolean[][] code;
         private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path ink = new Path();
+        private final float[] radii = new float[8];
         private final float unit;
         private float grown = 1;
 
@@ -1341,8 +1392,12 @@ public final class Parts {
                     continue;
                 }
                 float a = left || up ? 0 : r, b = right || up ? 0 : r, c = right || down ? 0 : r, d = left || down ? 0 : r;
+                radii[0] = radii[1] = a;
+                radii[2] = radii[3] = b;
+                radii[4] = radii[5] = c;
+                radii[6] = radii[7] = d;
                 ink.rewind();
-                ink.addRoundRect(cx - half - (left ? .8f : 0), cy - half - (up ? .8f : 0), cx + half + (right ? .8f : 0), cy + half + (down ? .8f : 0), new float[]{a, a, b, b, c, c, d, d}, Path.Direction.CW);
+                ink.addRoundRect(cx - half - (left ? .8f : 0), cy - half - (up ? .8f : 0), cx + half + (right ? .8f : 0), cy + half + (down ? .8f : 0), radii, Path.Direction.CW);
                 canvas.drawPath(ink, brush);
             }
             eye(canvas, from, from, m);
@@ -1562,12 +1617,12 @@ public final class Parts {
     }
 
     /**
-     * A picture that rises and sinks by a hair, slowly, only while somebody can see it. Only the drawing moves: a View that changes
-     * its place tells TalkBack so with every frame, and then the page never comes to rest for it.
+     * A picture that settles softly into place once when shown, then stays calm at rest so cheap phones do no idle work.
      */
     private static final class Floating extends ImageView {
         private final int height;
         private float offset;
+        private boolean settled;
         private ValueAnimator drift;
 
         Floating(Context context, int height) {
@@ -1576,15 +1631,20 @@ public final class Parts {
         }
 
         private void run(boolean on) {
-            if (drift != null) drift.cancel();
-            drift = null;
-            offset = 0;
-            if (!on || !Ui.motion()) return;
-            drift = ValueAnimator.ofFloat(height, -height);
-            drift.setDuration(2600);
-            drift.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            drift.setRepeatMode(ValueAnimator.REVERSE);
-            drift.setRepeatCount(ValueAnimator.INFINITE);
+            if (drift != null) {
+                drift.cancel();
+                drift = null;
+            }
+            if (!on || settled || !Ui.motion()) {
+                offset = 0;
+                invalidate();
+                return;
+            }
+            settled = true;
+            offset = height;
+            drift = ValueAnimator.ofFloat(height, 0);
+            drift.setDuration(240);
+            drift.setInterpolator(EASE);
             drift.addUpdateListener(a -> {
                 offset = (Float) a.getAnimatedValue();
                 invalidate();
@@ -1593,10 +1653,21 @@ public final class Parts {
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); run(getWindowVisibility() == VISIBLE); }
-        @Override protected void onDetachedFromWindow() { run(false); super.onDetachedFromWindow(); }
+        @Override protected void onDetachedFromWindow() {
+            if (drift != null) {
+                drift.cancel();
+                drift = null;
+            }
+            offset = 0;
+            super.onDetachedFromWindow();
+        }
         @Override protected void onWindowVisibilityChanged(int visibility) { super.onWindowVisibilityChanged(visibility); run(visibility == VISIBLE); }
 
         @Override protected void onDraw(Canvas canvas) {
+            if (offset == 0) {
+                super.onDraw(canvas);
+                return;
+            }
             canvas.save();
             canvas.translate(0, offset);
             super.onDraw(canvas);

@@ -64,17 +64,18 @@ public final class LicencesScreen extends Screen {
         p.note(page, t("licences_core"));
         LinearLayout box = p.group(page);
         for (Licences.Part one : all.parts) {
-            LinearLayout row = new LinearLayout(app);
-            row.setOrientation(LinearLayout.VERTICAL);
-            row.setPadding(p.dp(16), p.dp(11), p.dp(16), p.dp(11));
-            row.setMinimumHeight(p.dp(56));
-            TextView name = p.words(row, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
+            LinearLayout row = p.bare(box, () -> app.open(new LicencesScreen(all, one)));
+            LinearLayout text = new LinearLayout(app);
+            text.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams place = Ui.share();
+            place.setMarginEnd(p.dp(8));
+            row.addView(text, place);
+            TextView name = p.words(text, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
             name.setTextDirection(View.TEXT_DIRECTION_LTR);
-            TextView more = p.words(row, one.version.equals("-") ? one.licence : one.licence + " · " + one.version, 14, 400, ui.muted());
+            TextView more = p.words(text, one.version.equals("-") ? one.licence : one.licence + " · " + one.version, 14, 400, ui.muted());
             more.setTextDirection(View.TEXT_DIRECTION_LTR);
             more.setPadding(0, p.dp(3), 0, 0);
-            p.press(row, 18, () -> app.open(new LicencesScreen(all, one)));
-            box.addView(row, Ui.wide(0));
+            p.arrow(row);
         }
     }
 

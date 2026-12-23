@@ -94,7 +94,7 @@ public final class WhyScreen extends Screen {
             check();
         });
         p.main(page, t("check"), this::check);
-        p.art(page, "empty", 210);
+        Parts.fit(page, p.art(page, "empty", 124), p.dp(76));
         LinearLayout more = p.details(page, allowed != null);
         if (allowed != null) {
             p.hint(more, "wifi", allowed.title(), allowed.active == null ? Parts.AMBER : allowed.active ? Parts.RED : Parts.GREEN);

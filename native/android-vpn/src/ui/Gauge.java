@@ -26,8 +26,9 @@ public final class Gauge extends FrameLayout {
     private final int side;
     private final LinearLayout words;
     private Shader face, arc, halo;
-    private ValueAnimator move;
-    private float shown, wanted;
+    private ValueAnimator move, countAnim;
+    private float shown, wanted, shownNumber;
+    private boolean hasNumber;
 
     public Gauge(Ui ui, int side) {
         super(ui.activity);
@@ -73,7 +74,7 @@ public final class Gauge extends FrameLayout {
 
     /** `part` of the scale, and the words inside. Without a number there is a line, never a zero that nobody has measured. */
     public void show(float part, String digits, String below, String now) {
-        Ui.put(number, digits.isEmpty() ? "\u2014" : digits);
+        updateDigits(digits);
         Ui.put(unit, below);
         Ui.put(stage, now);
         stage.setVisibility(now.isEmpty() ? GONE : VISIBLE);
@@ -86,7 +87,7 @@ public final class Gauge extends FrameLayout {
             return;
         }
         move = ValueAnimator.ofFloat(shown, part);
-        move.setDuration(320);
+        move.setDuration(300);
         move.setInterpolator(Ui.EASE);
         move.addUpdateListener(a -> {
             shown = (Float) a.getAnimatedValue();
@@ -95,8 +96,50 @@ public final class Gauge extends FrameLayout {
         move.start();
     }
 
+    private void updateDigits(String digits) {
+        if (digits.isEmpty()) {
+            if (countAnim != null) countAnim.cancel();
+            hasNumber = false;
+            Ui.put(number, "\u2014");
+            return;
+        }
+        Float parsed = parseNumber(digits);
+        if (parsed == null || !Ui.motion() || !isLaidOut()) {
+            if (countAnim != null) countAnim.cancel();
+            hasNumber = parsed != null;
+            if (parsed != null) shownNumber = parsed;
+            Ui.put(number, digits);
+            return;
+        }
+        if (hasNumber && Math.abs(parsed - shownNumber) < .05f) {
+            Ui.put(number, digits);
+            return;
+        }
+        float from = hasNumber ? shownNumber : 0f;
+        hasNumber = true;
+        if (countAnim != null) countAnim.cancel();
+        countAnim = ValueAnimator.ofFloat(from, parsed);
+        countAnim.setDuration(240);
+        countAnim.setInterpolator(Ui.EASE);
+        boolean decimal = digits.indexOf('.') >= 0 || digits.indexOf(',') >= 0;
+        countAnim.addUpdateListener(a -> {
+            shownNumber = (Float) a.getAnimatedValue();
+            Ui.put(number, SpeedTest.digits(decimal ? shownNumber : Math.round(shownNumber)));
+        });
+        countAnim.start();
+    }
+
+    private static Float parseNumber(String text) {
+        try {
+            return Float.parseFloat(org.proxyworkbench.vpn.state.Lang.latin(text).replace(',', '.').trim());
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
     @Override protected void onDetachedFromWindow() {
         if (move != null) move.cancel();
+        if (countAnim != null) countAnim.cancel();
         super.onDetachedFromWindow();
     }
 

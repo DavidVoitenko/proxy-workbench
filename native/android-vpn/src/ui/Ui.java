@@ -15,6 +15,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.text.Layout;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 import android.animation.StateListAnimator;
@@ -189,11 +190,16 @@ public final class Ui {
         b.setElevation(0f);
         b.setMinHeight(dp(48));
         b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setTextSize(19);
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
+        b.setTextSize(17);
         b.setLineSpacing(0f, 1.15f);
         b.setGravity(Gravity.CENTER);
-        b.setOnClickListener(v -> action.run());
+        b.setOnClickListener(v -> {
+            Object tag = v.getTag();
+            boolean strong = tag instanceof Integer && (((Integer) tag) / 2 == PRIMARY || ((Integer) tag) / 2 == DANGER);
+            haptic(v, strong);
+            action.run();
+        });
         parent.addView(b, wide(dp(8)));
         return b;
     }
@@ -251,8 +257,8 @@ public final class Ui {
         }
         if (enabled && (style == PRIMARY || style == SECONDARY)) {
             Glass.apply(this, b, style == PRIMARY ? Glass.BUTTON : Glass.CARD, 24);
-            b.setMinHeight(dp(style == PRIMARY ? 64 : 58));
-            b.setTextSize(style == PRIMARY ? compact() ? 19 : 21 : 18);
+            b.setMinHeight(dp(style == PRIMARY ? (compact() || low() ? 54 : 58) : 54));
+            b.setTextSize(style == PRIMARY ? (compact() ? 18 : 19) : 17);
             b.setForeground(new RippleDrawable(ColorStateList.valueOf(ripple), null, box(Color.WHITE, 0, 24)));
         } else {
             GradientDrawable shape = box(fill, stroke, 24);
@@ -267,17 +273,22 @@ public final class Ui {
     private void sink(View target) {
         StateListAnimator states = new StateListAnimator();
         for (boolean down : new boolean[]{true, false}) {
-            float value = down ? .975f : 1;
+            float value = down ? .97f : 1;
             ObjectAnimator move = ObjectAnimator.ofPropertyValuesHolder(target,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, value), PropertyValuesHolder.ofFloat(View.SCALE_Y, value));
             move.setInterpolator(EASE);
-            move.setDuration(down ? 120 : 220);
+            move.setDuration(down ? 110 : 210);
             states.addState(down ? new int[]{android.R.attr.state_pressed} : new int[0], move);
         }
         target.setStateListAnimator(motion() ? states : null);
     }
 
+    public static void haptic(View view, boolean strong) {
+        if (view != null) view.performHapticFeedback(strong ? HapticFeedbackConstants.VIRTUAL_KEY : HapticFeedbackConstants.CLOCK_TICK);
+    }
+
     public boolean compact() { return activity.getResources().getConfiguration().screenWidthDp <= 355; }
+    public boolean low() { return activity.getResources().getConfiguration().screenHeightDp < 700; }
     public boolean large() { return activity.getResources().getConfiguration().fontScale > 1.35f; }
 
     public TextView type(LinearLayout parent, String value, int size, int weight) {
@@ -344,7 +355,9 @@ public final class Ui {
         ImageView view = new ImageView(activity);
         view.setImageDrawable(next);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(view,new LinearLayout.LayoutParams(dp(22),dp(22)));
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(dp(20), dp(20));
+        place.setMarginStart(dp(8));
+        row.addView(view, place);
     }
 
     /** A text of two lines is as wide as the longer one, so that its icon stands beside the words and both in the centre. */
@@ -371,9 +384,9 @@ public final class Ui {
         if (!motion()) return;
         view.setAlpha(0);
         if (page) view.setTranslationX(dp(24) * (rtl() ? -1 : 1));
-        else view.setTranslationY(dp(8));
+        else view.setTranslationY(dp(6));
         view.animate().alpha(1).translationX(0).translationY(0).setInterpolator(EASE)
-            .setDuration(220).setStartDelay(delay).start();
+            .setDuration(200).setStartDelay(delay).start();
     }
 
     public boolean rtl() { return activity.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL; }
@@ -406,7 +419,10 @@ public final class Ui {
         view.setMinimumWidth(dp(48));
         sink(view);
         view.setFocusable(true);
-        view.setOnClickListener(v -> action.run());
+        view.setOnClickListener(v -> {
+            haptic(v, false);
+            action.run();
+        });
         view.setForeground(new RippleDrawable(ColorStateList.valueOf(dark ? 0x2234D399 : 0x18059669),
             null, box(Color.WHITE, 0, 16)));
     }

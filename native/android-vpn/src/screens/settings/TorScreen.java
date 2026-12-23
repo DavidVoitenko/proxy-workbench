@@ -25,7 +25,7 @@ public final class TorScreen extends Screen {
         p.lead(page, t("tor_hint"), true);
         p.risk(page, t("way_risk"));
         LinearLayout allow = p.bare(page, null);
-        p.tile(allow, "globe", Parts.PURPLE, 46);
+        p.tile(allow, "globe", Parts.PURPLE, 44);
         p.text(allow, t("tor_allow"), "");
         p.toggle(allow, Tor.on(app), on -> {
             Tor.on(app, on);

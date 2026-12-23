@@ -37,31 +37,31 @@ public final class MoreScreen extends Screen {
     @Override public String title() { return t("more"); }
 
     @Override public void build() {
-        Parts p = new Parts(this);
+        Parts p = new Parts(this).steady();
         p.head(title(), false, false);
         share(p);
         // Only what everybody understands, read by its headings. Whatever else the app can do stands on the page for experienced people.
         LinearLayout check = group(p, "more_check");
         if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
-            slim(p, p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen())));
-        slim(p, p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen())));
+            p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen()));
+        p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen()));
 
         LinearLayout way = group(p, "more_connection");
         int own = Model.ownServers(app);
-        slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
-        slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
-        slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
-        slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
+        p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen()));
+        p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen()));
+        p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen()));
+        p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen()));
 
         LinearLayout phone = group(p, "more_phone");
-        slim(p, p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen())));
-        slim(p, p.row(phone, "language", Parts.PINK, t("look_title"), () -> app.open(new LanguageScreen())));
-        if (AutoUpdate.known(app) != null) slim(p, p.row(phone, "update", Parts.AMBER, t("menu_update"), "", t("update_badge"), () -> app.open(new UpdateScreen())));
+        p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
+        p.row(phone, "language", Parts.PINK, t("look_title"), () -> app.open(new LanguageScreen()));
+        if (AutoUpdate.known(app) != null) p.row(phone, "update", Parts.AMBER, t("menu_update"), "", t("update_badge"), () -> app.open(new UpdateScreen()));
 
         LinearLayout rest = p.group(page);
-        slim(p, p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen())));
-        slim(p, p.row(rest, "star", Parts.AMBER, t("project_title"), () -> app.open(new ProjectScreen())));
-        slim(p, p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen())));
+        p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
+        p.row(rest, "star", Parts.AMBER, t("project_title"), () -> app.open(new ProjectScreen()));
+        p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen()));
     }
 
     private LinearLayout group(Parts p, String title) {
@@ -69,44 +69,39 @@ public final class MoreScreen extends Screen {
         return p.group(page);
     }
 
-    /** Rows of a group stand closer than those of other pages, because there are many. */
-    private static void slim(Parts p, LinearLayout row) {
-        row.setMinimumHeight(p.dp(60));
-        row.setPadding(row.getPaddingLeft(), p.dp(8), row.getPaddingRight(), p.dp(8));
-    }
-
     /** The emerald card. The phones lie on it and reach a little over its edge. */
     private void share(Parts p) {
         LinearLayout card = new LinearLayout(app);
         boolean stack = p.large();
+        boolean tight = p.narrow() || p.shortScreen();
         card.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPaddingRelative(p.dp(20), p.dp(16), p.dp(stack ? 20 : 12), p.dp(16));
-        card.setMinimumHeight(p.dp(152));
+        card.setPaddingRelative(p.dp(18), p.dp(tight ? 12 : 16), p.dp(stack ? 18 : 12), p.dp(tight ? 12 : 16));
+        card.setMinimumHeight(p.dp(tight ? 128 : 144));
         card.setBackground(new Parts.Pane(p, Parts.Pane.PROMO, 26, null));
         card.setClipChildren(false);
         card.setClipToPadding(false);
         LinearLayout words = new LinearLayout(app);
         words.setOrientation(LinearLayout.VERTICAL);
         card.addView(words, stack ? Ui.wide(0) : Ui.share());
-        TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
+        TextView title = p.words(words, t("share_title"), tight ? 20 : 22, 700, 0xFFFFFFFF);
         title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
         Parts.whole(title);
-        TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
-        hint.setPadding(0, p.dp(9), 0, 0);
+        TextView hint = p.words(words, t("share_hint"), tight ? 15 : 16, 400, 0xFFD5F7E8);
+        hint.setPadding(0, p.dp(6), 0, 0);
         hint.setLineSpacing(0, 1.12f);
         hint.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
-        ImageView phones = p.art(card, "share", p.narrow() ? 104 : 142);
-        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(p.narrow() ? 116 : 142), p.dp(p.narrow() ? 104 : 142));
+        int artH = tight ? 96 : 124;
+        ImageView phones = p.art(card, "share", artH);
+        LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(stack ? -1 : p.dp(tight ? 104 : 128), p.dp(artH));
         phones.setLayoutParams(place);
         p.press(card, 26, () -> app.open(new LinkScreen()));
         LinearLayout.LayoutParams wide = Ui.wide(p.dp(4));
-        wide.bottomMargin = p.dp(8);
+        wide.bottomMargin = p.dp(6);
         page.addView(card, wide);
         card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         card.setContentDescription(Lang.join(t("share_title") + ".", t("share_hint")));
-        p.appear(card);
     }
 
     /** Pages that are restored after a change of the language, the theme or the font. The others hold somebody's data. */
