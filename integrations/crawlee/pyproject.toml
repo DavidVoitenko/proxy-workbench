@@ -5,13 +5,20 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "proxy-workbench-crawlee"
 version = "0.1.0"
-description = "Crawlee health checks through an approved personal Proxy Workbench listener"
+description = "Crawlee health checks through an approved personal listener of Proxy Workbench, the free VPN and free proxy app"
 requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["crawlee", "proxy", "free proxy", "free vpn", "proxy-checker", "proxy-workbench"]
 dependencies = [
   "crawlee==1.11.7",
-  "proxy-workbench>=3.2.0b6,<4",
+  "proxy-workbench>=3.2.0b6,<5",
   "httpx>=0.28,<1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/DavidVoitenko/proxy-workbench"
+Documentation = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/crawlee.md"
+Issues = "https://github.com/DavidVoitenko/proxy-workbench/issues"
 
 [tool.setuptools]
 include-package-data = false

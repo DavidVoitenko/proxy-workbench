@@ -22,7 +22,7 @@ import secrets
 import shlex
 from urllib.parse import quote
 
-from . import ipv6_prefix_server as server
+from . import ipv6_prefix_server as server, project_sign
 from .unblock.model import Node, UnblockError, host as valid_host, port as valid_port
 
 
@@ -176,7 +176,7 @@ def _unit(command, network, undo, *, on_link, low_port, files_limit):
     # `+` runs only the route command as root. The proxy itself has no capabilities.
     return f"""[Unit]
 Description=Personal IPv6 prefix proxy (Proxy Workbench)
-Wants=network-online.target
+{project_sign.unit()}Wants=network-online.target
 After=network-online.target
 {needs}
 [Service]
@@ -412,7 +412,8 @@ def plan(prefix, interface, *, address=None, gateway=None, on_link=None, listen=
              File(f'{UNITS}/{SERVICE}', _unit(command, route, undo, on_link=on_link, low_port=port < 1024,
                                               files_limit=max_connections * 4 + 256))]
     if on_link:
-        files += [File(f'{CONFIG}/ndppd.conf', _ndppd(interface, pool)), File(f'{UNITS}/{NDP_SERVICE}', _NDP_UNIT)]
+        files += [File(f'{CONFIG}/ndppd.conf', _ndppd(interface, pool)),
+                  File(f'{UNITS}/{NDP_SERVICE}', _NDP_UNIT.replace('Wants=', project_sign.unit() + 'Wants=', 1))]
     changes, restore = [route], [undo]
     if nonlocal_bind:
         files.append(File(SYSCTL, 'net.ipv6.ip_nonlocal_bind = 1\n'))

@@ -25,7 +25,7 @@ import stat
 import sys
 import time
 
-from . import anonymity, core, export_events as events, exportsvc, research_report as research
+from . import anonymity, core, export_events as events, exportsvc, project_sign, research_report as research
 from .branding import PRODUCT_VERSION
 
 
@@ -237,7 +237,7 @@ and the publication itself had not expired. Latency, country and anonymity come 
 last saved check of each row. Nothing was checked again for this report. Shares are of all
 published rows and are rounded to 0.1%. Countries beyond the {TOP_COUNTRIES} largest are grouped as other.</p>
 <p>The page contains only counts, dates and fixed labels. It omits addresses, ports, credentials,
-exit IPs, providers, tags and sources. Review it before sharing.</p></main></html>
+exit IPs, providers, tags and sources. Review it before sharing.</p>{project_sign.footer('en', link=False)}</main></html>
 """
 
 
@@ -289,6 +289,7 @@ def _parser():
 
 def main(argv=None):
     args = _parser().parse_args(argv)
+    project_sign.use(args.data)
     try:
         summary = write(args.data, args.output)
     except research.ReportError as exc:

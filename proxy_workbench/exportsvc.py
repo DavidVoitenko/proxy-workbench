@@ -46,7 +46,7 @@ from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
-from . import core, exit_regions, formats
+from . import core, exit_regions, formats, project_sign
 
 # Preserve existing imports, including the helpers used by readers outside __all__.
 from .export_clients import (
@@ -235,7 +235,7 @@ def render_snapshot_txt(rows: Sequence[Mapping[str, Any]], *, status: Mapping[st
     as text rather than made silently (F09, §2.4).
     """
     lines = [
-        '# Proxy Workbench snapshot.',
+        '# Proxy snapshot.',
         f"# generation: {status.get('generation')}",
         f"# kind: {status.get('kind')}",
         f"# profile: {status.get('profile')} revision {status.get('profile_revision')}",
@@ -247,6 +247,7 @@ def render_snapshot_txt(rows: Sequence[Mapping[str, Any]], *, status: Mapping[st
         f"# rows: {len(rows)}",
         '# ' + tr("Этот статический файл не может отозвать сам себя. Проверяйте истёкшие строки заново:",
                   "This static file cannot revoke itself. Re-check rows past expires_at."),
+        *project_sign.comment(end='').splitlines(),
     ]
     return '\n'.join(lines) + '\n' + render_txt(rows)
 
@@ -371,7 +372,7 @@ def render_protocol_files(rows: Sequence[Mapping[str, Any]]) -> dict[str, str]:
 
 def render_proxychains(rows: Sequence[Mapping[str, Any]]) -> str:
     header = ('# Paste into the [ProxyList] section of proxychains.conf '
-              '(HTTPS proxies are not supported there).\n')
+              '(HTTPS proxies are not supported there).\n' + project_sign.comment())
     lines = []
     for row in rows:
         proxy = str(row.get('proxy') or '')

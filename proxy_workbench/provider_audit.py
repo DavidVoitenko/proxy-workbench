@@ -12,7 +12,7 @@ import re
 import sys
 import time
 
-from . import personal_history as history, provider_report as report
+from . import personal_history as history, project_sign, provider_report as report
 from .redirect_compare import write_new_file
 from .route_policy import unique_fields
 
@@ -565,7 +565,7 @@ def html(result):
                  'расходы туда не входят. Сверка использует введённые счётчики за одинаковый период и состав '
                  'услуг. Расхождение требует проверки условий тарифа и само по себе не доказывает переплату '
                  'или право на возврат.</p></body></html>')
-    return '\n'.join(parts) + '\n'
+    return project_sign.sign('\n'.join(parts) + '\n', 'ru', link=False)
 
 
 class _Parser(argparse.ArgumentParser):

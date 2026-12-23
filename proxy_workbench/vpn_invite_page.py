@@ -6,12 +6,14 @@ import html
 from importlib.resources import files
 import json
 
+from . import project_sign
+
 
 def page(*, guides=None) -> bytes:
     if guides is None:
-        return _PAGE.encode('utf-8')
+        return project_sign.sign(_PAGE).encode('utf-8')
     data = html.escape(json.dumps(guides, ensure_ascii=False, separators=(',', ':')))
-    return _PAGE.replace('id="guide"', f'id="guide" data-guides="{data}"').encode('utf-8')
+    return project_sign.sign(_PAGE).replace('id="guide"', f'id="guide" data-guides="{data}"').encode('utf-8')
 
 
 @lru_cache(maxsize=1)
@@ -933,6 +935,10 @@ button.primary { color: white; background: #047857; border-color: #047857 }
 button:disabled { opacity: .58; cursor: default }
 :focus-visible { outline: 3px solid #34d399; outline-offset: 3px }
 .note { color: #acbebd; font-size: .94rem }
+footer { color: #acbebd; font-size: .8rem; margin-top: 2rem }
+footer small { font-size: inherit }
+html:lang(ru) footer [lang=en], html:lang(en) footer [lang=ru] { display: none }
+footer a { color: inherit; display: inline-block; padding: .4rem 0 }
 #guide { white-space: pre-line }
 #status { font-weight: 600 }
 #status:empty { display: none }
@@ -943,7 +949,7 @@ button:disabled { opacity: .58; cursor: default }
 #code svg { background: white; border-radius: 12px; display: block; width: min(100%, 352px); height: auto; margin: auto }
 @media print {
   body, main { color: black; background: white }
-  #transfer button, #claim, #stopWait, #resumeFile, #actions, #connection, header select { display: none !important }
+  #transfer button, #claim, #stopWait, #resumeFile, #actions, #connection, header select, footer { display: none !important }
   #transfer { break-inside: avoid }
 }
 """

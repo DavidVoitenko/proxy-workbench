@@ -18,6 +18,8 @@ _MT = rf'<p>Initial MTProto reply · {_MS} · {_UTC}</p>'
 _DOUBLE = (rf'<p>Source row (?:[1-9]|[12][0-9]|3[0-2]) · Worst latency {_MS}<br>'
            rf'Initial MTProto reply · {_MS} · {_UTC}<br>Recheck · {_MS} · {_UTC}</p>')
 _EXPIRES = rf'<p>Measurement expires {_UTC}</p>'
+#: The line of the project: plain words without markup. Older pages and computers with the line off have none.
+_SIGN = re.compile(r'<footer><small><span lang="en">[^<>]{1,200}</span><br>[^<>]{1,100}</small></footer>\n(?=</main>)')
 
 
 def _parse(text):
@@ -61,7 +63,8 @@ def _parse(text):
             raise ValueError
         seen.add(item.endpoint)
         rows.append(item)
-    if profile._render(socks, mt, authenticated) != text.encode('utf-8'):
+    sign = _SIGN.search(text)
+    if profile._render(socks, mt, authenticated, sign=sign[0] if sign else '') != text.encode('utf-8'):
         raise ValueError
     return rows
 

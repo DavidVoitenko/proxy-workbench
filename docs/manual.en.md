@@ -1380,6 +1380,10 @@ With the automatic choice your own servers and proxies always go first. Servers 
 
 Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
 
+### What is the line with the GitHub address in my files?
+
+Pages for a phone, reports and files with comments can end with one line that says what made them. It tells nothing about you. To turn it off everywhere, open the **Internet** page, then **All ways and settings** → **Phone and other people**, or set `PROXY_WORKBENCH_SIGN=off`. Plain lists of proxies never have it. [Where it appears](project-sign.md)
+
 ### How do I change the terminal language?
 
 Set `PROXY_WORKBENCH_LANG=en` or `PROXY_WORKBENCH_LANG=ru` before launch. In PowerShell use `$env:PROXY_WORKBENCH_LANG = 'en'`. In a POSIX shell use `export PROXY_WORKBENCH_LANG=en`. The desktop language is selected separately, and the menu of the application in the menu bar or the tray follows it. [Issue 2](https://github.com/DavidVoitenko/proxy-workbench/issues/2)

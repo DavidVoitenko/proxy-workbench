@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import sys
 
-from . import provider_report as report, provider_trial as trial
+from . import project_sign, provider_report as report, provider_trial as trial
 from .redirect_compare import write_new_file
 from .route_policy import unique_fields
 
@@ -1192,7 +1192,7 @@ def html(result):
         'подтверждении исключительности счёта для данной пробы. Отчёт носит описательный '
         'характер и не содержит рекомендаций по маршрутизации или выбору провайдера.</p></body></html>'
     )
-    return '\n'.join(parts) + '\n'
+    return project_sign.sign('\n'.join(parts) + '\n', 'ru', link=False)
 
 
 # --------------------------------------------------------------------------- tariff scenarios

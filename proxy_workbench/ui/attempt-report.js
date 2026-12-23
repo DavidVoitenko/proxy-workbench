@@ -225,6 +225,8 @@
       @media print{body{padding:0;font-size:10pt}.table-wrap{overflow:visible}table{table-layout:fixed}}
     `));
     file.body.append(main.cloneNode(true));
+    const sign = globalThis.projectSign?.();
+    if (sign) file.body.insertAdjacentHTML('beforeend', sign);
     return '<!doctype html>\n' + file.documentElement.outerHTML;
   }
 

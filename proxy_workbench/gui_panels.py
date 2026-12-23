@@ -20,7 +20,7 @@ _OWNER_PANELS = {
     '/api/host-vpn': 1024, '/api/provider-invoice': 2 * 1024 * 1024,
     '/api/purchase-claim': 8192,
     '/api/personal-ca-panel': 65536, '/api/device-replacement': 16384,
-    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096,
+    '/api/observe-panel': 384 * 1024, '/api/tray-settings': 4096, '/api/project-sign': 512,
     '/api/signed-gallery': 2 * 1024 * 1024, '/api/blocklist-panel': 4 * 1024 * 1024,
     '/api/macos-tun': 512, '/api/tun-session': 512,
     '/api/linux-tun': 512, '/api/windows-tun': 512, '/api/desktop-batch': 32 * 1024, '/api/collection-find': 16384,
@@ -212,6 +212,8 @@ class OwnerPanelsMixin:
             from .personal_ca_panel import handler
         elif path == '/api/tray-settings':
             from .tray_settings import handler
+        elif path == '/api/project-sign':
+            from .project_sign import handler
         elif path == '/api/asset-review':
             from .asset_catalog_panel import handler
         elif path == '/api/signed-gallery':

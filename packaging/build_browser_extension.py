@@ -270,6 +270,8 @@ def _validate_text_member(member_name: str, raw: bytes) -> None:
         text = raw.decode('utf-8')
     except UnicodeDecodeError:
         raise ExtensionBuildError('invalid_utf8', f'{member_name} is not valid UTF-8') from None
+    if member_name == 'popup.html':     # The only address outside: a link that the person has to click.
+        text = text.replace(f'<a href="{branding.PROJECT_URL}" target="_blank" rel="noopener noreferrer">', '', 1)
     for code, pattern in _FORBIDDEN_TEXT_PATTERNS:
         if code == 'fetch_api' and member_name == 'popup.js':
             text = text.replace('root.fetch(echoUrl, {', '', 1)
