@@ -775,10 +775,11 @@ def _how(result):
 class _Scan:
     """One `check` call. Every batch has its own temporary core."""
 
-    def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result):
+    def __init__(self, cores, *, url, timeout, want, parallel, dns, cancelled, on_result, spoken=None):
         self.cores, self.url, self.timeout, self.want = cores, url, timeout, want
         self.parallel, self.dns, self.cancelled, self.on_result = parallel, dns, cancelled, on_result
         self.results, self.working = {}, 0
+        self.spoken = {} if spoken is None else spoken      # Key -> a server that got a connection from here.
         self._lock = threading.Lock()
         self.ended = False
 
@@ -868,6 +869,7 @@ class _Scan:
 
         def work(user):
             node = named[user]
+            self.spoken[node.key] = node
             try:
                 return Result(node, core.controller.delay(user, self.url, self.timeout, expected))
             except UnblockError as exc:
@@ -889,12 +891,13 @@ class _Scan:
 
 
 def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, batch=BATCH, jobs=2,
-          dns=None, cancelled=None, on_result=None, cores=None):
+          dns=None, cancelled=None, on_result=None, cores=None, spoken=None):
     """Test any list of nodes with temporary cores. One `Result` per distinct node, in order.
 
     `want` ends the scan after that many working nodes, `cancelled` is a function
     asked about ten times a second, `on_result` runs in a scan thread. `dns` is a
-    Mihomo `dns` object for the names of the servers; the default is the system resolver.
+    Mihomo `dns` object for the names of the servers; the default is the system resolver. `spoken` is a dict for
+    the servers that got a connection, also those whose answer nobody waited for.
     """
     nodes = unique(nodes)
     parts = [nodes[start:start + batch] for start in range(0, len(nodes), batch)]
@@ -903,7 +906,7 @@ def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, bat
     jobs = min(jobs, len(parts))
     with nullcontext(cores) if cores is not None else Cores(data) as ready:
         scan = _Scan(ready, url=url, timeout=timeout, want=want, parallel=max(1, parallel // jobs), dns=dns,
-                     cancelled=cancelled, on_result=on_result)
+                     cancelled=cancelled, on_result=on_result, spoken=spoken)
         with ThreadPoolExecutor(jobs, thread_name_prefix='unblock-scan') as pool:
             for future in [pool.submit(scan.run, part) for part in parts]:
                 future.result()

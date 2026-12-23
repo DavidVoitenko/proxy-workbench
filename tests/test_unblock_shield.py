@@ -34,6 +34,9 @@ from tests.test_unblock_service import link, until
 from tests.test_unblock_tor import DONE, FAKE_TOR
 
 
+LOOK = service_sites.Sites._look         # The real one: the tests of the ladder imagine it.
+
+
 def socks(name, server, port=1080, source='public', **options):
     return Node.build(dict(type='socks5', server=server, port=port, **options), name, source)
 
@@ -527,7 +530,7 @@ class LevelTests(auto_base.Case):
             gate.clear()
             self.takes_over()                       # The next pair of the core is a new promise.
             until(lambda: self.shield()['proving'])
-            self.assertEqual((self.shield()['now'], self.shield()['pair'], self.view()['address_hidden']), (None, None, None))
+            self.assertEqual((self.shield()['now'], self.shield()['pair']), (None, None))
             gate.append(1)
             until(lambda: self.shield()['now'] == 'two')
             self.assertEqual(self.shield()['pair']['exit']['country'], 'CA')
@@ -578,6 +581,16 @@ class LevelTests(auto_base.Case):
         with mock.patch.object(controller, 'check', lambda data, nodes, **options: []):
             self.job('test', ids=[self.third.key[:16]])
         self.assertEqual((known(self.third), known(self.exit)), (True, False))
+        # A search for the sites stops when it has enough. Only those that got a connection count.
+        rows, reached = [closed(f'Row {number}', f'198.{number}.8.8') for number in range(70, 130)], []
+
+        def check(data, nodes, spoken=None, **options):
+            spoken.update((node.key, node) for node in nodes[:3])
+            reached.extend(nodes[:3])
+            return [controller.Result(node, code='timeout') for node in nodes]
+        with mock.patch.object(controller, 'check', check), mock.patch.object(controller, 'Cores', lambda data: nullcontext()):
+            LOOK(self.service.sites, rows, ['a.test'], profile.Options(allow_public=True), lambda: False, 1)
+        self.assertEqual([node.name for node in self.service.shield.met.split(rows, signs)[1]], [node.name for node in reached])
         self.start(allow_public=True, shield='two')
         self.ok('stop')
         self.phase('stopped')

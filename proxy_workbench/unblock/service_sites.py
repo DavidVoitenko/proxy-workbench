@@ -258,6 +258,7 @@ class _Scan(controller._Scan):
         def work(user):
             # The core opens one connection to the server for each site.
             node = named[user]
+            self.spoken[node.key] = node
             return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped, len(self.sites))
         controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
 
@@ -493,6 +494,14 @@ class Sites:
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         return tuple(better if len(better) >= min(FEW, want) else good)
 
+    @contextmanager
+    def _noted(self, spoken):
+        """These servers have seen the address of this computer, however the look at them ends."""
+        try:
+            yield
+        finally:
+            self._service.shield.met.ask(list(spoken.values()))
+
     def _look(self, nodes, sites, options, stopped, want, in_order=False):
         from . import profile, runtime
         partial = {}
@@ -516,18 +525,19 @@ class Sites:
         self.done, self.total = 0, len(nodes)
         with suppress(UnblockError):            # The servers are found the way the connection will find them.
             dns = runtime.Session._resolver(profile.build(nodes, options, mixed_port=1, control_port=2, secret='-'))
-        self._service.shield.met.ask(nodes)     # Any of them may get a connection from here now.
-        with controller.Cores(self._service.data) as cores:
+        spoken = {}
+        with self._noted(spoken), controller.Cores(self._service.data) as cores:
             if len(nodes) > MANY:
                 url = {'url': self._service.extra['test_url']} if 'test_url' in self._service.extra else {}
                 rows = controller.check(self._service.data, nodes, want=_ORDINARY, dns=dns, cancelled=stopped,
-                                        cores=cores, **url)
+                                        cores=cores, spoken=spoken, **url)
                 self._service.remember(rows)
                 # `check` keeps the order it got. For the reserve that says more than a delay.
                 nodes = self._nearest([row.node for row in (rows if in_order else controller.rank(rows)) if row.ok])
                 self.done, self.total = 0, len(nodes)
             scan = _Scan(cores, list(sites), timeout=8.0, want=want, dns=dns, cancelled=stopped, on_result=done,
                          on_site=site, network=self.network)
+            scan.spoken = spoken
             for start in range(0, len(nodes), 48):
                 if scan.stopped():
                     break

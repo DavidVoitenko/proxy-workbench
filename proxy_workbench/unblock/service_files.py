@@ -249,8 +249,12 @@ async def _tested(service, job, want, only='public'):
     nodes = await blocking(service.usable, True, ordered=False, only=only)
     job.progress(0, len(nodes))
     url = {'url': service.extra['test_url']} if 'test_url' in service.extra else {}
-    rows = await blocking(controller.check, service.data, nodes, want=want, cancelled=job.stopped,
-                          on_result=lambda row: job.progress(job.done + 1), **url)
+    spoken = {}
+    try:
+        rows = await blocking(controller.check, service.data, nodes, want=want, cancelled=job.stopped,
+                              on_result=lambda row: job.progress(job.done + 1), spoken=spoken, **url)
+    finally:
+        await blocking(service.shield.met.ask, list(spoken.values()))
     await blocking(service.remember, [row for row in rows if row.ok or row.code != 'not_checked'])
     return sum(row.ok for row in rows)
 

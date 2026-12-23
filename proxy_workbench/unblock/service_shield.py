@@ -231,7 +231,7 @@ class _Look(controller._Scan):
 
     def __init__(self, cores, *, via, sites, network, address, judge, seconds=None, **options):
         super().__init__(cores, **options)
-        self.seconds, self.began, self.spoken = seconds, None, {}
+        self.seconds, self.began = seconds, None
         self.via, self.sites, self.network, self.address, self.judge = via, sites, network, address, judge
 
     def stopped(self):
@@ -349,13 +349,13 @@ class Search:
                         break
                     look.run(firsts[start:start + PART])
             finally:
-                self.shield.met.ask(look.spoken.values())
+                self.shield.met.ask(list(look.spoken.values()))
             ready = sorted((row for row in look.results.values() if row.ok), key=lambda row: row.delay)
             if not ready:
                 raise UnblockError('cancelled' if self.stopped() else 'no_first_server')
             # All that were asked have seen the address now, also those that are too slow, in another country or silent.
             # So none of their owners gets a second server in any pair.
-            taken = {mark for node in look.spoken.values() if node.source != 'personal' for mark in owners(self.signs(node))}
+            taken = {mark for node in list(look.spoken.values()) if node.source != 'personal' for mark in owners(self.signs(node))}
             taken |= {mark for row in ready for mark in owners(self.signs(row.node) | of_address(row.address, self.asn))}
             seconds = [node for node in seconds if not taken & self.signs(node)]
             self.shield.tell('second', 0, len(seconds))
