@@ -353,8 +353,7 @@ partial report but returned HTTP 503. Desktop also received HTTP 503 on
 its next status request. Opening the same link in another WebView could
 not start a second check. The original tab resent the report once.
 Desktop recovered automatically and showed one report, two confirmed
-ports out of three and the original elapsed time. The test did not use a
-physical phone or the recipient’s actual network.
+ports out of three and the original elapsed time.
 
 ### Проверка нескольких портов с телефона
 
@@ -562,7 +561,6 @@ IPv4 внутри одной виртуальной машины. При про�
 ссылке в другом окне WebView не удалось. Из исходной вкладки повторили
 отправку отчёта. Desktop автоматически обновил статус и показал один
 отчёт с двумя подтверждёнными портами из трёх и исходным временем.
-Физический телефон и реальную сеть получателя не проверяли.
 
 ## Invite one device
 

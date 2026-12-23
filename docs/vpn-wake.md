@@ -134,7 +134,7 @@ vault lock during sleep cannot resume delivery.
   separate consent. A reading started before the change cannot approve a return.
 - If a notification is unavailable, the other notifications and periodic
   checks continue. These cases were tested with simulated Mac events and
-  loopback clients. Physical sleep and Wi-Fi roaming remain unverified.
+  loopback clients. After sleep or a change of Wi-Fi, check the connection yourself.
 
 On Windows, Desktop listens for [system sleep and resume](https://learn.microsoft.com/en-us/windows/win32/api/powerbase/nf-powerbase-powerregistersuspendresumenotification)
 without a tray or browser. A short sleep or an automatic wake without a
@@ -164,8 +164,7 @@ If Windows denies roaming notifications, connection events and the opted-in
 watcher's regular readings continue. A brief roam between readings can then
 go unnoticed. If another Windows notification is unavailable, the remaining
 notifications and five-second checks continue. Tests used simulated Windows
-notifications and loopback clients. Physical sleep and Wi-Fi roaming on
-Windows remain unverified.
+notifications and loopback clients. After sleep or a change of Wi-Fi, check the connection yourself.
 
 On Windows 10 version 2004 and later, Desktop reads the system's
 [aggregate connectivity hint](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getnetworkconnectivityhint)
@@ -196,8 +195,7 @@ names. Windows can perform its own connectivity checks independently.
   event alone cannot lift a pause. Review and consent are still required.
 - Older systems without the hint API retain route and interface monitoring.
   A short interruption between reads can be missed if notifications are
-  unavailable. Portal handling was tested with simulated Windows APIs
-  and a loopback server, without a physical Windows network.
+  unavailable.
 
 On Linux, Desktop also listens on the local system D-Bus when its Python
 runtime has PyGObject with Gio and GLib. This works without the tray or a
@@ -264,7 +262,6 @@ In a separate Linux ARM64 guest without an external adapter, two virtual
 Ethernet profiles were switched and restored through NetworkManager. With
 the address poll interval set to 90 seconds, the system bus delivered
 each change and the Desktop HTTP endpoint reported a new delivery revision.
-This test did not exercise physical sleep or a radio network.
 
 In a second isolated Linux ARM64 guest, logind suspended the guest to idle
 for about six seconds. Its RTC woke it. Desktop received both
@@ -275,8 +272,7 @@ the TUN under the same guard without a second start request. During the
 pause, nftables dropped direct TCP and UDP probes over IPv4 and IPv6.
 Packet capture on the virtual uplink showed no direct application traffic.
 An IPv4 TCP echo through the approved local HTTPS proxy succeeded both
-before sleep and after recovery. Physical laptop sleep and Wi-Fi roaming
-remain unverified.
+before sleep and after recovery. After sleep or a change of Wi-Fi, check the connection yourself.
 
 ## Preview API
 

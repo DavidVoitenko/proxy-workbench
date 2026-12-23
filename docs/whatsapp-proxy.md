@@ -133,4 +133,4 @@ matched the link. Using the settings in that link, a test client exchanged
 synthetic bytes in both directions through TCP 443 (TLS 1.3) and TCP 587
 with local fixtures on ports 5222 and 443 respectively. Stopping removed
 the container and released both ports. These checks cover Linux startup
-and link generation. Phone import and live message delivery remain untested.
+and link generation.

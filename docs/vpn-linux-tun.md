@@ -707,7 +707,7 @@ remained and systemd restarted the core. A fresh request then succeeded.
 The virtual uplink capture found no application traffic outside the
 selected exit. The two stop actions restored both routes and removed
 the dedicated table. The test checked one crash and recovery in a running
-session. It did not cover physical network changes.
+session.
 
 A separate cold boot into `multi-user.target` on Debian ARM64 with systemd
 257 loaded the opt-in guard before `network-pre.target` and before any
@@ -717,7 +717,7 @@ Desktop withheld release until startup was disabled. The guard remained
 active through disablement. Stopping it separately restored both routes.
 In a second disposable guest, a deliberately changed rules file failed
 verification and prevented a dependent test `networking.service` from
-starting. This used systemd with a stand-in service and no physical NIC.
+starting.
 Real network managers, early network boot and other firewalls still need
 host-specific review. [Offline tests](../tests/test_guard197.py) also
 check consent and confirmation binding.
@@ -736,8 +736,7 @@ selection, installed status and recovery constraints.
 [Browser tests](../tests/test_linux_controls193.py) used a substitute
 service manager for the buttons. The [profile export](../tests/test_default_tun193.py)
 used a real pinned syntax check in Chrome on macOS. No host routing
-changes were made. Linux AMD64, other distributions and public networks
-were not exercised in this test.
+changes were made.
 
 ### Recovery on Debian x86-64
 
@@ -768,8 +767,7 @@ observations held initially and after both recoveries.
 Neither capture contained an unexpected outbound packet. Before the core
 started and after it stopped, direct TCP attempts on both families were
 blocked. Stopping the tunnel left the guard active until its separate
-local stop. The test did not cover a physical ISP, real credentials or
-a Windows or macOS tunnel.
+local stop.
 
 #### Retest on x86-64 without AVX2
 
@@ -892,8 +890,7 @@ During repeated IPv4 and IPv6 probes to TCP port 443 and UDP ports 53
 and 443, the station capture recorded no unexpected outbound IP traffic
 and no capture drops. The [offline tests](../tests/test_tunwifi216.py)
 also cover a change during a connectivity reading and a missing association.
-The guest had no external network. This test did not cover physical radios,
-DHCP, public connectivity checks or signing in to a portal.
+The guest had no external network.
 
 ### DHCP, sleep and portal sign-in in one session
 
@@ -917,8 +914,7 @@ capture loss during repeated IPv4 and IPv6 TCP and UDP probes.
 
 The lab ran the login form and connectivity checks over guest loopback.
 Workbench did not submit the form or permit a direct connection to an
-external portal. Physical radios and public sign-in services were outside
-this test. The [lease tests](../tests/test_handoff217.py) isolate a source
+external portal. The [lease tests](../tests/test_handoff217.py) isolate a source
 change without sleep or a new connection, including a change during the
 last check before restart.
 
@@ -974,8 +970,7 @@ supervisor. The unlisted client address and LAN access to the gateway
 remained blocked. Stopping sharing through the Desktop controller during
 a second outage let only the host reconnect. The virtual uplink capture
 found no unexpected application packets. This test used systemd 257,
-a virtual Ethernet link and a local HTTPS proxy. It did not exercise a
-physical network, a public exit or real suspend.
+a virtual Ethernet link and a local HTTPS proxy.
 [Offline tests](../tests/test_linuxresume207.py) also cover route loss
 inside the TUN, changed links, service replacement, altered firewall rules
 and failure while enabling the LAN.

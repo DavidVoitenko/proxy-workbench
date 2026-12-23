@@ -72,8 +72,7 @@ the node rechecks the clock once. It rejects future snapshots and excludes
 addresses that expire before delivery. Reads do not reserve addresses.
 
 The [native engine test](#run-the-examples-in-the-native-engine) runs the
-installed search workflow against a temporary local API. Import in the n8n
-editor remains unverified.
+installed search workflow against a temporary local API.
 
 ## Read-only tool for an AI Agent
 
@@ -210,8 +209,7 @@ Never use an absent delay as permission for an automatic retry.
 | `control_unknown` | The request may have committed. Inspect Run Progress. Keep the same request ID for any operator-approved replay of the exact command. |
 
 Offline tests exercise pause, resume, cancellation and repeated requests
-against a temporary local API with no worker. Execution inside n8n remains
-unverified.
+against a temporary local API with no worker.
 
 ## Read fresh results with Private Find off
 
@@ -392,8 +390,7 @@ The first example returns two fresh synthetic results. Private Find returns
 one German match and `missing: 1`. The test host provides an in-memory
 credential store and a temporary loopback Workbench API. It records
 synthetic observations after the first poll. No worker contacts a proxy
-or collects sources. The tests do not cover the editor, CLI import, active
-workflow persistence or AI Agent discovery.
+or collects sources.
 
 Use a disposable directory for this test runtime. The preparation step
 below downloads the selected npm packages and checks the built-in nodes

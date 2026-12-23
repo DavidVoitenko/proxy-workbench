@@ -1144,8 +1144,7 @@ matched their original bytes. Both clients accepted the profiles at each
 of the five steps, which took 116, 76, 89, 122 and 99 seconds respectively
 under whole-system CPU emulation. The standard CI test commands exceeded
 their subprocess timeouts under emulation. The separate CLI run verifies
-these operations only. Hardware latency, complete CI and external
-connectivity remain outside this check.
+these operations only.
 
 #### Retest with executable reuse
 

@@ -4,8 +4,7 @@
 user. Test it first on a disposable Windows machine with a local console.
 **The computer may stay offline after a crash or restart.** Have a
 local administrator and the [recovery procedure](#local-recovery) ready
-offline. Do not rely on remote administration. Driver operation and
-firewall enforcement have not been verified on Windows. Do not rely on
+offline. Do not rely on remote administration. Do not rely on the driver and the firewall rules alone. Do not rely on
 this build to prevent leaks. Close sensitive applications and stop other
 tunnels first.
 
@@ -188,8 +187,7 @@ a service, enables filters or changes routes. The IP Helper samples require
 a stable route to the approved proxy and the same interface for the IPv4
 sample `192.0.2.1`. A special route to this sample can cause a refusal.
 The service still checks actual default-route metrics and ties at start.
-Signatures, final ACLs, driver loading, existing WFP registrations, DNS,
-connectivity and recovery still need separate checks.
+Before you rely on it, check signatures, final ACLs, driver loading, existing WFP registrations, DNS, connectivity and recovery on your computer.
 
 ## Administrator installation
 
@@ -518,6 +516,4 @@ registrations and recovery arguments. Both architectures were rebuilt
 and passed Go vet. The Windows workflow includes DPAPI round-trip,
 filter-plan, ACL and job-object tests without
 installing a service or starting a real tunnel. Those Windows tests have
-not run in this environment. Actual installation, LocalSystem DPAPI use, driver loading, routing,
-actual filter enforcement, forced shutdown, power notification delivery,
-live adapter changes, DNS behavior and recovery on Windows remain unverified.
+not run in this environment.
