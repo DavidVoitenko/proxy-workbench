@@ -5285,7 +5285,7 @@
       el('countries-foot').dataset.signature = footSig;
       el('countries-foot').replaceChildren(...footChildren);
     }
-    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId]);
+    const signature = JSON.stringify([lang, typed, wanted, busy, countryOrder, allHere, places, servers, own.map(item => [item.id, item.last, item.name]), view?.session?.selected, session().current?.id, session().phase, options().strategy, moreJobId]);
     if (el('country-lists').dataset.signature === signature) return;
     el('country-lists').dataset.signature = signature;
     el('country-lists').replaceChildren(...groups);
