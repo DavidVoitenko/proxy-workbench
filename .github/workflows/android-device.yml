@@ -59,50 +59,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: '34-swift'
-          api: 34
-          gpu: swiftshader_indirect
-          scenes: install,probe
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: '34-lavapipe'
+        - name: '34'
           api: 34
           gpu: lavapipe
-          scenes: install,probe
+          scenes: install,pages,connect,english,task,day,quiet,news,countries
           screen: -1
           width: 1080
           height: 2400
           density: 420
-        - name: '34-guest'
-          api: 34
-          gpu: guest
-          scenes: install,probe
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: '34-small'
-          api: 34
-          gpu: swiftshader_indirect
-          scenes: install,probe
-          screen: -1
-          width: 720
-          height: 1280
-          density: 320
-        - name: '33-swift'
-          api: 33
-          gpu: swiftshader_indirect
-          scenes: install,probe
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: '36-swift'
+        - name: '36'
           api: 36
-          gpu: swiftshader_indirect
-          scenes: install,probe
+          gpu: lavapipe
+          scenes: install,pages,connect,english,task,day,quiet,news,countries
           screen: -1
           width: 1080
           height: 2400
