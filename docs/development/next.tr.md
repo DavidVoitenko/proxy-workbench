@@ -8,25 +8,24 @@ Amaç: **evdeki her cihazda interneti açan tek bir tuş.** Sıradaki işler:
 
 | Ne | Neden | Neler gelecek |
 | --- | --- | --- |
-| **Kumandalı televizyon** | Ülkenizde bulunmayan filmler ve uygulamalar | Android TV ve Google TV kumandası için büyük tuşlar ve listeler, televizyon ekranından kurulum. |
-| **Telefon VPN bağlantısını paylaşıyor** | Bilgisayarsız televizyon veya oyun konsolu | Telefon, bu cihazlara korumalı bir ağ bağlantısı sağlar. 4.0.0'da bunu bilgisayar veya yönlendirici yapıyor. |
-| **Oyunlar ve oyun konsolları** | Daha az gecikme, çalışan sesli sohbet | Gecikme ve paket kaybına göre sunucu seçimi, oyun başlamadan önce bağlantı denetimi, PlayStation, Xbox ve Nintendo Switch için ayrı kılavuzlar. |
-| **VPN üzerinden yalnızca seçili uygulamalar** | Tarayıcı VPN üzerinden, bankacılık ve oyunlar doğrudan | Android'deki gibi, bilgisayarda tek bir düğme. |
-| **Yönlendirici** | Bir kez kurun, evin tamamında çalışsın | Aynı düğmeyi sunan bir OpenWrt paketi, ardından başka yönlendiriciler. |
+| **Mağazalarda tarayıcı eklentisi** | Hiçbir şey yüklenemeyen bilgisayarlar için | Chrome, Firefox ve Edge: tek tuş ve site listesi; tarayıcı mağazalarından yüklenir. |
+| **Yönlendirici** | Bir kez kurun, evin tamamı çalışsın | Aynı tuşa sahip OpenWrt yönlendiricileri için bir paket, ardından başka yönlendiriciler. |
 | **iPhone ve Apple TV için kendi uygulamamız** | Başka uygulamalar aramanıza gerek kalmasın | Önce ücretli bir Apple geliştirici hesabı gerekiyor. |
-| **Tarayıcı eklentisi** | Hiçbir şey yüklenemeyen bilgisayarlar için | Chrome, Firefox ve Edge: tek düğme ve site listesi. |
-| **Her saat denetlenen liste** | Saniyeler içinde çalışan ilk vekil sunucu | Proje sunucusu herkese açık listeleri denetler ve uygulamaya imzalı bir sonuç gönderir. Başkalarının internet trafiği bu sunucudan geçmez. |
+| **Windows ve Mac için imzalı uygulamalar** | Sistemin uyarılarını görmeden yüklemek | Windows ve Mac için imzalı yükleyiciler; ayrıca WinGet, Microsoft Store ve Homebrew. |
+| **Google Play ve F-Droid** | Android uygulamasını tek adımda yükleyip güncellemek | Workbench VPN’i Google Play ve F-Droid’de yayımlamak. |
+| **Telefon VPN’ini paylaşırken UDP ve ses** | Yönlendirici olmadan telefon üzerinden çevrimiçi oyun ve sesli sohbet | Android VPN’i paylaşılırken UDP ve sesli sohbet aktarımı (mağazalar, videolar ve indirmeler şimdiden proxy üzerinden geçiyor). |
+| **Oyun denetiminde paket kaybı** | Maçtan önce kararsız sunucuları fark etmek | Android’de ve bilgisayarda yanıt süresinin yanı sıra UDP paket kaybını ölçmek. |
+| **VPN’i yalnızca bu uygulamalar kullansın** | Tarayıcı VPN’den, banka ve oyunlar doğrudan internete çıksın | Android’deki gibi, bilgisayarda tek bir düğme. |
 | **Nerede neyin çalıştığını gösteren harita** | Operatörünüzde hangi yolun işe yarayacağını önceden bilin | Adres veya ad içermeyen gönüllü bildirimler, ülkelere göre özet. |
 | **Aile sunucusu** | Yakınlarınız için tek sunucu, onların kurulum yapmasına gerek yok | Bağlantıyla davet, kullanım sınırları, eski adres kapandığında yeni adres. |
-| **Uygulama mağazaları ve imzalar** | Tek adımda kurulum, sistem uyarısı yok | Windows ve Mac için imzalı uygulamalar, WinGet, Microsoft Store, Homebrew, F-Droid ve Google Play. |
-| **Bağımsız güvenlik incelemesi** | Sözümüze güvenmek zorunda kalmayın | VPN'in ve Android uygulamasının dışarıdan denetlenmesi, raporun yayımlanması. |
-| **Film ve video siteleri için kılavuzlar** | Bir filmin hangi ülkede açılacağını öğrenmek için | Bilinen video hizmetleri için adım adım kılavuzlar. Oynat'a basmadan önce bağlantıyı kontrol edin. |
-| **Bilgisayar kamerasına gösterilen QR kodu** | Yazı yazmadan vekil sunucuyu telefondan bilgisayara aktarmak için | Uygulama kodu kamerayla ya da bir görüntüden okur. |
+| **Bağımsız güvenlik incelemesi** | Sözümüze güvenmek zorunda kalmayın | VPN’in ve Android uygulamasının dışarıdan denetlenmesi, raporun yayımlanması. |
+| **Film ve video siteleri için kılavuzlar** | Bir filmin hangi ülkede açılacağını öğrenmek için | Bilinen video hizmetleri için adım adım kılavuzlar. Oynat’a basmadan önce kontrol edin. |
+| **Bilgisayar kamerasının önünde QR kodu** | Yazı yazmadan sunucuyu telefondan bilgisayara aktarmak | Uygulama kodu kamerayla ya da bir görüntüden okur. |
 
 Bunlar söz değil, plan: tarih yok ve sıralama değişebilir. [Önce ne yapılacağını oylayın](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas) · [Kendi önerinizi paylaşın](https://github.com/DavidVoitenko/proxy-workbench/issues/new/choose) · [Küçük bir görev alın](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue)
 
-## 4.0.0'da zaten var
+## 4.1.0’da zaten var
 
-Bilgisayarda ve Android'de tek tuşla VPN, çift koruma, bilgisayarda ve telefonda ücretsiz vekil sunucular, iPhone'u bilgisayar üzerinden, oyun konsolunu, televizyonu ve yönlendiriciyi bilgisayar üzerinden internete bağlama. [Uygulamanın yapabildikleri](../readme/README.tr.md#everything)
+Bilgisayarda ve Android’de (kumandalı Android TV dâhil) VPN’i tek tuşla açma, “Mühürlü” ve çift koruma, bilgisayarda ve telefonda ücretsiz proxy’ler, iPhone’u bilgisayar üzerinden internete bağlama; oyun konsolu, televizyon veya yönlendiriciyi de bilgisayar üzerinden bağlama. Telefon VPN’ini QR koduyla paylaşır, tanımadığı bir Wi-Fi ağına bağlanınca VPN’i kendi açar, başka bir simge ve kilit arkasına gizlenebilir, tek kodla yeni telefona taşınır ve sunucu yanıt vermeyi keserse yaklaşık üç saniyede başka sunucuya geçer. Sunucu yapılacak işe göre seçilir: video, arama, oyun veya yapay zekâ. GitHub, sunucu ve ücretsiz proxy listesini üç saatte bir denetler. [Uygulamanın yapabildikleri](../../README.md#everything)
 
-İşlevlerin ve durumlarının tam listesi [etkileşimli haritada](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), Rusça olarak yer alıyor.
+Özelliklerin ve durumlarının tam listesi [etkileşimli haritada](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), Rusça olarak yer alıyor.

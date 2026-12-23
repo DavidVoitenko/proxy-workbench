@@ -9,7 +9,7 @@ order: 0
 
 # Da dove cominciare: quattro domande
 
-[English](choose.md)
+[Русский](choose.ru.md)
 
 Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi passaggi semplici.
 
@@ -29,6 +29,8 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Una TV, una console o tutta casa:** [porta lì la VPN](tv-console-router.it.md) ([PlayStation](playstation.it.md), [Nintendo Switch](nintendo-switch.it.md), [Xbox](xbox.it.md), [Android TV e altre TV](android-tv.it.md)).
 - **Un paese preciso:** [scegli un paese](choose-country.it.md).
 - **Questo server è valido?** [Controlla velocità e indirizzo](check-connection.it.md).
+- **È sicuro?** [Chi vede cosa](is-it-safe.it.md).
+- **Elenco in tempo reale dei server verificati:** [server funzionanti ora con una mappa](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## 2. Mi servono proxy, non una VPN
 
@@ -58,6 +60,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 Non ti serve niente di tutto questo per iniziare.
 
 - **Collegarti a un tuo server con un link come `vless://…`:** [il tuo server](i-have-a-key.it.md).
+- **Cosa noleggiare per una VPN personale sicura:** [prezzi e rivenditori](buy-own-vpn.it.md).
 - **Noleggiare un server e lasciare che l’app lo configuri:** [un nuovo server](own-server.it.md).
 - **Far collegare qualcuno tramite il tuo computer:** [condividi la tua connessione](help-relatives.it.md).
 - **Una rete dove si aprono solo i siti consentiti:** [il tuo server d’ingresso](own-entry-server.it.md).

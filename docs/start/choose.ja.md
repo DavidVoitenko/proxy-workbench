@@ -29,6 +29,8 @@ order: 0
 - <b>テレビ、ゲーム機、または家全体：</b> [VPNをそこにつなぐ](tv-console-router.ja.md)（[PlayStation](playstation.ja.md)、[Nintendo Switch](nintendo-switch.ja.md)、[Xbox](xbox.ja.md)、[Android TVなどのテレビ](android-tv.ja.md)）。
 - <b>特定の国：</b> [国を選ぶ](choose-country.ja.md)。
 - <b>このサーバーは大丈夫？</b> [速度とアドレスを確認する](check-connection.ja.md)。
+- <b>安全ですか？</b> [誰に何が見えるか](is-it-safe.ja.md)。
+- <b>確認済みサーバーの最新リスト：</b> [現在使えるサーバーと地図](https://davidvoitenko.github.io/proxy-workbench/servers.html)。
 
 ## 2. VPNではなくプロキシを使いたい
 
@@ -58,6 +60,7 @@ order: 0
 ここにある方法は、最初に使う必要はありません。
 
 - <b>`vless://…` などのリンクで自分のサーバーに接続する：</b> [自分のサーバー](i-have-a-key.ja.md)。
+- <b>自分専用の安全なVPN用に何を借りるか：</b> [料金と販売業者](buy-own-vpn.ja.md)。
 - <b>サーバーを借りて、アプリに設定してもらう：</b> [新しいサーバー](own-server.ja.md)。
 - <b>自分のパソコンを通して誰かを接続する：</b> [インターネットを共有する](help-relatives.ja.md)。
 - <b>許可されたサイトしか開かないネットワーク：</b> [自分の入口サーバー](own-entry-server.ja.md)。

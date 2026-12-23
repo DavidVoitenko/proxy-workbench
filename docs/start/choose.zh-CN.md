@@ -29,6 +29,8 @@ order: 0
 - **电视、游戏机或整个家庭网络：**[在那里使用 VPN](tv-console-router.zh-CN.md)（[PlayStation](playstation.zh-CN.md)、[Nintendo Switch](nintendo-switch.zh-CN.md)、[Xbox](xbox.zh-CN.md)、[Android TV 和其他电视](android-tv.zh-CN.md)）。
 - **指定国家：**[选择国家](choose-country.zh-CN.md)。
 - **这个服务器好用吗？**[检查速度和地址](check-connection.zh-CN.md)。
+- **安全吗？**[谁能看到什么](is-it-safe.zh-CN.md)。
+- **已检查服务器实时列表：**[当前可用的服务器和地图](https://davidvoitenko.github.io/proxy-workbench/servers.html)。
 
 ## 2. 我需要代理，不需要 VPN
 
@@ -58,6 +60,7 @@ order: 0
 开始使用时不需要这些功能。
 
 - **用 `vless://…` 这类链接连接自己的服务器：**[自己的服务器](i-have-a-key.zh-CN.md)。
+- **租什么来搭建安全的自用 VPN：**[价格和服务商](buy-own-vpn.zh-CN.md)。
 - **租一台服务器，让应用帮您设置：**[新服务器](own-server.zh-CN.md)。
 - **让别人通过您的电脑上网：**[分享自己的网络](help-relatives.zh-CN.md)。
 - **网络只允许打开获准的网站：**[自己的入口服务器](own-entry-server.zh-CN.md)。

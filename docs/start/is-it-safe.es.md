@@ -36,7 +36,7 @@ Una clave gratuita de WARP es distinta: allí Cloudflare, una empresa, ocupa el 
 - **Cifrado de los sitios: `https://`.** El propietario del servidor ve el nombre del sitio, pero no lo que usted lee ni escribe. Se puede leer y modificar una página que el navegador marque como «No es seguro». Si el navegador le avisa del certificado, cierre la página.
 - **Comprobación de certificados.** Antes de conectarse, la aplicación abre un sitio real a través del servidor y comprueba su certificado. No usa servidores que lo sustituyen.
 - **Páginas sin cifrar.** La aplicación no permite abrir páginas normales `http://` mediante los servidores y proxies gratuitos que encuentra: su propietario podría leerlas y modificarlas. En el teléfono puede permitirlas hasta que se desconecte: **Más → Para usuarios con experiencia → Qué está protegido ahora**. Sí se abren si usa una clave que añadió usted.
-- **Dos servidores.** La conexión puede pasar por dos servidores seguidos. El primero ve su dirección, pero no los sitios; el segundo ve los sitios, pero no su dirección. Es más lento. No ayuda si los dos pertenecen a la misma persona o si el segundo es un proxy sin cifrado.
+- **Dos servidores.** La conexión puede pasar por dos servidores seguidos. El primero ve su dirección, pero no los sitios; el segundo ve los sitios, pero no su dirección. Es más lento. No ayuda si los dos pertenecen a la misma persona o si el segundo es un proxy sin cifrado. En Android, **Más → Protección** también incluye **Sellada**: un servidor con Cloudflare detrás, para que el propietario del servidor no vea los sitios que visita y Cloudflare no vea su dirección. [Más información](../vpn/double-protection.md)
 
 ## Lo que la aplicación no puede hacer
 
@@ -67,6 +67,14 @@ Si la dirección del sitio era correcta y el navegador no lo marcó como «No es
 
 - **En el ordenador:** **Internet → Todas las opciones y ajustes → ¿Es seguro?** También hay un enlace en la pregunta anterior a los servidores gratuitos y debajo de la lista de proxies.
 - **En un teléfono Android:** **Más → Ayuda → ¿Es seguro?**
+
+## Si tener una VPN en el teléfono le pone en riesgo
+
+En Android, abra **Más → Una aplicación discreta**:
+
+- **Icono y nombre en la pantalla principal.** Elija Calculadora, Notas, Tiempo o Reloj para la pantalla principal y Android TV. Los avisos se vuelven neutros y permanecen ocultos en la pantalla de bloqueo. El botón de ajustes rápidos y el widget de la pantalla principal también quedan neutros, o puede quitarlos. Android sigue mostrando el nombre real en sus ajustes, el icono de VPN en la barra de estado mientras está conectada y el aviso que exige el sistema.
+- **Bloqueo de la aplicación.** Exija la huella, la cara, el PIN o el patrón del teléfono para abrirla, al instante o después de 1 o 5 minutos en segundo plano. Las páginas nunca aparecen en la lista de aplicaciones recientes. La conexión, el botón de ajustes rápidos y los botones del aviso siguen funcionando para que siempre pueda desconectar.
+- **Borrar todo.** Tras una confirmación, elimina del teléfono todas las conexiones, los ajustes, las listas y los informes guardados, y cierra la aplicación como después de instalarla.
 
 ¿Prefiere no usar servidores de desconocidos? Elija [un proxy o una VPN de alguien de confianza](i-have-a-key.es.md), o configure [su propio servidor](own-server.es.md). En [Privacidad](../privacy.md) encontrará las direcciones a las que se conecta la aplicación.
 

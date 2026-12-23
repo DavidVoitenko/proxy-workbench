@@ -29,8 +29,8 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md) ([PlayStation](playstation.pl.md), [Nintendo Switch](nintendo-switch.pl.md), [Xbox](xbox.pl.md), [Android TV i inne telewizory](android-tv.pl.md)).
 - **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
 - **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
-
-
+- **Czy to jest bezpieczne?** [Kto co widzi](is-it-safe.pl.md).
+- **Aktualna lista sprawdzonych serwerów:** [działające serwery i mapa](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## 2. Potrzebuję proxy, a nie VPN
 
@@ -60,6 +60,7 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 Nie musisz korzystać z tych możliwości, aby zacząć.
 
 - **Połącz się z własnym serwerem za pomocą linku, na przykład `vless://…`:** [własny serwer](i-have-a-key.pl.md).
+- **Co wynająć, aby mieć bezpieczny własny VPN:** [ceny i sprzedawcy](buy-own-vpn.pl.md).
 - **Wynajmij serwer i pozwól aplikacji go skonfigurować:** [nowy serwer](own-server.pl.md).
 - **Pozwól komuś korzystać z internetu przez Twój komputer:** [udostępnij swój internet](help-relatives.pl.md).
 - **Sieć, w której otwierają się tylko dozwolone strony:** [własny serwer wejściowy](own-entry-server.pl.md).

@@ -21,6 +21,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Yüklemeden yalnızca tarayıcıda:** [tarayıcı eklentisi](extension.tr.md).
 - **Android telefonda:** [telefondaki aynı düğme](phone-android.tr.md).
 - **iPhone'da:** [üç yol](phone-iphone.tr.md).
+- **Satın aldığım bir proxy üzerinden:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).
 - **ChatGPT ve diğer yapay zekâ hizmetleri:** [kabul ettikleri bir adres bulun](ai-services.tr.md).
 - **Telegram:** [mesajlarınızı geri getirin](telegram.tr.md).
 - **Tüm programlar veya yalnızca bazı siteler:** [VPN'den nelerin geçeceğini seçin](whole-computer.tr.md).
@@ -28,7 +29,8 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 - **Televizyon, oyun konsolu veya tüm ev:** [VPN'i oraya taşıyın](tv-console-router.tr.md) ([PlayStation](playstation.tr.md), [Nintendo Switch](nintendo-switch.tr.md), [Xbox](xbox.tr.md), [Android TV ve diğer TV'ler](android-tv.tr.md)).
 - **Belirli bir ülke:** [ülke seçin](choose-country.tr.md).
 - **Bu sunucu iyi mi?** [Hızını ve adresini denetleyin](check-connection.tr.md).
-- **Satın aldığım bir proxy:** [kendi proxy'm üzerinden bağlanın](own-proxy.tr.md).
+- **Güvenli mi?** [Kimin ne gördüğünü öğrenin](is-it-safe.tr.md).
+- **Denetlenmiş sunucuların canlı listesi:** [şu anda çalışan sunucular ve harita](https://davidvoitenko.github.io/proxy-workbench/servers.html).
 
 ## 2. VPN değil, proxy arıyorum
 
@@ -58,6 +60,7 @@ Size uyan seçeneği seçin. Her sayfada birkaç kısa adım var.
 Bunların hiçbirine başlamak için ihtiyacınız yok.
 
 - **`vless://…` gibi bir bağlantıyla kendi sunucunuza bağlanın:** [kendi sunucunuz](i-have-a-key.tr.md).
+- **Kendi güvenli VPN'iniz için ne kiralamalı:** [fiyatlar ve satıcılar](buy-own-vpn.tr.md).
 - **Bir sunucu kiralayın, uygulama kursun:** [yeni sunucu](own-server.tr.md).
 - **Birinin sizin bilgisayarınız üzerinden internete girmesine izin verin:** [internetinizi paylaşın](help-relatives.tr.md).
 - **Yalnızca onaylı sitelerin açıldığı bir ağ:** [kendi giriş sunucunuz](own-entry-server.tr.md).
