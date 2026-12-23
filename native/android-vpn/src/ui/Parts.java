@@ -1705,9 +1705,13 @@ public final class Parts {
         }
 
         @Override protected void onMeasure(int wide, int high) {
-            int width = MeasureSpec.getSize(wide);
-            for (int i = 0; i < getChildCount(); i++)
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            boolean line = MeasureSpec.getMode(wide) == MeasureSpec.UNSPECIFIED; // inside something that is moved sideways
+            int width = line ? 0 : MeasureSpec.getSize(wide);
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                child.measure(MeasureSpec.makeMeasureSpec(width, line ? MeasureSpec.UNSPECIFIED : MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (line) width += child.getMeasuredWidth() + (i > 0 ? gap : 0);
+            }
             setMeasuredDimension(width, place(width, false));
         }
 

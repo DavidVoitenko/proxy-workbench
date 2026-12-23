@@ -46,7 +46,12 @@ public final class MoreScreen extends Screen {
         LinearLayout check = group(p, "more_check");
         if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
             p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen()));
+        p.row(check, "check", Parts.AZURE, t("opens_title"), () -> app.open(new OpensScreen()));
         p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen()));
+
+        LinearLayout use = group(p, "ui_more_purpose");
+        p.row(use, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen()));
+        p.row(use, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen()));
 
         LinearLayout way = group(p, "more_connection");
         int own = Model.ownServers(app);
@@ -56,8 +61,6 @@ public final class MoreScreen extends Screen {
         p.row(way, "wifi", net == NetState.Kind.APPROVED_ONLY ? Parts.AMBER : Parts.AZURE, t("closed_title"),
             NetState.moreSummary(net, reserve.count, reserve.running), "", () -> app.open(new ClosedNetScreen()));
         p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen()));
-        p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen()));
-        p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen()));
 
         LinearLayout phone = group(p, "more_phone");
         p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
