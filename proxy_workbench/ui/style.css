@@ -29285,6 +29285,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
 #page-unblock .pw-guard-always span { font-size: 16px; font-weight: 500; letter-spacing: 0; }
 .pw-guard-always input { width: 20px; height: 20px; flex: none; }
 #page-unblock .pw-guard-ask .ob-go { min-height: 54px; padding: 12px 22px; font-size: 18px; }
+#page-unblock .pw-guard-ask .ob-second { color: var(--ob-white); background: none; border: 1px solid rgb(180 230 214 / 40%); box-shadow: none; }
+#page-unblock .pw-guard-ask .ob-second:hover { border-color: #34d399; }
 
 /* ==========================================================================
    Speed, cleanliness and leaks: the panel of the page Internet and the signs

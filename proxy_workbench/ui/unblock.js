@@ -3724,7 +3724,7 @@
     el('scene-aurora').dataset.on = on ? 'yes' : '';
     show('picture', 'trouble', pictured);
     el('connect').inert = pictured;
-    const headline = offline && !on ? label('home.offline') : reconnecting ? label('home.reconnecting') :
+    const headline = offline && !on ? label('home.offline') : globalThis.pwbGuardAsks?.(view) ? globalThis.pwbGuardAsks(view) : reconnecting ? label('home.reconnecting') :
       searching ? label('home.moment') :
       on ? label(title === 'connected' ? 'home.on' : 'phase.' + title) : problem ? label(sealed() ? 'home.sealed' : 'home.trouble') : label('home.hello');
     stateText.set(headline);

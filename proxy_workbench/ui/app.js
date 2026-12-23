@@ -10445,14 +10445,13 @@ const messages = {
     'workspace.unblock.guard.wifi.title': "Stay offline if the connection drops",
     'workspace.unblock.guard.wifi.text': "Then a strange Wi-Fi cannot lead your traffic around the connection.",
     'workspace.unblock.guard.ask.title': "Your server does not answer",
-    'workspace.unblock.guard.ask.named': "Your server does not answer: {name}",
     'workspace.unblock.guard.ask.waiting': "Waiting for your server",
     'workspace.unblock.guard.ask.sites': "A site you need does not open through your server",
     'workspace.unblock.guard.ask.address': "Your server was left: sites could see your address through it",
     'workspace.unblock.guard.ask.stay': "Stay on mine",
     'workspace.unblock.guard.ask.closed': "No site opens for now.",
     'workspace.unblock.guard.ask.risk': "A free server of strangers can take over. Its owner sees which sites you open. Do not enter passwords or open your bank.",
-    'workspace.unblock.guard.ask.always': "Do not ask again",
+    'workspace.unblock.guard.ask.always': "Next time connect a free one without asking",
     'workspace.unblock.guard.ask.connect': "Connect a free one",
     'workspace.unblock.guard.ask.wait': "Wait for mine",
     'workspace.unblock.guard.ask.stop': "Disconnect",
@@ -21128,14 +21127,13 @@ const messages = {
     'workspace.unblock.guard.wifi.title': "Не выходить в интернет, если связь пропала",
     'workspace.unblock.guard.wifi.text': "Так чужой Wi-Fi не уведёт соединение в обход.",
     'workspace.unblock.guard.ask.title': "Ваш сервер не отвечает",
-    'workspace.unblock.guard.ask.named': "Ваш сервер не отвечает: {name}",
     'workspace.unblock.guard.ask.waiting': "Ждём ваш сервер",
     'workspace.unblock.guard.ask.sites': "Через ваш сервер не открывается нужный сайт",
     'workspace.unblock.guard.ask.address': "Ваш сервер отключён: через него сайты могли бы увидеть ваш адрес",
     'workspace.unblock.guard.ask.stay': "Остаться на своём",
     'workspace.unblock.guard.ask.closed': "Пока сайты не открываются.",
     'workspace.unblock.guard.ask.risk': "Можно подключить бесплатный сервер незнакомых людей. Владелец видит, какие сайты вы открываете. Не вводите пароли и не открывайте банк.",
-    'workspace.unblock.guard.ask.always': "Больше не спрашивать",
+    'workspace.unblock.guard.ask.always': "В следующий раз подключать бесплатный без вопроса",
     'workspace.unblock.guard.ask.connect': "Подключить бесплатный",
     'workspace.unblock.guard.ask.wait': "Ждать свой",
     'workspace.unblock.guard.ask.stop': "Отключить",
@@ -36166,15 +36164,21 @@ function setupDiagnosticsListeners() {
   // ---- The question and the news on the main page -----------------------------------
 
   // An own server that only does not open one site works on after the answer "stay", and nothing is left to ask.
-  const asks = () => {
-    const {why, waiting} = state?.guard?.silent || {why: 'sites', waiting: true};
+  const asks = (found = state) => {
+    const {why, waiting} = found?.guard?.silent || {why: 'sites', waiting: true};
     return !(why === 'sites' && waiting) && (!why || ['sites', 'address'].includes(why));
+  };
+  /** What has happened, for the large line of the page. The card below it only asks. */
+  const happened = found => {
+    if (!asks(found)) return '';
+    const {why, waiting} = found.guard.silent;
+    return label(why ? 'ask.' + why : waiting ? 'ask.waiting' : 'ask.title');
   };
   function question() {
     const guard = state?.guard, card = make('div', 'pw-guard-ask ob-glass');
     if (asks()) {
       const {name, waiting, why} = guard.silent, closed = state.session?.sites === 'closed';
-      card.append(make('b', '', label(why ? 'ask.' + why : waiting ? 'ask.waiting' : name ? 'ask.named' : 'ask.title', {name: quoted(name || '')})));
+      if (name && !why) card.append(make('b', '', quoted(name)));
       card.append(make('p', '', [closed && label('ask.closed'), label('ask.risk')].filter(Boolean).join(' ')));
       const agree = make('label', 'pw-guard-always'), box = make('input');
       box.type = 'checkbox';
@@ -36182,9 +36186,10 @@ function setupDiagnosticsListeners() {
       box.addEventListener('change', () => { always = box.checked; });
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
-      line.append(press('ask.connect', 'ob-go', () => send('guard.answer', {connect: true, always})));
+      // The answer without a risk stands first and is the strong one.
       line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-quiet', () => send('guard.answer', {connect: false})));
+        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
+      line.append(press('ask.connect', waiting || why === 'address' ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;
@@ -36244,6 +36249,7 @@ function setupDiagnosticsListeners() {
     fill(place, card ? [card] : []);
   }
 
+  globalThis.pwbGuardAsks = happened;
   globalThis.pwbGuardState = found => {
     state = found;
     draw();
