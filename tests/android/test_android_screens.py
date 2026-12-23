@@ -288,5 +288,25 @@ class Texts(unittest.TestCase):
                 self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
 
 
+class ViewsHaveOneParent(unittest.TestCase):
+    #: These put the view that they return into the parent that they are given.
+    ADD = 'words|hint|note|lead|busy|row|deed|main|second|quiet|danger|code|section|type|label|heading|button|message|column|card|group|answer'
+
+    def twice(self, text):
+        """Views that a method puts somewhere a second time. Android throws, and the app closes: this ended "Games and calls"."""
+        for found in re.finditer(r'(\w+) = (?:p|ui|parts|this)?\.?(?:%s)\((\w+(?:\.\w+)*),' % self.ADD, text):
+            view, parent = found.groups()
+            rest = text[found.end():].split('\n    }\n', 1)[0]
+            if parent not in ('null', 'app', 'this') and re.search(rf'\baddView\({view}\b', rest) and f'removeView({view})' not in rest:
+                yield view
+
+    def test_no_view_is_added_twice(self):
+        fault = '    void a() {\n        TextView line = p.words(card, text, 14, 500, color);\n        card.addView(line, Ui.wide(0));\n    }\n'
+        self.assertEqual(list(self.twice(fault)), ['line'])
+        for path in sorted((Path(__file__).resolve().parents[2] / 'native/android-vpn/src').rglob('*.java')):
+            with self.subTest(path.name):
+                self.assertEqual(list(self.twice(path.read_text('utf-8'))), [])
+
+
 if __name__ == '__main__':
     unittest.main()
