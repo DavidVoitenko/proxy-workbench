@@ -555,8 +555,8 @@ public final class HomeScreen extends Screen {
         line.setPaddingRelative(ui.dp(13), ui.dp(low ? 5 : 7), ui.dp(11), ui.dp(low ? 5 : 7));
         // A small glass button: a plain line of text looked like a caption, and nobody presses a caption.
         boolean chosen = task != Task.Kind.ANY;
-        line.setBackground(ui.box(ui.dark ? (chosen ? 0x2E1FE0A0 : 0x1A9FE8D2) : (chosen ? 0x260E8F67 : 0x120E6B50),
-            ui.dark ? (chosen ? 0x8036F1B0 : 0x3D9FE8D2) : (chosen ? 0x800E8F67 : 0x330E6B50), 20));
+        line.setBackground(ui.box(ui.dark ? (chosen ? 0x2E1FE0A0 : 0x1A9FE8D2) : (chosen ? 0xFFE4F4ED : 0xF2FFFFFF),
+            ui.dark ? (chosen ? 0x8036F1B0 : 0x3D9FE8D2) : (chosen ? 0x8008805A : 0x2E0C2C2A), 20));
         line.setCompoundDrawablePadding(ui.dp(7));
         android.graphics.drawable.Drawable sign = ui.line(task.icon());
         sign.setTint(color);

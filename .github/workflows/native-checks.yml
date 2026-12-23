@@ -214,7 +214,7 @@ jobs:
   device-vpn:
     name: Whole computer VPN / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 60        # GitHub counts the time without a machine too, and Macs are few
     concurrency:
       group: device-vpn-${{ matrix.os }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
       cancel-in-progress: true

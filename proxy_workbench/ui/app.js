@@ -37947,8 +37947,10 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
   const countryCodes = $('quick-countries'), countrySelect = $('shell-country-select');
   function showCountries() {
     const value = countryCodes.value.trim().toUpperCase();
-    if (countrySelect.dataset.lang !== lang) {
-      countrySelect.dataset.lang = lang;
+    // The words of a language can come after the page. Then the list is made once more.
+    const known = lang + ' ' + t('shell.anyCountry');
+    if (countrySelect.dataset.lang !== known) {
+      countrySelect.dataset.lang = known;
       const rows = COUNTRIES_LIST.map(c => [getCountryName(c.code), c.code]).sort((a, b) => a[0].localeCompare(b[0], lang));
       countrySelect.replaceChildren(new Option(t('shell.anyCountry'), ''), ...rows.map(([name, code]) => new Option(name, code)));
     }

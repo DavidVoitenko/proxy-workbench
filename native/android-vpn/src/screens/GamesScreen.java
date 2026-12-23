@@ -372,7 +372,7 @@ public final class GamesScreen extends Screen {
         line.setPadding(0, p.dp(8), 0, 0);
         line.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        card.addView(line, Ui.wide(0));
+        line.setLayoutParams(Ui.wide(0)); // words() has put it into the card already
     }
 
     private String snapshot(Model.Now now, boolean connected, boolean finding, boolean otherSearch) {

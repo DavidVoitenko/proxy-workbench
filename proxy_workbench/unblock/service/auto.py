@@ -1371,7 +1371,7 @@ class Auto(Double, Steps, FarWays):
         self._service.sites.clear()             # What did not open under the limits may open now.
         if self.way == 'own' and not self._service.connection.settings['chain']:
             self._detour = False                # A key that works under limits is the ordinary way already.
-            return
+            return self._service.event('whitelist_off')     # The person still wants to know that they are over.
         self._single = True                     # The way back leads to one server or to none, not to the pair.
         try:
             # Not the way without a server: the present one hides the address and works.
