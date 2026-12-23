@@ -30,6 +30,7 @@ Native clients, optional dependencies and system services have separate installa
 | Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
 | Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
 | О проекте · About the project | [Звезда, ссылка другу, сообщения](program/about-page.ru.md) · [Star, share, report](program/about-page.md) |
+| Для прессы · Press | [Факты, цифры и картинки](press.ru.md) · [Facts, numbers and pictures](press.md) |
 | Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
 | Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
 | Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
