@@ -1,0 +1,27 @@
+name: Tray on Windows with Python 3.11
+on:
+  push:
+    branches: [ci/wintray]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: "1"
+      PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --requirement requirements.txt setuptools==84.0.0
+      - name: Alone
+        continue-on-error: true
+        run: python -m unittest tests.desktop.test_wintray203
+      - name: With its neighbours
+        run: python packaging/run_tests.py --shard-index 2 --shard-count 3 --workers 2

@@ -583,7 +583,8 @@ class StrictPostMixin:
                     reply['retry_at'] = retry
                 return self.respond(409 if exc.code in ('busy', 'preview_expired', 'stale_trial') else 400, reply)
             except Exception:
-                # Vault, transport and parser exceptions may contain credentials.
+                import sys, traceback
+                traceback.print_exc(file=sys.__stderr__)        # Only on this throwaway branch.
                 return self.respond(409, dict(error='Private list unavailable.', code='unavailable'))
             return self.respond(200, result)
         if path == '/api/check-plan':
