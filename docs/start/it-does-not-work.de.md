@@ -2,51 +2,59 @@
 layout: guide
 lang: de
 title: "Es funktioniert nicht: Was nun?"
-description: "Suchen Sie die Meldung, die Ihnen die App zeigt, und sehen Sie, worauf Sie klicken müssen."
+description: "Finden Sie die angezeigte Meldung und erfahren Sie, was Sie drücken müssen."
 entrance: both
-order: 16
+order: 30
 ---
 
 # Es funktioniert nicht: Was nun?
 
 [English](it-does-not-work.md)
 
-Schauen Sie zuerst auf die große Zeile oben unter **Offenes Internet**. Sie sagt, was gerade los ist. Links steht kein **Offenes Internet**? Diesen Bereich gibt es nur in Versionen, die neuer als 3.3.3 sind. Ihre Nummer steht ganz unten auf der Seite der App.
+Sehen Sie sich die große Zeile oben unter **Internet** an. Dort steht, was los ist. **Internet** wird links nicht angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter.
 
-**Diesen Knopf brauchen Sie: Alle prüfen**
+**Die Taste, die Sie brauchen: Erneut versuchen**
 
-## Was die Zeile bedeutet
+## Was in der Zeile steht
 
-| Das sehen Sie | Das tun Sie |
+| Sie sehen | Was Sie tun können |
 | --- | --- |
-| **Nicht verbunden** | Klicken Sie auf den großen grünen Knopf. |
-| **Verbindung wird aufgebaut…** seit mehreren Minuten | Klicken Sie auf den großen Knopf, um abzubrechen. Gehen Sie dann zu den Schritten weiter unten. |
-| **Verbunden. Webseiten lassen sich öffnen** | Laden Sie die Seite im Browser neu. Sie öffnet sich immer noch nicht? Gehen Sie zu Schritt 3. |
-| **Verbindung unterbrochen. Neuer Versuch…** | Warten Sie eine Minute. Die App sucht gerade einen anderen Schlüssel aus. |
-| **Internet ist angehalten** | Die Schlüssel antworten nicht, und das Häkchen bei **Offline bleiben, wenn die Verbindung abbricht** ist gesetzt. Klicken Sie auf **Trennen**, dann ist das Internet wieder da. Es läuft dann ohne Schlüssel: Ihr Internetanbieter sieht wieder, welche Webseiten Sie öffnen. |
-| **Der Status ist nicht abrufbar** | Starten Sie die App neu: Suchen Sie ihr Symbol neben der Uhr (auf dem Mac oben am Bildschirm), wählen Sie **Beenden** (Quit) und öffnen Sie die App wieder. |
+| **Nicht verbunden** | Drücken Sie die große runde Taste. |
+| **Server wird gesucht** seit mehr als drei Minuten | Drücken Sie die Taste zum Anhalten und dann noch einmal. |
+| **Sie sind verbunden** oder **Eingeschaltet, ohne Server**, aber eine Webseite bleibt geschlossen | Laden Sie die Seite neu. Ist sie immer noch geschlossen? Drücken Sie **Eine Seite öffnet sich nicht?** und [geben Sie die Adresse ein](site-does-not-open.de.md). |
+| **Schwache Verbindung** | Warten Sie eine Minute. Die App sucht einen anderen Server. |
+| **Noch nicht geklappt** | Drücken Sie **Erneut versuchen** und probieren Sie dann ein anderes WLAN oder den Hotspot eines Handys. |
+| **Kein Internet** | Prüfen Sie das WLAN oder das Kabel. Ohne Internet kann die App nicht helfen. |
 
-## Was Sie tun können
+## Ihr eigener Proxy antwortet nicht
 
-1. Klicken Sie auf **Schlüssel und Einstellungen**, dann auf **Meine Schlüssel** und **Alle prüfen**. Bei einem Schlüssel, der funktioniert, steht eine Zahl, zum Beispiel **84 ms**.
-2. Bei allen steht **Funktioniert nicht**? Bitten Sie um einen neuen Schlüssel oder wählen Sie [einen Weg ohne Schlüssel](no-key.de.md).
-3. Klicken Sie auf **Warum öffnet sich diese Website nicht?**, geben Sie die Adresse ein und klicken Sie auf **Herausfinden**. Sie sehen den Grund und einen Knopf, der helfen kann.
+1. Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Meine Server**.
+2. Drücken Sie **Alle prüfen**. Bei einem funktionierenden Proxy oder Server wird eine Zahl angezeigt, zum Beispiel **84 ms**.
+3. Bei allen steht **Funktioniert nicht**? Bitten Sie den Anbieter um einen anderen Proxy oder entfernen Sie die Einträge und drücken Sie **Verbinden**. Die App sucht dann nach kostenlosen Servern.
 
-<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Die Liste der Schlüssel nach einer Prüfung, mit Antwortzeiten und dem Vermerk „Funktioniert nicht“ -->
+<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Geprüfte Serverliste mit Antwortzeiten und der Markierung Funktioniert nicht -->
 
 ## Das Internet ist ganz weg
 
-Fotografieren Sie diesen Teil jetzt: Ohne Internet können Sie ihn nicht öffnen.
+Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später nicht öffnen.
 
-1. Starten Sie Proxy Workbench. Wenn Sie **Einstellungen wiederherstellen** sehen, klicken Sie darauf. Wenn nicht, klicken Sie auf **Trennen**.
-2. Die App startet nicht? Schalten Sie den Proxy von Hand aus.
-   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy**. Schalten Sie unter **Manuelle Proxyeinrichtung** die Option **Proxyserver verwenden** aus. Unter Windows 11 klicken Sie zuerst auf den Knopf daneben und am Ende auf **Speichern**.
-   - **Mac:** Öffnen Sie **Systemeinstellungen → Netzwerk**, wählen Sie Ihre Verbindung und dann **Details → Proxies**. Schalten Sie **Web-Proxy (HTTP)** und **Sicherer Web-Proxy (HTTPS)** aus und klicken Sie auf **OK**.
+1. Starten Sie Proxy Workbench und wählen Sie **Internet**. Wird angezeigt, dass die Netzwerkeinstellungen des Computers noch nicht wiederhergestellt sind? Drücken Sie **Details** und dann **Einstellungen wiederherstellen**. Steht auf der großen Taste **Trennen**, drücken Sie darauf.
+2. Die App startet nicht? Schalten Sie den Proxy manuell aus.
+   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy**. Schalten Sie unter **Manuelle Proxyeinrichtung** die Option **Proxyserver verwenden** aus. Unter Windows 11 drücken Sie zuerst die Taste daneben und zum Schluss **Speichern**.
+   - **Mac:** Öffnen Sie **Systemeinstellungen → Netzwerk**, wählen Sie Ihre Verbindung und dann **Details → Proxys**. Schalten Sie **Webproxy (HTTP)** und **Sicherer Webproxy (HTTPS)** aus und drücken Sie **OK**.
 
-## Wenn es nicht geklappt hat
+## Fragen Sie andere
 
-- **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../download-warnings.md#if-your-system-warns-about-a-download) (auf Englisch).
-- **Es sind zu wenige Proxys.** Lesen Sie [Kostenlose Proxys finden, die funktionieren](find-free-proxies.de.md).
-- **Sie möchten andere fragen.** Schalten Sie **Erweiterter Modus** ein, öffnen Sie **Anleitung** und klicken Sie auf **Problem melden**. Beschreiben Sie, was Sie getan haben, klicken Sie auf **Meldung kopieren** und stellen Sie die Meldung in die [Diskussionen des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions). Sie brauchen dafür ein kostenloses GitHub-Konto, und die Website dort ist auf Englisch. Schreiben können Sie auf Englisch oder Russisch. Alle können es lesen. Veröffentlichen Sie deshalb nie Ihre Schlüssel, Passwörter oder Serveradressen.
+1. Schalten Sie den **Erweiterter Modus** ein, öffnen Sie **Anleitung** und drücken Sie **Problem melden**.
+2. Beschreiben Sie, was Sie getan haben, und drücken Sie **Meldung kopieren**.
+3. Veröffentlichen Sie den Bericht in den [Projektdiskussionen](https://github.com/DavidVoitenko/proxy-workbench/discussions). Sie können in jeder Sprache schreiben. Dafür brauchen Sie ein kostenloses GitHub-Konto. Die Webseite ist auf Englisch.
+
+Jeder kann den Bericht lesen. Veröffentlichen Sie daher niemals Ihre Links, Passwörter oder Serveradressen.
+
+## Wenn es nicht funktioniert
+
+- **Das System lässt Sie die App nicht öffnen.** Lesen Sie, [wie Sie sie sicher öffnen](../program/download-warnings.md#if-your-system-warns-about-a-download).
+- **Es gibt zu wenige Proxys.** Siehe [Funktionierende kostenlose Proxys finden](find-free-proxies.de.md).
+- **Die App auf dem Handy funktioniert nicht.** Siehe [Android](phone-android.de.md#wenn-es-nicht-funktioniert) oder [iPhone](phone-iphone.de.md#wenn-es-nicht-funktioniert).
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

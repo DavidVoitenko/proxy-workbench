@@ -1,49 +1,48 @@
 ---
 layout: guide
 lang: de
-title: "Ich habe einen Schlüssel: So verbinde ich mich"
-description: "Fügen Sie den Schlüssel ein, den Sie bekommen haben, klicken Sie auf einen Knopf und öffnen Sie gesperrte Webseiten."
-entrance: open
-order: 2
+title: "Für Erfahrene: eigenen Server verbinden"
+description: "Fügen Sie den Link Ihres eigenen Servers ein, etwa VLESS, Shadowsocks oder Trojan, und verbinden Sie sich."
+entrance: expert
+order: 30
 ---
 
-# Ich habe einen Schlüssel: So verbinde ich mich
+# Für Erfahrene: eigenen Server verbinden
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Sie brauchen eine neuere Version als 3.3.3.** Die Nummer steht ganz unten auf der Seite der App. Gibt es in der [Liste der Versionen](https://github.com/DavidVoitenko/proxy-workbench/releases) nichts Neueres, sind diese Knöpfe noch nicht in der App.
-<!-- {% endcomment %} -->
+Zum Start brauchen Sie das nicht: [Ein Knopfdruck](connect.de.md) findet selbst kostenlose Server. Haben Sie ein VPN gekauft? Dann nutzen Sie die App dieses VPNs. Diese Seite ist für Menschen, die einen Server betreiben.
 
-Ein Schlüssel ist eine Zeile Text. Mit ihr kann Ihr Computer einen Server in einem anderen Land benutzen. Gesperrte Webseiten öffnen sich dann über diesen Server. Einen Schlüssel bekommen Sie von einem VPN-Dienst, von Bekannten oder von [Ihrem eigenen Server](own-server.de.md).
+Ein Server gibt Ihnen einen Link, der mit `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` oder `wireguard://` beginnt. Ein Link mit `https://` kann mehrere Server auf einmal enthalten. Haben Sie noch keinen Server? [Die App richtet einen für Sie ein](own-server.de.md).
 
-**Diesen Knopf brauchen Sie: Verbinden**
+**Die Taste, die Sie brauchen: Prüfen und verbinden**
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Offenes Internet**. Klicken Sie beim ersten Mal auf **Gesperrte Webseiten öffnen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download) (auf Englisch).
-2. Kopieren Sie den ganzen Schlüssel, vom ersten bis zum letzten Zeichen. Er beginnt mit `vless://`, `ss://`, `trojan://` oder etwas Ähnlichem.
-3. Fügen Sie ihn in das große Feld ein und klicken Sie auf **Schlüssel hinzufügen**. Ein großer grüner Knopf erscheint. Auch ein Proxy geht, so wie der Verkäufer ihn geschrieben hat: `Adresse:Port:Login:Passwort`, eine Tabelle oder Zeilen wie „Login: …“.
-4. Klicken Sie auf diesen Knopf. Darauf steht **Verbinden**. Beim ersten Mal steht dort **Laden und verbinden**: Die App lädt einen Teil nach, der ihr noch fehlt, etwa 20 MB. Das ist normal.
-5. Warten Sie, bis dort **Verbunden. Webseiten lassen sich öffnen** steht.
-6. Öffnen Sie die Website, die sich vorher nicht öffnen ließ.
+1. Kopieren Sie die ganze Zeile, vom ersten bis zum letzten Zeichen.
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Drücken Sie **Ich habe einen eigenen Proxy**. Das Eingabefeld nimmt auch Serverlinks an.
+4. Fügen Sie die Zeile ein. Die App teilt Ihnen mit, was sie erkannt hat.
+5. Drücken Sie **Prüfen und verbinden**. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.
+6. Sobald **Sie sind verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: Die App meldet: Verbunden. Webseiten lassen sich öffnen -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Das Eingabefeld mit einem eingefügten Link und der Taste Prüfen und verbinden" width="440">
 
-**Fertig? Klicken Sie immer auf „Trennen“.** Solange Sie verbunden sind, ändert die App die Netzwerkeinstellungen des Computers. Ist nach einem Absturz oder Stromausfall das Internet weg, starten Sie die App: Sie stellt die Einstellungen wieder her. Wenn Sie **Einstellungen wiederherstellen** sehen, klicken Sie darauf. Fotografieren Sie diesen Absatz: Ohne Internet können Sie ihn nicht öffnen. App geschlossen, ohne zu trennen? Beim nächsten Start verbindet sie sich von selbst.
+**Gut zu wissen.** Der Hosting-Anbieter Ihres Servers sieht, wohin der Datenverkehr geht. Der Link öffnet Ihren Server. Geben Sie ihn nicht weiter.
 
-> Der Betreiber des Servers kann sehen, welche Webseiten Sie öffnen. Verwenden Sie nur Schlüssel von Menschen und Diensten, denen Sie vertrauen.
->
-> Dieses Projekt verkauft und verschickt keine Schlüssel. Niemand braucht einen Code aus einer SMS oder das Passwort für Ihr Online-Banking, um Ihnen einen Schlüssel zu geben. Wer danach fragt, ist ein Betrüger.
+## Mehrere Server
 
-## Wenn es nicht geklappt hat
+- Sie können beliebig viele einfügen. Die App nimmt den schnellsten und wechselt, wenn einer ausfällt.
+- Ihre eigenen Server werden immer vor kostenlosen verwendet.
+- Bei einem `https://`-Link wird auch angezeigt, wie viel Datenvolumen übrig ist und wann es endet, sofern der Server diese Angaben übermittelt.
+- Möchten Sie die Server auf ein Handy übertragen? Siehe [Android](phone-android.de.md) und [iPhone](phone-iphone.de.md).
 
-- **Sie haben einen Link bekommen, der mit `https://` beginnt.** Wenn Sie ihn als Schlüssel bekommen haben, ist es ein Abo: Fügen Sie ihn genauso ein, er bringt gleich mehrere Schlüssel mit. Die Adresse einer gewöhnlichen Website passt hier nicht.
-- **„Das sieht nicht wie ein Schlüssel aus.“** Ein Teil der Zeile fehlt. Kopieren Sie sie noch einmal.
-- **„Kein Schlüssel hat geantwortet.“** Der Server ist ausgeschaltet oder gesperrt. Bitten Sie um einen anderen Schlüssel oder [finden Sie heraus, was das Netz sperrt](site-does-not-open.de.md).
-- **„Die Komponente für die Verbindung wurde nicht geladen.“** Sie kommt von GitHub, und Ihr Netz sperrt GitHub vielleicht. Versuchen Sie es in einem anderen Netz, zum Beispiel mit dem mobilen Internet Ihres Handys.
-- **Der Mac fragt nach Ihrem Passwort.** Manche Macs tun das, bevor sich ihre Netzwerkeinstellungen ändern. Das Fenster gehört zum System, und die App sieht das Passwort nicht.
-- **Die Seite einer Bank oder Behörde lässt sich nicht öffnen.** Klicken Sie auf **Trennen** und verbinden Sie sich erst wieder, wenn Sie dort fertig sind. Damit das beim nächsten Mal nicht nötig ist, öffnen Sie **Schlüssel und Einstellungen** und dann **Welche Webseiten über die Verbindung laufen**. Wählen Sie **Alle außer**, geben Sie die Website ein und klicken Sie auf **Speichern**.
-- **Ein einzelnes Programm öffnet immer noch nichts.** Das Wort „Verbunden“ gilt für Browser und die meisten Programme. Manche beachten die Einstellungen des Computers nicht und gehen wie bisher am Schlüssel vorbei ins Internet. Öffnen Sie **Details** und tragen Sie die **Lokale Adresse** von dort in die Proxy-Einstellungen dieses Programms ein.
+## Wenn es nicht funktioniert
+
+- **Die App erkennt die Zeile nicht.** Ein Teil fehlt. Kopieren Sie sie noch einmal.
+- **Sie haben eine Datei oder ein Bild mit einem quadratischen Code erhalten.** Tippen Sie auf einem Android-Handy auf **Mehr**, dann auf **Mein eigener Proxy** und **QR-Code scannen**. Am Computer fügen Sie den Link als Text ein. Eine Datei mit der Endung `.pwopen` öffnet sich an derselben Stelle: Klicken Sie auf **Was passt noch?** und dann auf **Datei öffnen**.
+- **Kein Server hat geantwortet.** Der Server ist ausgeschaltet oder wird hier blockiert. Prüfen Sie ihn im Bedienfeld des Hosting-Anbieters oder [richten Sie ihn erneut ein](own-server.de.md).
+- **Der Server lehnt Sie ab.** Der Link ist veraltet. Holen Sie sich einen neuen vom Server.
+- **Sie haben einen Proxy mit Benutzername und Passwort.** Siehe [Mein eigener Proxy](own-proxy.de.md).
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -102,7 +102,7 @@ class VendorDraft(unittest.TestCase):
         self.assertEqual(self.artifact.read_bytes(), self.body)
 
     def test_supported_vendors_and_recipes_with_sidecars(self):
-        guide = (ROOT / 'docs/download-warnings.md').read_text(encoding='utf-8')
+        guide = (ROOT / 'docs/program/download-warnings.md').read_text(encoding='utf-8')
         for vendor, filename, recipe in (
                 ('Microsoft', 'proxy-workbench-cli.exe', 'command-line'),
                 ('Avast', 'proxy-workbench-gui.exe', 'desktop'),

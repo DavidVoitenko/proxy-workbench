@@ -1,37 +1,41 @@
 ---
 layout: guide
 lang: en
-title: "Bring Telegram back on a computer"
-description: "Turn on Telegram messages without a key or a server while the app is running."
+title: "Bring Telegram back"
+description: "Turn on Telegram messages without a server and without an account while the app is running."
 entrance: open
-order: 4
+order: 6
 ---
 
-# Bring Telegram back on a computer
+# Bring Telegram back
 
 [Русский](telegram.ru.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **You need a version newer than 3.3.3.** The number is at the bottom of the app page. If the [list of releases](https://github.com/DavidVoitenko/proxy-workbench/releases) has nothing newer, these buttons are not in the app yet.
-<!-- {% endcomment %} -->
-
-You need no key and no server. The app carries Telegram through the address that its own website uses, so no stranger's server stands in between. Telegram encrypts your messages itself, as always. This way is for messages. For calls you need [a key](i-have-a-key.md).
+On a computer you need no server. The app carries Telegram through the address that its own website uses, without a server of other people. Your provider can see that address. Telegram encrypts your messages itself, as always. This way is for messages. For calls, [connect with one button](connect.md) and turn on [**Entire computer**](whole-computer.md).
 
 **The button you need: Turn on for Telegram**
 
-## What to do
+## On a computer
 
-1. Open Proxy Workbench and choose **Open internet** on the left. The first time, click **Open blocked sites**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Click **Ways without your own key**, then **Telegram**.
-3. Click **Turn on for Telegram**. The button changes to **Open in Telegram**.
-4. Click **Open in Telegram**. If the browser asks whether to open Telegram, agree.
-5. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Click **Connect Proxy**. In a few seconds your chats start to update.
+1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Press **All ways and settings**, then **Free ways: without a server, Telegram** and **Telegram**.
+3. Press **Turn on for Telegram**. When the button changes to **Open in Telegram**, press it again.
+4. Telegram shows a small window about a proxy server with the address `127.0.0.1`. That is your own computer. Press **Connect Proxy**.
+5. In a few seconds your chats start to update.
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram is on, with the button Open in Telegram -->
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram is on, with the button Open in Telegram" width="440">
 
-Proxy Workbench never asks for a code or a password of your Telegram account.
+**One thing to know.** Proxy Workbench never asks for a code or a password of your Telegram account.
 
-Keep the app running while you use Telegram. You may close its page in the browser: it keeps working until you choose **Quit** in its menu near the clock. This works for Telegram on this computer only. For a phone, see [Android](phone-android.md) or [iPhone](phone-iphone.md).
+Keep the app running while you use Telegram. You may close its page in the browser: it works until you quit the app (on a Mac in the menu next to the clock, on Windows with **Quit Proxy Workbench** in the Start menu). After each start of the app, turn it on here once more. This is for Telegram on this computer only.
+
+## On an Android phone
+
+1. Open [Workbench VPN](phone-android.md) and tap **Connect**.
+2. Wait for **Connected** and look at the line below. Does it name a country? Then Telegram goes through a server. Open it.
+3. The line says **No server**? Other sites may open, but Telegram can stay closed. Tap **Countries**, choose a country and connect again: now the app takes only servers.
+
+On an iPhone, take one of [these three ways](phone-iphone.md).
 
 ## When you no longer need it
 
@@ -39,8 +43,8 @@ In Telegram, open **Settings → Advanced → Connection type** and choose **Dis
 
 ## If it did not work
 
-- **Telegram keeps connecting.** In the app, click **Turn off**, then **Turn on for Telegram** and **Open in Telegram** again.
-- **Telegram stopped after you closed the app.** Start the app again, or turn the proxy off as described above.
-- **Nothing helps.** Your network may block the Telegram website too. Then you need [a key](i-have-a-key.md) or [another way without one](no-key.md).
+- **Telegram keeps connecting.** In the app, press **Turn off**, then **Turn on for Telegram** and **Open in Telegram** again.
+- **Telegram stopped after you closed the app or restarted the computer.** Start the app, open the same place and press **Turn on for Telegram** again. Telegram reconnects by itself. Or turn the proxy off as described above.
+- **Nothing helps.** Your network may block the Telegram website too. Then [connect with one button](connect.md).
 
-Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

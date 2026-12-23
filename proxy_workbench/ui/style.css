@@ -24896,6 +24896,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 }
 .ob-ready .ob-light, #page-unblock.ob-ready #ob-better { display: none; }
 .ob-scene { pointer-events: none; }       /* A picture, never in the way of a press. */
+#page-unblock:not(.ob-ready) .ob-scene { display: none; }       /* It belongs to the new face. In the old one it made the page jump under the pointer. */
 .ob-scene {
   position: absolute; z-index: -1; inset: var(--ob-top, -24px) 0 -72px; overflow: hidden; background: #04100f;
   mask-image: linear-gradient(#000 calc(100% - 190px), transparent);

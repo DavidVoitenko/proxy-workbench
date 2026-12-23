@@ -142,7 +142,7 @@ class ProviderReportTests(unittest.TestCase):
         self.observe('b1', 'proxy_error', NOW - 5, traffic=7)
         data = self.build(rates={'Alpha': 3, 'Beta': '0.0000005'}, sample=6)
         alpha, beta = self.cell(data, 'Alpha'), self.cell(data, 'Beta')
-        # 300,000 bytes × 3 USD/GB / 1e9 / 6 successes, as in docs/provider-comparison.md.
+        # 300,000 bytes × 3 USD/GB / 1e9 / 6 successes, as in docs/proxies/provider-comparison.md.
         self.assertEqual((alpha['rate_usd_per_gb'], alpha['cost_usd'], alpha['cost_per_success_usd']),
                          (3.0, .0009, .00015))
         self.assertEqual(beta['rate_usd_per_gb'], .000001)              # half-up to 6 decimals

@@ -3,79 +3,158 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = t.home -%}
-<main>
-  <section class="opening twofold site-wrap">
-    <h1><span>{{ early.heading | default: p.heading }}</span> <span{% if early %} class="later"{% endif %}>{{ early.heading_2 | default: p.heading_2 }}</span></h1>
-    {% assign lead = early.lead | default: p.lead %}<p class="lead">{% include text.html s=lead %}</p>
+{%- assign systems = "windows mac linux android iphone docker" | split: " " -%}
+{%- assign jobs = "open proxies" | split: " " -%}
+{%- assign phones = "android iphone" | split: " " -%}
+{%- assign three = "intro.vpn intro.proxies intro.check" | split: " " -%}
+{%- assign wishes = "open proxies people trouble expert" | split: " " -%}
+<main class="front">
+  <script>
+    // On a narrow screen the long lists are folded, on a wide one everything is open. Without scripts all stays open.
+    (() => {
+      const narrow = matchMedia('(max-width: 48rem)');
+      const fit = () => {
+        const wanted = document.getElementById(location.hash.slice(1));
+        for (const item of document.querySelectorAll('.fold')) item.open = !narrow.matches || 'first' in item.dataset || !!wanted?.contains(item);
+      };
+      document.addEventListener('DOMContentLoaded', fit);
+      narrow.addEventListener('change', fit);
+    })();
+  </script>
+  <section class="hero">
+    <div class="site-wrap">
+      {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
+      {%- assign promise = f["intro.line"] | replace: ". ", ".|" | replace: "。", "。|" | split: "|" %}
+      <h1>{% for sentence in promise %}<span>{{ sentence }}</span> {% endfor %}</h1>
+      <ul class="three">{% for key in three %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+      {% include link.html path="download" %}{% assign get = url %}
+      <p class="actions"><a class="button" href="{{ get }}">{{ t.nav.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a></p>
+      <ul class="systems" id="install" aria-label="{{ t.nav.download }}">
+        {%- for system in systems %}
+        <li><a href="{{ get }}#{{ system }}">{{ t.download[system].heading }}</a></li>
+        {%- endfor %}
+      </ul>
+    </div>
+    <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
+    {%- capture own %}.{{ lang }}{% endcapture %}{% if lang == "en" %}{% assign own = "" %}{% endif %}
+    <picture class="hero-art"><source media="(prefers-color-scheme: light)" srcset="{{ '/assets/screenshots/readme/connected-light' | append: own | append: '.webp' | relative_url }}"><img src="{{ '/assets/screenshots/readme/connected-dark' | append: own | append: '.webp' | relative_url }}" alt="{{ f["open.alt"] | escape }}" width="1560" height="1002" fetchpriority="high"></picture>
   </section>
 
-  <div class="doors site-wrap" id="workflow">
-    <section class="door is-open" aria-labelledby="door-open">
-      <h2 id="door-open">{{ t.jobs.open }}</h2>
-      <p>{% include text.html s=p.open.who %}</p>
-      {% include next-note.html %}
-      <ol>{% for step in p.open.steps %}<li>{% include text.html s=step %}</li>{% endfor %}</ol>
-      {% include link.html path="open" %}<p><a class="button" href="{{ url }}">{{ p.open.button }}</a></p>
+  <div class="site-wrap" id="workflow">
+    {%- for job in jobs %}
+    {%- if job == "open" %}{% assign shot = "open/connect" %}{% assign anchor = "vpn" %}{% else %}{% assign shot = "open/quick-start-found" %}{% assign anchor = "proxies" %}{% endif %}
+    <section class="road is-{{ job }}" id="{{ anchor }}" aria-labelledby="road-{{ job }}">
+      <div>
+        <p class="kicker">{{ t.jobs[job] }}</p>
+        {%- capture title %}{{ job }}.title{% endcapture %}{% capture alt %}{{ job }}.alt{% endcapture %}{% capture more %}{{ job }}.link{% endcapture %}
+        <h2 id="road-{{ job }}">{{ f[title] }}</h2>
+        <ol class="numbers">
+          {%- for number in (1..3) %}{% capture step %}{{ job }}.step{{ number }}{% endcapture %}
+          <li>{% include line.html key=step %}</li>
+          {%- endfor %}
+        </ol>
+        {% include link.html path=job %}<p class="actions"><a class="button quiet" href="{{ url }}">{{ f[more] }}</a></p>
+      </div>
+      <figure>{% assign text = f[alt] %}{% include shot.html name=shot alt=text width="1440" height="900" %}</figure>
     </section>
-    <section class="door is-proxies" aria-labelledby="door-proxies">
-      <h2 id="door-proxies">{{ t.jobs.proxies }}</h2>
-      <p>{% include text.html s=p.proxies.who %}</p>
-      <ol>{% for step in p.proxies.steps %}<li>{% include text.html s=step %}</li>{% endfor %}</ol>
-      {% include link.html path="proxies" %}<p><a class="button" href="{{ url }}">{{ p.proxies.button }}</a></p>
-    </section>
-    <section class="door-more is-open" aria-labelledby="more-open">
-      <h3 id="more-open">{{ p.open.situations }}</h3>
-      {% include guide-list.html entrance="open" class="situations" %}
-      {% capture picture %}{% include shot.html name="open/key-connected" alt=t.open.steps.shot_alt loading="eager" %}{% endcapture %}
-      {% if picture contains "<img" %}<figure>{{ picture }}</figure>{% endif %}
-    </section>
-    <section class="door-more is-proxies" aria-labelledby="more-proxies">
-      <h3 id="more-proxies">{{ p.proxies.situations }}</h3>
-      {% include guide-list.html entrance="proxies" class="situations" %}
-      <figure>
-        {% include link.html path="try" %}<a href="{{ url }}">{% include shot.html name="results" alt=p.shot.alt loading="eager" %}</a>
-        <figcaption>{{ p.shot.caption }} <a href="{{ url }}">{{ p.shot.link }}</a></figcaption>
-      </figure>
-    </section>
+    {%- endfor %}
   </div>
 
-  <section class="site-wrap block" id="install" aria-labelledby="install-title">
-    <div class="get">
-      <div>
-        <h2 id="install-title">{{ p.install.heading }}</h2>
-        {% assign text = early.install | default: p.install.text %}<p>{% include text.html s=text %}</p>
-      </div>
-      {% include link.html path="download" %}
-      <ul>
-        <li><a href="{{ url }}#windows">{{ t.download.windows.heading }}</a></li>
-        <li><a href="{{ url }}#mac">{{ t.download.mac.heading }}</a></li>
-        <li><a href="{{ url }}#linux">{{ t.download.linux.heading }}</a></li>
-        <li id="vpn"><a href="{{ url }}#android">{{ t.download.android.heading }}</a></li>
-        <li><a href="{{ url }}#iphone">{{ t.download.iphone.heading }}</a></li>
-        <li><a href="{{ url }}#docker">{{ t.download.docker.heading }}</a></li>
-      </ul>
+  <section class="site-wrap block" id="choice" aria-labelledby="choice-title">
+    <h2 id="choice-title">{{ f["choice.title"] }}</h2>
+    <p class="lead">{% include line.html key="choice.text" %}</p>
+    <div class="choices">
+      {%- for choice in front.choices %}{% capture title %}choice.{{ choice }}{% endcapture %}
+      <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
+        <summary><h3>{{ f[title] }}</h3></summary>
+        <dl>
+          {%- for row in front.rows %}{% capture label %}choice.row.{{ row }}{% endcapture %}{% capture value %}choice.{{ choice }}.{{ row }}{% endcapture %}
+          <div><dt>{{ f[label] }}</dt><dd>{% include line.html key=value %}</dd></div>
+          {%- endfor %}
+        </dl>
+      </details>
+      {%- endfor %}
     </div>
   </section>
 
-  <section class="site-wrap block" id="workspace" aria-labelledby="facts-title">
-    <h2 id="facts-title">{{ p.facts.heading }}</h2>
-    <dl class="facts">
-      {%- for item in p.facts.items %}
-      <div><dt>{{ item.title }}</dt><dd>{% include text.html s=item.text %}
-        {%- if item.path == "ask" %} <a href="{{ repo }}/discussions">{{ item.more }}</a>
-        {%- elsif item.path %}{% include link.html path=item.path %} <a href="{{ url }}">{{ item.more }}</a>{% endif %}</dd></div>
+  <section class="site-wrap block" id="functions" aria-labelledby="functions-title">
+    <h2 id="functions-title">{{ f["features.title"] }}</h2>
+    {% include link.html path="features" %}{% assign all = url %}
+    {%- assign names = front.names[lang] | default: front.names.en %}
+    <h3 class="level">{{ f["easy.title"] }}</h3>
+    <div class="parts">
+      {%- assign level = false %}
+      {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
+      {%- if part.expert and level == false %}{% assign level = true %}
+    </div>
+    <h3 class="level" id="experts">{{ f["expert.title"] }}</h3>
+    <p>{% include line.html key="expert.text" %}</p>
+    <div class="parts">
+      {%- endif %}
+      <details class="card fold"{% if forloop.first %} data-first{% endif %} open>
+        <summary><h4>{{ f[title] }}</h4> <span class="count">{{ part.lines.size }}</span></summary>
+        <ul>
+          {%- for key in part.lines %}{% assign name = names[key] %}
+          <li>{% if name[1] == "" %}{{ name[0] }}{% else %}<a href="{{ name[1] }}">{{ name[0] }}</a>{% endif %}</li>
+          {%- endfor %}
+        </ul>
+      </details>
       {%- endfor %}
-    </dl>
+    </div>
+    <p class="actions"><a class="button quiet" href="{{ all }}">{{ p.more }}</a></p>
   </section>
 
-  <section class="site-wrap block" id="api" aria-labelledby="developers-title">
-    <h2 id="developers-title">{{ p.developers.heading }}</h2>
-    <ul class="rows" id="documentation">
-      {%- for item in p.developers.items %}
-      {%- include link.html path=item.path %}
-      <li><a href="{{ url }}">{{ item.name }}</a><span>{% include text.html s=item.text %}</span></li>
+  <section class="site-wrap block" id="phones" aria-labelledby="phones-title">
+    <h2 id="phones-title">{{ p.phones.heading }}</h2>
+    {%- assign screens = "on countries proxy" | split: " " %}
+    <div class="screens">
+      {%- for screen in screens %}{% capture alt %}phone.alt_{{ screen }}{% endcapture %}{% assign text = f[alt] %}
+      {%- if screen == "proxy" %}{% assign shot = "open/android-own-proxy" %}{% else %}{% capture shot %}open/android-{{ screen }}{% endcapture %}{% endif %}
+      <figure>{% include shot.html name=shot alt=text width="1080" height="2400" %}</figure>
       {%- endfor %}
-    </ul>
-    {% include link.html path="guides" %}<p><a href="{{ url }}#reference">{{ p.developers.more }}</a></p>
+    </div>
+    <div class="phones">
+      {%- for phone in phones %}{% capture title %}{{ phone }}.title{% endcapture %}
+      <details class="card fold" open>
+        <summary><h3>{{ f[title] }}</h3></summary>
+        <ul class="plain">
+          {%- for part in front.parts %}{% if part.id == phone %}{% for key in part.lines %}
+          <li>{% include line.html key=key %}</li>
+          {%- endfor %}{% endif %}{% endfor %}
+        </ul>
+      </details>
+      {%- endfor %}
+    </div>
+  </section>
+
+  <section class="site-wrap block" id="limits">
+    <details class="fold calm" open>
+      <summary><h2>{{ f["limits.title"] }}</h2></summary>
+      <ul class="card plain">{% for key in front.limits %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+    </details>
+  </section>
+
+  <section class="site-wrap block closing" aria-label="{{ t.nav.guides }}">
+    <details class="fold" id="documentation" open>
+      <summary><h2>{{ f["guides.title"] }}</h2></summary>
+      <p>{% include line.html key="guides.text" %}</p>
+      <ul class="plain">{% for name in wishes %}{% capture key %}guides.{{ name }}{% endcapture %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+    </details>
+    <div>
+      <details class="fold" id="workspace" open>
+        <summary><h2>{{ f["privacy.title"] }}</h2></summary>
+        <p>{% include line.html key="privacy.local" %} {% include line.html key="privacy.others" %}</p>
+      </details>
+      <details class="fold" id="api" open>
+        <summary><h2>{{ p.developers.heading }}</h2></summary>
+        <ul class="plain">
+          {%- for item in p.developers.items %}
+          {%- include link.html path=item.path %}
+          <li><a href="{{ url }}">{{ item.name }}</a>. {% include text.html s=item.text %}</li>
+          {%- endfor %}
+        </ul>
+        {% include link.html path="guides" %}<p><a href="{{ url }}#reference">{{ p.developers.more }}</a></p>
+      </details>
+    </div>
   </section>
 </main>

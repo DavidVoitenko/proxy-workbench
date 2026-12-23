@@ -1,46 +1,51 @@
 ---
 layout: guide
 lang: zh-CN
-title: "在电脑上恢复使用 Telegram"
-description: "不用密钥，也不用服务器，只要应用开着，就能收发 Telegram 消息。"
+title: "恢复 Telegram"
+description: "应用运行时，无需服务器或账户即可恢复 Telegram 消息。"
 entrance: open
-order: 4
+order: 6
 ---
 
-# 在电脑上恢复使用 Telegram
+# 恢复 Telegram
 
 [English](telegram.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **需要比 3.3.3 更新的版本。** 版本号写在应用页面的最下方。如果[版本列表](https://github.com/DavidVoitenko/proxy-workbench/releases)里没有更新的版本，应用里就还没有这些按钮。
-<!-- {% endcomment %} -->
+在电脑上不需要服务器。应用通过 Telegram 官网使用的地址连接 Telegram，不经过别人的服务器。您的网络服务商能看到这个地址。消息仍由 Telegram 像往常一样加密。此方法适用于收发消息。要打电话，请[一键连接](connect.zh-CN.md)，并开启[**整台电脑**](whole-computer.zh-CN.md)。
 
-您不需要密钥，也不需要服务器。应用让 Telegram 的数据走 Telegram 官网所用的地址，所以中间没有陌生人的服务器。消息和平时一样，由 Telegram 自己加密。这个方法用来收发消息。要打电话，您需要[密钥](i-have-a-key.zh-CN.md)。
+**需要的按钮：为 Telegram 开启**
 
-**要找的按钮：为 Telegram 开启**
+## 在电脑上
 
-## 操作步骤
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+2. 点击 **所有方式与设置**，然后点击 **免费方式：无需服务器、Telegram** 和 **Telegram**。
+3. 点击 **为 Telegram 开启**。按钮文字会变成 **在 Telegram 中打开**。
+4. 点击 **在 Telegram 中打开**。如果浏览器询问是否打开 Telegram，请同意。
+5. Telegram 会显示一个代理服务器小窗口，地址是 `127.0.0.1`。这是您自己的电脑。点击 **连接代理**。
+6. 几秒后，聊天内容就会开始更新。
 
-1. 打开 Proxy Workbench，在左侧选择 **开放互联网**。第一次使用时，点击 **打开被屏蔽的网站**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../download-warnings.md#if-your-system-warns-about-a-download)（英文页面）。
-2. 点击 **没有自己的密钥时**，再点击 **Telegram**。
-3. 点击 **为 Telegram 开启**。按钮会变成 **在 Telegram 中打开**。
-4. 点击 **在 Telegram 中打开**。如果浏览器问您要不要打开 Telegram，请同意。
-5. Telegram 会弹出一个关于代理服务器的小窗口，地址是 `127.0.0.1`。这就是您自己的电脑。请点击 **连接代理（Connect Proxy）**。几秒钟后，聊天内容就会开始更新。
+<img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram 已开启，显示“在 Telegram 中打开”按钮" width="440">
 
-<!-- screenshot: ../assets/screenshots/open/telegram-on.png | alt: Telegram 已开启，可以看到“在 Telegram 中打开”按钮 -->
+**请留意。** Proxy Workbench 绝不会向您索要 Telegram 账户的验证码或密码。
 
-Proxy Workbench 绝不会向您要 Telegram 账号的验证码或密码。
+使用 Telegram 时，请让应用保持运行。您可以关闭浏览器中的应用页面；只有退出应用后才会停止：Mac 上在时钟旁的菜单中退出；Windows 上从“开始”菜单选择 **退出 Proxy Workbench**。每次启动应用后，都要在这里重新开启。这只适用于这台电脑上的 Telegram。
 
-使用 Telegram 时，请让应用一直开着。浏览器里的应用页面可以关掉：应用会继续运行，直到您在时钟旁边的应用菜单里选择 **退出（Quit）**。这个方法只对这台电脑上的 Telegram 有效。手机请看 [Android 手机](phone-android.zh-CN.md)或 [iPhone](phone-iphone.zh-CN.md)。
+## 在 Android 手机上
 
-## 以后不需要了怎么办
+1. 打开 [Workbench VPN](phone-android.zh-CN.md)，点按 **连接**。
+2. 等到显示 **已连接**，查看下方一行文字。如果那里显示了国家名称，说明 Telegram 会通过服务器连接，请打开 Telegram。
+3. 如果显示 **不使用服务器**，其他网站可能可以打开，但 Telegram 仍可能无法连接。点按 **国家**，选择一个国家并重新连接；这时应用只会使用服务器。
 
-在 Telegram 中打开 **设置（Settings）→ 高级（Advanced）→ 连接类型（Connection type）**，选择 **禁用代理（Disable proxy）**。如果您删除了 Proxy Workbench，却忘了这一步，Telegram 会一直找它，结果总是连不上。
+iPhone 用户可以试试[这三种方法](phone-iphone.zh-CN.md)。
 
-## 如果没有成功
+## 不再需要时
 
-- **Telegram 一直显示正在连接。** 请在应用中点击 **关闭**，然后重新点击 **为 Telegram 开启** 和 **在 Telegram 中打开**。
-- **关掉应用后，Telegram 就不能用了。** 请重新启动应用，或者按上面的说明禁用代理。
-- **怎么都不行。** 您的网络可能连 Telegram 的官网也屏蔽了。这时您需要[密钥](i-have-a-key.zh-CN.md)，或者[不用密钥的其他方法](no-key.zh-CN.md)。
+在 Telegram 中打开 **设置 → 高级 → 连接类型**，选择 **禁用代理**。如果删除 Proxy Workbench 时忘了这一步，Telegram 会一直尝试连接它，导致无法连接。
+
+## 如果还是不行
+
+- **Telegram 一直显示正在连接。** 在应用中点击 **关闭**，再依次点击 **为 Telegram 开启** 和 **在 Telegram 中打开**。
+- **关闭应用或重启电脑后 Telegram 就不能用了。** 启动应用，打开原来的页面，再次点击 **为 Telegram 开启**。Telegram 会自动重新连接。也可以按上面的说明关闭代理。
+- **还是不行。** 您的网络也可能屏蔽了 Telegram 网站。这种情况下，请[一键连接](connect.zh-CN.md)。
 
 没有成功？请询问 AI，或写信给[项目支持](https://github.com/DavidVoitenko/proxy-workbench/discussions)。

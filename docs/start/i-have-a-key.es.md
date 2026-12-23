@@ -1,49 +1,48 @@
 ---
 layout: guide
 lang: es
-title: "Tengo una clave: cómo conectarme"
-description: "Pegue la clave que le dieron, pulse un botón y abra los sitios bloqueados."
-entrance: open
-order: 2
+title: "Para usuarios con experiencia: conecte su propio servidor"
+description: "Pegue el enlace de su servidor, VLESS, Shadowsocks, Trojan y otros, y conéctese."
+entrance: expert
+order: 30
 ---
 
-# Tengo una clave: cómo conectarme
+# Para usuarios con experiencia: conecte su propio servidor
 
 [English](i-have-a-key.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Necesita una versión posterior a la 3.3.3.** El número aparece al final de la página de la aplicación. Si en la [lista de versiones](https://github.com/DavidVoitenko/proxy-workbench/releases) no hay ninguna más nueva, estos botones todavía no están en la aplicación.
-<!-- {% endcomment %} -->
+No necesita esto para empezar: [un botón](connect.es.md) busca servidores gratuitos por sí solo. ¿Ha comprado una VPN? Use la aplicación de esa VPN. Esta página es para quienes administran un servidor.
 
-Una clave es una línea de texto que permite a su ordenador usar un servidor de otro país. Los sitios bloqueados se abren a través de ese servidor. La clave se la puede dar un servicio de VPN, un amigo o [su propio servidor](own-server.es.md).
+Un servidor le da un enlace que empieza por `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` o `wireguard://`. Un enlace que empieza por `https://` puede incluir varios servidores. ¿Aún no tiene servidor? [La aplicación configura uno](own-server.es.md).
 
-**El botón que necesita: Conectar**
+**El botón que necesita: Comprobar y conectar**
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Internet abierto** a la izquierda. La primera vez, pulse **Abrir sitios bloqueados**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../download-warnings.md#if-your-system-warns-about-a-download) (en inglés).
-2. Copie la clave entera, de la primera letra a la última. Empieza por `vless://`, `ss://`, `trojan://` o algo parecido.
-3. Péguela en el cuadro grande y pulse **Añadir una clave**. Aparece un botón verde grande. También sirve un proxy, tal como lo escribió el vendedor: `dirección:puerto:usuario:contraseña`, una tabla o líneas como «Login: …».
-4. Pulse ese botón. Dice **Conectar**. La primera vez dice **Descargar y conectar**: la aplicación descarga una parte que le falta, de unos 20 MB. Es normal.
-5. Espere a que aparezca **Conectado. Ya puedes abrir sitios**.
-6. Abra el sitio que antes no se abría.
+1. Copie la línea entera, desde la primera letra hasta la última.
+2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Pulse **Tengo mi propio proxy**. El campo que se abre también admite enlaces de servidores.
+4. Pegue la línea. La aplicación le dirá qué ha reconocido.
+5. Pulse **Comprobar y conectar**. La primera vez, la aplicación también descargará un componente que falta, de unos 20 MB.
+6. Cuando aparezca **Estás conectado**, abra el sitio que antes no se abría.
 
-<!-- screenshot: ../assets/screenshots/open/key-connected.png | alt: La aplicación dice: Conectado. Ya puedes abrir sitios -->
+<img src="../assets/screenshots/open/own-server-added.webp" alt="Campo con un enlace pegado y el botón Comprobar y conectar" width="440">
 
-**¿Ha terminado? Pulse siempre Desconectar.** Mientras dura la conexión, la aplicación cambia los ajustes de red del ordenador. Si se queda sin internet después de un fallo o un corte de luz, abra la aplicación: volverá a poner los ajustes como estaban. Si ve **Restaurar los ajustes**, púlselo. Haga una foto de este párrafo: sin internet no podrá abrirlo. ¿Cerró la aplicación sin desconectar? Al abrirla de nuevo, se conecta sola.
+**Tenga en cuenta.** La empresa de alojamiento de su servidor ve adónde va su tráfico. El enlace abre su servidor: no lo comparta.
 
-> El dueño del servidor puede ver qué sitios abre usted. Use solo claves de personas y servicios de confianza.
->
-> Este proyecto no vende ni envía claves. Para darle una clave, nadie necesita un código de un SMS ni la contraseña de su banco. Quien se los pida es un estafador.
+## Varios servidores
+
+- Puede pegar tantos como quiera. La aplicación usa el más rápido y pasa al siguiente si uno falla.
+- Sus servidores propios siempre se prueban antes que los gratuitos.
+- Un enlace `https://` también muestra cuánto tráfico le queda y cuándo termina, si el servidor envía esos datos.
+- ¿Quiere pasarlos a un teléfono? Consulte [Android](phone-android.es.md) y [iPhone](phone-iphone.es.md).
 
 ## Si no ha funcionado
 
-- **Le han dado un enlace que empieza por `https://`.** Si se lo dieron como clave, es una suscripción: péguelo igual y añadirá varias claves a la vez. La dirección de un sitio normal no sirve aquí.
-- **«Esto no parece una clave».** Falta una parte de la línea. Cópiela otra vez.
-- **«Ninguna clave respondió».** El servidor está apagado o bloqueado. Pida otra clave o [averigüe qué bloquea la red](site-does-not-open.es.md).
-- **«El componente para conectarse no se descargó».** Viene de GitHub, y puede que su red lo bloquee. Pruebe otra red, por ejemplo el internet móvil de su teléfono.
-- **El Mac le pide la contraseña.** Algunos Mac la piden antes de cambiar los ajustes de red. La ventana es del sistema, y la aplicación no ve la contraseña.
-- **Un banco o una página del Estado no se abre.** Pulse **Desconectar** mientras la use. Para no tener que hacerlo la próxima vez, abra **Claves y ajustes** y después **Qué sitios pasan por la conexión**. Elija **Todos excepto**, escriba el sitio y pulse **Guardar**.
-- **Un programa sigue sin abrir nada.** La palabra «Conectado» se refiere a los navegadores y a la mayoría de los programas. Algunos no hacen caso de los ajustes del ordenador y salen a internet sin pasar por la clave, como antes. Abra **Detalles**, copie la **Dirección local** y péguela en los ajustes de proxy de ese programa.
+- **La aplicación no reconoce la línea.** Falta una parte. Vuelva a copiarla.
+- **Es un archivo o una imagen con un código cuadrado.** En un teléfono Android, pulse **Más**, después **Mi propio proxy** y **Escanear un código QR**. En un ordenador, pegue el enlace como texto. Un archivo cuyo nombre termina en `.pwopen` se abre en el mismo lugar: pulse **Qué más puede usar** y después **Abrir el archivo**.
+- **Ningún servidor responde.** El servidor está apagado o bloqueado en su red. Compruébelo en el panel de la empresa de alojamiento o [vuelva a configurarlo](own-server.es.md).
+- **El servidor le rechaza.** El enlace está desactualizado. Obtenga otro desde el servidor.
+- **Tiene un proxy con usuario y contraseña.** Consulte [Mi propio proxy](own-proxy.es.md).
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

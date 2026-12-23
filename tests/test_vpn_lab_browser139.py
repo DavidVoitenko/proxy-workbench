@@ -24,7 +24,7 @@ class DesktopGuest(unittest.TestCase):
         from playwright.sync_api import expect
 
         actual = self.server.app.vpn_lab
-        self.assertIsNotNone(actual, 'Prepare the guest and set both VPN_LAB variables per docs/vpn-lab-desktop.md')
+        self.assertIsNotNone(actual, 'Prepare the guest and set both VPN_LAB variables per docs/development/vpn-lab-desktop.md')
         self.addCleanup(actual.close)
         serial = bytearray()
         original = lab._Channel._read

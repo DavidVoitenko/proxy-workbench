@@ -1,0 +1,18 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read this page. Leave out passwords, links to your servers and your address.
+        Эту страницу видят все. Не пишите пароли, ссылки на свои серверы и свой адрес.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question / Ваш вопрос
+      description: What you pressed and the exact words that you saw. Что вы нажали и какие точно слова увидели.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system / Версия и система
+      placeholder: "4.0.0, Windows 11"

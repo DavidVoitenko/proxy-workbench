@@ -1,38 +1,39 @@
 ---
 layout: guide
 lang: it
-title: "Verificare il mio elenco di proxy"
+title: "Verifica il tuo elenco di proxy"
 description: "Incolla il tuo elenco e scopri quali proxy aprono il sito che ti serve."
 entrance: proxies
-order: 13
+order: 21
 ---
 
-# Verificare il mio elenco di proxy
+# Verifica il tuo elenco di proxy
 
 [English](check-my-list.md)
 
 Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 
-**Il pulsante che ti serve: Trova e verifica**
+**Il pulsante che ti serve: Cerca**
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Sorgenti**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download) (in inglese).
-2. Togli la spunta da **Carica proxy dalle sorgenti**. Ora l’app non aggiunge niente dagli elenchi pubblici.
-3. Sotto **Aggiungi il tuo elenco** incolla i tuoi proxy, uno per riga. Sono fatti così: `203.0.113.5:8080` o `socks5://203.0.113.5:1080`. Puoi anche premere **↑ Scegli file TXT**.
-4. A sinistra scegli **Scansione** e premi **Avvio rapido**, se non è già aperto.
-5. In **A cosa serve il proxy?** scegli **Il mio sito** e scrivi l’indirizzo di un sito su cui hai il permesso di fare prove.
-6. In **Ferma dopo aver trovato** scrivi quanti proxy ci sono nel tuo elenco. Altrimenti l’app si ferma a 20.
-7. Premi **Trova e verifica**. La riga sotto conta i proxy che funzionano.
-8. Premi **Copia** per prenderli, oppure **Risultati** per vedere la velocità di ognuno.
+1. Apri Proxy Workbench e a sinistra scegli **Fonti**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Disattiva **Tutti gli elenchi pubblici**. Così l’app non aggiunge proxy dagli elenchi pubblici.
+3. Apri **Altre impostazioni**. In **Aggiungi il tuo elenco**, incolla i proxy, uno per riga. Per esempio `203.0.113.5:8080` o `socks5://203.0.113.5:1080`. Puoi anche premere **↑ Scegli file TXT**.
+4. A sinistra scegli **Verifica**.
+5. Scrivi l’indirizzo di un sito che hai il permesso di verificare.
+6. Premi **Cerca**. La riga sotto conta i proxy funzionanti.
+7. Premi **Copia** per copiarli, oppure a sinistra scegli **Proxy** per vedere la velocità di ognuno.
 
-![La pagina Sorgenti: a sinistra gli elenchi pubblici, a destra il tuo elenco](../assets/screenshots/sources-dark.png)
+![La pagina Fonti: gli elenchi pubblici sono raggruppati e ognuno ha un interruttore](../assets/screenshots/open/sources.webp)
 
 ## Se non ha funzionato
 
-- **I tuoi proxy hanno un nome utente e una password.** Questo elenco non li accetta. Usa invece [I miei proxy](../personal.md) (in inglese).
-- **Non è stato trovato niente.** Apri **Risultati** e scegli **Fallito** per vedere i motivi. Se nelle righe non c’è il protocollo, metti la spunta su **Prova HTTP, SOCKS4 e SOCKS5 per gli indirizzi senza protocollo** in **Sorgenti**.
-- **Ci sono indirizzi che non sono tuoi.** L’app ricorda quello che ha raccolto prima.
-- **L’app non ha fatto in tempo a verificare tutto.** Questa verifica rapida si ferma dopo tre minuti. Per un elenco lungo usa il modulo completo nella pagina **Scansione**. Lo spiega [il manuale](../manual.en.md#check) (in inglese).
+- **I tuoi proxy richiedono nome utente e password.** Questo elenco non li accetta. Usa [Il mio proxy](own-proxy.it.md) per collegarti tramite questi proxy, oppure [I miei proxy](../proxies/personal.md) (in inglese) per verificarne molti.
+- **L’app si è fermata a 20.** Nella pagina **Verifica**, apri **Altre impostazioni** e in **Ferma dopo aver trovato** inserisci quanti proxy ci sono nel tuo elenco.
+- **Non è stato trovato niente.** A sinistra scegli **Proxy**, apri **Altre impostazioni** e scegli **Fallito** per vedere i motivi. Se nelle righe non è indicato il protocollo, apri **Altre impostazioni** in **Fonti** e seleziona **Prova HTTP, SOCKS4 e SOCKS5 per gli indirizzi senza protocollo**.
+- **Ci sono indirizzi che non sono tuoi.** L’app ricorda quelli raccolti in precedenza.
+- **Non è stato possibile verificare tutto in tempo.** Questa verifica rapida si ferma dopo tre minuti. Per un elenco lungo usa il modulo completo in **Altre impostazioni** nella pagina **Verifica**. Lo spiega [il manuale](../program/manual.en.md#check) (in inglese).
+- **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.
 
 Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

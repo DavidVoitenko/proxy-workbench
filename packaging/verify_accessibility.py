@@ -1,4 +1,4 @@
-"""Opt-in desktop audit against a disposable loopback Workbench. See docs/accessibility.md."""
+"""Opt-in desktop audit against a disposable loopback Workbench. See docs/program/accessibility.md."""
 from __future__ import annotations
 
 import argparse

@@ -11238,7 +11238,7 @@
       "family_id": "databay-labs-free-proxy-list",
       "category": "public-api",
       "homepage": "https://databay.com/free-proxy-list",
-      "documentation_url": "https://github.com/databay-labs/free-proxy-list/blob/master/docs/api.md",
+      "documentation_url": "https://github.com/databay-labs/free-proxy-list/blob/master/docs/automation/api.md",
       "terms_url": "",
       "data_urls": [
         "https://databay.com/api/v1/proxy-list?protocol=socks5&country=US&anonymity=elite&limit=100&page=1&format=json"
@@ -11287,7 +11287,7 @@
         "account_required": false,
         "quota_text": "Численный requests-per-hour/day лимит в repository API docs не указан. Страница сервиса заявляет отсутствие application-layer cap и 15-секундный cache; это маркетингово-техническое заявление, не подтверждённое нагрузочным тестом. Параметры страницы: limit 1–1000 (по умолчанию 500), page 1–1000; ошибки 400/503 и заголовки Cache-Control/Retry-After требуется соблюдать."
       },
-      "access_note": "Первосourceчная docs/api.md говорит `without an API key or signup`; ключ и аккаунт не нужны. Это не новый publisher, а документированный REST-формат поверх уже известного databay-labs/free-proxy-list.",
+      "access_note": "Первосourceчная docs/automation/api.md говорит `without an API key or signup`; ключ и аккаунт не нужны. Это не новый publisher, а документированный REST-формат поверх уже известного databay-labs/free-proxy-list.",
       "account_required": false,
       "quota_text": "Численный requests-per-hour/day лимит в repository API docs не указан. Страница сервиса заявляет отсутствие application-layer cap и 15-секундный cache; это маркетингово-техническое заявление, не подтверждённое нагрузочным тестом. Параметры страницы: limit 1–1000 (по умолчанию 500), page 1–1000; ошибки 400/503 и заголовки Cache-Control/Retry-After требуется соблюдать.",
       "update_claim": "Страница Databay заявляет rolling checks каждые 5 минут и публикацию только успешных проверок моложе 6 часов; API сортирует по последней успешной проверке. Проверяемость: lastChecked в JSON, история коммитов raw-репозитория и заголовки ответа; отдельный вызов API и массовая проверка в этом треке не выполнялись.",

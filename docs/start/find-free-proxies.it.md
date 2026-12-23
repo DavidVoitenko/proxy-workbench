@@ -1,38 +1,44 @@
 ---
 layout: guide
 lang: it
-title: "Trovare proxy gratuiti che funzionano"
-description: "Raccogli proxy gratuiti dagli elenchi pubblici e tieni solo quelli che aprono il sito che ti serve."
+title: "Trova proxy gratuiti funzionanti"
+description: "Raccogli proxy gratuiti da elenchi pubblici e tieni solo quelli che aprono il sito che ti serve."
 entrance: proxies
-order: 12
+order: 20
 ---
 
-# Trovare proxy gratuiti che funzionano
+# Trova proxy gratuiti funzionanti
 
 [English](find-free-proxies.md)
 
-> **Non si aprono i siti che usi di solito?** Questa pagina non fa per te: vai a [Un sito o un’app di messaggistica non si apre](site-does-not-open.it.md). I proxy gratuiti sono lenti, durano poco e appartengono a sconosciuti. Quando li usi, non scrivere mai password e non aprire mai il sito della banca.
+Un proxy è il computer di qualcun altro che inoltra le tue richieste. Il sito vede il suo indirizzo al posto del tuo. Gli elenchi pubblici contengono migliaia di proxy gratuiti, ma la maggior parte non funziona. L’app li prova finché ne trova abbastanza.
 
-Un proxy è il computer di qualcun altro che inoltra le tue richieste. Così il sito vede il suo indirizzo invece del tuo. Serve per provare un sito da altri paesi o per raccogliere dati pubblici. Negli elenchi pubblici ci sono migliaia di proxy gratuiti, e la maggior parte non funziona più. L’app li prova finché non ne trova abbastanza che funzionano.
+> **Vuoi solo aprire i siti bloccati?** È più semplice e veloce [premere un pulsante](connect.it.md).
 
-**Il pulsante che ti serve: Trova e verifica**
+Trovare e copiare proxy è possibile su un computer. Su un telefono Android, [il pulsante](phone-android.it.md) trova da solo i server gratuiti.
+
+**Il pulsante che ti serve: Cerca**
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Scansione**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../download-warnings.md#if-your-system-warns-about-a-download) (in inglese).
-2. Premi **Avvio rapido** in cima alla pagina, se non è già aperto.
-3. In **A cosa serve il proxy?** scegli uno scopo. Per un tuo sito scegli **Il mio sito** e scrivi il suo indirizzo. Fai verifiche solo su siti per cui hai il permesso.
-4. Premi **Trova e verifica**. La riga sotto tiene il conto: **Trovati 7 / 20**. La ricerca dura al massimo tre minuti.
-5. Premi **Copia**. Ora gli indirizzi che funzionano sono negli appunti, uno per riga.
-6. Incolla un indirizzo nelle impostazioni proxy del tuo programma. Oppure lascia che sia l’app a cambiarli: [Un solo indirizzo per il mio programma](one-address.it.md).
+1. Apri Proxy Workbench e a sinistra scegli **Verifica**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Scrivi il sito che i proxy devono aprire oppure lascia vuoto il campo. Verifica solo i siti che hai il permesso di controllare.
+3. Ti servono per Telegram o YouTube? Apri **Altre impostazioni** e scegli il servizio in **A cosa serve il proxy?**.
+4. Premi **Cerca**. La riga sotto mostra il conteggio, per esempio **Trovati 7 / 20**. La ricerca può durare fino a tre minuti.
+5. Premi **Copia**. Gli indirizzi funzionanti sono ora negli appunti, uno per riga.
+6. Incolla un indirizzo nelle impostazioni proxy del tuo programma. Oppure lascia che l’app li alterni: [un indirizzo per il mio programma](one-address.it.md).
 
-<!-- screenshot: ../assets/screenshots/open/quick-start-found.it.png | alt: Avvio rapido ha trovato proxy che funzionano e mostra il pulsante Copia -->
+![L’app ha trovato proxy funzionanti](../assets/screenshots/open/quick-start-found.webp)
+
+**Da sapere.** I proxy gratuiti sono gestiti da sconosciuti: non inserire mai password e non accedere alla banca tramite questi proxy.
 
 ## Se non ha funzionato
 
-- **Ne ha trovati pochi o nessuno.** Svuota il campo **Paesi**, metti la spunta su **Tutte le fonti attive** e premi di nuovo **Trova e verifica**.
-- **«Servizio non disponibile».** È il sito stesso che non risponde o ti chiede di aspettare. Controlla l’indirizzo e riprova più tardi.
-- **Un’ora fa funzionavano e adesso no.** Per i proxy gratuiti è normale. Ripeti la verifica subito prima di usarli.
-- **Vuoi sapere perché un proxy non va bene.** A sinistra apri **Risultati** e scegli **Fallito**.
+- **Ne sono stati trovati pochi o nessuno.** Apri **Altre impostazioni**, svuota il campo **Paesi**, seleziona **Tutte le fonti attive** e premi di nuovo **Cerca**.
+- **«Servizio non disponibile».** Il sito non risponde o ti chiede di aspettare. Controlla l’indirizzo e riprova più tardi.
+- **Un’ora fa funzionavano, ora no.** È normale con i proxy gratuiti. Verificali di nuovo appena prima di usarli.
+- **Vuoi sapere perché un proxy non ha funzionato.** A sinistra scegli **Proxy**, apri **Altre impostazioni** e scegli **Fallito**.
+- **Durante la ricerca internet di casa è lento.** Tante connessioni insieme possono sovraccaricare un router piccolo. L’app rallenta quando il router le rifiuta. Aspetta che la ricerca finisca.
+- **I nomi a sinistra sono diversi.** È attiva la **Modalità avanzata**. Premi il pulsante in alto per tornare alla vista semplice descritta in questa pagina.
 
 Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

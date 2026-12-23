@@ -1,4 +1,4 @@
-"""Opt-in loopback integration of the four Python client helpers. See docs/clients.md."""
+"""Opt-in loopback integration of the four Python client helpers. See docs/automation/clients.md."""
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os

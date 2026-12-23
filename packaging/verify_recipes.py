@@ -1,6 +1,6 @@
 """Exercise the installed wheel's five client recipes and private Chrome/Playwright buttons.
 
-Run with an isolated Python containing the optional clients. See docs/clients.md.
+Run with an isolated Python containing the optional clients. See docs/automation/clients.md.
 The two upstream fixtures terminate all requests locally. Neither forwards traffic.
 """
 from __future__ import annotations
@@ -101,7 +101,7 @@ def copy(page, button):
 def read_examples(page):
     # Compare every clipboard value with the reviewed examples before running
     # those examples from the checkout. Never execute arbitrary clipboard data.
-    docs = (ROOT / 'docs' / 'clients.md').read_text(encoding='utf-8')
+    docs = (ROOT / 'docs' / 'automation/clients.md').read_text(encoding='utf-8')
     examples = re.findall(r'```python\n(.*?)\n```', docs, re.S)
     cards = page.locator('#client-examples details')
     cards.first.wait_for()
@@ -114,7 +114,7 @@ def read_examples(page):
         hints = card.locator('p').all_inner_texts()
         check(len(hints) >= 2 and all(hints), 'Missing expected result or troubleshooting')
         check(card.locator('code').inner_text() == code and copy(page, card.get_by_role('button')) == code,
-              f'Recipe {index + 1} differs from docs/clients.md')
+              f'Recipe {index + 1} differs from docs/automation/clients.md')
     return examples
 
 
@@ -210,7 +210,7 @@ def verify_ui(home, chrome):
 def run_example(code, **settings):
     output = io.StringIO()
     with redirect_stdout(output):
-        exec(compile(code, 'docs/clients.md', 'exec'), settings)
+        exec(compile(code, 'docs/automation/clients.md', 'exec'), settings)
     return output.getvalue().strip(), settings
 
 

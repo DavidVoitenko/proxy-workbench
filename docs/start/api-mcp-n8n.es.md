@@ -4,7 +4,7 @@ lang: es
 title: "Conectar un script, un agente de IA o n8n"
 description: "Obtenga un proxy que funciona desde una dirección local y elija la forma adecuada de conectar lo demás."
 entrance: proxies
-order: 15
+order: 23
 ---
 
 # Conectar un script, un agente de IA o n8n
@@ -19,8 +19,8 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Pasarela rotativa** a la izquierda.
-2. Al final de la página, busque la línea **API para tus programas:** y pulse **Copiar**.
+1. Abra Proxy Workbench y elija **Puerta** a la izquierda.
+2. Abra **Más ajustes**. Al final de la página, busque la línea **API para tus programas:** y pulse **Copiar**.
 3. Pegue en el navegador la dirección copiada. Verá un proxy que funciona. Recargue la página para recibir otro.
 4. Use la misma dirección en su script:
 
@@ -32,15 +32,16 @@ Primero [encuentre proxies gratis](find-free-proxies.es.md) o [compruebe su prop
 
 ## Cuando necesite más
 
-- **Iniciar comprobaciones y leer los resultados desde un programa.** Active arriba **Modo avanzado**, abra **Claves** y pulse **Emitir la primera clave**. El secreto se muestra una sola vez. Después siga la [guía de la API](../api.md) (en inglés).
-- **Un agente de IA.** Un servidor MCP local le dice cuántos proxies funcionan y cómo va una comprobación. Solo lee, hasta que usted le permita más. [Guía de MCP](../mcp-status.md) (en inglés)
-- **n8n.** En su propio servidor de n8n, instale el nodo de la comunidad `n8n-nodes-proxy-workbench`. [Guía de n8n](../n8n.md) (en inglés)
+- **Iniciar comprobaciones y leer los resultados desde un programa.** Active arriba **Modo avanzado**, abra **Claves** y pulse **Emitir la primera clave**. El secreto se muestra una sola vez. Después siga la [guía de la API](../automation/api.md) (en inglés).
+- **Un agente de IA.** Un servidor MCP local le dice cuántos proxies funcionan y cómo va una comprobación. Solo lee, hasta que usted le permita más. [Guía de MCP](../automation/mcp-status.md) (en inglés)
+- **n8n.** En su propio servidor de n8n, instale el nodo de la comunidad `n8n-nodes-proxy-workbench`. [Guía de n8n](../automation/n8n.md) (en inglés)
 
 ## Si no ha funcionado
 
 - **El navegador muestra un error en lugar de un proxy.** Puede que ahora mismo no haya ningún proxy SOCKS5. Cambie `socks5` por `all` en la dirección o repita la búsqueda.
 - **El navegador no puede abrir la dirección.** Proxy Workbench tiene que estar abierto en el mismo ordenador. Compare el puerto con el que aparece en la aplicación.
 - **La API responde 403.** La clave no tiene el permiso necesario. Emita otra que lo tenga.
-- **Usa Docker.** Dentro de un contenedor, `127.0.0.1` es el propio contenedor. Consulte la [guía de Docker](../docker.md) (en inglés).
+- **Usa Docker.** Dentro de un contenedor, `127.0.0.1` es el propio contenedor. Consulte la [guía de Docker](../automation/docker.md) (en inglés).
+- **Los nombres de la izquierda son distintos.** Está activado el **Modo avanzado**. Púlselo arriba para volver a la vista sencilla que se explica en esta página.
 
 ¿No ha funcionado? Pregunte a una IA o escriba a la [ayuda del proyecto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

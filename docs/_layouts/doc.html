@@ -2,16 +2,23 @@
 layout: base
 ---
 {%- include setup.html -%}
+{%- comment -%}
+A link to a file that the site does not have, such as ../../SECURITY.md or ../readme/README.ru.md, works on GitHub, so it leads there.
+Links between pages are already addresses of the site here. Pictures stand one folder higher than the page on GitHub, not on the site.
+{%- endcomment -%}
+{%- capture root -%}href="{{ repo }}/blob/main/{%- endcapture -%}{%- capture docs -%}{{ root }}docs/{%- endcapture -%}
+{%- capture assets -%}src="{{ '/assets/' | relative_url }}{%- endcapture -%}
+{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
 {%- if key == "guides" -%}
 <main>
   {% include guides-index.html %}
   <section class="site-wrap block" id="tutorials">
     <h2>{{ t.guides.tutorials }}</h2>
-    <article class="prose">{{ content | split: "</h1>" | last }}</article>
+    <article class="prose">{{ body | split: "</h1>" | last }}</article>
   </section>
 </main>
 {%- else -%}
-{%- assign parts = content | split: '<h2 id="' -%}
+{%- assign parts = body | split: '<h2 id="' -%}
 <main class="site-wrap doc{% if parts.size > 3 %} has-contents{% endif %}">
   {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
   {%- if parts.size > 3 %}
@@ -26,9 +33,8 @@ layout: base
     </ul>
   </details>
   {%- endif %}
-  {%- if page.entrance == "open" %}{% include next-note.html %}{% endif %}
   <article class="prose">
-    {{ content }}
+    {{ body }}
   </article>
   <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
 </main>

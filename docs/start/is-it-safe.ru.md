@@ -70,4 +70,4 @@ order: 15.5
 
 Хотите без незнакомых людей? Возьмите [прокси или VPN у того, кому доверяете](i-have-a-key.ru.md), или поставьте [свой сервер](own-server.ru.md). Какие адреса запрашивает само приложение, написано в разделе [Конфиденциальность](../privacy.ru.md).
 
-Не получилось? Спросите ИИ или напишите в [поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

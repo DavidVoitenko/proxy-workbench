@@ -99,7 +99,7 @@ PYTHON = {
     'pyinstaller-hooks-contrib': dict(licence='Apache-2.0', note='Only its run-time hooks are in the package.'),
     'pystray': dict(licence='LGPL-3.0-or-later', files=['LGPL-3.0', 'GPL-3.0'], note=(
         'The icon beside the clock on Windows. The library is unchanged. You may put another version of it into the program: '
-        'the source of the program and the way to build it are public, see docs/licences.md.')),
+        'the source of the program and the way to build it are public, see docs/program/licences.md.')),
     'certifi': dict(note='The file cacert.pem is unchanged. The source is at the address above.'),
     'cffi': dict(inside=['libffi']),
     'cryptography': dict(sbom=True, files=['rust-crates'], inside=['OpenSSL']),

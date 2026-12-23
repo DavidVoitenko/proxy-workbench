@@ -8,10 +8,11 @@ layout: base
     <h1>{{ p.heading }}</h1>
     <p class="lead">{% include text.html s=p.lead %}</p>
     {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
+    {% include link.html path="open" %}<p class="small"><a href="{{ url }}">{{ p.vpn }}</a></p>
   </section>
 
   <figure class="site-wrap wide">
-    {% include shot.html name="results" alt=t.home.shot.alt loading="eager" %}
+    {% include shot.html name="open/proxies" alt=t.home.shot.alt loading="eager" %}
     <figcaption>{{ t.home.shot.caption }}</figcaption>
   </figure>
 
@@ -22,7 +23,7 @@ layout: base
         <h2>{{ item.title }}</h2>
         <p>{% include text.html s=item.text %}</p>
       </div>
-      {% include shot.html name=item.shot alt=item.alt %}
+      {% if item.id == "check" %}<figure class="panel">{% include shot.html name=item.shot alt=item.alt width="880" height="1280" %}</figure>{% else %}<figure>{% include shot.html name=item.shot alt=item.alt %}</figure>{% endif %}
     </li>
     {%- endfor %}
   </ol>

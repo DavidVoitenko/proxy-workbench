@@ -1,7 +1,7 @@
 """Check an owned HTTPS site across an explicit set of local country ports.
 
 Without --confirm-owner, validate the plan and estimate traffic offline.
-See docs/region-report.md for the plan, CLI and output formats.
+See docs/proxies/region-report.md for the plan, CLI and output formats.
 """
 from __future__ import annotations
 

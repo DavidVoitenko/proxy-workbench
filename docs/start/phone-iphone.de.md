@@ -1,55 +1,72 @@
 ---
 layout: guide
 lang: de
-title: "Ein iPhone verbinden"
-description: "Bringen Sie einen Schlüssel vom Computer auf das iPhone. Dafür scannen Sie nur einen Code."
+title: "Ein iPhone verbinden: drei Möglichkeiten"
+description: "Mit kostenlosen Servern vom Computer, ohne App im selben WLAN oder mit Ihrem eigenen Proxy."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Ein iPhone verbinden
+# Ein iPhone verbinden: drei Möglichkeiten
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Sie brauchen eine neuere Version als 3.3.3.** Die Nummer steht ganz unten auf der Seite der App. Gibt es in der [Liste der Versionen](https://github.com/DavidVoitenko/proxy-workbench/releases) nichts Neueres, sind diese Knöpfe noch nicht in der App.
-<!-- {% endcomment %} -->
+Wir haben keine eigene iPhone-App. Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Computer und Handy müssen mit demselben WLAN verbunden sein.
 
-**Ohne [einen Schlüssel](i-have-a-key.de.md) lässt sich ein iPhone nicht verbinden.** Proxy Workbench hat keine eigene App für das iPhone. Ihr Computer zeigt einen Code, und eine App aus dem App Store liest ihn ein. Danach funktioniert das Handy ohne den Computer.
+**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Handy verbinden** und dann **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
-**Diesen Knopf brauchen Sie: QR-Code zeigen**
+| | Was Sie brauchen | Unterwegs nutzbar |
+| --- | --- | --- |
+| [1. Mit kostenlosen Servern](#1-mit-kostenlosen-servern) | Nichts Eigenes | Ja, solange die Server in der Liste noch funktionieren |
+| [2. Ohne Apps, über dieses WLAN](#2-ohne-apps-über-dieses-wlan) | Einen eingeschalteten Computer | Nein |
+| [3. Mit eigenem Proxy](#3-mit-eigenem-proxy) | Einen gekauften Proxy | Ja |
 
-## So geht es
+## 1. Mit kostenlosen Servern
 
-1. Installieren Sie auf dem iPhone eine App aus [der Liste unten](#welche-app-sie-installieren). Vergleichen Sie den Namen des Entwicklers: Es gibt Apps, die fast genauso heißen oder aussehen.
-2. Öffnen Sie auf dem Computer Proxy Workbench. Wählen Sie **Offenes Internet**, dann **Handy und andere Menschen** und **Handy verbinden**.
-3. Wählen Sie bei **App auf dem Handy** dieselbe App aus der iPhone-Liste. Wählen Sie bei **Schlüssel** Ihren Schlüssel.
-4. Klicken Sie auf **QR-Code zeigen**. Ein schwarz-weißes Quadrat erscheint.
-5. Öffnen Sie die App auf dem Handy, tippen Sie auf das Pluszeichen und wählen Sie das Scannen eines Codes. Halten Sie die Kamera auf das Quadrat.
-6. Schalten Sie in dieser App die Verbindung ein. Das iPhone fragt, ob die App eine VPN-Konfiguration hinzufügen darf. Erlauben Sie es.
-7. Öffnen Sie die Website, die sich vorher nicht öffnen ließ.
+1. Wählen Sie am Computer **Über kostenlose Server** und drücken Sie **Server finden und Code zeigen**. Der Computer sucht kostenlose Server, prüft sie und zeigt einen Code.
+2. Richten Sie die iPhone-Kamera auf den Code und öffnen Sie die Seite. Safari warnt, dass die Verbindung nicht privat ist. Das ist zu erwarten, denn die Seite liegt auf Ihrem eigenen Computer: Tippen Sie auf **Details anzeigen** und dann auf **Diese Website besuchen**.
+3. Die Seite füllt die Angaben selbst aus. Nur wenn sie nach einem Code fragt, geben Sie den vom Computer angezeigten Code ein und tippen auf **Empfangen**.
+4. Tippen Sie auf **… installieren** mit dem Namen der App und laden Sie sie aus dem App Store.
+5. Kehren Sie zur Seite zurück und tippen Sie auf **Zu … hinzufügen** mit demselben Namen.
+6. Schalten Sie die Verbindung in der App ein. Das iPhone fragt nach einer VPN-Konfiguration. Tippen Sie auf **Erlauben**.
+7. Öffnen Sie die Webseite, die vorher nicht erreichbar war.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Der Computer zeigt einen QR-Code mit einem Schlüssel für das Handy -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Der Computer zeigt einen Code für das iPhone" width="440">
 
-## Welche App Sie installieren
+Die Liste auf dem Handy wird aktualisiert, solange der Computer eingeschaltet ist und beide Geräte im selben WLAN sind. Unterwegs bleibt die letzte Liste auf dem Handy. Kostenlose Server fallen schnell aus.
 
-- **Hiddify Proxy & VPN**, Entwickler Holistic Resilience. Kostenlos, scannt den Code.
-- **Happ - Proxy Utility**, Entwickler Flyfrog LLC. Kostenlos, scannt den Code.
-- **Streisand**, Entwickler ARCADIA ODYSSEY INC. Kostenlos, scannt den Code.
-- **Shadowrocket**, Entwickler Shadow Launch Technology Limited. $2.99, scannt den Code. Auch im russischen App Store.
-- **Karing**, Entwickler Supernova Nebula LLC. Kostenlos, hier fügen Sie den Schlüssel ein. Auch im russischen App Store.
+Diese Server werden von Fremden betrieben. Sie sehen, welche Webseiten Sie öffnen. Geben Sie darüber keine Passwörter ein und rufen Sie keine Bank auf.
 
-So stand es am 22. Dezember 2026 im amerikanischen und im russischen App Store. Der Preis ist der amerikanische.
+## 2. Ohne Apps, über dieses WLAN
 
-> Der Code ist Ihr Schlüssel. Zeigen Sie ihn keinen Fremden und veröffentlichen Sie kein Bild davon. Diese Apps stammen von anderen Entwicklern, und dieses Projekt hat keinen Einfluss darauf.
+1. Drücken Sie am Computer **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
+2. Wählen Sie **Ohne App, über dieses WLAN**. Ein Code wird angezeigt.
+3. Scannen Sie ihn mit dem iPhone und tippen Sie auf der Seite auf **Adresse kopieren**.
+4. Öffnen Sie auf dem iPhone **Einstellungen → WLAN** und tippen Sie neben Ihrem Netzwerk auf das „i“.
+5. Öffnen Sie ganz unten **Proxy konfigurieren**, wählen Sie **Automatisch**, fügen Sie die Adresse in das Feld **URL** ein und tippen Sie auf **Speichern**.
+6. Gehen Sie zurück zur Seite und tippen Sie auf **Prüfen**.
 
-## Wenn es nicht geklappt hat
+Das funktioniert mit Safari und den meisten Apps. Anrufe, Spiele, E-Mails und manche Messenger laufen nicht über den Computer. Für Telegram gibt es auf derselben Seite eine eigene Taste. Diese Verbindung gilt für ein Handy und endet nach zwei Stunden oder etwa anderthalb Minuten, nachdem der Computer die Verbindung verloren hat. Das iPhone weist Sie nicht darauf hin: Es geht dann direkt ins Internet, und Webseiten sehen Ihre eigene Adresse. Für die weitere Nutzung zeigen Sie einen neuen Code an und geben die neue Adresse ein.
 
-- **Es gibt keinen Code.** Für Karing zeigt der Computer keinen an. Schicken Sie den Schlüssel an sich selbst, zum Beispiel per E-Mail, und kopieren Sie ihn auf dem iPhone. Öffnen Sie in Karing die Einstellungen, legen Sie eine neue Konfiguration an, fügen Sie den Schlüssel ein, gehen Sie zurück und verbinden Sie sich.
-- **Sie haben keinen Computer.** Kopieren Sie den Schlüssel auf dem iPhone und fügen Sie ihn auf dieselbe Weise in eine dieser Apps ein.
-- **Der App Store hat diese App nicht.** Nehmen Sie eine andere aus der Liste.
-- **Eine kostenlose App will sofort Geld.** Wahrscheinlich ist es die falsche. Vergleichen Sie den Entwickler.
-- **„Von dieser App nicht unterstützte Schlüssel“.** Wählen Sie eine andere App oder einen anderen Schlüssel.
-- **Das Handy verbindet sich, aber Webseiten öffnen sich nicht.** Versuchen Sie einen anderen Schlüssel. Wenn sich nur Banken und Behörden öffnen, lesen Sie [Nur wenige erlaubte Webseiten lassen sich öffnen](allowed-sites-only.de.md).
+**Wenn Sie fertig sind,** wählen Sie an derselben Stelle **Ausgeschaltet**. Sonst werden Webseiten sehr langsam oder gar nicht geöffnet, sobald der Computer ausgeschaltet ist.
+
+## 3. Mit eigenem Proxy
+
+1. [Fügen Sie am Computer Ihren Proxy hinzu](own-proxy.de.md) und verbinden Sie sich.
+2. Drücken Sie **Handy verbinden**, dann **iPhone** und **Über meinen Server**. Ein Code wird angezeigt.
+3. Führen Sie auf dem iPhone die Schritte 2 bis 7 des ersten Wegs aus.
+
+Danach funktioniert das Handy ohne Computer. Über den Code kann man auf Ihren Proxy zugreifen. Zeigen Sie ihn deshalb keinen Fremden. Einen Link zu [Ihrem eigenen Server](i-have-a-key.de.md) können Sie genauso ans Handy weitergeben.
+
+## Wenn es nicht funktioniert
+
+- **Die Seite öffnet sich auf dem Handy nicht.** Prüfen Sie, ob das Handy mit demselben WLAN verbunden ist. In einem Gastnetz können Geräte oft nicht miteinander kommunizieren.
+- **Die App ist im App Store nicht verfügbar.** Welche Apps angezeigt werden, hängt vom Land Ihres Kontos ab. Drücken Sie am Computer **Andere App wählen**.
+- **Die App verlangt sofort Geld.** Vergleichen Sie den Namen des Entwicklers mit der Angabe auf der Seite. Es gibt Nachahmungen. Auch manche seriösen Apps kosten Geld; wählen Sie dann eine andere.
+- **Das Handy ist verbunden, aber Webseiten öffnen sich nicht.** Zeigen Sie den Code noch einmal an und übertragen Sie eine aktuelle Liste oder wählen Sie den zweiten Weg.
+- **Ihr eigener Proxy passt nicht.** Der Computer nennt den Grund. Drücken Sie **Andere App wählen**.
+- **Sie haben keinen Computer.** Für den ersten und dritten Weg genügt der Computer einer Person in Ihrer Nähe. Das Handy braucht ihn nur einmal.
+
+Diese Apps stammen von anderen Anbietern; dieses Projekt ist nicht für sie verantwortlich.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

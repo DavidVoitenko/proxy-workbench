@@ -20,7 +20,7 @@ tray is actually started, and a missing backend, display or icon is reported as
 a reason in ``status()`` - never as a tray that claims to be running.
 
 Integration contract (``desktop.DesktopHost.start_platform``), see
-``docs/platform-tray.md``::
+``docs/program/platform-tray.md``::
 
     options, argv = platform_tray.options_from(argv, layout=layout)
     if options.wanted(platform):

@@ -1,52 +1,55 @@
 ---
 layout: guide
 lang: tr
-title: "Uygulamayı ve anahtarları internetsiz verin"
-description: "Uygulamayı ve anahtarlarınızı USB bellekle başka bir bilgisayara taşıyın."
+title: "Uygulamayı internet olmadan paylaşın"
+description: "Uygulamayı ve sunucularınızı yakındaki birine Wi-Fi, kod veya USB bellekle verin."
 entrance: open
 order: 11
 ---
 
-# Uygulamayı ve anahtarları internetsiz verin
+# Uygulamayı internet olmadan paylaşın
 
 [English](without-internet.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucuları kendiniz verin.
 
-Karşınızdaki kişi indirme sayfasını veya içinde anahtar olan bir mesajı açamıyor. İkisini de USB bellekle götürün. Anahtarlar parolalı bir dosyada taşınır.
+> **Uygulamayı size biri mi veriyor?** Yalnızca tanıdığınız birinden alın. Yabancıdan gelen bir program cihazınızda her şeyi yapabilir.
 
-> **Size biri USB bellek mi getirdi?** Yalnızca tanıdığınız birinden alın. Yabancı birinin belleğindeki program bilgisayarınızda her şeyi yapabilir. Belleği getiren kişi uygulamayı önceden kontrol etmelidir, 1. adıma bakın.
+**İhtiyacınız olan düğme: Uygulamayı paylaşın**
 
-**Size gereken düğme: Dosya oluştur**
+## Aynı odadasınız: Wi-Fi ile
 
-## Sizin bilgisayarınızda
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın.
+3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
+4. **Wi-Fi ile paylaş** düğmesine basın. Bir kod ve sayı görürsünüz.
+5. Diğer kişi aynı Wi-Fi ağına bağlanıp kamerayı koda tutar ve sayıyı yazar.
+6. Uygulamayı o sayfadan indirip açar.
 
-1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.html) indirin: Windows veya Mac. [Sağlama değerini (checksum) karşılaştırın](../download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
-2. Proxy Workbench'te **Açık internet** bölümünü, ardından **Telefon ve diğer kişiler** ve **Uygulamayı ve anahtarları internetsiz verin** başlıklarını seçin.
-3. **Hangi anahtarlar verilsin** alanında bir anahtar veya çalışanların hepsini seçin.
-4. **Dosya oluştur** düğmesine tıklayın. Adı `.pwopen` ile biten dosyanın yerini ve bir parola görürsünüz.
-5. Bu dosyayı belleğe kopyalayın. Parolayı kâğıda yazın ve bellekten ayrı bir yerde tutun.
+<img src="../assets/screenshots/open/handoff-page.webp" alt="Diğer cihaz için gösterilen kod ve numara" width="440">
 
-<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Anahtarların bulunduğu dosya kaydedildi, uygulama parolasını gösteriyor -->
+Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamayı paylaşın** ve **Wi-Fi ile paylaş** seçeneklerine dokunun. Wi-Fi'nin internete bağlı olması gerekmez; telefonun erişim noktası yeterlidir.
 
-## Diğer bilgisayarda
+## USB bellekle götürün
 
-1. Uygulamayı bellekten kopyalayın ve [güvenle açın](../download-warnings.md#step-3-open-the-file). `.pwopen` dosyasını da kopyalayın.
-2. Uygulamada aynı yere gidin ve **Bana bir dosya verildi** başlığına tıklayın.
-3. **Size verilen dosya (.pwopen)** alanına tıklayın ve dosyayı seçin.
-4. Parolayı yazın. **Dosyayı denetle**, ardından **Anahtarları ekle ve dosyaları kaydet** düğmesine tıklayın.
-5. **Bağlan** düğmesine tıklayın.
+1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../program/download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
+2. Uygulamanın aynı bölümünde **Hangi sunucular verilsin** alanından sunucuları seçin.
+3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
+4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.
+5. Diğer bilgisayarda iki dosyayı da bellekten kopyalayın ve [uygulamayı güvenle açın](../program/download-warnings.md#step-3-open-the-file).
+6. Uygulamanın aynı bölümünde **Bana bir dosya verildi** seçeneğine basın, dosyayı seçip parolayı yazın.
+7. **Dosyayı denetle**, ardından **Sunucuları ekle ve dosyaları kaydet** düğmesine basın. Sonra **Bağlan** düğmesine basın.
 
-İlk bağlantıda yine de GitHub'dan yaklaşık 20 MB indirilir, bu yüzden o bilgisayara bir kez açık bir ağ gerekir.
+<!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Dosya kaydedildi ve uygulama parolasını gösteriyor -->
+
+**Bilmeniz gereken bir şey var.** Sunucularınızı alan kişi onları sizin gibi kullanabilir. Yalnızca güvendiğiniz kişilere verin.
 
 ## İşe yaramadıysa
 
-- **Kaydedilen dosyayı bulamıyorsunuz.** Klasörü gizli olabilir. Yolun yanındaki **Kopyala** düğmesine tıklayın. Mac'te Finder'dayken Cmd+Shift+G tuşlarına basıp yapıştırın. Windows'ta yolu bir klasörün adres çubuğuna yapıştırın, sondaki dosya adını silin ve Enter'a basın.
-- **“Bağlantı bileşeni indirilemedi.”** Orada GitHub engelli. O bilgisayarı bir kez başka bir ağa bağlayın, örneğin bir arkadaşınızın evinde.
-- **Parola kabul edilmiyor.** Kâğıttakiyle grup grup karşılaştırın. İçinde I, L, O ve U harfleri hiçbir zaman bulunmaz.
-- **İki cihaz da aynı odada.** **Wi-Fi ile paylaş** düğmesi aynı işi bellek olmadan yapar.
-- **Karşınızdaki kişinin telefonu var.** Android dosyasını telefona kabloyla kopyalayın. [Anahtarsız çalışır](phone-android.tr.md). iPhone için anahtar, [ekranınızdaki bir koda](phone-iphone.tr.md) sığar.
+- **Kaydedilen dosyayı bulamıyorsunuz.** Dosya yolunun yanındaki **Kopyala** düğmesine basın. Mac'te Finder'da Cmd+Shift+G'ye basıp yapıştırın. Windows'ta bir klasörün adres çubuğuna yapıştırın, sondaki dosya adını silip Enter'a basın.
+- **Diğer bilgisayar uygulamanın bir parçasının inmediğini söylüyor.** Parça GitHub'dan gelir ve yaklaşık 20 MB'tır. Bilgisayarı bir kez açık ağa bağlayın veya o sistem için uygulama eklediyseniz **Dosyadan al** seçeneğine basıp `.pwopen` dosyasını seçin.
+- **Parola kabul edilmiyor.** Kâğıttakiyle harf gruplarını karşılaştırın. Parolada I, L, O veya U harfleri bulunmaz.
+- **Tarayıcı sayfanın sertifikasıyla ilgili uyarı gösteriyor.** Bu normaldir; sayfa bilgisayarınızdadır. Numarayı karşılaştırın.
+- **Diğer kişinin iPhone'u var.** [iPhone'u bağlama](phone-iphone.tr.md) sayfasına bakın.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

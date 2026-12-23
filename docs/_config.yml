@@ -6,13 +6,10 @@ repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
 plugins:
   - jekyll-sitemap
 
-# The pages for downloads and the notes about the next version follow these values.
+# The pages for downloads follow these values.
 # `version` equals proxy_workbench/branding.py, `sources` the lists enabled by default.
-# `next_since` is the first release with the "Open internet" section and the Linux AppImage:
-# once `version` reaches it, the notes disappear and the new files appear.
 release:
   version: "4.0.0"
-  next_since: "4.0.0"
   sources: 112
   # Lines of the SHA256SUMS file of the release, for the check on the download page.
   # Copy them after publishing. While they belong to another version, the page
@@ -58,32 +55,69 @@ languages:
 
 # Russian guides without the usual .ru.md ending.
 russian_pages:
-  - "app-routes-windows.md"
-  - "app-routes.md"
-  - "ci-checks.md"
-  - "corporate-ca.md"
-  - "corporate-chain.md"
-  - "corporate-pac.md"
-  - "corporate-setup.md"
-  - "device-invite.md"
-  - "gallery-bundle.md"
-  - "gateway-lan.md"
-  - "profile-gallery.md"
-  - "proxmox.md"
-  - "quick-find.md"
-  - "run-stream-recovery.md"
-  - "team-access.md"
-  - "vpn-platform-evidence.md"
-  - "wireguard-profile.md"
-  - "workload-proxy.md"
+  - "gateway/app-routes-windows.md"
+  - "gateway/app-routes.md"
+  - "development/ci-checks.md"
+  - "gateway/corporate-ca.md"
+  - "gateway/corporate-chain.md"
+  - "gateway/corporate-pac.md"
+  - "gateway/corporate-setup.md"
+  - "phone/device-invite.md"
+  - "proxies/gallery-bundle.md"
+  - "gateway/gateway-lan.md"
+  - "proxies/profile-gallery.md"
+  - "gateway/proxmox.md"
+  - "proxies/quick-find.md"
+  - "automation/run-stream-recovery.md"
+  - "gateway/team-access.md"
+  - "development/vpn-platform-evidence.md"
+  - "vpn/wireguard-profile.md"
+  - "gateway/workload-proxy.md"
 
 # Every Markdown page gets the common layout. A page that names its own layout keeps it.
+# The translations for GitHub. The site has pages of its own.
+exclude:
+  - "readme"
+  - "contributing"
 defaults:
   - scope:
       path: ""
       type: pages
     values:
       layout: doc
+  # The folders are for people who read on GitHub. On the site every page keeps its old address.
+  - scope:
+      path: "automation"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "development"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "gateway"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "pages"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "phone"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "program"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "proxies"
+    values:
+      permalink: "/:basename:output_ext"
+  - scope:
+      path: "vpn"
+    values:
+      permalink: "/:basename:output_ext"
   # The app ships this file as it is. On the site the same demo is try.html, with the common header.
   - scope:
       path: "demo.html"
@@ -91,30 +125,30 @@ defaults:
       sitemap: false
   # Internal checklists stay on the site but out of the sitemap.
   - scope:
-      path: "acceptance-22.ru.md"
+      path: "development/acceptance-22.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "acceptance-31.ru.md"
+      path: "development/acceptance-31.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "acceptance-100.ru.md"
+      path: "development/acceptance-100.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "implementation.ru.md"
+      path: "development/implementation.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "code-layout.ru.md"
+      path: "development/code-layout.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "confirmed-3.2.0.ru.md"
+      path: "development/confirmed-3.2.0.ru.md"
     values:
       sitemap: false
   - scope:
-      path: "ci-checks.md"
+      path: "development/ci-checks.md"
     values:
       sitemap: false

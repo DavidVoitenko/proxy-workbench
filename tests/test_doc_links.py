@@ -85,7 +85,7 @@ def _doc_files(root: Path) -> tuple[list[Path], list[str]]:
         failures.append("docs: symlinked docs directory is not allowed")
     elif docs_dir.is_dir():
         files.extend(docs_dir.rglob("*.md"))
-    translated = [path.name for pattern in ("README*.md", "CONTRIBUTING*.md") for path in root.glob(pattern)]
+    translated = [path.name for pattern in ("README.md", "CONTRIBUTING.md") for path in root.glob(pattern)]
     integrations = [path.relative_to(root).as_posix() for path in root.glob("integrations/*/README.md")]
     for name in sorted([*translated, *integrations]):
         candidate = root / name

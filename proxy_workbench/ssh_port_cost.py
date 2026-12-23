@@ -110,7 +110,7 @@ def estimate(paths, profiles=None):
 def _parser():
     parser = ssh_port._Parser(prog='proxy-workbench ssh-port estimate', description=__doc__, allow_abbrev=False)
     parser.add_argument('--quote', action='append', required=True, metavar='FILE',
-                        help='Local ssh-vps-quote/1 JSON. See docs/ssh-port.md for fields.')
+                        help='Local ssh-vps-quote/1 JSON. See docs/gateway/ssh-port.md for fields.')
     return parser
 
 

@@ -74,7 +74,7 @@ def setup(*, origin, confirm_owner, expected_leaf_sha256=None, root_sha256=None,
 def _parser():
     parser = argparse.ArgumentParser(
         prog='proxy-workbench corporate-setup', description=__doc__, allow_abbrev=False,
-        epilog='Direct TLS only. No HTTP, proxy, installation or global changes. Review docs/corporate-setup.md.',
+        epilog='Direct TLS only. No HTTP, proxy, installation or global changes. Review docs/gateway/corporate-setup.md.',
     )
     parser.add_argument('--origin', action='append', required=True, help='one exact HTTPS origin, optionally with port')
     parser.add_argument('--confirm-owner', action='append', required=True,

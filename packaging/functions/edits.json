@@ -1,0 +1,83 @@
+{
+ "about": "What was corrected in the lists: `drop` names doubles and what is not announced, `change` has better words for a line that stands for several, `groups` gives one name to groups of an area that mean the same, `waiting` names the trees and areas whose unfinished functions are not joined yet.",
+ "drop": [
+  "vpn-android-tv",
+  "safety-guide-in-app",
+  "handoff-qr-codes",
+  "gateway-password-renew",
+  "desktop-background-diagnostics",
+  "explain-saved-check",
+  "android-find-free-proxies",
+  "android-copy-share-proxies",
+  "android-check-calls-udp-2",
+  "android-share-app-link",
+  "android-receive-friend-invite",
+  "android-give-over-wifi",
+  "android-check-why-site",
+  "android-usb-mobile-proxy-2",
+  "android-connect-free-proxy",
+  "android-manual-update",
+  "android-pool-check-without-vpn",
+  "android-choose-theme-2",
+  "android-scan-qr-or-image",
+  "android-check-whitelist-network",
+  "svc-claude",
+  "svc-gemini",
+  "svc-copilot",
+  "svc-grok",
+  "svc-perplexity",
+  "svc-deepseek",
+  "svc-midjourney",
+  "svc-mistral",
+  "svc-bing-home",
+  "svc-duckduckgo-home",
+  "svc-instagram-home",
+  "svc-reddit-home",
+  "svc-signal-home",
+  "svc-telegram-home",
+  "svc-tiktok-home",
+  "svc-wikipedia-home",
+  "svc-x-home"
+ ],
+ "change": {
+  "svc-chatgpt": {
+   "ru": "Проверить, какие нейросети пускают прокси",
+   "en": "Check which AI services let a proxy in",
+   "what_ru": "ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, каждая отдельно.",
+   "what_en": "ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral, each on its own."
+  },
+  "svc-github-home": {
+   "ru": "Проверить, открываются ли известные сайты",
+   "en": "Check whether well-known sites open",
+   "what_ru": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing и DuckDuckGo, каждый отдельно.",
+   "what_en": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing and DuckDuckGo, each on its own."
+  }
+ },
+ "groups": {
+  "phone": {
+   "Язык и тема": "Язык, тема и обновления",
+   "Обновления": "Язык, тема и обновления",
+   "Обмен и передача": "Передача и получение",
+   "Проверки и диагностика": "Проверки подключения",
+   "Защита и безопасность": "Защита",
+   "Двойная защита": "Защита",
+   "Помощь и безопасность": "Помощь",
+   "Отчёты о сбоях и сети": "Помощь",
+   "Лицензии": "Помощь",
+   "Проект и GitHub": "Помощь",
+   "Блокировка рекламы": "Правила сайтов и приложений",
+   "Обязательные сайты": "Правила сайтов и приложений",
+   "ИИ-сервисы": "Проверки подключения",
+   "Личный пул Trojan и USB": "Пул своих серверов",
+   "Мобильный прокси по USB": "Пул своих серверов",
+   "Сервер входа": "Запас и сложные сети",
+   "Телевизор и пульт": "Подключение"
+  },
+  "system": {
+   "Перенос на другой компьютер": "Установка, перенос и удаление",
+   "Помощь и диагностика": "Диагностика",
+   "Отчёты об ошибках": "Диагностика"
+  }
+ },
+ "waiting": []
+}

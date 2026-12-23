@@ -1,38 +1,44 @@
 ---
 layout: guide
 lang: de
-title: "Kostenlose Proxys finden, die funktionieren"
-description: "Sammeln Sie kostenlose Proxys aus öffentlichen Listen und behalten Sie nur die, mit denen sich Ihre Website öffnet."
+title: "Funktionierende kostenlose Proxys finden"
+description: "Sammeln Sie kostenlose Proxys aus offenen Listen und behalten Sie nur die, die die gewünschte Website öffnen."
 entrance: proxies
-order: 12
+order: 20
 ---
 
-# Kostenlose Proxys finden, die funktionieren
+# Funktionierende kostenlose Proxys finden
 
 [English](find-free-proxies.md)
 
-> **Gewöhnliche Webseiten öffnen sich nicht?** Dann hilft Ihnen diese Seite nicht weiter. Gehen Sie zu [Eine Website oder ein Messenger öffnet sich nicht](site-does-not-open.de.md). Kostenlose Proxys sind langsam, fallen schnell aus und gehören Fremden. Geben Sie darüber nie Passwörter ein und öffnen Sie darüber nie die Seite Ihrer Bank.
+Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter. Die Website sieht dann seine Adresse statt Ihrer. Offene Listen enthalten Tausende kostenlose Proxys, aber die meisten funktionieren nicht mehr. Die App prüft sie, bis genug funktionieren.
 
-Ein Proxy ist ein fremder Computer, der Ihre Anfragen weiterleitet. Die Website sieht dann seine Adresse statt Ihrer. Man braucht Proxys, um eine Website aus anderen Ländern zu testen oder um öffentliche Daten zu sammeln. In öffentlichen Listen stehen Tausende kostenlose Proxys, und die meisten davon funktionieren nicht mehr. Die App testet sie, bis sie genug gefunden hat, die funktionieren.
+> **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.de.md). Das geht einfacher und schneller.
 
-**Diesen Knopf brauchen Sie: Finden und prüfen**
+**Diesen Knopf brauchen Sie: Suchen**
+
+Das Finden und Kopieren von Proxys funktioniert am Computer. Auf einem Android-Handy [findet die Taste](phone-android.de.md) kostenlose Server von selbst.
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Scan**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../download-warnings.md#if-your-system-warns-about-a-download) (auf Englisch).
-2. Klicken Sie oben auf der Seite auf **Schnellstart**, falls er noch nicht aufgeklappt ist.
-3. Wählen Sie bei **Wofür brauchen Sie den Proxy?** den passenden Eintrag. Für Ihre eigene Website wählen Sie **Meine Website** und geben deren Adresse ein. Prüfen Sie nur Webseiten, die Sie prüfen dürfen.
-4. Klicken Sie auf **Finden und prüfen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.
-5. Klicken Sie auf **Kopieren**. Die Adressen, die funktionieren, sind jetzt in Ihrer Zwischenablage, eine pro Zeile.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Geben Sie die Webseite ein, die die Proxys öffnen sollen, oder lassen Sie das Feld leer. Prüfen Sie nur Webseiten, die Sie prüfen dürfen.
+3. Brauchen Sie die Proxys für Telegram oder YouTube? Öffnen Sie **Weitere Einstellungen** und wählen Sie das unter **Wofür brauchen Sie den Proxy?** aus.
+4. Klicken Sie auf **Suchen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.
+5. Klicken Sie auf **Kopieren**. Die funktionierenden Adressen stehen jetzt einzeln in der Zwischenablage.
 6. Fügen Sie eine Adresse in die Proxy-Einstellungen Ihres Programms ein. Oder lassen Sie die App zwischen ihnen wechseln: [Eine Adresse für mein Programm](one-address.de.md).
 
-<!-- screenshot: ../assets/screenshots/open/quick-start-found.png | alt: Der Schnellstart hat funktionierende Proxys gefunden und zeigt den Knopf „Kopieren“ -->
+![Die App hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.webp)
+
+**Gut zu wissen.** Kostenlose Proxys werden von Fremden betrieben. Geben Sie darüber niemals Passwörter ein und öffnen Sie nicht Ihre Bank.
 
 ## Wenn es nicht geklappt hat
 
-- **Es wurden nur wenige oder gar keine gefunden.** Leeren Sie das Feld **Länder**, setzen Sie das Häkchen bei **Alle aktiven Quellen** und klicken Sie noch einmal auf **Finden und prüfen**.
-- **„Dienst nicht verfügbar.“** Die Website selbst antwortet nicht oder bittet Sie zu warten. Prüfen Sie ihre Adresse und versuchen Sie es später.
-- **Vor einer Stunde gingen sie noch, jetzt nicht mehr.** Das ist bei kostenlosen Proxys normal. Prüfen Sie sie noch einmal, kurz bevor Sie sie benutzen.
-- **Sie möchten wissen, warum ein Proxy durchgefallen ist.** Öffnen Sie links **Ergebnisse** und wählen Sie **Fehlgeschlagen**.
+- **Es wurden nur wenige oder gar keine gefunden.** Öffnen Sie **Weitere Einstellungen**, leeren Sie das Feld **Länder**, aktivieren Sie **Alle aktiven Quellen** und klicken Sie noch einmal auf **Suchen**.
+- **„Dienst nicht verfügbar.“** Die Website antwortet nicht oder bittet Sie zu warten. Prüfen Sie die Adresse und versuchen Sie es später erneut.
+- **Vor einer Stunde gingen sie noch, jetzt nicht mehr.** Bei kostenlosen Proxys ist das normal. Prüfen Sie sie direkt, bevor Sie sie nutzen.
+- **Sie möchten wissen, warum ein Proxy nicht funktioniert.** Wählen Sie links **Proxys**, öffnen Sie **Weitere Einstellungen** und wählen Sie **Fehlgeschlagen**.
+- **Die Namen links sind anders.** Die Option **Erweiterter Modus** ist eingeschaltet. Klicken Sie oben darauf, um zur einfachen Ansicht zurückzukehren, die auf dieser Seite beschrieben wird.
+- **Während der Suche ist Ihr Internet zu Hause langsam.** Viele gleichzeitige Verbindungen belasten einen kleinen Router. Wenn der Router sie ablehnt, wird die App langsamer. Warten Sie, bis die Suche beendet ist.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

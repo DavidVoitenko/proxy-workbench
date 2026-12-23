@@ -183,8 +183,8 @@ class _Parser(argparse.ArgumentParser):
 def main(argv=None):
     parser = _Parser(prog='python -m proxy_workbench.vpn_readiness', description=__doc__, allow_abbrev=False)
     parser.add_argument('--data', required=True, type=Path, help='Workbench data folder for pinned core status')
-    parser.add_argument('--leaks', help='paired observations JSON, see docs/vpn-leaks.md')
-    parser.add_argument('--conflicts', help='saved route export, see docs/vpn-conflicts.md')
+    parser.add_argument('--leaks', help='paired observations JSON, see docs/vpn/vpn-leaks.md')
+    parser.add_argument('--conflicts', help='saved route export, see docs/vpn/vpn-conflicts.md')
     args = parser.parse_args(argv)
     exports, errors = {}, {}
     for name in ('leaks', 'conflicts'):

@@ -6,13 +6,13 @@ locale: en_US
 
 # The two parts of the app. The menu, the headings and the filters take the names from here.
 jobs:
-  open: "Open blocked sites"
-  proxies: "Find working proxies"
+  open: "Free VPN"
+  proxies: "Free proxies"
 
 nav:
   skip: "Skip to the content"
   main: "Main menu"
-  features: "Functions"
+  features: "All functions"
   guides: "Guides"
   download: "Download"
   language: "Language"
@@ -21,69 +21,31 @@ nav:
 footer:
   about: "Free and open source, MIT license. Current version {version}."
   demo: "Demo"
-  map: "Feature map (in Russian)"
   manual: "User guide"
   privacy: "Privacy"
   changelog: "Changes"
   ask: "Ask a question"
   problem: "Report a problem"
   code: "Code on GitHub"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
-  next_note: "**Not in {version} yet.** It is too early to download the app for this: the part comes with the next version."
-  next_link: "See whether it is out"
   foreign: "in English"
   guide: "Step by step"
   see: "You see"
 
+# The front page and the page of all functions take most of their texts from docs/_data/front.json,
+# which packaging/readme/build.py writes from the README strings. Change those there.
 home:
-  title: "Open blocked websites, find working proxies · Proxy Workbench"
-  description: "Free open-source app for Windows, Mac and Linux. Open news sites and messengers that are blocked where you live, or find and check proxies."
-  heading: "Open blocked sites."
-  heading_2: "Find proxies that work."
-  lead: "Proxy Workbench is one free app for both. Either way it finds a way through that works right now, and switches when that one stops. Everything happens on your own computer. The code is open, and you do not need an account."
-  open:
-    who: "News, messengers or other services do not open on your network."
-    steps:
-      - "In **Open internet**, paste a key and press **Add a key**. A key is a line of text from a VPN service, a friend or your own server."
-      - "Press **Connect** and wait for **Connected**. The first time the button says **Download and connect**."
-      - "No key? Press **I have no key**. Some sites open without one."
-    button: "How to open a site"
-    situations: "When a site does not open"
-  proxies:
-    who: "A proxy is somebody else’s computer that passes your requests on. You need many of them for testing, collecting public data or a home server. For reading blocked news they are a poor choice."
-    steps:
-      - "Open **Scan → Quick start** and choose what you need proxies for, or enter your own site."
-      - "Press **Find and check**. The app tests addresses from public lists until it finds 20 that work, for up to three minutes."
-      - "Press **Copy**, or give your program one address: `127.0.0.1:8899`. The app changes the proxies behind it."
-    button: "How to find proxies"
-    situations: "When you need proxies"
+  title: "Free VPN and free proxies in one app · Proxy Workbench"
+  description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
+  try: "See the demo"
+  more: "Search all functions"
+  phones:
+    heading: "On your phone"
   shot:
-    alt: "The results table: each proxy with its response time, success rate and country"
+    alt: "The page Proxies: each address with how fast it answers, its kind and its country"
     caption: "Proxies that passed a check. This is sample data."
-    link: "Try it in the browser"
-  facts:
-    heading: "Good to know before you install"
-    items:
-      - title: "Your data stays with you"
-        text: "No account, no usage statistics, no automatic crash reports. Keys and results are stored on your computer."
-        more: "Privacy in detail"
-        path: privacy
-      - title: "We run no servers and sell no keys"
-        text: "You connect through your own key or through somebody else’s server. Its owner can see which sites you visit."
-      - title: "Nothing works everywhere"
-        text: "Blocks differ between countries, regions and operators. The app looks for what works on your network and says so when nothing does."
-      - title: "Your system will show a warning"
-        text: "The Windows and Mac builds have no publisher signature. The download page checks your file and then shows how to open it."
-      - title: "Laws differ"
-        text: "Find out what is allowed where you live. We are not lawyers and cannot tell you that."
-      - title: "You can ask"
-        text: "Questions are welcome on GitHub, in English or Russian. You need a free account there."
-        more: "Ask a question"
-        path: ask
-  install:
-    heading: "Download"
-    text: "Version {version}. Choose your system: the next page shows the right file and how to open it."
   developers:
     heading: "For developers"
     items:
@@ -105,59 +67,63 @@ home:
     more: "All documentation"
 
 open:
-  title: "How to open blocked websites on a computer and a phone · Proxy Workbench"
-  description: "Paste a key and press Connect. No key? Open some sites directly or bring back Telegram messages. Also: your own server, a phone, help for a relative."
-  heading: "Open the sites that are blocked where you live"
-  lead: "Paste a key, press Connect, open the site. No key? Some sites open without one. The app can also tell you why a site does not open."
+  title: "Free VPN: open blocked websites on a computer and a phone · Proxy Workbench"
+  description: "Press one button and the app looks for a way that works. No account. Also with your own proxy, on a phone, for Telegram and AI services."
+  heading: "A free VPN with one button"
+  lead: "Press **Connect**, and the app looks for a way that opens your sites. It moves to the next one when this one stops. You need no account and no server of your own."
   download: "Download the app"
   steps:
-    heading: "If you have a key"
-    items:
-      - title: "Paste the key"
-        text: "A key is a line of text from a VPN service, a friend or your own server. It looks like `vless://…` or `ss://…`. Were you given an `https://` address as a key? That is a subscription: it brings several keys at once. Press **Add a key**."
-        see: "Keys added: 1."
-      - title: "Press Connect"
-        text: "The first time the button says **Download and connect**: the app takes one component from GitHub, about 20 MB. Then it tries your keys and keeps the fastest."
-        see: "Connected. You can open sites"
-      - title: "Open the site"
-        text: "If the key stops answering, the app switches to another one of yours. When you finish, press **Disconnect**."
+    heading: "How it goes"
     notes:
-      - "We do not sell keys or send them out. If someone wants a code from an SMS or the password of your bank in return for a key, it is a scam."
-      - "Nothing opens after a crash or a power cut? Start the app again and press **Restore the settings**."
+      - "Free servers belong to strangers, and the owner sees which sites you open. Sites and video are fine. Passwords and the bank are better without them."
+      - "Nothing opens after a crash or a power cut? Start the app again, press **Details**, then **Restore the settings**."
     more: "The same with every click, and what to do if it fails"
-    shot_alt: "The Open internet page after connecting"
   ways:
-    heading: "If you have something else, or nothing"
+    heading: "For your case"
     items:
-      - id: no-key
-        title: "No key and no server"
-        text: "The app tries several ways to open the site directly and tells you if none of them works. It is free and needs nobody’s server. It does not hide your IP address and does not help with every site."
-        path: start/no-key
+      - id: own
+        title: "You have bought a proxy"
+        text: "Press **I have my own proxy**, paste the line from the seller and press **Check and connect**. The app finds out the kind of the proxy and checks that sites open through it. Several at once are fine: it takes the fastest."
+        path: start/own-proxy
+      - id: ai
+        title: "An AI service does not let you in"
+        text: "Tick ChatGPT, Claude, Gemini or another one. The app asks each service whether it accepts your address and looks for one that it does."
+        path: start/ai-services
       - id: telegram
         title: "Only Telegram is blocked"
-        text: "The app brings Telegram messages back on this computer while it is running. No key, no server. Calls need a key. If your network blocks the Telegram website too, this way may not work."
+        text: "The app brings Telegram messages back on this computer while it is running, without a server. If your network blocks the Telegram website too, this way may not work: then press **Connect**."
         path: start/telegram
-      - id: own-server
-        title: "You can pay for a small server"
-        text: "Rent one abroad with Debian or Ubuntu. Check first that the hosting company accepts your card. The app shows every change, sets the server up and makes the keys. Strangers do not share it. You need the terminal once, to make a key file."
-        path: start/own-server
-      - id: allowlist
-        title: "Only a few approved sites open"
-        text: "First check that this is really so: there is a button for it. Another network often helps. Otherwise you need a server whose address your network lets through, and nobody can promise you one."
-        path: start/allowed-sites-only
+      - id: whole
+        title: "Every program, not only the browser"
+        text: "One switch, **Entire computer**. You can also choose only some sites, or leave your bank outside."
+        path: start/whole-computer
       - id: phone
         title: "You need it on a phone"
-        text: "Android has its own app. It has not been tried on real phones yet. For an iPhone you need a key: the computer shows a code, and an app from the App Store reads it."
+        text: "Android has its own app with the same button. For an iPhone there are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy."
         path: start/phone-android
         also: start/phone-iphone
-      - id: help
-        title: "You live abroad and want to help"
-        text: "A relative goes online through your home computer while it is on. This works only if your provider lets others reach your computer, and the app checks that. Do it only for people you trust: to others it looks as if you opened those sites."
-        path: start/help-relatives
+      - id: free-proxies
+        title: "You want free proxies as a VPN"
+        text: "The app finds them, checks that your sites open through them and only then connects."
+        path: start/free-proxies-vpn
+      - id: allowlist
+        title: "Only a few approved sites open"
+        text: "First check that this is really so: there is a button for it. Another network often helps. The app also keeps a reserve of servers for such a day, but nobody can promise that they get through."
+        path: start/allowed-sites-only
       - id: offline
         title: "The other person cannot download anything"
-        text: "Carry the app and the keys over on a USB stick."
+        text: "Give them the app over Wi-Fi without internet, or carry it on a USB stick. Working servers can go along under a password."
         path: start/without-internet
+  experts:
+    items:
+      - id: links
+        title: "You run a server"
+        text: "Paste its link: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard or a subscription."
+        path: start/i-have-a-key
+      - id: own-server
+        title: "You can pay for a small server"
+        text: "Rent one abroad with Debian or Ubuntu. The app shows every change and sets the server up. Strangers do not share it. You need the terminal once."
+        path: start/own-server
   why:
     heading: "Find out why a site does not open"
     text: "Type the address of the site. The app checks each step on the way to it and names the likely reason."
@@ -167,35 +133,39 @@ open:
       - found: "The network gives a false address for the site"
         helps: "Asking for the address over a protected channel. One button turns it on."
       - found: "The network recognizes the site by its name and cuts the connection"
-        helps: "Opening it without a server, or any working key"
+        helps: "Opening it without a server, or any working server"
       - found: "The network blocks the address of the site"
-        helps: "A key to a server in another country"
+        helps: "A server in another country"
       - found: "Only approved sites open here"
-        helps: "Another network, or a key made for such restrictions"
+        helps: "Another network or the saved reserve"
       - found: "The network is fine, the site refuses you"
         helps: "Another IP address"
     more: "How to run this check"
     path: start/site-does-not-open
   who:
     heading: "Who can see what"
-    text: "Whoever runs the server sees which sites you open. The table shows who that is. It is about the browser and other programs that go through the connection."
+    text: "Whoever runs the server sees which sites you open. The table shows who that is. It is about the browser and other programs that go through the connection. Calls in the browser and some programs can go past it, and then sites see your own address."
     way: "Way"
     sees: "Who sees which sites you open"
     hides: "Do sites see your IP address?"
     price: "Price"
     items:
-      - way: "Key from a VPN service"
-        sees: "The service"
+      - way: "Free servers and proxies"
+        sees: "A stranger. With a free proxy, your provider too. Do not enter passwords or open your bank."
         hides: "No, they see the server’s"
-        price: "Usually paid"
+        price: "Free"
+      - way: "Your own proxy"
+        sees: "The seller and your provider"
+        hides: "No, they see the server’s"
+        price: "What the seller asks"
+      - way: "Without a server"
+        sees: "Your provider, as before"
+        hides: "Yes"
+        price: "Free"
       - way: "Your own server"
         sees: "You. The hosting company knows who rents it and sees where its traffic goes."
         hides: "No, they see the server’s"
         price: "Monthly rent"
-      - way: "A relative’s computer"
-        sees: "The relative and their provider"
-        hides: "No, they see the relative’s"
-        price: "Free"
       - way: "Tor, if Tor Browser is installed"
         sees: "No single server sees both you and the site. Your provider may notice that you use Tor."
         hides: "No, they see a Tor server’s"
@@ -204,23 +174,7 @@ open:
         sees: "Cloudflare"
         hides: "No, they see a Cloudflare address for roughly the same place"
         price: "Free"
-      - way: "Without a server"
-        sees: "Your provider, as before"
-        hides: "Yes"
-        price: "Free"
-      - way: "Public servers"
-        sees: "A stranger. Do not enter passwords or open your bank."
-        hides: "No, they see the server’s"
-        price: "Free"
     note: "An IP address is the number of your connection. It shows your provider and roughly your city, not your street or your home."
-  limits:
-    heading: "What nobody can promise"
-    items:
-      - "Where only approved sites open, the result depends on the address of the server, the region and the operator. It can change within a day."
-      - "This is not anonymity. It gets you to a site, it does not make you invisible."
-      - "**Connected** is about the browser and most programs. Some ignore the settings of the computer and go online past the key, as before. For those, open **Details** and enter the **Local address** in their own settings. On Linux, the switch for the whole computer works in GNOME."
-      - "We cannot test every operator in every country. If a way stopped working for you, tell us."
-      - "Laws differ between countries. Check yours."
   stuck:
     heading: "It does not work?"
     text: "Find the message the app shows you, and see what to press."
@@ -228,9 +182,9 @@ open:
     path: start/it-does-not-work
 
 proxies:
-  title: "Free proxy finder and proxy checker, HTTP and SOCKS5 · Proxy Workbench"
+  title: "Free proxies: find and check HTTP and SOCKS5 · Proxy Workbench"
   description: "Collect free proxies from {sources} public lists or paste your own. Check them against the site you need, export the list or use one local address."
-  heading: "Find proxies that work with the site you need"
+  heading: "Free proxies that work with the site you need"
   lead: "Collect free proxies from {sources} public lists or paste your own. The app sends real requests to your site through them and keeps the ones that bring back the right page."
   download: "Download the app"
   demo: "Try the demo"
@@ -238,18 +192,18 @@ proxies:
     - id: collect
       title: "Collect"
       text: "The public lists are already selected. Add your own list or paid proxies with a login and a password. HTTP, HTTPS, SOCKS4 and SOCKS5 are supported."
-      shot: sources
-      alt: "The Sources page with public lists and a field for your own list"
+      shot: open/sources
+      alt: "The page Sources: the public lists in groups, each with a switch"
     - id: check
       title: "Check"
       text: "Enter the site and what a correct answer looks like: a status code or words on the page. You see the response time, the country and the reason for every failure."
-      shot: details
-      alt: "Details of one proxy with every attempt and its result"
+      shot: open/proxy-details
+      alt: "One proxy: its country and speed, whether it hides your address, and the time of the last check"
     - id: use
       title: "Use"
       text: "Copy the list, save it as a file or turn on the gateway. Then your program needs one address, and the app changes the proxies behind it."
-      shot: gateway
-      alt: "The gateway page with its address and the settings for programs"
+      shot: open/gateway
+      alt: "The page Gateway: it is on, with the address, the login and the password for programs"
   uses:
     heading: "Where the proxies can go"
     items:
@@ -285,50 +239,26 @@ proxies:
       - "Check only sites that you own or are allowed to test."
       - "A proxy does not make you anonymous."
   guides: "Step by step"
+  vpn: "You only want blocked sites to open? Take the free VPN: it is one button."
 
 features:
-  title: "Functions: blocked sites, proxy checks, API · Proxy Workbench"
-  description: "What Proxy Workbench can do: open blocked sites with a key or without one, find and check proxies, give them to your programs by address, API or file."
-  heading: "What the app can do"
-  lead: "Two jobs: opening blocked sites and finding working proxies."
+  title: "All functions: free VPN, free proxies, automation · Proxy Workbench"
+  description: "Everything Proxy Workbench can do, line by line: VPN on a computer and a phone, AI services, free and own proxies, one local address, export, API, MCP, n8n."
+  lead: "Every line is one function and leads to its guide."
   filter: "Show"
   all: "Everything"
-  released: "Only what is in {version}"
   search: "Search the functions"
   found: "Functions found:"
   none: "Nothing matches."
-  needs: "You need"
-  works_on: "Works on"
-  since: "since"
-  status:
-    released: "Available"
-    next: "Next version"
-    simulated_only: "Tested only on a stand-in"
-  need:
-    nothing: "nothing else"
-    key: "a key"
-    own_server: "your own server"
-  short_open:
-    - "**Keys and subscriptions.** VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC and WireGuard. The app takes the fastest and switches when one fails."
-    - "**Only what you choose.** Everything goes through the connection, only the sites you list, or everything except the sites you list, such as your bank."
-    - "**Ways without your own key.** Some sites directly, Telegram messages, Tor if Tor Browser is installed, Cloudflare WARP, public servers."
-    - "**Why a site does not open.** The likely reason and what can help."
-    - "**Your own server.** The app lists every change on it, then sets it up."
-    - "**Phone and family.** A code for the phone, your internet for a relative."
-  short_proxies:
-    - "**Collect.** {sources} public lists are on from the start. Add your own lists and paid proxies."
-    - "**Check.** Real requests to the sites you choose, with the response time, the country and the reason for a failure."
-    - "**Use.** One local address for HTTP and SOCKS5, files for other programs, a local API."
-    - "**Repeat.** Checks on a schedule, on a computer or a NAS."
-  map_heading: "What was tested, and where"
-  map_text: "The feature map lists planned and finished functions and where each was tested. So far it covers the proxy part and the earlier VPN work. It is in Russian."
-  map: "Open the feature map"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"
   description: "Free download of Proxy Workbench {version}: installer for Windows, DMG for Apple Silicon and Intel Macs, Linux, Android, Docker. How to check the file."
   heading: "Download Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. To open blocked sites, the app takes one more component from GitHub, about 20 MB, the first time you connect."
+  lead: "Free. On Windows and Mac you install one file. Mihomo, the open-source program that carries the VPN, is already inside."
   recommended: "For this device"
   notice: "**The Windows and Mac builds of {version} have no publisher signature**, so your system will show a warning. That is expected. Check the file first, then open it: this page helps with both."
   notice_link: "Check the file"
@@ -355,15 +285,15 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "A separate app, Workbench VPN, for Android 10 and newer on ARM64, which means most phones. It has not been tried on real phones yet. The file is signed with the key of this project."
+    text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. The file is signed with the key of this project."
     permission: "Android asks whether the browser may install apps. Allow it, and take the permission back afterwards."
-    apk: "APK"
+    apk: "Download for Android"
     sum: "SHA-256"
-    setup: "How to set it up"
+    setup: "How to install it, step by step"
     setup_path: start/phone-android
   iphone:
     heading: "iPhone and iPad"
-    text: "There is no app of ours, and you need a key. The computer shows a code, and an app from the App Store reads it."
+    text: "There is no app of ours. Your computer prepares everything, and the iPhone scans one code. There are three ways: with free servers, without any app over the same Wi-Fi, and with your own proxy."
     setup: "How to connect an iPhone"
     setup_path: start/phone-iphone
   docker:
@@ -395,25 +325,25 @@ download:
       mac: "Open the downloaded image and drag Proxy Workbench to **Applications**. Open it from there. In the warning press **Done**, not **Move to Trash**. Then open **System Settings → Privacy & Security**, scroll down and choose **Open Anyway**. It is the Mac that asks for your password. The app does not see it."
       more: "Every step in detail, and what to do if the system still does not let you"
       path: download-warnings
-      anchor: "if-your-system-warns-about-a-download"
+      anchor: if-your-system-warns-about-a-download
   update: "Installing for the first time? Skip this. Updating? Save a copy of your data first:"
   update_more: "how to do it"
   update_path: storage
-  update_anchor: "copy-a-workspace-in-desktop"
+  update_anchor: move-to-another-computer
   other: "Other files"
   all: "All files of {version}"
   source: "Source code"
   older: "Older versions"
 
 try:
-  title: "Proxy checker demo: explore results in the browser · Proxy Workbench"
-  description: "Try the results screen of Proxy Workbench without installing anything. Filter, sort and compare sample proxy checks. The demo makes no network requests."
+  title: "Demo: try the app in your browser · Proxy Workbench"
+  description: "Press Connect, choose a country, look for proxies: the real pages of Proxy Workbench with invented data. Nothing to install, nothing is really connected."
 
 guides:
-  title: "Guides: open a blocked site, connect a phone, find proxies · Proxy Workbench"
-  description: "Short step-by-step guides. One task per page: a site does not open, you have a key, a phone, Telegram, your own server, free proxies, API and n8n."
+  title: "Guides: free VPN, phone, own proxy, free proxies · Proxy Workbench"
+  description: "Short step-by-step guides, one wish per page: open sites with one button, connect a phone, use your own proxy, Telegram, AI services, find free proxies."
   heading: "Guides"
-  lead: "Each guide solves one problem in a few steps."
+  lead: "One wish per page, at most seven steps."
   both: "When something goes wrong"
   reference: "Reference"
   reference_text: "Longer documents for people who already use the app."
@@ -443,22 +373,3 @@ doc:
   back: "All guides"
   edit: "This page on GitHub"
   ask: "Something unclear? Ask a question"
-
-# Shown in place of the texts above until the version named in next_since of _config.yml is out.
-# Nothing reads this block after that release, so it can be deleted then.
-before:
-  home:
-    title: "Find proxies and check that they work, free · Proxy Workbench"
-    description: "Free open-source app for Windows, Mac and Linux that finds proxies and checks them on the site you need. The next version also opens blocked websites."
-    heading: "Find proxies that work."
-    heading_2: "From the next version: open sites that are blocked where you live."
-    lead: "Proxy Workbench is a free app for your own computer. It collects free proxies, checks them on the site you need and lets your programs use them through one address. The code is open, and you do not need an account."
-    install: "Version {version} finds and checks proxies. Opening blocked sites comes with the next version. Choose your system: the next page shows the right file and how to open it."
-  open:
-    description: "The next version of Proxy Workbench opens blocked sites: paste a key and press Connect, or use a way without a key. See how it will work."
-  features:
-    description: "What Proxy Workbench can do: find and check proxies, give them to your programs by address, API or file. The next version also opens blocked sites."
-  download:
-    lead: "Free. On Windows and Mac there is nothing else to install. **{version} finds and checks proxies.** The part that opens blocked sites comes with the next version."
-    android: "A separate app, Workbench VPN, for Android 10 and newer on ARM64, which means most phones. **In {version} it needs your own Trojan/TLS server**, and its interface is in Russian. It has not been tried on real phones yet. The file is signed with the key of this project."
-    android_path: personal-vpn-android

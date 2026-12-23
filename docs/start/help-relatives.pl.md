@@ -1,51 +1,49 @@
 ---
 layout: guide
 lang: pl
-title: "Udostępnij swój internet bliskiej osobie"
-description: "U Ciebie strony otwierają się bez przeszkód. Pozwól bliskiej osobie korzystać z internetu przez Twój komputer."
-entrance: open
-order: 7
+title: "Udostępnij internet komuś bliskiemu"
+description: "Mieszkasz tam, gdzie strony otwierają się bez ograniczeń. Pozwól bliskiej osobie korzystać z internetu przez Twój komputer."
+entrance: expert
+order: 33
 ---
 
-# Udostępnij swój internet bliskiej osobie
+# Udostępnij internet komuś bliskiemu
 
 [English](help-relatives.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Potrzebujesz wersji nowszej niż 3.3.3.** Numer Twojej wersji widać na dole strony aplikacji. Jeśli na [liście wydań](https://github.com/DavidVoitenko/proxy-workbench/releases) nie ma nic nowszego, tych przycisków nie ma jeszcze w aplikacji.
-<!-- {% endcomment %} -->
+Dla zaawansowanych. U Ciebie strony otwierają się bez ograniczeń, ale ktoś bliski ma z tym problem. Ta osoba może korzystać z internetu przez Twój komputer, gdy jest włączony, działa aplikacja i udostępnianie jest aktywne. To nic nie kosztuje. Zadziała tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z komputerem. Aplikacja sprawdzi to podczas uruchamiania.
 
-U Ciebie strony otwierają się bez przeszkód, a u kogoś bliskiego nie. Ta osoba może korzystać z internetu przez Twój domowy komputer, dopóki jest on włączony. To nic nie kosztuje. Uda się tylko wtedy, gdy Twój dostawca internetu pozwala innym łączyć się z Twoim komputerem: aplikacja sprawdzi to na początku.
-
-> **Wszystko, co Twój gość robi w internecie, będzie wyglądać tak, jakby pochodziło od Ciebie.** Twój dostawca widzi, jakie strony otwiera gość. Udostępniaj internet tylko osobom, którym ufasz, i sprawdź, czy dostawca na to pozwala.
+> **Wszystko, co gość robi w internecie, będzie wyglądało tak, jakby robił to ktoś z Twojego domu.** Dostawca zobaczy, jakie strony odwiedza gość. Udostępniaj połączenie tylko zaufanym osobom i sprawdź, czy dostawca na to pozwala.
 
 **Potrzebny przycisk: Zacznij udostępniać**
 
 ## Co zrobić
 
-1. Na swoim komputerze otwórz Proxy Workbench i wybierz po lewej **Otwarty internet**. Za pierwszym razem kliknij **Otwierać zablokowane strony**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Kliknij **Telefon i inne osoby**, a potem **Pomóż bliskiej osobie: udostępnij swój internet**. Zobaczysz ostrzeżenie i trzy liczby: 2000 MB na dobę, 30 dni, jedna osoba. Możesz ich nie zmieniać.
-3. Kliknij **Zobacz, co się zmieni**. Aplikacja pokaże, jakie porty otworzy na tym komputerze.
-4. Zaznacz **Ufam tym osobom i rozumiem ryzyko**.
-5. Kliknij **Zacznij udostępniać**. Jeśli Windows lub macOS zapyta, czy zezwolić na połączenia przychodzące, zgódź się.
-6. Kliknij **Kopiuj zaproszenie**. Wyślij je tylko tej osobie i w taki sposób, który na pewno u niej działa, na przykład e-mailem. Nigdy nie wklejaj go na czacie grupowym: każdy, kto je ma, może korzystać z Twojego internetu.
+1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Udostępnij swój internet**.
+3. Sprawdź trzy wartości: 2000 MB dziennie, 30 dni, jedna osoba. Możesz zostawić te ustawienia.
+4. Naciśnij **Zobacz, co się zmieni**. Aplikacja pokaże, które porty otworzy na tym komputerze.
+5. Zaznacz **Ufam tym osobom i rozumiem ryzyko**, a potem naciśnij **Zacznij udostępniać**.
+6. Windows lub macOS zapyta, czy zezwolić na połączenia przychodzące. Zgódź się.
+7. Naciśnij **Kopiuj zaproszenie** i wyślij je tylko tej osobie, wybraną metodą, o której wiesz, że działa, na przykład e-mailem.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.png | alt: Udostępnianie jest włączone, widać przyciski „Kopiuj zaproszenie” i „Przestań udostępniać” -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Udostępnianie jest włączone. Widoczne są przyciski Kopiuj zaproszenie i Zakończ udostępnianie" width="440">
 
-## Co robi bliska osoba
+Nigdy nie publikuj zaproszenia na czacie grupowym: każda osoba, która je ma, może korzystać z Twojego internetu. Nie pozwól, żeby komputer przeszedł w stan uśpienia. Aby zakończyć udostępnianie, naciśnij **Przestań udostępniać**.
 
-1. W sekcji **Otwarty internet** klika **Sposoby bez własnego klucza**, a potem **Zaproszenie od bliskiej osoby**.
-2. Wkleja całe zaproszenie, klika **Dodaj**, a potem **Połącz**.
+## Co robi druga osoba
 
-W telefonie zaproszenie to zwykły klucz: zobacz instrukcje dla [Androida](phone-android.pl.md) lub [iPhone’a](phone-iphone.pl.md). Bliska osoba nie ma aplikacji i nie może jej pobrać? [Przekaż ją bez internetu](without-internet.pl.md).
+1. Wybierz po lewej **Internet** i naciśnij **Wszystkie sposoby i ustawienia**, potem **Dla zaawansowanych** i **Internet od kogoś bliskiego**.
+2. Wklej całe zaproszenie i naciśnij **Dodaj**.
+3. Wróć na pierwszą stronę i naciśnij **Połącz**.
 
-Pilnuj, żeby komputer się nie usypiał. Żeby zakończyć, kliknij **Przestań udostępniać**.
+Na telefonie z Androidem naciśnij **Więcej**, potem **Moje własne proxy** i wklej tam zaproszenie. Na iPhonie skorzystaj z [trzeciego sposobu](phone-iphone.pl.md#3-z-własnym-proxy). Ta osoba nie ma aplikacji i nie może jej pobrać? [Przekaż aplikację bez internetu](without-internet.pl.md).
 
 ## Jeśli się nie udało
 
-- **„Twój dostawca nie pozwala łączyć się z tym komputerem z zewnątrz”.** Wielu dostawców ukrywa kilka domów za jednym adresem. Wynajmij [własny serwer](own-server.pl.md) i wyślij bliskiej osobie klucz do niego.
-- **Działało i przestało.** Prawdopodobnie zmienił się adres Twojego domowego internetu. Kliknij **Kopiuj zaproszenie** obok imienia gościa i wyślij je jeszcze raz.
-- **Działa wolno.** Każda strona przechodzi przez Twoje łącze dwa razy, tam i z powrotem.
-- **U Ciebie strony też są zablokowane.** Udostępnianie nie pomoże. Jeśli masz działający klucz, [przekaż go](without-internet.pl.md).
+- **„Twój dostawca nie pozwala innym łączyć się z tym komputerem”.** Wielu dostawców przypisuje jeden adres kilku domom. Wynajmij [własny serwer](own-server.pl.md) i wyślij tej osobie link do niego.
+- **Działało, ale przestało.** Czy komputer lub aplikacja zostały uruchomione ponownie? Otwórz to samo miejsce, naciśnij **Zobacz, co się zmieni**, zaznacz pole i ponownie naciśnij **Zacznij udostępniać**. Stare zaproszenie zwykle nadal działa. Jeśli to nie pomoże, adres internetowy w Twoim domu prawdopodobnie się zmienił: naciśnij **Kopiuj zaproszenie** i wyślij je ponownie.
+- **Połączenie jest wolne.** Każda strona przechodzi przez Twoje łącze dwa razy: w obie strony.
+- **W obu miejscach strony są blokowane.** Udostępnianie nie pomoże. Jeśli masz działający serwer, [przekaż do niego dostęp](without-internet.pl.md).
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

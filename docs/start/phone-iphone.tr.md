@@ -1,55 +1,74 @@
 ---
 layout: guide
 lang: tr
-title: "iPhone'u bağlayın"
-description: "Tek bir kodu tarayarak anahtarı bilgisayarınızdan iPhone'a aktarın."
+title: "iPhone'u bağlayın: üç yol"
+description: "Bilgisayarınızdan ücretsiz sunucularla, aynı Wi-Fi'de uygulama olmadan veya kendi proxy'nizle."
 entrance: open
-order: 6
+order: 3
 ---
 
-# iPhone'u bağlayın
+# iPhone'u bağlayın: üç yol
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
 
-**iPhone, [anahtar](i-have-a-key.tr.md) olmadan bağlanamaz.** Proxy Workbench'in kendi iPhone uygulaması yoktur. Bilgisayarınız bir kod gösterir, App Store'dan yüklediğiniz bir uygulama da onu okur. Ondan sonra telefon bilgisayar olmadan çalışır.
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Telefon bağla**, ardından **iPhone** seçeneğine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
-**Size gereken düğme: QR kodunu göster**
+| | Gerekenler | Ev dışındayken çalışır mı? |
+| --- | --- | --- |
+| [1. Ücretsiz sunucularla](#1-ücretsiz-sunucularla) | Size ait bir şey gerekmez | Sunucular hâlâ çalışıyorsa |
+| [2. Uygulamasız](#2-uygulamasız-bu-wi-fide) | Açık kalacak bir bilgisayar | Hayır |
+| [3. Kendi proxy'mle](#3-kendi-proxym) | Satın aldığınız bir proxy | Evet |
 
-## Ne yapmalısınız
+## 1. Ücretsiz sunucularla
 
-1. iPhone'a [aşağıdaki listeden](#hangi-uygulamayı-yüklemeli) bir uygulama yükleyin. Geliştiricinin adını karşılaştırın: birbirine çok benzeyen uygulamalar var.
-2. Bilgisayarda Proxy Workbench'i açın. **Açık internet** bölümünü, ardından **Telefon ve diğer kişiler** ve **Telefon bağla** başlıklarını seçin.
-3. **Telefondaki uygulama** alanında, iPhone listesinden aynı uygulamayı seçin. **Anahtar** alanında kendi anahtarınızı seçin.
-4. **QR kodunu göster** düğmesine tıklayın. Siyah beyaz bir kare çıkar.
-5. Telefonda uygulamayı açın, artı işaretine dokunun ve kod taramayı seçin. Kamerayı kareye tutun.
-6. O uygulamada bağlantıyı açın. iPhone, VPN konfigürasyonu eklenip eklenmeyeceğini sorar. İzin verin.
+1. Bilgisayarda **Ücretsiz sunucularla** seçeneğine basıp **Sunucu bul ve kodu göster** düğmesine basın. Bilgisayar ücretsiz sunucuları arayıp denetler ve bir kod gösterir.
+2. iPhone kamerasını koda tutup sayfayı açın. Safari bağlantının gizli olmadığını söyler. Bu beklenen bir durumdur; sayfa kendi bilgisayarınızdadır. **Ayrıntıları Göster**, ardından **bu web sitesini ziyaret et** seçeneğine dokunun.
+3. Sayfa bilgileri kendisi doldurur. Yalnızca kod sorarsa bilgisayardaki kodu yazıp **Al** düğmesine dokunun.
+4. Uygulamanın adıyla başlayan **… uygulamasını yükle** düğmesine dokunup App Store'dan indirin.
+5. Sayfaya geri dönün ve aynı adla başlayan **… uygulamasına ekle** düğmesine dokunun.
+6. Uygulamada bağlantıyı açın. iPhone VPN ayarına izin isteyince **İzin ver** düğmesine dokunun.
 7. Daha önce açılmayan siteyi açın.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.png | alt: Bilgisayar, telefon için anahtarı içeren bir QR kodu gösteriyor -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Bilgisayarda iPhone için bir kod görünüyor" width="440">
 
-## Hangi uygulamayı yüklemeli
+Bilgisayar açıkken ve ikisi aynı Wi-Fi ağındayken telefondaki liste yenilenir. Ev dışındayken telefon son listeyi kullanır; ücretsiz sunucular çabuk bozulur.
 
-- **Hiddify Proxy & VPN**, geliştirici Holistic Resilience. Ücretsiz, kodu tarar.
-- **Happ - Proxy Utility**, geliştirici Flyfrog LLC. Ücretsiz, kodu tarar.
-- **Streisand**, geliştirici ARCADIA ODYSSEY INC. Ücretsiz, kodu tarar.
-- **Shadowrocket**, geliştirici Shadow Launch Technology Limited. $2.99, kodu tarar. Rusya App Store'unda da var.
-- **Karing**, geliştirici Supernova Nebula LLC. Ücretsiz, anahtarı siz yapıştırırsınız. Rusya App Store'unda da var.
+Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebilirler. Bu sunucular üzerinden parola yazmayın veya bankanızı açmayın.
 
-22 Aralık 2026'da ABD ve Rusya App Store'larında durum böyleydi. Fiyat ABD fiyatıdır.
+## 2. Uygulamasız, bu Wi-Fi'de
 
-> Bu kod, anahtarınızın kendisidir. Onu yabancılara göstermeyin ve fotoğrafını hiçbir yerde paylaşmayın. Bu uygulamaları başkaları yapıyor, bu proje onları denetlemiyor.
+1. Bilgisayarda **Bağlan** düğmesine basıp **Bağlandınız** yazısını bekleyin.
+2. **Uygulamasız, bu Wi-Fi üzerinden** seçeneğine basın. Bir kod görürsünüz.
+3. iPhone ile kodu tarayın ve sayfadaki **Adresi kopyala** düğmesine dokunun.
+4. iPhone'da **Ayarlar → Wi-Fi** bölümünü açın ve ağınızın yanındaki “i” işaretine dokunun.
+5. En alttaki **Proxy'yi Yapılandır** seçeneğini açın, **Otomatik**'i seçin, adresi **URL** alanına yapıştırıp **Kaydet** düğmesine dokunun.
+6. Sayfaya geri dönüp **Denetle** düğmesine dokunun.
+
+Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu yol tek telefon içindir; iki saat sonra veya bilgisayarın bağlantısı kesildikten yaklaşık bir buçuk dakika sonra sona erer. iPhone bunu size bildirmez: doğrudan internete bağlanır ve siteler kendi adresinizi görür. Devam etmek için yeni bir kod gösterip yeni adresi girin.
+
+**İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler çok yavaş açılır veya hiç açılmaz.
+
+## 3. Kendi proxy'm
+
+1. Bilgisayarda [proxy'nizi ekleyip](own-proxy.tr.md) bağlanın.
+2. **Telefon bağla**, ardından **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
+3. iPhone'da ilk yöntemin 2–7. adımlarını uygulayın.
+
+Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.
+
+<a id="işe-yaramadıysa"></a>
 
 ## İşe yaramadıysa
 
-- **Kod yok.** Bilgisayar Karing için kod göstermez. Anahtarı kendinize, örneğin e-postayla gönderin ve iPhone'da kopyalayın. Karing'de ayarları açın, bir konfigürasyon ekleyin, anahtarı yapıştırın, geri dönün ve bağlanın.
-- **Bilgisayarınız yok.** Anahtarı iPhone'da kopyalayın ve aynı şekilde bu uygulamalardan birine yapıştırın.
-- **App Store'da bu uygulama yok.** Listeden başka birini alın.
-- **Ücretsiz uygulama hemen para istiyor.** Büyük olasılıkla yanlış uygulama. Geliştiriciyi karşılaştırın.
-- **“Bu uygulamanın desteklemediği anahtar.”** Başka bir uygulama veya başka bir anahtar seçin.
-- **Telefon bağlanıyor ama siteler açılmıyor.** Başka bir anahtar deneyin. Yalnızca bankalar ve devlet hizmetleri açılıyorsa [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+- **Sayfa telefonda açılmıyor.** Telefonun aynı Wi-Fi ağında olduğunu denetleyin. Misafir ağı cihazların birbirine bağlanmasını engelleyebilir.
+- **App Store’da uygulama yok.** Seçim, hesabınızın ülkesine bağlıdır. Bilgisayarda **Başka bir uygulama seç** düğmesine basın.
+- **Uygulama hemen para istiyor.** Geliştiricinin adını sayfadaki adla karşılaştırın; benzer adla sahte uygulamalar olabilir. Güvenilir uygulamaların bazıları da ücretlidir, bu yüzden başka birini seçin.
+- **Telefon bağlı ama siteler açılmıyor.** Kodu yeniden gösterip yeni bir liste aktarın veya ikinci yolu deneyin.
+- **Kendi proxy'niz uyumlu değil.** Bilgisayar nedenini söyler. **Başka bir uygulama seç** düğmesine basın.
+- **Bilgisayarınız yok.** İlk ve üçüncü yöntem için yakındaki birinin bilgisayarı yeterlidir; telefonun bilgisayara yalnızca bir kez ihtiyacı olur.
+
+Bu uygulamaları başkaları yapar; bu proje onları denetlemez.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

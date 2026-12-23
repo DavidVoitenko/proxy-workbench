@@ -2,50 +2,61 @@
 layout: guide
 lang: fr
 title: "Ouvrir les sites bloqués sur un téléphone Android"
-description: "Installez une application et appuyez sur un bouton. Pour commencer, il ne faut ni ordinateur, ni clé, ni compte."
+description: "Installez une application et appuyez sur un bouton. Ni ordinateur ni compte nécessaires."
 entrance: open
-order: 5
+order: 2
 ---
 
 # Ouvrir les sites bloqués sur un téléphone Android
 
 [English](phone-android.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Il vous faut une version de Workbench VPN plus récente que la 3.3.3.** La version 3.3.3 ne fonctionne qu’avec votre propre serveur Trojan/TLS et n’a pas ce bouton. Si la [liste des versions](https://github.com/DavidVoitenko/proxy-workbench/releases) ne propose rien de plus récent, attendez la prochaine.
-<!-- {% endcomment %} -->
+Votre téléphone a sa propre application gratuite : Workbench VPN. Vous n’avez besoin ni d’ordinateur ni de compte. Elle fonctionne sur les téléphones équipés d’Android 10 ou d’une version plus récente.
 
-Le téléphone a sa propre application, Workbench VPN. Pour commencer, il ne vous faut ni ordinateur, ni clé, ni compte. L’application est faite pour les téléphones avec Android 10 ou plus récent.
-
-**Le bouton qu’il vous faut : Activer (Turn on)**
+**Le bouton qu’il vous faut : Se connecter**
 
 ## Que faire
 
-1. Sur le téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et touchez le fichier pour Android. Son nom se termine par `.apk`. Téléchargez-le uniquement là, jamais depuis une messagerie.
-2. Ouvrez le fichier téléchargé. Android demande si votre navigateur peut installer des applications. Autorisez-le et touchez **Installer**.
-3. Retirez ensuite cette autorisation : dans les paramètres du téléphone, cherchez « applis inconnues », choisissez votre navigateur et désactivez l’option. Ainsi, aucun site ne pourra vous proposer une application de cette façon.
-4. Ouvrez **Workbench VPN**, trouvez le bloc Internet ouvert (**Open internet**) et touchez Activer (**Turn on**).
-5. Android avertit que l’application pourra surveiller votre trafic. Il le dit pour tous les VPN. Acceptez. L’application indique que le contournement est activé, sans serveur (**Bypass is on · no server**).
-6. Ouvrez le site qui ne s’ouvrait pas avant.
+1. Sur votre téléphone, ouvrez la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et touchez le fichier Android. Son nom se termine par `.apk`. Téléchargez-le uniquement depuis cette page, jamais depuis une messagerie.
+2. Ouvrez le fichier téléchargé. Android vous demande si le navigateur peut installer des applications. Autorisez-le, puis touchez **Installer**.
+3. Ouvrez **Workbench VPN**, touchez **Commencer**, puis **Se connecter**.
+4. L’application vous demande si elle peut essayer des serveurs gratuits. Touchez **Compris, se connecter** ou **Sans serveurs tiers**.
+5. Android vous avertit que l’application peut surveiller votre trafic. C’est le message affiché pour tous les VPN. Acceptez.
+6. Quand **Connecté** s’affiche, ouvrez le site qui ne s’ouvrait pas.
+7. Retirez l’autorisation accordée à l’étape 2 : dans les réglages du téléphone, cherchez « applications inconnues », choisissez votre navigateur et désactivez l’autorisation.
 
-<!-- screenshot: ../assets/screenshots/open/android-on.fr.png | alt: Workbench VPN sur un téléphone indique que le contournement est activé, sans serveur -->
+<img src="../assets/screenshots/open/android-on.webp" alt="Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse" width="260">
 
-Cette méthode cache le nom du site au filtre. Votre adresse IP, le numéro de votre connexion, reste la même. Pour certains sites, il faut donc aussi une clé.
+**À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque. Quand l’application utilise une méthode sans serveur, votre fournisseur d’accès voit encore les sites que vous ouvrez.
 
-## Ajouter une clé, si un site ne s’ouvre toujours pas
+## Ce que l’application peut aussi faire
 
-1. Copiez [la clé](i-have-a-key.fr.md) sur le téléphone.
-2. Touchez Ajouter des liens ou un abonnement (**Add links or a subscription**), puis Coller depuis le presse-papiers (**Paste from the clipboard**) et Suivant (**Next**). L’application montre ce qu’elle a trouvé. Elle appelle une clé un « nœud » (node).
-3. Touchez Ajouter les nœuds (**Add the nodes**), puis Activer (**Turn on**). L’application indique Connecté (**Connected**).
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="La page Pays : le plus rapide et la liste, des barres montrent à quelle vitesse chaque pays répond" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="La page Mon proxy avec le bouton Vérifier et se connecter" width="260"></p>
+
+- **Choisir un autre pays.** Touchez **Pays** en bas, puis faites votre choix. Au départ, le réglage est **Le plus rapide**.
+- **Laisser la banque en dehors du VPN.** Touchez **Plus**, puis **Applications utilisant le VPN**, et désactivez la banque dans la liste.
+- **Votre propre proxy.** Touchez **Plus**, puis **Mon proxy**. Collez la ligne du vendeur et touchez **Vérifier et se connecter**. [En savoir plus](own-proxy.fr.md).
+- **ChatGPT et autres services d’IA.** Touchez **Plus**, puis **Pour les services d’IA**. Choisissez ceux dont vous avez besoin ; l’application cherche un serveur qu’ils acceptent. [En savoir plus](ai-services.fr.md).
+- **Activer la connexion automatiquement.** Touchez **Plus**, puis **Activer automatiquement**.
+- **Donner l’application à un proche.** Touchez **Plus**, puis **Partager l’application**. Le code nécessite internet sur l’autre téléphone. Sans internet, utilisez **Partager par Wi-Fi** ou **Envoyer en fichier**.
+- **Toujours masquer votre adresse.** Touchez **Plus**, puis **Sites utilisant le VPN**, et activez **Toujours masquer mon adresse**. Les sites s’ouvrent alors uniquement par un serveur. Si Android ferme l’application, ils voient de nouveau votre adresse. Activez **Bloquer les connexions sans VPN** dans les réglages VPN d’Android pour éviter cela.
+- **Obtenir les nouvelles versions.** L’application se met à jour toute seule. Android vous demande parfois de confirmer. Tout se trouve sous **Plus → Mise à jour**.
+
+L’application vous connecte, mais ne fournit pas de liste de proxys. Pour trouver et copier des proxys, [utilisez un ordinateur](find-free-proxies.fr.md).
 
 ## Si ça n’a pas marché
 
-- **Le téléphone vous met en garde contre le fichier.** « Développeur inconnu » est un message habituel pour une application qui ne vient pas du magasin d’applications. Si le téléphone nomme un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
-- **Le fichier ne s’installe pas.** Dans les paramètres, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou plus récent. La version convient ? Notez le message et [posez-nous la question](it-does-not-work.fr.md).
-- **Vous voulez voir ce qui est bloqué.** Désactivez l’application et touchez Tester le contournement (**Test the bypass**). Elle essaie YouTube, Discord et Instagram.
-- **Un autre VPN est activé.** Android n’en permet qu’un seul. Désactivez l’autre.
-- **L’application d’une banque refuse de fonctionner.** Touchez Désactiver (**Turn off**) le temps de l’utiliser.
-- **Seuls les sites des banques et des services publics s’ouvrent.** Lisez [Seuls quelques sites autorisés s’ouvrent](allowed-sites-only.fr.md).
-- **L’application se comporte bizarrement.** S’il vous plaît, [dites-nous ce qui s’est passé](it-does-not-work.fr.md). Cela aide à corriger l’application pour les autres.
+- **Le téléphone vous avertit au sujet du fichier.** « Développeur inconnu » est un message courant pour une application installée en dehors du magasin. Si le téléphone signale un virus ou dit que l’application est dangereuse, arrêtez-vous et ne désactivez pas la protection.
+- **Le fichier ne s’installe pas.** Dans les réglages, sous **À propos du téléphone**, vérifiez que vous avez Android 10 ou une version plus récente.
+- **« Connexion impossible pour le moment ».** Touchez **Réessayer**. Si le bouton **Choisir un autre réseau** s’affiche, essayez-le.
+- **Un site ne s’ouvre pas.** Touchez **Plus**, puis **Aide** et **Un site ne s’ouvre pas ?** Saisissez son adresse.
+- **Un autre VPN est actif.** Android n’en autorise qu’un seul. Désactivez l’autre.
+- **Seuls quelques sites s’ouvrent, comme les banques.** Consultez [Les sites autorisés sont les seuls à s’ouvrir](allowed-sites-only.fr.md).
+- **L’application se comporte bizarrement.** [Dites-nous ce qui se passe](it-does-not-work.fr.md#demander-de-laide). Cela nous aide à améliorer l’application pour tout le monde.
+
+## Pour les utilisateurs avertis
+
+- **Votre propre serveur.** Le champ sous **Plus → Mon proxy** accepte aussi ses liens, comme `vless://…`. [Votre propre serveur](i-have-a-key.fr.md).
+- **Récupérer les serveurs de votre ordinateur.** Sur l’ordinateur, appuyez sur **Connecter un téléphone**, choisissez **Android** et présentez le code à l’appareil photo : il transfère l’application. Appuyez sur **L’application est installée**. Dans l’application, scannez le code suivant, celui de vos serveurs : **Plus → Mon proxy → Scanner un code QR**.
 
 Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

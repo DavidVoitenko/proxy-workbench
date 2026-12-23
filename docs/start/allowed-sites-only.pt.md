@@ -1,51 +1,72 @@
 ---
 layout: guide
 lang: pt
-title: "Só abrem alguns sites permitidos"
-description: "Descubra se a sua rede tem uma lista de sites permitidos e o que você pode fazer."
+title: "Só abrem sites permitidos"
+description: "Descubra se a sua rede só deixa alguns sites passar e o que ainda dá para tentar."
 entrance: open
-order: 9
+order: 10
 ---
 
-# Só abrem alguns sites permitidos
+# Só abrem sites permitidos
 
 [English](allowed-sites-only.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites do governo e algumas grandes empresas do país. Os outros sites não respondem, e os servidores comuns também não. Isso acontece principalmente em redes móveis.
 
-Algumas redes móveis só abrem sites de uma lista aprovada: serviços do governo, bancos, algumas empresas grandes. Todo o resto fica sem resposta, e as chaves comuns também.
+**Ninguém pode prometer uma saída desse tipo de rede, nem este aplicativo.** Tudo depende da operadora e da região e pode mudar em um dia.
 
-**Ninguém pode garantir uma saída de uma rede assim, e este aplicativo também não.** Uma coisa decide tudo: se a rede deixa passar o endereço do **servidor de entrada**, o primeiro servidor ao qual a sua conexão chega. A resposta depende da operadora e da região e pode mudar no mesmo dia.
+**O botão de que você precisa: Verificar se aqui só abrem sites permitidos**
 
-**O botão que você procura: Verificar se aqui só abrem sites permitidos**
+## Em um celular Android
 
-## O que verificar primeiro
+Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do próprio celular. Você não precisa de computador.
 
-1. No celular, desligue o Wi-Fi e qualquer VPN. Depois, nas configurações, ative o compartilhamento de internet (no iPhone, **Acesso Pessoal**). No computador, escolha o celular na lista de redes Wi-Fi. Agora o computador usa a internet móvel.
-2. No Proxy Workbench, escolha **Internet aberta** e clique em **Por que este site não abre?**
-3. Clique em **Verificar se aqui só abrem sites permitidos** e leia a resposta.
+1. Desligue o Wi-Fi e qualquer outra VPN: agora o celular usa a internet móvel.
+2. Abra o aplicativo e toque em **Mais**, depois em **Ajuda** e **Um site não abre?**.
+3. Abra **Mais detalhes** e toque em **Verificar se aqui só abrem sites permitidos**.
+4. Leia a resposta.
+   - **“Outros sites também abrem. Esta rede não tem lista de permitidos”** Toque em **Início** e **Conectar**: só isso basta.
+   - **“Nesta rede, agora só abrem sites autorizados. Tente outra rede, como o Wi-Fi de casa”** Continue no passo 5.
+   - **Sem uma resposta clara.** Faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
+5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e toque em **Conectar**.
+6. Não tem outra rede? Toque em **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.pt.png | alt: A resposta da verificação da lista de sites permitidos -->
+**Preparar com antecedência.** Permita servidores gratuitos uma vez com **Entendi, conectar** e abra o aplicativo de vez em quando usando o Wi-Fi. Uma vez por dia, ele renova uma reserva de até 100 servidores ativos, se houver listas para esse tipo de rede.
 
-- **“Esta rede não tem lista de permitidos.”** Uma [chave comum](i-have-a-key.pt.md) basta.
-- **“Nesta rede, agora só abrem sites permitidos.”** Tente primeiro outra rede. A internet de casa muitas vezes não tem essa lista. Não há outra rede? Peça a quem deu a chave uma outra, feita para redes com lista de sites permitidos.
+## No computador
 
-Não tem computador? Se o seu banco abre no celular, mas `wikipedia.org` e `github.com` não, parece ser uma lista de sites permitidos.
+1. No celular, desligue o Wi-Fi e qualquer VPN e ative o roteador Wi-Fi (no iPhone, **Acesso Pessoal**). Conecte o computador a ele: assim, o computador usa a internet móvel.
+2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Pressione **Um site não abre?**
+4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
+   - **“Esta rede não tem uma lista de sites permitidos.”** [Um botão](connect.pt.md) basta.
+   - **“Nesta rede, agora só abrem sites de uma lista permitida.”** Continue no passo 5.
+   - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
+5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e pressione **Conectar**. Muitas vezes, a internet de casa não tem essa lista.
+6. Não tem outra rede? Pressione **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 
-## Antes de pagar por seu próprio servidor de entrada
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Resposta à verificação da lista de sites permitidos" width="440">
 
-- **Quanto custa.** Você paga por dois servidores, um no exterior e outro dentro do país. Cada endereço que não passa também custa dinheiro. Alugue por hora e defina um limite para você.
-- **Quem vai saber quem você é.** A empresa de hospedagem dentro do país sabe quem aluga o servidor e pode informar as autoridades. O aplicativo não consegue esconder isso. Na Rússia, essas empresas [são obrigadas a identificar os clientes](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-29112023-n-2011-ob-utverzhdenii/) desde dezembro de 2023.
-- **As chances podem ser menores do que antes.** Em janeiro de 2026, [a imprensa informou](https://kod.ru/vpn-fail-bely-spisok) que muitos desses servidores tinham parado de funcionar. O motivo não foi confirmado oficialmente.
+Um iPhone sem computador por perto? Se o banco abre no celular, mas `wikipedia.org` e `github.com` não, parece que a rede tem essa lista.
 
-Ainda quer tentar? Vá para [Seu próprio servidor de entrada](own-entry-server.pt.md).
+## Prepare-se enquanto a internet ainda está liberada
 
-## Se não deu certo
+Numa rede assim, não dá mais para baixar nada. Por isso, o aplicativo no computador guarda servidores com antecedência.
 
-- **A verificação não dá uma resposta clara.** Espere alguns minutos e tente de novo. As restrições vão e voltam.
-- **Ontem funcionava.** A lista muda. Faça a verificação de novo e tente a outra rede mais uma vez.
-- **Você só precisa ligar ou escrever.** Ligações telefônicas comuns e SMS não precisam de internet.
+1. Pressione **Conectar** uma vez e permita o uso de servidores gratuitos com **Entendi, conectar**.
+2. Abra o aplicativo de vez em quando. Uma vez por dia, ele atualiza uma reserva de até 200 servidores ativos e guarda tudo no computador.
+3. Compartilhe a reserva com alguém próximo também: [passe o aplicativo adiante sem internet](without-internet.pt.md).
+
+Enquanto a rede estiver liberada, ninguém sabe quais desses servidores vão conseguir passar quando ela for bloqueada. Alguns podem funcionar; às vezes, nenhum funciona.
+
+## Última opção: seu próprio servidor de entrada
+
+Você aluga dois servidores: um no exterior e outro dentro do país. Isso custa dinheiro, e cada endereço que não passa também custa. A empresa de hospedagem dentro do país sabe quem alugou o servidor e talvez tenha de informar as autoridades. As regras mudam de um país para outro: informe-se primeiro. [Veja como funciona](own-entry-server.pt.md).
+
+## Se não funcionou
+
+- **A verificação não dá uma resposta clara.** Por enquanto, isso é comum na maioria dos países: faça um teste como descrito acima. Caso contrário, espere alguns minutos e tente de novo; as restrições podem aparecer e sumir.
+- **Funcionava ontem.** A lista muda. Tente outra rede mais uma vez.
+- **Você só precisa ligar ou mandar uma mensagem.** Ligações comuns e SMS não precisam de internet.
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

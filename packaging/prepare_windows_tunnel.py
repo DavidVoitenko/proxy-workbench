@@ -66,7 +66,7 @@ def _notices(pin):
     note = (
         'Private ProxyWorkbenchTunnel administrator kit. Contains a sensitive profile.\n'
         'The persistent network guard may leave this machine offline even after a reboot.\n'
-        'Keep offline. Never run these files from this folder. See docs/windows-tunnel-kit.md.\n'
+        'Keep offline. Never run these files from this folder. See docs/vpn/windows-tunnel-kit.md.\n'
         'Proxy Workbench service (MIT), golang.org/x/sys, github.com/tailscale/wf and go4.org/netipx.\n'
         f'Mihomo {pin.version} ({pin.target}), GNU General Public License v3\n'
         f'{project}/blob/{pin.version}/LICENSE\n{project}/tree/{pin.version}\n'

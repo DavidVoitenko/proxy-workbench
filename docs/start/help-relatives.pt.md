@@ -1,51 +1,49 @@
 ---
 layout: guide
 lang: pt
-title: "Compartilhar a sua internet com alguém próximo"
-description: "Você mora onde os sites abrem livremente. Deixe um parente entrar na internet pelo seu computador."
-entrance: open
-order: 7
+title: "Compartilhe sua internet com alguém próximo"
+description: "Você mora onde os sites abrem sem restrições. Deixe alguém acessar a internet pelo seu computador."
+entrance: expert
+order: 33
 ---
 
-# Compartilhar a sua internet com alguém próximo
+# Compartilhe sua internet com alguém próximo
 
 [English](help-relatives.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Você precisa de uma versão mais nova que a 3.3.3.** O número fica no fim da página do aplicativo. Se a [lista de versões](https://github.com/DavidVoitenko/proxy-workbench/releases) não tiver nada mais novo, estes botões ainda não existem no aplicativo.
-<!-- {% endcomment %} -->
+Para quem entende do assunto. Você mora onde os sites abrem sem restrições, mas alguém próximo não. Essa pessoa acessa a internet pelo seu computador de casa enquanto ele estiver ligado, o aplicativo estiver aberto e o compartilhamento estiver ativado. É de graça. Só funciona se o seu provedor permitir que outras pessoas se conectem ao computador. O aplicativo verifica isso quando você começa.
 
-Você mora onde os sites abrem livremente, e o seu parente não. Ele entra na internet pelo computador da sua casa enquanto o computador estiver ligado. É de graça. Só funciona se o seu provedor deixar que outras pessoas se conectem ao seu computador: o aplicativo verifica isso quando você começa.
+> **Tudo o que a outra pessoa fizer na internet vai parecer que foi você.** Seu provedor vê quais sites ela abre. Compartilhe só com quem você confia e confira se o provedor permite esse uso.
 
-> **Tudo o que o seu convidado fizer na internet vai parecer feito por você.** O seu provedor vê quais sites o convidado abre. Compartilhe só com pessoas em quem você confia e verifique se o seu provedor permite isso.
-
-**O botão que você procura: Começar a compartilhar**
+**O botão de que você precisa: Começar a compartilhar**
 
 ## O que fazer
 
-1. No seu computador, abra o Proxy Workbench e escolha **Internet aberta** à esquerda. Na primeira vez, clique em **Abrir sites bloqueados**. Ainda não tem o aplicativo? [Baixe aqui](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra com segurança](../download-warnings.md#if-your-system-warns-about-a-download) (página em inglês).
-2. Clique em **O celular e outras pessoas** e depois em **Ajudar alguém próximo: compartilhar sua internet**. Você vê um aviso e três números: 2000 MB por dia, 30 dias, uma pessoa. Pode deixar como estão.
-3. Clique em **Ver o que vai mudar**. O aplicativo mostra quais portas vai abrir neste computador.
-4. Marque **Confio nessas pessoas e entendo o risco**.
-5. Clique em **Começar a compartilhar**. Se o Windows ou o macOS perguntar se pode permitir conexões de entrada, aceite.
-6. Clique em **Copiar convite**. Envie só para essa pessoa, por um meio que com certeza funcione lá, por exemplo e-mail. Nunca publique o convite em um grupo de conversa: quem tiver o convite pode usar a sua internet.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Compartilhar minha internet**.
+3. Confira os três números: 2000 MB por dia, 30 dias e uma pessoa. Você pode deixar assim.
+4. Pressione **Ver o que vai mudar**. O aplicativo mostra quais portas serão abertas neste computador.
+5. Marque **Confio nessas pessoas e entendo o risco** e pressione **Começar a compartilhar**.
+6. O Windows ou o macOS pergunta se pode aceitar conexões. Permita.
+7. Pressione **Copiar convite** e envie o convite somente para essa pessoa, usando algo que funcione com certeza onde ela está, como o e-mail.
 
-<!-- screenshot: ../assets/screenshots/open/help-sharing.pt.png | alt: O compartilhamento está ativado, com os botões Copiar convite e Parar de compartilhar -->
+<img src="../assets/screenshots/open/help-sharing.webp" alt="Compartilhamento ativo, com os botões Copiar convite e Parar de compartilhar" width="440">
 
-## O que o seu parente precisa fazer
+Nunca publique o convite num grupo: qualquer pessoa com o convite pode usar a sua internet. Não deixe o computador entrar em suspensão. Para encerrar, pressione **Parar de compartilhar**.
 
-1. Em **Internet aberta**, clique em **Opções sem chave própria** e depois em **Um convite de alguém próximo**.
-2. Cole o convite inteiro, clique em **Adicionar** e depois em **Conectar**.
+## O que a outra pessoa faz
 
-No celular, o convite é uma chave comum: veja [Android](phone-android.pt.md) ou [iPhone](phone-iphone.pt.md). O seu parente não tem o aplicativo e não consegue baixar? [Passe para ele sem internet](without-internet.pt.md).
+1. Escolha **Internet** à esquerda e pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Internet de alguém próximo**.
+2. Cole o convite inteiro e pressione **Adicionar**.
+3. Volte à primeira página e pressione **Conectar**.
 
-Não deixe o seu computador entrar em repouso. Para encerrar, clique em **Parar de compartilhar**.
+Em um celular Android, toque em **Mais**, depois em **Meu proxy** e cole o convite ali. No iPhone, siga o [terceiro método](phone-iphone.pt.md#3-com-meu-próprio-proxy). A pessoa não tem o aplicativo e não consegue baixá-lo? [Passe o aplicativo adiante sem internet](without-internet.pt.md).
 
-## Se não deu certo
+## Se não funcionou
 
-- **“Seu provedor não deixa que se conectem a este computador de fora.”** Muitos provedores colocam várias casas atrás de um só endereço. Alugue [seu próprio servidor](own-server.pt.md) e envie ao seu parente uma chave desse servidor.
-- **Funcionava e parou.** O endereço de internet da sua casa provavelmente mudou. Clique em **Copiar convite** ao lado do nome do convidado e envie de novo.
-- **Está lento.** Cada página passa duas vezes pela sua conexão, na entrada e na saída.
-- **Vocês dois moram onde os sites são bloqueados.** Compartilhar não vai ajudar. Se você tem uma chave que funciona, [passe-a adiante](without-internet.pt.md).
+- **“Seu provedor não permite que outras pessoas se conectem a este computador.”** Muitos provedores colocam várias casas no mesmo endereço. Alugue [seu próprio servidor](own-server.pt.md) e envie um link para a pessoa.
+- **Funcionou, mas depois parou.** O computador ou o aplicativo foi reiniciado? Abra o mesmo lugar, pressione **Ver o que vai mudar**, marque a caixa e pressione **Começar a compartilhar** de novo. Em geral, o convite antigo continua válido. Se isso não ajudar, talvez o endereço de internet da sua casa tenha mudado: pressione **Copiar convite** e envie novamente.
+- **Está lento.** Cada página passa duas vezes pela sua conexão, na ida e na volta.
+- **Vocês dois moram onde os sites são bloqueados.** Compartilhar não vai ajudar. Se você tem um servidor que funciona, [passe-o adiante](without-internet.pt.md).
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

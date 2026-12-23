@@ -1,4 +1,4 @@
-"""Opt-in real gh integration. See docs/signing.md for the public inputs."""
+"""Opt-in real gh integration. See docs/development/signing.md for the public inputs."""
 import hashlib
 import json
 import os

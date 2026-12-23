@@ -15,13 +15,13 @@ STATES = {
 
 class FeatureMap(unittest.TestCase):
     def test_each_requirement_has_one_matching_status_and_link(self):
-        raw = (DOCS / 'roadmap-data.js').read_text(encoding='utf-8')
+        raw = (DOCS / 'development/roadmap-data.js').read_text(encoding='utf-8')
         items = json.loads(raw.removeprefix('const roadmapItems = ').removesuffix(';\n'))
         indexed = {item['id']: item for item in items}
         self.assertEqual(len(items), len(indexed))
         totals = Counter()
-        for prefix, filename in [('core', 'roadmap.ru.md'), ('extra', 'roadmap-2.ru.md'),
-                                 ('vpn', 'vpn-roadmap.ru.md')]:
+        for prefix, filename in [('core', 'development/roadmap.ru.md'), ('extra', 'development/roadmap-2.ru.md'),
+                                 ('vpn', 'development/vpn-roadmap.ru.md')]:
             source = (DOCS / filename).read_text(encoding='utf-8')
             for number, status, text in re.findall(r'^\| ([^|]+?) \| ([^|]+?) \| (.*) \|$', source, re.M):
                 if status not in STATES:
@@ -37,18 +37,18 @@ class FeatureMap(unittest.TestCase):
                         self.assertTrue(item['todo'].strip())
                     if 'guide' in item:
                         self.assertRegex(item['guide'], r'^[A-Za-z0-9._-]+\.md$')
-                        self.assertTrue((DOCS / item['guide']).is_file())
+                        self.assertEqual(len(list(DOCS.rglob(item['guide']))), 1, item['guide'])
                     totals[status] += 1
         self.assertFalse(indexed)
         self.assertEqual(len(items), 196)
         self.assertEqual(sum(item['id'].startswith('vpn-v') for item in items), 31)
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
-        self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'implementation.ru.md').read_text(encoding='utf-8'))
+        self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 
-    def test_map_is_linked_from_both_manuals_and_readmes(self):
-        for file in ('manual.ru.md', 'manual.en.md', '../README.md', '../README.ru.md', 'next.md'):
+    def test_the_history_is_linked_from_both_manuals(self):
+        for file in ('program/manual.ru.md', 'program/manual.en.md', 'development/next.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
-        html = (DOCS / 'roadmap.html').read_text(encoding='utf-8')
+        html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):
-            self.assertIn(f'"{file}"', html)
-            self.assertTrue((DOCS / file).is_file())
+            self.assertIn(f'"development/{file}"', html)
+            self.assertTrue((DOCS / 'development' / file).is_file())

@@ -1,55 +1,72 @@
 ---
 layout: guide
 lang: it
-title: "Collegare un iPhone"
-description: "Passa una chiave dal computer all’iPhone inquadrando un codice."
+title: "Connetti un iPhone: tre modi"
+description: "Con server gratuiti dal computer, senza app sulla stessa rete Wi-Fi o con un proxy personale."
 entrance: open
-order: 6
+order: 3
 ---
 
-# Collegare un iPhone
+# Connetti un iPhone: tre modi
 
 [English](phone-iphone.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Serve una versione successiva alla 3.3.3.** Il numero è in fondo alla pagina dell’app. Se nell’[elenco delle versioni](https://github.com/DavidVoitenko/proxy-workbench/releases) non c’è niente di più recente, questi pulsanti non sono ancora nell’app.
-<!-- {% endcomment %} -->
+Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Devono essere collegati alla stessa rete Wi-Fi.
 
-**Senza [una chiave](i-have-a-key.it.md) un iPhone non si può collegare.** Proxy Workbench non ha una sua app per iPhone. Il computer mostra un codice e un’app dell’App Store lo legge. Dopo, il telefono funziona senza il computer.
+**Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Connetti un telefono**, poi **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
-**Il pulsante che ti serve: Mostra codice QR**
+| | Cosa serve | Funziona fuori casa |
+| --- | --- | --- |
+| [1. Con server gratuiti](#1-con-server-gratuiti) | Niente di tuo | Sì, finché i server disponibili funzionano |
+| [2. Senza app, con questa rete Wi-Fi](#2-senza-app-con-questa-rete-wi-fi) | Un computer sempre acceso | No |
+| [3. Con il mio proxy](#3-con-il-mio-proxy) | Un proxy che hai comprato | Sì |
 
-## Cosa fare
+## 1. Con server gratuiti
 
-1. Sull’iPhone installa un’app dell’[elenco qui sotto](#quale-app-installare). Confronta il nome dello sviluppatore: ci sono imitazioni.
-2. Sul computer apri Proxy Workbench. Scegli **Internet aperto**, poi **Il telefono e altre persone** e **Connetti un telefono**.
-3. In **App sul telefono** scegli la stessa app dall’elenco per iPhone. In **Chiave** scegli la tua chiave.
-4. Premi **Mostra codice QR**. Compare un quadrato bianco e nero.
-5. Apri l’app sul telefono, tocca il segno più e scegli di scansionare un codice. Inquadra il quadrato con la fotocamera.
-6. Attiva la connessione in quell’app. L’iPhone chiede se può aggiungere una configurazione VPN. Dai il permesso.
+1. Sul computer scegli **Con server gratuiti** e premi **Trova server e mostra il codice**. Il computer cerca e controlla i server gratuiti, poi mostra un codice.
+2. Inquadra il codice con la fotocamera dell’iPhone e apri la pagina. Safari avvisa che la connessione non è privata. È normale: la pagina è sul tuo computer. Tocca **Mostra dettagli**, poi **visita questo sito web**.
+3. La pagina compila i campi da sola. Se ti chiede un codice, inserisci quello mostrato dal computer e tocca **Ricevi**.
+4. Tocca **Installa** accanto al nome dell’app e scaricala dall’App Store.
+5. Torna alla pagina e tocca **Aggiungi a** accanto allo stesso nome.
+6. Nell’app attiva la connessione. L’iPhone ti chiede di configurare la VPN: tocca **Consenti**.
 7. Apri il sito che prima non si apriva.
 
-<!-- screenshot: ../assets/screenshots/open/phone-qr.it.png | alt: Il computer mostra un codice QR con una chiave per il telefono -->
+<img src="../assets/screenshots/open/phone-qr.webp" alt="Il computer mostra un codice per l’iPhone" width="440">
 
-## Quale app installare
+L’elenco sul telefono si aggiorna da solo mentre il computer è acceso e i due dispositivi sono sulla stessa rete Wi-Fi. Fuori casa resta l’ultimo elenco e i server gratuiti smettono presto di funzionare.
 
-- **Hiddify Proxy & VPN**, sviluppatore Holistic Resilience. Gratuita, scansiona il codice.
-- **Happ - Proxy Utility**, sviluppatore Flyfrog LLC. Gratuita, scansiona il codice.
-- **Streisand**, sviluppatore ARCADIA ODYSSEY INC. Gratuita, scansiona il codice.
-- **Shadowrocket**, sviluppatore Shadow Launch Technology Limited. $2.99, scansiona il codice. C’è anche nell’App Store russo.
-- **Karing**, sviluppatore Supernova Nebula LLC. Gratuita, la chiave si incolla. C’è anche nell’App Store russo.
+Questi server sono gestiti da sconosciuti, che vedono quali siti apri. Non inserire password e non aprire la banca tramite loro.
 
-È quello che mostravano l’App Store americano e quello russo il 22 dicembre 2026. Il prezzo è quello americano.
+## 2. Senza app, con questa rete Wi-Fi
 
-> Il codice è la tua chiave. Non mostrarlo a estranei e non pubblicarne una foto. Queste app le fanno altre persone e questo progetto non le controlla.
+1. Sul computer premi **Connetti** e aspetta di vedere **Sei connesso**.
+2. Scegli **Senza app, con questo Wi-Fi**. Vedrai un codice.
+3. Scansionalo con l’iPhone e tocca **Copia l’indirizzo** nella pagina.
+4. Sull’iPhone apri **Impostazioni → Wi-Fi** e tocca la «i» accanto alla tua rete.
+5. In fondo, apri **Configura proxy**, scegli **Automatico**, incolla l’indirizzo in **URL** e tocca **Salva**.
+6. Torna alla pagina e tocca **Controlla**.
+
+Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcune app di messaggistica passano fuori dal computer. Telegram ha un pulsante apposito nella stessa pagina. Funziona su un solo telefono e scade dopo due ore, oppure dopo circa un minuto e mezzo dalla disconnessione del computer. L’iPhone non te lo segnala: poi si collega direttamente a internet e i siti vedono il tuo indirizzo. Per continuare, mostra un nuovo codice e inserisci il nuovo indirizzo.
+
+**Quando hai finito,** scegli **Spento** nella stessa schermata. Altrimenti, quando il computer è spento, i siti saranno molto lenti o non si apriranno.
+
+## 3. Con il mio proxy
+
+1. Sul computer [aggiungi il proxy](own-proxy.it.md) e connettiti.
+2. Premi **Connetti un telefono**, poi **iPhone** e **Con il mio server**. Vedrai un codice.
+3. Sull’iPhone segui i passaggi dal 2 al 7 del primo metodo.
+
+Da quel momento il telefono funziona senza il computer. Il codice dà accesso al tuo proxy: non mostrarlo a sconosciuti. Anche un link del [tuo server](i-have-a-key.it.md) si trasferisce al telefono allo stesso modo.
 
 ## Se non ha funzionato
 
-- **Non c’è nessun codice.** Per Karing il computer non lo mostra. Mandati la chiave, per esempio via email, e copiala sull’iPhone. In Karing apri le impostazioni, aggiungi una configurazione, incolla la chiave, torna indietro e connettiti.
-- **Non hai un computer.** Copia la chiave sull’iPhone e incollala allo stesso modo in una di queste app.
-- **Nell’App Store questa app non c’è.** Prendine un’altra dall’elenco.
-- **Un’app gratuita chiede subito soldi.** Probabilmente è quella sbagliata. Confronta lo sviluppatore.
-- **«Chiavi non supportate da questa app».** Scegli un’altra app o un’altra chiave.
-- **Il telefono si connette, ma i siti non si aprono.** Prova un’altra chiave. Se si aprono solo banche e servizi pubblici, leggi [Si aprono solo pochi siti consentiti](allowed-sites-only.it.md).
+- **La pagina non si apre sul telefono.** Controlla che sia sulla stessa rete Wi-Fi. Spesso una rete per gli ospiti separa i dispositivi.
+- **Nell’App Store non trovi l’app.** La selezione dipende dal paese del tuo account. Sul computer premi **Scegli un’altra app**.
+- **L’app chiede subito di pagare.** Confronta il nome dello sviluppatore con quello sulla pagina: esistono app simili. Anche alcune app affidabili sono a pagamento, quindi puoi sceglierne un’altra.
+- **Il telefono è connesso, ma i siti non si aprono.** Mostra di nuovo il codice e trasferisci un elenco aggiornato, oppure prova il secondo metodo.
+- **Il tuo proxy non è compatibile.** Il computer te lo dice e spiega il motivo. Premi **Scegli un’altra app**.
+- **Non hai un computer.** Per il primo e il terzo metodo basta il computer di qualcuno vicino a te: serve solo una volta.
+
+Queste app sono create da altre persone e il progetto non può controllarle.
 
 Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

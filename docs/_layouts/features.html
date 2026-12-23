@@ -2,65 +2,42 @@
 layout: base
 ---
 {%- comment -%}
-Reads _data/features.yml:
-  groups:     [{id, title: {en, ru, …}}], in the order of the page
-  functions:  [{id, entrance: open|proxies|both, group: <id of a group>, title: {en, ru, …},
-                benefit: {en, ru, …}, platforms: [..], needs: nothing|key|own_server,
-                status: released|next|simulated_only, since: "3.3.0", guide: start/no-key}]
-Without that file the page shows the short lists from _data/site/<lang>.yml.
-The filter is made of radio buttons and CSS. The script only adds the search.
+Every function with its guide, from docs/_data/front.json: packaging/readme/build.py writes it
+from the strings of the README. The filter is made of radio buttons and CSS, the script only adds the search.
 {%- endcomment -%}
 {%- include setup.html -%}
 {%- assign p = t.features -%}
-{%- assign functions = site.data.features.functions -%}
 <main>
   <section class="opening site-wrap">
-    <h1>{{ p.heading }}</h1>
+    <h1>{{ f["features.title"] }}</h1>
     <p class="lead">{{ p.lead }}</p>
   </section>
-  {% if functions %}
   <div class="filter site-wrap" id="list">
     <input class="site-hidden" type="radio" name="job" id="job-all" autocomplete="off" checked>
     <input class="site-hidden" type="radio" name="job" id="job-open" autocomplete="off">
     <input class="site-hidden" type="radio" name="job" id="job-proxies" autocomplete="off">
-    <input class="site-hidden" type="checkbox" id="only-released" autocomplete="off">
     <div class="filter-bar" role="group" aria-label="{{ p.filter }}">
       <label for="job-all">{{ p.all }}</label>
       <label for="job-open">{{ t.jobs.open }}</label>
       <label for="job-proxies">{{ t.jobs.proxies }}</label>
-      <label for="only-released" class="tick">{% include text.html s=p.released %}</label>
       <input type="search" id="find" placeholder="{{ p.search }}" aria-label="{{ p.search }}" autocomplete="off" hidden>
     </div>
     <p id="found" role="status" class="site-hidden" data-found="{{ p.found }}" data-none="{{ p.none }}"></p>
-    {%- for group in site.data.features.groups %}
-      {%- assign rows = functions | where: "group", group.id %}
-      {%- if rows.size > 0 %}
-      {%- capture has -%}
-        {%- for item in rows -%}
-          {%- if item.entrance != "proxies" %} has-open{% if item.status == "released" %} has-open-released{% endif %}{% endif -%}
-          {%- if item.entrance != "open" %} has-proxies{% if item.status == "released" %} has-proxies-released{% endif %}{% endif -%}
-          {%- if item.status == "released" %} has-released{% endif -%}
-        {%- endfor -%}
-      {%- endcapture %}
-    <section class="group{% assign has = has | split: ' ' | uniq %}{% for name in has %}{% unless name == '' %} {{ name }}{% endunless %}{% endfor %}" id="{{ group.id }}">
-      <h2>{{ group.title[lang] | default: group.title.en }}</h2>
+    {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}{% capture note %}{{ part.id }}.note{% endcapture %}
+    {%- if part.expert and level != true %}{% assign level = true %}
+    <h2 class="level" id="experts">{{ f["expert.title"] }}</h2>
+    {%- elsif forloop.first %}
+    <h2 class="level">{{ f["easy.title"] }}</h2>
+    {%- endif %}
+    <section class="group{% unless 'find proof address export auto' contains part.id %} has-open{% endunless %}{% if 'find proof address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
+      <h2>{{ f[title] }}</h2>
       <ul class="functions">
-        {%- for item in rows %}
-        <li id="{{ item.id }}" class="{% if item.entrance == 'both' %}is-open is-proxies{% else %}is-{{ item.entrance }}{% endif %} is-{{ item.status }}">
-          {%- assign url = "" -%}
-          {%- if item.guide %}{% assign guide = item.guide | remove: ".md" | remove: "docs/" %}{% include link.html path=guide %}{% endif -%}
-          {%- assign name = item.title[lang] | default: item.title.en %}
-          <h3>{% if url == "" %}{{ name }}{% else %}<a href="{{ url }}">{{ name }}</a>{% endif %}{% unless item.status == "released" %} <span class="site-tag">{{ p.status[item.status] | default: item.status }}</span>{% endunless %}</h3>
-          <p>{% assign benefit = item.benefit[lang] | default: item.benefit.en %}{% include text.html s=benefit %}</p>
-          <p class="small">
-            {%- if item.needs %}{% assign need = item.needs | join: "" | replace: " ", "_" %}{% if need != "nothing" %}{{ p.needs }}: {{ p.need[need] | default: item.needs }}. {% endif %}{% endif -%}
-            {%- if item.platforms.size > 0 %}{{ p.works_on }}: {{ item.platforms | join: ", " }}{% if item.since and item.status == "released" %}, {{ p.since }} {{ item.since }}{% endif %}{% endif -%}
-          </p>
-        </li>
+        {%- for key in part.lines %}
+        <li id="{{ key | replace: '.', '-' }}">{% include line.html key=key %}</li>
         {%- endfor %}
       </ul>
+      {% if part.note %}<p class="small">{% include line.html key=note %}</p>{% endif %}
     </section>
-      {%- endif %}
     {%- endfor %}
   </div>
   <script>
@@ -80,22 +57,7 @@ The filter is made of radio buttons and CSS. The script only adds the search.
       document.querySelector('.filter').addEventListener('change', update);
     })();
   </script>
-  {% else %}
-  <div class="site-wrap pair" id="list">
-    <section class="is-open" id="open" aria-labelledby="short-open">
-      <h2 id="short-open">{{ t.jobs.open }}</h2>
-      {% include next-note.html %}
-      <ul class="plain">{% for item in p.short_open %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
-      {% include link.html path="open" %}<p><a href="{{ url }}">{{ t.home.open.button }}</a></p>
-    </section>
-    <section class="is-proxies" id="proxies" aria-labelledby="short-proxies">
-      <h2 id="short-proxies">{{ t.jobs.proxies }}</h2>
-      <ul class="plain">{% for item in p.short_proxies %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
-      {% include link.html path="proxies" %}<p><a href="{{ url }}">{{ t.home.proxies.button }}</a></p>
-    </section>
-  </div>
-  {% endif %}
   <section class="site-wrap block">
-    <div class="aside"><h2>{{ p.map_heading }}</h2><p>{{ p.map_text }}</p><p><a class="button quiet" href="{{ '/roadmap.html' | relative_url }}" hreflang="ru">{{ p.map }}</a></p></div>
+    <div class="card"><h2>{{ p.map_heading }}</h2><p>{{ p.map_text }}</p><p>{% include link.html path="functions" %}<a class="button quiet" href="{{ url }}">{{ p.map }}</a></p></div>
   </section>
 </main>

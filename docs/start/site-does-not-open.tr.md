@@ -2,49 +2,45 @@
 layout: guide
 lang: tr
 title: "Bir site veya mesajlaşma uygulaması açılmıyor"
-description: "Adresi yazın, neyin engel olduğunu öğrenin ve işe yarayabilecek tek bir düğme görün."
+description: "Adresi yazın, sorunu öğrenin ve işe yarayabilecek bir düğmeye basın."
 entrance: open
-order: 1
+order: 9
 ---
 
 # Bir site veya mesajlaşma uygulaması açılmıyor
 
 [English](site-does-not-open.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **3.3.3'ten yeni bir sürüm gerekiyor.** Sürüm numarası, uygulama sayfasının en altında yazar. [Sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) daha yenisi yoksa bu düğmeler uygulamaya henüz gelmemiş demektir.
-<!-- {% endcomment %} -->
+Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme önerir.
 
-Adresi yazın. Uygulama neyin engel olduğunu bulur ve işe yarayabilecek tek bir düğme önerir. Bu sayfa bilgisayar içindir. Telefondaysanız [Android](phone-android.tr.md) veya [iPhone](phone-iphone.tr.md) sayfasından başlayın.
-
-**Size gereken düğme: Öğren**
+**Size gereken düğme: Bir site açılmıyor mu?**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın. Tarayıcınızda bir sayfa olarak görünür. Uygulama sizde henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenle açın](../download-warnings.md#if-your-system-warns-about-a-download).
-2. Solda **Açık internet** bölümünü seçin. İlk seferinde uygulama ne yapmak istediğinizi sorar: **Engellenen siteleri açmak** seçeneğine tıklayın.
-3. **Bu site neden açılmıyor?** düğmesine tıklayın. Adres için bir kutu çıkar.
-4. **Site adresi** alanına siteyi yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
-5. **Öğren** düğmesine tıklayın. Kısa bir süre sonra nedenini sade sözlerle, altında da yeşil bir düğme görürsünüz.
-6. O yeşil düğmeye tıklayın ve yanındaki mesajda yazanı yapın.
-7. Sitenin sayfasını yenileyin.
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunun. Siteyi yazıp **Test** düğmesine dokunun; uygulama ne yapacağınızı söyler.
+2. **Bir site açılmıyor mu?** düğmesine basın.
+3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
+4. **Öğren** düğmesine basın. Kısa süre sonra, örneğin **Ağınız bu siteyi engelliyor** gibi sade bir açıklama görürsünüz.
+5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden aç** yazabilir.
+6. Siteyi yenileyin.
 
-<!-- screenshot: ../assets/screenshots/open/why-result.png | alt: Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme -->
+<img src="../assets/screenshots/open/why-result.webp" alt="Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme" width="440">
 
-## Hangi düğmeyi görebilirsiniz
+## Hangi düğme çıkabilir
 
-- **Siteyi sunucusuz aç.** Uygulama, engeli aşmak için ücretsiz bir yol arar. Yolun açık olduğu yazınca **Tarayıcı ve programların çoğu için kullan** düğmesine tıklayın.
-- **Anahtar ekle.** Bu site yalnızca başka bir ülkedeki bir sunucu üzerinden açılır. [Anahtarım var](i-have-a-key.tr.md) · [Anahtarım yok](no-key.tr.md)
-- **Bağlantı üzerinden aç.** Zaten bir anahtarınız var, uygulama onu kullanacak.
-- **IP adresini değiştir.** Ağda sorun yok. Sizi kabul etmeyen, sitenin kendisi.
+- **Sunucu üzerinden aç.** Site burada engellenmiş. Uygulama bağlanıp siteyi açar.
+- **Siteyi sunucusuz aç**, **Diğer yollar** altında. Uygulama, arada sunucu olmadan engeli aşmanın ücretsiz bir yolunu arar. Bu durumda site kendi adresinizi görür.
+- **IP adresini değiştir** veya kendi sunucunuz yoksa **Kendi sunucum olmadan yollar**. Ağda sorun yok; site sizi kabul etmiyor. Başka bir adres işe yarayabilir.
+
+**Bilmeniz gereken bir şey var.** Siteyi denetlemek için uygulama ona bilgisayarınızdan istek gönderir. Ağınız bunu normal bir ziyaret gibi görür.
 
 ## İşe yaramadıysa
 
-- **“Site buradan açılıyor.”** Ağınız onu engellemiyor. Sayfayı yenileyin veya tarayıcı eklentilerini kapatın.
-- **Site açılıyor ama mesajlaşma uygulaması açılmıyor.** Mesajlaşma uygulaması başka adresler de kullanır. [Anahtarla bağlanın](i-have-a-key.tr.md).
-- **“Bu bir tahmin.”** Bazı denemeler yanıtsız kaldı. Bir dakika bekleyip yeniden **Öğren** düğmesine tıklayın.
-- **Yalnızca bankalar ve devlet hizmetleri açılıyor.** [Yalnızca izin verilen birkaç site açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
-- **Solda “Açık internet” yok.** Bu bölüm yalnızca 3.3.3'ten yeni sürümlerde bulunur. Sizdeki sürümün numarası, uygulama sayfasının en altında yazar. Yeni sürümler [sürümler listesinde](https://github.com/DavidVoitenko/proxy-workbench/releases) yayımlanır.
-- **Başka bir şey.** [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) sayfasını okuyun.
+- **“Site buradan açılıyor.”** Ağınız siteyi engellemiyor. Sayfayı yenileyin veya tarayıcı eklentilerini kapatın.
+- **Site açılıyor ama mesajlaşma uygulaması açılmıyor.** Mesajlaşma uygulaması başka adresler de kullanır. [Bağlan](connect.tr.md) düğmesine basın.
+- **“Bu bir tahmin.”** Bazı denemeler yanıt vermedi. Bir dakika bekleyip **Öğren** düğmesine yeniden basın.
+- **Yalnızca bankalar gibi birkaç site açılıyor.** [Yalnızca izin verilen siteler açılıyor](allowed-sites-only.tr.md) sayfasını okuyun.
+- **Bir yapay zekâ hizmeti sizi kabul etmiyor.** [ChatGPT ve diğer yapay zekâ hizmetleri](ai-services.tr.md) sayfasına bakın.
+- **Başka bir sorun var.** [Çalışmıyor: şimdi ne yapmalı](it-does-not-work.tr.md) sayfasını okuyun.
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

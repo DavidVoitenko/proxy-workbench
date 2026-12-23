@@ -1,51 +1,72 @@
 ---
 layout: guide
 lang: de
-title: "Nur wenige erlaubte Webseiten lassen sich öffnen"
-description: "Finden Sie heraus, ob Ihr Netz eine Liste erlaubter Webseiten hat und was Sie dann tun können."
+title: "Es öffnen sich nur erlaubte Webseiten"
+description: "Finden Sie heraus, ob Ihr Netz nur bestimmte Webseiten durchlässt und was Sie noch versuchen können."
 entrance: open
-order: 9
+order: 10
 ---
 
-# Nur wenige erlaubte Webseiten lassen sich öffnen
+# Es öffnen sich nur erlaubte Webseiten
 
 [English](allowed-sites-only.md)
 
-<!-- {% comment %} The site shows its own note about the version here. -->
-> **Sie brauchen eine neuere Version als 3.3.3.** Die Nummer steht ganz unten auf der Seite der App. Gibt es in der [Liste der Versionen](https://github.com/DavidVoitenko/proxy-workbench/releases) nichts Neueres, sind diese Knöpfe noch nicht in der App.
-<!-- {% endcomment %} -->
+In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Beispiel von Banken, Behörden und einigen großen Firmen. Andere Seiten bleiben stumm. Auch gewöhnliche Server sind nicht erreichbar. Das kommt besonders häufig in Mobilfunknetzen vor.
 
-In manchen Mobilfunknetzen öffnen sich nur Webseiten, die auf einer Liste erlaubter Seiten stehen: Behörden, Banken, ein paar große Firmen. Alles andere antwortet nicht, auch gewöhnliche Schlüssel nicht.
-
-**Niemand kann garantieren, dass Sie aus so einem Netz herauskommen, auch diese App nicht.** Es kommt auf eines an: ob das Netz die Adresse des **Eingangsservers** durchlässt. Das ist der erste Server, zu dem Ihre Verbindung geht. Die Antwort hängt vom Netzbetreiber und von der Region ab und kann sich innerhalb eines Tages ändern.
+**Niemand kann versprechen, dass Sie aus so einem Netz herauskommen. Auch diese App nicht.** Es hängt vom Anbieter und von der Region ab und kann sich innerhalb eines Tages ändern.
 
 **Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Webseiten laden**
 
-## Was Sie zuerst prüfen
+## Auf einem Android-Handy
 
-1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann in den Einstellungen den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Wählen Sie am Computer Ihr Handy in der Liste der WLAN-Netze aus. Der Computer nutzt jetzt das mobile Internet.
-2. Wählen Sie in Proxy Workbench **Offenes Internet** und klicken Sie auf **Warum öffnet sich diese Website nicht?**
-3. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
+Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
 
-<!-- screenshot: ../assets/screenshots/open/allowed-check.png | alt: Die Antwort auf die Frage, ob es eine Liste erlaubter Webseiten gibt -->
+1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**
+3. Öffnen Sie **Mehr erfahren** und tippen Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden**.
+4. Lesen Sie die Antwort.
+   - **„Andere Webseiten laden auch. Dieses Netz hat keine Liste erlaubter Seiten“**. Tippen Sie auf **Start** und **Verbinden**. Das genügt.
+   - **„In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause“**. Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und tippen Sie auf **Verbinden**.
+6. Sie haben kein anderes Netz? Tippen Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
-- **„Dieses Netz hat keine Liste erlaubter Seiten.“** Ein [gewöhnlicher Schlüssel](i-have-a-key.de.md) genügt.
-- **„In diesem Netz laden gerade nur erlaubte Webseiten.“** Versuchen Sie es zuerst in einem anderen Netz. Im Internet zu Hause gibt es so eine Liste oft nicht. Sie haben kein anderes Netz? Bitten Sie die Person, von der Sie den Schlüssel haben, um einen, der für solche Listen gemacht ist.
+**Im Voraus vorbereiten**. Erlauben Sie kostenlose Server einmal mit **Verstanden, verbinden** und öffnen Sie die App ab und zu im WLAN. Einmal am Tag erneuert sie ihren Vorrat mit bis zu 100 erreichbaren Servern, sofern es Listen für so ein Netz gibt.
 
-Sie haben keinen Computer? Wenn sich am Handy Ihre Bank öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach einer solchen Liste aus.
+## Am Computer
 
-## Bevor Sie für einen eigenen Eingangsserver bezahlen
+1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
+2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+3. Klicken Sie auf **Eine Seite öffnet sich nicht?**
+4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
+   - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
+   - **„In diesem Netz öffnen sich derzeit nur Webseiten aus einer genehmigten Liste.“** Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Bisher kennt die App die erlaubten Webseiten nur für ein Land. In anderen Ländern prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
+6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
-- **Was es kostet.** Sie bezahlen zwei Server, einen im Ausland und einen im eigenen Land. Auch jede Adresse, die nicht durchkommt, kostet Geld. Mieten Sie stundenweise und setzen Sie sich eine Grenze.
-- **Wer dann weiß, wer Sie sind.** Die Firma im Land, die den Server vermietet, weiß, wer ihn mietet, und kann es den Behörden sagen. Die App kann das nicht verbergen. In Russland sind diese Firmen seit Dezember 2023 [verpflichtet, ihre Kunden zu identifizieren](https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-29112023-n-2011-ob-utverzhdenii/).
-- **Die Chancen sind vielleicht kleiner als früher.** Im Januar 2026 [berichtete die Presse](https://kod.ru/vpn-fail-bely-spisok), dass viele solcher Server nicht mehr funktionieren. Der Grund wurde nicht offiziell bestätigt.
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Die Antwort auf die Prüfung, ob es eine Liste erlaubter Webseiten gibt" width="440">
 
-Sie möchten es trotzdem versuchen? Dann lesen Sie weiter unter [Ein eigener Eingangsserver](own-entry-server.de.md).
+Sie haben ein iPhone und keinen Computer zur Hand? Wenn sich Ihre Bank am Handy öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach so einer Liste aus.
+
+## Bereiten Sie sich vor, solange das Internet noch offen ist
+
+In so einem Netz kann nichts mehr heruntergeladen werden. Deshalb speichert die App auf dem Computer Server im Voraus.
+
+1. Klicken Sie einmal auf **Verbinden** und erlauben Sie kostenlose Server mit **Verstanden, verbinden**.
+2. Starten Sie die App von Zeit zu Zeit. Einmal am Tag füllt sie den Vorrat mit bis zu 200 erreichbaren Servern auf und speichert sie auf Ihrem Computer.
+3. Geben Sie den Vorrat auch jemandem aus Ihrem Umfeld: [Geben Sie die App ohne Internet weiter](without-internet.de.md).
+
+Solange das Netz noch offen ist, weiß niemand, welche dieser Server später durchkommen. Manche funktionieren, manchmal keiner.
+
+## Der letzte Weg: ein eigener Eingangsserver
+
+Sie mieten zwei Server: einen im Ausland und einen im eigenen Land. Das kostet Geld. Auch jede Adresse, die nicht durchkommt, kostet Geld. Der Hosting-Anbieter im eigenen Land weiß, wer den Server mietet, und muss es möglicherweise den Behörden mitteilen. Die Regeln sind von Land zu Land verschieden. Informieren Sie sich zuerst über die Regeln bei Ihnen. [So funktioniert es](own-entry-server.de.md)
 
 ## Wenn es nicht geklappt hat
 
-- **Die Prüfung gibt keine klare Antwort.** Warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
-- **Gestern ging es noch.** Die Liste ändert sich. Prüfen Sie noch einmal und probieren Sie auch das andere Netz wieder aus.
-- **Sie möchten nur anrufen oder schreiben.** Normale Anrufe und SMS brauchen kein Internet.
+- **Die Prüfung ist nicht eindeutig.** Das ist in den meisten Ländern bisher normal. Prüfen Sie es wie oben selbst. Andernfalls warten Sie ein paar Minuten und versuchen Sie es noch einmal. Die Beschränkungen kommen und gehen.
+- **Gestern ging es noch.** Die Liste ändert sich. Versuchen Sie es noch einmal über das andere Netz.
+- **Sie möchten nur telefonieren oder schreiben.** Für normale Anrufe und SMS brauchen Sie kein Internet.
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

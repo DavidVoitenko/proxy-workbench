@@ -13,28 +13,28 @@ The format follows Keep a Changelog and semantic versioning.
 
 **Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
 
-Откройте программу и нажмите **Подключить**. Она сама найдёт бесплатный сервер, проверит, что заблокированные сайты открываются, и только потом подключит вас. Есть свой прокси? Вставьте строку от продавца, и он всегда будет первым. [С чего начать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.ru.md).
+Откройте программу и нажмите **Подключить**. Она сама ищет бесплатный сервер. На компьютере она сначала проверяет, что через него открываются заблокированные сайты, на телефоне, что через него есть интернет, и только потом подключает вас. Есть свой прокси? Вставьте строку от продавца, и он всегда будет первым. [С чего начать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.ru.md).
 
 **VPN**
 
 - **Одна кнопка на компьютере и на Android.** Если сервер перестал отвечать, программа сама перейдёт на следующий. Серверы других людей включаются только с вашего согласия.
-- **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и скорость и говорит, видят ли сайты ваш настоящий адрес.
+- **Страны.** Выберите страну или оставьте «Самая быстрая». Программа показывает страну и то, как быстро отвечает сервер, и предупреждает, когда сайты видят ваш настоящий адрес.
 - **Весь компьютер или только нужное.** Все программы, выбранные сайты или всё, кроме банка. [Как выбрать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.ru.md).
 - **iPhone без нашего приложения.** Три способа, всё готовит компьютер, а телефон сканирует один код. [Подключить iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.ru.md).
 - **Нейросети.** Программа проверяет, пускают ли ваш адрес ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, и находит сервер, с которым пускают. [Подробнее](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.ru.md).
-- **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Распознать такую сеть она пока умеет только в одной стране. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
+- **Сети, где открываются только некоторые сайты.** Там уже ничего не скачать, поэтому программа заранее хранит запас живых серверов и пробует его в любой сети с ограничениями. Разрешённые сайты она знает пока для трёх стран, в остальных ответ может быть неясным. [Как подготовиться](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.ru.md).
 - **Когда обычный VPN заблокирован:** обход без сервера, маскировка соединения, Tor, Cloudflare WARP, туннели через DNS и TURN.
 
 **Прокси**
 
-- **Кнопка «Найти» начинает с лучшего.** Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама. Если интернет не успевает, проверка замедляется.
-- **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси с поддельным сертификатом отбрасываются. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
+- **Кнопка «Найти» начинает с лучшего.** 20 рабочих прокси нашлись за 4–5 секунд, в версии 3.3.3 на это уходило 10–31 (наш замер на домашнем интернете). Сначала читаются 13 лучших списков и проверяются адреса, которые назвали сразу несколько из них. Всего включено 112 живых списков, повторы программа убирает сама. Если интернет не успевает, проверка замедляется.
+- **VPN через прокси.** Назовите сайты. Программа найдёт бесплатные прокси или возьмёт ваши, проверит эти сайты и только тогда подключится. Прокси, пойманный на подмене сертификата, отбрасывается. [Как это работает](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.ru.md).
 - **Прокси в любом виде.** Вставьте то, что прислал продавец: строку, таблицу, карточку или ссылку Telegram. Если прокси не работает, программа назовёт причину. [Подключить свой прокси](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.ru.md).
 - **Один адрес для программ и скриптов.** Адрес, логин и пароль вводятся один раз. Он может сам менять прокси при ошибках или по времени, а по вашей просьбе сразу. Есть выгрузка для антидетект-браузеров и прокси с множеством адресов IPv6 своего сервера. [Один адрес](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.ru.md).
 
 **Для опытных**
 
-- **Свой сервер** одной командой. Его видите только вы, это безопаснее бесплатных. [Настроить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.ru.md).
+- **Свой сервер** одной командой. Им пользуетесь только вы, это безопаснее бесплатного. [Настроить](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-server.ru.md).
 - **Помочь близкому:** поделиться своим интернетом или передать программу без интернета. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/help-relatives.ru.md).
 
 **И ещё**
@@ -44,27 +44,28 @@ The format follows Keep a Changelog and semantic versioning.
 - После перезагрузки подключение может вернуться само: отметьте **Подключаться при включении компьютера**. На Mac состояние видно в меню у часов, в Windows такой значок сначала нужно включить.
 - Сетевой компонент Mihomo уже внутри загрузок для Windows, Mac и Linux: первое подключение ничего не скачивает и работает там, где GitHub закрыт.
 - Программа в покое почти не нагружает компьютер и открывается даже с повреждённой базой или заполненным диском.
+- **Проверка списков в GitHub Actions.** Действие проверяет список прокси или ваш прокси-сервер прямо в репозитории и делает значок с настоящими числами. [Как это сделать](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.ru.md).
 
-**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Не получилось? Спросите ИИ или напишите в [поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+**Честно.** Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк. С бесплатным прокси или без сервера ваш интернет-провайдер по-прежнему видит, какие сайты вы открываете. Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 **A free VPN and free proxies in one app. One button, no account.**
 
-Open the app and press **Connect**. It finds a free server by itself, checks that blocked sites open, and only then connects you. Have your own proxy? Paste the line from the seller, and it always goes first. [Start here](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.md).
+Open the app and press **Connect**. It looks for a free server by itself. On the computer it first checks that blocked sites open through it, on the phone that the internet works through it, and only then connects you. Have your own proxy? Paste the line from the seller, and it always goes first. [Start here](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/choose.md).
 
 **VPN**
 
 - **One button on a computer and on Android.** When a server stops answering, the app moves to the next one. Servers of other people are used only if you agree.
-- **Countries.** Pick a country or keep “Fastest”. The app shows the country and the speed, and says whether sites see your real address.
+- **Countries.** Pick a country or keep “Fastest”. The app shows the country and how fast the server answers, and warns you when sites see your real address.
 - **The whole computer or only what you need.** All programs, chosen sites, or everything except your bank. [How to choose](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/whole-computer.md).
 - **iPhone without an app of ours.** Three ways; the computer prepares everything and the phone scans one code. [Connect an iPhone](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/phone-iphone.md).
 - **AI services.** The app checks whether ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral let your address in, and finds a server with which they do. [Details](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/ai-services.md).
-- **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. So far it can recognise such a network in one country only. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
+- **Networks where only some sites open.** Nothing can be downloaded there any more, so the app keeps a reserve of live servers in advance and tries it in every network with limits. It knows the approved sites of three countries so far, elsewhere its answer may be unclear. [How to prepare](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/allowed-sites-only.md).
 - **When ordinary VPNs are blocked:** a bypass without a server, disguised connections, Tor, Cloudflare WARP, tunnels through DNS and TURN.
 
 **Proxies**
 
-- **The button “Find” starts with the best.** It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself. When your internet cannot keep up, the check slows down.
-- **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. Proxies with a forged certificate are dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
+- **The button “Find” starts with the best.** 20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection). It reads the 13 best lists first and checks the addresses that several of them name. 112 living lists are on in all; the app removes the repeats by itself. When your internet cannot keep up, the check slows down.
+- **A VPN through proxies.** Name the sites. The app finds free proxies or takes yours, checks these sites, and only then connects. A proxy that is caught swapping a certificate is dropped. [How it works](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/free-proxies-vpn.md).
 - **Proxies in any spelling.** Paste what the seller sent: a line, a table, a card or a Telegram link. If a proxy does not work, the app names the reason. [Connect your own proxy](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/own-proxy.md).
 - **One address for programs and scripts.** You enter the address, the login and the password once. It can change the proxy by itself on errors or by time, and at once when you ask. There is an export for antidetect browsers and a proxy with many IPv6 addresses of your own server. [One address](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/start/one-address.md).
 
@@ -80,17 +81,18 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - After a restart the connection can come back by itself: tick **Connect when the computer starts**. On a Mac its state is in the menu next to the clock, on Windows you turn this icon on first.
 - The network component Mihomo is already inside the Windows, Mac and Linux downloads: the first connection downloads nothing and works where GitHub is closed.
 - An idle app hardly uses the processor, and it opens even with a damaged database or a full disk.
+- **Checks of lists in GitHub Actions.** An action tests a list of proxies, or your own proxy server, right in a repository and makes a badge with real numbers. [How to do it](https://github.com/DavidVoitenko/proxy-workbench/blob/v4.0.0/docs/automation/github-action.md).
 
-**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. Did it not work? Ask an AI, or write to the [support of the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+**Honestly.** Free servers and proxies belong to strangers: do not enter passwords through them and do not open your bank. With a free proxy or without a server, your internet provider still sees which sites you open. Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 <!-- end release notes -->
 
 ### Details / Подробности
 
-- **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/auto-update.ru.md).
+- **Программа обновляется сама.** Раз в сутки она узнаёт на GitHub о новой версии, скачивает её, сверяет с контрольной суммой и ставит, когда вы выходите из программы или нажимаете **Обновить сейчас**. Подключение после этого возвращается. Если новая версия не запустилась, возвращается старая. На Mac последний шаг за вами, для pip, pipx и Docker показывается команда. Выключается за шестерёнкой. [Как это работает](docs/program/auto-update.ru.md).
 - **Тёмная тема основная.** Новая установка тёмная при любых настройках системы, без белой вспышки при открытии. Тёмные и страницы для телефона, и приложение для Android. Если вы выбирали светлую тему, она останется.
-- **Приложение для Android подходит и для телевизоров, ТВ-приставок, старых телефонов и Chromebook.** Для них есть два новых файла, какой нужен вам, сказано в [описании](docs/vpn-preview.ru.md#какой-файл-скачать). С пульта можно дойти до любой кнопки.
-- **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/manual.ru.md#check).
+- **Новый простой вид.** Один вопрос при первом запуске, одна главная кнопка на каждой странице, крупный шрифт и картинки в тёмной и светлой теме. Найденные прокси стоят строками: флаг, скорость, кнопка копирования. Остальное на шаг дальше в **Ещё настройки**, расширенный режим показывает всё сразу. [Первая проверка](docs/program/manual.ru.md#check).
+- **Приложение для Android подходит и для телевизоров, ТВ-приставок, старых телефонов и Chromebook.** Для них есть два новых файла, какой нужен вам, сказано в [описании](docs/development/vpn-preview.ru.md#какой-файл-скачать). С пульта можно дойти до любой кнопки.
 - **Инструменты под «Ещё настройки» и расширенный режим выглядят как простые страницы:** те же карточки, крупный шрифт и переключатели, группы с понятными названиями. На телефоне страницы не прокручиваются вбок. Флаги стран нарисованы и видны и в Windows.
 - **Исправлено на страницах:** поиск без совпадений больше не убирает поле поиска, язык меняется и в узком окне, шлюз без рабочих прокси не называет себя готовым и считает только текущие соединения, выключатель всех публичных списков сохраняется.
 - **Исправлено:** если папка данных лежит внутри папки-ссылки, приложение теперь видит прямую проверку сервиса, сделанную в терминале.
@@ -110,13 +112,13 @@ Open the app and press **Connect**. It finds a free server by itself, checks tha
 - **Мобильный интернет то открыт, то пускает только на разрешённые сайты.** Программа на компьютере замечает это сама и переходит на ваш вход из двух серверов или на запас. Обычно около минуты страницы при этом не открываются. Когда ограничение снимают, она за несколько минут возвращается к обычному способу. На это время интернет не пропадает, но загрузка в сам момент перехода может оборваться. Пропустит ли сеть ваш вход или запас, зависит от оператора.
 - **Первое подключение удаётся в большем числе сетей.** Компонент скачивается и из копии на SourceForge, а на случай, когда ни один список не скачать, вместе с программой приходят открытые серверы: они включаются только с вашего согласия, а полная загрузка свежих списков занимает их место. Списки, которые обрываются или идут медленно, используются в той части, что дошла. После безуспешного поиска программа сама ищет снова в следующей сети и говорит, если сеть сначала просит войти.
 
-- **Phone: the owner of a stranger's server gets nothing without encryption.** `http://` pages, mail and files without encryption end inside the phone, and where possible the browser goes to the encrypted page by itself. A server that has shown false certificates for two known sites is closed for good, and the search for another one begins at once. Servers of the lists that do not encrypt are no longer taken. When your own server stops answering, the app asks first and does not connect a stranger's one by itself. **More → Protection from bad servers** shows what was checked in this connection, and when.
 - **The Android app finds a way also where the usual places are closed.** The button is the same. Some servers come with the app, lists arrive from several addresses at once, servers of every kind are tested in turn, and one through which no page loads gives way to another. The app recognises networks where only approved sites open in any country, tells about the sign-in page of a hotel, and starts again by itself in another network.
 - **Two more ways on Android: Tor and WARP.** Tor is slow, but it often passes where nearly everything is closed: the app finds bridges by itself, shows its progress in per cent and goes back to a quicker way when there is one. WARP, a free service of Cloudflare, connects in disguise. Each of them works only after you have agreed, and the terms of Cloudflare are accepted by you. The app remembers what passed in each network and begins with it.
-- **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/auto-update.md).
+- **Phone: the owner of a stranger's server gets nothing without encryption.** `http://` pages, mail and files without encryption end inside the phone, and where possible the browser goes to the encrypted page by itself. A server that has shown false certificates for two known sites is closed for good, and the search for another one begins at once. Servers of the lists that do not encrypt are no longer taken. When your own server stops answering, the app asks first and does not connect a stranger's one by itself. **More → Protection from bad servers** shows what was checked in this connection, and when.
+- **The Android app is also for televisions, TV boxes, older phones and Chromebooks.** They have two new files, and the [guide](docs/phone/personal-vpn-android.md#which-file-to-take) says which one is yours. A remote control reaches every button.
+- **The app updates itself.** Once a day it asks GitHub for a new version, downloads it, compares its checksum and installs it when you quit the app or press **Update now**. Your connection comes back afterwards. If the new version does not start, the old one returns. On a Mac the last step is yours, for pip, pipx and Docker you see the command. Turn it off behind the gear. [How it works](docs/program/auto-update.md).
 - **The dark theme is the main one.** A new installation is dark whatever the system prefers, without a white flash at the start. The pages for phones and the Android app are dark too. If you had chosen the light theme, it stays.
-- **The Android app is also for televisions, TV boxes, older phones and Chromebooks.** They have two new files, and the [guide](docs/personal-vpn-android.md#which-file-to-take) says which one is yours. A remote control reaches every button.
-- **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/manual.en.md#check).
+- **A new, simple face.** One question at the first start, one main button on every page, large type and pictures in a dark and a light theme. Found proxies stand in rows with flag, speed and a copy button. Everything else is one step away under **More settings**; the advanced mode shows all of it at once. [First check](docs/program/manual.en.md#check).
 - **The tools under “More settings” and the advanced mode look like the simple pages:** the same cards, large type and switches, groups with plain names. On a phone no page scrolls sideways. The flags of countries are drawn, so Windows shows them too.
 - **Fixed on the pages:** a search without a match no longer removes the search field, the language changes in a narrow window too, a gateway without a working proxy does not call itself ready and counts only the connections of this moment, and the switch of all public lists is saved.
 - **Fixed:** when the data folder lies inside a linked folder, the app now sees a direct service check made in the terminal.
@@ -321,17 +323,17 @@ Large TXT imports resume using less memory. When a private HTTPS request fails, 
 
 ### Personal checks, subscriptions and release files
 
-- [Read the last HTTPS stage](docs/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
-- [Check an approved subscription](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) locally before SSH. With `--require-all-nodes` the session closes without a handoff if either service check fails.
-- Read [shared results](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs) faster on repeated API requests. Compare provider costs by service, save a printable anonymized report and inspect subsequent checks of a replacement separately from its receipt.
-- [Fetch installers for multiple computers](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) together. Compare published asset IDs and SHA-256 digests with `verify-release inventory`.
+- [Read the last HTTPS stage](docs/proxies/personal-nodes.md#read-the-check-stage) after an interruption. Import private Xray and V2Ray Shadowsocks JSON lists.
+- [Check an approved subscription](docs/gateway/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) locally before SSH. With `--require-all-nodes` the session closes without a handoff if either service check fails.
+- Read [shared results](docs/development/api-results-performance.md#polling-for-addresses-shared-by-private-jobs) faster on repeated API requests. Compare provider costs by service, save a printable anonymized report and inspect subsequent checks of a replacement separately from its receipt.
+- [Fetch installers for multiple computers](docs/program/update-mirrors.md#fetch-for-several-computers-in-one-pass) together. Compare published asset IDs and SHA-256 digests with `verify-release inventory`.
 
 ### Личные проверки, подписки и файлы выпуска
 
-- После прерывания доступен [этап проверки HTTPS](docs/personal-nodes.md#read-the-check-stage). Поддержан импорт личных списков Shadowsocks из JSON Xray и V2Ray.
-- Перед SSH можно [проверить согласованную подписку](docs/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) локально. С `--require-all-nodes` сбой любого из двух путей прерывает сеанс до выдачи профиля.
-- Ускорены повторные запросы [общих результатов API](docs/api-results-performance.md#polling-for-addresses-shared-by-private-jobs). Доступны расчёт стоимости по сервисам, печатный отчёт без адресов и результаты проверок после замены отдельно от исходной квитанции.
-- [Установщики для нескольких машин](docs/update-mirrors.md#fetch-for-several-computers-in-one-pass) можно скачать за один запуск. Команда `verify-release inventory` сверяет ID опубликованных файлов и SHA-256.
+- После прерывания доступен [этап проверки HTTPS](docs/proxies/personal-nodes.md#read-the-check-stage). Поддержан импорт личных списков Shadowsocks из JSON Xray и V2Ray.
+- Перед SSH можно [проверить согласованную подписку](docs/gateway/ssh-port.md#verify-the-subscription-before-sending-it-to-the-server) локально. С `--require-all-nodes` сбой любого из двух путей прерывает сеанс до выдачи профиля.
+- Ускорены повторные запросы [общих результатов API](docs/development/api-results-performance.md#polling-for-addresses-shared-by-private-jobs). Доступны расчёт стоимости по сервисам, печатный отчёт без адресов и результаты проверок после замены отдельно от исходной квитанции.
+- [Установщики для нескольких машин](docs/program/update-mirrors.md#fetch-for-several-computers-in-one-pass) можно скачать за один запуск. Команда `verify-release inventory` сверяет ID опубликованных файлов и SHA-256.
 
 ### Shared search results, provider trials and portable recovery
 
@@ -980,7 +982,7 @@ These changes are local and have not been built or tested.
 - Skip already queued members before sorting on resume. Reduce repeated work in job parsing, result filtering and response redaction.
 - Stop new private checks on target overload or cancellation during lookup. Distinguish a refused CONNECT from an unavailable service. Report integrity outcomes for control files in the terminal.
 - Import private JSON arrays and wrapped lists. Show provider retry deadlines, measured exit quality and warnings when an export drops the SOCKS5h scheme.
-- Add a [signed local fetch route](docs/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
+- Add a [signed local fetch route](docs/proxies/owner-fetch.md) for one configured HTTPS page and one active group. Include signed Scrapy and Playwright helpers.
 - Add protected retention for archived observations, country thresholds over MCP, matched DNS comparison rounds, delivery queue diagnostics and printable check comparisons.
 - Check authenticated SOCKS5h in the isolated Linux guest. Verify wheel resources and portable source archives and support the relocated data path.
 
@@ -1294,7 +1296,7 @@ These changes are local and have not been built or tested.
 
 ### Added
 
-- A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/api.md) for running checks and reading results as they arrive.
+- A one-command installation guide, a [contribution guide](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CONTRIBUTING.md), and [API examples](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/automation/api.md) for running checks and reading results as they arrive.
 
 - Start checks while configured lists are loading with `run --check-as-collected`. Use `--want` and `--cancel-on-goal` to stop after the requested matches. Direct checks support `--passed-only`.
 - Confirm passing HTTP results with `--confirm-passed`, adjust per-target response timeouts with `--adaptive-timeout`, and prefer lists with fresh exclusive matches using `--prioritize-sources`.
