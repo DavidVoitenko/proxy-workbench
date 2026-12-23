@@ -25,6 +25,7 @@ footer:
   ask: "Soru sorun"
   problem: "Sorun bildirin"
   code: "GitHub’daki kod"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
   foreign: "İngilizce"

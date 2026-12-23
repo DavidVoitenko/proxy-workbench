@@ -23,7 +23,7 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 2. Open the downloaded file. Android asks whether your browser may install apps. Allow it and tap **Install**.
 3. Open **Workbench VPN** and tap **Get started**, then **Connect**.
 4. The app asks about free servers. Tap **Got it, connect**, or **Skip shared servers**.
-5. Android warns that the app can monitor your traffic. It says so about every VPN. Agree.
+5. Android warns that the app can monitor your traffic. It says so about every VPN app, because all traffic goes through it. The owner of a free server can see which sites you open. If that is fine for you, agree.
 6. When you see **Connected**, open the site that did not open before.
 7. Take the permission from step 2 back: in the phone settings, search for “unknown apps”, choose your browser and turn it off.
 
@@ -38,13 +38,15 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **Another country.** Tap **Countries** at the bottom and choose. At the start it is **Fastest**.
 - **Keep the bank outside.** Tap **More**, then **Which apps use the VPN**, and turn the bank off in the list.
 - **Your own proxy.** Tap **More**, then **My own proxy**. Paste the line from the seller and tap **Check and connect**. [More about it](own-proxy.md)
-- **ChatGPT and other AI services.** Tap **More**, then **AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
+- **ChatGPT and other AI services.** Tap **More**, then **For AI services**. Choose the ones you need, and the app looks for a server that they accept. [More about it](ai-services.md)
 - **Turn on by itself.** Tap **More**, then **Turn on automatically**. The page shows two steps in the Android settings.
 - **Give the app to someone near you.** Tap **More**, then **Share the app**. The code needs internet on the other phone. Without internet use **Share over Wi-Fi** or **Send as a file**.
 - **Always hide your address.** Tap **More**, then **Which sites use the VPN**, and turn on **Always hide my address**. Sites then open only through a server. If Android closes the app by itself, they see your address again. **Block connections without VPN** in the VPN settings of Android prevents that.
 - **Get new versions.** The app updates itself. Sometimes Android asks you to confirm. Everything about it is under **More → Update**.
 
 The app gives you a connection, not a list of proxies. To find and copy proxies, [use a computer](find-free-proxies.md).
+
+**What the app may do.** Camera: only to scan a code, and Android asks first. Install apps: only its own updates. It does not ask for contacts, location, files or messages.
 
 ## If it did not work
 

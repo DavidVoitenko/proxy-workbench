@@ -70,6 +70,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-to
 .site .site-nav a, .site .site-lang a, .site .site-brand { width: auto; font-size: inherit; }
 .site .site-nav a { display: block; padding: .55rem 0; border-block: 3px solid transparent; color: var(--pw-text); font-weight: 500; text-decoration: none; }
 .site .site-nav a:hover { color: var(--pw-ink); border-bottom-color: var(--pw-line-strong); }
+.site .site-nav .site-code svg { display: block; }
 .site .site-nav .site-get { padding: .4rem .9rem; border: 2px solid var(--tone); border-radius: 999px; color: var(--tone); font-weight: 650; }
 .site .site-nav .site-get:hover { border-color: var(--tone); background: var(--tone-soft); }
 .site .site-nav .site-get[aria-current] { background: var(--tone); color: var(--pw-on-tone); }
@@ -121,6 +122,11 @@ figure img { display: block; }
 figure img { width: 100%; height: auto; border: 1px solid var(--pw-line); border-radius: 18px; }
 figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .wide { margin-block: 1.75rem; }
+/* Japanese has no spaces: a line of a headline ends between two phrases and not inside a word. */
+:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+.three { max-width: 46rem; margin: 0 auto 1.4rem; padding: 0; list-style: none; font-size: 1.0625rem; }
+.three li { max-width: none; margin: .4rem 0; }
+.why { max-width: 46rem; margin: 1.25rem auto 0; font-size: .9375rem; color: var(--pw-muted); }
 /* A computer and a phone as high as each other: 1440 by 900 and 1080 by 2400. */
 .devices { display: grid; grid-template-columns: 1.6fr .45fr; gap: clamp(.5rem, 1.6vw, 1.25rem); }
 .screens { display: grid; grid-template-columns: repeat(3, minmax(0, 15rem)); gap: clamp(.6rem, 2.5vw, 2rem); justify-content: center; margin: 0 0 2rem; }

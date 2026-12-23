@@ -28,6 +28,7 @@ footer:
   ask: "Ask a question"
   problem: "Report a problem"
   code: "Code on GitHub"
+  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
 
 common:
   foreign: "in English"
@@ -39,7 +40,7 @@ common:
 home:
   title: "Free VPN and free proxies in one app · Proxy Workbench"
   description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
-  try: "Try the demo"
+  try: "See the demo"
   more: "Search all functions"
   phones:
     heading: "On your phone"
@@ -258,7 +259,7 @@ download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"
   description: "Free download of Proxy Workbench {version}: installer for Windows, DMG for Apple Silicon and Intel Macs, Linux, Android, Docker. How to check the file."
   heading: "Download Proxy Workbench {version}"
-  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app takes one more part of its own, about 20 MB, from GitHub or a copy at SourceForge."
+  lead: "Free. On Windows and Mac you install one file. The first time you press **Connect**, the app also downloads Mihomo, the open-source program that carries the VPN: about 20 MB, from GitHub or a copy at SourceForge."
   recommended: "For this device"
   notice: "**The Windows and Mac builds of {version} have no publisher signature**, so your system will show a warning. That is expected. Check the file first, then open it: this page helps with both."
   notice_link: "Check the file"
@@ -287,7 +288,7 @@ download:
     heading: "Android"
     text: "A separate app, Workbench VPN, with the same button. For Android 10 and newer on ARM64, which means most phones. The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. The file is signed with the key of this project."
     permission: "Android asks whether the browser may install apps. Allow it, and take the permission back afterwards."
-    apk: "APK"
+    apk: "Download for Android"
     sum: "SHA-256"
     setup: "How to install it, step by step"
     setup_path: start/phone-android

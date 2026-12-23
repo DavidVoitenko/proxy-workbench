@@ -2,6 +2,14 @@
 
 [Русский](privacy.ru.md)
 
+## In short
+
+- We have no servers and receive nothing: no account, no statistics, no crash reports.
+- By itself the app asks GitHub for a new version once a day. If you allowed free servers, it also reads public lists once a day and checks which servers live.
+- After you press **Connect**, it first looks at your network from your real address and opens a few well-known sites. The full list is below, under **Open internet**.
+- The owner of a free server or proxy sees which sites you open, and can read and change pages without HTTPS.
+- Your links and saved proxies lie in the data folder of your account without encryption. Whoever can read this folder can use them.
+
 **Proxy Workbench sends no usage analytics or automatic crash reports to the project.** You do not need a project account. Network checks still contact other people’s servers. Their operators may keep logs.
 
 [Comparing stored DNS and HTTPS](target-health.md) sends the two selected files to the local Desktop process for an in-memory comparison. This action makes no external requests. [Offline HAR replay](owner-fetch.md) reads a verified response without contacting the service or a proxy. The in-memory transport accepts only `replay.invalid` and never resolves this name. The output can still contain private content. Keep the file in a private directory. In Desktop the selected HAR and its pins go to the local process. The browser controls the download name, permissions and conflict handling.
@@ -573,7 +581,7 @@ server. Importing a note sends no traffic.
 
 ## Open internet
 
-Each address is contacted only after you press the matching button. If you closed the app or turned off the computer without disconnecting, the next start connects the same way as the last time. Your key, password and subscription address never go to the project.
+Each address is contacted only after you press the matching button, except for updates and the daily look at the reserve. If you closed the app or turned off the computer without disconnecting, the next start connects the same way as the last time. Your key, password and subscription address never go to the project.
 
 | What you turn on | Who sees your IP address |
 | --- | --- |

@@ -1,6 +1,7 @@
 """The buttons that the short guides name in bold are the ones that the pages show."""
 from pathlib import Path
 import re
+import unicodedata
 import unittest
 from xml.etree import ElementTree
 
@@ -21,8 +22,24 @@ ELSEWHERE = dict(
         |Настройка прокси|Авто|URL|Сохранить|Выкл|Разрешить|Установить|О телефоне|Workbench VPN|Android
         |iPhone|Debian|Ubuntu|Блокировать соединения без VPN|Приложения|Установленные приложения|Proxy Workbench|Удалить|Программы|Продвинутые настройки|Тип соединения|Отключить прокси|Подключить прокси|Cloudflare WARP|Найдено 7 / 20|84 мс''')
 
-#: The page of the phone that is being built (quality/phone-more). Take this out when its words are in the application.
-COMING = dict(en='AI services', ru='ИИ-сервисы')
+#: Pages that have passed their second check and are being merged: AI services, countries and the check of a connection. Take this out when its words are in the application.
+COMING = dict(en='For AI services|Speed and cleanliness|Speed and address|Check the connection|Keep looking|Not checked yet|Search for more|There is a leak|Another server|Good|Slow',
+              ru='Для ИИ-сервисов|Скорость и чистота|Проверить подключение|Искать ещё|Ещё не проверены|Есть утечка|Другой сервер|Хорошо|Медленно')
+
+
+def stars(line):
+    """The bold words that GitHub shows with their stars: ** beside a sign and directly before or after a letter."""
+    def space(char):
+        return not char or char.isspace()
+
+    def sign(char):
+        return bool(char) and unicodedata.category(char)[0] in 'PS'
+
+    marks = [match.start() for match in re.finditer(r'\*\*', re.sub(r'`[^`]*`', lambda code: 'x' * len(code[0]), line))]
+    for begin, end in zip(marks[::2], marks[1::2]):
+        before, first, last, after = line[max(begin - 1, 0):begin], line[begin + 2:begin + 3], line[end - 1:end], line[end + 2:end + 3]
+        if sign(first) and not space(before) and not sign(before) or sign(last) and not space(after) and not sign(after):
+            yield line[begin:end + 2]
 
 
 def plain(text):
@@ -83,9 +100,15 @@ class GuideNames(unittest.TestCase):
         readme = loads_yaml((ROOT / 'packaging' / 'readme' / f'{code}.yml').read_bytes())
         yield 'README', '\n'.join(text for key, text in readme.items() if '.step' in key)
 
+    def test_github_shows_no_stars_around_bold_words(self):
+        self.assertEqual(list(stars('按**“连接”**即可，**确定** 。')), ['**“连接”**'])
+        for file in sorted(DOCS.glob('start/*.md')):
+            found = [bold for line in file.read_text(encoding='utf-8').split('\n') for bold in stars(line)]
+            self.assertEqual(found, [], file.name)
+
     def test_every_name_and_every_message_is_on_a_page(self):
         for code, pages in SHOWN.items():
-            elsewhere = {name.strip() for name in ELSEWHERE[code].split('|')} | {COMING[code]}
+            elsewhere = {name.strip() for name in ELSEWHERE[code].split('|')} | set(COMING[code].split('|'))
             for guide, text in self.texts(code):
                 with self.subTest(language=code, guide=guide):
                     unknown, part = [], ''

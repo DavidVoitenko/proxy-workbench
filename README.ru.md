@@ -2,32 +2,273 @@
 
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.webp"><img src="docs/assets/hero-light.webp" alt="Открытые садовые ворота, светлая дорога к сияющему глобусу, ноутбук и телефон с большой круглой кнопкой включения" width="100%"></picture>
+<sub><a href="README.md">English</a> · <b>Русский</b> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
+
+<img src="docs/assets/icon.png" alt="" width="88">
 
 # Proxy Workbench
 
-**Бесплатный VPN и бесплатные прокси в одной программе. Одна кнопка, без регистрации.**
+### Бесплатный VPN, бесплатные прокси и бесплатный поиск с проверкой.<br>Одна программа, без регистрации.
 
-Нажмите **Подключить**: программа поищет способ, который открывает заблокированные сайты, и подключится сама.
+**Бесплатный VPN.** Одна кнопка ищет, как открыть заблокированные сайты. На компьютере и Android.
 
-Windows · macOS · Linux · Android · iPhone через приложение из App Store
+**Бесплатные прокси.** Адреса HTTP и SOCKS для программ, скриптов и тестов. На компьютере.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&amp;color=0f9d6b" alt="версия" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;color=0f9d6b" alt="скачиваний" height="20"></a> <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=MIT&amp;color=0f9d6b" alt="лицензия" height="20"></a>
+**Бесплатный поиск и проверка.** Останутся прокси, которые открывают ваш сайт. На компьютере.
 
-<sub><a href="README.md">English</a> · <b>Русский</b> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a></sub>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F&amp;color=0f9d6b" alt="версия" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9&amp;color=0f9d6b" alt="скачиваний" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a>
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme/connected-dark.ru.webp"><img src="docs/assets/screenshots/readme/connected-light.ru.webp" alt="Страница «Интернет»: подключено, видны страна и большая круглая кнопка" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme/quick-start-found-dark.ru.webp"><img src="docs/assets/screenshots/readme/quick-start-found-light.ru.webp" alt="Программа нашла рабочие прокси, видна кнопка «Скопировать»" width="410"></picture></a>
+
+<sub>Страницы программы с данными для примера. Страна и скорость каждый раз разные.</sub>
+
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="docs/assets/buttons/android.svg" height="44" alt="Скачать для Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="docs/assets/buttons/windows.svg" height="44" alt="Скачать для Windows"></a> <a href="#download"><img src="docs/assets/buttons/mac.svg" height="44" alt="Выбрать файл для Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="docs/assets/buttons/linux.svg" height="44" alt="Скачать для Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html"><img src="docs/assets/buttons/iphone.svg" height="44" alt="Подключить iPhone, по шагам"></a>
+
+<sub>У файлов пока нет подписи издателя: [как проверить и открыть](#check-the-file). iPhone подключается с помощью компьютера.</sub>
+
+**[Все файлы](#download)** · **[Попробовать в браузере](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ru)** · [Бесплатный VPN](#free-vpn) · [Бесплатные прокси](#free-proxies) · [Это безопасно?](#know) · [Инструкции](#guides)
 
 </div>
+
+> **Почему бесплатно?** Своих серверов у проекта нет, и он ничего не продаёт. Программа берёт открытые серверы и прокси других людей. Не вводите через них пароли и не открывайте банк. Открытый код, без сбора статистики. [Кто что видит](#who-sees-what)
+
+<a id="free-vpn"></a>
+
+## Бесплатный VPN: открыть заблокированные сайты
+
+Для сайтов, видео и мессенджеров, без регистрации. На компьютере и на Android. iPhone подключается с помощью компьютера.
+
+1. Откройте программу. На компьютере выберите **Интернет**, на телефоне большая кнопка уже перед вами.
+2. Нажмите **Подключить**. Программа один раз спросит, можно ли брать бесплатные серверы других людей.
+3. Дождитесь надписи **Вы подключены**, на телефоне Android **Подключено**, и откройте сайт.
+
+**[Как подключиться, по шагам →](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)**
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html"><img src="docs/assets/screenshots/readme/android-on.ru.webp" alt="Workbench VPN на телефоне: «Подключено», страна и скорость" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html"><img src="docs/assets/screenshots/readme/android-countries.ru.webp" alt="Workbench VPN: страница «Страны», полоски показывают, как быстро отвечает каждая" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html"><img src="docs/assets/screenshots/readme/android-own-proxy.ru.webp" alt="Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»" width="31%"></a><br><sub>Данные для примера.</sub></p>
+
+| Что умеет | <sub>ПК</sub> | <sub>Android</sub> |
+| --- | :---: | :---: |
+| Открыть сайты одной кнопкой | ✓ | ✓ |
+| Выбрать страну из бесплатных списков | ✓ | ✓ |
+| Проверить скорость, чистоту адреса и утечки | ✓ | ✓ |
+| Подключиться через свой прокси | ✓ | ✓ |
+| Найти способ для нейросетей | ✓ | ✓ |
+| Узнать, почему не открывается сайт | ✓ | ✓ |
+| Оставить банк вне VPN | ✓ | ✓ |
+| Запас для сетей, где открыты не все сайты | ✓ | ✓ |
+| Передать программу без интернета | ✓ | ✓ |
+| Включиться после перезагрузки | ✓ | ✓ |
+| Вернуть Telegram без сервера | ✓ | – |
+| Оставить выбранные программы вне VPN | ✓ | – |
+
+<details>
+<summary><b>VPN на компьютере</b> · 18</summary>
+
+- **[Одна кнопка](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html).** Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
+- **[Страна](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html).** Самая быстрая или любая из бесплатных списков: программа поищет там сервер и проверит, что сайты действительно видят эту страну.
+- **[Скорость и чистота адреса](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html).** Одна кнопка покажет скорость, каким сайты видят адрес и не идёт ли что-то мимо VPN.
+- **[Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html).** Вставьте строку от продавца и нажмите **Проверить и подключить**.
+- **[Сервер перестал отвечать](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)?** Программа перейдёт на следующий рабочий. Если вы разрешили бесплатные серверы, это может быть один из них.
+- **[Весь компьютер или браузер](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html).** Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.
+- **[Какие сайты](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html).** Все, только из вашего списка или все, кроме них, например кроме банка.
+- **Программы без VPN.** Выберите файл самой программы: Snap, Flatpak и AppImage так не работают. На Mac с macOS 27 укажите вместо программ сайты.
+- **[Сайты, которые должны открываться](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html).** Назовите до восьми, и программа подключится только тем способом, который открывает их все.
+- **[Всегда скрывать мой адрес](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html).** Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.
+- **[Не выходить в сеть без VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html).** Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.
+- **[Подключение после перезагрузки](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
+- **[Меню у часов](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)** на Mac. В Windows сначала включите **Расширенный режим**, затем **Как это работает → Фоновый слой → Показывать значок в трее** и нажмите **Применить**.
+- **[Сайт без сервера](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html).** Программа отправляет имя сайта по частям, и некоторые блокировки его не замечают.
+- **[Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ru.html).** Переписка возвращается без сервера и без новых учётных записей.
+- **[Защищённый DNS](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Программа узнаёт адреса сайтов по защищённому каналу. Если там не отвечают, она спросит вашу сеть, как раньше.
+- **[Другой адрес](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.
+- **[Почему сайт не открывается](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
+
+</details>
+
+<details>
+<summary><b>Android</b> · 8</summary>
+
+- **[Та же кнопка на телефоне](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html).** Наше приложение, без компьютера и без регистрации.
+- **[Страны](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ru.html).** Самая быстрая или любая из бесплатных списков.
+- **[Проверить подключение](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html).** Скорость, чистота адреса и утечки.
+- **[Нейросети](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html).** Приложение поищет сервер, который принимают ChatGPT, Claude, Gemini и другие.
+- **[Какие приложения через VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html).** Банк и другие можно оставить снаружи.
+- **[Свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html).** Вставьте строку от продавца или отсканируйте код.
+- **[Сайт не открывается?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html)** Телефон сам найдёт причину.
+- **[Поделиться с близким](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html).** Приложение передаётся с телефона на телефон даже без интернета.
+
+Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял.
+
+</details>
+
+<details>
+<summary><b>iPhone, три способа</b> · 3</summary>
+
+- **[Если своего ничего нет](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html).** Компьютер найдёт бесплатные серверы и даст телефону список, который обновляется сам.
+- **[Совсем без приложений](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html).** iPhone выходит в интернет через ваш компьютер по тому же Wi-Fi.
+- **[Со своим прокси](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html).** После одного кода с компьютера телефон работает без него.
+
+Эти способы проверены без настоящего iPhone.
+
+</details>
+
+<details>
+<summary><b>Нейросети</b> · 2</summary>
+
+- **[Настоящая проверка](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.
+- **[Найти способ и подключиться](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html).** Отметьте нужные сервисы, и программа поищет адрес, который примут все.
+
+</details>
+
+<details>
+<summary><b>Сети, где открываются только разрешённые сайты</b> · 2</summary>
+
+- **[Проверка](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html).** Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты трёх стран. Как проверить вручную, сказано в инструкции.
+- **[Запас](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html).** Пока сеть открыта, программа хранит до 200 живых серверов на день, когда скачать уже ничего нельзя.
+
+Выход из такой сети не может обещать никто. Всё зависит от оператора и региона и меняется каждый день.
+
+</details>
+
+<details>
+<summary><b>Для других людей</b> · 3</summary>
+
+- **[Передать программу без интернета](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html).** На флешке, по Wi-Fi или кодами на экране.
+- **[Под паролем](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.
+- **[Подключить телефон](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html)** по QR-коду.
+
+</details>
+
+**Открыть сайты:** [на этом компьютере](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html) · [на Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) · [на iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html) · [через свой прокси](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html) · [нейросети](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ru.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ru.html) · [для всего компьютера](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ru.html)
+
+<a id="free-proxies"></a>
+
+## Бесплатные прокси: найти, проверить, пользоваться
+
+HTTP, HTTPS, SOCKS4 и SOCKS5, проверенные на сайте, который вы впишете. Для скриптов, тестов и программ, на компьютере.
+
+1. Выберите **Проверка** и впишите сайт, который вам можно проверять, или оставьте поле пустым.
+2. Нажмите **Найти**. Останутся только прокси, через которые он правда открывается.
+3. Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.
+
+**[Как найти прокси, по шагам →](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html)**
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/readme/proxies-dark.ru.webp"><img src="docs/assets/screenshots/readme/proxies-light.ru.webp" alt="Страница «Прокси»: двадцать адресов, у каждого страна, вид и то, как быстро он отвечает" width="100%"></picture></a><br><sub>Данные для примера.</sub></p>
+
+### Чем это лучше готового списка с GitHub?
+
+Сами прокси те же: программа читает и такие списки. Разница в проверке.
+
+|  | Готовый список | Программа |
+| --- | --- | --- |
+| **Когда** | Когда собирали файл: минуты, часы или дни назад | Сейчас, после кнопки **Найти** |
+| **Откуда** | От автора списка | Из вашей сети |
+| **На чём** | На сайте по выбору автора, если проверка была | На сайте, который вы впишете |
+| **Прокси умер** | Скрипт получит ошибку | Шлюз возьмёт другой |
+
+Многие бесплатные прокси живут минуты. Ищите прямо перед тем, как они понадобятся.
+
+### Что вы узнаете о каждом прокси
+
+- **При каждом поиске:** открывает ли он ваш сайт, как быстро отвечает и почему не подошёл.
+- **Ещё одной кнопкой,** **Проверить скорость и чистоту:** скорость в Мбит/с и нет ли адреса в чёрных списках.
+- **После одной бесплатной загрузки:** страна каждого прокси. **База стран** лежит на странице **Источники**.
+- **В расширенном режиме:** передаёт ли прокси ваш собственный адрес и нет ли его в открытых спам-списках (DNSBL).
+
+**Что умеет, на компьютере:**
+
+- Найти HTTP, HTTPS, SOCKS4 и SOCKS5
+- Проверить их на своём сайте
+- Проверить свой список: сайт, страна, причина отказа
+- Увидеть скорость и чёрные списки
+- Один адрес, за которым меняются прокси
+- Менять адрес своих прокси по времени
+- Отдельный адрес для каждого профиля браузера
+- Сохранить в TXT, CSV, JSON, PAC, Clash или sing-box
+- API, MCP, n8n и Docker
+
+### Для вашего скрипта
+
+```sh
+# один проверенный прокси из запущенной программы
+curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
+
+# пять прокси, которые открывают ваш сайт, и стоп (пакет Python)
+proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
+```
+
+Или впишите один адрес, `127.0.0.1:8899`, а прокси за ним программа меняет сама. [Как это сделать](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ru.html) · [API, MCP, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ru.html)
+
+<details>
+<summary><b>Прокси</b> · 15</summary>
+
+- **[Бесплатные списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html).** Кнопка **Найти** читает 13 списков, отобранных для быстрого старта. Отметьте **Все включённые источники** в разделе **Ещё настройки**, и будут прочитаны все 112. Можно добавить и свои.
+- **[Свои прокси в любом виде](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html).** Вставьте строку, таблицу, сообщение продавца или ссылку.
+- **[Много своих прокси](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html).** Вставьте весь список от продавца. Адрес может меняться каждые несколько минут, а у каждого профиля браузера может быть свой.
+- **[VPN через бесплатные прокси](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html).** Программа подключается, только если ваши сайты открываются через прокси.
+- **[Проверка на ваших сайтах](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ru.html).** Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.
+- **[Время ответа](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check)** каждого рабочего прокси, при каждом поиске.
+- **[Страна](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check)** после одной бесплатной загрузки базы стран на странице **Источники**.
+- **[Скорость и чёрные списки](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ru.html)** кнопкой **Проверить скорость и чистоту**.
+- **[Анонимность](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check).** В **расширенном режиме** видно, передаёт ли прокси сайту ваш собственный адрес.
+- **[Поддельные сертификаты](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html).** Прокси, пойманный на подмене сертификата проверенного сайта, отбрасывается.
+- **[Причины](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check).** Каждый сбой объяснён: нет ответа, неверный пароль, отказ сайта и другие.
+- **[История](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#check).** Прошлые проверки сохраняются, и видно, какие прокси живут долго.
+- **[Расписание](docs/schedule-cli.md)<sup>EN</sup>.** Программа повторяет проверку в заданное время, в том числе на домашнем сервере.
+- **[Платные прокси](docs/provider-adapters.md)<sup>EN</sup>.** Загрузите список от провайдера и сравните провайдеров на своих сайтах.
+- **[Бережно к домашнему роутеру](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html).** Если роутер отклоняет новые подключения, поиск замедляется и пробует ещё раз.
+
+</details>
+
+<details>
+<summary><b>Один адрес для ваших программ</b> · 7</summary>
+
+- **[Один адрес](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ru.html)** `127.0.0.1:8899` с логином и паролем принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.
+- **[Смена без вас](docs/exit-rotation.ru.md)**, когда связь оборвалась или прошло несколько минут, если её включить. Когда отказал сайт с https://, нажмите **Сменить сейчас** или попросите об этом из скрипта.
+- **[Свои и платные прокси](docs/exit-rotation.ru.md)** тоже участвуют, для платных есть предел на день.
+- **[Мобильные прокси](docs/exit-rotation.ru.md).** Программа вызывает ссылку провайдера и ждёт новый адрес.
+- **[Один и тот же адрес](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#gateway).** Имя сеанса в логине держит за вами один прокси столько, сколько вы зададите.
+- **[Группы](docs/group-ports.md)<sup>EN</sup>.** Один порт для одной страны, другой порт для другой задачи.
+- **[Домашняя сеть](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#gateway).** Другие устройства подключаются к адресу по паролю.
+
+</details>
+
+<details>
+<summary><b>Экспорт</b> · 4</summary>
+
+- **[Файлы](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#export).** TXT, CSV, JSON, список для proxychains, файл PAC или свой шаблон строки.
+- **[Антидетект-браузеры](docs/antidetect.ru.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin и Kameleo.
+- **[Clash и sing-box](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#export).** Готовые профили для этих программ.
+- **[Свой диапазон IPv6](docs/ipv6-prefix.ru.md).** Один арендованный сервер становится прокси с новым адресом на каждое подключение.
+
+</details>
+
+<details>
+<summary><b>Автоматизация</b> · 6</summary>
+
+- **[API](docs/api.md)<sup>EN</sup>.** Запуск проверок и чтение результатов по локальному HTTP.
+- **[MCP](docs/mcp-status.md)<sup>EN</sup>.** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
+- **[n8n](docs/n8n.md)<sup>EN</sup>.** Узлы сообщества `n8n-nodes-proxy-workbench`.
+- **[Docker](docs/docker.md)<sup>EN</sup>.** Проверки, API и шлюз на сервере или NAS.
+- **[Расширение для браузера](docs/browser-extension.md)<sup>EN</sup>** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md)<sup>EN</sup> и [Crawlee](docs/crawlee.md)<sup>EN</sup>.
+- **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
+
+</details>
+
+**Прокси:** [найти бесплатные](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ru.html) · [подключиться через них](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ru.html) · [проверить список](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ru.html) · [один адрес для программы](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ru.html) · [скрипты, ИИ-агенты, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ru.html)
 
 <a id="download"></a>
 
 ## Скачать 4.0.0
 
-Берите первый файл в своей строке. На Windows и Mac больше ничего ставить не нужно. При первом подключении программа сама докачает ещё одну часть, около 20 МБ, с GitHub или из копии на SourceForge.
+Берите первый файл в своей строке. При первом подключении программа на компьютере докачает [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), открытую программу авторов MetaCubeX, через которую работает VPN: около 20 МБ, с GitHub или из копии на SourceForge. Подойдёт только тот самый файл, контрольная сумма которого записана в нашем коде.
+
+<a id="check-the-file"></a>
 
 <details>
 <summary>Windows или macOS предупреждает о файле? Как его проверить и открыть</summary>
 
-Сборки 4.0.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или взята с незнакомого сайта. Совпадение суммы не подтверждает издателя.
+Сборки 4.0.0 для Mac и Windows выпущены без подписи издателя, поэтому система о них предупреждает. Сначала убедитесь, что файл не подменили: его SHA-256, «отпечаток» из 64 символов, должен совпасть со строкой этого файла в [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не открывайте файл**, если суммы нет, она отличается или файл взят с незнакомого сайта. Совпадение суммы не подтверждает издателя.
 
 Вместо `FILE` впишите имя файла:
 
@@ -35,255 +276,128 @@ Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`
 
-[Что делать, если система предупредила, по шагам](docs/download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#move-to-another-computer): закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
+Файл прислали в чате? Лучше скачайте его здесь или сначала сверьте сумму. Для опытных: GitHub хранит запись о том, что каждый файл собран из этого кода. Её проверяет `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
+
+[Что делать, если система предупредила, по шагам](docs/download-warnings.md). Какой у вас Mac? Чип или процессор указан в меню Apple, пункт **Об этом Mac**. Обновляете программу? Сначала [сохраните копию данных](docs/storage.md#move-to-another-computer)<sup>EN</sup>: закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
 
 </details>
 
 | Система | Скачать |
 | --- | --- |
+| **Android** 10 и новее (ARM64, большинство телефонов) | [Скачать Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Как установить, по шагам](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ru.html) |
+| **iPhone** | [Нужен ещё компьютер: три способа, по шагам](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ru.html) |
 | **Windows** (x64, почти любой компьютер) | [Установщик](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [ZIP без установки](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
 | **Mac**, чип Apple (M1 и новее) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
 | **Mac**, процессор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
 | **Linux** | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-arm64.AppImage) |
-| **Android** 10 и новее (ARM64, большинство телефонов) | [Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [SHA-256](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk.sha256) |
-| **iPhone** | [Три способа подключить, наше приложение не нужно](docs/start/phone-iphone.ru.md) |
-| Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Установка](docs/manual.ru.md#install) |
+| Любая система с Python 3.11+ | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy_workbench-4.0.0-py3-none-any.whl) · [Установка](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#install) |
 
 [Все файлы](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Исходный код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
-У кого-то не открывается GitHub? [Передайте программу без интернета](docs/start/without-internet.ru.md).
+**Программа помогла?** Нажмите ☆ вверху [страницы проекта](https://github.com/DavidVoitenko/proxy-workbench): так её найдут и другие. Без звезды всё работает так же.
 
-<p align="center"><a href="docs/start/connect.ru.md"><img src="docs/assets/screenshots/open/connected.ru.webp" alt="Страница «Интернет»: подключено, видны страна и большая круглая кнопка" width="76%"></a> <a href="docs/start/phone-android.ru.md"><img src="docs/assets/screenshots/open/android-on.ru.webp" alt="Workbench VPN на телефоне: «Подключено», страна и скорость" width="21%"></a></p>
+**Кто-то просит программу?** Отправьте ссылку на эту страницу, а не файл: здесь каждый найдёт файл для своей системы и сможет его проверить. GitHub у него не открывается? [Передайте программу без интернета](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html).
 
-<table>
-<tr>
-
-<td width="50%" valign="top">
-
-### Открыть заблокированные сайты
-
-Бесплатный VPN для компьютера и телефона.
-
-**1.** Откройте программу и выберите **Интернет**.
-
-**2.** Нажмите **Подключить**. Программа один раз спросит, можно ли брать бесплатные серверы других людей.
-
-**3.** Дождитесь надписи **Вы подключены** или **Включено, без сервера** и открывайте сайт.
-
-**[Как подключиться, по шагам →](docs/start/connect.ru.md)**
-
-</td>
-
-<td width="50%" valign="top">
-
-### Найти рабочие прокси
-
-Бесплатные адреса для проверок, скриптов и программ.
-
-**1.** Выберите **Проверка** и впишите сайт, который вам можно проверять, или оставьте поле пустым.
-
-**2.** Нажмите **Найти**. Останутся только прокси, через которые он правда открывается.
-
-**3.** Нажмите **Скопировать** или дайте своей программе один адрес, который меняет прокси сам.
-
-**[Как найти прокси, по шагам →](docs/start/find-free-proxies.ru.md)**
-
-</td>
-
-</tr>
-</table>
+<a id="who-sees-what"></a>
 
 ## Бесплатно или со своим прокси или сервером
 
 Сама программа бесплатна всегда. Начните с одной кнопки. Хотите один постоянный адрес? Возьмите прокси, который вы купили. Купили VPN? Тогда пользуйтесь его приложением.
 
-|  | Бесплатные серверы других людей | Ваш прокси | Ваш сервер, для опытных |
-| --- | --- | --- | --- |
-| **Цена** | Бесплатно | Сколько просит продавец | Аренда небольшого сервера, платите хостингу |
-| **Скорость** | Каждый раз разная. Программа берёт самый быстрый из найденных | Обычно ровная, зависит от продавца | Ровная, сервер ни с кем не делите |
-| **Кто видит, какие сайты вы открываете** | Незнакомый человек, который держит сервер. С бесплатным прокси или без сервера ещё и ваш интернет-провайдер | Продавец и ваш интернет-провайдер | Хостинг может видеть адреса и знает, кто платит |
-| **Для чего подходит** | Сайты, новости и видео. Не для паролей и банка | На каждый день, один постоянный адрес, нужная страна | На каждый день, почта и работа, доступ для семьи |
-| **С чего начать** | [Нажать одну кнопку](docs/start/connect.ru.md) | [Вставить строку от продавца](docs/start/own-proxy.ru.md) | [Программа настроит его сама](docs/start/own-server.ru.md) |
+- **Бесплатные серверы.** Бесплатно. Сайты, новости и видео. Не для паролей и банка. [Нажать одну кнопку](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html)
+- **Свой прокси.** Сколько просит продавец. На каждый день, один постоянный адрес, нужная страна. [Вставить строку от продавца](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ru.html)
+- **Свой сервер.** Аренда небольшого сервера, платите хостингу. На каждый день, почта и работа. Для опытных. [Программа настроит его сама](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ru.html)
 
-## Всё, что умеет программа
-
-| Что умеет | На компьютере | На телефоне Android |
+| Чем | Кто видит ваши сайты | Видят ваш адрес? |
 | --- | --- | --- |
-| Открыть заблокированные сайты одной кнопкой | ✓ | ✓ |
-| Выбрать страну | ✓ | ✓ |
-| Подключиться через свой прокси | ✓ | ✓ |
-| Оставить банк вне VPN | ✓ | ✓ |
-| Узнать, почему не открывается сайт | ✓ | ✓ |
-| Найти способ, который принимают нейросети | ✓ |  |
-| Вернуть Telegram без сервера | ✓ |  |
-| Держать запас серверов для сетей, где открываются только разрешённые сайты | ✓ | ✓ |
-| Найти бесплатные прокси и проверить их на ваших сайтах | ✓ |  |
-| Один адрес для программ, за которым меняются прокси | ✓ |  |
-| Передать программу без интернета | ✓ | ✓ |
-| Подключиться снова после перезагрузки | ✓ | ✓ |
-| Обновляться без вас | ✓ | ✓ |
-| API, MCP, n8n и Docker | ✓ |  |
+| **Бесплатные серверы** | Чужой владелец. Через прокси или без сервера и провайдер | Нет, без сервера да |
+| **Свой прокси** | Продавец и ваш провайдер | Нет |
+| **Свой сервер** | Хостинг видит адреса и знает, кто платит | Нет |
 
-### VPN на компьютере
+<a id="know"></a>
 
-- **[Одна кнопка](docs/start/connect.ru.md).** Программа сама ищет способ: без сервера, через бесплатные серверы или через проверенные бесплатные прокси.
-- **[Страна](docs/start/connect.ru.md).** Самая быстрая или любая из списка.
-- **[Свой прокси](docs/start/own-proxy.ru.md).** Вставьте строку от продавца и нажмите **Проверить и подключить**.
-- **[Сервер перестал отвечать](docs/start/connect.ru.md)?** Программа перейдёт на следующий рабочий. Если вы разрешили бесплатные серверы, это может быть один из них.
-- **[Весь компьютер или браузер](docs/start/whole-computer.ru.md).** Один переключатель берёт с собой все программы. Без него через VPN идут браузер и большинство программ.
-- **[Какие сайты](docs/start/whole-computer.ru.md).** Все, только из вашего списка или все, кроме них, например кроме банка.
-- **[Сайты, которые должны открываться](docs/start/connect.ru.md).** Назовите до восьми, и программа подключится только тем способом, который открывает их все.
-- **[Всегда скрывать мой адрес](docs/start/connect.ru.md).** Программа пропустит способы без сервера. Если **Весь компьютер** выключен, звонки в браузере и некоторые программы могут идти мимо VPN.
-- **[Не выходить в сеть без VPN](docs/start/whole-computer.ru.md).** Сначала выключено. Если связь оборвалась, сайты в браузере ждут её возвращения. Для всех программ включите ещё и **Весь компьютер**.
-- **[Подключение после перезагрузки](docs/start/connect.ru.md)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
-- **[Меню у часов](docs/start/connect.ru.md)** на Mac. В Windows сначала включите **Расширенный режим**, затем **Как это работает → Фоновый слой → Показывать значок в трее** и нажмите **Применить**.
-- **[Сайт без сервера](docs/start/site-does-not-open.ru.md).** Программа отправляет имя сайта по частям, и некоторые блокировки его не замечают.
-- **[Telegram](docs/start/telegram.ru.md).** Переписка возвращается без сервера и без новых учётных записей.
-- **[Защищённый DNS](docs/manual.ru.md#open).** Программа узнаёт адреса сайтов по защищённому каналу. Если там не отвечают, она спросит вашу сеть, как раньше.
-- **[Другой адрес](docs/manual.ru.md#open).** Возьмите другой сервер или получите новый адрес для своего модема, мобильного прокси или облачного сервера.
-- **[Почему сайт не открывается](docs/start/site-does-not-open.ru.md).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
+## Это безопасно?
 
-### Android
-
-- **[Та же кнопка на телефоне](docs/start/phone-android.ru.md).** Наше приложение, без компьютера и без регистрации.
-- **[Страны](docs/start/phone-android.ru.md).** Самая быстрая или на ваш выбор.
-- **[Какие приложения через VPN](docs/start/phone-android.ru.md).** Банк и другие можно оставить снаружи.
-- **[Свой прокси](docs/start/phone-android.ru.md).** Вставьте строку от продавца или отсканируйте код.
-- **[Сайт не открывается?](docs/start/phone-android.ru.md)** Телефон сам найдёт причину.
-- **[Поделиться с близким](docs/start/without-internet.ru.md).** Приложение передаётся с телефона на телефон даже без интернета.
-
-Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял.
-
-<p><img src="docs/assets/screenshots/open/android-on.ru.webp" alt="Workbench VPN на телефоне: «Подключено», страна и скорость" width="30%"> <img src="docs/assets/screenshots/open/android-countries.ru.webp" alt="Workbench VPN: страница «Страны», полоски показывают, как быстро отвечает каждая" width="30%"> <img src="docs/assets/screenshots/open/android-own-proxy.ru.webp" alt="Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»" width="30%"></p>
-
-### iPhone, три способа
-
-- **[Если своего ничего нет](docs/start/phone-iphone.ru.md).** Компьютер найдёт бесплатные серверы и даст телефону список, который обновляется сам.
-- **[Совсем без приложений](docs/start/phone-iphone.ru.md).** iPhone выходит в интернет через ваш компьютер по тому же Wi-Fi.
-- **[Со своим прокси](docs/start/phone-iphone.ru.md).** После одного кода с компьютера телефон работает без него.
-
-Эти способы проверены без настоящего iPhone.
-
-### Нейросети
-
-- **[Настоящая проверка](docs/start/ai-services.ru.md).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral: пускает ли каждый сервис ваш адрес и страну.
-- **[Найти способ и подключиться](docs/start/ai-services.ru.md).** Отметьте нужные сервисы, и программа поищет адрес, который примут все.
-
-### Сети, где открываются только разрешённые сайты
-
-- **[Проверка](docs/start/allowed-sites-only.ru.md).** Узнайте, такая ли у вас сеть. Пока программа знает разрешённые сайты трёх стран. Как проверить вручную, сказано в инструкции.
-- **[Запас](docs/start/allowed-sites-only.ru.md).** Пока сеть открыта, программа хранит до 200 живых серверов на день, когда скачать уже ничего нельзя.
-
-Выход из такой сети не может обещать никто. Всё зависит от оператора и региона и меняется каждый день.
-
-### Для других людей
-
-- **[Передать программу без интернета](docs/start/without-internet.ru.md).** На флешке, по Wi-Fi или кодами на экране.
-- **[Под паролем](docs/start/without-internet.ru.md).** Рабочие серверы можно передать вместе с программой в одном защищённом файле.
-- **[Подключить телефон](docs/start/phone-iphone.ru.md)** по QR-коду.
-
-### Прокси
-
-- **[Бесплатные списки](docs/start/find-free-proxies.ru.md).** Сразу включены 112 открытых списков, можно добавить свои.
-- **[Свои прокси в любом виде](docs/start/own-proxy.ru.md).** Вставьте строку, таблицу, сообщение продавца или ссылку.
-- **[VPN через бесплатные прокси](docs/start/free-proxies-vpn.ru.md).** Программа подключается, только если ваши сайты открываются через прокси.
-- **[Проверка на ваших сайтах](docs/start/check-my-list.ru.md).** Настоящие запросы, сколько нужно раз, с ответом, которого вы ждёте.
-- **[Страна, скорость и время ответа](docs/speed-test.md)** каждого прокси.
-- **[Анонимность](docs/manual.ru.md#check).** Видно, передаёт ли прокси сайту ваш настоящий адрес.
-- **[Поддельные сертификаты](docs/start/free-proxies-vpn.ru.md).** Прокси, пойманный на подмене сертификата проверенного сайта, отбрасывается.
-- **[Причины](docs/manual.ru.md#check).** Каждый сбой объяснён: нет ответа, неверный пароль, отказ сайта и другие.
-- **[История](docs/manual.ru.md#check).** Прошлые проверки сохраняются, и видно, какие прокси живут долго.
-- **[Расписание](docs/schedule-cli.md).** Программа повторяет проверку в заданное время, в том числе на домашнем сервере.
-- **[Платные прокси](docs/provider-adapters.md).** Загрузите список от провайдера и сравните провайдеров на своих сайтах.
-- **[Бережно к домашнему роутеру](docs/start/find-free-proxies.ru.md).** Если роутер отклоняет новые подключения, поиск замедляется и пробует ещё раз.
-
-<a href="docs/start/find-free-proxies.ru.md"><img src="docs/assets/screenshots/open/quick-start-found.ru.webp" alt="Программа нашла рабочие прокси, видна кнопка «Скопировать»" width="100%"></a>
-
-### Один адрес для ваших программ
-
-- **[Один адрес](docs/start/one-address.ru.md)** `127.0.0.1:8899` с логином и паролем принимает HTTP и SOCKS5 и сам ставит рабочий прокси на каждое подключение.
-- **[Смена без вас](docs/exit-rotation.ru.md)**, когда связь оборвалась или прошло несколько минут, если её включить. Когда отказал сайт с https://, нажмите **Сменить сейчас** или попросите об этом из скрипта.
-- **[Свои и платные прокси](docs/exit-rotation.ru.md)** тоже участвуют, для платных есть предел на день.
-- **[Мобильные прокси](docs/exit-rotation.ru.md).** Программа вызывает ссылку провайдера и ждёт новый адрес.
-- **[Один и тот же адрес](docs/manual.ru.md#gateway).** Имя сеанса в логине держит за вами один прокси столько, сколько вы зададите.
-- **[Группы](docs/group-ports.md).** Один порт для одной страны, другой порт для другой задачи.
-- **[Домашняя сеть](docs/manual.ru.md#gateway).** Другие устройства подключаются к адресу по паролю.
-
-### Экспорт
-
-- **[Файлы](docs/manual.ru.md#export).** TXT, CSV, JSON, список для proxychains, файл PAC или свой шаблон строки.
-- **[Антидетект-браузеры](docs/antidetect.ru.md).** AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin и Kameleo.
-- **[Clash и sing-box](docs/manual.ru.md#export).** Готовые профили для этих программ.
-- **[Свой диапазон IPv6](docs/ipv6-prefix.ru.md).** Один арендованный сервер становится прокси с новым адресом на каждое подключение.
-
-### Автоматизация
-
-- **[API](docs/api.md).** Запуск проверок и чтение результатов по локальному HTTP.
-- **[MCP](docs/mcp-status.md).** Локальный сервер для ИИ-агентов. Он только читает, пока вы не разрешите большее.
-- **[n8n](docs/n8n.md).** Узлы сообщества `n8n-nodes-proxy-workbench`.
-- **[Docker](docs/docker.md).** Проверки, API и шлюз на сервере или NAS.
-- **[Расширение для браузера](docs/browser-extension.md)** для Chrome и Firefox. Есть готовые файлы и для [Home Assistant](docs/home-assistant.ru.md), [Grafana](docs/group-metrics.md) и [Crawlee](docs/crawlee.md).
-- **[Командная строка](docs/guide.ru.md).** Почти всё работает и в терминале: `proxy-workbench --help` с пакетом Python, `proxy-workbench-cli --help` после установщика Windows.
-
-### Удобство и конфиденциальность
-
-- **12 языков,** тёмная и светлая тема.
-- **[Программа обновляется сама](docs/auto-update.ru.md)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
-- **Без учётной записи** и без сбора статистики.
-- **[Ссылки и результаты остаются на вашем компьютере](docs/privacy.ru.md),** в одной папке вместе с настройками.
-- **[Переезд на другой компьютер](docs/start/new-computer.ru.md).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
-
-### Для опытных
-
-- **[Подключить свой сервер](docs/start/i-have-a-key.ru.md).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.
-- **[Новый сервер за один заход](docs/start/own-server.ru.md).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.
-- **[Поделиться своим интернетом](docs/start/help-relatives.ru.md).** Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.
-- **[Свой сервер входа](docs/start/own-entry-server.ru.md).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.
-- **[Tor](docs/start/connect.ru.md).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.
-- **[Cloudflare WARP](docs/start/connect.ru.md).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.
-- **[Psiphon](docs/manual.ru.md#open).** Работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.
-- **[Когда не проходит ничего другое](docs/manual.ru.md#open).** Туннель через DNS или сервер для звонков (TURN).
-- **[Помочь незнакомым людям попасть в Tor](docs/manual.ru.md#open).** Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.
-- **[Рассказать, что работает у вашего оператора](docs/manual.ru.md#open).** Текст без личных данных, и вы читаете его до отправки.
-
-Чтобы начать, ничего из этого не нужно. Сначала попробуйте одну кнопку.
-
-## Инструкции по желаниям
-
-Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](docs/start/choose.ru.md).
-
-- **Открыть сайты:** [на этом компьютере](docs/start/connect.ru.md) · [на Android](docs/start/phone-android.ru.md) · [на iPhone](docs/start/phone-iphone.ru.md) · [через свой прокси](docs/start/own-proxy.ru.md) · [нейросети](docs/start/ai-services.ru.md) · [Telegram](docs/start/telegram.ru.md) · [для всего компьютера](docs/start/whole-computer.ru.md)
-- **Прокси:** [найти бесплатные](docs/start/find-free-proxies.ru.md) · [подключиться через них](docs/start/free-proxies-vpn.ru.md) · [проверить список](docs/start/check-my-list.ru.md) · [один адрес для программы](docs/start/one-address.ru.md) · [скрипты, ИИ-агенты, n8n](docs/start/api-mcp-n8n.ru.md)
-- **Передать программу другому:** [без интернета](docs/start/without-internet.ru.md)
-- **Не получается:** [программа не работает](docs/start/it-does-not-work.ru.md) · [сайт не открывается](docs/start/site-does-not-open.ru.md) · [открываются только некоторые сайты](docs/start/allowed-sites-only.ru.md) · [переехать на новый компьютер](docs/start/new-computer.ru.md) · [удалить программу](docs/start/remove-the-app.ru.md)
-- **Для опытных:** [свой сервер](docs/start/i-have-a-key.ru.md) · [новый сервер](docs/start/own-server.ru.md) · [свой сервер входа](docs/start/own-entry-server.ru.md) · [поделиться интернетом](docs/start/help-relatives.ru.md)
-
-[Руководство](docs/manual.ru.md) · [Все документы](https://davidvoitenko.github.io/proxy-workbench/guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/)
-
-## Что важно знать заранее
-
+- **Адрес скрыт не всегда.** Программа может найти способ без сервера. Если на экране **Включено, без сервера**, сайты видят ваш настоящий адрес, а провайдер видит, какие сайты вы открываете. Чтобы этого не было, включите [Всегда скрывать мой адрес](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html). Через сервер сайты видят его адрес, но ваш видит владелец сервера.
 - Ни один способ не работает во всех сетях. Программа пробует несколько, и бывает, что не помогает ни один.
 - Своих серверов у проекта нет, и он ничего не продаёт. Бесплатные серверы и прокси принадлежат незнакомым людям: не вводите через них пароли и не открывайте банк.
-- VPN скрывает ваш адрес от сайтов, но не от владельца сервера.
+- Владелец бесплатного сервера или прокси может читать и менять страницы без HTTPS.
 - Успешная проверка говорит об этом сайте и этой минуте.
 - Законы о VPN и блокировках в разных странах разные. Узнайте, что действует у вас.
 - Приложение для Android проверено в эмуляторе на Android 10 и 14 и подключилось на одном настоящем телефоне. В сетях с настоящими блокировками его ещё никто не проверял.
-- VPN на компьютере проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor, но тоже не в сети с настоящими блокировками. [Что проверено](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+- VPN на компьютере проверен на настоящем ядре, настоящем сервере с Ubuntu и в настоящей сети Tor, но тоже не в сети с настоящими блокировками.
 
-## Конфиденциальность
+Нет учётной записи, сбора статистики и автоматических отчётов о сбоях. Ссылки и результаты остаются на вашем компьютере. Сайты, серверы и прокси, к которым вы подключаетесь, видят ваши запросы. [К кому обращается программа и что хранит](docs/privacy.ru.md)
 
-Нет учётной записи, сбора статистики и автоматических отчётов о сбоях. Ссылки и результаты остаются на вашем компьютере.<br>
-Сайты, серверы и прокси, к которым вы подключаетесь, видят ваши запросы. [Что и где хранится](docs/privacy.ru.md)
+### Как нас проверить
+
+- Файлы собирает GitHub из этого исходного кода и подписывает запись об этом. Проверьте свой файл: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
+- Больше 17 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- **Закрытые сети в лаборатории, а не в настоящей сети.** Компьютер с Linux фильтрует связь так, как это делают такие сети, а у обеих программ есть только их одна кнопка. За тремя видами фильтров телефон вышел в сеть примерно за 2 секунды, а там, где открыты только разрешённые сайты, примерно за 12, если в запасе был живой сервер с разрешённым адресом. Если вам закрыли всё, кроме нескольких сайтов, не выйдет никто. [Как это устроено и чего не доказывает](https://github.com/DavidVoitenko/proxy-workbench/blob/main/packaging/closed_networks/README.md)
+- [Что проверено, а что нет](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Внешней проверки безопасности ещё не было.
+
+## Удобство и конфиденциальность
+
+- **12 языков,** тёмная и светлая тема.
+- **Все инструменты на одной странице,** с поиском по тому, что вы хотите сделать.
+- **[Программа обновляется сама](docs/auto-update.ru.md)** с GitHub и сначала проверяет файл. На Mac последний шаг за вами, а Android может попросить подтверждения. Это можно выключить.
+- **Без учётной записи** и без сбора статистики.
+- **[Ссылки и результаты остаются на вашем компьютере](docs/privacy.ru.md),** в одной папке вместе с настройками.
+- **[Переезд на другой компьютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ru.html).** Закройте программу и сами скопируйте всю папку данных. Во встроенную копию не входят ссылки на VPN, свои серверы и сохранённые прокси.
+
+<details>
+<summary><b>Для опытных</b> · 10</summary>
+
+- **[Подключить свой сервер](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.ru.html).** Ссылки и подписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard и AmneziaWG.
+- **[Новый сервер за один заход](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ru.html).** Арендуйте сервер с Debian или Ubuntu. Программа покажет все изменения и настроит его.
+- **[Поделиться своим интернетом](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ru.html).** Близкий человек выходит в сеть через ваш компьютер, предел на день задаёте вы.
+- **[Свой сервер входа](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ru.html).** Семь шагов, и адрес проверяется раньше, чем вы заплатите за остальное.
+- **[Tor](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html).** Нужен Tor Browser на компьютере. Есть мосты для сетей, где Tor закрыт.
+- **[Cloudflare WARP](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html).** Программа получит для вас бесплатную ссылку, когда вы примете условия Cloudflare.
+- **[Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Работает с консольным клиентом Psiphon и файлом его настроек, их нужно принести самому.
+- **[Когда не проходит ничего другое](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Туннель через DNS или сервер для звонков (TURN).
+- **[Помочь незнакомым людям попасть в Tor](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Ваш компьютер передаёт чужой зашифрованный трафик в выбранные вами часы.
+- **[Рассказать, что работает у вашего оператора](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html#open).** Текст без личных данных, и вы читаете его до отправки.
+
+Чтобы начать, ничего из этого не нужно. Сначала попробуйте одну кнопку.
+
+</details>
+
+[Все функции на одной странице сайта](https://davidvoitenko.github.io/proxy-workbench/features.ru.html)
+
+<a id="guides"></a>
+
+## Инструкции по желаниям
+
+Не знаете, с чего начать? [Четыре вопроса приведут на нужную страницу](https://davidvoitenko.github.io/proxy-workbench/start/choose.ru.html).
+
+Страницы с пометкой EN на английском.
+
+- **Передать программу другому:** [без интернета](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ru.html)
+- **Не получается:** [программа не работает](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ru.html) · [сайт не открывается](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html) · [открываются только некоторые сайты](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ru.html) · [переехать на новый компьютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ru.html) · [удалить программу](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.ru.html)
+- **Для опытных:** [свой сервер](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.ru.html) · [новый сервер](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ru.html) · [свой сервер входа](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ru.html) · [поделиться интернетом](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ru.html)
+
+[Руководство](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html) · [Все документы](https://davidvoitenko.github.io/proxy-workbench/guides.ru.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/index.ru.html)
 
 ## Разработчикам
 
-Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](CONTRIBUTING.ru.md) · [API](docs/api.md) · [MCP](docs/mcp-status.md) · [Планы](docs/next.md#ru) · [История версий](CHANGELOG.md)
+Программа состоит из службы на Python на вашем же компьютере и веб-страницы. Данные лежат в SQLite, для VPN она запускает Mihomo. Приложение для Android отдельное: Java и движок на Go, внутри которого Mihomo.
+
+```mermaid
+flowchart LR
+  P["Web page<br>frontend/"] --> S["Local service<br>proxy_workbench/"]
+  S --> D[("SQLite")]
+  S --> L["Public lists"] --> C["Check on your sites"]
+  S --> G["One address<br>127.0.0.1:8899"]
+  S --> M["Mihomo"] --> I(("Internet"))
+  A["Android app<br>native/android-vpn/"] --> I
+```
+
+Python 3.11 и новее, локальный веб-интерфейс и отдельное приложение для Android. [Как устроен и проверяется код](CONTRIBUTING.ru.md) · [API](docs/api.md)<sup>EN</sup> · [MCP](docs/mcp-status.md)<sup>EN</sup> · [Планы](docs/next.md#ru) · [История версий](CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
 ## Как помочь
-
-Программа вам помогла? Поставьте звезду вверху этой страницы: так её найдут и другие.
 
 Расскажите, что в вашей стране работает, а что нет: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), на любом языке. Хотите писать код? Возьмите задачу с меткой [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue), в каждой названы файлы и способ проверить результат. Порядок действий описан в [CONTRIBUTING.ru.md](CONTRIBUTING.ru.md).
 
@@ -291,6 +405,8 @@ Python 3.11 и новее, локальный веб-интерфейс и от�
 
 [![Участники](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)](https://github.com/DavidVoitenko/proxy-workbench/graphs/contributors)
 
+<a id="license"></a>
+
 ## Лицензия
 
-[MIT](LICENSE). У приложения для Android своя лицензия, [GPL-3.0](native/android-vpn/LICENSE).
+Программа для компьютера: [MIT](LICENSE). Приложение для Android: [GPL-3.0](native/android-vpn/LICENSE). Соединение в обоих работает через [Mihomo](https://github.com/MetaCubeX/mihomo) (GPL-3.0): в приложении для телефона он внутри, программа для компьютера скачивает его отдельно. Спасибо его авторам.

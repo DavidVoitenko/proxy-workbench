@@ -2,8 +2,9 @@
 
     python packaging/readme/build.py                    write the files
     python packaging/readme/build.py --check            fail when a file differs from its source
-    python packaging/readme/build.py --check --strict   also fail when a translation is incomplete
-    python packaging/readme/build.py --missing          list the strings each language still needs
+    python packaging/readme/build.py --check --strict   also fail when a translation is incomplete or older than the English
+    python packaging/readme/build.py --missing          list the strings each language still needs or has to look at again
+    python packaging/readme/build.py --translated de    the German strings follow the English of now: remember that
 
 The same strings are the front page and the page of all functions of the website: they are
 written to docs/_data/front.json with links that work there.
@@ -11,8 +12,11 @@ written to docs/_data/front.json with links that work there.
 Each fact has one place: the version is in proxy_workbench/branding.py, links,
 languages and downloads are in common.yml, text is in <language>.yml with en.yml
 as the reference. A string that a language does not have yet appears in English.
+translated.json keeps a fingerprint of the English sentence that each translation was made from.
 """
 import argparse
+from functools import lru_cache
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -23,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from proxy_workbench.branding import PRODUCT_VERSION
 from proxy_workbench.release_provenance import asset_names
+from proxy_workbench.vpn_controller import PINNED_VERSION
 from proxy_workbench.workspace_yaml import loads_yaml
 
 
@@ -31,17 +36,45 @@ REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
 WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
 BADGES = 'https://img.shields.io'
 SITE = 'docs/_data/front.json'
+SOURCES = 'translated.json'
+SHOTS = 'docs/assets/screenshots/readme'
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('badge', 'can', 'table', 'system', 'asset', 'unsigned', 'download', 'developers', 'contributing', 'license')
+README_ONLY = ('top', 'badge', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
+               'download', 'developers', 'contributing', 'license')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
-# The parts of "Everything it can do" in their order. The lines of a part and their order come from en.yml.
-FEATURES = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people', 'find', 'address', 'export', 'auto', 'comfort', 'expert')
+# The functions by what a person came for. The lines of a part and their order come from en.yml.
+VPN = ('vpn', 'android', 'iphone', 'ai', 'allowed', 'people')
+PROXIES = ('find', 'address', 'export', 'auto')
+FEATURES = (*VPN, *PROXIES, 'comfort', 'expert')
 CHOICES = ('free', 'paid', 'own')
-CHOICE_ROWS = ('price', 'speed', 'sees', 'good', 'begin')
+CHOICE_ROWS = ('price', 'speed', 'sees', 'hides', 'good', 'begin')
+#: The buttons under the first pictures: a file of the release or the name of a link.
+BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@start_iphone', 'windows': 'proxy-workbench-{version}-windows-x64-setup.exe',
+           'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
+BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone')
+#: GitHub does not close ** between a sign and a letter of these languages, so their bold words are written as HTML.
+NO_SPACES = ('ja', 'zh-CN')
+SCRIPT = """```sh
+# {one}
+curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
+
+# {five}
+proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
+```"""
 HASH_COMMANDS = """Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`"""
+# GitHub draws it in the light and in the dark theme.
+DRAWING = """```mermaid
+flowchart LR
+  P["Web page<br>frontend/"] --> S["Local service<br>proxy_workbench/"]
+  S --> D[("SQLite")]
+  S --> L["Public lists"] --> C["Check on your sites"]
+  S --> G["One address<br>127.0.0.1:8899"]
+  S --> M["Mihomo"] --> I(("Internet"))
+  A["Android app<br>native/android-vpn/"] --> I
+```"""
 # The MCP registry looks for this name in the package description.
 MCP_NAME = '<!-- mcp-name: io.github.DavidVoitenko/proxy-workbench -->'
 MCP_BADGE = ('[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/'
@@ -81,9 +114,13 @@ def problems(code, own, english, links):
     return [f'{code}.yml: {line}' for line in found]
 
 
-def default_sources():
-    catalog = json.loads((ROOT / 'proxy_workbench' / 'source-catalog.json').read_text(encoding='utf-8'))
-    return sum(source['enabled_by_default'] for source in catalog['sources'])
+@lru_cache
+def facts():
+    """The numbers of the page, each from the place that decides it."""
+    lists = json.loads((ROOT / 'proxy_workbench' / 'source-catalog.json').read_text(encoding='utf-8'))['sources']
+    tests = sum(path.read_text(encoding='utf-8').count('\n    def test_') for path in (ROOT / 'tests').glob('test_*.py'))
+    return dict(sources=sum(item['enabled_by_default'] for item in lists), quick=sum('quick' in item['sets'] for item in lists),
+                tests=f'{tests // 1000}\u00a0000', core=PINNED_VERSION)
 
 
 def translated(path, code):
@@ -93,16 +130,30 @@ def translated(path, code):
     return own + mark + anchor if name.endswith('.md') and '://' not in name and (ROOT / own).is_file() else path
 
 
+@lru_cache
+def on_the_website(path):
+    """GitHub draws the head of a page of the website as a table above its text. Such a page is read on the website."""
+    name, mark, anchor = path.partition('#')
+    file = ROOT / name
+    if name.startswith('docs/') and name.endswith('.md') and file.is_file() and file.read_text(encoding='utf-8').startswith('---'):
+        return WEBSITE + name[5:-3] + '.html' + mark + anchor
+    return path
+
+
 def reader(code, own, english, common, version=PRODUCT_VERSION):
-    """Two functions for one language: the address of a link and a finished string."""
-    values = dict(version=version, sources=default_sources())
+    """For one language: the address of a link, a finished string, and the same with a mark after links to English pages."""
+    values = dict(version=version, **facts())
 
     def link(name):
         choice = common['links'][name]
-        return (choice.get(code) or translated(choice['default'], code)).replace('{version}', version)
+        return on_the_website(choice.get(code) or translated(choice['default'], code)).replace('{version}', version)
 
-    def t(key):
-        text = LINK.sub(lambda match: f']({link(match[1])})', own.get(key, english[key]))
+    def foreign(name):
+        choice = common['links'][name]
+        return code != 'en' and code not in choice and choice['default'].startswith('docs/') and translated(choice['default'], code) == choice['default']
+
+    def t(key, mark=''):
+        text = LINK.sub(lambda match: f']({link(match[1])}){mark if foreign(match[1]) else ""}', own.get(key, english[key]))
         return FIELD.sub(lambda match: str(values[match[1]]), text)
 
     return link, t
@@ -152,91 +203,140 @@ def front(common, texts, version=PRODUCT_VERSION):
 def render(code, own, english, common, version=PRODUCT_VERSION, assets=None):
     assets = asset_names('v' + version) if assets is None else assets
     download = f'{REPOSITORY}/releases/download/v{version}/'
-    link, t = reader(code, own, english, common, version)
+    link, plain = reader(code, own, english, common, version)
+
+    def t(key):
+        """A string of the README: a link to a page only in English is marked, and bold words are safe on GitHub."""
+        text = plain(key, '<sup>EN</sup>')
+        return re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', text) if code in NO_SPACES and key in own else text
 
     def items(part):
         note = [t(f'{part}.note')] if f'{part}.note' in english else []
         return ['\n'.join(f'- {t(name)}' for name in lines(part, english)), *note]
 
+    def shot(name):
+        own_picture = f'{SHOTS}/{name}.{code}.webp'
+        return own_picture if (ROOT / own_picture).is_file() else f'{SHOTS}/{name}.webp'
+
     def picture(name, words, width):
-        shot = common['pictures'][name]
-        return f'<img src="{shot.get(code, shot["default"])}" alt="{t(words)}" width="{width}">'
+        """A page of the computer has a light and a dark picture, a page of the phone is always dark."""
+        words = plain(words)
+        if name.startswith('android-'):
+            return f'<img src="{shot(name)}" alt="{words}" width="{width}">'
+        return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{shot(name + "-dark")}">'
+                f'<img src="{shot(name + "-light")}" alt="{words}" width="{width}"></picture>')
+
+    def linked(name, words, width, target):
+        return f'<a href="{link(target)}">{picture(name, words, width)}</a>'
 
     def badge(name, address, target):
         return f'<a href="{target}"><img src="{BADGES}/{address}" alt="{t(f"badge.{name}")}" height="20"></a>'
 
-    def entrance(name, target):
-        steps = [f'**{number}.** {t(f"{name}.step{number}")}' for number in (1, 2, 3)]
-        return ['<td width="50%" valign="top">', f'### {t(f"{name}.title")}', t(f'{name}.who'), *steps,
-                f'**[{t(f"{name}.link")} →]({target})**', '</td>']
+    def button(name, place):
+        target = link(place[1:]) if place[0] == '@' else place if place[0] == '#' else download + asset(place)
+        return f'<a href="{target}"><img src="docs/assets/buttons/{name}.svg" height="44" alt="{t(f"button.{name}")}"></a>'
+
+    def asset(name):
+        name = name.format(version=version)
+        if name not in assets:
+            raise ValueError(f'release v{version} has no file {name}')
+        return name
+
+    def steps(name):
+        return '\n'.join(f'{number}. {t(f"{name}.step{number}")}' for number in (1, 2, 3))
+
+    def fold(part):
+        """A long list, closed: its name and how many functions it has."""
+        return '\n\n'.join([f'<details>\n<summary><b>{t(f"{part}.title")}</b> · {len(lines(part, english))}</summary>', *items(part), '</details>'])
+
+    def works(group):
+        """What a part of the app can do and where, one short line each. A column without a mark would say nothing."""
+        shown = {name: places.split() for name, places in common['can'][group].items() if places != 'later'}
+        if not any('phone' in places for places in shown.values()):
+            return '\n\n'.join([f'**{t("can.only")}**', '\n'.join(f'- {t(f"can.{name}")}' for name in shown)])
+        # Small words over the marks: with large ones the last column is cut on a phone.
+        return table([t('can.what'), *(f'<sub>{t(f"can.{place}")}</sub>' for place in ('computer', 'phone'))],
+                     [[t(f'can.{name}'), *('✓' if place in places else '–' for place in ('computer', 'phone'))] for name, places in shown.items()],
+                     marks=True)
 
     def cell(file):
         label = t(file['text']) if 'text' in file else file['label']
         if 'link' in file:
             return f'[{label}]({link(file["link"])})'
-        name = file['name'].format(version=version)
-        if name not in assets:
-            raise ValueError(f'common.yml: release v{version} has no file {name}')
-        return f'[{label}]({download}{name})'
+        return f'[{label}]({download}{asset(file["name"])})'
 
-    def table(head, rows):
-        return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, ['---'] * len(head), *rows))
+    def table(head, rows, marks=False):
+        line = ['---', *[':---:' if marks else '---'] * (len(head) - 1)]
+        return '\n'.join('| ' + ' | '.join(row) + ' |' for row in (head, line, *rows))
 
     languages = ' · '.join(f'<b>{item["name"]}</b>' if item['code'] == code
                            else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
                            for item in common['languages'])
-    hero = common['hero']
     label = {name: quote(t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
-    # No link to a release before the way to check a file.
     project = REPOSITORY.removeprefix('https://github.com/')
     badges = ' '.join([
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
         badge('downloads', f'github/downloads/{project}/total?label={label["downloads"]}&color=0f9d6b', '#download'),
-        badge('license', f'static/v1?label={label["license"]}&message=MIT&color=0f9d6b', link('license'))]).replace('&', '&amp;')
-    #: What stands after the lines of a part.
-    shown = {'android': ['<p>' + ' '.join(picture(f'phone_{name}', f'phone.alt_{name}', '30%') for name in ('on', 'countries', 'proxy')) + '</p>'],
-             'find': [f'<a href="{link("start_find")}">{picture("proxies", "proxies.alt", "100%")}</a>']}
+        badge('license', f'static/v1?label={label["license"]}&message={quote("MIT · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
+    sample = f'<sub>{t("top.sample")}</sub>'
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
-        f'<div align="center">\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="{hero["dark"]}">'
-        f'<img src="{hero["light"]}" alt="{t("intro.alt")}" width="100%"></picture>',
-        '# Proxy Workbench', f'**{t("intro.line")}**', t('intro.press'), t('intro.systems'), badges, f'<sub>{languages}</sub>', '</div>',
+        # The first screen: what it is, in three equal parts, the app itself and the files.
+        f'<div align="center">\n\n<sub>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
+        *(t(f'intro.{name}') for name in ('vpn', 'proxies', 'check')), badges,
+        ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
+        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
+        f'> {t("intro.free")} {t("top.trust")}',
+
+        '<a id="free-vpn"></a>', f'## {t("open.heading")}', t('open.who'), steps('open'), f'**[{t("open.link")} →]({link("start_connect")})**',
+        '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
+                                 for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.short")}</sub></p>',
+        works('vpn'), *map(fold, VPN), t('guides.open'),
+
+        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', t('proxies.who'), steps('proxies'), f'**[{t("proxies.link")} →]({link("start_find")})**',
+        f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>',
+        f'### {t("better.title")}', t('better.text'),
+        table(['', t('better.list'), t('better.app')], [[f'**{t(f"better.{row}")}**', t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
+        t('better.last'),
+        f'### {t("measure.title")}', '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced')),
+        works('proxies'),
+        f'### {t("script.title")}', SCRIPT.format(one=t('script.one'), five=t('script.five')), t('script.more'),
+        *map(fold, PROXIES), t('guides.proxies'),
+
         '<a id="download"></a>', f'## {t("download.title")}', f'{t("download.first")} {t("download.component")}',
-        # The way to check a file stands before the first file.
-        f'<details>\n<summary>{t("unsigned.title")}</summary>',
+        # The way to check a file stands before the table of the files.
+        f'<a id="check-the-file"></a>\n\n<details>\n<summary>{t("unsigned.title")}</summary>',
         ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
-        t('unsigned.file'), HASH_COMMANDS, f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
+        t('unsigned.file'), HASH_COMMANDS, t('unsigned.chat'), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
         '</details>',
         table([t('table.system'), t('table.download')],
               [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
-        t('download.pass'),
-        # The application as it is, on a computer and beside it on a phone.
-        f'<p align="center"><a href="{link("start_connect")}">{picture("open", "open.alt", "76%")}</a> '
-        f'<a href="{link("start_android")}">{picture("phone_on", "phone.alt_on", "21%")}</a></p>',
-        '<table>\n<tr>', *entrance('open', link('start_connect')), *entrance('proxies', link('start_find')),
-        '</tr>\n</table>',
-        f'## {t("choice.title")}', t('choice.text'),
-        table(['', *(t(f'choice.{name}') for name in CHOICES)],
-              [[f'**{t(f"choice.row.{row}")}**', *(t(f'choice.{name}.{row}') for name in CHOICES)]
-               for row in CHOICE_ROWS]),
-        f'## {t("features.title")}',
-        table([t('can.what'), t('can.computer'), t('can.phone')],
-              [[t(f'can.{name}'), *('✓' if place in places.split() else '' for place in ('computer', 'phone'))]
-               for name, places in common['can'].items() if places != 'later']),
-        *(block for part in FEATURES for block in (f'### {t(f"{part}.title")}', *items(part), *shown.get(part, []))),
-        f'## {t("guides.title")}', t('guides.text'),
-        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')),
-        t('guides.line'),
-        f'## {t("limits.title")}', *items('limits'),
-        f'## {t("privacy.title")}', f'{t("privacy.local")}<br>\n{t("privacy.others")}',
-        f'## {t("developers.title")}', t('developers.text'), MCP_BADGE,
-        f'## {t("contributing.title")}', t('contributing.star'), t('contributing.text'), t('contributing.thanks'),
+        t('star.give'), t('download.pass'),
+
+        '<a id="who-sees-what"></a>', f'## {t("choice.title")}', t('choice.text'),
+        '\n'.join(f'- **{t(f"choice.{name}")}.** {t(f"choice.{name}.price")}. {t(f"choice.{name}.good")}. {t(f"choice.{name}.begin")}' for name in CHOICES),
+        # Three rows and three columns of a few words: that fits on a phone.
+        table([t('choice.what'), t('choice.row.sees'), t('choice.row.hides')],
+              [[f'**{t(f"choice.{name}")}**', t(f'choice.{name}.sees'), t(f'choice.{name}.hides')] for name in CHOICES]),
+
+        '<a id="know"></a>', f'## {t("limits.title")}', *items('limits'), f'{t("privacy.local")} {t("privacy.others")}',
+        f'### {t("verify.title")}', '\n'.join(f'- {t(name)}' for name in lines('verify', english)),
+
+        f'## {t("comfort.title")}', *items('comfort'), fold('expert'), t('more.all'),
+
+        '<a id="guides"></a>', f'## {t("guides.title")}', t('guides.text'),
+        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('people', 'trouble', 'expert')), t('guides.line'),
+
+        f'## {t("developers.title")}', t('developers.how'), DRAWING, t('developers.text'), MCP_BADGE,
+        f'## {t("contributing.title")}', t('contributing.text'), t('contributing.thanks'),
         f'[![{t("contributing.alt")}](https://contrib.rocks/image?repo=DavidVoitenko/proxy-workbench)]'
         f'({REPOSITORY}/graphs/contributors)',
-        f'## {t("license.title")}', t('license.text'),
+        '<a id="license"></a>', f'## {t("license.title")}', t('license.text'),
     ]
+    if any('<sup>EN</sup>' in block for block in blocks):
+        blocks.insert(blocks.index('<a id="guides"></a>') + 3, t('guides.english'))
     if code == 'en':
         blocks.append(MCP_NAME)
     return '\n\n'.join(blocks) + '\n'
@@ -256,24 +356,41 @@ def missing(texts):
     return {code: [key for key in texts['en'] if key not in own] for code, own in texts.items()}
 
 
+def fingerprint(text):
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]
+
+
+def outdated(texts, sources):
+    """The strings whose English was changed after they were translated. Russian is written together with English."""
+    return {code: [key for key in own if sources.get(code, {}).get(key) != fingerprint(texts['en'][key])]
+            for code, own in texts.items() if code not in ('en', 'ru')}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--check', action='store_true', help='compare the files and write nothing')
     parser.add_argument('--strict', action='store_true', help='fail when a translation is incomplete')
-    parser.add_argument('--missing', action='store_true', help='list the missing strings and stop')
+    parser.add_argument('--missing', action='store_true', help='list the missing and the outdated strings and stop')
+    parser.add_argument('--translated', nargs='+', metavar='CODE', help='remember that these languages follow the English of now')
     args = parser.parse_args(argv)
     try:
         common, texts = catalog()
+        sources = json.loads((HERE / SOURCES).read_text(encoding='utf-8'))
+        if args.translated:
+            for code in args.translated:
+                sources[code] = {key: fingerprint(texts['en'][key]) for key in texts['en'] if key in texts[code]}
+            (HERE / SOURCES).write_text(json.dumps(sources, indent=0, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
         pages = {readme_name(code): render(code, own, texts['en'], common) for code, own in texts.items()}
         pages[SITE] = front(common, texts)
-    except (OSError, ValueError) as exc:
+    except (KeyError, OSError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 1
-    gaps = {code: keys for code, keys in missing(texts).items() if keys}
+    gaps, old = ({code: keys for code, keys in found.items() if keys} for found in (missing(texts), outdated(texts, sources)))
     if args.missing:
-        for code, keys in gaps.items():
-            print(f'{code}.yml, {len(keys)} of {len(texts["en"])}', *keys, sep='\n  ')
-        return 1 if gaps and args.strict else 0
+        for title, found in (('missing', gaps), ('older than the English', old)):
+            for code, keys in found.items():
+                print(f'{code}.yml, {title}: {len(keys)} of {len(texts["en"])}', *keys, sep='\n  ')
+        return 1 if (gaps or old) and args.strict else 0
     stale = [name for name, text in pages.items()
              if not (ROOT / name).is_file() or (ROOT / name).read_text(encoding='utf-8') != text]
     if not args.check:
@@ -284,7 +401,9 @@ def main(argv=None):
         print(f'Run python packaging/readme/build.py: {", ".join(stale)}', file=sys.stderr)
     if gaps:
         print('Incomplete:', ', '.join(f'{code} {len(keys)}' for code, keys in gaps.items()))
-    return 1 if (args.check and stale) or (args.strict and gaps) else 0
+    if old:
+        print('Older than the English:', ', '.join(f'{code} {len(keys)}' for code, keys in old.items()))
+    return 1 if (args.check and stale) or (args.strict and (gaps or old)) else 0
 
 
 if __name__ == '__main__':

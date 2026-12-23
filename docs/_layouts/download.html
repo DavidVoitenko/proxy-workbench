@@ -10,7 +10,7 @@ layout: base
   <section class="opening site-wrap">
     <h1>{% include text.html s=p.heading %}</h1>
     <p class="lead">{% include text.html s=p.lead %}</p>
-    <div class="caution" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
+    <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
   </section>
 
   <div class="site-wrap files" id="files" data-label="{{ p.recommended }}">
@@ -45,11 +45,11 @@ layout: base
     <section id="android">
       <h2>{{ p.android.heading }}</h2>
       <div>
-        <p>{% include text.html s=p.android.text %}</p>
+        <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }} <small>.apk</small></a>
+          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}</a>
+          <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a></p>
         <p>{{ p.android.permission }}</p>
-        <p class="actions"><a class="button" href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk">{{ p.android.apk }}</a>
-          <a href="{{ files }}workbench-vpn-{{ version }}-android-arm64.apk.sha256">{{ p.android.sum }}</a>
-          {% include link.html path=p.android.setup_path %}<a href="{{ url }}">{{ p.android.setup }}</a></p>
+        <p>{% include text.html s=p.android.text %}</p>
       </div>
     </section>
     <section id="iphone">
@@ -143,6 +143,8 @@ layout: base
     row.querySelector('h2').append(' ', badge);
     row.classList.add('chosen');
     if (!location.hash) list.prepend(row);
+    // The warning belongs to the files for Windows and Mac: on a phone it stands above them and not above its own file.
+    if (id === 'android' || id === 'iphone') document.getElementById('windows').before(document.getElementById('unsigned'));
     // Only some browsers tell an Apple chip from Intel. Otherwise both buttons stay equal.
     if (id === 'mac' && hints?.getHighEntropyValues) {
       const { architecture } = await hints.getHighEntropyValues(['architecture']);

@@ -1,10 +1,10 @@
 {
-  "description": "Free VPN and free proxies in one app. Press one button and blocked sites open, without an account. Or find proxies that really work, check them on your sites and use them through one local address. Free servers or your own. Windows, macOS, Linux, Android, iPhone through apps from the store. API, MCP, n8n, Docker. Open source.",
+  "description": "Free VPN, free proxies and a free search for them in one open-source app. One button, no account: the app looks for a way that opens blocked sites. Proxies are checked on your own sites, with country, speed and the reason of every failure. Windows, macOS, Linux, Android, iPhone with an app from the App Store. API, MCP, n8n, Docker.",
   "homepage_from_pages": true,
   "has_discussions": true,
   "has_issues": true,
   "has_wiki": false,
   "has_projects": false,
-  "topics": ["vpn", "free-vpn", "vpn-client", "free-proxy", "proxy", "proxy-list", "proxy-checker", "rotating-proxy", "socks5", "anti-censorship", "censorship-circumvention", "vless", "hysteria2", "telegram-proxy", "mcp-server", "n8n", "android", "windows", "macos", "linux"],
+  "topics": ["vpn", "free-vpn", "vpn-client", "free-proxy", "free-proxy-list", "proxy", "proxy-list", "proxy-checker", "proxy-finder", "proxy-pool", "rotating-proxy", "socks5", "web-scraping", "anti-censorship", "censorship-circumvention", "vless", "telegram-proxy", "mcp-server", "n8n", "android"],
   "pages": {"branch": "main", "path": "/docs"}
 }
