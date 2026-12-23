@@ -260,3 +260,9 @@ func TestChosenPairsForTask(t *testing.T) {
 		t.Fatalf("expected fallback preserving pairs: matched=%v got=%v", matched, got)
 	}
 }
+
+func TestTaskAsksOnlyWhenThereIsAChoice(t *testing.T) {
+	if asksForTask(0, true) || asksForTask(1, false) || !asksForTask(1, true) || !asksForTask(2, false) {
+		t.Fatal("a connection with one server is measured again, or a check is not")
+	}
+}

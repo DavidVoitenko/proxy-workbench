@@ -243,6 +243,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     download = f'{REPOSITORY}/releases/download/v{version}/'
     link, plain = reader(code, own, english, common, version)
     is_rtl = next(item for item in common['languages'] if item['code'] == code).get('dir') == 'rtl'
+    latin = ' dir="ltr"' if is_rtl else ''        # Python 3.11 takes no backslash between the braces
 
     def ltr(text):
         return f'<div dir="ltr">\n\n{text}\n\n</div>' if is_rtl else text
@@ -367,7 +368,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         # The first screen: what it is, in three equal parts, the app itself and the files.
-        f'<div align="center">\n\n<sub{" dir=\"ltr\"" if is_rtl else ""}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
+        f'<div align="center">\n\n<sub{latin}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
         *(t(f'intro.{name}') for name in ('vpn', 'proxies', 'check')), badges,
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',

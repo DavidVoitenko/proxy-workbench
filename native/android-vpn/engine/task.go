@@ -167,6 +167,10 @@ func taskFits(task string, kbps, udpMs, spreadMs, lossPct int) bool {
 	return false
 }
 
+// asksForTask tells whether the servers are measured before the start. A connection that opens with a single one has nothing to
+// choose, and the search has measured it already. Without a question it must not be called unfit.
+func asksForTask(servers int, check bool) bool { return servers > 1 || check && servers > 0 }
+
 // evaluateTask measures the top taskCandidates nodes in parallel under taskBudget
 // and puts those that fit the task first. Never drops candidates; returns matched=false on fallback.
 func (r openRequest) evaluateTask(ctx context.Context, proxies map[int]C.Proxy, candidates []int, unverified func(int) bool) (ordered []int, kbps, udp, spread, loss map[int]int, matched bool) {

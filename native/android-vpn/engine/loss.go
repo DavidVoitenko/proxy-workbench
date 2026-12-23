@@ -69,7 +69,11 @@ func summarizeLoss(sent int, samples []int) udpLoss {
 	slices.Sort(samples)
 	got := len(samples)
 	delay := samples[got/2]
-	spread := samples[got-1] - samples[0]
+	last := got - 1
+	if got >= 8 {
+		last-- // a single late answer is what a call hides anyway
+	}
+	spread := samples[last] - samples[0]
 	lossPct := min(100, max(0, ((sent-got)*100+sent/2)/sent))
 	return udpLoss{DelayMs: delay, SpreadMs: spread, LossPct: lossPct, Sent: sent, Got: got}
 }
@@ -89,7 +93,9 @@ func isStunBindingSuccess(data []byte) ([12]byte, bool) {
 	return tx, true
 }
 
-func burstOneOperator(ctx context.Context, node C.Proxy, server string, count int, interval, tail time.Duration, maxBytes int) (sent int, samples []int, readBytes int) {
+// burstOneOperator asks a few times in even steps. One question goes ahead and is not counted: a server over TCP greets first,
+// and everything sent before the end of that greeting would look late.
+func burstOneOperator(ctx context.Context, node C.Proxy, server string, count int, interval, tail, warm time.Duration, maxBytes int) (sent int, samples []int, readBytes int) {
 	if node == nil || count <= 0 || maxBytes <= 0 || ctx.Err() != nil {
 		return 0, nil, 0
 	}
@@ -125,6 +131,7 @@ func burstOneOperator(ctx context.Context, node C.Proxy, server string, count in
 	pending := make(map[[12]byte]time.Time, count)
 	allSent := false
 	byteCapHit := false
+	ahead, open := map[[12]byte]bool{}, make(chan struct{})
 	allDone := make(chan struct{}, 1)
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -141,6 +148,10 @@ func burstOneOperator(ctx context.Context, node C.Proxy, server string, count in
 			mu.Lock()
 			readBytes += n
 			if ok {
+				if ahead[tx] {
+					ahead = nil
+					close(open)
+				}
 				if sentAt, exists := pending[tx]; exists {
 					delete(pending, tx)
 					samples = append(samples, max(1, int(now.Sub(sentAt)/time.Millisecond)))
@@ -163,6 +174,44 @@ func burstOneOperator(ctx context.Context, node C.Proxy, server string, count in
 	}()
 
 	addr := m.UDPAddr()
+	ask := func(note func([12]byte)) bool {
+		txBytes := random(12)
+		var tx [12]byte
+		copy(tx[:], txBytes)
+		mu.Lock()
+		note(tx)
+		mu.Unlock()
+		_, err := conn.WriteTo(append(binary.BigEndian.AppendUint32([]byte{0, 1, 0, 0}, stunMagic), txBytes...), addr)
+		if err != nil {
+			mu.Lock()
+			delete(pending, tx)
+			mu.Unlock()
+		}
+		return err == nil
+	}
+	ready, tries := false, 0
+	for ; !ready && tries < 3 && ctx.Err() == nil; tries++ {
+		if !ask(func(tx [12]byte) {
+			if ahead != nil {
+				ahead[tx] = true
+			}
+		}) {
+			break
+		}
+		timer := time.NewTimer(warm / 3)
+		select {
+		case <-open:
+			ready = true
+		case <-timer.C:
+		case <-ctx.Done():
+		}
+		timer.Stop()
+	}
+	if !ready {
+		_ = conn.Close()
+		wg.Wait()
+		return tries, nil, readBytes
+	}
 	for i := range count {
 		if ctx.Err() != nil {
 			break
@@ -173,18 +222,7 @@ func burstOneOperator(ctx context.Context, node C.Proxy, server string, count in
 		if stop {
 			break
 		}
-		txBytes := random(12)
-		var tx [12]byte
-		copy(tx[:], txBytes)
-		question := append(binary.BigEndian.AppendUint32([]byte{0, 1, 0, 0}, stunMagic), txBytes...)
-		began := time.Now()
-		mu.Lock()
-		pending[tx] = began
-		mu.Unlock()
-		if _, werr := conn.WriteTo(question, addr); werr != nil {
-			mu.Lock()
-			delete(pending, tx)
-			mu.Unlock()
+		if !ask(func(tx [12]byte) { pending[tx] = time.Now() }) {
 			break
 		}
 		sent++
@@ -235,12 +273,12 @@ func measureUDPLoss(ctx context.Context, node C.Proxy, servers []string, probes 
 	if node == nil || !node.SupportUDP() || len(servers) == 0 || probes <= 0 || window <= 0 || ctx.Err() != nil {
 		return res
 	}
-	burstCtx, cancel := context.WithTimeout(ctx, window)
+	burstCtx, cancel := context.WithTimeout(ctx, 3*window) // the greeting, the questions, and those that a silent operator leaves
 	defer cancel()
 
 	ops := servers[:min(len(servers), 2)]
 	if len(ops) == 1 {
-		sent, samples, _ := burstOneOperator(burstCtx, node, ops[0], probes, interval, tail, lossMaxBytes)
+		sent, samples, _ := burstOneOperator(burstCtx, node, ops[0], probes, interval, tail, window, lossMaxBytes)
 		return summarizeLoss(sent, samples)
 	}
 
@@ -258,7 +296,7 @@ func measureUDPLoss(ctx context.Context, node C.Proxy, servers []string, probes 
 		go func(idx int) {
 			defer wg.Done()
 			defer func() { _ = recover() }()
-			s, got, b := burstOneOperator(burstCtx, node, ops[idx], counts[idx], interval, tail, byteCap)
+			s, got, b := burstOneOperator(burstCtx, node, ops[idx], counts[idx], interval, tail, window, byteCap)
 			outcomes[idx] = opOutcome{sent: s, samples: got, bytes: b}
 		}(i)
 	}
@@ -280,7 +318,7 @@ func measureUDPLoss(ctx context.Context, node C.Proxy, servers []string, probes 
 		usedBytes := outcomes[work].bytes
 		extra := probes - sent
 		if extra > 0 && burstCtx.Err() == nil && usedBytes < lossMaxBytes {
-			s2, g2, _ := burstOneOperator(burstCtx, node, ops[work], extra, interval, tail, lossMaxBytes-usedBytes)
+			s2, g2, _ := burstOneOperator(burstCtx, node, ops[work], extra, interval, tail, window, lossMaxBytes-usedBytes)
 			sent += s2
 			samples = append(samples, g2...)
 		}
