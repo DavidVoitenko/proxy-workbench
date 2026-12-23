@@ -255,6 +255,7 @@ type pilot struct {
 	busy    bool      // apps exchange bytes just now
 	stuck   bool      // a connection stands still where filters stop foreign servers
 	vain    time.Time // when a silence turned out to be none
+	vains   int       // how many times in a row
 	now     report
 	checked time.Time
 	heard   time.Time // the last bytes that came back to an app, the best proof of all
@@ -736,12 +737,20 @@ func (p *pilot) stalled() bool {
 		p.quiet++
 	}
 	// A long upload is silent as well, so after a good answer the next question waits.
-	silent := now.Sub(p.vain) > 2*glance && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
+	silent := now.Sub(p.vain) > p.rest() && p.quiet >= int(min(3, max(2, 3*glanceBusy/min(glance, glanceBusy))))
 	// Some nodes report an unreachable site in the same way, so a new look at them has to wait.
-	if hanging.Load() >= 2 && now.Sub(p.vain) > 2*glance {
-		silent = true
+	if down > 0 {
+		p.vains = 0
+	} else if hanging.Load() >= 2 && now.Sub(p.vain) > p.rest() {
+		silent = true // while others get bytes it is only the site that does not answer
 	}
 	return silent || p.group != nil && p.group.failed.Load() >= 2 && now.Sub(p.checked) > 3*glance
+}
+
+// rest is the time after a silence that was none, until the next one is looked at. An app that asks a dead site for hours
+// must not cost a question through every server each time.
+func (p *pilot) rest() time.Duration {
+	return min(2*glance<<min(max(p.vains-1, 0), 5), 5*time.Minute)
 }
 
 // tally is what one connection of an app has carried.
@@ -923,6 +932,9 @@ func (p *pilot) fly(names *ordered) {
 		}
 		if quiet && p.chosen == before {
 			p.vain = time.Now()
+			p.vains++
+		} else if p.chosen != before {
+			p.vains = 0
 		}
 		if moved || p.chosen != before {
 			p.sample()

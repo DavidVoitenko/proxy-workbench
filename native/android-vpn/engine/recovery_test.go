@@ -96,3 +96,18 @@ func TestRecoveryTwoSilent(t *testing.T) { recovery(t, 3, 8*time.Second, ruin(mu
 func TestRecoveryOutage(t *testing.T) { // the network itself is gone for eight seconds
 	recovery(t, 3, 14*time.Second, ruin(mute, 0, 1, 2), ruin(passing, 0, 1, 2))
 }
+
+// An app that asks a dead site again and again looks like a silent server. The questions about it become rare.
+func TestSilenceThatIsNoneIsAskedLessAndLess(t *testing.T) {
+	p, before := &pilot{}, time.Duration(0)
+	for p.vains = 1; p.vains < 12; p.vains++ {
+		if now := p.rest(); now < before || now > 5*time.Minute {
+			t.Fatal(p.vains, now)
+		} else {
+			before = now
+		}
+	}
+	if p.vains = 0; p.rest() != 2*glance || before != 5*time.Minute {
+		t.Fatal(p.rest(), before)
+	}
+}
