@@ -80,7 +80,8 @@ func (l *loaded) copy() ([]byte, bool) {
 }
 
 func (t *gatherTask) run(r openRequest, conn io.Writer) map[string]int {
-	r.install()
+	names, _ := r.install()
+	names.beside = listTime
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(t.Wait)*time.Second)
 	defer cancel()
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}

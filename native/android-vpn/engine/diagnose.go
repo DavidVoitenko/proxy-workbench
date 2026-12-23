@@ -31,7 +31,7 @@ var (
 	// Large services that networks with approved sites were seen to leave open. Alone they prove no open network.
 	perhapsApproved = []string{"github.com", "8.8.8.8", "2001:4860:4860::8888"}
 	// Services of different owners and networks. Nobody has a reason to approve them.
-	quietSites = []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"}
+	quietSites = []string{"www.iana.org", "www.debian.org", "sourceforge.net", "9.9.9.9"}
 	// Independent foreign services, by name and by address.
 	controlSites = []string{neutralName, "github.com", "www.wikipedia.org", "1.1.1.1", "8.8.8.8"}
 	// Nothing at all came back from the other side.

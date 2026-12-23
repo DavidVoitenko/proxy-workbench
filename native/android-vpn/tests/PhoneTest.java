@@ -557,7 +557,15 @@ public final class PhoneTest {
         expect(asked.size() == suited.size());
         for (List<String> addresses : asked) expect(addresses.stream().allMatch(address -> address.startsWith("https://"))
             && addresses.stream().map(address -> address.split("/")[2]).distinct().count() >= 2);
-        expect(asked.stream().filter(addresses -> addresses.stream().anyMatch(address -> address.startsWith("https://fastly.jsdelivr.net/gh/"))).count() > 5);
+        for (List<String> addresses : asked) {
+            List<String> names = new ArrayList<>();
+            for (String address : addresses) names.add(address.split("/")[2].replace(".jsdelivr.net", ""));
+            int common = names.indexOf("cdn");
+            // Every address once, those that open in most networks first.
+            expect(new java.util.HashSet<>(addresses).size() == addresses.size());
+            expect(common > 0 && names.get(common - 1).equals("fastly") && names.get(common + 1).equals("gcore"));
+            expect(!names.contains("raw.githack.com") || names.indexOf("raw.githack.com") == names.size() - 1);
+        }
         read.clear();
         PublicLists.load(suited, true, web, (source, nodes) -> { read.add(source.id); return false; });
         expect(read.size() == 1);

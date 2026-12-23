@@ -50,6 +50,7 @@ KINDS = {'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'an
 OPEN, LIMITED = 240, 60     # servers for any network, and for one with approved sites in one country
 OF_LIST = 400               # servers of one list that are tested
 OF_SUBNET = 3               # servers of one neighbourhood: they often die together
+ORDER = ('reality', 'front')     # their turn comes first, the other kinds follow as they are found
 FLAG = re.compile('[\U0001F1E6-\U0001F1FF]{2}')
 
 
@@ -63,7 +64,10 @@ def kind(node):
         return 'reality'
     if node.kind not in ('trojan', 'anytls') and not node.options.get('tls'):
         return 'plain'
-    return 'carried' if node.options.get('network') in ('ws', 'grpc', 'h2', 'http', 'xhttp') else 'tls'
+    if node.options.get('network') not in ('ws', 'grpc', 'h2', 'http', 'xhttp'):
+        return 'tls'
+    from proxy_workbench.unblock.cdn import delivers
+    return 'front' if delivers(node.server) else 'carried'
 
 
 def subnet(server):
@@ -81,7 +85,8 @@ def choose(nodes, limit):
         if places[subnet(node.server)] < OF_SUBNET:
             places[subnet(node.server)] += 1
             groups[kind(node)].append(node)
-    return [node for row in zip_longest(*groups.values()) for node in row if node is not None][:limit]
+    turns = sorted(groups, key=lambda name: ORDER.index(name) if name in ORDER else len(ORDER))
+    return [node for row in zip_longest(*(groups[name] for name in turns)) for node in row if node is not None][:limit]
 
 
 def rows(nodes):

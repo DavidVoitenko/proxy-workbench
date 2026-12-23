@@ -265,7 +265,7 @@ type entryAnswer struct {
 var (
 	entrySites   = strings.Fields("ya.ru vk.com max.ru ozon.ru")
 	entryControl = [][2]string{{"github.com", "github.com"}, {"www.wikipedia.org", "www.wikipedia.org"},
-		{"1.1.1.1", "one.one.one.one"}, {"8.8.8.8", "dns.google"}, {"9.9.9.9", "dns.quad9.net"}}
+		{"1.1.1.1", "one.one.one.one"}, {"8.8.8.8", "dns.google"}, {"example.com", "example.com"}, {"www.debian.org", "www.debian.org"}}
 )
 
 func (t *entryTask) valid() bool {

@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -22,6 +23,7 @@ type gate struct {
 const (
 	secureTime = 3 * time.Second
 	secureRest = time.Minute
+	listTime   = time.Second // of silence, before the network is asked for the host of a list beside the encrypted servers
 )
 
 // ordered asks the second resolver only after the encrypted servers failed to
@@ -30,6 +32,9 @@ type ordered struct {
 	resolver.Resolver
 	second resolver.Resolver
 	home   resolver.Resolver // the only one that knows the devices of the home network
+	// Not 0 only while lists are loaded: so long the encrypted servers are asked alone. A wrong address meets the
+	// certificate of the host there, and many networks close every encrypted server.
+	beside time.Duration
 	*gate
 }
 
@@ -99,14 +104,16 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 		if end, ok := ctx.Deadline(); ok {
 			wait = min(wait, time.Until(end)/2)
 		}
+		if o.beside > 0 {
+			return o.both(ctx, wait, ask)
+		}
 		attempt, cancel := context.WithTimeout(ctx, wait)
 		ips, err := ask(attempt, o.Resolver)
 		cancel()
 		if answered(err) || ctx.Err() != nil {
 			return ips, err
 		}
-		o.again.Store(time.Now().Add(secureRest).UnixNano())
-		o.down.Store(true)
+		o.silent()
 	} else if now, next := time.Now(), o.again.Load(); now.UnixNano() > next && o.again.CompareAndSwap(next, now.Add(secureRest).UnixNano()) {
 		go func() { // nobody waits for this look
 			attempt, cancel := context.WithTimeout(context.Background(), secureTime)
@@ -117,6 +124,70 @@ func (o *ordered) lookup(ctx context.Context, host string, ask question) ([]neti
 		}()
 	}
 	return ask(ctx, o.second)
+}
+
+// silent tells every resolver of the session that the encrypted servers do not answer.
+func (g *gate) silent() {
+	g.again.Store(time.Now().Add(secureRest).UnixNano())
+	g.down.Store(true)
+}
+
+// both takes the first address. An answer that there is none counts only from an encrypted server, or when those are silent.
+func (o *ordered) both(ctx context.Context, wait time.Duration, ask question) ([]netip.Addr, error) {
+	type reply struct {
+		ips []netip.Addr
+		err error
+	}
+	secure, plain := make(chan reply, 1), make(chan reply, 1)
+	go func() { // to its end, so that the next name does not wait again
+		attempt, cancel := context.WithTimeout(context.WithoutCancel(ctx), wait)
+		defer cancel()
+		ips, err := ask(attempt, o.Resolver)
+		if !answered(err) {
+			o.silent()
+		}
+		secure <- reply{ips, err}
+	}()
+	late := time.NewTimer(o.beside)
+	defer late.Stop()
+	begin := sync.OnceFunc(func() {
+		go func() {
+			ips, err := ask(ctx, o.second)
+			plain <- reply{ips, err}
+		}()
+	})
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-late.C:
+			begin()
+		case r := <-secure:
+			if answered(r.err) {
+				return r.ips, r.err
+			}
+			begin()
+			select {
+			case r = <-plain:
+				return r.ips, r.err
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		case r := <-plain:
+			if r.err == nil && len(r.ips) > 0 {
+				return r.ips, nil
+			}
+			select {
+			case s := <-secure:
+				if answered(s.err) {
+					return s.ips, s.err
+				}
+				return r.ips, r.err
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+		}
+	}
 }
 
 func (o *ordered) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {

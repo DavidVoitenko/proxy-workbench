@@ -26,7 +26,7 @@ final class EntryTask {
     private static final List<String> SITES = Arrays.asList("ya.ru", "vk.com", "max.ru", "ozon.ru");
     private static final List<List<String>> CONTROL = Arrays.asList(Arrays.asList("github.com", "github.com"),
         Arrays.asList("www.wikipedia.org", "www.wikipedia.org"), Arrays.asList("1.1.1.1", "one.one.one.one"),
-        Arrays.asList("8.8.8.8", "dns.google"), Arrays.asList("9.9.9.9", "dns.quad9.net"));
+        Arrays.asList("8.8.8.8", "dns.google"), Arrays.asList("example.com", "example.com"), Arrays.asList("www.debian.org", "www.debian.org"));
     private static final int MAX_MESSAGE = 8192;
 
     final String id;

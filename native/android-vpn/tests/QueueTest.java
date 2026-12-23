@@ -52,6 +52,14 @@ public final class QueueTest {
         expect(names(Queue.order(all, key -> false, new Queue.Sight(true, false), Queue.Kind.DATAGRAMS)).startsWith("reality ")); // it does not pass now
         expect(names(Queue.order(all, key -> false, Queue.Sight.NOTHING, Queue.Kind.TUNNEL)).equals(names(Queue.order(all, key -> false, Queue.Sight.NOTHING))));
         expect(Queue.Kind.of(nodes("trojan://x@a.example:443?type=grpc&serviceName=x")  .get(0)) == Queue.Kind.CARRIED);
+        // Servers at a delivery network have their own turn, after the disguised ones and before the same kind elsewhere.
+        for (String server : new String[]{"104.21.5.9", "172.67.1.1", "151.101.65.1", "a.trycloudflare.com", "A.Workers.dev"})
+            expect(Queue.Kind.of(nodes("vless://" + ID + "@" + server + ":443?security=tls&type=ws&path=/x&sni=a.example#x").get(0)) == Queue.Kind.FRONT);
+        for (String server : new String[]{"104.28.0.1", "104.15.255.255", "172.72.0.1", "trycloudflare.com.example", "3.0.0.1"})
+            expect(Queue.Kind.of(nodes("vless://" + ID + "@" + server + ":443?security=tls&type=ws&path=/x&sni=a.example#x").get(0)) == Queue.Kind.CARRIED);
+        List<OpenNodes.Node> more = new ArrayList<>(all);
+        more.addAll(nodes("vless://" + ID + "@104.21.5.9:443?security=tls&type=ws&path=/x&sni=a.example#front"));
+        expect(names(Queue.order(more, key -> false, Queue.Sight.NOTHING)).startsWith("reality front ws tls "));
     }
 
     private static void stock() {

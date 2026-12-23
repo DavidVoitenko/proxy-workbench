@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
-import java.math.BigInteger;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
@@ -122,16 +121,32 @@ final class FieldReport {
         return false;
     }
 
-    private static boolean behindCdn(String server) {
+    /** Read once: a search asks for hundreds of servers. */
+    private static final class Ranges {
+        static final List<byte[]> NETWORKS = new ArrayList<>();
+        static final List<Integer> BITS = new ArrayList<>();
+        static {
+            for (String range : CDN) {
+                NETWORKS.add(raw(range.substring(0, range.indexOf('/'))));
+                BITS.add(Integer.parseInt(range.substring(range.indexOf('/') + 1)));
+            }
+        }
+    }
+
+    static boolean behindCdn(String server) {
         if (!OpenNodes.literal(server)) return false; // nothing here asks DNS
         byte[] address = raw(server);
-        for (String range : CDN) {
-            byte[] network = raw(range.substring(0, range.indexOf('/')));
-            int shift = address.length * 8 - Integer.parseInt(range.substring(range.indexOf('/') + 1));
-            if (network.length == address.length && new BigInteger(1, network).shiftRight(shift).equals(new BigInteger(1, address).shiftRight(shift)))
-                return true;
-        }
+        for (int i = 0; i < Ranges.NETWORKS.size(); i++) if (starts(address, Ranges.NETWORKS.get(i), Ranges.BITS.get(i))) return true;
         return false;
+    }
+
+    private static boolean starts(byte[] address, byte[] network, int bits) {
+        if (address.length != network.length) return false;
+        for (int i = 0; bits > 0; i++, bits -= 8) {
+            int mask = bits >= 8 ? 255 : 255 << 8 - bits & 255;
+            if (((address[i] ^ network[i]) & mask) != 0) return false;
+        }
+        return true;
     }
 
     private static byte[] raw(String literal) {

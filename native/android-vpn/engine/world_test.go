@@ -51,7 +51,7 @@ func (g guarded) visit(_ string, _ int, name string, _ manner) visit {
 
 func TestNetworkWithApprovedSites(t *testing.T) {
 	swap(t, &largeSites, []string{"www.google.com", "www.microsoft.com", "www.apple.com"})
-	swap(t, &quietSites, []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"})
+	swap(t, &quietSites, []string{"www.iana.org", "www.debian.org", "sourceforge.net", "9.9.9.9"})
 	yes, no := "yes", "no"
 	for name, tc := range map[string]struct {
 		country string
@@ -119,6 +119,41 @@ func TestOtherAddressOfTheResolver(t *testing.T) {
 	names := &ordered{Resolver: &twins{&quiet{}, &quiet{}}, second: good, gate: new(gate)}
 	if ips, err := names.LookupIPv4(context.Background(), "a.example"); err != nil || ips[0].String() != "192.0.2.1" || time.Since(began) > secureTime+time.Second {
 		t.Fatal("the resolver of the network had no turn", err, time.Since(began))
+	}
+}
+
+// Where every encrypted server is closed, each name of a list would cost three seconds before anything is asked.
+func TestNamesOfListsDoNotWaitForClosedServers(t *testing.T) {
+	good, wrong := fixed{"a.example": "192.0.2.1"}, fixed{"a.example": "10.10.34.34", "b.example": "192.0.2.9"}
+	ask := func(first, second resolver.Resolver, host string) (string, time.Duration, *ordered) {
+		began := time.Now()
+		names := &ordered{Resolver: first, second: second, gate: new(gate), beside: 200 * time.Millisecond}
+		ips, err := names.LookupIPv4(context.Background(), host)
+		if err != nil {
+			return err.Error(), time.Since(began), names
+		}
+		return ips[0].String(), time.Since(began), names
+	}
+	found, took, names := ask(&quiet{}, good, "a.example")
+	if found != "192.0.2.1" || took > time.Second {
+		t.Fatal("waited for closed servers", found, took)
+	}
+	for until := time.Now().Add(secureTime + 2*time.Second); !names.down.Load(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(until) {
+			t.Fatal("the next name waits again")
+		}
+	}
+	if found, took, _ = ask(good, wrong, "a.example"); found != "192.0.2.1" || took > 150*time.Millisecond {
+		t.Fatal("the network was believed although an encrypted server answers", found, took)
+	}
+	if found, _, _ = ask(good, wrong, "b.example"); found == "192.0.2.9" {
+		t.Fatal("an encrypted server has said that there is no such name")
+	}
+	if found, took, _ = ask(&failing{}, good, "a.example"); found != "192.0.2.1" || took > 150*time.Millisecond {
+		t.Fatal("a refusal needs no patience", found, took)
+	}
+	if found, _, _ = ask(&quiet{}, &failing{}, "a.example"); found == "192.0.2.1" {
+		t.Fatal(found)
 	}
 }
 

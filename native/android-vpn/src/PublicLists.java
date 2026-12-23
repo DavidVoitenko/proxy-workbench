@@ -29,11 +29,12 @@ final class PublicLists {
             checked = Json.string(row, "checked");
             nodes = (int) Json.number(row, "nodes");
             addresses.add(Json.string(row, "url"));
-            addresses.addAll(Json.strings(row, "mirrors"));
-            // The same delivery network under its other names, which stand at other companies.
+            // One more name of the delivery network, for networks that close cdn.jsdelivr.net by its name. It stands at the same company.
             String common = "https://cdn.jsdelivr.net/";
-            for (String address : new ArrayList<>(addresses)) if (address.startsWith(common))
-                for (String host : new String[]{"fastly", "gcore"}) addresses.add("https://" + host + ".jsdelivr.net/" + address.substring(common.length()));
+            for (String address : Json.strings(row, "mirrors")) {
+                addresses.add(address);
+                if (address.startsWith(common)) addresses.add("https://gcore.jsdelivr.net/" + address.substring(common.length()));
+            }
         }
     }
 

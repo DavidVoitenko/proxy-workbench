@@ -20,7 +20,8 @@ final class Queue {
     /** By what the network sees, the ones that look like ordinary sites first. */
     enum Kind {
         REALITY,        // TLS with the certificate of another site
-        CARRIED,        // inside web requests, which also pass a delivery network
+        FRONT,          // inside web requests at an address of a delivery network, which stays open where hosting is closed
+        CARRIED,        // inside web requests somewhere else
         TLS,
         DATAGRAMS,      // Hysteria2 and TUIC
         PLAIN,          // looks like nothing at all, which some filters look for
@@ -33,7 +34,17 @@ final class Queue {
             if (node.options.containsKey("reality-opts")) return REALITY;
             boolean secure = Boolean.TRUE.equals(node.options.get("tls")) || type.equals("trojan") || type.equals("anytls");
             if (!secure) return PLAIN;
-            return Arrays.asList("ws", "grpc", "h2", "http", "xhttp").contains(network) ? CARRIED : TLS;
+            if (!Arrays.asList("ws", "grpc", "h2", "http", "xhttp").contains(network)) return TLS;
+            return delivers((String) node.options.get("server")) ? FRONT : CARRIED;
+        }
+
+        // Names that delivery networks give to their customers, as in proxy_workbench/unblock/cdn.py.
+        private static final java.util.regex.Pattern NAMES =
+            java.util.regex.Pattern.compile(".+\\.(trycloudflare\\.com|workers\\.dev|pages\\.dev|cloudfront\\.net|fastly\\.net|gcdn\\.co)");
+
+        /** Nobody is asked: another name says nothing here. */
+        static boolean delivers(String server) {
+            return FieldReport.behindCdn(server) || NAMES.matcher(server.toLowerCase(java.util.Locale.ROOT)).matches();
         }
     }
 
@@ -66,7 +77,7 @@ final class Queue {
             boolean closed = sight.noDatagrams && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.TUNNEL);
             if (closed) last.addAll(spread(row.getValue()));
             // One connection for everything is stopped less often than many.
-            else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED)) rows.add(0, spread(row.getValue()));
+            else if (sight.cuts && (row.getKey() == Kind.DATAGRAMS || row.getKey() == Kind.CARRIED || row.getKey() == Kind.FRONT)) rows.add(0, spread(row.getValue()));
             else rows.add(spread(row.getValue()));
         }
         // The kind that has passed here goes first and has two places in every turn, so the others are not held up for long.
