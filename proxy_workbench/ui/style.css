@@ -24978,10 +24978,10 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .ob-shield { display: flex; align-items: center; gap: 11px; font-size: 18px; line-height: 1.35; color: var(--ob-white); }
 .ob-shield svg { flex: none; width: 27px; height: 27px; fill: none; stroke: #34d399; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ob-shield.ob-open svg { stroke: #fbbf24; }
-.ob-device-row { display: flex; align-items: center; gap: 14px; }
-.ob-device-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ob-device-text b { font-size: 18px; font-weight: 620; line-height: 1.25; color: var(--ob-white); }
-.ob-device-text small { font-size: 15px; line-height: 1.3; color: var(--ob-soft); }
+.ob-device-row { display: flex; align-items: center; gap: 18px; min-height: 80px; padding: 14px 18px; border: 1px solid var(--pw-border); border-radius: 20px; background: var(--ob-tile); box-shadow: inset 0 1px 0 var(--ob-hair), 0 12px 30px var(--ob-drop); }
+.ob-device-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ob-device-text b { font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--ink); }
+.ob-device-text small { font-size: 15px; line-height: 1.35; color: var(--pw-muted); }
 
 /* The one main action where the round button is not it */
 #page-unblock .ob-go {
@@ -25049,10 +25049,11 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 #page-unblock .ob-tried small { flex-basis: 100%; }
 #page-unblock .ob-stranger { max-width: 52ch; font-size: 15px; line-height: 1.45; color: var(--pw-amber); }
 
-/* Three large tiles and two quiet lines */
+/* A device that asks, and two quiet lines */
 #ob-home, #ob-ways { container-type: inline-size; position: relative; z-index: 2; }
 #ob-home { padding-bottom: 16px; }
-#ob-home .ob-tiles { margin-top: -6px; }
+#ob-home .ob-tiles { max-width: 560px; margin: -6px auto 0; grid-template-columns: minmax(0, 1fr); }
+#ob-home .ob-tiles:not(:has(> :not([hidden]))) { display: none; }
 #ob-home[data-searching="true"] .ob-tiles { opacity: .72; transition: opacity 220ms var(--pw-ease); }
 .ob-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.5cqw, 20px); }
 #page-unblock .ob-tiles button, #page-unblock .ob-row, #page-unblock .ob-icon, #page-unblock .ob-link {
@@ -25369,11 +25370,10 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-timer { font-size: 28px; }
   #page-unblock #ob-hide-address { margin-top: 12px; }
   #page-unblock #ob-pill { margin-bottom: 10px; }
-  #page-unblock #ob-device-row { margin-top: 12px; }
   #page-unblock.ob-ready #ob-connect { --pw-lens-size: clamp(316px, 104cqw, 400px); margin: -34px; }
   .ob-hero[data-lens="connected"] #ob-connect { --pw-lens-size: clamp(300px, 96cqw, 372px); margin: -38px !important; }
   #page-unblock.ob-ready #ob-note { margin: 0 0 14px !important; font-size: 18px !important; }
-  .ob-hero-text > :is(#ob-place, #ob-flow, #ob-progress, #ob-again, #ob-main-message, #ob-helps) { width: 100%; justify-self: stretch; }
+  .ob-hero-text > :is(#ob-place, #ob-tile-country, #ob-flow, #ob-progress, #ob-again, #ob-main-message, #ob-helps) { width: 100%; justify-self: stretch; }
   #page-unblock .ob-place { text-align: start; }
   .ob-hero[data-lens="trouble"] .ob-hero-text > h2 { order: 0; margin-bottom: 10px; }
   #ob-again { margin: 4px 0 16px; }
@@ -25383,8 +25383,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
   .ob-flow > div { padding-top: 11px; }
   .ob-flow canvas { height: 36px; }
   .ob-flow > div { text-align: start; padding-inline: 16px; }
-  .ob-shield, .ob-device-row { margin-bottom: 14px; }
-  .ob-device-row { justify-self: stretch; text-align: start; }
+  #page-unblock .ob-shield { margin-bottom: 14px !important; }
   #ob-progress { margin-bottom: 16px; text-align: start; max-width: none !important; }
   #page-unblock #ob-next { width: 100%; }
   #page-unblock #ob-next .button { flex: 1; }
@@ -29938,6 +29937,10 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   /* ---------- Groups and tiles ---------- */
   #tools-groups { display: grid; gap: 34px; }
   .tools-group h2 { margin: 0 0 14px !important; font: 700 24px/1.2 var(--font) !important; letter-spacing: -.02em !important; color: var(--ink) !important; scroll-margin-top: 110px; outline: none; }
+  .tools-group h3 { margin: 22px 0 12px !important; font: 650 19px/1.25 var(--font) !important; letter-spacing: -.01em !important; color: var(--ink) !important; outline: none; }
+  .tools-experts { padding: 24px 24px 26px; border: 2px dashed var(--shell-edge-strong); border-radius: 28px; }
+  .tools-experts > h2 { margin-bottom: 6px !important; }
+  .tools-experts > p { margin: 0; font: 450 17px/1.45 var(--font); color: var(--ink-secondary); }
   .tools-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 318px), 1fr)); gap: 12px; }
   .tool-tile, .try-more-tile {
     display: flex; align-items: center; justify-content: flex-start !important; gap: 15px; min-width: 0; min-height: 92px; margin: 0; padding: 15px 18px; text-align: left !important;
@@ -29991,6 +29994,8 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
     #tools-groups { gap: 26px; }
     .tools-group h2 { font-size: 21px !important; scroll-margin-top: 84px; }
     .tools-grid { gap: 9px; }
+    .tools-experts { margin-inline: -6px; padding: 18px 12px 14px; border-radius: 24px; }
+    .tools-experts > :is(h2, p), .tools-experts h3 { padding-inline: 4px; }
     .tool-tile { min-height: 78px; padding: 12px 14px; gap: 13px; }
     .tool-tile .shell-tile { width: 46px; height: 46px; border-radius: 14px; }
     .try-more { grid-template-columns: minmax(0, 1fr); gap: 8px; }

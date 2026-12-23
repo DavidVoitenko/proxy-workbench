@@ -1775,11 +1775,14 @@ class Desktop(unittest.TestCase):
         self.open()
         state, sheet = self.page.locator('#ob-state'), self.page.locator('#ob-find')
         button, home = self.page.locator('#ob-connect'), self.page.locator('#ob-home')
-        # One button that says what it does, three tiles, and no word about keys.
+        # One button that says what it does, the country, two quiet lines, and no word about keys.
         expect(button).to_have_text('Connect')
         expect(button).to_have_attribute('title', 'Connect')
         expect(self.page.locator('#ob-headline')).to_have_text('Open blocked sites')
-        self.assertEqual(home.locator('.ob-tiles button:visible b').evaluate_all('rows => rows.map(row => row.textContent)'), ['Country', 'Phone and other devices', 'A site does not open?'])
+        expect(self.page.locator('#ob-tile-country')).to_contain_text('The fastest one')
+        self.assertEqual(self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all('rows => rows.map(row => row.id)'),
+                         ['ob-connect', 'ob-tile-country', 'ob-home-own', 'ob-home-ways'])
+        expect(home.locator('.ob-tiles')).to_be_hidden()
         self.assertNotRegex(self.page.locator('#page-unblock').inner_text(), r'(?i)\bkeys?\b')
         button.click()
         expect(sheet).to_contain_text('Passwords and the bank are better without them')
@@ -1964,7 +1967,7 @@ class Desktop(unittest.TestCase):
         self.assertEqual(self.last('save_options')['country'], 'CA')
         # The old search leaves no word behind: only its place was taken.
         expect(self.page.locator('#ob-main-message')).not_to_contain_text('ancelled')
-        self.page.locator('#ob-home-ai').click()
+        self.way('ai')
         self.page.locator('#ob-ai-run').click()
         self.page.wait_for_timeout(700)
         self.assertEqual(self.stub.actions().count('auto.start'), 3)
@@ -2082,6 +2085,11 @@ class Desktop(unittest.TestCase):
         phone.locator('#ob-phone-run').click()
         expect(phone.locator('#ob-phone-turn')).to_be_hidden()
         self.assertNotIn('reserve', self.last('share'))
+
+    def way(self, name):
+        """Everything that the start page does not show stands one press deeper."""
+        self.page.locator('#ob-home-ways').click()
+        self.page.locator(f'#ob-ways [data-ob-open="{name}"]').click()
 
     def home(self, **auto):
         self.stub.state['auto'] = dict(dict(asked=True, running=False, steps=[], code=None), **auto)
@@ -2203,7 +2211,7 @@ class Desktop(unittest.TestCase):
                 self.page.wait_for_timeout(500)
                 self.assertLessEqual(self.page.locator('#ob-home-ways').evaluate('item => item.getBoundingClientRect().bottom'), 900)
                 shown = self.page.evaluate("""() => [...document.querySelectorAll('#ob-hero button, #ob-home button, #ob-home a')].filter(item => item.checkVisibility()).map(item => item.id || item.dataset.obOpen)""")
-                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-device-switch', 'ob-check-open', 'ob-tile-ai', 'phone', 'why', 'ob-home-own', 'ob-home-ways'])
+                self.assertEqual(shown, ['ob-connect', 'ob-place', 'ob-check-open', 'ob-home-own', 'ob-home-ways'])
 
     def test_another_server_and_a_star(self):
         from playwright.sync_api import expect
@@ -2390,7 +2398,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['diagnose'] = dict(ok=True, code='sni_blocked', confidence='high', evidence=[], advice=[dict(action='desync')])
         self.stub.replies['auto.start'] = dict(ok=True, way='public')
         self.home()
-        self.page.get_by_role('button', name='A site does not open?').click()
+        self.way('why')
         self.page.locator('#ob-host').fill('https://news.test/a')
         self.page.locator('#ob-why-run').click()
         result = self.page.locator('#ob-why-result')
@@ -2410,7 +2418,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['auto.start'] = dict(ok=True, way='public')
         self.home()
         # Somebody who only wants ChatGPT finds it before any connection.
-        self.page.get_by_role('button', name='For AI services: ChatGPT, Claude, Gemini').click()
+        self.way('ai')
         area = self.page.locator('#ob-ai')
         area.get_by_role('button', name='Claude').click()
         area.locator('#ob-ai-check').click()
@@ -2436,7 +2444,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['share.page'] = page
         self.stub.replies['share.wifi'] = dict(ok=False, code='not_running')
         self.home()
-        self.page.get_by_role('button', name='Phone and other devices').click()
+        self.way('phone')
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='Android').click()
         # One code at a time: two at once would confuse a camera.
@@ -2474,7 +2482,7 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.stub.state['nodes'] = [node(1, name='Mine', last=passed(20))]
         self.home()
-        self.page.get_by_role('button', name='Phone and other devices').click()
+        self.way('phone')
         area = self.page.locator('#ob-phone')
         expect(area.locator('.ob-phone-os-card:visible b')).to_have_text(['Android phone', 'iPhone', 'TV and console', 'Router'])
         area.get_by_role('button', name='TV and console').click()
@@ -2556,7 +2564,7 @@ class Desktop(unittest.TestCase):
         self.stub.replies['share.wifi'] = wifi
         self.stub.replies['share.wifi_stop'] = lambda body: self.stub.state['tools'].pop('wifi') and dict(ok=True)
         self.home()
-        self.page.get_by_role('button', name='Phone and other devices').click()
+        self.way('phone')
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='iPhone').click()
         area.locator('#ob-ios-wifi').click()
@@ -2588,9 +2596,9 @@ class Desktop(unittest.TestCase):
         from playwright.sync_api import expect
         self.stub.connected()
         self.home()
-        tile = self.page.get_by_role('button', name='Phone and other devices')
-        expect(tile.get_by_text('TV, console')).to_be_visible()
-        expect(tile.get_by_text('A device asks for access')).to_be_hidden()
+        tile = self.page.locator('#ob-tile-asking')
+        expect(self.page.locator('#ob-home-ways')).to_be_visible()
+        expect(tile).to_be_hidden()                              # Nobody asks, so the start page does not speak of devices.
         self.lend(asking=[dict(address='192.168.1.23', says=None)])
         expect(tile.get_by_text('A device asks for access')).to_be_visible()
         expect(tile.get_by_text('TV, console')).to_be_hidden()
@@ -2600,7 +2608,7 @@ class Desktop(unittest.TestCase):
     def test_a_router_gets_a_file_and_three_steps(self):
         from playwright.sync_api import expect
         self.home()
-        self.page.get_by_role('button', name='Phone and other devices').click()
+        self.way('phone')
         area = self.page.locator('#ob-phone')
         area.get_by_role('button', name='Router').click()
         area.locator('#ob-router-openclash').click()
@@ -2660,7 +2668,8 @@ class Desktop(unittest.TestCase):
         expect(self.page.locator('#ob-shield')).to_have_text('Sites see Netherlands, not you')
         session.update(down=5_001_000, up=1000)
         self.until("parseFloat(document.querySelector('#ob-flow-down').textContent) > 3")
-        expect(self.page.locator('#ob-tile-ai')).to_be_visible()
+        self.way('ai')
+        expect(self.page.locator('#ob-ai')).to_be_visible()
 
     def test_the_vpn_of_the_computer_says_why_it_is_not_on(self):
         from playwright.sync_api import expect
@@ -2671,10 +2680,14 @@ class Desktop(unittest.TestCase):
         self.stub.state['session'].update(way='key', mode='all', sites='connection', device=False)
         self.home()
         switch = self.page.locator('#ob-device-switch')
+        expect(switch).to_be_hidden()
+        self.page.locator('#ob-home-ways').click()
         expect(self.page.locator('#ob-device-sub')).to_contain_text('The system will ask for your password')
         self.stub.replies['start'] = dict(ok=False, code='pkexec_missing')
         switch.click()
+        # What the system answers stands beside the round button, so the page goes back there.
         expect(self.page.locator('#ob-main-message')).to_contain_text('Install the package pkexec')
+        expect(self.page.locator('#ob-main-message')).to_be_visible()
         expect(switch).to_have_attribute('aria-checked', 'false')
         self.assertIs(self.last('save_options')['device'], False)
         self.stub.state['session'].update(device=True)

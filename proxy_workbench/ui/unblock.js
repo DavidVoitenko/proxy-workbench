@@ -3739,11 +3739,8 @@
     el('shield-mark').setAttribute('d', seen === false ? 'M12 7.5v5m0 3.4h.01' : 'm8.4 11.8 2.6 2.6 4.8-5');
     write(el('address-state'), seen === null ? '' : seen === false ? label(addressOpen() ? 'ev.addressOpen' : 'home.visible') : code ? label('home.seen', {country: seenName(countryName(code))}) : label('home.hidden'));
     write(el('country-now'), wantedCountry() ? countryName(wantedCountry()) : label('home.fastest'));
-    // While connected the card above already names the country, so its tile makes room for something else.
-    const swap = on && Boolean(current) && sheets.has('ai');
-    el('tile-country').hidden = swap;
-    el('tile-ai').hidden = !swap;
-    el('home-ai').hidden = swap || !sheets.has('ai');
+    // While connected the card above names the country, and while it searches the steps stand there.
+    el('tile-country').hidden = on && Boolean(current) || searching;
     write(el('country-title'), label(on && current ? 'home.changeCountry' : 'home.country'));
 
     el('help-avoid').hidden = limitedHere || !leftOut();
@@ -6992,6 +6989,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   click('help-fastest', () => chooseCountry('', false));
   click('again', () => view?.recovery || view?.dns_recovery ? recover() : findsWay() ? openAuto() : connect({}, true));
   click('device-switch', async () => {
+    if (inWays) goTo('', false);             // What happens now, and what the system answers, stands beside the button.
     deviceAsked = session().device !== true;
     await work('main', () => apply({device: deviceAsked, ...(!deviceAsked && {system_proxy: true})}));
     deviceAsked = null;

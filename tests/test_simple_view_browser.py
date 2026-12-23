@@ -66,32 +66,24 @@ class InternetPageInTheFrame(unittest.TestCase):
         self.page.goto('about:blank')
         self.page.goto(self.url + '#unblock')
         self.until("document.querySelector('#ob-hero').dataset.phase !== 'loading'")
-        self.until("document.querySelectorAll('#ob-home .ob-tiles button').length > 2")
+        self.until("document.querySelectorAll('#ob-home .ob-home-links .ob-link').length > 1")
         self.page.wait_for_timeout(1500)
 
-    def test_tiles_stand_in_one_row_and_the_links_fit_the_window(self):
+    def test_the_start_page_is_one_button_and_fits_the_window(self):
         self.page.set_viewport_size(dict(width=1440, height=900))
         for theme in ('dark', 'light'):
             for connected in (False, True):
                 with self.subTest(theme=theme, connected=connected):
                     self.show(theme, connected)
-                    tiles, links = (self.page.locator(selector).evaluate_all("""items => items
-                        .filter(item => item.checkVisibility()).map(item => {
-                            const box = node => { const r = node.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
-                            return {box: box(item), icon: item.querySelector('.ob-chip') && box(item.querySelector('.ob-chip')),
-                                    text: item.querySelector('.ob-tile-text') && box(item.querySelector('.ob-tile-text'))};
-                        })""") for selector in ('#ob-home .ob-tiles button', '#ob-home .ob-home-links .ob-link'))
-                    # While connected the AI services are a tile, before that a link.
-                    self.assertEqual((len(tiles), len(links)), (3, 2 if connected else 3))
-                    self.assertEqual(len({round(tile['box'][1]) for tile in tiles}), 1, tiles)
-                    for tile in tiles:
-                        left, top, right, bottom = tile['box']
-                        self.assertLessEqual(bottom - top, 140)
-                        self.assertLess(tile['icon'][2], tile['text'][0])     # The picture stands beside the words.
-                        self.assertTrue(top < tile['icon'][1] and tile['icon'][3] < bottom, tile)
-                    for item in tiles + links:
-                        left, top, right, bottom = item['box']
-                        self.assertTrue(0 <= left and right <= 1440 and 0 <= top and bottom <= 900, item)
+                    shown = self.page.locator('#ob-hero, #ob-home').locator('button:visible, a:visible').evaluate_all("""items => items.map(item => {
+                        const {left, top, right, bottom} = item.getBoundingClientRect(); return [item.id, left, top, right, bottom]; })""")
+                    names = [row[0] for row in shown]
+                    self.assertEqual(names[0], 'ob-connect')
+                    self.assertIn('ob-place' if connected else 'ob-tile-country', names)        # The country, always at the same place.
+                    self.assertEqual(names[-2:], ['ob-home-own', 'ob-home-ways'])
+                    self.assertLessEqual(len(names), 5, names)
+                    for name, left, top, right, bottom in shown:
+                        self.assertTrue(0 <= left and right <= 1440 and 0 <= top and bottom <= 900, (name, left, top, right, bottom))
 
     def test_words_on_the_scene_can_be_read(self):
         self.page.set_viewport_size(dict(width=1440, height=900))

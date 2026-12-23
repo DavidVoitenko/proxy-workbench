@@ -15,10 +15,8 @@ const TOOL_TILES = {
     computer: ['play', 'green', '#ob-connect', 'state'],
     phone: ['phone', 'blue', '#ob-phone > summary'],
     devices: ['wifi', 'violet', '#ob-phone-os-tv'],
-    program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
-    browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
     sites: ['sliders', 'green', '#ob-routes > summary'],
-    kill: ['lock', 'violet', '#ob-kill'],
+    program: ['box', 'amber', '#ob-routes [name="ob-reach"][value="apps"]'],
     torrents: ['download', 'amber', '#ob-torrents > summary', 'device'],
     changeip: ['refresh', 'rose', '#ob-ip-run'],
     share: ['users', 'violet', '#ob-help > summary'],
@@ -34,11 +32,30 @@ const TOOL_TILES = {
     games: ['radio', 'rose', '#ob-reach-device input', 'device'],
     lists: ['layers', 'green', '#shell-source-groups .pw-switch | #catalog-q'],
   },
+  safe: {
+    kill: ['lock', 'violet', '#ob-kill'],
+    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
+    blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
+  },
+  here: {
+    autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
+    updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
+    move: ['copy', 'green', '#ob-move > summary'],
+    backup: ['save', 'blue', '#backup-create'],
+    undo: ['trash', 'rose', '#ob-undo > summary'],
+  },
+  auto: {
+    schedule: ['clock', 'green', '#sched-name', 'pool'],
+    rotate: ['refresh', 'blue', '#exit-rotation-refusal'],
+    alerts: ['bell', 'amber', '#alerts-enabled'],
+    renewal: ['star', 'rose', '#renewal-panel button'],
+  },
   scripts: {
     address: ['link', 'green', '#copy-gateway', 'gateway'],
     api: ['code', 'blue', '#api-line:not(.hidden) #copy-api'],
     keys: ['key', 'amber', '#keys-bootstrap, #keys-create'],
     export: ['download', 'green', '#export', 'proxies'],
+    browser: ['compass', 'blue', '[data-gw-tab="browser"]', 'gateway'],
     antidetect: ['users', 'violet', '#results-antidetect'],
     n8n: ['gitBranch', 'rose', '#keys-bootstrap, #keys-create'],
     clash: ['file', 'blue', '#page-mobile [data-copy-config="clash.yaml"]', 'proxies'],
@@ -46,17 +63,8 @@ const TOOL_TILES = {
     dev: ['cpu', 'amber', '#developer-export-tool'],
     code: ['book', 'green', '#client-examples summary'],
   },
-  auto: {
-    schedule: ['clock', 'green', '#sched-name', 'pool'],
-    rotate: ['refresh', 'blue', '#exit-rotation-refusal'],
-    alerts: ['bell', 'amber', '#alerts-enabled'],
-    renewal: ['star', 'rose', '#renewal-panel button'],
-    autostart: ['play', 'violet', '#desk-autostart', 'autostart'],
-    updates: ['download', 'green', '#version-settings input | #version-settings button | #version-settings'],
-  },
-  expert: {
+  net: {
     own: ['settings', 'green', '#ob-own > summary'],
-    chain: ['link', 'violet', '#ob-chain-first', 'servers'],
     direct: ['bolt', 'amber', '#ob-desync > summary'],
     tor: ['target', 'violet', '#ob-tor > summary'],
     warp: ['cloud', 'amber', '#ob-warp > summary'],
@@ -66,14 +74,11 @@ const TOOL_TILES = {
     ports: ['layers', 'blue', '#group-ports button'],
     portcheck: ['search', 'rose', '#connection-review button'],
     providers: ['scale', 'green', '#personal-providers button'],
-    blocklist: ['ban', 'rose', '#ob-ads | #blocklist-panel button'],
     appsec: ['flask', 'violet', '#appsec-tools summary'],
     volunteer: ['users', 'amber', '#ob-volunteer > summary'],
-    backup: ['save', 'blue', '#backup-create'],
-    move: ['copy', 'green', '#ob-move > summary'],
-    undo: ['trash', 'rose', '#ob-undo > summary'],
   },
 };
+const TOOL_EXPERT = ['scripts', 'net'];      // These need knowledge, so they stand together inside a border.
 // What only the service knows. Until it has answered these tiles are not shown.
 const toolFacts = {device: false, autostart: false, ads: false};
 let toolVisit = null;     // The place a tile has opened, for the way back.
@@ -297,8 +302,8 @@ function toolButton(entry, kind = 'tool-tile') {
   return button;
 }
 
-function toolGroup(title, entries, id = '') {
-  const section = document.createElement('section'), heading = document.createElement('h2'), grid = document.createElement('div');
+function toolGroup(title, entries, id = '', level = 'h2') {
+  const section = document.createElement('section'), heading = document.createElement(level), grid = document.createElement('div');
   section.className = 'tools-group';
   if (id) section.id = id;
   heading.textContent = title;
@@ -309,6 +314,15 @@ function toolGroup(title, entries, id = '') {
   return section;
 }
 
+// One border around everything that asks for knowledge of networks or programs.
+function toolExperts(groups) {
+  const box = toolGroup(t('alltools.g.expert'), [], 'tools-group-expert'), line = document.createElement('p');
+  box.classList.add('tools-experts');
+  line.textContent = t('alltools.expert.line');
+  box.lastElementChild.replaceWith(line, ...groups.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name, 'h3')));
+  return box;
+}
+
 function drawTools() {
   const field = $('tools-query'), text = field.value.trim(), tiles = toolTiles();
   const groups = Object.keys(TOOL_TILES).map(name => [name, tiles.filter(tile => tile.group === name)]).filter(([, list]) => list.length);
@@ -317,8 +331,9 @@ function drawTools() {
   $('tools-jump').hidden = Boolean(text);
   let note = '';
   if (!text) {
-    $('tools-groups').replaceChildren(...groups.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name)));
-    $('tools-jump').replaceChildren(...groups.map(([name]) => {
+    const plain = groups.filter(([name]) => !TOOL_EXPERT.includes(name)), expert = groups.filter(([name]) => TOOL_EXPERT.includes(name));
+    $('tools-groups').replaceChildren(...plain.map(([name, list]) => toolGroup(t('alltools.g.' + name), list, 'tools-group-' + name)), ...(expert.length ? [toolExperts(expert)] : []));
+    $('tools-jump').replaceChildren(...[...plain, ...(expert.length ? [['expert']] : [])].map(([name]) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = t('alltools.g.' + name);
