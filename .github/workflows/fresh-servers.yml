@@ -4,15 +4,14 @@ name: Fresh public servers
 # (page opens and exit country is visible without WARP), and publish fresh.txt, proxies.txt
 # and fresh.json to the single-commit orphan branch `servers`.
 on:
-  schedule:
-    - cron: '17 */3 * * *'
-  workflow_dispatch:
+  push:
+    branches: [ci/lists]
 
 permissions:
   contents: read
 
 concurrency:
-  group: fresh-servers
+  group: fresh-servers-trial
   cancel-in-progress: false
 
 env:
@@ -179,7 +178,7 @@ jobs:
 
   publish:
     needs: collect
-    if: needs.collect.outputs.publish == 'true'
+    if: needs.collect.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
