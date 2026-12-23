@@ -21,7 +21,7 @@ class ShieldTests(base.Desktop):
         state['auto'] = dict(asked=True, running=False, steps=[], code=None)
         state['core'].update(installed=True)
         state['options'] = dict(dict(country='', must_open=[], device=False, allow_public=True, shield=level), **(options or {}))
-        state['shield'] = dict(dict(level=level, now=now, pair=PAIR if now == 'two' else None, spare=2 if now == 'two' else 0,
+        state['shield'] = dict(dict(level=level, now=now, pair=PAIR if now == 'two' else None, spare=2 if now == 'two' else 0, proving=False,
                                     stage=None, done=0, total=0, entry_country='', own_place='', own=0, tor=False), **changes)
         self.stub.replies['shield.places'] = dict(ok=True, places=PLACES)
 
@@ -82,6 +82,43 @@ class ShieldTests(base.Desktop):
         self.assertEqual(self.page.evaluate(moving), 'ob-travel')
         self.page.emulate_media(reduced_motion='reduce')
         self.assertEqual(self.page.evaluate(moving), 'none')
+
+    def proving(self, running):
+        """Two servers carry the traffic, and nobody has looked at them in use yet."""
+        self.shielded('two', 'two')
+        self.stub.state['shield'].update(now=None, pair=None, spare=0, proving=True)
+        self.stub.state['session'].update(address_hidden=None)
+        self.stub.state['auto'].update(running=running, steps=[dict(way='double', state='trying', code=None)] if running else [])
+
+    def test_before_the_proof_nothing_is_claimed(self):
+        from playwright.sync_api import expect
+        self.proving(True)
+        self.open()
+        self.until("document.querySelector('#ob-hero').dataset.lens === 'searching'")
+        expect(self.page.locator('#ob-headline')).not_to_have_text('You are connected')
+        self.proving(False)                     # Another pair of the core has taken over.
+        self.page.reload()
+        expect(self.page.locator('#ob-level')).to_have_text('Checking this pair of servers…')
+        for name in ('place', 'shield', 'route'):
+            expect(self.page.locator('#ob-' + name)).to_be_hidden()
+
+    def test_a_chain_by_hand_is_not_called_double(self):
+        from playwright.sync_api import expect
+        for level in ('two', 'one'):
+            self.shielded(level, 'two')
+            self.stub.state['session'].update(way='chain')
+            self.stub.state['shield'].update(now='chain', pair=None, spare=0, proving=False)
+            self.open() if level == 'two' else self.page.reload()
+            expect(self.page.locator('#ob-level')).to_have_text('Through your own chain of servers. The app has not checked it as a pair')
+            expect(self.page.locator('#ob-level')).to_have_class('ob-level ob-open' if level == 'two' else 'ob-level')
+
+    def test_a_second_server_that_may_know_the_address_is_named_so(self):
+        from playwright.sync_api import expect
+        self.shielded('two', 'two')
+        self.stub.state['shield'].update(pair=dict(PAIR, met=True))
+        self.open()
+        expect(self.page.locator('#ob-note')).to_contain_text('may have seen your address')
+        expect(self.guard().locator('#ob-guard-spare')).to_contain_text('may have seen your address')
 
     def test_a_change_while_connected_starts_the_search_and_a_weaker_state_is_told(self):
         from playwright.sync_api import expect
@@ -190,7 +227,8 @@ class ShieldTests(base.Desktop):
 
     @unittest.skipUnless(PICTURES, 'PROXY_WORKBENCH_TEST_PICTURES names a folder')
     def test_pictures(self):
-        states = dict(home=('two', None, {}, None), pair=('two', 'two', {}, None), less=('two', 'one', {}, None), trouble=('two', None, {}, 'no_pair'))
+        states = dict(home=('two', None, {}, None), pair=('two', 'two', {}, None), less=('two', 'one', {}, None), trouble=('two', None, {}, 'no_pair'),
+                      met=('two', 'two', {}, None), chain=('two', 'two', {}, None), proving=('two', 'two', {}, None), start=('two', 'two', {}, None), whole=('two', 'two', {}, 'no_pair'))
         for lang in ('ru', 'en'):
             for width in (1440, 390):
                 self.page.set_viewport_size(dict(width=width, height=900 if width > 500 else 844))
@@ -198,13 +236,24 @@ class ShieldTests(base.Desktop):
                     self.stub.state['session'].update(running=False, phase='stopped', code=code, current=None)
                     self.shielded(level, now, **more)
                     self.stub.state['auto'].update(code=code)
+                    if name == 'met':
+                        self.stub.state['shield'].update(pair=dict(PAIR, met=True))
+                    elif name == 'chain':
+                        self.stub.state['session'].update(way='chain')
+                        self.stub.state['shield'].update(now='chain', pair=None)
+                    elif name in ('proving', 'start'):
+                        self.proving(name == 'start')
+                    elif name == 'whole':
+                        self.stub.state['options'].update(device=True)
+                        self.stub.state['session'].update(phase='blocked', way=None, code='no_pair', current=None, sites='closed', kill_switch=True)
+                        self.stub.state['shield'].update(now=None, pair=None)
                     self.page.goto(self.url)
                     self.page.evaluate("lang => localStorage.setItem('proxy-workbench-lang', lang)", lang)
                     self.page.goto('about:blank')
                     self.open()
                     self.page.wait_for_timeout(900)
                     self.page.screenshot(path=Path(PICTURES) / f'{name}-{lang}-{width}.png')
-                    if name in ('home', 'pair'):
+                    if name in ('home', 'pair', 'met'):
                         self.page.locator('#ob-level').click()
                         self.page.wait_for_timeout(500)
                         self.page.locator('#ob-guard-more').evaluate('fold => { fold.open = true; }')

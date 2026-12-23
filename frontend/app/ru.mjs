@@ -9779,7 +9779,7 @@ export default {
     'workspace.unblock.shield.consent': "Для двойной защиты нужны два сервера. Бесплатные серверы других людей вы не разрешили, а двух своих пока нет.",
     'workspace.unblock.shield.now.chain': "Через вашу цепочку серверов. Как пару приложение её не проверяло",
     'workspace.unblock.shield.proving': "Проверяем эту пару серверов…",
-    'workspace.unblock.shield.met': "Второй сервер мог узнать ваш адрес при прошлой проверке, но не ваши сайты. Других почти не осталось.",
+    'workspace.unblock.shield.met': "Второй сервер мог узнать ваш адрес при прошлой проверке, но не ваши сайты.",
     'workspace.unblock.shield.step.first': "Ищем первый сервер",
     'workspace.unblock.shield.step.second': "Ищем второй сервер",
     'workspace.unblock.auto.w.double': "Два сервера",

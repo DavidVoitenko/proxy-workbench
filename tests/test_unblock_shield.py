@@ -7,11 +7,14 @@ from contextlib import nullcontext, suppress
 import hashlib
 import itertools
 import json
+import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import ssl
 import struct
+import sys
 import tempfile
 import threading
 import time
@@ -20,7 +23,7 @@ from unittest import mock
 
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (controller, elevated_host, profile, public_nodes, runtime, service, service_auto,
-                                     service_connection, service_files, service_programs, service_shield, service_sites)
+                                     service_connection, service_files, service_programs, service_shield, service_sites, tor)
 from proxy_workbench.unblock.model import Node, UnblockError
 from proxy_workbench.unblock.service_shield import Pair, Seen, signs
 from proxy_workbench.unblock.service_tools import Tool
@@ -28,6 +31,7 @@ from tests import test_unblock_auto as auto_base, test_unblock_service as base
 from tests.test_unblock_auto import stranger
 from tests.test_unblock_proxies import certificate
 from tests.test_unblock_service import link, until
+from tests.test_unblock_tor import DONE, FAKE_TOR
 
 
 def socks(name, server, port=1080, source='public', **options):
@@ -910,6 +914,84 @@ class LiveTests(unittest.TestCase):
                 self.assertEqual(raw.recv(4096).partition(b'\r\n\r\n')[2] + raw.recv(4096), b'')
         self.assertNotIn('secret.test', {host for rows in lab.seen.values() for host, _ in rows})
         self.assertGreaterEqual(len(lab.seen['near']) + len(lab.seen['near too']), count)
+
+    def test_a_second_server_that_begins_to_show_the_person_carries_nothing(self):
+        """The core goes on with another pair by itself, and that one passes on the address of the person."""
+        lab = self.lab
+        ports = {name: lab.proxy(name, address, place) for name, address, place in (
+            ('near', '198.51.100.7', 'PL'), ('near too', '192.0.2.77', 'NL'))}
+        self.public(socks('Near', '127.0.0.1', ports['near']), lab.second('far', '203.0.113.7', 'JP'),
+                    socks('Near too', '127.0.0.1', ports['near too'], username='b', password='b'), lab.second('far too', '198.18.5.7', 'CA'))
+        self.assertEqual(self.start(allow_public=True, shield='two')['result'], dict(way='double'))
+        before, address = self.ok('state')['shield']['pair']['exit']['country'], dict(JP='203.0.113.7', CA='198.18.5.7')
+        bad, real = address[dict(JP='CA', CA='JP')[before]], service_auto.exit_address
+
+        async def exit_address(proxy=None):
+            found = await real(proxy)
+            return LevelTests.seen('192.0.2.50', 'AT') if found == bad else found
+        closed = socket.socket()
+        self.addCleanup(closed.close)
+        closed.bind(('127.0.0.1', 0))
+        with mock.patch.object(service_auto, 'exit_address', exit_address):
+            lab.where[address[before], 1080] = closed.getsockname()[1]
+            until(lambda: 'address_visible' in [row['code'] for row in self.ok('state')['events']], 40)
+            until(lambda: self.ok('state')['session']['phase'] == 'blocked', 40)
+            state = self.ok('state')
+            self.assertEqual((state['shield']['now'], state['shield']['pair']), (None, None))
+            self.assertEqual(self.reached('secret.test', state['session']['port']), set())
+
+    def reached(self, name, port):
+        """The servers that somebody who opens this site now would show it to."""
+        with suppress(OSError), socket.create_connection(('127.0.0.1', port), 5) as raw:
+            raw.settimeout(5)
+            raw.sendall(f'CONNECT {name}:443 HTTP/1.1\r\nHost: {name}\r\n\r\n'.encode())
+            raw.recv(4096)
+            raw.sendall(b'hello')
+            with suppress(OSError):
+                raw.recv(4096)
+        return {server for server, rows in self.lab.seen.items() if name in {host for host, _ in rows}}
+
+    def test_tor_ends_and_comes_back(self):
+        """A process with the control port of Tor and a way out over the lab, killed from outside."""
+        lab, folder = self.lab, self.folder / 'Tor Browser' / 'tor'
+        folder.mkdir(parents=True)
+        out = lab.proxy('tor', '198.18.9.9', 'SE')
+        program = folder / tor._EXE
+        program.write_text(FAKE_TOR)
+        plan = {'phases': [DONE], 'listeners': f'"127.0.0.1:{out}"'}
+        (folder / 'fake.json').write_text(json.dumps(plan))
+        (folder.parent / 'data').mkdir()
+        (folder.parent / 'data' / 'geoip').write_text('')
+        self.service.tor_available = lambda: True
+        self.enterContext(mock.patch.object(tor, '_command', lambda path: [sys.executable, '-I', '-S', str(path)]))
+        self.enterContext(mock.patch.object(tor, 'find', lambda: [str(program)]))
+
+        def pid():
+            return int([line for line in (folder / 'commands.log').read_text().splitlines() if line.startswith('PID')][-1].split()[1])
+        self.assertEqual(self.start(allow_public=False, shield='tor')['result'], dict(way='tor'))
+        state = self.ok('state')
+        self.assertEqual((state['shield']['now'], state['session']['kill_switch']), ('tor', True))
+        port, first = state['session']['port'], pid()
+        self.assertEqual(self.reached('before.test', port), {'tor'})
+        # It is gone, and it cannot start again at first: nothing goes out meanwhile.
+        (folder / 'fake.json').write_text(json.dumps(dict(plan, exit=1)))
+        for writer in list(lab.writers):
+            lab.loop.call_soon_threadsafe(writer.transport.abort)
+        server = next(found for found in lab.servers.values() if found.sockets and found.sockets[0].getsockname()[1] == out)
+        lab.loop.call_soon_threadsafe(server.close)
+        os.kill(first, signal.SIGKILL)
+        until(lambda: self.ok('state')['auto']['code'] == 'tor_failed', 60)
+        state = self.ok('state')
+        self.assertEqual((state['session']['phase'], state['shield']['now']), ('blocked', None))
+        self.assertEqual(self.reached('between.test', port), set())
+        out = lab.proxy('tor again', '198.18.9.9', 'SE')
+        (folder / 'fake.json').write_text(json.dumps(dict(plan, listeners=f'"127.0.0.1:{out}"')))
+        with mock.patch.object(service_auto, 'PAUSE', (0.0, 0.0, 0.0)):
+            self.service.auto._again = min(self.service.auto._again, time.monotonic())      # It would try in a minute.
+            until(lambda: self.ok('state')['shield']['now'] == 'tor', 60)
+        state = self.ok('state')
+        self.assertNotEqual(pid(), first)
+        self.assertEqual(self.reached('after.test', state['session']['port']), {'tor again'})
 
     def test_the_name_of_an_own_second_server_is_asked_only_by_the_first(self):
         lab = self.lab
