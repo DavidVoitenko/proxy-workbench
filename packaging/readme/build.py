@@ -135,7 +135,7 @@ def problems(code, own, english, links):
 def facts():
     """The numbers of the page, each from the place that decides it."""
     lists = json.loads((ROOT / 'proxy_workbench' / 'source-catalog.json').read_text(encoding='utf-8'))['sources']
-    tests = sum(path.read_text(encoding='utf-8').count('\n    def test_') for path in (ROOT / 'tests').glob('test_*.py'))
+    tests = sum(path.read_text(encoding='utf-8').count('\n    def test_') for path in (ROOT / 'tests').rglob('test_*.py'))
     return dict(sources=sum(item['enabled_by_default'] for item in lists), quick=sum('quick' in item['sets'] for item in lists),
                 tests=f'{tests // 1000}\u00a0000', core=PINNED_VERSION)
 

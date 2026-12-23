@@ -1,0 +1,2065 @@
+{
+ "package": {
+  "limit": 40,
+  "old": [
+   "",
+   "unblock"
+  ],
+  "root": [
+   "__init__",
+   "__main__",
+   "_compat",
+   "_moved"
+  ],
+  "anchors": {
+   "desktop": {
+    "kind": "script",
+    "module": "desktop/host",
+    "entry": "desktop.commands",
+    "why": "Login items of released versions start this file by its path, and so do new ones."
+   },
+   "db": {
+    "kind": "constants",
+    "module": "base/storage/db",
+    "names": {
+     "SCHEMA_VERSION": "base/storage/db",
+     "APPLICATION_ID": "base/storage/db",
+     "DB_FILENAME": "base/storage/db_connection"
+    },
+    "why": "`pipx-update` of released versions reads these literals from this file of the new wheel."
+   },
+   "pipx_update": {
+    "kind": "marker",
+    "module": "delivery/pipx_update",
+    "why": "`pipx-update` of released versions looks for this file in the new wheel and in the installation."
+   }
+  },
+  "layers": [
+   [
+    "base"
+   ],
+   [
+    "proxies",
+    "gateway",
+    "vpn",
+    "unblock",
+    "network",
+    "sites",
+    "delivery"
+   ],
+   [
+    "reports",
+    "workspace",
+    "integrations"
+   ],
+   [
+    "desktop",
+    "web",
+    "cli"
+   ]
+  ],
+  "folders": {
+   "base": {
+    "en": "What everything stands on: paths, language, errors, files, TLS, secrets",
+    "ru": "То, на чём стоит всё остальное: пути, язык, ошибки, файлы, TLS, ключи",
+    "modules": {
+     "auth_backoff": "auth_backoff",
+     "branding": "branding",
+     "browser_origin": "browser_origin",
+     "core": "admission",
+     "corporate_bundle": "local_files",
+     "damaged_files": "damaged_files",
+     "diagnostics": "diagnostics",
+     "feed_cursor": "feed_cursor",
+     "file_vault": "file_vault",
+     "http_outcomes": "http_outcomes",
+     "i18n": "i18n",
+     "licences": "licences",
+     "local_arguments": "local_arguments",
+     "local_network": "local_network",
+     "maintenance": "maintenance",
+     "memory_limits": "memory_limits",
+     "module_tree": "module_tree",
+     "paths": "paths",
+     "personal_dial": "private_dial",
+     "project_sign": "project_sign",
+     "route_policy": "route_policy",
+     "secrets": "secrets",
+     "socket_address": "socket_address",
+     "startup_help": "startup_help",
+     "tls": "tls",
+     "traffic_budget": "traffic_budget"
+    }
+   },
+   "base/storage": {
+    "en": "The SQLite database: connections, schema, backups, retention",
+    "ru": "База SQLite: соединения, схема, резервные копии, сроки хранения",
+    "modules": {
+     "backup_guard": "backup_guard",
+     "backup_recovery": "backup_recovery",
+     "db": "db",
+     "db_backup": "db_backup",
+     "db_collections": "db_collections",
+     "db_connection": "db_connection",
+     "db_retention": "db_retention",
+     "db_secrets": "db_secrets",
+     "db_startup": "db_startup",
+     "private_storage_windows": "private_windows"
+    }
+   },
+   "proxies/sources": {
+    "en": "Where proxies come from: catalog, collection, import, blocklists",
+    "ru": "Откуда берутся прокси: каталог, сбор, импорт, списки блокировки",
+    "modules": {
+     "blocklist_panel": "blocklist_panel",
+     "collection_find": "collection_find",
+     "collection_inputs": "collection_inputs",
+     "collection_run": "collection_run",
+     "collection_store": "collection_store",
+     "domain_blocklist": "domain_blocklist",
+     "filter_presets": "filter_presets",
+     "import_history": "import_history",
+     "importer": "importer",
+     "proposal_sample": "proposal_sample",
+     "source_adapters": "adapters",
+     "source_assessment": "assessment",
+     "source_bundle": "bundle",
+     "source_catalog": "catalog",
+     "source_catalog_settings": "catalog_settings",
+     "source_desk_feeds": "desk_feeds",
+     "source_desk_imports": "desk_imports",
+     "source_desk_sources": "desk_sources",
+     "source_desk_store": "desk_store",
+     "source_http": "http",
+     "source_literals": "literals",
+     "source_management": "management",
+     "source_provenance": "provenance",
+     "source_recommendations": "recommendations",
+     "source_sample": "sample",
+     "sourcedesk": "desk"
+    }
+   },
+   "proxies/checks": {
+    "en": "The check engine: probes, the pipeline, profiles, geography",
+    "ru": "Движок проверки: пробы, конвейер, профили, география",
+    "modules": {
+     "ai_services": "ai_services",
+     "anonymity": "anonymity",
+     "candidate_selection": "candidate_selection",
+     "check_attempts": "check_attempts",
+     "check_plan": "check_plan",
+     "pipeline": "pipeline",
+     "pipeline_benchmark": "pipeline_benchmark",
+     "pipeline_config": "pipeline_config",
+     "pipeline_contract": "pipeline_contract",
+     "pipeline_items": "pipeline_items",
+     "pipeline_limits": "pipeline_limits",
+     "probe_capabilities": "probe_capabilities",
+     "probe_config": "probe_config",
+     "probe_contract": "probe_contract",
+     "probe_dnsbl": "probe_dnsbl",
+     "probe_http": "probe_http",
+     "probe_judge": "probe_judge",
+     "probe_reference": "probe_reference",
+     "probe_results": "probe_results",
+     "probe_runtime": "probe_runtime",
+     "probe_speed": "probe_speed",
+     "probe_targets": "probe_targets",
+     "probe_transport": "probe_transport",
+     "probes": "probes",
+     "profiles": "profiles",
+     "proxytool": "engine",
+     "reputation": "reputation",
+     "saved_measurements": "saved_measurements",
+     "scan_jobs": "jobs",
+     "scan_plan": "plan",
+     "scan_run": "run",
+     "servicecatalog": "service_catalog",
+     "socks4": "socks4",
+     "wire_report": "wire_report",
+     "workbench": "workbench"
+    }
+   },
+   "proxies/checks/geography": {
+    "en": "Where an address stands: databases of countries and regions",
+    "ru": "Где находится адрес: базы стран и регионов",
+    "modules": {
+     "geo": "geo",
+     "geoip": "geoip",
+     "exit_regions": "exit_regions",
+     "observation_geo": "observations"
+    }
+   },
+   "proxies/jobs": {
+    "en": "The queue of checks, its runner, schedules and watchers",
+    "ru": "Очередь проверок, исполнитель, расписания, наблюдение",
+    "modules": {
+     "eco": "eco",
+     "jobrunner": "runner",
+     "jobs": "store",
+     "jobs_contract": "contract",
+     "jobs_reads": "reads",
+     "jobs_recovery": "recovery",
+     "overlap": "overlap",
+     "run_eta": "run_eta",
+     "run_inputs": "run_inputs",
+     "run_stream": "run_stream",
+     "schedule_budgets": "schedule_budgets",
+     "schedule_messages": "schedule_messages",
+     "schedule_notifications": "schedule_notifications",
+     "schedule_power": "schedule_power",
+     "schedule_runtime": "schedule_runtime",
+     "schedule_windows": "schedule_windows",
+     "scheduler": "schedule",
+     "stage_inputs": "stage_inputs",
+     "watch_jobs": "watch",
+     "watch_jobs_digest": "watch_digest"
+    }
+   },
+   "proxies/results": {
+    "en": "Reading what was measured: quality, quick find, marks",
+    "ru": "Чтение измеренного: качество, быстрый поиск, отметки",
+    "modules": {
+     "annotation_transfer": "annotation_transfer",
+     "bulk_marks": "bulk_marks",
+     "check_bundle": "check_bundle",
+     "mark_scope": "mark_scope",
+     "match_union": "match_union",
+     "public_quarantine": "public_quarantine",
+     "quality": "quality",
+     "quality_changes": "quality_changes",
+     "quick_find": "quick_find",
+     "quick_find_plan": "quick_find_plan",
+     "quick_find_region": "quick_find_region",
+     "result_stability": "result_stability",
+     "thresholds": "thresholds"
+    }
+   },
+   "proxies/health": {
+    "en": "How services answer over time: outages, pauses, digests",
+    "ru": "Как сервисы отвечают со временем: сбои, паузы, сводки",
+    "modules": {
+     "local_failures": "local_failures",
+     "outage_retry": "outage_retry",
+     "target_health": "summary",
+     "target_health_batch": "batch",
+     "target_health_combined": "combined",
+     "target_health_connectivity": "connectivity",
+     "target_health_diagnosis": "diagnosis",
+     "target_health_digest": "digest",
+     "target_health_direct": "direct",
+     "target_health_dns": "dns",
+     "target_health_history": "history",
+     "target_health_https": "https",
+     "target_health_pause": "pause",
+     "target_health_plan": "plan",
+     "target_health_private": "private",
+     "target_health_transfer": "transfer"
+    }
+   },
+   "proxies/history": {
+    "en": "Old results: partitions, compression, archive, orphans",
+    "ru": "Старые результаты: части, сжатие, архив, осиротевшие записи",
+    "modules": {
+     "archive_panel": "archive_panel",
+     "history_archive": "archive",
+     "history_compression": "compression",
+     "history_job_rows": "job_rows",
+     "history_job_selection": "job_selection",
+     "history_partition": "partition",
+     "history_snapshots": "snapshots",
+     "orphan_compact": "orphan_compact",
+     "orphan_evidence": "orphan_evidence",
+     "orphan_retention": "orphan_retention",
+     "orphan_weekly": "orphan_weekly",
+     "orphans": "orphans"
+    }
+   },
+   "proxies/own": {
+    "en": "The person's own proxies: checks, ports, schedules",
+    "ru": "Свои прокси человека: проверки, порты, расписания",
+    "modules": {
+     "exit_country": "exit_country",
+     "export_templates": "export_templates",
+     "own_exits": "own_exits",
+     "owned_chain": "owned_chain",
+     "personal": "desk",
+     "personal_blocklist": "blocklist",
+     "personal_ca_panel": "ca_panel",
+     "personal_check": "check",
+     "personal_check_ipv6": "check_ipv6",
+     "personal_check_run": "check_run",
+     "personal_family_check": "family_check",
+     "personal_gateway": "gateway",
+     "personal_history": "history",
+     "personal_history_family": "history_family",
+     "personal_import": "imports",
+     "personal_listener": "listener",
+     "personal_pair": "pair",
+     "personal_pair_default": "pair_default",
+     "personal_pair_recheck": "pair_recheck",
+     "personal_pair_resume": "pair_resume",
+     "personal_post": "post",
+     "personal_profiles": "profiles",
+     "personal_recovery": "recovery",
+     "personal_reference": "reference",
+     "personal_schedule": "schedule",
+     "personal_schedule_recovery": "schedule_recovery",
+     "personal_schedule_saved": "schedule_saved",
+     "personal_tls": "tls",
+     "personal_udp": "udp",
+     "personal_udp_desktop": "udp_desktop",
+     "personal_usage": "usage",
+     "personal_via": "via",
+     "trial_exit_quality": "trial_exit_quality"
+    }
+   },
+   "proxies/own/search": {
+    "en": "Private queues and saved selections of own proxies",
+    "ru": "Личные очереди и сохранённые выборки своих прокси",
+    "modules": {
+     "private_find_advance": "advance",
+     "private_find_api": "api",
+     "private_find_plan": "plan",
+     "private_find_resume": "resume",
+     "private_match_batch": "match_batch",
+     "private_matches": "matches",
+     "private_service_control": "service_control",
+     "selection_collection": "selection_collection",
+     "selection_personal": "selection_personal",
+     "signed_find": "signed_find"
+    }
+   },
+   "proxies/providers": {
+    "en": "Sellers of proxies: accounts, budgets, replacements",
+    "ru": "Продавцы прокси: кабинеты, бюджеты, замены",
+    "modules": {
+     "audit_compare": "audit_compare",
+     "exit_audit": "exit_audit",
+     "exit_sample": "exit_sample",
+     "provider_allowlist": "allowlist",
+     "provider_allowlist_desktop": "allowlist_desktop",
+     "provider_audit": "audit",
+     "provider_budget": "budget",
+     "provider_budget_combined": "budget_combined",
+     "provider_cost": "cost",
+     "provider_decodo": "decodo",
+     "provider_forecast": "forecast",
+     "provider_invoice": "invoice",
+     "provider_iproyal": "iproyal",
+     "provider_iproyal_residential": "iproyal_residential",
+     "provider_ledger": "ledger",
+     "provider_lists": "lists",
+     "provider_oxylabs": "oxylabs",
+     "provider_replacement": "replacement",
+     "provider_replacement_schedule": "replacement_schedule",
+     "provider_replacement_webshare": "replacement_webshare",
+     "provider_report": "report",
+     "provider_sync": "sync",
+     "provider_sync_pages": "sync_pages",
+     "provider_trial": "trial",
+     "provider_webshare_dedicated": "webshare_dedicated",
+     "providers": "adapters",
+     "purchase_acceptance": "purchase_acceptance",
+     "purchase_claim": "purchase_claim",
+     "purchase_denylist": "purchase_denylist",
+     "purchase_history": "purchase_history",
+     "renewal_alerts": "renewal_alerts",
+     "renewal_panel": "renewal_panel"
+    }
+   },
+   "proxies/export": {
+    "en": "Files, formats and events that leave the program",
+    "ru": "Файлы, форматы и события, которые уходят наружу",
+    "modules": {
+     "antidetect": "antidetect",
+     "antidetect_push": "antidetect_push",
+     "export_clients": "clients",
+     "export_contract": "contract",
+     "export_events": "events",
+     "export_events_archive": "events_archive",
+     "export_events_bundle": "events_bundle",
+     "export_events_gitea": "events_gitea",
+     "export_events_github": "events_github",
+     "export_events_live": "events_live",
+     "export_events_live_windows": "events_live_windows",
+     "export_events_local": "events_local",
+     "export_events_repo": "events_repo",
+     "export_files": "files",
+     "export_reports": "reports",
+     "export_selection": "selection",
+     "exportsvc": "service",
+     "formats": "formats"
+    }
+   },
+   "gateway": {
+    "en": "The rotating proxy on this computer, group ports, metrics",
+    "ru": "Ротирующий прокси на этом компьютере, порты групп, метрики",
+    "modules": {
+     "browser_groups": "browser_groups",
+     "clients": "client_adapters",
+     "container_gateway": "container_gateway",
+     "container_health": "container_health",
+     "dashboard_widgets": "dashboard_widgets",
+     "exit_ip2proxy": "exit_ip2proxy",
+     "exit_pauses": "exit_pauses",
+     "exit_screen": "exit_screen",
+     "gateway": "server",
+     "gateway_clients": "clients",
+     "gateway_lan": "lan",
+     "gateway_password": "password",
+     "gateway_pool": "pool",
+     "gateway_quarantine": "quarantine",
+     "gateway_recovery": "recovery",
+     "gateway_relay": "relay",
+     "gateway_stats": "stats",
+     "group_metrics": "group_metrics",
+     "group_metrics_http": "group_metrics_http",
+     "group_metrics_stability": "group_metrics_stability",
+     "group_network_lab": "group_network_lab",
+     "group_plan": "group_plan",
+     "group_ports": "group_ports",
+     "group_targets": "group_targets",
+     "group_working": "group_working",
+     "home_metrics": "home_metrics",
+     "http_asset_cache": "http_asset_cache",
+     "launch_browser": "launch_browser",
+     "launch_local": "launch_local",
+     "listener_usage": "listener_usage",
+     "local_client_app": "local_client_app",
+     "omega_profile": "omega_profile"
+    }
+   },
+   "gateway/rotation": {
+    "en": "Pools, their limits and the automatic change of the exit",
+    "ru": "Пулы, их пределы и автоматическая смена выхода",
+    "modules": {
+     "broker_limits": "broker_limits",
+     "native_alerts": "native_alerts",
+     "pool_alerts": "pool_alerts",
+     "pool_redis": "pool_redis",
+     "pools": "pools",
+     "rotation": "automatic",
+     "rotation_mobile": "mobile",
+     "rotation_modem": "modem",
+     "rotation_settings": "settings"
+    }
+   },
+   "gateway/allowlist": {
+    "en": "A list of allowed sites from what the ports have really used",
+    "ru": "Список разрешённых сайтов по тому, чем порты пользовались на деле",
+    "modules": {
+     "allowlist_from_usage": "from_usage",
+     "allowlist_from_usage_group": "group",
+     "allowlist_from_usage_limits": "limits",
+     "allowlist_from_usage_linux": "linux",
+     "allowlist_from_usage_run": "run"
+    }
+   },
+   "vpn": {
+    "en": "The pinned core, exits, policies, observations",
+    "ru": "Закреплённое ядро, выходы, политики, наблюдения",
+    "modules": {
+     "container_vpn": "container",
+     "country_route_review": "country_route_review",
+     "host_vpn": "host_vpn",
+     "host_vpn_panel": "host_vpn_panel",
+     "vpn_admission": "admission",
+     "vpn_conflict_guidance": "conflict_guidance",
+     "vpn_conflicts": "conflicts",
+     "vpn_controller": "controller",
+     "vpn_core": "core",
+     "vpn_country_plan": "country_plan",
+     "vpn_country_routes": "country_routes",
+     "vpn_distribution": "distribution",
+     "vpn_exits": "exits",
+     "vpn_lab_inputs": "lab_inputs",
+     "vpn_lab_runtime": "lab_runtime",
+     "vpn_leaks": "leaks",
+     "vpn_local_routes": "local_routes",
+     "vpn_observe": "observe",
+     "vpn_observe_pair": "observe_pair",
+     "vpn_personal": "personal",
+     "vpn_platform_evidence": "platform_evidence",
+     "vpn_pool_update": "pool_update",
+     "vpn_preview": "preview",
+     "vpn_preview_schedule": "preview_schedule",
+     "vpn_private_port": "private_port",
+     "vpn_readiness": "readiness",
+     "vpn_restore": "restore",
+     "vpn_sensitive": "sensitive",
+     "vpn_trust": "trust",
+     "vpn_trust_panel": "trust_panel",
+     "vpn_two_hop": "two_hop",
+     "vpn_udp": "udp",
+     "vpn_wake": "wake"
+    }
+   },
+   "vpn/clients": {
+    "en": "Profiles for other clients, applications and encrypted nodes",
+    "ru": "Профили для других клиентов, приложений и зашифрованных узлов",
+    "modules": {
+     "_node_yaml": "node_yaml",
+     "android_pool": "android_pool",
+     "app_routes_cli": "app_routes_cli",
+     "device_policy_review": "policy_review",
+     "node_port": "node_port",
+     "node_port_panel": "node_port_panel",
+     "node_port_pipeline": "node_port_pipeline",
+     "node_port_resume": "node_port_resume",
+     "sing_box_pins": "sing_box_pins",
+     "vpn_app_routes": "app_routes",
+     "vpn_app_routes_probe": "app_routes_probe",
+     "vpn_app_routes_transport": "app_routes_transport",
+     "vpn_devices": "devices",
+     "vpn_nodes": "nodes",
+     "vpn_profile_review": "profile_review",
+     "vpn_split_export": "split_export",
+     "vpn_tun_dns": "tun_dns"
+    }
+   },
+   "vpn/devices": {
+    "en": "Phones and other devices: Android over USB, kits",
+    "ru": "Телефоны и другие устройства: Android по USB, комплекты",
+    "modules": {
+     "android_usb": "android_usb",
+     "android_usb_approval": "android_usb_approval",
+     "android_usb_forward": "android_usb_forward",
+     "android_usb_windows": "android_usb_windows",
+     "device_bundle": "bundle",
+     "device_bundle_check": "bundle_check",
+     "device_bundle_linux": "bundle_linux",
+     "device_bundle_loopback": "bundle_loopback",
+     "device_bundle_panel": "bundle_panel",
+     "device_bundle_running": "bundle_running",
+     "family_kit": "family_kit",
+     "family_print": "family_print",
+     "mobile_install": "mobile_install",
+     "mobile_kit": "mobile_kit",
+     "phone_control": "phone_control",
+     "phone_control_page": "phone_control_page",
+     "phone_control_port": "phone_control_port"
+    }
+   },
+   "vpn/linux": {
+    "en": "Linux services, firewall, NetworkManager",
+    "ru": "Службы Linux, межсетевой экран, NetworkManager",
+    "modules": {
+     "host_vpn_linux": "host_vpn",
+     "vpn_linux_controls": "controls",
+     "vpn_linux_firewall": "firewall",
+     "vpn_linux_guard": "guard",
+     "vpn_linux_home_resume": "home_resume",
+     "vpn_linux_portal": "portal",
+     "vpn_linux_recovery": "recovery",
+     "vpn_linux_resume": "resume",
+     "vpn_linux_status": "status"
+    }
+   },
+   "vpn/policy": {
+    "en": "What goes through the VPN and what past it: rules and their review",
+    "ru": "Что идёт через VPN, а что мимо: правила и их проверка",
+    "modules": {
+     "vpn_policy": "policy",
+     "vpn_policy_profile": "profile",
+     "vpn_policy_profile_store": "profile_store",
+     "vpn_policy_review": "review"
+    }
+   },
+   "vpn/macos": {
+    "en": "The macOS service and routes of applications",
+    "ru": "Служба macOS и маршруты приложений",
+    "modules": {
+     "host_vpn_macos": "host_vpn",
+     "personal_vpn_macos": "personal_app",
+     "vpn_app_routes_macos": "app_routes",
+     "vpn_macos_control": "control",
+     "vpn_macos_service": "service",
+     "vpn_macos_status": "status",
+     "vpn_macos_status_panel": "status_panel"
+    }
+   },
+   "vpn/windows": {
+    "en": "Windows services, connections and routes of applications",
+    "ru": "Службы, соединения и маршруты приложений Windows",
+    "modules": {
+     "host_vpn_windows": "host_vpn",
+     "host_vpn_windows_api": "host_vpn_api",
+     "vpn_app_routes_windows": "app_routes",
+     "vpn_core_windows": "core",
+     "vpn_port_windows": "port",
+     "vpn_share_tls_windows": "share_tls",
+     "vpn_windows_connections": "connections",
+     "vpn_windows_profile_status": "profile_status",
+     "vpn_windows_service": "service",
+     "vpn_windows_status": "status"
+    }
+   },
+   "vpn/sharing": {
+    "en": "Private subscriptions: grants, invitations, usage",
+    "ru": "Личные подписки: доступы, приглашения, расход",
+    "modules": {
+     "device_attention": "device_attention",
+     "device_meter": "meter",
+     "device_replacement": "replacement",
+     "device_usage": "usage",
+     "grant_hours": "grant_hours",
+     "grants_panel": "grants_panel",
+     "vpn_grants": "grants",
+     "vpn_invite_guides": "invite_guides",
+     "vpn_invite_page": "invite_page",
+     "vpn_invites": "invites",
+     "vpn_reach": "reach",
+     "vpn_reach_page": "reach_page",
+     "vpn_reach_receipts": "reach_receipts",
+     "vpn_share": "share",
+     "vpn_share_tls": "share_tls",
+     "vpn_subscription": "server",
+     "vpn_subscription_compat": "compat",
+     "vpn_subscription_dns": "dns",
+     "vpn_subscription_region": "region"
+    }
+   },
+   "vpn/ssh": {
+    "en": "The person's own SSH servers and local ports through them",
+    "ru": "Свои SSH-серверы и локальные порты через них",
+    "modules": {
+     "ssh_host": "host",
+     "ssh_host_journal": "host_journal",
+     "ssh_host_journal_windows": "host_journal_windows",
+     "ssh_host_worker": "host_worker",
+     "ssh_port": "port",
+     "ssh_port_batch": "port_batch",
+     "ssh_port_check": "port_check",
+     "ssh_port_checkpoint": "port_checkpoint",
+     "ssh_port_cost": "port_cost",
+     "ssh_port_desktop_windows": "port_desktop_windows",
+     "ssh_port_panel": "port_panel",
+     "ssh_port_saved": "port_saved",
+     "ssh_port_windows": "port_windows"
+    }
+   },
+   "vpn/wireguard": {
+    "en": "WireGuard profiles, registration, local ports",
+    "ru": "Профили WireGuard, регистрация, локальные порты",
+    "modules": {
+     "wireguard_nm": "nm",
+     "wireguard_panel": "panel",
+     "wireguard_port": "port",
+     "wireguard_port_guard": "port_guard",
+     "wireguard_port_job": "port_job",
+     "wireguard_port_panel": "port_panel",
+     "wireguard_port_runtime": "port_runtime",
+     "wireguard_port_windows": "port_windows",
+     "wireguard_profile": "profile",
+     "wireguard_register": "register",
+     "wireguard_schedule": "schedule",
+     "wireguard_service": "service"
+    }
+   },
+   "unblock/service": {
+    "en": "\"Internet\": one connection, its jobs and actions",
+    "ru": "«Интернет»: одно соединение, его задания и действия",
+    "modules": {
+     "unblock/service": "service",
+     "unblock/service_actions": "actions",
+     "unblock/service_auto": "auto",
+     "unblock/service_check": "check",
+     "unblock/service_connection": "connection",
+     "unblock/service_countries": "countries",
+     "unblock/service_devices": "devices",
+     "unblock/service_files": "files",
+     "unblock/service_guard": "guard",
+     "unblock/service_jobs": "jobs",
+     "unblock/service_many": "many",
+     "unblock/service_moving": "moving",
+     "unblock/service_network": "network",
+     "unblock/service_notices": "notices",
+     "unblock/service_ports": "ports",
+     "unblock/service_programs": "programs",
+     "unblock/service_proxies": "proxies",
+     "unblock/service_reserve": "reserve",
+     "unblock/service_rules": "rules",
+     "unblock/service_servers": "servers",
+     "unblock/service_shield": "shield",
+     "unblock/service_sites": "sites",
+     "unblock/service_steps": "steps",
+     "unblock/service_tools": "tools",
+     "unblock/service_truth": "truth",
+     "unblock/service_undo": "undo",
+     "unblock/service_ways": "ways"
+    }
+   },
+   "unblock/connection": {
+    "en": "The running core, the whole-computer mode, local ports",
+    "ru": "Работающее ядро, режим всего компьютера, локальные порты",
+    "modules": {
+     "unblock/controller": "controller",
+     "unblock/elevated": "elevated",
+     "unblock/elevated_host": "elevated_host",
+     "unblock/elevated_linux": "elevated_linux",
+     "unblock/elevated_windows": "elevated_windows",
+     "unblock/local_ports": "local_ports",
+     "unblock/plain_gate": "plain_gate",
+     "unblock/remote_access": "remote_access",
+     "unblock/runtime": "runtime",
+     "unblock/runtime_guests": "runtime_guests",
+     "unblock/system_switch": "system_switch"
+    }
+   },
+   "unblock/nodes": {
+    "en": "Servers as data: links, formats, storage, profiles",
+    "ru": "Серверы как данные: ссылки, форматы, хранение, профили",
+    "modules": {
+     "unblock/formats": "formats",
+     "unblock/links": "links",
+     "unblock/model": "model",
+     "unblock/options": "options",
+     "unblock/pasted": "pasted",
+     "unblock/profile": "profile",
+     "unblock/profile_singbox": "profile_singbox",
+     "unblock/proxy_check": "proxy_check",
+     "unblock/proxy_lines": "proxy_lines",
+     "unblock/public_nodes": "public_nodes",
+     "unblock/seed": "seed",
+     "unblock/store": "store"
+    }
+   },
+   "unblock/ways": {
+    "en": "Ways around a block: Tor, WARP, Psiphon, DNS, CDN, allowlists",
+    "ru": "Способы обойти блокировку: Tor, WARP, Psiphon, DNS, CDN, белые списки",
+    "modules": {
+     "unblock/_aes_ctr": "_aes_ctr",
+     "unblock/cdn": "cdn",
+     "unblock/desync": "desync",
+     "unblock/desync_strategy": "desync_strategy",
+     "unblock/dns_tunnel": "dns_tunnel",
+     "unblock/psiphon": "psiphon",
+     "unblock/stun": "stun",
+     "unblock/telegram_ws": "telegram_ws",
+     "unblock/tls_hello": "tls_hello",
+     "unblock/tor": "tor",
+     "unblock/tor_bridges": "tor_bridges",
+     "unblock/tor_bundle": "tor_bundle",
+     "unblock/tor_way": "tor_way",
+     "unblock/turn_relay": "turn_relay",
+     "unblock/volunteer": "volunteer",
+     "unblock/warp": "warp",
+     "unblock/whitelist": "whitelist",
+     "unblock/whitelist_relay": "whitelist_relay"
+    }
+   },
+   "unblock/servers": {
+    "en": "The person's own server: installation, address, clouds",
+    "ru": "Свой сервер человека: установка, адрес, облака",
+    "modules": {
+     "unblock/cloud_ip": "cloud_ip",
+     "unblock/cloud_providers": "cloud_providers",
+     "unblock/entry_wizard": "entry_wizard",
+     "unblock/portmap": "portmap",
+     "unblock/server": "server",
+     "unblock/server_install": "install",
+     "unblock/server_unit": "unit"
+    }
+   },
+   "unblock/sharing": {
+    "en": "Handing access over: a phone, a friend, another computer",
+    "ru": "Передача доступа: телефон, друг, другой компьютер",
+    "modules": {
+     "unblock/friend": "friend",
+     "unblock/handoff": "handoff",
+     "unblock/handoff_page": "handoff_page",
+     "unblock/ios_profile": "ios_profile",
+     "unblock/moving": "moving",
+     "unblock/share": "share",
+     "unblock/share_home": "share_home",
+     "unblock/share_page": "share_page",
+     "unblock/share_words": "share_words"
+    }
+   },
+   "unblock/diagnosis": {
+    "en": "What this network blocks, and reports about it",
+    "ru": "Что блокирует эта сеть и отчёты об этом",
+    "modules": {
+     "unblock/blocked_sites": "blocked_sites",
+     "unblock/diagnose": "diagnose",
+     "unblock/diagnose_net": "diagnose_net",
+     "unblock/field_data": "field_data",
+     "unblock/field_report": "field_report",
+     "unblock/passing": "passing"
+    }
+   },
+   "unblock/terminal": {
+    "en": "The command line of `proxy-workbench unblock`",
+    "ru": "Командная строка `proxy-workbench unblock`",
+    "modules": {
+     "unblock/cli": "cli",
+     "unblock/service_commands": "commands",
+     "unblock/service_leave": "leave",
+     "unblock/service_terminal": "shared",
+     "unblock/service_texts": "texts"
+    }
+   },
+   "network": {
+    "en": "This computer's network: system proxy, trusted networks, modems, routers",
+    "ru": "Сеть этого компьютера: системный прокси, доверенные сети, модемы, роутеры",
+    "modules": {
+     "connect_pace": "connect_pace",
+     "connection_pace": "connection_pace",
+     "ipv6_prefix": "ipv6_prefix",
+     "ipv6_prefix_server": "ipv6_prefix_server",
+     "line_check": "line_check",
+     "network_facts": "facts",
+     "network_lab": "lab",
+     "network_overlap": "overlap",
+     "network_recovery": "recovery",
+     "network_trust_panel": "trust_panel",
+     "network_trust_routes": "trust_routes",
+     "pace": "pace",
+     "pace_http": "pace_http",
+     "pace_line": "pace_line",
+     "port_diagnostics": "port_diagnostics",
+     "route_listener": "route_listener",
+     "route_pac": "route_pac",
+     "router_profile": "router_profile",
+     "router_profile_home": "router_profile_home",
+     "router_profile_https": "router_profile_https",
+     "router_profile_personal": "router_profile_personal",
+     "router_profile_refresh": "router_profile_refresh",
+     "system_proxy": "system_proxy",
+     "system_proxy_gateway": "system_proxy_gateway",
+     "system_proxy_gnome": "system_proxy_gnome",
+     "system_proxy_macos": "system_proxy_macos",
+     "system_proxy_networksetup": "system_proxy_networksetup",
+     "system_proxy_runtime": "system_proxy_runtime",
+     "system_proxy_watch": "system_proxy_watch",
+     "system_proxy_windows": "system_proxy_windows",
+     "tailnet_exit": "tailnet_exit",
+     "tailnet_local": "tailnet_local",
+     "tailnet_panel": "tailnet_panel"
+    }
+   },
+   "network/corporate": {
+    "en": "Corporate certificates, PAC files, Kerberos",
+    "ru": "Корпоративные сертификаты, PAC, Kerberos",
+    "modules": {
+     "corporate_ca": "ca",
+     "corporate_chain": "chain",
+     "corporate_check": "check",
+     "corporate_pac": "pac",
+     "corporate_pac_desktop": "pac_desktop",
+     "corporate_pac_fetch": "pac_fetch",
+     "corporate_pac_gateway": "pac_gateway",
+     "corporate_pac_gssapi": "pac_gssapi",
+     "corporate_pac_kerberos": "pac_kerberos",
+     "corporate_pac_policy": "pac_policy",
+     "corporate_pac_port": "pac_port",
+     "corporate_pac_sspi": "pac_sspi",
+     "corporate_pac_status": "pac_status",
+     "corporate_pac_update": "pac_update",
+     "corporate_personal_ca": "personal_ca",
+     "corporate_roots": "roots",
+     "corporate_setup": "setup"
+    }
+   },
+   "network/dns": {
+    "en": "Choice of DNS and the local DNS lab",
+    "ru": "Выбор DNS и локальный DNS-стенд",
+    "modules": {
+     "dns_gateway": "gateway",
+     "dns_gateway_desktop": "gateway_desktop",
+     "dns_gateway_region": "gateway_region",
+     "dns_lab": "lab",
+     "dns_lab_baseline": "lab_baseline",
+     "dns_lab_profile": "lab_profile",
+     "dns_lab_refresh": "lab_refresh",
+     "dns_lab_sing_box": "lab_sing_box",
+     "dns_lab_windows": "lab_windows",
+     "dns_servers": "servers",
+     "system_dns": "system",
+     "system_dns_apply": "system_apply"
+    }
+   },
+   "network/trusted": {
+    "en": "Trusted networks and modems, and the watch over them",
+    "ru": "Доверенные сети и модемы и наблюдение за ними",
+    "modules": {
+     "trusted_modems": "modems",
+     "trusted_modems_desktop": "modems_desktop",
+     "trusted_modems_journal": "modems_journal",
+     "trusted_modems_port": "modems_port",
+     "trusted_modems_watch": "modems_watch",
+     "trusted_networks": "networks",
+     "trusted_networks_linux": "networks_linux",
+     "trusted_networks_macos": "networks_macos",
+     "trusted_networks_windows": "networks_windows"
+    }
+   },
+   "sites": {
+    "en": "Checks of the person's own sites: browser, integrity, IPv6, signatures",
+    "ru": "Проверки своих сайтов: браузер, целостность, IPv6, подписи",
+    "modules": {
+     "browser_check": "browser_check",
+     "connection_review": "connection_review",
+     "connection_review_frame": "connection_review_frame",
+     "integrity": "integrity",
+     "integrity_batch": "integrity_batch",
+     "integrity_pair": "integrity_pair",
+     "ipv6_pair": "ipv6_pair",
+     "ipv6_pair_checkpoint": "ipv6_pair_checkpoint",
+     "ipv6_pair_domain": "ipv6_pair_domain",
+     "ipv6_pair_echo": "ipv6_pair_echo",
+     "ipv6_pair_export": "ipv6_pair_export",
+     "ipv6_pair_site": "ipv6_pair_site",
+     "observe_panel": "observe_panel",
+     "owner_fetch": "owner_fetch",
+     "owner_fetch_cli": "owner_fetch_cli",
+     "owner_fetch_har": "owner_fetch_har",
+     "owner_fetch_har_series": "owner_fetch_har_series",
+     "owner_fetch_pause": "owner_fetch_pause",
+     "owner_fetch_receipts": "owner_fetch_receipts",
+     "owner_manifest_windows": "owner_manifest_windows",
+     "reference_pack": "reference_pack",
+     "reference_store": "reference_store",
+     "signed_playwright": "signed_playwright",
+     "signed_scrapy": "signed_scrapy",
+     "web_bot_auth": "web_bot_auth",
+     "web_bot_keys": "web_bot_keys"
+    }
+   },
+   "sites/regions": {
+    "en": "How a site looks from regions: presets, redirects, HAR",
+    "ru": "Как сайт виден из регионов: пресеты, редиректы, HAR",
+    "modules": {
+     "har_report_compare": "har_report_compare",
+     "har_report_export": "har_report_export",
+     "redirect_compare": "redirect_compare",
+     "redirect_report": "redirect_report",
+     "region_mirrors": "mirrors",
+     "region_options": "options",
+     "region_presets": "presets",
+     "region_qa": "qa",
+     "region_report": "report",
+     "region_report_inputs": "report_inputs",
+     "region_report_verdicts": "report_verdicts",
+     "region_run": "run",
+     "regional_projects": "projects"
+    }
+   },
+   "delivery": {
+    "en": "Signed files: kits without internet, wheels, proofs of releases",
+    "ru": "Подписанные файлы: комплекты без интернета, wheel, доказательства выпусков",
+    "modules": {
+     "delivery_signature": "delivery_signature",
+     "offline_delivery": "offline_delivery",
+     "offline_kit": "offline_kit",
+     "pipx_mirror": "pipx_mirror",
+     "pipx_update": "pipx_update",
+     "portable_verify": "portable_verify",
+     "portable_wheels": "portable_wheels",
+     "release_inventory": "release_inventory",
+     "release_proof": "release_proof",
+     "release_provenance": "release_provenance",
+     "update_preflight": "update_preflight",
+     "update_preflight_mirrors": "update_preflight_mirrors",
+     "update_preflight_recovery": "update_preflight_recovery",
+     "update_preflight_rehearsal": "update_preflight_rehearsal"
+    }
+   },
+   "delivery/catalog": {
+    "en": "The signed catalog of programs and their downloads",
+    "ru": "Подписанный каталог программ и их загрузка",
+    "modules": {
+     "asset_catalog": "releases",
+     "asset_catalog_bundles": "bundles",
+     "asset_catalog_core": "core",
+     "asset_catalog_filter": "filter",
+     "asset_catalog_geoip": "geoip",
+     "asset_catalog_mirrors": "mirrors",
+     "asset_catalog_panel": "panel",
+     "asset_catalog_prepare": "prepare",
+     "asset_catalog_restore": "restore",
+     "asset_catalog_resume": "resume",
+     "asset_tunnel": "tunnel"
+    }
+   },
+   "reports": {
+    "en": "Explanations for people: doctor, evidence, drafts of issues",
+    "ru": "Объяснения для людей: доктор, доказательства, черновики обращений",
+    "modules": {
+     "attempt_report": "attempt_report",
+     "check_evidence": "check_evidence",
+     "check_explanation": "check_explanation",
+     "diagnostic_read": "diagnostic_read",
+     "doctor": "doctor",
+     "doctor_connectivity": "doctor_connectivity",
+     "doctor_explain": "doctor_explain",
+     "issue_report": "issue_report",
+     "local_explanation": "local_explanation",
+     "local_ollama": "local_ollama",
+     "pool_report": "pool_report",
+     "research_report": "research_report",
+     "research_reproduce": "research_reproduce"
+    }
+   },
+   "workspace": {
+    "en": "The data folder as a whole: plan, move, transfer, upgrade",
+    "ru": "Папка данных целиком: план, перенос, передача, обновление",
+    "modules": {
+     "migration_plan": "migration_plan",
+     "settings_transfer": "settings_transfer",
+     "workspace_accounts": "accounts",
+     "workspace_export": "export",
+     "workspace_guard": "guard",
+     "workspace_move": "move",
+     "workspace_panel": "panel",
+     "workspace_plan": "plan",
+     "workspace_plan_store": "plan_store",
+     "workspace_records": "records",
+     "workspace_transfer": "transfer",
+     "workspace_upgrade": "upgrade",
+     "workspace_yaml": "yaml"
+    }
+   },
+   "integrations": {
+    "en": "Adapters for other programs",
+    "ru": "Связь с другими программами",
+    "modules": {
+     "oci_cache": "oci_cache",
+     "oci_fleet": "oci_fleet",
+     "proxy_pool": "proxy_pool",
+     "whatsapp_proxy": "whatsapp_proxy",
+     "workload_proxy": "workload_proxy"
+    }
+   },
+   "integrations/dev": {
+    "en": "Developer tools: git, pip, npm, Docker",
+    "ru": "Инструменты разработчика: git, pip, npm, Docker",
+    "modules": {
+     "appsec_tools": "appsec_tools",
+     "dev_clients": "clients",
+     "dev_docker": "docker",
+     "dev_profile": "profile",
+     "dev_user_check": "user_check",
+     "dev_user_profile": "user_profile",
+     "developer_export": "export"
+    }
+   },
+   "integrations/gallery": {
+    "en": "The gallery of profiles and its signatures",
+    "ru": "Галерея профилей и её подписи",
+    "modules": {
+     "community_gallery": "approved",
+     "gallery_bundle": "bundle",
+     "gallery_git": "git",
+     "gallery_repository": "repository",
+     "profile_gallery": "profiles",
+     "signed_gallery": "signed",
+     "signed_gallery_panel": "signed_panel"
+    }
+   },
+   "integrations/mcp": {
+    "en": "Model Context Protocol: clients and the status server",
+    "ru": "Model Context Protocol: клиенты и сервер состояния",
+    "modules": {
+     "mcp_browser_use": "browser_use",
+     "mcp_browser_use_client": "browser_use_client",
+     "mcp_budget": "budget",
+     "mcp_playwright": "playwright",
+     "mcp_playwright_stdio": "playwright_stdio",
+     "mcp_playwright_windows": "playwright_windows",
+     "mcp_robots": "robots",
+     "mcp_status": "status"
+    }
+   },
+   "integrations/monitor": {
+    "en": "changedetection.io, Firecrawl, Crawl4AI",
+    "ru": "changedetection.io, Firecrawl, Crawl4AI",
+    "modules": {
+     "change_monitor": "pages",
+     "change_monitor_compose": "compose",
+     "change_monitor_crawl4ai": "crawl4ai",
+     "change_monitor_desktop": "desktop",
+     "change_monitor_servers": "servers",
+     "change_monitor_snapshot": "snapshot"
+    }
+   },
+   "integrations/proxybroker": {
+    "en": "Compatibility with ProxyBroker 0.3.2",
+    "ru": "Совместимость с ProxyBroker 0.3.2",
+    "modules": {
+     "proxybroker": "queue",
+     "proxybroker_cli": "cli",
+     "proxybroker_directories": "directories",
+     "proxybroker_dnsbl": "dnsbl",
+     "proxybroker_history": "history",
+     "proxybroker_post": "post",
+     "proxybroker_preflight": "preflight",
+     "proxybroker_selection": "selection",
+     "proxybroker_serve": "serve",
+     "proxybroker_sources": "sources"
+    }
+   },
+   "integrations/scrapoxy": {
+    "en": "Migration from Scrapoxy and its ports",
+    "ru": "Перенос из Scrapoxy и его порты",
+    "modules": {
+     "scrapoxy_group": "group",
+     "scrapoxy_import": "migration",
+     "scrapoxy_inventory": "inventory",
+     "scrapoxy_port": "port",
+     "scrapoxy_profiles": "profiles",
+     "scrapoxy_saved": "saved"
+    }
+   },
+   "integrations/telegram": {
+    "en": "Proxies for Telegram",
+    "ru": "Прокси для Telegram",
+    "modules": {
+     "telegram_files": "files",
+     "telegram_probe": "probe",
+     "telegram_profile": "profile",
+     "telegram_receive": "receive"
+    }
+   },
+   "desktop": {
+    "en": "The application on the computer: one instance, tray, login, sleep",
+    "ru": "Приложение на компьютере: один экземпляр, трей, вход в систему, сон",
+    "modules": {
+     "desktop": "host",
+     "desktop_artifacts": "artifacts",
+     "desktop_autostart": "autostart",
+     "desktop_batch": "batch",
+     "desktop_commands": "commands",
+     "desktop_control": "control",
+     "desktop_linux_events": "linux_events",
+     "desktop_profile": "profile",
+     "desktop_tray": "tray",
+     "desktop_tun_session": "tun_session",
+     "desktop_wake": "wake",
+     "desktop_windows_events": "windows_events",
+     "platform_tray": "platform_tray",
+     "removal": "removal",
+     "tray_settings": "tray_settings",
+     "tray_texts": "tray_texts",
+     "tray_windows": "tray_windows",
+     "windows_status_window": "windows_status_window"
+    }
+   },
+   "desktop/updates": {
+    "en": "How the application and portable copies update themselves",
+    "ru": "Как обновляются приложение и переносные копии",
+    "modules": {
+     "desktop_updates": "desktop",
+     "desktop_updates_bundle": "desktop_bundle",
+     "desktop_updates_catalog": "desktop_catalog",
+     "desktop_updates_database": "desktop_database",
+     "desktop_updates_download": "desktop_download",
+     "desktop_updates_install": "desktop_install",
+     "desktop_updates_macos": "desktop_macos",
+     "desktop_updates_receipt": "desktop_receipt",
+     "desktop_updates_restart": "desktop_restart",
+     "desktop_updates_startup": "desktop_startup",
+     "desktop_updates_windows": "desktop_windows",
+     "portable_appimage": "portable_appimage",
+     "portable_profile": "portable_profile",
+     "portable_transfer": "portable_transfer",
+     "portable_upgrade": "portable_upgrade",
+     "self_update": "self_update",
+     "self_update_install": "self_install",
+     "self_update_release": "self_release",
+     "version_notice": "version_notice"
+    }
+   },
+   "web": {
+    "en": "The server of the page and what stands behind its panels",
+    "ru": "Сервер страницы и то, что стоит за её панелями",
+    "modules": {
+     "antidetect_panel": "antidetect_panel",
+     "gui": "app",
+     "gui_actions": "actions",
+     "gui_annotations": "annotations",
+     "gui_assets": "assets",
+     "gui_collections": "collections",
+     "gui_desktop": "desktop",
+     "gui_diagnostics": "diagnostics",
+     "gui_documents": "documents",
+     "gui_events": "events",
+     "gui_gateway": "local_gateway",
+     "gui_http": "http",
+     "gui_jobs": "jobs",
+     "gui_keys": "keys",
+     "gui_live": "live",
+     "gui_maintenance": "maintenance",
+     "gui_measurements": "measurements",
+     "gui_panels": "panels",
+     "gui_pools": "pools",
+     "gui_post": "post",
+     "gui_publication": "publication",
+     "gui_rechecks": "rechecks",
+     "gui_result_pages": "result_pages",
+     "gui_result_scope": "result_scope",
+     "gui_schedules": "schedules",
+     "gui_service_sets": "service_sets",
+     "gui_settings": "settings",
+     "gui_source_scope": "source_scope",
+     "gui_sources": "sources",
+     "gui_strict_post": "strict_post",
+     "gui_views": "views",
+     "gui_worker": "worker",
+     "ipv6_prefix_panel": "ipv6_prefix_panel",
+     "project_desk": "project_desk"
+    }
+   },
+   "web/api": {
+    "en": "The local HTTP API, version 1 and the older routes, keys, teams",
+    "ru": "Локальный HTTP API, версия 1 и прежние маршруты, ключи, команды",
+    "modules": {
+     "api": "server",
+     "api_artifacts": "artifacts",
+     "api_checks": "checks",
+     "api_collections": "collections",
+     "api_export_view": "export_view",
+     "api_gateway": "gateway",
+     "api_job_digest": "job_digest",
+     "api_job_reads": "job_reads",
+     "api_jobs": "jobs",
+     "api_legacy": "legacy",
+     "api_outage_retry": "outage_retry",
+     "api_page_rows": "page_rows",
+     "api_pools": "pools",
+     "api_profiles": "profiles",
+     "api_query": "query",
+     "api_ranked_chunks": "ranked_chunks",
+     "api_reservations": "reservations",
+     "api_result_index": "result_index",
+     "api_results": "results",
+     "api_schedules": "schedules",
+     "api_service": "service",
+     "api_sources": "sources",
+     "api_stability": "stability",
+     "api_v1_contract": "v1_contract",
+     "api_v1_errors": "v1_errors",
+     "api_v1_events": "v1_events",
+     "api_v1_http": "v1_http",
+     "api_v1_identity": "v1_identity",
+     "api_v1_limits": "v1_limits",
+     "api_v1_responses": "v1_responses",
+     "api_v1_routes": "v1_routes",
+     "api_v1_validation": "v1_validation",
+     "apikeys": "keys",
+     "apiv1": "v1",
+     "team_access": "team_access",
+     "team_reader": "team_reader"
+    }
+   },
+   "cli": {
+    "en": "Commands of `proxy-workbench`",
+    "ru": "Команды `proxy-workbench`",
+    "modules": {
+     "antidetect_cli": "antidetect",
+     "cli_backup": "backup",
+     "cli_diagnose": "diagnose",
+     "cli_direct": "direct",
+     "cli_export": "export",
+     "cli_management": "management",
+     "cli_messages": "messages",
+     "cli_parser": "parser",
+     "cli_pool": "pool",
+     "cli_resume": "resume",
+     "cli_schedule": "schedule",
+     "cli_sources": "sources",
+     "completion": "completion",
+     "ipv6_prefix_cli": "ipv6_prefix",
+     "rotation_cli": "rotation"
+    }
+   }
+  },
+  "rules": [
+   {
+    "prefix": "vpn_subscription_",
+    "folder": "vpn/sharing",
+    "strip": "vpn_subscription_"
+   },
+   {
+    "prefix": "vpn_windows_",
+    "folder": "vpn/windows",
+    "strip": "vpn_windows_"
+   },
+   {
+    "prefix": "vpn_linux_",
+    "folder": "vpn/linux",
+    "strip": "vpn_linux_"
+   },
+   {
+    "prefix": "vpn_macos_",
+    "folder": "vpn/macos",
+    "strip": "vpn_macos_"
+   },
+   {
+    "prefix": "vpn_invite",
+    "folder": "vpn/sharing",
+    "strip": "vpn_"
+   },
+   {
+    "prefix": "vpn_share",
+    "folder": "vpn/sharing",
+    "strip": "vpn_"
+   },
+   {
+    "prefix": "vpn_reach",
+    "folder": "vpn/sharing",
+    "strip": "vpn_"
+   },
+   {
+    "prefix": "vpn_app_routes",
+    "folder": "vpn/clients",
+    "strip": "vpn_"
+   },
+   {
+    "prefix": "vpn_",
+    "folder": "vpn",
+    "strip": "vpn_"
+   },
+   {
+    "prefix": "host_vpn",
+    "folder": "vpn",
+    "strip": ""
+   },
+   {
+    "prefix": "wireguard_",
+    "folder": "vpn/wireguard",
+    "strip": "wireguard_"
+   },
+   {
+    "prefix": "ssh_",
+    "folder": "vpn/ssh",
+    "strip": "ssh_"
+   },
+   {
+    "prefix": "android_usb",
+    "folder": "vpn/devices",
+    "strip": ""
+   },
+   {
+    "prefix": "device_bundle_",
+    "folder": "vpn/devices",
+    "strip": "device_"
+   },
+   {
+    "prefix": "device_",
+    "folder": "vpn/devices",
+    "strip": ""
+   },
+   {
+    "prefix": "phone_control",
+    "folder": "vpn/devices",
+    "strip": ""
+   },
+   {
+    "prefix": "desktop_updates_",
+    "folder": "desktop/updates",
+    "strip": "desktop_updates_"
+   },
+   {
+    "prefix": "self_update_",
+    "folder": "desktop/updates",
+    "strip": "self_update_"
+   },
+   {
+    "prefix": "desktop_",
+    "folder": "desktop",
+    "strip": "desktop_"
+   },
+   {
+    "prefix": "tray_",
+    "folder": "desktop",
+    "strip": ""
+   },
+   {
+    "prefix": "asset_catalog_",
+    "folder": "delivery/catalog",
+    "strip": "asset_catalog_"
+   },
+   {
+    "prefix": "update_preflight",
+    "folder": "delivery",
+    "strip": ""
+   },
+   {
+    "prefix": "release_",
+    "folder": "delivery",
+    "strip": ""
+   },
+   {
+    "prefix": "portable_",
+    "folder": "desktop/updates",
+    "strip": ""
+   },
+   {
+    "prefix": "offline_",
+    "folder": "delivery",
+    "strip": ""
+   },
+   {
+    "prefix": "change_monitor_",
+    "folder": "integrations/monitor",
+    "strip": "change_monitor_"
+   },
+   {
+    "prefix": "proxybroker_",
+    "folder": "integrations/proxybroker",
+    "strip": "proxybroker_"
+   },
+   {
+    "prefix": "scrapoxy_",
+    "folder": "integrations/scrapoxy",
+    "strip": "scrapoxy_"
+   },
+   {
+    "prefix": "telegram_",
+    "folder": "integrations/telegram",
+    "strip": "telegram_"
+   },
+   {
+    "prefix": "mcp_",
+    "folder": "integrations/mcp",
+    "strip": "mcp_"
+   },
+   {
+    "prefix": "dev_",
+    "folder": "integrations/dev",
+    "strip": "dev_"
+   },
+   {
+    "prefix": "gallery_",
+    "folder": "integrations/gallery",
+    "strip": "gallery_"
+   },
+   {
+    "prefix": "target_health_",
+    "folder": "proxies/health",
+    "strip": "target_health_"
+   },
+   {
+    "prefix": "private_find_",
+    "folder": "proxies/own/search",
+    "strip": "private_find_"
+   },
+   {
+    "prefix": "personal_",
+    "folder": "proxies/own",
+    "strip": "personal_"
+   },
+   {
+    "prefix": "provider_",
+    "folder": "proxies/providers",
+    "strip": "provider_"
+   },
+   {
+    "prefix": "export_events_",
+    "folder": "proxies/export",
+    "strip": "export_"
+   },
+   {
+    "prefix": "export_",
+    "folder": "proxies/export",
+    "strip": "export_"
+   },
+   {
+    "prefix": "collection_",
+    "folder": "proxies/sources",
+    "strip": ""
+   },
+   {
+    "prefix": "source_",
+    "folder": "proxies/sources",
+    "strip": "source_"
+   },
+   {
+    "prefix": "quick_find",
+    "folder": "proxies/results",
+    "strip": ""
+   },
+   {
+    "prefix": "history_",
+    "folder": "proxies/history",
+    "strip": "history_"
+   },
+   {
+    "prefix": "orphan_",
+    "folder": "proxies/history",
+    "strip": ""
+   },
+   {
+    "prefix": "schedule_",
+    "folder": "proxies/jobs",
+    "strip": ""
+   },
+   {
+    "prefix": "watch_jobs",
+    "folder": "proxies/jobs",
+    "strip": ""
+   },
+   {
+    "prefix": "probe_",
+    "folder": "proxies/checks",
+    "strip": ""
+   },
+   {
+    "prefix": "pipeline_",
+    "folder": "proxies/checks",
+    "strip": ""
+   },
+   {
+    "prefix": "scan_",
+    "folder": "proxies/checks",
+    "strip": "scan_"
+   },
+   {
+    "prefix": "db_",
+    "folder": "base/storage",
+    "strip": ""
+   },
+   {
+    "prefix": "backup_",
+    "folder": "base/storage",
+    "strip": ""
+   },
+   {
+    "prefix": "rotation_",
+    "folder": "gateway/rotation",
+    "strip": "rotation_"
+   },
+   {
+    "prefix": "pool_",
+    "folder": "gateway/rotation",
+    "strip": ""
+   },
+   {
+    "prefix": "gateway_",
+    "folder": "gateway",
+    "strip": "gateway_"
+   },
+   {
+    "prefix": "group_",
+    "folder": "gateway",
+    "strip": ""
+   },
+   {
+    "prefix": "allowlist_from_usage",
+    "folder": "gateway/allowlist",
+    "strip": "allowlist_from_usage_"
+   },
+   {
+    "prefix": "corporate_",
+    "folder": "network/corporate",
+    "strip": "corporate_"
+   },
+   {
+    "prefix": "dns_",
+    "folder": "network/dns",
+    "strip": "dns_"
+   },
+   {
+    "prefix": "system_dns",
+    "folder": "network/dns",
+    "strip": ""
+   },
+   {
+    "prefix": "system_proxy",
+    "folder": "network",
+    "strip": ""
+   },
+   {
+    "prefix": "trusted_",
+    "folder": "network/trusted",
+    "strip": "trusted_"
+   },
+   {
+    "prefix": "tailnet_",
+    "folder": "network",
+    "strip": ""
+   },
+   {
+    "prefix": "router_",
+    "folder": "network",
+    "strip": ""
+   },
+   {
+    "prefix": "network_",
+    "folder": "network",
+    "strip": "network_"
+   },
+   {
+    "prefix": "pace_",
+    "folder": "network",
+    "strip": ""
+   },
+   {
+    "prefix": "ipv6_pair",
+    "folder": "sites",
+    "strip": ""
+   },
+   {
+    "prefix": "ipv6_prefix",
+    "folder": "network",
+    "strip": ""
+   },
+   {
+    "prefix": "owner_",
+    "folder": "sites",
+    "strip": ""
+   },
+   {
+    "prefix": "region_",
+    "folder": "sites/regions",
+    "strip": "region_"
+   },
+   {
+    "prefix": "regional_",
+    "folder": "sites/regions",
+    "strip": "regional_"
+   },
+   {
+    "prefix": "web_bot_",
+    "folder": "sites",
+    "strip": ""
+   },
+   {
+    "prefix": "integrity_",
+    "folder": "sites",
+    "strip": ""
+   },
+   {
+    "prefix": "workspace_",
+    "folder": "workspace",
+    "strip": "workspace_"
+   },
+   {
+    "prefix": "doctor_",
+    "folder": "reports",
+    "strip": ""
+   },
+   {
+    "prefix": "check_",
+    "folder": "proxies/checks",
+    "strip": ""
+   },
+   {
+    "prefix": "antidetect",
+    "folder": "proxies/export",
+    "strip": ""
+   },
+   {
+    "prefix": "gui_",
+    "folder": "web",
+    "strip": "gui_"
+   },
+   {
+    "prefix": "api_",
+    "folder": "web/api",
+    "strip": "api_"
+   },
+   {
+    "prefix": "cli_",
+    "folder": "cli",
+    "strip": "cli_"
+   },
+   {
+    "prefix": "project_",
+    "folder": "web",
+    "strip": ""
+   },
+   {
+    "prefix": "unblock/service_",
+    "folder": "unblock/service",
+    "strip": "unblock/service_"
+   },
+   {
+    "prefix": "unblock/tor",
+    "folder": "unblock/ways",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/desync",
+    "folder": "unblock/ways",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/whitelist",
+    "folder": "unblock/ways",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/warp",
+    "folder": "unblock/ways",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/elevated",
+    "folder": "unblock/connection",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/profile",
+    "folder": "unblock/nodes",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/proxy_",
+    "folder": "unblock/nodes",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/public_",
+    "folder": "unblock/nodes",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/server_",
+    "folder": "unblock/servers",
+    "strip": "unblock/server_"
+   },
+   {
+    "prefix": "unblock/cloud_",
+    "folder": "unblock/servers",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/share",
+    "folder": "unblock/sharing",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/handoff",
+    "folder": "unblock/sharing",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/diagnose",
+    "folder": "unblock/diagnosis",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "unblock/field_",
+    "folder": "unblock/diagnosis",
+    "strip": "unblock/"
+   },
+   {
+    "prefix": "vpn_policy_",
+    "folder": "vpn/policy",
+    "strip": "vpn_policy_"
+   }
+  ],
+  "published": [
+   "android_usb_forward",
+   "desktop",
+   "device_bundle_loopback",
+   "system_proxy_watch"
+  ],
+  "names": {
+   "gateway": {
+    "module": "gateway/server",
+    "names": [
+     "Background"
+    ],
+    "why": "docs/traffic-budget.md"
+   }
+  }
+ },
+ "tests": {
+  "files": {},
+  "helpers": [
+   "base",
+   "base/storage"
+  ],
+  "names": [
+   {
+    "match": "^android_(release|screens|service|desktop_parity)",
+    "folder": "android"
+   },
+   {
+    "match": "^(ci_|nightly|native_checks|docs_|feature_map|privacy_docs|module_sizes|package_files|layout|locale|readme)",
+    "folder": "project"
+   }
+  ],
+  "texts": [
+   {
+    "match": "native/android-vpn",
+    "folder": "android"
+   },
+   {
+    "match": "native['/ ]",
+    "folder": "native"
+   },
+   {
+    "match": "packaging|\\.github|workflows|pyproject|Dockerfile",
+    "folder": "project"
+   },
+   {
+    "match": "frontend|['/]ui['/]|index\\.html|app\\.js",
+    "folder": "web"
+   },
+   {
+    "match": "integrations|examples",
+    "folder": "integrations"
+   },
+   {
+    "match": "docs|\\.md",
+    "folder": "project"
+   },
+   {
+    "match": "offline_guard|local_clients|unittest",
+    "folder": "project"
+   }
+  ]
+ },
+ "android": {
+  "packages": {
+   "": {
+    "en": "The parts that the manifest names. Android remembers them by name, so they never move",
+    "ru": "Части, названные в манифесте. Android помнит их по имени, поэтому они не переезжают",
+    "classes": [
+     "Installed",
+     "MainActivity",
+     "QuickTile",
+     "Restarted",
+     "ShareFiles",
+     "TunnelService",
+     "UpdateJob"
+    ]
+   },
+   "screens": {
+    "en": "Pages: one class for each",
+    "ru": "Страницы: по классу на каждую",
+    "classes": [
+     "ProxyPlaces",
+     "Screen"
+    ]
+   },
+   "screens.keys": {
+    "en": "Pages about servers and keys: add, look, give, receive",
+    "ru": "Страницы о серверах и ключах: добавить, посмотреть, отдать, принять",
+    "classes": [
+     "AddScreen",
+     "GiveScreen",
+     "KeyScreen",
+     "KeysScreen",
+     "LoadScreen",
+     "PasswordScreen",
+     "PoolScreen",
+     "ReceiveScreen",
+     "ReviewScreen",
+     "ScanScreen"
+    ]
+   },
+   "screens.settings": {
+    "en": "Pages with choices that stay",
+    "ru": "Страницы с выбором, который остаётся",
+    "classes": [
+     "AppsScreen",
+     "AutoScreen",
+     "ExpertScreen",
+     "LanguageScreen",
+     "LicencesScreen",
+     "MustScreen",
+     "RoutesScreen",
+     "SafetyScreen",
+     "ServicesScreen",
+     "ShieldScreen",
+     "ThemeScreen",
+     "TorScreen",
+     "UpdateScreen",
+     "WarpScreen"
+    ]
+   },
+   "ui": {
+    "en": "What pages are made of: colours, buttons, pictures",
+    "ru": "Из чего сделаны страницы: цвета, кнопки, картинки",
+    "classes": [
+     "CardPicture",
+     "ConnectView",
+     "Face",
+     "Flags",
+     "Gauge",
+     "Glass",
+     "Guard",
+     "Navigation",
+     "Parts",
+     "Remote",
+     "Scene",
+     "Sheet",
+     "StateText",
+     "StepMark",
+     "Theme",
+     "TileIcon",
+     "Traffic",
+     "Ui"
+    ]
+   },
+   "state": {
+    "en": "What the app knows at this moment, and the words for it",
+    "ru": "Что приложение знает в эту минуту и какими словами это говорит",
+    "classes": [
+     "Calls",
+     "Crash",
+     "Invite",
+     "Json",
+     "Lang",
+     "Licences",
+     "Locales",
+     "Model",
+     "Moment",
+     "Offer",
+     "Problem",
+     "Progress",
+     "Project",
+     "ResultCard",
+     "Spellings",
+     "TileFace",
+     "Trace",
+     "Trouble"
+    ]
+   },
+   "search": {
+    "en": "The search for a way that works, and what it remembers",
+    "ru": "Поиск работающего пути и его память",
+    "classes": [
+     "Approved",
+     "Atlas",
+     "AutoRun",
+     "AutoWay",
+     "Countries",
+     "Finds",
+     "Known",
+     "Learned",
+     "Must",
+     "Pairs",
+     "PublicLists",
+     "Queue",
+     "Reserve",
+     "ReserveKeeper",
+     "Seeds",
+     "Shield",
+     "Tor",
+     "Warp",
+     "Where"
+    ]
+   },
+   "servers": {
+    "en": "Servers and keys: links, files, the encrypted store",
+    "ru": "Серверы и ключи: ссылки, файлы, зашифрованное хранилище",
+    "classes": [
+     "Flag",
+     "Handoff",
+     "Incoming",
+     "Kind",
+     "LocalPage",
+     "OpenLinks",
+     "OpenNodes",
+     "OpenStore",
+     "Pool",
+     "PoolFile",
+     "ProxyFinder",
+     "ProxyLines",
+     "Vault",
+     "WireGuardFile"
+    ]
+   },
+   "session": {
+    "en": "The running VPN: the core, routes, recovery",
+    "ru": "Работающий VPN: ядро, маршруты, восстановление",
+    "classes": [
+     "AndroidApps",
+     "CoreProcess",
+     "CoreSession",
+     "Exit",
+     "Health",
+     "Rate",
+     "Recovery",
+     "TunnelRoutes",
+     "VpnRequest"
+    ]
+   },
+   "check": {
+    "en": "Questions to the network: sites, speed, address, safety",
+    "ru": "Вопросы к сети: сайты, скорость, адрес, безопасность",
+    "classes": [
+     "AddressCheck",
+     "CheckPanel",
+     "Checkup",
+     "EntryTask",
+     "FieldReport",
+     "Look",
+     "Proof",
+     "Safety",
+     "ServiceDesk",
+     "Services",
+     "SiteCheck",
+     "SpeedTest"
+    ]
+   },
+   "qr": {
+    "en": "QR codes: drawing, reading, a series of codes",
+    "ru": "QR-коды: рисование, чтение, серия кодов",
+    "classes": [
+     "CodeCamera",
+     "Qr",
+     "QrReader",
+     "QrSeries"
+    ]
+   },
+   "usb": {
+    "en": "A proxy for the computer on the cable",
+    "ru": "Прокси для компьютера на кабеле",
+    "classes": [
+     "UsbBudget",
+     "UsbPanel",
+     "UsbProtocol",
+     "UsbProxy",
+     "UsbSession"
+    ]
+   },
+   "update": {
+    "en": "New versions of the application",
+    "ru": "Новые версии приложения",
+    "classes": [
+     "ApkFiles",
+     "AutoUpdate",
+     "Updates"
+    ]
+   }
+  },
+  "rules": [
+   {
+    "match": "\\w+Screen",
+    "package": "screens"
+   },
+   {
+    "match": "Usb\\w+",
+    "package": "usb"
+   },
+   {
+    "match": "Qr\\w+",
+    "package": "qr"
+   },
+   {
+    "match": "\\w*Update\\w*",
+    "package": "update"
+   },
+   {
+    "match": "\\w+View",
+    "package": "ui"
+   }
+  ],
+  "tests": {
+   "Texts": "state",
+   "TextsTest": "state",
+   "PhoneTest": "state",
+   "CardTest": "ResultCard",
+   "CheckTest": "Checkup",
+   "TileTest": "TileFace"
+  }
+ }
+}

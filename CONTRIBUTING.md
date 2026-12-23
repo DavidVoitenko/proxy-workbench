@@ -74,6 +74,10 @@ Separate a large module by responsibility. Keep public imports working and
 run the same behavioral tests before and after the move. Submit behavior
 changes separately so reviewers can compare the two versions.
 
+## Put a file into its folder
+
+[Where things are](docs/architecture.md) says what belongs into which folder. If your branch or pull request is older than the folders, nothing of it is lost: merge `main` into the branch and run `python packaging/layout/move.py`. It moves your new files to their folders and corrects imports, paths and links. If the merge is hard for you, leave the pull request as it is and we carry it over with `packaging/layout/patch.py`.
+
 ## Development setup
 
 Use Python 3.11 or newer and Git. The [API guide](docs/automation/api.md) covers job submission, progress, results and retries.
