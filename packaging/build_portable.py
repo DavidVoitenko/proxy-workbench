@@ -158,7 +158,7 @@ Network component:
   If an antivirus removes the component, the program offers it again.
 
 Licenses:
-  Proxy Workbench: MIT License. Copyright (c) 2026 Proxy Workbench contributors
+  Proxy Workbench: MIT License. Copyright (c) 2026 Davyd Voitenko and Proxy Workbench contributors
   The text and the parts of other authors are in the program: open it, then
   How it works, then Licenses.
 

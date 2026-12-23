@@ -14,7 +14,7 @@ from .branding import PRODUCT_NAME, PRODUCT_VERSION
 
 NAME = 'THIRD_PARTY_NOTICES.txt'
 PROJECT = 'https://github.com/DavidVoitenko/proxy-workbench'
-OWNER = 'Copyright (c) 2026 Proxy Workbench contributors'
+OWNER = 'Copyright (c) 2026 Davyd Voitenko and Proxy Workbench contributors'
 #: The same words as in LICENSE. A frozen program and a container have no LICENSE file of their own beside them.
 MIT = '''Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
