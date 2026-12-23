@@ -32,7 +32,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 <p><img src="../assets/screenshots/open/android-countries.webp" alt="Mamlakatlar sahifasi: Eng tez va ro‘yxat, chiziqlar har bir mamlakat qanchalik tez javob berishini ko‘rsatadi" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="O‘z serverim yoki proksim sahifasi va Tekshirish va ulanish tugmasi" width="260"></p>
 
 - **Boshqa mamlakat.** Pastdagi **Mamlakatlar** tugmasini bosing va tanlang. Dastlab **Eng tez** tanlangan bo‘ladi. [Bu haqda batafsil](choose-country.uz.md)
-- **Nima uchun.** Asosiy sahifada mamlakat ostidagi **Nima uchun: hammasi** tugmasini bosing va **Hammasi**, **Video** (avval yuklab olish tezligi yuqori va uzoqroq ishlaydigan serverlarni tanlaydi), **Qo‘ng‘iroqlar** (UDP o‘tadi, kechikish kichik va bir tekis), **O‘yinlar** (eng kichik kechikish va UDP) yoki **Sun’iy intellekt** (**Sun’iy intellekt xizmatlari** uchun tanlangan xizmatlardan foydalanadi)ni tanlang. Qisqa tekshiruv eng yaxshi nomzodlarni solishtiradi; video yuklamalari ko‘pi bilan 1 MB bo‘ladi va mobil internetda tegmaguningizcha avtomatik o‘tkazib yuboriladi. Tanlovingiz saqlanadi va ilova serverni almashtirganda ham qoladi, himoya susaymaydi va mamlakat o‘zgarmaydi. Mos server topilmasa, odatdagidek ulanadi va bu haqda xabar beradi.
+- **Nima uchun.** Asosiy sahifada mamlakat ostidagi **Nima uchun: hammasi** tugmasini bosing va **Hammasi**, **Video** (avval yuklab olish tezligi yuqori va uzoqroq ishlaydigan serverlarni tanlaydi), **Qo‘ng‘iroqlar** (UDP o‘tadi, kechikish kichik va bir tekis), **O‘yinlar** (eng kichik kechikish va UDP) yoki **Sun’iy intellekt<b> (</b>Sun’iy intellekt xizmatlari** uchun tanlangan xizmatlardan foydalanadi)ni tanlang. Qisqa tekshiruv eng yaxshi nomzodlarni solishtiradi; video yuklamalari ko‘pi bilan 1 MB bo‘ladi va mobil internetda tegmaguningizcha avtomatik o‘tkazib yuboriladi. Tanlovingiz saqlanadi va ilova serverni almashtirganda ham qoladi, himoya susaymaydi va mamlakat o‘zgarmaydi. Mos server topilmasa, odatdagidek ulanadi va bu haqda xabar beradi.
 - **Server yaxshimi?** **Tezlik va manzil**ni, keyin **Tekshirish**ni bosing. [So‘zlar nimani anglatadi](check-connection.md)
 - **Bu server orqali nimalar ochiladi.** **Tezlik va manzil**ni, keyin **Nimalar ochiladi**ni bosing. Ilova YouTube, Telegram, Instagram, sun’iy intellekt xizmatlari va boshqalarni tekshiradi. Ochilmaganini bosing, u saytni ochadigan serverni qidiradi.
 - **Himoya.** **Ko‘proq**, keyin **Himoya**ni bosing. **Oddiy**ni (bitta server), **Yopiq**ni (ortida Cloudflare WARP turgan server, shunda server egasi saytlaringizni, Cloudflare esa manzilingizni ko‘rmaydi) yoki **Ikki karra**ni (ikki mamlakatda ikkita server) tanlang. [Bu haqda batafsil](../vpn/double-protection.md)
@@ -65,7 +65,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 
 Bir qadamda o‘z serverlaringiz nomlari bilan, tanlagan mamlakat va himoya darajasi, tanlangan va yashirilgan serverlar, ilova va sayt qoidalari, manzilni almashtirish sozlamasi, til va mavzu ko‘chadi. Ommaviy ro‘yxatlar, tekshiruv natijalari, qaydlar va qurilma ro‘yxatga olishlari (Cloudflare ham) eski telefonda qoladi.
 
-1. Eski telefonda **Ko‘proq → Boshqa telefonga ko‘chirish**ni oching (**Ko‘proq → Yordam** ichida ham bor), **Shu telefondan yuborish**ni bosing va **Ekrandagi kod**, **Fayl** yoki **Internetsiz Wi-Fi orqali**ni tanlang. Ilova bir martalik ibora tuzib, uni bir marta ko‘rsatadi.
+1. Eski telefonda **Ko‘proq → Boshqa telefonga ko‘chirish<b>ni oching (</b>Ko‘proq → Yordam** ichida ham bor), **Shu telefondan yuborish**ni bosing va **Ekrandagi kod**, **Fayl** yoki **Internetsiz Wi-Fi orqali**ni tanlang. Ilova bir martalik ibora tuzib, uni bir marta ko‘rsatadi.
 2. Yangi telefonda birinchi sahifadagi **Ilova menda bor**ni bosing (yoki **Ko‘proq → Boshqa telefonga ko‘chirish → Shu telefonga olib kelish**ni oching), keyin kodni skanerlang yoki faylni ochib iborani kiriting.
 3. Nimalar kelishini o‘qing, keyin **Bu telefondagi hammasini almashtirish** yoki **Bor narsalarga qo‘shish**ni tanlang. Ko‘chirishdan keyin hech narsa o‘z-o‘zidan ulanmaydi.
 
@@ -76,7 +76,7 @@ Faylni hech qachon iborasi bilan birga yubormang. Eski ilova yangi ko‘chirish 
 - **Telefon fayldan ogohlantiradi.** “Noma’lum dasturchi” ilova do‘kondan tashqaridan olinganida odatiy ogohlantirish. Telefon virus bor desa yoki ilovani zararli deb ko‘rsatsa, to‘xtang va himoyani o‘chirmang.
 - **Fayl o‘rnatilmaydi.** Sozlamalardagi **Telefon haqida** bo‘limidan Android 10 yoki undan yangiligini tekshiring.
 - **“Hozircha ulanib bo‘lmadi”.** **Qayta urinish**ni bosing. **Boshqa tarmoqni tanlash** tugmasi bo‘lsa, uni ham sinab ko‘ring.
-- **Bitta sayt ochilmaydi.** **Ko‘proq**, keyin **Sayt ochilmayaptimi?**ni bosing. Manzilini yozing.
+- **Bitta sayt ochilmaydi.** **Ko‘proq**, keyin <b>Sayt ochilmayaptimi?</b>ni bosing. Manzilini yozing.
 - **Boshqa VPN yoqilgan.** Android bir vaqtda faqat bittasiga ruxsat beradi. Boshqasini o‘chiring.
 - **Banklar kabi sanoqli saytlar ochiladi.** [Faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md) maqolasini o‘qing.
 
