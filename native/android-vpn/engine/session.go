@@ -224,6 +224,10 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
 		} else if item, err = r.outer(raw, at); err == nil {
+			if r.CheckedOnly && nodeUnverified(item) {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
 			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
@@ -412,7 +416,26 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
-	slices.SortStableFunc(best, func(a, b tested) int { return a.delay - b.delay })
+	slices.SortStableFunc(best, func(a, b tested) int {
+		ua, ub := nodeUnverified(nodes[a.at]), nodeUnverified(nodes[b.at])
+		da, db := a.delay, b.delay
+		if ua {
+			da += 300
+		}
+		if ub {
+			db += 300
+		}
+		if da != db {
+			return da - db
+		}
+		if ua != ub {
+			if ua {
+				return 1
+			}
+			return -1
+		}
+		return a.delay - b.delay
+	})
 	// The key that worked a minute ago keeps the address that sites have already seen.
 	if at := slices.IndexFunc(best, func(row tested) bool { return row.at == r.Prefer-1 }); at > 0 {
 		best[0], best[at] = best[at], best[0]

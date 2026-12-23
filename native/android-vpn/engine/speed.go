@@ -62,7 +62,7 @@ func (r openRequest) examine(ctx context.Context, conn io.Writer) {
 			case "speed":
 				go newSpeedometer(throughCore(server)).run(mine, func(answer map[string]any) { e.tell(conn, answer) })
 			case "clean":
-				go func() { e.tell(conn, reputation(mine, throughCore(server))) }()
+				go func() { e.tell(conn, reputationFor(mine, throughCore(server), r.isSealed())) }()
 			case "leaks":
 				go func() { e.tell(conn, r.leaks(mine)) }()
 			}

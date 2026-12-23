@@ -278,9 +278,34 @@ func ownAddress(found *exit, here ...*exit) *bool {
 // stranger sat behind the same router. The lists have some six thousand servers, and the internet has billions of subscribers.
 // A server of the person may well stand at home, where all three addresses are the same, so there it says nothing. A name counts
 // only when an encrypted resolver has answered: the network could name its own address, which sites see of everybody in it.
+func (r openRequest) sameAsFirst(at int, exitAddr string) bool {
+	if at < 0 || at >= len(r.Nodes) {
+		return false
+	}
+	front, ok := r.Nodes[at][before].(map[string]any)
+	if !ok {
+		return false
+	}
+	server, _ := front["server"].(string)
+	if ip, err := netip.ParseAddr(server); err == nil {
+		return ip.Unmap().WithZone("").String() == exitAddr
+	}
+	names := pinnedNames
+	if names == nil {
+		names, _ = r.resolvers()
+	}
+	ctx, stop := context.WithTimeout(context.Background(), nodeTimeout)
+	defer stop()
+	places, _ := names.Resolver.LookupIP(ctx, server)
+	return slices.ContainsFunc(places, func(ip netip.Addr) bool { return ip.Unmap().WithZone("").String() == exitAddr })
+}
+
 func (r openRequest) distant(at int, found *exit) bool {
 	if r.Tor != nil {
 		return true // the last station of Tor is never this phone
+	}
+	if r.isSealed() {
+		return found != nil && found.Warp && !r.sameAsFirst(at, found.Address)
 	}
 	if r.Double != nil {
 		return !slices.Contains(r.Double.Own, at) // a pair of strangers, whose two ends the search has seen in two countries
@@ -314,6 +339,28 @@ func (p *pilot) decide(at int, view *exit) {
 			return
 		}
 		v.drop(at) // sites see the phone after all, also when the person has said yes
+	}
+	if p.request.isSealed() {
+		switch {
+		case view == nil && p.blind < 1:
+			p.blind++
+			p.asked = -1
+			p.locate()
+			return
+		case view != nil && view.Warp && view.Own != nil && !*view.Own && !p.request.sameAsFirst(at, view.Address):
+			p.blind = 0
+			v.lift(at)
+			return
+		}
+		p.blind = 0
+		p.doubt = seenDoubt
+		delete(p.members, at)
+		hangUp(func(used int) bool { return used == at })
+		if at == p.chosen {
+			p.chosen, p.leave = -1, true
+			p.syncCarrier()
+		}
+		return
 	}
 	switch {
 	case view == nil && p.blind < 1:

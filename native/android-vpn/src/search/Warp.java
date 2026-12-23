@@ -41,7 +41,12 @@ public final class Warp {
     /** A registration that the service could not delete is still here. */
     public static boolean left(Context context) { return memory(context).getBoolean("warp_left", false); }
 
-    private static List<String> good(Context context) {
+    /** True when an existing registration was created directly (or before origin tracking was added). */
+    public static boolean registeredDirectly(Context context) {
+        return (left(context) || account(context) != null) && !"server".equals(memory(context).getString("warp_origin", null));
+    }
+
+    static List<String> good(Context context) {
         String saved = memory(context).getString("warp_good", "");
         return saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(saved.split(" ")));
     }
@@ -62,9 +67,49 @@ public final class Warp {
         return task;
     }
 
-    private static Map<String, Object> account(Context context) {
+    static Map<String, Object> account(Context context) {
         String saved = OpenStore.secret(context, FILE);
         return saved == null ? null : Json.read(saved);
+    }
+
+    /** Registers this phone strictly through a server from `servers` so Cloudflare never sees its address. */
+    public static Map<String, Object> registerThrough(Context context, OpenNodes servers, Look.Download network) {
+        if (!accepted(context)) throw new OpenNodes.Failure("consent_required");
+        try {
+            Map<String, Object> task = task("register", null);
+            task.put("Accepted", true);
+            task.put("ThroughOnly", true);
+            Map<String, Object> answer = network.warp(task, servers, null);
+            failed(answer);
+            Map<String, Object> acct = Json.object(answer.get("account"));
+            OpenStore.secret(context, FILE, Json.text(acct));
+            memory(context).edit().putBoolean("warp_left", true).putString("warp_origin", "server").apply();
+            return acct;
+        } catch (OpenNodes.Failure known) {
+            throw known;
+        } catch (Exception broken) {
+            throw new OpenNodes.Failure("warp_unreachable");
+        }
+    }
+
+    /** Deletes an existing direct registration and creates a new one strictly through a server. */
+    public static Map<String, Object> reregisterThrough(Context context, OpenNodes servers, Look.Download network) {
+        if (!accepted(context)) throw new OpenNodes.Failure("consent_required");
+        try {
+            Map<String, Object> old = account(context);
+            if (old != null) {
+                Map<String, Object> del = task("forget", old);
+                del.put("ThroughOnly", true);
+                failed(network.warp(del, servers, null));
+                OpenStore.secret(context, FILE, null);
+                memory(context).edit().remove("warp_left").remove("warp_origin").remove("warp_good").apply();
+            }
+            return registerThrough(context, servers, network);
+        } catch (OpenNodes.Failure known) {
+            throw known;
+        } catch (Exception broken) {
+            throw new OpenNodes.Failure("warp_unreachable");
+        }
     }
 
     /**
@@ -76,13 +121,15 @@ public final class Warp {
         try {
             if (account == null) {
                 if (!accepted(context)) throw new OpenNodes.Failure("consent_required");
+                boolean throughOnly = keys.hide || Shield.level(context) == Shield.Level.SEALED;
                 Map<String, Object> task = task("register", null);
                 task.put("Accepted", true);
+                if (throughOnly) task.put("ThroughOnly", true);
                 Map<String, Object> answer = network.warp(task, keys, null);
                 failed(answer);
                 account = Json.object(answer.get("account"));
                 OpenStore.secret(context, FILE, Json.text(account));
-                memory(context).edit().putBoolean("warp_left", true).apply();
+                memory(context).edit().putBoolean("warp_left", true).putString("warp_origin", throughOnly ? "server" : "direct").apply();
             }
             Map<String, Object> task = task("find", account);
             task.put("Good", new ArrayList<Object>(good(context)));
@@ -108,7 +155,11 @@ public final class Warp {
     public static void forget(Context context, OpenNodes keys, Look.Download network) {
         try {
             Map<String, Object> account = account(context);
-            if (account != null) failed(network.warp(task("forget", account), keys, null));
+            if (account != null) {
+                Map<String, Object> task = task("forget", account);
+                if (keys.hide || Shield.level(context) == Shield.Level.SEALED) task.put("ThroughOnly", true);
+                failed(network.warp(task, keys, null));
+            }
             OpenStore.secret(context, FILE, null);
         } catch (OpenNodes.Failure known) {
             throw known;
@@ -118,5 +169,5 @@ public final class Warp {
         cleared(context);
     }
 
-    public static void cleared(Context context) { memory(context).edit().remove("warp").remove("warp_good").remove("warp_left").apply(); }
+    public static void cleared(Context context) { memory(context).edit().remove("warp").remove("warp_good").remove("warp_left").remove("warp_origin").apply(); }
 }

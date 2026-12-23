@@ -1343,7 +1343,7 @@ Yes, free of charge. The program is under the AGPL-3.0-only license, the Android
 
 ### How do I hide the sites from the owner of a server?
 
-On the **Internet** page choose **All ways and settings → Protection: usual or double → Double**. The first server then knows you but not the sites, and the second one the sites but not you. [Double protection and its limits](../vpn/double-protection.md).
+On the **Internet** page choose **All ways and settings → Protection: usual or double → Double**. The first server then knows you but not the sites, and the second one the sites but not you. In the Android app you can also choose **Sealed** (a free server or your own followed by Cloudflare WARP, so the server sees only an encrypted stream and Cloudflare does not see your address) and toggle **Only with a checked identity**. [Double and Sealed protection and their limits](../vpn/double-protection.md).
 
 ### How do I suggest a source?
 

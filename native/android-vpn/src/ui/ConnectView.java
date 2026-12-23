@@ -134,7 +134,7 @@ public final class ConnectView extends FrameLayout {
             boolean connected = next == Model.State.CONNECTED || next == Model.State.WEAK;
             if (search && state != next) fraction = shown = 0;
             state = next;
-            String title = search ? pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
+            String title = search ? Shield.sealed(ui.activity) ? Lang.t("seal_finding") : pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
             int color = connected || ui.dark ? Color.WHITE : ui.text();
             int icon = ui.dp(ui.large() ? 38 : connected ? (ui.low() ? 40 : 48) : search ? 44 : (ui.low() ? 48 : 58));
             glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));

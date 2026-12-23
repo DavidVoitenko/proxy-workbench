@@ -10,6 +10,7 @@ import android.widget.TextView;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.AddressCheck;
 import org.proxyworkbench.vpn.check.Checkup;
+import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.check.SpeedTest;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Countries;
@@ -128,6 +129,8 @@ final class ConnectionScreen extends Screen {
         if (calls != null) p.hint(page, "call", calls, now.calls < 0 || now.calls > Calls.LAG_MS ? Parts.AMBER : Parts.GREEN);
         if (on && now.cut) p.hint(page, "help", Face.word("cut"), Parts.AMBER);
         if (on && LocalPage.hotspot()) p.hint(page, "wifi", t("home_hotspot"), Parts.AMBER); // Android sends those devices past every VPN app
+        Boolean checked = on && !TunnelService.alone() ? Safety.serverChecked() : null;
+        if (checked != null) p.hint(page, checked ? "check" : "warned", t(checked ? "seal_id_checked" : "seal_id_unchecked"), checked ? Parts.GREEN : Parts.AMBER);
         if (runs) p.second(page, t("check_stop"), () -> {
             if (SystemClock.uptimeMillis() - began < 700) return; // the second tap of a quick finger, on the place of the button before
             Checkup.stop();
@@ -224,7 +227,7 @@ final class ConnectionScreen extends Screen {
 
     private Object state() {
         Checkup.Result result = Checkup.result(app);
-        return java.util.Arrays.asList(Model.now(app).calls, AutoRun.callsMissed(), Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here());
+        return java.util.Arrays.asList(Model.now(app).calls, AutoRun.callsMissed(), Checkup.stage() != null, Checkup.possible(), result == null ? 0L : result.at, result == null || result.here(), Safety.serverChecked());
     }
 
     @Override public void refresh() {

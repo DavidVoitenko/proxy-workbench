@@ -225,7 +225,7 @@ public final class HomeScreen extends Screen {
             if (animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
             String title = on ? t("health_connected")
                 : weak ? Face.word("home_weak")
-                : search ? (Shield.doubled(app) ? t("guard_finding") : Face.word("home_connecting"))
+                : search ? (Shield.sealed(app) ? t("seal_finding") : Shield.doubled(app) ? t("guard_finding") : Face.word("home_connecting"))
                 : paused ? PauseTimer.pausedLabel(QuickStore.formatClock(app, pauseTimer.untilMs))
                 : Face.word("off");
             heading.show(title, weak || paused ? ui.warn() : ui.text());
@@ -262,7 +262,7 @@ public final class HomeScreen extends Screen {
             else if (on || weak) connected(code,weak);
             else {
                 if (paused) pausedFoot(code);
-                else country(code,Face.word("country"),Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
+                else country(code,Face.word("country"),Shield.level(app) == Shield.Level.SEALED ? Kind.SEALED : Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,code == null ? Face.word("fastest") : Countries.name(code));
                 recentCountries(code);
             }
             if (!pool && !trouble && !weak) ShieldScreen.line(app,ui,foot);
@@ -319,7 +319,7 @@ public final class HomeScreen extends Screen {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
         // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
-        Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others && !TunnelService.health.pair ? null : TunnelService.health.pair ? Kind.TWO : now.others ? Kind.FREE : Kind.OWN;
+        Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others && !TunnelService.health.pair ? null : TunnelService.health.sealed ? Kind.SEALED : TunnelService.health.pair ? Kind.TWO : now.others ? Kind.FREE : Kind.OWN;
         // Beside the longer sign there is no place for the speed, which stands in the traffic card.
         if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
@@ -349,7 +349,7 @@ public final class HomeScreen extends Screen {
             press(app);
         });
         resume.setLayoutParams(Ui.wide(0));
-        country(code, Face.word("country"), Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,
+        country(code, Face.word("country"), Shield.level(app) == Shield.Level.SEALED ? Kind.SEALED : Shield.level(app) == Shield.Level.TWO ? Kind.TWO : null,
             code == null ? Face.word("fastest") : Countries.name(code));
         if (foot.getChildCount() > 1) {
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) foot.getChildAt(1).getLayoutParams();

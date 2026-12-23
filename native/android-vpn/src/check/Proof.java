@@ -83,7 +83,7 @@ public final class Proof {
      * and wants to be asked before one of a stranger is used. `bad` are servers by Node.place(), because a list may name the
      * same one with other accounts. `notice` is the page in place of one without encryption.
      */
-    static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
+    public static byte[] guarded(byte[] frame, OpenNodes open, Set<String> bad, boolean ask, String proven, long day, boolean plain, String... notice) {
         // Of Tor and WARP the core has just one server at position 0, and the saved list says nothing about it. The last station of
         // Tor belongs to a stranger as well. WARP is a company that nobody has to watch, and it is no server of a list.
         if (open.mode == OpenNodes.Mode.ALONE || open.warp() || !open.tor() && open.strangers.isEmpty()) return frame;
@@ -93,8 +93,8 @@ public final class Proof {
         for (int i = 0; !open.tor() && i < open.nodes.size(); i++) {
             if (!open.strangers.contains(open.nodes.get(i).key)) continue;
             OpenNodes.Node node = open.nodes.get(i);
-            // The sites of a pair go through its second server. When that belongs to the person, no stranger can touch a page.
-            if (!Pairs.pair(node) || !Pairs.ownLater(open, node)) strangers.add((long) i);
+            // The sites of a pair go through its second server. When that belongs to the person, or is WARP, no stranger can touch a page.
+            if (!Pairs.warp(node) && (!Pairs.pair(node) || !Pairs.ownLater(open, node))) strangers.add((long) i);
             String place = node.place();
             if (ask || bad(node, bad)) closed.add((long) i);
             else places.computeIfAbsent(place, key -> new ArrayList<>()).add((long) i);

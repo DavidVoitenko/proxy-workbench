@@ -14,11 +14,11 @@ import org.proxyworkbench.vpn.ui.Parts;
 
 /** Whose server it is, with the same words and the same colour on every page and on the computer. */
 public enum Kind {
-    FREE, OWN, TWO;
+    FREE, OWN, SEALED, TWO;
 
     public static Kind of(OpenNodes state, OpenNodes.Node node) { return state.strangers.contains(node.key) ? FREE : OWN; }
 
-    public String text() { return Lang.t(this == FREE ? "kind_free" : this == OWN ? "kind_own" : "kind_two"); }
+    public String text() { return Lang.t(this == FREE ? "kind_free" : this == OWN ? "kind_own" : this == SEALED ? "seal_kind" : "kind_two"); }
 
     private int tint() { return this == FREE ? Parts.AMBER : Parts.GREEN; }
 
