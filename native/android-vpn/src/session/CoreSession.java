@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.session;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
@@ -28,6 +29,7 @@ import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
+import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.search.Tor;
 import org.proxyworkbench.vpn.search.Where;
@@ -148,6 +150,20 @@ public final class CoreSession implements Runnable {
         catch (IOException ended) { core.kill(); } // a core we can no longer control must not carry traffic
     }
 
+    /** Tells the running core whether the screen is awake ('Z') or off ('z'). */
+    public synchronized void screen(boolean awake) {
+        try { if (control != null && !cancelled) control.write(awake ? 'Z' : 'z'); }
+        catch (IOException ended) { core.kill(); }
+    }
+
+    /** True on low-RAM phones, weak CPU counts, or metered mobile data. */
+    public static boolean light(Context context) {
+        ActivityManager am = context.getSystemService(ActivityManager.class);
+        return (am != null && am.isLowRamDevice())
+            || Runtime.getRuntime().availableProcessors() <= 4
+            || ReserveKeeper.metered(context);
+    }
+
     /** Opens connections without encryption through a server of strangers until this session ends, or closes them again. */
     public synchronized void plain(boolean opened) {
         try { if (control != null && !cancelled) control.write(opened ? 'P' : 'p'); }
@@ -218,6 +234,7 @@ public final class CoreSession implements Runnable {
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
         if (form > 0) more.put("Form", (long) form);
         if (open.hide && !open.tor()) sure(more);
+        if (light(context)) more.put("Light", true);
         return more;
     }
 

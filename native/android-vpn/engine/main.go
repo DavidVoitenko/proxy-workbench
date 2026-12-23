@@ -13,11 +13,13 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/metacubex/mihomo/component/dialer"
+	"github.com/metacubex/mihomo/component/keepalive"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub/executor"
@@ -30,6 +32,22 @@ type node struct {
 	Server, Password, SNI, DNS string
 	Port                       int
 	CellularOnly               bool
+}
+
+const (
+	defaultGCPercent   = 50
+	defaultMemoryLimit = 48 << 20
+)
+
+// Bound Go heap growth on 2 GB phones unless the caller explicitly configured env vars.
+func configureRuntime() {
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(defaultGCPercent)
+	}
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(defaultMemoryLimit)
+	}
+	keepalive.SetDisableKeepAlive(true)
 }
 
 // A check-only request carries no descriptor and never applies a configuration.
@@ -166,6 +184,10 @@ func watchParent(conn *net.UnixConn, bound chan<- struct{}, questions *desk) {
 			case nudge <- struct{}{}:
 			default: // one look is already due
 			}
+		case b[0] == 'z':
+			setScreen(false)
+		case b[0] == 'Z':
+			setScreen(true)
 		case b[0] == 'Q':
 			var e examination
 			if !framed(conn, &e) {
@@ -277,6 +299,7 @@ func run(conn *net.UnixConn) {
 }
 
 func main() {
+	configureRuntime()
 	if len(os.Args) != 2 {
 		return
 	}

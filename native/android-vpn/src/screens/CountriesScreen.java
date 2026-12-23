@@ -39,6 +39,7 @@ public final class CountriesScreen extends Screen {
     private LinearLayout rows, sorts;
     private TextView status;
     private Runnable rest = () -> { };
+    private final Runnable filterTick = this::refresh;
     private EditText search;
     private String query = "", snapshot;
     private boolean opened, appeared;
@@ -51,13 +52,19 @@ public final class CountriesScreen extends Screen {
     @Override public void resumed() { kept = 0; }
 
     @Override public void paused() {
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rest = () -> { };
         super.paused();
     }
 
     @Override public void leave() {
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rest = () -> { };
         super.leave();
         kept = app.place();
@@ -89,14 +96,23 @@ public final class CountriesScreen extends Screen {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sorts = ui.column(page);
         sorts();
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rows = ui.column(page);
         rows.setClipChildren(false);
         snapshot = null;
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value,int a,int b,int c) { }
             @Override public void onTextChanged(CharSequence value,int a,int b,int c) { }
-            @Override public void afterTextChanged(Editable text) { query = text.toString(); refresh(); }
+            @Override public void afterTextChanged(Editable text) {
+                query = text.toString();
+                if (rows != null) {
+                    rows.removeCallbacks(filterTick);
+                    rows.postDelayed(filterTick, 120);
+                }
+            }
         });
         // News that waited while the person was reading further down.
         ((View) page.getParent()).setOnScrollChangeListener((view,x,y,oldX,oldY) -> { if (y==0 && oldY!=0) refresh(); });
@@ -131,6 +147,7 @@ public final class CountriesScreen extends Screen {
         snapshot = version.toString();
         told = asked;
         rows.removeCallbacks(rest);
+        rows.removeCallbacks(filterTick);
         rows.removeAllViews();
         boolean empty = list.isEmpty() && own==0;
         search.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -185,7 +202,9 @@ public final class CountriesScreen extends Screen {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
         }
-        add(found,0,reading || kept>0 ? found.size() : AT_ONCE); // a short page would lose its place
+        int target = Math.max(prevY, kept);
+        int initial = target > 0 ? Math.min(found.size(), Math.max(AT_ONCE, target / Math.max(1, ui.dp(Parts.ROW_MIN)) + AT_ONCE)) : AT_ONCE;
+        add(found,0,initial); // restore scroll without building 200 rows in one frame
         if (kept>0) app.place(kept);
         else if (prevY>0) app.place(prevY);
         kept = 0;

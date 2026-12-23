@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn.ui;
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -16,6 +17,7 @@ public final class StepMark extends View {
     private ValueAnimator checkAnim;
     private final Runnable tick = this::invalidate;
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Rect visible = new Rect();
 
     public StepMark(Ui ui, int phase) {
         super(ui.activity);
@@ -89,7 +91,7 @@ public final class StepMark extends View {
             stroke.setColor(ui.emerald());
             c.save();
             c.translate(cx, cy);
-            if (active && Ui.motion() && isShown() && getWindowVisibility() == VISIBLE) {
+            if (active && Ui.motion() && isShown() && getWindowVisibility() == VISIBLE && getLocalVisibleRect(visible)) {
                 c.rotate(SystemClock.uptimeMillis() % 900 * .4f);
                 removeCallbacks(tick);
                 postDelayed(tick, 34);

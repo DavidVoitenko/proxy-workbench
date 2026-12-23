@@ -197,6 +197,7 @@ type openRequest struct {
 	Country      string   // two letters of the mobile network, or empty. Only for the reason of a failure
 	CellularOnly bool
 	Slow         bool     // a check in this network a moment ago needed the patient pace
+	Light        bool     // reduce concurrent probes on weak phones or metered mobile data
 	Whole        bool     // of a check: a server that answers also has to carry more than the first kilobytes
 	Proof        bool     // of a check: a server also has to open some of the sites that are often blocked
 	Services     []need   // AI services that have to work through the node

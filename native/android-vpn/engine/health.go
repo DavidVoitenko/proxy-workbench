@@ -32,14 +32,30 @@ import (
 
 // Variables only for the loopback tests.
 var (
-	glance    = 5 * time.Second  // a look at the counters, without any traffic
-	checkup   = 5 * time.Minute  // a request after bytes that nobody has answered
-	idle      = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
-	retry     = 30 * time.Second // the first new attempt when nothing works
-	testRoots *x509.CertPool
+	glance       = 5 * time.Second  // a look at the counters, without any traffic
+	glanceAsleep = 60 * time.Second // slower polling while the screen is off
+	checkup      = 5 * time.Minute  // a request after bytes that nobody has answered
+	idle         = 30 * time.Minute // and while nobody uses the session. Traffic that comes back needs no request
+	retry        = 30 * time.Second // the first new attempt when nothing works
+	testRoots    *x509.CertPool
 	// Names of loopback servers instead of the encrypted resolvers.
 	pinnedNames *ordered
 )
+
+var (
+	asleep     atomic.Bool
+	screenWake = make(chan struct{}, 1)
+)
+
+func setScreen(awake bool) {
+	asleep.Store(!awake)
+	if awake {
+		select {
+		case screenWake <- struct{}{}:
+		default:
+		}
+	}
+}
 
 // dialing opens a connection to a site by its name.
 type dialing func(ctx context.Context, host string, port int) (net.Conn, error)
@@ -231,6 +247,7 @@ type pilot struct {
 	used    bool      // bytes left since then
 	quiet   int       // glances in a row that saw only outgoing bytes
 	traffic map[string][2]int64
+	seen    map[string][2]int64
 	names   *ordered
 	running bool   // the app has been told that the session works
 	exit    *exit  // of the node `asked`
@@ -381,7 +398,7 @@ func (p *pilot) check() bool {
 			return false
 		}
 	}
-	p.rows = survey(context.Background(), nodeTimeout, p.members, func(int) string { return testURL }, 0, func([]tested) {})
+	p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
 		p.use(at)
 		if real := p.test(false); real > 0 {
@@ -509,7 +526,12 @@ func (p *pilot) sample() {
 // stalled notices bytes that leave through a node, or past them without any, while nothing comes back, and
 // connections that fail one after another. It opens no connection.
 func (p *pilot) stalled() bool {
-	seen, up, down := map[string][2]int64{}, int64(0), int64(0)
+	if p.seen == nil {
+		p.seen = map[string][2]int64{}
+	} else {
+		clear(p.seen)
+	}
+	seen, up, down := p.seen, int64(0), int64(0)
 	through := autoGroup
 	if p.group == nil {
 		through = openDirect
@@ -523,7 +545,7 @@ func (p *pilot) stalled() bool {
 		}
 		return true
 	})
-	p.traffic = seen
+	p.traffic, p.seen = seen, p.traffic
 	if down > 0 {
 		p.quiet, p.used, p.heard = 0, false, time.Now()
 	} else if up > 0 || p.quiet > 0 && len(seen) > 0 {
@@ -646,7 +668,7 @@ func (p *pilot) fly(names *ordered) {
 		moved := !leave && position(p.group.now()) != p.chosen
 		quiet := p.stalled()
 		silence := min(time.Since(p.checked), time.Since(p.heard))
-		due := silence > idle || p.used && silence > checkup
+		due := (!asleep.Load() && silence > idle) || p.used && silence > checkup
 		if !asked && !moved && !quiet && !due && !leave {
 			continue
 		}
@@ -701,7 +723,7 @@ func (p *pilot) lost(names *ordered) {
 // answers tells whether any node of the list works again.
 func (r openRequest) answers() bool {
 	_, proxies, _ := r.prepare(r.Pick)
-	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 1, func([]tested) {})
+	rows := surveyed(context.Background(), surveyPace(r.Slow, r.Light, nodeTimeout), proxies, func(int) string { return testURL }, 1, func([]tested) {})
 	for _, proxy := range proxies {
 		proxy.Close()
 	}
@@ -721,10 +743,18 @@ func (p *pilot) beat(last *time.Time) bool {
 var nudge = make(chan struct{}, 1)
 
 func (p *pilot) wait() (asked bool) {
-	for over := time.After(glance); ; {
+	step := glance
+	if asleep.Load() {
+		step = glanceAsleep
+	}
+	timer := time.NewTimer(step)
+	defer timer.Stop()
+	for {
 		select {
 		case <-nudge:
 			return true
+		case <-screenWake:
+			return false
 		case row := <-p.exits:
 			if p.hear(row); p.leave {
 				return false // sites would see the phone behind that node, or nobody can tell
@@ -735,7 +765,7 @@ func (p *pilot) wait() (asked bool) {
 			if p.learn(found); p.leave {
 				return false // nothing goes through that node any more, so the next one is due now
 			}
-		case <-over:
+		case <-timer.C:
 			return false
 		}
 	}

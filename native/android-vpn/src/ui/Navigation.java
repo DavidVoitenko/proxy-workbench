@@ -105,9 +105,6 @@ public final class Navigation extends LinearLayout {
     @Override protected void onDraw(Canvas canvas) {
         float x = getPaddingLeft() + (getWidth()-2*getPaddingLeft()) * ((ui.rtl() ? 2-light : light)+.5f) / 3;
         canvas.save();
-        clip.rewind();
-        clip.addRoundRect(0,0,getWidth(),getHeight(),ui.dp(26),ui.dp(26),android.graphics.Path.Direction.CW);
-        canvas.clipPath(clip);
         canvas.translate(x,0);
         canvas.drawCircle(0,0,ui.dp(70),paint);
         canvas.restore();
@@ -115,7 +112,6 @@ public final class Navigation extends LinearLayout {
         canvas.drawRoundRect(x-half,0,x+half,ui.dp(2),ui.dp(1),ui.dp(1),beam);
     }
 
-    private final android.graphics.Path clip = new android.graphics.Path();
     private final Paint beam = new Paint(Paint.ANTI_ALIAS_FLAG);
     { beam.setColor(0xCC27ECB1); }
 }

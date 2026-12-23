@@ -188,6 +188,7 @@ public final class Look {
     public static Look proxies(Context context, Map<String, Object> task, OpenNodes state, OpenNodes.Node carrier,
                         java.util.function.Consumer<Map<String, Object>> news, Answer<Map<String, Object>> answer) {
         Look look = new Look(context, "proxies");
+        if (CoreSession.light(context)) task.put("Light", true);
         look.request.put("Proxies", task);
         List<OpenNodes.Node> nodes = new ArrayList<>();
         if (carrier != null) nodes.add(carrier);

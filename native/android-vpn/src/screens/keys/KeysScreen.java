@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
@@ -175,12 +176,19 @@ public final class KeysScreen extends Screen {
         return row;
     }
 
+    private static OpenNodes indexedTested;
+    private static OpenNodes.Report indexedKeys;
+    private static Map<String, Integer> indexedDelays;
+
     /** Time of the last check of a server, or null. 0 and below: it does not work. */
     public static Integer delay(String key) {
         if (TestScreen.keys == null || TestScreen.tested == null) return null;
-        for (int i = 0; i < TestScreen.tested.nodes.size(); i++)
-            if (TestScreen.tested.nodes.get(i).key.equals(key)) return TestScreen.keys.delays.get(i);
-        return null;
+        if (indexedTested != TestScreen.tested || indexedKeys != TestScreen.keys || indexedDelays == null) {
+            indexedDelays = OpenNodes.delayIndex(TestScreen.tested.nodes, TestScreen.keys.delays);
+            indexedTested = TestScreen.tested;
+            indexedKeys = TestScreen.keys;
+        }
+        return indexedDelays.get(key);
     }
 
     private static List<String> dead(OpenNodes state) {
