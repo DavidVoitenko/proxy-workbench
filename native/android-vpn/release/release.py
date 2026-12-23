@@ -31,6 +31,9 @@ def packed(folder):
 #: The pictures of the source tree under the names that aapt2 gives them. Texts and colours are in resources.arsc.
 PICTURES = {f'res/{packed(path.parent.name)}/{path.name}': path for path in (HERE.parent / 'res').glob('*/*')
             if not path.parent.name.startswith('values') and not path.name.startswith('.')}
+# A gradient that stands inside a picture becomes a file of its own: aapt2 calls it $<picture>__<number>.xml.
+PICTURES |= {f'{name.rpartition("/")[0]}/${path.stem}__{number}.xml': path for name, path in list(PICTURES.items()) if path.suffix == '.xml'
+             for number in range(path.read_text(encoding='utf-8').count('<aapt:attr '))}
 #: One package for each processor: the part of its file name, and how Android calls the processor.
 ABIS = {'arm64': 'arm64-v8a', 'armv7': 'armeabi-v7a', 'x86_64': 'x86_64'}
 
