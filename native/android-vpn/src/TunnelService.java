@@ -161,7 +161,7 @@ public final class TunnelService extends VpnService {
     public static int tested() { return live == null || live.report == null ? 0 : live.report.delays.size(); }
 
     /** The person looks at the screen, so check the connection now instead of at the next interval. */
-    static void look() {
+    public static void look() {
         if (live != null && live.nodes != null) {
             if (live.phase() == Recovery.Phase.FAILED) live.renew(); // no core runs until the next attempt
             else if (live.session != null) live.session.look();

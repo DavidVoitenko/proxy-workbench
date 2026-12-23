@@ -242,6 +242,11 @@ public final class WhyScreen extends Screen {
         else run.run();
     }
 
+    /** Whether a direct network probe would expose the address of a person who keeps it hidden or uses a VPN server. */
+    static boolean directWouldShow(org.proxyworkbench.vpn.MainActivity app) {
+        return Shield.unseen(app) || TunnelService.openSession() && app.state().mode != OpenNodes.Mode.ALONE;
+    }
+
     private void broken(String code) {
         answered();
         busy = null;
