@@ -448,9 +448,13 @@ def render(title, lead, parts):
 
 def _lists(seeds=None, networks=None):
     """The packed lists of other people, as one part for each licence."""
-    rows = licences.lists(seeds, networks)
-    return [Part('Lists of servers and networks', '', licence, licences.PROJECT, [licences.list_texts(
-        [row for row in rows if row['licence'] == licence])]) for licence in sorted({row['licence'] for row in rows})]
+    rows, parts = licences.lists(seeds, networks), []
+    for licence in sorted({row['licence'] for row in rows}):
+        texts = [licences.list_texts([row for row in rows if row['licence'] == licence])]
+        if licence == 'GPL-3.0':            # GitHub's name for it. Only the phone packs such lists, see release/seeds.py.
+            texts.append(_text(licence))
+        parts.append(Part(f'Lists of servers and networks ({licence})', '', licence.replace('GPL-3.0', 'GPL-3.0-only'), licences.PROJECT, texts))
+    return parts
 
 
 def _core_text():

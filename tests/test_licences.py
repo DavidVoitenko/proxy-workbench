@@ -69,6 +69,29 @@ class Report(unittest.TestCase):
 
 
 class Notices(unittest.TestCase):
+    def test_each_licence_of_the_lists_is_a_part_with_its_own_owners(self):
+        # The phone finds the texts of a part by its name, so two parts with one name would show each other's.
+        parts = {part.name: part.texts[0] for part in notices._lists()}
+        self.assertEqual(sorted(parts), ['Lists of servers and networks (BSD-3-Clause)', 'Lists of servers and networks (MIT)'])
+        self.assertIn('openlibrecommunity', parts['Lists of servers and networks (BSD-3-Clause)'])
+        self.assertNotIn('openlibrecommunity', parts['Lists of servers and networks (MIT)'])
+
+    def test_a_release_of_the_phone_may_pack_the_lists_that_its_script_chooses(self):
+        # release/seeds.py takes lists under the GPL too. They fit into the app and not into the programs for a computer.
+        with mock.patch.object(sys, 'path', [str(ROOT / 'native/android-vpn/release'), *sys.path]):
+            import seeds
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'seeds.json'
+            path.write_text(json.dumps(dict(sources=[dict(id=name, homepage=f'https://github.com/a/{name}', licence=licence, copyright=(
+                seeds.OWNERS.get(name, ''))) for name, licence in seeds.LICENCES.items()])), encoding='utf-8')
+            parts = notices._lists(path)
+        notices.check(parts, 'gpl')
+        gpl, = (part for part in parts if part.name == 'Lists of servers and networks (GPL-3.0)')
+        self.assertIn('https://github.com/a/v2go', gpl.texts[0])
+        self.assertIn('GNU GENERAL PUBLIC LICENSE', gpl.texts[1])
+        with self.assertRaisesRegex(notices.LicenceError, 'GPL-3.0'):
+            notices.check(parts, 'desktop')
+
     def test_the_words_of_a_licence_are_known(self):
         for name, found in (('Apache-2.0', {'Apache-2.0'}), ('LGPL-3.0', {'LGPL-3.0-only'}), ('LGPL-2.1', {'LGPL-2.1-or-later'}),
                             ('GPL-3.0', {'GPL-3.0-only'}), ('libffi', {'MIT'}), ('zstd', {'BSD-3-Clause'}), ('mpdecimal', {'BSD-2-Clause'}),
