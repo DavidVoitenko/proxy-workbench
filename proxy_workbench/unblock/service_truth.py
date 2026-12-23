@@ -5,7 +5,7 @@ datagrams come back, which games and calls need. It also knows what nobody would
 computer, a clock that is wrong, and that after a restart only the browser is protected.
 
 "Always hide my address" is a promise for every moment, so it closes the way past the connection as well: from the
-press until the first server answers, and after the last one has died. `sealed` tells which settings ask for that.
+press until the first server answers, and after the last one has died. `service_promise` has the rule for that.
 """
 from __future__ import annotations
 
@@ -37,41 +37,14 @@ _CLOCKS = 'www.wikipedia.org', 'www.gstatic.com', '1.1.1.1'
 _DATES = 9, 10                                  # OpenSSL: a certificate is not valid yet, or not any more.
 _OTHER = 60.0                                   # Seconds between looks for another VPN.
 _KNOWN = 600.0                                  # Seconds for which an answer about datagrams needs no new question.
-#: A search that ended with one of these found no server. Everything else is a fault that the person has to see.
-NO_SERVER = frozenset(('nothing_worked', 'no_working_node', 'node_unavailable', 'sites_not_open', 'no_server_there',
-                       'entry_needed', 'auth', 'offline', 'address_visible', 'address_unknown', 'own_silent',
-                       'server_forged', 'other_country', 'download_failed', 'download_timeout',
-                       # The levels with two servers and with Tor, see `service_shield`.
-                       'no_pair', 'no_first_server', 'second_server_seen', 'tor_failed', 'tor_bootstrap_timeout',
-                       'tor_missing'))
 
 
 # -- always hide my address --------------------------------------------------
 
-def sealed(settings):
-    """The settings with everything that "always hide my address" promises. Two servers in a row and Tor promise it too.
-
-    A choice of a country hides the address too, but it is no wish to stay offline, so `service_auto` calls this
-    with what the person has chosen. `Connection.hold` turns the wish into the lock of the session. `weaker`: one
-    server goes on although more is chosen by now. It has to hide the address all the same.
-    """
-    if settings.get('without_server') or not (
-            settings['hide_address'] or settings.get('shield', 'one') != 'one' or settings.get('weaker')):
-        return settings
-    return {**settings, 'hide_address': True, 'sealed': True}       # The kill switch stays what the person has chosen.
-
-
 def ask_first(service, agree):
     """For a check that goes past the server. While the address is to stay hidden it needs a yes for this one time."""
-    connection = service.connection
-    running = connection.session is not None and bool(connection.settings.get('sealed'))
-    if agree is not True and (running or sealed(service.options()).get('sealed')):
+    if agree is not True and service.promise.hidden_wish():
         raise UnblockError('shows_address')
-
-
-def keeps_closed(code, reason):
-    """Whether the internet stays closed after a search in vain. The page of the network has to open for a sign-in."""
-    return code in NO_SERVER and reason != 'sign_in_first'
 
 
 # -- datagrams ----------------------------------------------------------------
@@ -230,7 +203,7 @@ class Truth:
             address=None if not live or hidden else 'checking' if age < PATIENCE else 'unknown',
             other_vpn=live and self.other_vpn,
             partly=live and self.partly and self._service.options()['device'],
-            sealed=bool(connection.session is not None and connection.settings.get('sealed')),
+            sealed=connection.session is not None and self._service.promise.hidden(),
             goes_on=connection.goes_on)
 
     @staticmethod
@@ -292,7 +265,7 @@ class Truth:
     async def _address(self, ident):
         """The ladder measures its own servers. A connection by hand is measured here."""
         connection, auto = self._service.connection, self._service.auto
-        if await auto._measure() is False and connection.settings['hide_address'] and auto._exit[0] == ident:
+        if await auto._measure() is False and self._service.promise.hidden() and auto._exit[0] == ident:
             self._service.event('address_visible')
             await connection.without(ident, connection.settings, auto._running_nodes())
             connection.code = 'address_visible'

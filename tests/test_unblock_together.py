@@ -9,7 +9,7 @@ import re
 import time
 import unittest
 
-from proxy_workbench.unblock import runtime
+from proxy_workbench.unblock import runtime, service_promise
 from tests import test_unblock_auto as auto, test_unblock_shield as shield
 from tests.test_unblock_service import link, until
 
@@ -236,25 +236,36 @@ class ThroughTorTests(DoubleTests):
 del DoubleTests                                     # Only what is made of it has tests.
 
 
-class LockTests(unittest.TestCase):
-    """The lock itself. A second one beside it would let one half open while the other says "closed"."""
+class OneRuleTests(unittest.TestCase):
+    """There is one question, `service_promise.may_be_open`, and no copy of a wish that could be old."""
     FOLDER = Path(runtime.__file__).parent
 
-    def test_only_one_line_turns_it(self):
-        found = [f'{path.name}: {line.strip()}' for path in sorted(self.FOLDER.glob('*.py'))
-                 for line in path.read_text('utf-8').splitlines() if re.search(r'\.held\s*=[^=]', line)]
-        self.assertEqual([row.split(':')[0] for row in found], ['runtime.py', 'service_connection.py'], found)
+    def lines(self, pattern, but=()):
+        return [f'{path.name}: {line.strip()}' for path in sorted(self.FOLDER.glob('service*.py')) if path.name not in but
+                for line in path.read_text('utf-8').splitlines() if re.search(pattern, line) and not line.strip().startswith('#')]
 
-    def test_port_system_proxy_and_firewall_ask_the_same_lock(self):
-        self.assertNotIn('kill_switch', (self.FOLDER / 'runtime_guests.py').read_text('utf-8').replace('kill_switch=self.closes', ''))
-        text = (self.FOLDER / 'runtime.py').read_text('utf-8')
-        readers = [line.strip() for line in text.splitlines() if 'self.kill_switch' in line]
-        self.assertEqual(len(readers), 3, readers)              # Where it is set, what the page sees, and `closes`.
-        self.assertIn('kill_switch=self.closes)', text)
-        session = runtime.Session.__new__(runtime.Session)
-        for chosen, held in ((False, False), (False, True), (True, False)):
-            session.kill_switch, session.held = chosen, held
-            self.assertEqual(session.closes, chosen or held)
+    def test_the_rule(self):
+        for hide, level, stay, exit, gone, wanted in (
+                (True, 'one', False, 'direct', False, False), (True, 'one', False, 'unknown', False, False),
+                (True, 'one', False, 'own', False, False), (True, 'one', False, 'other', False, True),
+                (False, 'one', True, 'direct', False, False), (False, 'one', True, 'own', False, True),
+                (False, 'two', False, 'other', False, False), (False, 'two', False, 'level', False, True),
+                (False, 'tor', False, 'other', False, False), (False, 'one', False, 'direct', False, True),
+                (True, 'two', True, 'direct', True, True)):
+            with self.subTest(hide=hide, level=level, stay=stay, exit=exit, disconnected=gone):
+                self.assertIs(service_promise.may_be_open(
+                    dict(hide_address=hide, kill_switch=stay, shield=level), exit, gone), wanted)
+
+    def test_nobody_keeps_a_copy(self):
+        self.assertEqual(self.lines(r"\['sealed'\]|'sealed':|\.held\b|weaker"), [])
+        found = self.lines(r'may_be_open\(', but=('service_promise.py',))
+        self.assertEqual(found, [], 'the rule is asked through `Promise` only')
+
+    def test_the_session_takes_no_wish_from_anybody(self):
+        found = [row for row in self.lines(r'\.kill_switch\s*[,=]') if 'session' in row]
+        self.assertTrue(found and all('_card_closes()' in row for row in found), found)
+        text = (self.FOLDER / 'runtime.py').read_text('utf-8') + (self.FOLDER / 'runtime_guests.py').read_text('utf-8')
+        self.assertEqual(text.count('kill_switch=self.closes)'), 2, 'the lock of the administrator asks as well')
 
 
 if __name__ == '__main__':

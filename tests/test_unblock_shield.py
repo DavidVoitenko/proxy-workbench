@@ -319,7 +319,8 @@ class LevelTests(Levels):
         found, self.pairs = self.pairs, []
         self.assertEqual(self.start(shield='two')['code'], 'no_pair')
         shield = self.shield()
-        self.assertEqual((shield['level'], shield['now'], self.view()['phase']), ('two', 'one', 'connected'), 'and the page says it')
+        self.assertEqual((shield['level'], shield['now'], self.view()['kill_switch']), ('two', None, True), 'one is not two')
+        self.assertIsNone(self.sessions[0].now, 'the old server is still there, and nothing gets to it')
         self.pairs = found
         self.assertEqual(self.start(shield='two')['result'], dict(way='double'))
         self.assertEqual(len(self.sessions), 1)
@@ -423,34 +424,28 @@ class LevelTests(Levels):
                     time.sleep(.3)              # The watch looks at what became of the last press.
                 self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', way))
                 self.assertNotIn('stop', self.sessions[-1].log)
-                self.assertEqual((self.shield()['level'], self.shield()['now']), (after, before), 'and the page says it')
+                self.assertEqual((self.shield()['level'], self.shield()['now']), (before, before), 'the choice is given up with it')
                 self.ok('stop')
                 self.phase('stopped')
 
-    def test_after_a_change_that_was_given_up_the_next_search_takes_what_is_chosen(self):
-        """The server that was left on dies. Another single one would be less than the person has chosen meanwhile."""
-        self.start(allow_public=True)
-        real, wait = service_shield.Search.run, threading.Event()
+    def test_a_level_that_was_saved_before_the_press_is_not_given_up_with_it(self):
+        """The server that was left is less than what the person has chosen. Nothing gets to it, and the search goes on."""
+        self.start(allow_public=True, system_proxy=True)
+        self.ok('save_options', shield='two')
+        until(lambda: self.sessions[0].now is None)
+        wait = threading.Event()
 
         def run(search, *_, **__):
             wait.wait(5)
             raise UnblockError('cancelled')
         with mock.patch.object(service_shield.Search, 'run', run):
-            ident = self.ok('auto.start', shield='two', system_proxy=False)['job']
+            ident = self.ok('auto.start', system_proxy=True)['job']
             until(lambda: self.steps() and any(state == 'trying' for state, _ in self.steps().values()))
-            self.assertTrue(self.ok('state')['auto']['keeps'], 'the page says that the present one stays')
             self.ok('cancel', job=ident)
             wait.set()
             until(lambda: not self.ok('state')['auto']['running'])
-        self.assertIs(service_shield.Search.run, real)
-        self.assertEqual((self.view()['way'], self.shield()['level'], self.shield()['now']), ('public', 'two', 'one'))
-        self.opens |= {'Public too'}
-        self.exits['Public too'] = self.seen('198.51.100.10', 'DE')
-        self.lists.append(stranger('Public too', 4, '198.51.100.10'))
-        self.opens.discard('Public')
-        self.sessions[0].settle()
-        until(lambda: self.shield()['now'] == 'two')
-        self.assertEqual(self.view()['way'], 'double')
+        self.assertEqual((self.shield()['level'], self.shield()['now'], self.view()['sites']), ('two', None, 'closed'))
+        self.assertEqual(self.start(system_proxy=True)['result'], dict(way='double'))
 
     def taken_out(self, second, first):
         """What the two calls take away ends at once: the pair with that second server, then the one with that first."""
@@ -640,8 +635,7 @@ class LevelTests(Levels):
         self.assertEqual((self.view()['phase'], self.shield()['now']), ('connected', 'two'))
         self.exits['Fourth'] = self.exits[None]
         self.takes_over()
-        until(lambda: self.view()['phase'] == 'blocked')
-        self.assertIn('address_visible', self.codes())
+        until(lambda: 'address_visible' in self.codes() and self.view()['phase'] == 'blocked')
 
     def test_nothing_is_claimed_and_no_program_is_sent_before_the_proof(self):
         gate = []
@@ -715,7 +709,7 @@ class LevelTests(Levels):
                 self.exits['Fourth'] = self.seen(address, country)
                 self.start(allow_public=True, shield='two')
                 self.takes_over()
-                until(lambda: self.shield()['now'] == 'two' or self.view()['phase'] == 'blocked')
+                until(lambda: self.view()['phase'] == 'blocked')
                 self.assertIsNone(self.shield()['pair'])
                 self.assertNotIn('Fourth', [node.name for node in self.sessions[-1].nodes])
                 self.ok('stop')

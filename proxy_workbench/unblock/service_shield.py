@@ -499,6 +499,12 @@ class Shield:
         """Whether a pair carries the traffic that nobody has looked at in use: it has just taken over, or is back."""
         return (now := self.current()) is not None and self.proof(now) != self.proved
 
+    def proven(self, node):
+        """Whether this second server belongs to the pair that was proved in use, in this network."""
+        proved = self.proved
+        pair = self.pair(proved[0]) if proved is not None else None
+        return pair is not None and pair.second.node.key == node.key and self.proof(pair) == proved
+
     def invalidate(self):
         """A restart or a network change also invalidates a measurement still in progress."""
         self._epoch += 1
@@ -831,12 +837,17 @@ class Double:
         apart = await self._separate()
         if not apart:
             raise UnblockError('no_working_node' if apart is None else 'second_server_seen', ident)
-        if connection.captured():
-            await self._through_the_card(ident)
         if (now := shield.current()) is None or shield.proof(now) != proof:
             raise UnblockError('no_working_node', ident)        # Another one took over during the questions.
-        await connection.let_in()
         shield.proved = proof
+        await connection.let_in()
+        if connection.captured():
+            try:
+                await self._through_the_card(ident)
+            except UnblockError:
+                shield.proved = None
+                connection.look()
+                raise
 
     async def _through_the_card(self, ident):
         """The whole computer: a question without any proxy settings has to come out at the second server as well."""
@@ -857,7 +868,7 @@ class Double:
         the next one is asked. When none is left, nothing goes out until a search has found others.
         """
         shield, connection = self._service.shield, self._service.connection
-        while (pair := shield.current()) is not None:
+        while (not shield.unproved() and shield.current() or await connection.prove()) and (pair := shield.current()) is not None:
             try:
                 try:
                     if shield.proof(pair) != shield.proved:
@@ -915,7 +926,11 @@ class Double:
 
     def _unproved(self):
         connection = self._service.connection
-        return bool(connection.settings.get('pairs')) and connection.steady() and self._service.shield.unproved()
+        if not connection.settings.get('pairs') or connection.session is None or connection.starting or (
+                connection.stopping or connection.holding or connection._turn.locked()):
+            return False
+        state = connection.session.state()
+        return state['state'] == 'on' and self._service.shield.unproved() or state['code'] == 'exit_unproven'
 
     def _spare_wanted(self, now):
         """Whether the last pair is in use, so that others have to be found while it still works."""
@@ -957,7 +972,7 @@ class Double:
             shield.send_away(now.ident)
         if now is not None and ready:
             before = connection.settings
-            connection.begin({**before, 'pairs': ready})
+            connection.begin({**before, 'pairs': ready, 'proving': f'proof-{secrets.token_hex(12)}'})
             while connection.starting or connection._turn.locked():
                 await asyncio.sleep(.05)
             self._refill = 0.0

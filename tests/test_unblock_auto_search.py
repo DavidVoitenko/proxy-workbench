@@ -415,13 +415,13 @@ class CancelTests(Case):
         self.assertEqual(closed, [True])
 
     def test_the_page_sees_the_cancel_at_once(self):
-        self.slow, real = 30, self.service.connection.stop
+        self.slow, real = 30, self.service.connection.give_up
         gate = threading.Event()
 
-        async def slow_stop():
+        async def slow_end():
             await service_auto.blocking(gate.wait, 5)
             await real()
-        with mock.patch.object(self.service.connection, 'stop', slow_stop):
+        with mock.patch.object(self.service.connection, 'give_up', slow_end):
             ident = self.ok('auto.start')['job']
             until(lambda: self.steps().get('public', ('',))[0] == 'trying')
             self.ok('cancel', job=ident)
@@ -432,14 +432,14 @@ class CancelTests(Case):
         self.quiet('after the end')
 
     def test_a_wish_to_hide_while_waiting_is_kept(self):
-        self.slow, real = 30, self.service.connection.stop
+        self.slow, real = 30, self.service.connection.give_up
         gate = threading.Event()
 
-        async def slow_stop():
+        async def slow_end():
             await service_auto.blocking(gate.wait, 5)
             await real()
         auto = self.service.auto
-        with mock.patch.object(self.service.connection, 'stop', slow_stop):
+        with mock.patch.object(self.service.connection, 'give_up', slow_end):
             first = self.ok('auto.start')['job']
             until(lambda: self.steps().get('public', ('',))[0] == 'trying')
             self.ok('cancel', job=first)

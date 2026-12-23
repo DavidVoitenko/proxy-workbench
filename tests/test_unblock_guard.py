@@ -255,7 +255,7 @@ class HideTests(auto.Case):
         self.assertEqual((self.view()['phase'], self.view()['device']), ('connected', True))
 
     def test_what_nobody_can_tell_stays_closed_and_says_why(self):
-        self.exits = {'Mine': '198.51.100.9'}
+        self.exits = {'Mine': '198.51.100.9', None: None}
         self.begin(system_proxy=True)
         until(lambda: self.view()['code'] == 'address_unknown')
         view = self.view()

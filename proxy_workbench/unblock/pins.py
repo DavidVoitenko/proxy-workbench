@@ -19,9 +19,23 @@ from .model import UnblockError
 
 #: Seconds for which an answer counts, and those until a name without one is asked again.
 FRESH, LOST = 1800.0, 30.0
-KEPT, TOGETHER = 5000, 32
+KEPT, TOGETHER = 20000, 32
+_TRANSLATED = ipaddress.ip_network('64:ff9b::/96')
 
 _known, _lock = {}, threading.Lock()        # name -> (until, addresses)
+
+
+def public(text):
+    """Whether this address is a single one of the internet. A group of receivers in the network at home is none, and
+    neither is an address that only carries a private one inside.
+    """
+    address = ipaddress.ip_address(text)
+    if address.version == 6:
+        inside = address.ipv4_mapped or address.sixtofour or (
+            ipaddress.ip_address(int(address) & 0xffffffff) if address in _TRANSLATED else None)
+        if inside is not None:
+            return public(str(inside))
+    return address.is_global and not address.is_multicast
 
 
 def _is_name(text):
@@ -79,7 +93,10 @@ def look(nodes):
 def table(nodes):
     """name -> addresses, as the last look has found them. Nobody is asked."""
     with _lock:
-        return {name: list(_known[name][1]) for node in nodes for name in names(node) if _known.get(name, (0.0, ()))[1]}
+        found = {name: list(_known[name][1]) for node in nodes for name in names(node) if _known.get(name, (0.0, ()))[1]}
+        for name in found:                      # What is in use is forgotten last.
+            _known[name] = _known.pop(name)
+    return found
 
 
 def forget():

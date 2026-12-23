@@ -24,18 +24,20 @@ and goes on looking. **Disconnect: sites will see your address** opens the inter
 
 The tick counts at once, also for a connection that is running. Sites that are open without a server at that moment
 close, because they see your address. While the tick is set, nothing opens without a server. The same is true for **Double**
-and **Through Tor**.
+and **Through Tor**: a single server does not go on while the app looks for a pair.
 
-- A fault while nobody is looking, for example at night, does not open the internet. The page says what happened.
+- Only you open the internet again: with **Disconnect**, or by unticking the box. A fault, a cancelled search, a restart
+  and settings taken from a file do not.
+- In another network the app first asks what sites see behind your server. For a second or two nothing opens.
 - The mode **Everything except** waits: your exceptions go through the server as well. They stay in your list.
-- **Why does this site not open?** and similar checks go past the server. The app asks you first each time.
+- **Why does this site not open?** and similar checks go past the server. The app asks you first each time. A local proxy
+  that goes past the server, such as the one for Telegram, stops when you set the tick.
 
 What it cannot do:
 
 - It works while the app is running. For the first seconds after the computer starts, sites see your address.
 - Calls in the browser and some programs go past the server until you turn on **Entire computer**.
-- On the very first start the app has to download a component. The internet closes only after that.
-- If the network wants a sign-in first, the app lets its page open. Until you have signed in, sites see your address.
+- If the network wants a sign-in first, press **Disconnect**, sign in and connect again. Until then sites see your address.
 - With **Entire computer** on, the system or a fault can end that connection. Then only the browser stays closed, and
   other programs go out directly. The page says so and waits for you to connect again.
 - If another program holds the proxy settings of the computer, nothing can be closed. The page then says that sites open directly.
@@ -45,7 +47,8 @@ minute, or searches further if you connected with the big button. Untick the box
 
 Without this tick, a search for another server also keeps the internet closed. If it finds none, sites open directly,
 and the page says so. A server that you added yourself and connected by hand has no such search: turn on
-**Stay offline if the connection drops** for it.
+**Stay offline if the connection drops** for it. Then nothing opens directly from the moment you press **Connect** until you
+press **Disconnect**, also after a restart. Sites may see your address then, because this box does not ask what they see.
 
 ## Games and calls
 

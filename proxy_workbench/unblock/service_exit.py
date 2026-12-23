@@ -17,8 +17,9 @@ import secrets
 import time
 
 from .. import pace
-from . import controller
+from . import controller, service_promise
 from .model import Node, UnblockError
+from .service_promise import CLOSED
 from .service_jobs import blocking
 
 
@@ -55,8 +56,7 @@ def judge(node, seen, own, *, country_only=False):
 
 
 def closed(node):
-    """The placeholder of `service_connection` that lets nothing through."""
-    from .service_connection import CLOSED
+    """The placeholder that lets nothing through."""
     return node.key == CLOSED.key
 
 
@@ -125,6 +125,8 @@ class Exits:
         self._service = service
         self._seen = {}                         # (network, way) -> (time, address)
         self._mute = None                       # (network, time) when the own address was not to be had
+        self._elsewhere = False                 # Another network, so what was said about the servers in use is old.
+        self._epoch, self._proving = 0, None    # Another network can have the same name. The question about servers in use.
         self.untold = 0                         # Servers of a long list that nobody has asked yet.
         self._dead = set()                      # Those of it that are no longer enough. They may come back.
 
@@ -134,15 +136,23 @@ class Exits:
     def _name(way):
         return '>'.join(node.key for node in way)
 
+    def _place(self):
+        return self._service.network(), self._epoch
+
+    def moved(self):
+        """The computer was without a network, or slept. What comes now may look the same and be another one."""
+        self._epoch += 1
+        self._mute, self._elsewhere, self._soon = None, True, 0.0
+
     def keep(self, way, seen):
         """Sites have seen this address behind the way, or nothing."""
-        self._seen[self._service.network(), self._name(way)] = time.monotonic(), seen
+        self._seen[self._place(), self._name(way)] = time.monotonic(), seen
         while len(self._seen) > 2000:
             del self._seen[next(iter(self._seen))]
 
     def _known(self, way, old=False):
         """(whether there is an answer that still counts, the address)."""
-        at, seen = self._seen.get((self._service.network(), self._name(way)), (None, None))
+        at, seen = self._seen.get((self._place(), self._name(way)), (None, None))
         if at is None or seen is None:          # A lost answer is worth a new question soon.
             return at is not None and time.monotonic() - at < SILENT, None
         return old or time.monotonic() - at < FRESH, seen
@@ -151,9 +161,26 @@ class Exits:
         """What sites saw behind this server at its proof, while that still counts. None when nobody has looked."""
         return self._known((node,))[1] if self._known((node,))[0] else None
 
+    def seen_behind(self, node, options, route=(), pairs=False):
+        """For the rule: what sites see behind this server of the session, in this network. One word of `service_promise`."""
+        level, tor = options.get('shield', 'one'), self._service.tools.get('tor')
+        if closed(node):
+            return service_promise.LEVEL        # It lets nothing through.
+        if pairs:
+            return service_promise.LEVEL if self._service.shield.proven(node) else service_promise.UNKNOWN
+        try:
+            way = tuple(self._service.find(item[:16]) for item in route) or (node,)
+        except UnblockError:
+            return service_promise.UNKNOWN
+        found = hides(way[-1], self._known(way, True)[1], self._service.auto.known_address())
+        if found and (level == 'two' and len(way) > 1 or level == 'tor' and not route and (
+                tor is not None and tor.node is not None and tor.node.key == node.key)):
+            return service_promise.LEVEL
+        return {True: service_promise.OTHER, False: service_promise.OWN}.get(found, service_promise.UNKNOWN)
+
     def hidden(self, settings, ident):
         """Whether the server in use has shown another address when it was let in, or None when nobody has asked."""
-        if not self.needed(settings):
+        if settings.get('pairs') or settings.get('without_server'):
             return None
         with suppress(UnblockError):            # One of them may have been deleted meanwhile.
             way = tuple(map(self._service.find, settings['chain'] or [ident]))
@@ -168,20 +195,24 @@ class Exits:
         place = self._service.network()
         if self._mute is not None and self._mute[0] == place and time.monotonic() - self._mute[1] < SILENT:
             return None
-        found = await self._service.auto.own_address()
+        found, connection = await self._service.auto.own_address(), self._service.connection
+        if found is None and connection.captured():     # Only the core gets past its own card.
+            with suppress(UnblockError):
+                found = await blocking(self._own_beside, connection.session)
+            if found is not None:
+                self._service.auto._direct = place, found
         self._mute = (place, time.monotonic()) if found is None else None
         return found
 
-    @staticmethod
-    def needed(settings):
+    def needed(self, settings):
         """Whether these settings promise another address. A pair of `service_shield` proves itself: its second server
         must never hear from this computer.
         """
-        return bool(settings.get('hide_address')) and not (
+        return bool(settings.get('hide_address') or self._service.promise.hidden()) and not (
             settings.get('without_server') or settings.get('only') == 'double' or settings.get('pairs'))
 
     def verdict(self, settings, own):
-        only = bool(settings.get('country_only'))
+        only = bool(settings.get('country_only')) and not self._service.promise.hidden()
         return lambda node, seen: judge(node, seen, own, country_only=only)
 
     def beside_the_sites(self, settings):
@@ -299,6 +330,11 @@ class Exits:
             _Look(cores, via=via, address=self._address(), verdict=verdict, want=want, dns=dns, cancelled=stopped,
                   on_result=done).run(last)
 
+    def _own_beside(self, session):
+        """The same question by a guest without any server. It leaves the core directly, and nothing else does."""
+        return session.beside([()], lambda rows: next(
+            (asyncio.run(look(self._address(), *login)) for _, *login in rows), None))
+
     def _beside(self, session, ways):
         """As guests of the running core, see there why."""
         address = self._address()
@@ -311,15 +347,52 @@ class Exits:
 
     # Once a second
 
-    _again = 0.0
+    _again = _soon = 0.0
+
+    def proving(self):
+        return self._soon == 0 or self._proving is not None and not self._proving.done()
+
+    async def _prove(self, session):
+        """The servers in use answer, and in this network nobody knows what sites see behind them. The session lets nothing
+        through until then. Without a good answer the ordinary way goes on: a search, or a start that says why.
+        """
+        connection, settings = self._service.connection, self._service.connection.settings
+        alive = {row['id'] for row in session.state()['nodes'] if row['delay'] is not None}
+        nodes = self._service.auto._running_nodes()
+        ways = [self._chain(nodes, settings['chain'])] if settings['chain'] else [
+            (node,) for node in nodes if node.key[:16] in alive]
+        verdict = self.verdict(settings, await self.own())
+        await self._ask(ways, connection.options(settings, connection.bypass_port(), nodes),
+                        lambda: connection.session is not session, verdict, ENOUGH)
+        if connection.session is not session or connection.settings is not settings:
+            return
+        if any(verdict(way[-1], self._known(way, True)[1]) is None for way in ways):
+            session.look()
+        elif settings.get('ladder'):
+            self._service.auto.lost()
+        elif not connection.starting:
+            connection.generation += 1
+            self._service.loop.submit(connection._start(connection.generation, dict(settings)))
 
     def tick(self):
         """Ask the next servers of a long list when all that were taken have died. `Auto` looks after its own search."""
         connection, now = self._service.connection, time.monotonic()
-        if (self.untold and connection.session is not None and now >= self._again
+        if connection.session is None or connection.starting or connection.stopping or connection._turn.locked():
+            return
+        state = connection.session.state()
+        if state['state'] == 'no_node' and state['code'] == 'exit_unproven' and not (
+                connection.holding or connection.settings.get('pairs')):
+            if connection.code in CODES and not self._elsewhere and not self._soon:
+                self._soon = now + SILENT       # A start has just asked, and the page says what it found.
+            if now >= self._soon and (self._proving is None or self._proving.done()):
+                self._elsewhere = False
+                self._soon = now + SILENT       # Until then `keep` or a start brings the answer.
+                self._proving = asyncio.ensure_future(self._prove(connection.session))
+            return
+        self._soon = 0.0
+        if (self.untold and now >= self._again
                 and self.needed(connection.settings) and not connection.settings.get('ladder')
-                and not (connection.starting or connection.stopping or connection._turn.locked())
-                and connection.session.state()['state'] == 'no_node'):
+                and state['state'] == 'no_node'):
             self._again = now + 20
             self._dead = {*self._in_use(), *(self._dead if len(self._dead) < 5000 else ())}
             connection.renew()

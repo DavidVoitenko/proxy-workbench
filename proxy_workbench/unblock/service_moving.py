@@ -167,12 +167,15 @@ def _take_private(service, private):
     options = private.get('options')
     options = {name: options[name] for name, value in OPTIONS.items()
                if type(options) is dict and type(options.get(name)) is type(value)}
+    before = service.options()
     try:
         service.save_options(options)
     except Exception:                           # One setting of another system must not take the others along.
         for name, value in options.items():
             with suppress(Exception):
                 service.save_options({name: value})
+    from .service_actions import tell
+    tell(service, before)
     for name, check in (('names', _name), ('promised', _country)):
         value = private.get(name)
         if type(value) is dict:

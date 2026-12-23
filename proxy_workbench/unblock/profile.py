@@ -515,8 +515,11 @@ def guests(nodes, options):
     for number, row in enumerate(options.guests):
         login, *keys = row.split('>')
         way = [known.get(key.lstrip('!')) for key in keys]
-        if not re.fullmatch('[a-z0-9-]{8,64}', login) or not way or None in way:
+        if not re.fullmatch('[a-z0-9-]{8,64}', login) or None in way:
             raise UnblockError('invalid_option', 'guests')
+        if not way:                             # The question what sites see without any server.
+            rules.append(f'IN-USER,{login},DIRECT')
+            continue
         if options.tun and is_local(way[0].server):
             raise UnblockError('local_helper_needs_bypass')
         via = None
@@ -537,7 +540,7 @@ def _hosts(nodes, options):
             addresses = [str(ipaddress.ip_address(item)) for item in found.split(',')]
         except ValueError:
             raise UnblockError('invalid_option', 'hosts') from None
-        if name in mine and all(ipaddress.ip_address(item).is_global for item in addresses):
+        if name in mine and all(map(pins.public, addresses)):
             result[name] = addresses
     return result
 

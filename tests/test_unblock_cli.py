@@ -206,9 +206,12 @@ class ForegroundTests(Case):
     def test_up_stays_until_ctrl_c_and_cleans_up(self):
         self.run_cli('add', stdin=ONE)
 
+        closes = []
+
         def interrupt():
             self.connected()
             time.sleep(.2)
+            closes.append(self.sessions[-1].closes)
             signal.raise_signal(signal.SIGINT)
         self.in_background(interrupt)
         out, _ = self.run_cli('up', '--mode', 'blocked', '--site', 'example.org', '--kill-switch')
@@ -216,7 +219,8 @@ class ForegroundTests(Case):
         self.assertIn('127.0.0.1:41234', out)
         self.assertTrue(out.endswith('Disconnected\n'))
         session, = self.sessions
-        self.assertEqual((session.phase, session.kill_switch, session.options.domains), ('off', True, ('example.org',)))
+        self.assertEqual((session.phase, closes, session.options.domains), ('off', [True], ('example.org',)))
+        self.assertFalse(session.closes, 'after Ctrl+C nothing is closed')
 
     def test_a_page_for_a_phone_stays_until_ctrl_c(self):
         from proxy_workbench.unblock import share_page

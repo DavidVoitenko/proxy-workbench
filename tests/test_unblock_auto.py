@@ -674,7 +674,7 @@ class PromiseTests(Case):
         self.bypass |= {None, desync.DEFAULTS[0].name}
         self.opens.add('Public')
         self.assertEqual(self.start(allow_public=True, kill_switch=True)['result'], dict(way='public'))
-        self.assertTrue(self.view()['kill_switch'] and self.sessions[-1].kill_switch)
+        self.assertTrue(self.view()['kill_switch'] and self.sessions[-1].closes)
 
     def test_when_the_server_dies_they_are_not_given_up(self):
         for name in ('kill_switch', 'device'):

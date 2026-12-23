@@ -120,7 +120,7 @@ class Steps:
 
     async def _step_without_server(self):
         """The bypass, if it opens every needed site. A site that opens as it is needs nothing more."""
-        if reason := broken_promise(self._settings):
+        if reason := broken_promise(self._settings) or (None if self._service.promise.back() else 'address_visible'):
             raise _Skip(reason)                 # However well it opens the sites: they see who asks, or nothing guards.
         if self.network == 'limited':
             raise _Skip('whitelist_only')

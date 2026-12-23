@@ -23,6 +23,7 @@ from . import pins
 from .model import UnblockError, port as _port, unique
 from .profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, sealed as _sealed
 from .runtime_guests import Guests
+from .service_promise import CLOSED
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
 
@@ -77,6 +78,32 @@ def _near_dns():
                  if number == 53 and not any(ipaddress.ip_address(host) in item for item in ours))
 
 
+class Ruled:
+    """What a session may let through, by the rule of `service_promise`. The session asks it, nobody tells the session.
+
+    Without a rule a session is a tool of its own, and then `kill_switch` alone decides.
+    """
+
+    kill_switch, rule = False, None
+
+    @property
+    def closes(self):
+        """Whether nothing may go past the port while no server works."""
+        return self.kill_switch or self.rule is not None and not self.rule.back()
+
+    def permitted(self, node, options):
+        """Whether this server may carry the traffic. While a pair is being proved nobody but the question gets in."""
+        return self.rule is None or bool(getattr(options, 'proving', '')) or self.rule.server(node, _route(options), bool(
+            getattr(options, 'pairs', ())))
+
+    def strict(self, options):
+        """The options without anything that goes past the servers, while the address is to stay hidden."""
+        if self.rule is None or self.rule.past():
+            return options
+        return replace(options, mode='all', direct_apps=()) if getattr(options, 'mode', None) in (
+            'blocked', 'except') or getattr(options, 'direct_apps', ()) else options
+
+
 def _pool(nodes):
     """Distinct nodes whose labels are also their names inside the configuration."""
     return tuple(unique(replace(node, name=node.name + ' (node)') if node.name in _RESERVED else node
@@ -89,7 +116,7 @@ def _route(options):
         ident for pair in getattr(options, 'pairs', ()) for ident in pair.split(':'))
 
 
-class Session(Guests):
+class Session(Guests, Ruled):
     """One local port that leads through the best working node.
 
     `port` 0 or a busy port selects a free one. Without `password` the port is
@@ -112,8 +139,7 @@ class Session(Guests):
         self._make_cores, self._profile = cores or (lambda: Cores(data)), profile
         # Tests bring cores of their own. Those need no administrator's process unless the test brings that too.
         self._make_device = device or (None if cores else _device)
-        self.held = False                   # The same as the kill switch, by a promise and not by a setting. Only
-                                            # `service_connection.Connection.hold` turns it.
+        self.rule = None                    # See `Ruled`. Asked at every opening and once a second.
         self._op = threading.RLock()        # Starts, reloads, choices and the end. Never held during a test.
         self._lock = threading.RLock()      # Short state updates.
         self._stop, self._kick, self._first = threading.Event(), threading.Event(), threading.Event()
@@ -135,6 +161,10 @@ class Session(Guests):
         self._failed = self._restarts = self._crashes = self._scans = self._mute = 0
         self._next, self._signal, self._sweep_now, self._seek = 0.0, None, False, False
         self._leaving = []              # (time, core, connections) that may still end on a server we have left
+        self._target = None             # What the main group was pointed at last: a server, or the automatic group.
+        self._locked = False            # What the process of the administrator was told about the lock.
+        self._walled = False            # The port is held without a core: nothing gets in, whatever happens to a core.
+        self._loaded = None             # The options as the running document has them, see `Ruled.strict`.
         self._instance = secrets.token_hex(16)
 
     # -- public ------------------------------------------------------------
@@ -152,17 +182,20 @@ class Session(Guests):
                 self._state, self._started = 'starting', time.time()
                 self._barrier = self._hold()
                 self._stack = ExitStack()
-                self._cores = self._stack.enter_context(self._make_cores())
-                pool = self._checked(_pool(nodes), options)
-                live = self._pick(pool, options)
-                self._device = self._question(options)      # The last step before the first change.
-                try:
-                    self._launch(pool, live, options)
-                except UnblockError as exc:
-                    if exc.code != 'port_unavailable':
-                        raise
-                    self._barrier = self._barrier or self._hold()   # Someone took the port in the short gap.
-                    self._launch(pool, live, options)
+                if self._shuts(nodes, options):
+                    self._wall(options)
+                else:
+                    self._open_cores()
+                    pool = self._checked(_pool(nodes), options)
+                    live = self._pick(pool, options)
+                    self._device = self._question(options)      # The last step before the first change.
+                    try:
+                        self._launch(pool, live, options)
+                    except UnblockError as exc:
+                        if exc.code != 'port_unavailable':
+                            raise
+                        self._barrier = self._barrier or self._hold()   # Someone took the port in the short gap.
+                        self._launch(pool, live, options)
             except BaseException:
                 self._shutdown()
                 raise
@@ -204,6 +237,13 @@ class Session(Guests):
         options = self._accept(options if options is not None else self._options)
         pool = _pool(nodes)
         self._consent(pool)                 # Before anybody is asked where the name of a stranger leads.
+        if self._shuts(pool, options):
+            with self._op:
+                self._running()
+                self._wall(options)
+            self._event('reloaded')
+            return self.state()
+        self._open_cores()
         pool = self._checked(pool, options)
         live = self._pick(pool, options)
         device = self._question(options) if self._device is None else None
@@ -212,7 +252,9 @@ class Session(Guests):
                 self._running()
                 self._consent(pool)             # The search above takes long enough to turn the proxy on.
                 self._first.clear()
-                if self._make_device and getattr(options, 'tun', False) != getattr(self._options, 'tun', False):
+                if self._walled:
+                    self._leave_wall(pool, live, options, device)
+                elif self._make_device and getattr(options, 'tun', False) != getattr(self._options, 'tun', False):
                     self._exchange(pool, live, options, device)
                 else:
                     self._apply(pool, live, options, finish)
@@ -281,6 +323,10 @@ class Session(Guests):
         self._kick.set()
         return [rows.get(node.key) or Result(node, code='not_checked') for node in nodes]
 
+    def look(self):
+        """Something that the rule depends on has changed. The session asks it now and not at its next turn."""
+        self._kick.set()
+
     def notify(self, reason):
         """A native signal of the desktop: 'network' or 'wake'. Starts a new test."""
         if reason not in ('network', 'wake'):
@@ -346,11 +392,6 @@ class Session(Guests):
         # A single quick restart is not a reason to send traffic past the node.
         return (self.closes or self._state == 'on' or self._state == 'restarting' and self._crashes <= 1
                 or bool(self.waits()))
-
-    @property
-    def closes(self):
-        """Whether nothing may go past the port while no server works: by the kill switch, or by `held`."""
-        return self.kill_switch or self.held
 
     def datagrams(self):
         """Bytes of each open flow of datagrams, see `Controller.datagrams`."""
@@ -509,6 +550,44 @@ class Session(Guests):
         return {'enable': True, 'ipv6': bool(dns.get('ipv6')), 'use-system-hosts': True, 'nameserver': servers,
                 'proxy-server-nameserver': servers, 'default-nameserver': dns.get('default-nameserver') or servers}
 
+    # -- closed ------------------------------------------------------------
+
+    def _open_cores(self):
+        if self._cores is None:
+            self._cores = self._stack.enter_context(self._make_cores())
+
+    def _shuts(self, nodes, options):
+        """Whether this session has to let nothing through: it was asked for that, or its only way is the direct one."""
+        nodes = tuple(nodes)
+        if getattr(options, 'tun', False):      # The card stays, and its core refuses.
+            return False
+        return [node.key for node in nodes] == [CLOSED.key] or not nodes and self._no_way_back()
+
+    def _no_way_back(self):
+        return self.rule is not None and not self.rule.back()
+
+    def _wall(self, options):
+        """Hold the port without any core. It cannot fail with a component that is gone, and nothing gets past it."""
+        device, self._device = self._device, None
+        self._drop_core()
+        if device is not None:
+            device.close()
+        with self._lock:
+            self._walled, self._current, self._epoch = True, None, self._epoch + 1
+            self._pool = self._live = (CLOSED,)
+            self._named, self._groups, self._options, self._leaving = {}, {}, options, []
+        self._enter('no_node', 'no_working_node')
+        self._first.set()
+
+    def _leave_wall(self, pool, live, options, device):
+        old, self._device = self._device, device
+        try:
+            self._launch(pool, live, options)
+        except BaseException:
+            self._device = old                  # The wall is still there.
+            raise
+        self._walled, self._seek, self._crashes, self._scans = False, True, 0, 0
+
     # -- configuration -----------------------------------------------------
 
     def _config(self, core, nodes, options):
@@ -538,7 +617,9 @@ class Session(Guests):
 
     def _load(self, core, nodes, options, *, port):
         """Load the configuration without the nodes that the core itself refuses."""
-        nodes, chain, options = tuple(nodes), _route(options), self._hosted(nodes, options)
+        known = pins.table(nodes)               # A name whose address was forgotten meanwhile is given to nobody.
+        nodes = tuple(node for node in nodes if all(name in known for name in pins.names(node)))
+        chain, options = _route(options), self._hosted(nodes, self.strict(options))
         if not chain:                       # A chain is complete or it is another route.
             nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
         bypass = getattr(options, 'desync_port', None) is not None and getattr(options, 'mode', None) == 'blocked'
@@ -600,7 +681,7 @@ class Session(Guests):
                 live, named, dns = self._load(core, live, options, port=0)
             groups = self._confirm(core, options)
             members = groups[OPEN].members
-            known = self._current if self._current in members else None
+            known = self._current if self._current in members and self._still(self._current, options) else None
             if known or self.closes:
                 core.controller.select(OPEN, known or REJECT)
             self._barrier.close()
@@ -614,6 +695,7 @@ class Session(Guests):
             raise
         with self._lock:
             self._core, self._pool, self._live, self._options = core, pool, live, options
+            self._loaded, self._locked = self.strict(options), self.closes
             self._groups, self._named, self._dns = groups, named, dns
             self._epoch += 1
             self._forget()
@@ -682,10 +764,10 @@ class Session(Guests):
             raise
         with self._lock:
             before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
-            some = getattr(self._options, 'mode', None) in ('blocked', 'except')
-            keep = self._current if before is not None and named.get(self._current) == before else None
+            some = getattr(self._loaded, 'mode', None) in ('blocked', 'except')
+            keep = self._current if before is not None and named.get(self._current) == before and self.permitted(before, options) else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
-            self._pool, self._live, self._options = pool, live, options
+            self._pool, self._live, self._options, self._loaded = pool, live, options, self.strict(options)
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
             # Without the old node the first answer must open the way, not the end of the whole test.
             self._epoch, self._seek = self._epoch + 1, self._seek or keep is None
@@ -696,7 +778,7 @@ class Session(Guests):
             core.controller.select(OPEN, keep or REJECT)
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
-        if some and getattr(options, 'mode', None) == 'all':
+        if some and getattr(self.strict(options), 'mode', None) == 'all':
             core.controller.close_past(OPEN)            # The same for every page that went directly until now.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
@@ -816,7 +898,40 @@ class Session(Guests):
                 self._mute = 0
                 core.close()
 
+    def _still(self, name, options):
+        node = self._node(name)
+        return node is None or self.permitted(node, options)
+
+    def _obey(self, core):
+        """The rule once more: a wish, a proof or the network may have changed. True when there was something to do."""
+        options = self._options
+        if not self._named and self._no_way_back():     # Only the direct way, and that is no longer allowed.
+            with self._op:
+                if core is self._core and not self._stop.is_set():
+                    self._wall(options)
+            return True
+        if self.strict(options) != self._loaded or self._captured() and self.closes != self._locked:
+            with self._op:                      # Also for the process of the administrator, which holds a lock of its own.
+                if core is self._core and not self._stop.is_set():
+                    self._apply(self._pool, self._live, options)
+                    self._locked = self.closes
+            self._sweep_now = True
+            return True
+        if self._state == 'on' and self._named:
+            if not all(self.permitted(node, options) for node in self._carriers()):
+                self._choose([row for node in self._live if (row := self._health.get(node.key))], self._epoch)
+        elif self._code == 'exit_unproven' and any(self.permitted(node, options) for node in self._named.values()):
+            self._sweep_now = True              # Somebody has asked meanwhile.
+        return False
+
+    def _carriers(self):
+        """Everybody whom the core may send the traffic to by itself now."""
+        names = self._groups[AUTO].members if AUTO in self._groups and self._target == AUTO else [self._current]
+        return [node for name in names if (node := self._node(name)) is not None]
+
     def _step(self, online):
+        if self._walled:
+            return self._first.set()
         core = self._core
         if core is None or not core.alive():
             return self._restart(core)
@@ -824,6 +939,8 @@ class Session(Guests):
             self._crashes = 0
         if self._leaving:
             self._see_off(core)
+        if self.rule is not None and self._obey(core):
+            return None
         if not online:
             if self._state != 'offline':
                 self._enter('offline', 'offline')
@@ -952,6 +1069,8 @@ class Session(Guests):
         """Test every node of the core. The first answer already opens the way."""
         core, epoch = self._core, self._epoch
         rows, named = [], dict(self._named)
+        if not named and self._no_way_back():
+            return self._obey(core) and None
         if not named:                       # Only the local bypass, there is nothing to choose from.
             with self._op:
                 core.controller.select(OPEN, self._members()[0])
@@ -982,7 +1101,8 @@ class Session(Guests):
             if self._stop.is_set() or self._core is None or epoch != self._epoch:
                 return                      # A reload may have finished while this thread waited here.
             members = self._members()
-            working = {row.node.name: row for row in rank(rows) if row.node.name in members}
+            answered = {row.node.name: row for row in rank(rows) if row.node.name in members}
+            working = {name: row for name, row in answered.items() if self.permitted(row.node, self._options)}
             chosen = next((node for node in self._live if node.key == self._chosen), None)
             if chosen and chosen.name not in working:
                 if len(rows) < len(self._named):
@@ -992,9 +1112,10 @@ class Session(Guests):
                 self._chosen = chosen = None
             if not working:
                 # A chain can report a working entry before its exit.
-                return self._lost() if len(rows) == len(self._named) else None
+                return self._lost('exit_unproven' if answered else 'no_working_node') if len(rows) >= len(self._named) else None
             target = chosen.name if chosen else next(iter(working))
-            if not chosen and AUTO in self._groups:
+            # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
+            if not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):
                 self._core.controller.release(AUTO)
                 inner = self._core.controller.current(AUTO)
                 if inner is None or inner in working:
@@ -1011,6 +1132,7 @@ class Session(Guests):
         """Switch the main group and close what still uses the previous node."""
         controller = self._core.controller
         controller.select(OPEN, target)
+        self._target = target
         before, after = self._current, controller.current(OPEN)
         with self._lock:
             self._current = after
@@ -1025,19 +1147,19 @@ class Session(Guests):
         elif after is None and broken:
             controller.close_connections(OPEN, only=frozenset(broken))
 
-    def _lost(self):
-        """No node answers. With the kill switch the core refuses instead of trying."""
+    def _lost(self, code='no_working_node'):
+        """No node answers, or none of those may be used. With the kill switch the core refuses instead of trying."""
         if self.closes:
             self._core.controller.select(OPEN, REJECT)
         self._core.controller.close_connections(OPEN)
         pauses = self.timing.rescan
         self._next = time.monotonic() + pauses[min(self._scans, len(pauses) - 1)]
         self._scans += 1
-        if self._state != 'no_node':
+        if self._state != 'no_node' and code == 'no_working_node':
             self._event('no_node')
         with self._lock:
             self._current = None
-        self._enter('no_node', 'no_working_node')
+        self._enter('no_node', code)
 
     def _refill(self):
         """Every kept node died. Look for working ones in the rest of the long list."""

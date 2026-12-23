@@ -252,38 +252,42 @@ def start(service, remember, without_server, only, loyal, answer_ports, listen, 
         without_server or only or asked['chain'] or service.usable(False, country=asked['country']))
     if not (search or asked['chain']) and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = without_server or not service.usable(True)     # The same wish in the words of the settings.
-    if without_server and (code := broken_promise(asked)):
+    if without_server and (code := broken_promise(asked) or not remember and broken_promise(service.options())):
         raise UnblockError(code)                # Only the person can take a promise back. What runs now goes on.
-    service.loop.run(service.auto.leave(closed=not without_server and bool(service_truth.sealed(asked).get('sealed'))))
+    service.loop.run(service.auto.leave())
     if search:
         if remember:
             service.save_options(changes)
-        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
+        service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto',
+                           begun=lambda: service.promise.press(changes, once=not remember))
         return
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
         service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
-                                  'once': not remember})
+                                  'once': not remember}, pressed=changes)
         return service.private.set(without_server=dict(domains=domains))
     settings = {**everywhere(service.options(changes)), **reached}
     if settings['shield'] != 'one':             # An own chain at that level keeps what the level promises.
         settings = service_auto._tuned(settings)
     service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
                               'loyal': loyal},
-                             changes if remember else None)
+                             changes if remember else None, pressed=changes)
 
 
 @action('save_options', **_SETTINGS)
 def save_options(service, **changes):
     before = service.options()
     service.save_options(given(changes))
+    tell(service, before)
+
+
+def tell(service, before):
+    """A search looks for something else now. What may be open does not depend on this, see `service_promise`."""
     now, auto = service.options(), service.auto
     # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
     names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
-    if now['shield'] != before['shield'] and now['shield'] != 'one':
-        service.loop.submit(service.auto.raised())
     if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
@@ -306,6 +310,7 @@ def stop(service):
 
 async def _stopped(service):
     service.returning, service.coming = None, False
+    service.promise.disconnect()                # The one word that gives the direct way back.
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.
@@ -325,6 +330,10 @@ def select(service, id):
 
 @action('cancel', job=str)
 def cancel(service, job):
+    found = service.jobs.get(job)
+    if found.action in ('auto.start', 'shield.other'):
+        found.given_up = True                   # The press itself may still be on its way, see `Auto.work`.
+        service.promise.take_back()             # Before this press nothing was connected, and so it is again.
     service.jobs.cancel(job)
 
 
@@ -436,11 +445,12 @@ def desync_start(service, strategy, agree):
         running = service.tools.get('desync')
         if running is not None:
             running.proxy.use(chosen)
+            running.agreed = agree
             return running.proxy.port
         proxy = desync.Proxy(chosen)
         port = await proxy.start()
         tool = Tool(lambda: dict(port=proxy.port, strategy=proxy.state()['strategy'].get('name')), proxy.close)
-        tool.proxy = proxy
+        tool.proxy, tool.agreed = proxy, agree
         await service.hold('desync', tool)
         _telegram_way(service)
         return port
@@ -505,6 +515,7 @@ def telegram_start(service, agree):
             running = Tool(lambda: dict(port=proxy.port), proxy.close, refresh=lambda: _telegram_follow(service))
             running.proxy, running.bypass = proxy, _bypass(service)
             await service.hold('telegram', running)
+        running.agreed = agree
         return dict(link=running.proxy.link(), socks_link=running.proxy.socks_link(), port=running.proxy.port)
     return service.loop.run(run())
 

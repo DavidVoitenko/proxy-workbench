@@ -10,11 +10,11 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.unblock import (controller, desync, diagnose, elevated_host, pins, profile, runtime, service_auto,
-                                     service_check, service_connection, service_guard, service_ports, service_shield,
+                                     service_check, service_connection, service_guard, service_ports, service_promise, service_shield,
                                      service_sites)
 from proxy_workbench.unblock.model import Node, UnblockError
 from tests import test_unblock_auto as auto, test_unblock_service as base, test_unblock_together as together
-from tests.test_unblock_runtime import Options, SessionCase, node
+from tests.test_unblock_runtime import Options, SessionCase, node, refusal, request
 from tests.test_unblock_service import link, until
 
 CORE = os.environ.get('PROXY_WORKBENCH_TEST_CORE_DATA')
@@ -114,13 +114,16 @@ class NightTests(together.Watched, auto.Case):
                 self.phase('stopped')
                 self.opened.clear()
 
-    def test_the_answer_to_a_press_may_be_a_fault(self):
+    def test_the_answer_to_a_press_may_be_a_fault_and_opens_nothing(self):
         async def broken(*_, **__):
             raise UnblockError('core_crashed')
         with mock.patch.object(service_auto.Auto, '_test', broken):
             row = self.start(allow_public=True, hide_address=True, system_proxy=True)
         self.assertEqual(row['code'], 'core_crashed')
-        self.assertEqual((self.view()['phase'], self.view()['sites']), ('stopped', 'direct'), 'and the page tells it')
+        until(self.closed)
+        self.ok('stop')                                     # Only this opens it.
+        self.phase('stopped')
+        self.free()
 
     def test_a_level_stays_closed_too(self):
         self.closed_first(shield='two')
@@ -228,10 +231,10 @@ class WishTests(together.Watched, auto.Case):
                 self.opens.clear()                          # No test of the sites passes now, and the server lives.
                 self.service.sites.clear()
                 self.ok('save_options', **{wish: True})
-                until(lambda: self.sessions[-1].kill_switch or self.sessions[-1].held)
+                until(lambda: self.sessions[-1].closes)
                 self.ok('start', country='NL', allow_public=True, system_proxy=True, **{wish: True})
                 until(lambda: not self.service.auto._gate.locked() and not self.service.auto.running, 40)
-                self.assertTrue(self.sessions[-1].kill_switch or self.sessions[-1].held)
+                self.assertTrue(self.sessions[-1].closes)
                 self.dies()
                 self.assertTrue(self.closed())
                 self.assertEqual(self.opened, [])
@@ -244,19 +247,9 @@ class WishTests(together.Watched, auto.Case):
         self.begin()
         for wish in WISHES:
             self.ok('save_options', **{wish: True})
-            until(lambda: self.sessions[-1].kill_switch or self.sessions[-1].held)
+            until(lambda: self.sessions[-1].closes)
             self.ok('save_options', **{wish: False})
-            until(lambda: not (self.sessions[-1].kill_switch or self.sessions[-1].held))
-
-    def test_the_process_of_the_administrator_gets_the_lock(self):
-        self.assertEqual(self.start(allow_public=True, country='NL', system_proxy=True, device=True, kill_switch=False)['result'],
-                         dict(way='public'))
-        self.assertFalse(self.sessions[-1].kill_switch)
-        self.sessions[-1].log.clear()
-        self.ok('save_options', hide_address=True)
-        until(lambda: 'change' in self.sessions[-1].log)
-        self.assertTrue(self.sessions[-1].held)
-        self.assertNotIn('reload', self.sessions[-1].log, 'no server is tested again for it')
+            until(lambda: not (self.sessions[-1].closes))
 
     def test_a_wish_during_a_search_stays_when_the_old_connection_goes_on(self):
         for wish in WISHES:
@@ -276,7 +269,7 @@ class WishTests(together.Watched, auto.Case):
                     self.slow = 0
                     self.assertEqual((self.view()['phase'], self.view()['way']), ('connected', 'public'))
                     self.assertTrue(self.service.options()[wish])
-                    self.assertTrue(self.sessions[-1].kill_switch or self.sessions[-1].held)
+                    self.assertTrue(self.sessions[-1].closes)
                     self.dies()
                     self.assertTrue(self.closed())
                     self.assertEqual(self.opened, [])
@@ -317,6 +310,21 @@ class NamesTests(unittest.TestCase):
         self.assertEqual([node.name for node in pins.look(nodes)], ['good.example', 'Good.Example.', '8.8.8.8', 'good.example'])
         self.assertEqual(pins.table(nodes), {'good.example': ['8.8.4.4', '2001:4860:4860::8844']})
         self.assertEqual(sorted(self.asked), ['gone.example', 'good.example', 'mixed.example', 'printer.example'], 'each once')
+
+    def test_what_is_an_address_of_the_internet(self):
+        for address, wanted in (('8.8.8.8', True), ('2001:4860:4860::8844', True), ('192.168.1.7', False), ('239.255.255.250', False),
+                                ('224.0.0.251', False), ('ff02::fb', False), ('::ffff:10.0.0.1', False), ('64:ff9b::c0a8:101', False),
+                                ('64:ff9b::808:808', True), ('2002:c0a8:101::1', False), ('100.64.0.1', False), ('fe80::1', False)):
+            self.assertIs(pins.public(address), wanted, address)
+
+    def test_a_name_in_use_is_forgotten_last(self):
+        node = self.server('good.example')
+        with mock.patch.object(pins, 'KEPT', 3):
+            pins.look([node])
+            for number in range(6):
+                self.where[f'other{number}.example'] = ('8.8.8.8',)
+                pins.look([self.server(f'other{number}.example')])
+                self.assertTrue(pins.table([node]), number)
 
     def test_a_server_of_the_person_may_stand_anywhere(self):
         mine = [self.server('printer.example', 'personal'), self.second('printer.example', 'personal')]
@@ -425,6 +433,100 @@ class OpenPagesTests(unittest.TestCase):
         self.assertEqual(self.controller(rows).datagrams(), {'a': (5, 7)})
 
 
+class Rule:
+    """A rule that a test sets by hand."""
+
+    def __init__(self):
+        self.may, self.sites, self.good = True, True, None
+
+    def back(self):
+        return self.may
+
+    def past(self):
+        return self.sites
+
+    def server(self, node, route=(), pairs=False):
+        return self.good is None or node.name in self.good
+
+
+class RealSessionTests(SessionCase):
+    """The lowest place: the session itself asks the rule, whoever has forgotten to tell it something."""
+
+    def ruled(self, *names, health, **options):
+        self.health(**health)
+        session, rule = self.session(kill_switch=False), Rule()
+        session.rule = rule
+        session.start([node(name) for name in names], Options(**options))
+        return session, rule
+
+    def test_no_server_carries_anything_without_the_rule(self):
+        session, rule = self.ruled('a', 'b', health=dict(a=1, b=50))
+        self.wait(lambda: self.current(session) == 'a')
+        rule.good, rule.may, rule.sites = {'b'}, False, False
+        session.look()
+        self.wait(lambda: self.current(session) == 'b')
+        self.assertEqual(request(session.port), 'b')
+        rule.good = set()
+        session.look()
+        self.wait(lambda: session.state()['code'] == 'exit_unproven')
+        self.assertTrue(session.serving() and session.closes, 'the settings of the system stay with us')
+        self.assertNotIn(request(session.port), ('a', 'b'))
+        rule.good = {'a'}                                   # Somebody has looked.
+        session.look()
+        self.wait(lambda: self.current(session) == 'a')
+
+    def test_the_first_answer_opens_nothing_when_it_comes_from_the_wrong_one(self):
+        self.health(a=1, b=300)
+        session, rule = self.session(kill_switch=False), Rule()
+        session.rule, rule.good, rule.may = rule, {'b'}, False
+        session.start([node('a'), node('b')], Options())
+        self.wait(lambda: self.current(session) == 'b')
+
+    def test_only_the_direct_way_becomes_a_wall_and_the_wall_needs_no_core(self):
+        session, rule = self.ruled(health={}, mode='blocked', desync_port=1)
+        self.assertEqual(session.state()['state'], 'on')
+        rule.may = False
+        session.look()
+        self.wait(lambda: session._walled)
+        self.assertIsNone(session._core)
+        self.assertTrue(refusal(session.port).startswith(b'HTTP/1.1 503'))
+        self.health(a=1)
+        session.reload([node('a')], Options())              # A server comes: the same port, and a core again.
+        self.wait(lambda: self.current(session) == 'a')
+        with mock.patch.object(session, '_launch', side_effect=UnblockError('core_missing')):
+            session.reload([service_promise.CLOSED], Options())
+            self.assertTrue(session._walled)
+            self.fails('core_missing', session.reload, [node('a')], Options())
+        self.assertTrue(session._walled and refusal(session.port).startswith(b'HTTP/1.1 503'), 'the wall is still there')
+
+    def test_a_wall_from_the_start_without_a_component(self):
+        session, rule = self.session(kill_switch=False), Rule()
+        session.rule, rule.may = rule, False
+        session._make_cores = mock.Mock(side_effect=UnblockError('core_missing'))
+        self.assertEqual(session.start([service_promise.CLOSED], Options())['state'], 'no_node')
+        self.assertTrue(session.serving() and refusal(session.port).startswith(b'HTTP/1.1 503'))
+        rule.may = True                                     # The wish is taken back: the settings may go back too.
+        self.assertFalse(session.serving())
+
+    def test_the_document_and_the_lock_follow_the_rule(self):
+        session, rule = self.ruled('a', health=dict(a=1), mode='except', direct_apps=('/bank',))
+        self.assertEqual((session._loaded.mode, session._loaded.direct_apps), ('except', ('/bank',)))
+        rule.may = rule.sites = False
+        session.look()
+        self.wait(lambda: session._loaded.mode == 'all' and not session._loaded.direct_apps)
+        rule.may = rule.sites = True
+        session.look()
+        self.wait(lambda: session._loaded.mode == 'except')
+        told, apply = [], session._apply
+        with mock.patch.object(session, '_captured', lambda: True), mock.patch.object(
+                session, '_apply', lambda *args: (told.append(session.closes), apply(*args))):
+            rule.may = False                                # The process of the administrator has a lock of its own.
+            session.look()
+            self.wait(lambda: told == [True])
+            time.sleep(.2)
+            self.assertEqual(told, [True], 'once')
+
+
 class OpenPagesInUseTests(SessionCase):
     def test_only_the_change_to_everything_ends_them(self):
         ended = []
@@ -448,15 +550,13 @@ class HomeTests(base.Case):
                 async def address(proxy=None):
                     return service_auto.Address('198.51.100.9' if proxy else where['own'])
 
-                async def own(exits):
-                    return service_auto.Address(where['own'])
-                self.exits['One'] = service_auto.Address('198.51.100.9')
+                self.exits.update({'One': service_auto.Address('198.51.100.9'), None: where['own']})
                 self.service.network = lambda: where['net']
-                with mock.patch.object(service_auto, 'exit_address', address), mock.patch.object(service_guard, 'FIRST', .1), \
-                        mock.patch('proxy_workbench.unblock.service_exit.Exits.own', own):
+                with mock.patch.object(service_auto, 'exit_address', address), mock.patch.object(service_guard, 'FIRST', .1):
                     self.connect('One', hide_address=hide)
                     until(lambda: self.view()['address_hidden'])
                     until(lambda: (self.ok('state')['guard']['seen'].get('address') or {}).get('ok'))
+                    self.exits[None] = '198.51.100.9'
                     where.update(own='198.51.100.9', net=f'home {hide}')
                     self.assertIsNone(self.service.auto.hidden(self.ident('One')), 'at once, before anybody has looked')
                     if hide:
@@ -531,8 +631,8 @@ class ExceptTests(base.Case):
     def test_no_document_has_them(self):
         self.connect('One', hide_address=True, mode='except', direct_domains=['bank.example'])
         session = self.sessions[-1]
-        self.assertEqual((session.options.mode, self.service.options()['mode']), ('all', 'except'), 'and they are still saved')
-        made = profile.build(session.nodes, session.options, mixed_port=7001)
+        self.assertEqual((session.loaded.mode, self.service.options()['mode']), ('all', 'except'), 'and they are still saved')
+        made = profile.build(session.nodes, session.loaded, mixed_port=7001)
         self.assertNotIn('bank.example', str(made))
         self.assertEqual({rule.split(',')[1] for rule in made['rules'] if rule.endswith('DIRECT')},
                          {'loopback-domains', 'private-domains'}, 'the network at home stays reachable')
@@ -541,8 +641,11 @@ class ExceptTests(base.Case):
         self.connect('One', mode='except', direct_domains=['bank.example'])
         self.sessions[-1].log.clear()
         self.ok('save_options', hide_address=True)
-        until(lambda: self.sessions[-1].options.mode == 'all' and self.sessions[-1].held)
-        self.assertEqual((self.sessions[-1].log, self.view()['phase']), (['change'], 'connected'), 'without a new search')
+        until(lambda: self.sessions[-1].loaded.mode == 'all' and self.sessions[-1].closes)
+        until(lambda: self.view()['phase'] == 'connected')
+        self.assertEqual(self.sessions[-1].log, [], 'without a new search')
+        self.ok('save_options', hide_address=False)
+        until(lambda: self.sessions[-1].loaded.mode == 'except')
 
 
 class ExceptSearchTests(auto.Case):
@@ -553,7 +656,7 @@ class ExceptSearchTests(auto.Case):
         for wish, mode in ((dict(hide_address=True), 'all'), (dict(hide_address=False, country='NL'), 'except')):
             with self.subTest(**wish):                          # A country alone is no wish to hide from one's own bank.
                 self.assertEqual(self.start(allow_public=True, **wish)['result'], dict(way='public'))
-                self.assertEqual(self.sessions[-1].options.mode, mode)
+                self.assertEqual(self.sessions[-1].loaded.mode, mode)
                 self.ok('stop')
                 self.phase('stopped')
 

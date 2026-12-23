@@ -71,7 +71,7 @@ class Guests:
 
     def _put(self, core, nodes, options):
         """Another document for the running core. The route is the same before and after it."""
-        options = self._hosted(nodes, options)
+        options = self._hosted(nodes, self.strict(options))
         with self._lock:
             self._epoch += 1                        # What was asked meanwhile may belong to either document.
         config = self._config(core, nodes, options)
@@ -81,5 +81,6 @@ class Guests:
         else:
             core.controller.load(self._builder().encode(dict(config, **{'mixed-port': self.port})))
         core.listen(self.port)
-        if self._current or self.closes:
-            core.controller.select(OPEN, self._current or REJECT)
+        current = self._current if self._current and self._still(self._current, options) else None
+        if current or self.closes:
+            core.controller.select(OPEN, current or REJECT)

@@ -420,7 +420,7 @@ class Hiding(Case):
     def still_protected(self):
         self.assertEqual([len(self.sessions), self.sessions[0].log.count('stop')], [1, 0], 'the connection has not ended')
         self.assertEqual([write for write in self.adapter.writes if not write], [], 'the system proxy was given back')
-        self.assertTrue(self.sessions[0].serving() and self.sessions[0].kill_switch)
+        self.assertTrue(self.sessions[0].serving() and self.sessions[0].closes)
         self.assertNotIn('Leaky', [node.name for node in self.sessions[0].nodes])
         self.assertNotIn('Home', [node.name for node in self.sessions[0].nodes])
 

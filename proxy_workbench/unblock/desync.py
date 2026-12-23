@@ -231,7 +231,8 @@ class Resolver:
         return self._public(await self._ask_system(name))
 
     def _public(self, found):
-        public = tuple(item for item in found if ipaddress.ip_address(item).is_global)
+        from .pins import public as is_public
+        public = tuple(item for item in found if is_public(item))
         return public if self._mixed or len(public) == len(tuple(found)) else ()
 
     async def _ask_system(self, name):

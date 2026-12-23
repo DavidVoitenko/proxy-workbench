@@ -113,8 +113,8 @@ not_eligible not_encrypted not_found not_needed not_owned not_running not_starte
 nothing_to_change nothing_to_merge nothing_to_report nothing_to_restore nothing_to_share nothing_worked off offline
 old_address_gone one_owner openssh_required ordinary_user_required other_country other_vpn own_not_encrypted
 own_proxies_unavailable own_server_forges own_silent pac_in_use passed_here password_error password_required
-pkexec_missing plan_not_found plan_outdated plan_required platform_mismatch port_busy port_conflict port_in_use
-port_map_failed port_requires_admin port_unavailable power ppp_disconnected ppp_status precheck_failed
+past_stopped pkexec_missing plan_not_found plan_outdated plan_required platform_mismatch port_busy port_conflict
+port_in_use port_map_failed port_requires_admin port_unavailable power ppp_disconnected ppp_status precheck_failed
 private_conf_required private_key_stdin_required private_storage_unavailable probe_inconclusive problem
 profile_without_proxy program_changed program_missing program_not_connected program_not_found program_start_failed
 program_too_large protocol_not_offered proxies_running_low proxy_address_refused proxy_busy proxy_certificate
@@ -131,41 +131,39 @@ rotation_check rotation_declined rotation_exit rotation_host rotation_in_progres
 rotation_invalid rotation_link rotation_link_http rotation_loop rotation_method rotation_off rotation_private
 rotation_record_unreadable rotation_record_unwritable rotation_unfinished rotation_with_cache route_already_present
 same_country same_server scan_of_another_server scope_changed second_server_seen server_ambiguous server_error
-server_forged server_in_chain server_not_found server_not_running server_silent server_unavailable
-serversignature session session_busy session_required settings_changed shield_on shows_address
-sign_in_first signature
+server_forged server_in_chain server_not_found server_not_running server_silent server_unavailable serversignature
+session session_busy session_required settings_changed shield_on shows_address sign_in_first signature
 single_profile_and_service_required site_captcha site_country site_error site_rate_limited site_refused
 site_refuses_all site_stopped_opening site_unclear site_unreachable sites_not_open sni_blocked socks4
-socks4_unsupported socks_local_only source_empty ssh_auth_failed ssh_storage ssh_unavailable stage
-stale_preview stale_review start_failed state stop_first stopped storage_failed store_locked subdomain_required
-subscription_empty subscription_failed subscription_link success summary_from_future summary_invalid
-summary_mismatch summary_not_saved summary_outdated summary_unavailable summary_untrusted switch_failed
-switch_requires_consent system_proxy_changed system_proxy_failed system_proxy_needs_open_port
-system_proxy_restored system_proxy_unsupported system_timeout system_tool_missing systemd_required task_expired
-tcp_node_required telegram_proxy telegram_storage_failed terms_required threshold_too_low throttled timeout tls
-tls_failed tls_intercepted token_missing too_large too_large_for_qr too_many_attempts too_many_bridges
-too_many_devices too_many_domains too_many_entries too_many_files too_many_guests too_many_nodes too_many_ports
-too_many_reports too_many_rows too_many_sites too_many_subscriptions too_many_users tor_already_running
-tor_bootstrap_timeout tor_changed tor_circuits_remain tor_config_rejected tor_control_refused tor_failed
-tor_geoip_missing tor_identity_pause tor_invalid tor_missing tor_not_allowed tor_not_ready tor_not_running
-tor_outdated tor_ready tor_running tor_signature_invalid tor_start_failed tor_start_timeout transfer_incomplete
-transport_failed transport_missing truncated tun_failed tunnel_closed tunnel_not_ready tunnel_start_failed
-turn_algorithm_unsupported turn_auth_failed turn_bad_request turn_bad_response turn_capacity turn_credentials_required
-turn_downgrade turn_family_unsupported turn_forbidden turn_lost turn_needs_udp_node turn_peer_forbidden turn_quota
-turn_redirect turn_server_error turn_tls_failed turn_transport_unsupported turn_unreachable unapproved_exit
-unavailable unknown unknown_action unknown_client unknown_device unknown_export unknown_format unknown_node
-unknown_provider unknown_resolver unknown_service unknown_source unknown_task unlisted unreachable unsafe_binary
-unsafe_path unsafe_permissions unsafe_storage unsupported_amnezia unsupported_chain unsupported_cipher
-unsupported_command unsupported_ech unsupported_encryption unsupported_field unsupported_flow unsupported_key_file
-unsupported_link unsupported_node unsupported_obfs unsupported_pin unsupported_platform unsupported_plugin
-unsupported_protocol unsupported_scheme unsupported_security unsupported_settings unsupported_system unsupported_tls
-unsupported_transport unsupported_type unsupported_version until untrusted_version unverified up upload_damaged
-upload_incomplete upload_missing upload_out_of_order user_exists user_not_found vault_locked vault_unavailable
-vpn_is_on warp_account_gone warp_amnezia_incompatible warp_invalid_account warp_invalid_response warp_no_endpoint
-warp_not_allowed warp_rate_limited warp_rejected warp_storage warp_unavailable warp_unreachable watch_failed
-weak_password weak_secret whitelist_off whitelist_only whitelist_unclear windows_check_unavailable withdrawn
-wizard_changed wizard_file_damaged wizard_file_newer write_failed wrong_answer wrong_checksum wrong_code
-wrong_password wrong_step wrong_version
+socks4_unsupported socks_local_only source_empty ssh_auth_failed ssh_storage ssh_unavailable stage stale_preview
+stale_review start_failed state stop_first stopped storage_failed store_locked subdomain_required subscription_empty
+subscription_failed subscription_link success summary_from_future summary_invalid summary_mismatch summary_not_saved
+summary_outdated summary_unavailable summary_untrusted switch_failed switch_requires_consent system_proxy_changed
+system_proxy_failed system_proxy_needs_open_port system_proxy_restored system_proxy_unsupported system_timeout
+system_tool_missing systemd_required task_expired tcp_node_required telegram_proxy telegram_storage_failed
+terms_required threshold_too_low throttled timeout tls tls_failed tls_intercepted token_missing too_large
+too_large_for_qr too_many_attempts too_many_bridges too_many_devices too_many_domains too_many_entries too_many_files
+too_many_guests too_many_nodes too_many_ports too_many_reports too_many_rows too_many_sites too_many_subscriptions
+too_many_users tor_already_running tor_bootstrap_timeout tor_changed tor_circuits_remain tor_config_rejected
+tor_control_refused tor_failed tor_geoip_missing tor_identity_pause tor_invalid tor_missing tor_not_allowed
+tor_not_ready tor_not_running tor_outdated tor_ready tor_running tor_signature_invalid tor_start_failed
+tor_start_timeout transfer_incomplete transport_failed transport_missing truncated tun_failed tunnel_closed
+tunnel_not_ready tunnel_start_failed turn_algorithm_unsupported turn_auth_failed turn_bad_request turn_bad_response
+turn_capacity turn_credentials_required turn_downgrade turn_family_unsupported turn_forbidden turn_lost
+turn_needs_udp_node turn_peer_forbidden turn_quota turn_redirect turn_server_error turn_tls_failed
+turn_transport_unsupported turn_unreachable unapproved_exit unavailable unknown unknown_action unknown_client
+unknown_device unknown_export unknown_format unknown_node unknown_provider unknown_resolver unknown_service
+unknown_source unknown_task unlisted unreachable unsafe_binary unsafe_path unsafe_permissions unsafe_storage
+unsupported_amnezia unsupported_chain unsupported_cipher unsupported_command unsupported_ech unsupported_encryption
+unsupported_field unsupported_flow unsupported_key_file unsupported_link unsupported_node unsupported_obfs
+unsupported_pin unsupported_platform unsupported_plugin unsupported_protocol unsupported_scheme unsupported_security
+unsupported_settings unsupported_system unsupported_tls unsupported_transport unsupported_type unsupported_version
+until untrusted_version unverified up upload_damaged upload_incomplete upload_missing upload_out_of_order user_exists
+user_not_found vault_locked vault_unavailable vpn_is_on warp_account_gone warp_amnezia_incompatible
+warp_invalid_account warp_invalid_response warp_no_endpoint warp_not_allowed warp_rate_limited warp_rejected
+warp_storage warp_unavailable warp_unreachable watch_failed weak_password weak_secret whitelist_off whitelist_only
+whitelist_unclear windows_check_unavailable withdrawn wizard_changed wizard_file_damaged wizard_file_newer
+write_failed wrong_answer wrong_checksum wrong_code wrong_password wrong_step wrong_version
 '''.split())
 
 
@@ -357,8 +355,10 @@ class Jobs:
         self._loop, self._clock = loop, clock
         self._lock, self._rows = threading.RLock(), OrderedDict()
 
-    def start(self, action, work, *, key=None):
-        """Run `await work(job)`. The same `key` never runs twice at once."""
+    def start(self, action, work, *, key=None, begun=None):
+        """Run `await work(job)`. The same `key` never runs twice at once. `begun()` is called when nothing refuses it any
+        more, before the first step and before the answer to the request.
+        """
         job = Job(action, key or action)
         with self._lock:
             running = [row for row in self._rows.values() if row.state == 'running']
@@ -366,6 +366,8 @@ class Jobs:
                 raise UnblockError('busy')
             self._rows[job.id] = job
         try:
+            if begun is not None:
+                begun()
             job.future = self._loop.submit(self._run(job, work))
         except BaseException:
             self._finish(job, 'failed', 'disabled')
@@ -472,6 +474,7 @@ class Action:
     wait: bool = False
     local: bool = False             # needs only the saved list, so the owner of the folder is not asked
     key: str | None = None          # jobs with one key never run together
+    begun: object = None            # for a job: what counts from the request on, see `Jobs.start`
 
 
 ACTIONS = {}
@@ -484,9 +487,9 @@ def action(name, /, *, local=False, **fields):
     return register
 
 
-def job(name, /, *, wait=False, key=None, **fields):
+def job(name, /, *, wait=False, key=None, begun=None, **fields):
     def register(function):
-        ACTIONS[name] = Action(name, function, fields, job=True, wait=wait, key=key)
+        ACTIONS[name] = Action(name, function, fields, job=True, wait=wait, key=key, begun=begun)
         return function
     return register
 
@@ -528,7 +531,8 @@ def perform(service, chosen, fields):
     """The answer of an action without `ok`. A job that has to wait keeps the request, but not forever."""
     if not chosen.job:
         return chosen.call(service, **fields) or {}
-    row = service.jobs.start(chosen.name, lambda row: chosen.call(service, row, **fields), key=chosen.key)
+    row = service.jobs.start(chosen.name, lambda row: chosen.call(service, row, **fields), key=chosen.key,
+                             begun=chosen.begun and (lambda: chosen.begun(service, **fields)))
     if not chosen.wait or not service.jobs.wait(row, WAIT):
         return dict(job=row.id)
     return answer(row)

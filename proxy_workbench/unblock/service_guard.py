@@ -86,7 +86,7 @@ class Guard:
         # The own server that is of no use now: (name, time, why). None: it does not answer. 'sites': it does, and a
         # needed site stays closed. 'address': the wish to hide the address is not kept.
         self.silent = None
-        self.holds = False                      # The protection keeps the connection closed, see `Connection.hold`.
+        self.holds = False                      # The protection keeps the connection closed, see `service_promise.Promise.back`.
         self.left = None                        # When a server was left because it forged certificates.
         self.gate.forget()
 
@@ -183,7 +183,7 @@ class Guard:
             own = current['source'] == 'personal'
             # "Always hide" would be no such thing if the browser went on by itself when the server dies.
             self.holds = own and self._asks(connection)
-            connection.hold()
+            connection.look()
             if own and self.silent and self.silent[2] != 'sites':
                 self._back()
             if own and connection.alone(self.may()):
@@ -195,11 +195,12 @@ class Guard:
         if not connection.steady() or current is None or connection.door:
             return                              # Two servers are proved first, and until then nobody else gets in.
         # In another network the same server may stand at home, and then sites see the address of the person.
-        wish = (self._service.network(), *(connection.settings[name] for name in ('mode', 'hide_address', 'device')))
+        hide = connection.settings['hide_address'] or self._service.promise.hidden()
+        wish = (self._service.network(), hide, *(connection.settings[name] for name in ('mode', 'device')))
         if (current['id'], wish) != (self._ident, self._wish):      # The same server can be asked for more than before.
             self._stop()
             self._ident, self._wish = current['id'], wish
-            self._due = now + (0 if connection.settings['hide_address'] else FIRST)
+            self._due = now + (0 if hide else FIRST)
             self.seen = {name: row for name, row in self.seen.items() if row['id'] == self._ident}
         if now >= self._due and (self._task is None or self._task.done()):
             self._due = now + PERIOD
@@ -287,16 +288,16 @@ class Guard:
     async def _address(self, ident, again=False):
         """A start without the search measures the address here. The search does it itself, and more often."""
         auto, connection = self._service.auto, self._service.connection
-        settings, known = connection.settings, auto.hidden(ident)
+        known, hide = auto.hidden(ident), connection.settings['hide_address'] or self._service.promise.hidden()
         if auto.active:
             return auto.again() if again else None
-        if not again and 'address' in self.seen and (known or known is False and not settings['hide_address']):
+        if not again and 'address' in self.seen and (known or known is False and not hide):
             return
         hides = await self.proved(partial(auto._measure, again))
         while connection.session is not None and (connection.starting or connection._turn.locked()):
             await asyncio.sleep(.05)            # The system proxy is being set, for example. That is no reason to let go.
         session, settings = connection.session, connection.settings
-        if session is None or hides or not settings['hide_address']:
+        if session is None or hides or not (settings['hide_address'] or self._service.promise.hidden()):
             return
         if auto._exit[0] != ident or (session.state()['current'] or {}).get('id') != ident:
             self._due = 0.0                     # The answer was about something else. `tick` asks again.
@@ -369,7 +370,7 @@ class Guard:
         self._ident = None                      # Should it come back, it is asked again.
         if not others:                          # We end it, so nothing goes on past it until the person decides.
             self.holds = True
-            connection.hold()
+            connection.look()
         await connection.without(ident, settings, others)
         if not others:
             connection.code = 'server_forged'   # Nothing is left, and the page has to say why.
@@ -439,7 +440,7 @@ class Guard:
             if why is None:                     # The other reasons have been told already.
                 self._service.event('own_silent', name)
         self.holds = True
-        connection.hold()
+        connection.look()
         return False
 
     def answers(self):
@@ -478,7 +479,7 @@ class Guard:
 
     def closed(self, session):
         """Whether the page may say that nothing goes past a connection that does not work now."""
-        return session.kill_switch or getattr(session, 'held', False)
+        return session.closes
 
     # For the page
 

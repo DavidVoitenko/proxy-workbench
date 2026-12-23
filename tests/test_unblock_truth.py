@@ -84,7 +84,11 @@ class HideTests(auto.Case):
             return await report(found, SimpleNamespace(dated=False))
         with mock.patch.object(service_auto.Auto, '_look', look):
             self.assertEqual(self.start(allow_public=True, hide_address=True, system_proxy=True)['code'], 'nothing_worked')
-        self.assertEqual((self.view()['phase'], self.view()['reason'], self.led), ('stopped', 'sign_in_first', False))
+        # The page of the network opens only when the person has disconnected, and the page of the application says that.
+        self.assertEqual((self.view()['phase'], self.view()['reason'], self.led), ('blocked', 'sign_in_first', True))
+        self.ok('stop')
+        self.phase('stopped')
+        self.assertFalse(self.led)
 
     def test_a_tick_while_connected_without_a_server_closes_at_once(self):
         self.bypass.add(desync.DEFAULTS[0].name)

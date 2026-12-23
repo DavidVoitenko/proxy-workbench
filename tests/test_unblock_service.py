@@ -32,7 +32,7 @@ from unittest import mock
 
 from proxy_workbench import pace, system_proxy
 from proxy_workbench.unblock import (controller, runtime, seed, server, service, service_auto, service_exit,
-                                     service_guard, service_jobs, service_truth)
+                                     service_guard, service_jobs, service_promise, service_truth)
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -72,17 +72,19 @@ class Adapter:
         return True
 
 
-class Session:
+class Session(runtime.Ruled):
     """What `Connection` uses of `runtime.Session`. Nodes answer when their name is in `alive`."""
-    alive, gate, answer, held = set(), None, 'auth', False
+    alive, gate, answer, rule, component = set(), None, 'auth', None, True
 
     def __init__(self, kill_switch, on_event):
         self.kill_switch, self.on_event, self.port, self._instance = kill_switch, on_event, 41234, 'one'
         self.nodes, self.phase, self.chosen, self.now, self.system, self.log = (), 'off', None, None, None, []
+        self.options = None
         self._op, self.open_port, self.failure, self.code = threading.RLock(), True, 'timeout', None
         self.waits = lambda: False
 
     def start(self, nodes, options):
+        self._needs_core(nodes)
         self.phase, self.nodes, self.options = 'starting', tuple(nodes), options
         self.log.append('start')
         if self.gate is not None:
@@ -91,15 +93,38 @@ class Session:
             self.settle()
         return self.state()
 
+    def _needs_core(self, nodes):
+        if not self.component and [node.key for node in nodes] != [service_promise.CLOSED.key]:
+            raise UnblockError('core_missing')
+
+    @property
+    def held(self):
+        return self.closes
+
+    @property
+    def loaded(self):
+        """The options as the document of the core has them."""
+        return self.strict(self.options)
+
     def settle(self):
-        good = [node for node in self.nodes if node.name in self.alive]
+        """What the real one does by the same rule, see `runtime.Ruled`."""
+        if not self.nodes and self.rule is not None and not self.rule.back():
+            self.nodes, self.options = (service_promise.CLOSED,), self.options and replace(self.options, mode='all')
+        answers = [node for node in self.nodes if node.name in self.alive]
+        good = [node for node in answers if self.permitted(node, self.options)]
         pinned = [node for node in good if node.key[:16] == self.chosen]
-        self.now = (pinned or good or [None])[0]
+        before, self.now = self.now, (pinned or good or [None])[0]
         self.phase = 'on' if good or not self.nodes else 'no_node'     # Without nodes only the bypass works.
-        if self.now:
+        self.code = 'exit_unproven' if answers and not good else None
+        if self.now and self.now is not before:
             self.on_event(dict(event='node_found', name=self.now.name))
 
+    def look(self):
+        if self.phase in ('on', 'no_node') and self.options is not None:
+            self.settle()
+
     def reload(self, nodes, options, finish=False):
+        self._needs_core(nodes)
         self.nodes, self.options = tuple(nodes), options
         self.log.append('reload')
         self.settle()
@@ -108,6 +133,7 @@ class Session:
     def change(self, **options):
         self.options = replace(self.options, **options)
         self.log.append('change')
+        self.look()
         return self.state()
 
     def select(self, ident):
@@ -146,7 +172,7 @@ class Session:
                     traffic=dict(up_total=3, down_total=4))
 
     def serving(self):
-        return self.phase == 'on' or (self.kill_switch or self.held or self.waits()) and self.phase != 'off'
+        return self.phase == 'on' or (self.closes or self.waits()) and self.phase != 'off'
 
     def credentials(self):
         return None
@@ -178,7 +204,11 @@ class Case(unittest.TestCase):
                 self.service.exits.keep(way, self.exits.get(way[-1].name, f'of {way[-1].name}'))
 
         async def own(exits):
-            return self.exits.get(None, 'my own')
+            found, auto = self.exits.get(None, 'my own'), exits._service.auto
+            if type(found) is str:
+                found = service_auto.Address(found)
+            auto._direct = (exits._service.network(), found) if found is not None else auto._direct
+            return found
         for name, stand_in in (('_apart', lambda exits, ways, *_: prove(ways)), ('own', own),
                                ('_beside', lambda exits, session, ways: prove(ways))):
             self.enterContext(mock.patch.object(service_exit.Exits, name, stand_in))
@@ -693,7 +723,7 @@ class ConnectionTests(Case):
         until(lambda: len(session.nodes) == 2)
         self.ok('start', system_proxy=False, mode='blocked', domains=['example.org'], kill_switch=True)
         until(lambda: session.options.mode == 'blocked')
-        self.assertEqual((session.options.domains, session.kill_switch), (('example.org',), True))
+        self.assertEqual((session.options.domains, session.closes), (('example.org',), True))
         self.assertEqual(self.act('start', mode='blocked', domains=[])['code'], 'domains_required')
         self.ok('remove', ids=[row['id'] for row in self.ok('state')['nodes']])
         self.phase('stopped')

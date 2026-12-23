@@ -10,12 +10,13 @@ from contextlib import suppress
 from dataclasses import replace
 from functools import partial
 import ipaddress
+import secrets
 import sys
 import time
 
-from .model import Node, UnblockError
+from .model import UnblockError
 from .service_jobs import Reported, blocking, code_of
-from .service_truth import keeps_closed, sealed
+from .service_promise import CLOSED, hidden
 
 
 # `use_tor` lets a search download and use Tor. `use_warp` is the person's acceptance of Cloudflare's terms.
@@ -63,8 +64,6 @@ def everywhere(settings):
 
 #: Seconds until a closed session asks the servers of the person again.
 AGAIN = 60.0
-#: A server that nobody has: nothing listens there. A session with it alone lets nothing through.
-CLOSED = Node.build(dict(type='trojan', server='127.0.0.1', port=1, password='-'), '-')
 
 
 def broken_promise(settings):
@@ -87,7 +86,7 @@ class Connection:
         self._service, self.session, self._turn = service, None, asyncio.Lock()
         self.generation, self.starting, self.stopping = 0, False, False
         self.settings, self.wants_system, self._retry = dict(OPTIONS), False, 0.0
-        self._wanted = self.settings                # What the last start asked for, while it is still in progress.
+        self._wanted = None                         # What the last start or search asked for.
         self.code = self.reason = None              # Why the last start failed.
         self._refused = False                       # The system or the person said no to the proxy settings.
         self._helper = self._system = self._pinned = self._seen = None
@@ -101,6 +100,7 @@ class Connection:
         self._opening = False                       # The first way is open, but not yet the one that was asked for.
         self._own = False                           # A server of the person carried the traffic last.
         self._parted = False                        # The person has taken the last one away himself.
+        self._card = False                          # The session was given a card for the whole computer last.
         self._shut = ()                             # Two servers in a row that were closed by the protection.
         self.extras, self._ask_again = None, 0.0    # What the running session got from `service_rules`.
         self.holding = False                        # The session has no server yet and keeps everything closed.
@@ -220,9 +220,10 @@ class Connection:
 
     # Commands, called by request threads
 
-    def start(self, settings, changes=None):
-        """Start or replace the settings of a running session. `changes` are the choices to remember."""
-        settings = sealed(settings)
+    def start(self, settings, changes=None, pressed=None):
+        """Start or replace the settings of a running session. `changes` are the choices to remember, `pressed` is what the
+        person has asked for.
+        """
         chosen = self._service.private.get('selected')
         if not (settings['allow_public'] or settings.get('only') or settings.get('without_server')):
             if self.session is not None and self.settings['allow_public'] and not settings['chain']:
@@ -245,6 +246,7 @@ class Connection:
         self._service.save_options(changes or {})
         self._service.sites.forget(self._service.sites.wanted(settings))    # A click asks for a fresh look.
         self._service.exits.forget()
+        self._service.promise.press(pressed or {}, once=bool(settings.get('once')))
         self.begin(settings)
 
     def check(self, settings):
@@ -272,12 +274,11 @@ class Connection:
         self._wanted = dict(settings)
         self.generation += 1
         self.starting = True
-        pressed = self._service.returning is None and (not settings.get('ladder') or self._service.auto.pressed)
-        self._service.loop.submit(self._start(self.generation, dict(settings), pressed))
+        self._service.loop.submit(self._start(self.generation, dict(settings)))
         self._service.wake()
 
     async def _withdraw(self):
-        await self.stop()
+        await (self.give_up() if self.closes() else self.stop())
         self.code = 'public_nodes_need_consent'
         self._service.event(self.code)
 
@@ -327,7 +328,7 @@ class Connection:
             saved = self._service.options()
             if self._keys(saved) <= self._used:
                 return False
-            settings = dict(sealed(everywhere(saved)), system_proxy=settings['system_proxy'], once=settings.get('once'),
+            settings = dict(everywhere(saved), system_proxy=settings['system_proxy'], once=settings.get('once'),
                             **{name: settings[name] for name in REACHED if name in settings})
         self.generation += 1
         self._service.loop.submit(self._start(self.generation, settings))
@@ -395,86 +396,98 @@ class Connection:
         self._own, self._spare = True, False
         return self.renew()
 
-    def hold(self):
-        """Turn the one lock that keeps the way past a connection without a server closed. Nothing else may turn it.
-
-        The kill switch is what the person has set. This lock is what we have promised: the address stays hidden
-        (`sealed`), or the protection keeps the connection closed, because strangers may not replace the person's
-        server before an answer, or because the last server has forged sites. It goes with the last reason and with
-        the session, so after "stop" nothing is closed.
-        """
+    def look(self):
+        """Something that the rule depends on has changed. The session asks it now."""
         if self.session is not None:
-            self.session.held = self.promised(self.settings)
+            self.session.look()
 
-    def promised(self, settings):
-        """Whether these settings, or the protection, ask for a closed internet while no server works."""
-        return bool(settings.get('sealed')) or self._service.guard.holds
+    def closes(self):
+        """Whether nothing may go past a connection that has ended, or that has no server: see `service_promise`.
 
-    def keeps(self, settings):
-        """The same with the kill switch: whether nothing may go past a connection that has ended or was closed."""
-        return self.promised(settings) or bool(settings['kill_switch'])
-
-    async def seal(self, settings):
-        """Give the wishes "always hide my address" and "stay offline" to the connection at once, or take them back.
-
-        With the first one nothing goes past it from now on, also while the first server is still being looked for.
+        When the application itself ends, everything goes back: nobody would be left to open the internet again.
         """
-        async with self._turn:
-            if not self.stopping:
-                await self._seal(settings)
+        return not self._service._closed and not self._service.promise.back()
 
-    async def _seal(self, settings):
-        wish = bool(settings.get('sealed'))
-        if self.session is None:
-            if wish and settings['system_proxy']:       # Else nothing of this computer is led to the port to be closed there.
-                await self._begin_closed(settings)
-        elif self.holding and not self._empty and (wish or settings['kill_switch']):
-            await self._close(settings, self.captured())        # What is left of an attempt that has been replaced by another wish.
-        elif not self.holding and (self.settings.get('without_server') and (wish or settings['kill_switch']) or wish and (
-                self.settings['mode'] == 'blocked' or self._service.auto.hidden(
-                    (self.session.state()['current'] or {}).get('id')) is False)):
-            # The sites see the address of the person now, and that has just been forbidden.
+    def _card_closes(self):
+        """The lock that comes with the card for the whole computer when the person has said nothing about it."""
+        return bool(self.settings['device'] and self.settings['kill_switch'] and
+                    'kill_switch' not in self._service.private.get('options', {}))
+
+    @staticmethod
+    def _leads(settings):
+        """Whether programs of this computer are sent to our port, or through our network card."""
+        return bool(settings.get('system_proxy') or settings.get('device'))
+
+    async def obey(self, wanted=None):
+        """What the rule asks for and the session cannot do alone: to be there, and to look for a server.
+
+        Called when a wish has been saved and once a second. A start that began before the wish begins anew. `wanted` are
+        the settings of a search that is about to begin.
+        """
+        self.look()
+        if not self.closes() or self.stopping:
+            return
+        if self.starting and self.session is None and self._wanted and not self._wanted.get('ladder'):
+            self.generation += 1
+            return await self._start(self.generation, dict(self._wanted))
+        async with self._turn:
+            if not self.stopping and self.closes():
+                # Before the first press of this run nobody has asked for anything but the saved choices.
+                # Without a start of this run nobody waits for a server here: a press or the return after a restart does.
+                await self._obey(wanted or self._wanted or {**self._service.options(), 'ladder': True})
+
+    async def _obey(self, settings):
+        if self.session is None or self.session.state()['state'] == 'off':
+            if self._leads(settings):
+                await self._stay(settings)
+        elif self.settings.get('without_server') and not self.holding:
+            # Its only way was the direct one. From here on a server is wanted.
+            saved = {**self._service.options(), **self._service.promise.options()}
             await self._bypass(False)
-            await self._close(settings, self.captured())
-            self._later = 0.0                   # A server of the person may take over at once.
+            await self._close({**everywhere(saved), **{name: self.settings[name] for name in ('system_proxy', 'once', *REACHED)
+                                                       if name in self.settings}}, self.captured())
+            self._later = 0.0                   # One of the person may take over at once.
         else:
-            session, closed = self.session, self.session.kill_switch or self.session.held
-            self.settings = {**self.settings, 'sealed': wish, 'kill_switch': settings['kill_switch']}
-            session.kill_switch = self.settings['kill_switch']
-            self.hold()
-            change = {}
-            if wish and self.settings['mode'] == 'except':      # The exceptions would see the address as well.
-                self.settings, change = {**self.settings, 'mode': 'all'}, dict(mode='all')
-            if change or self.captured() and closed != (session.kill_switch or session.held):
-                try:                            # The process of the administrator holds the lock of the network card itself.
-                    await blocking(partial(session.change, **change))
-                except UnblockError:
-                    if change:                  # The exceptions are still there, so nothing may go on.
-                        await self._close(settings, self.captured())
+            self.look()
+        await self._lead(settings)
+
+    async def _lead(self, settings):
+        """A closed session closes nothing before the programs of this computer are sent to it."""
+        if self.session is not None and self.closes() and self._leads(settings) and not self._led():
+            self.wants_system = True
+            await self._switch()
+
+    def _led(self):
+        """Whether the programs of this computer are sent to us, or the person does not want that."""
+        return self._refused or self.captured() or self.wants_system and self._system is not None and (
+            time.monotonic() < self._retry or self._system.status()['state'] in ('active', 'starting', 'stopping'))
+
+    async def _stay(self, settings):
+        """The connection is over, and the rule does not give the direct way back: a session that lets nothing through."""
+        if self.session is None or self.session.state()['state'] == 'off':
+            if self.session is not None:
+                await self._drop()
+            await self._begin_closed(settings)
+        elif not (self.holding and self._empty):
+            await self._close(settings, self.captured())
 
     async def _begin_closed(self, settings):
         """A session without any server. The whole computer is asked for only together with one: a card would also close
         the search.
         """
-        now = {**settings, 'device': False, 'chain': [], 'use_desync': False, 'mode': 'all', 'strategy': 'auto'}
-        self.settings, self._left = now, None
+        now = {**settings, 'device': False, 'chain': [], 'pairs': [], 'only': None, 'use_desync': False, 'mode': 'all',
+               'strategy': 'auto', 'system_proxy': True}
+        self.settings, self._left, self._asked = now, None, {} if settings.get('ladder') else dict(settings)
         await self._open([CLOSED], self.options(now))
-        self.holding, self.wants_system = True, True
+        self.holding, self.wants_system, self._later = True, True, time.monotonic() + AGAIN
         await self._switch()
-        self._service._keep_way(settings)       # A restart of the computer must not end this wish in silence.
+        # A restart of the computer must not end this wish in silence.
+        self._service._keep_way({**settings, 'ladder': settings.get('ladder') or self._service.options()['auto']})
 
     @property
     def _empty(self):
         """Whether the session has no server at all, only the one that lets nothing through."""
         return {row['id'] for row in self.session.state()['nodes']} == {CLOSED.key[:16]}
-
-    async def shut(self, settings):
-        """Take every server away at once and let nothing out, for instance when the yes to strangers is gone."""
-        async with self._turn:
-            if self.session is not None and not self.stopping and not self._empty:
-                self.generation += 1
-                self.starting = False
-                await self._close(settings, self.captured())
 
     async def _close(self, settings, card):
         """Take every server away from the session, which goes on and lets nothing through.
@@ -486,21 +499,24 @@ class Connection:
         self._left, self.settings, self.holding, self._asked = None, now, True, dict(settings)
         self._later = time.monotonic() + AGAIN
         await self._reload([CLOSED], self.options(now, None, [CLOSED]))
+        await self._lead(settings)
 
-    async def _give_up(self, code, settings, card, pressed):
-        """After a first start in vain: end, or stay closed when the address must not become visible. A fault of this
-        computer is told and opens the way, but only as the answer to a press: nobody may be looking otherwise.
-        """
-        if not self.holding or pressed and not keeps_closed(code, None):
+    async def _give_up(self, code, settings, card):
+        """After a first start in vain: end, or stay closed when the address must not become visible."""
+        if self.session is None or not self.closes():
             return await self._end()
         if settings.get('ladder') or self._empty or code not in ('no_working_node', 'node_unavailable', 'auth', 'offline'):
-            try:
+            with suppress(UnblockError):        # Else the session stays as it is. It lets nothing through.
                 await self._close(settings, card)
-            except UnblockError:
-                if pressed:                     # Else the session stays as it is. It lets nothing through.
-                    await self._end()
         else:
             self.holding = False                # The session goes on asking the servers of the person.
+
+    async def give_up(self):
+        """The search has found nothing, or was given up. What the person has not ended himself stays closed."""
+        async with self._turn:
+            self.generation += 1
+            self.starting = False
+            await self._end()
 
     async def replace(self):
         """Choose the nodes again, because one of them no longer opens what the person needs."""
@@ -552,7 +568,7 @@ class Connection:
 
     # Steps on the loop
 
-    async def _start(self, generation, settings, pressed=False):
+    async def _start(self, generation, settings):
         async with self._turn:
             if generation != self.generation:
                 return
@@ -563,7 +579,8 @@ class Connection:
             fallback = not first and before.get('without_server') and not settings.get('without_server')
             asks = False
             try:
-                await self._seal(settings)      # First of all: from the press on nothing goes past, if that is the wish.
+                if self.closes():               # First of all: from the press on nothing goes past, if that is the wish.
+                    await self._obey(settings)
                 first, before = self.session is None or self.holding, self.settings
                 fallback = fallback and not first
                 await self._service.guard.ready(settings, lambda: self.stopping or generation != self.generation)
@@ -625,7 +642,7 @@ class Connection:
                 if first and asks and code in (*_NEXT, 'auth') and reason != 'clock_wrong' and (
                         generation == self.generation and await self._ask_first(steps[0][0], settings)):
                     code = None                 # The question on the page says it all.
-                elif gone and (self.promised(settings) or settings['kill_switch'] and not self._parted) and (held or not first):
+                elif gone and self.closes() and not self._parted and (held or not first):
                     # A subscription without servers must not show the address, least of all while nobody looks. And a
                     # server of the person that is gone is asked about like one that is silent.
                     await self._close(settings, card)
@@ -634,7 +651,7 @@ class Connection:
                         self._service.guard.helps()
                 elif first:
                     if generation == self.generation or not self.holding:
-                        await self._give_up(code, settings, held and card, pressed)     # Else a newer wish goes on with a closed internet.
+                        await self._give_up(code, settings, held and card)      # Else a newer wish goes on with a closed internet.
                 elif gone:
                     await self._end()
                 elif generation == self.generation:
@@ -666,7 +683,7 @@ class Connection:
             elif self._empty:                   # Closed from the start. Now it can hear the own server come back.
                 self.holding = False
                 await self._reload(nodes, options)
-            self.hold()
+            self.look()
             self.wants_system = settings['system_proxy'] and not settings['device'] and not self._refused
             await self._switch()
             await self._service.connected(self.session.port)
@@ -753,6 +770,21 @@ class Connection:
         account = ':'.join(self.door) + '@' if self.door else ''
         return f'http://{account}127.0.0.1:{self.session.port}'
 
+    async def prove(self):
+        """Another pair has its turn, or this one another network. Nobody gets in but the proof. False when none answers."""
+        async with self._turn:
+            if self.session is None or self.stopping or not self.settings.get('pairs'):
+                return False
+            if not self.door:
+                self.settings = {**self.settings, 'proving': f'proof-{secrets.token_hex(12)}'}
+                await blocking(partial(self.session.change, proving=self.settings['proving']))
+        end = time.monotonic() + 10
+        while self.session is not None and self.session.state()['state'] != 'on':
+            if time.monotonic() > end or self.stopping:
+                return False
+            await asyncio.sleep(.05)
+        return self.session is not None
+
     async def let_in(self):
         """The pair has proved itself. From now on every program gets in."""
         async with self._turn:
@@ -764,18 +796,24 @@ class Connection:
         nodes = await self._proven(nodes, options)
         await self._met(nodes)
         self.session, self.extras = self._service.session(self.settings), _extras(options)
-        self.hold()
+        self.session.rule = self._service.promise
+        self.session.kill_switch, self._card = self._card_closes(), bool(options.tun)
         return await blocking(self.session.start, nodes, options)
 
     async def _reload(self, nodes, options):
         nodes = await self._proven(nodes, options)
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
-            await blocking(system.disable)      # It was turned on for the owner's nodes only.
-        self.session.kill_switch, self.extras = self.settings['kill_switch'], _extras(options)
-        self.hold()
+            system.agree()                      # It was turned on for the owner's nodes only.
+        self.extras, self.session.kill_switch = _extras(options), self._card_closes()
         await self._met(nodes)
-        return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+        if self._card and not options.tun and self.closes() and not self._refused:
+            self.wants_system = True            # Before the card goes, or for a moment everything would go directly.
+            await self._switch()
+        try:
+            return await blocking(self.session.reload, nodes, options, finish=self._may_finish())
+        finally:
+            self._card = bool(options.tun)
 
     def _may_finish(self):
         """Whether open pages may end on the servers that the search leaves, unless they are no longer wanted."""
@@ -913,8 +951,11 @@ class Connection:
                 await blocking(system.enable, confirmed=True, allow_public=bool(agreed))
             except Exception as exc:
                 # The local port goes on working, and the page tells how to use it.
-                self.wants_system, self._refused = False, True
                 code, reason = code_of(exc, 'system_proxy')
+                if (reason or code) in ('gateway_unavailable', 'gateway_changed', 'not_running'):
+                    self._retry = 0.0           # The session has just closed or opened, and nobody has refused anything.
+                    return
+                self.wants_system, self._refused = False, True
                 if not self.stopping:       # A stop also ends an attempt that is still in progress.
                     self._service.event('system_proxy_failed', reason=reason or code)
                 await self._settled(told=True)
@@ -964,7 +1005,13 @@ class Connection:
 
     async def tick(self):
         """Once a second: changes made by another process, and the system proxy after an outage."""
-        if self.session is None or self._turn.locked() or self.stopping:
+        if self._turn.locked() or self.stopping:
+            return
+        if self.holding and self._service.promise.disconnected and not (self.starting or self._service.auto.running):
+            await self.give_up()                # Given up while it was being closed. Nothing stays closed for nobody.
+        if self.closes() and (self.session is None or self.settings.get('without_server') or not self._led()):
+            await self.obey()
+        if self.session is None:
             return
         self._owned()
         state, entries = self.session.state(), await blocking(self._service.entries)
@@ -1029,17 +1076,14 @@ class Connection:
         """The session is over without a request: the administrator's process of the VPN card is gone.
 
         Another one needs a question of the system, and that has to be an answer to the person. So the search for
-        another way ends here too. With "always hide my address" the browser at least stays closed.
+        another way ends here too. By the rule of `service_promise` the browser at least may stay closed.
         """
-        session, settings = self.session, self.settings
+        session = self.session
         await self._service.auto.leave()
         async with self._turn:
             if self.session is session and not self.starting:
                 await self._end()
                 self.code, self.reason = code, None
-                if self.keeps(settings) and settings['system_proxy']:
-                    with suppress(UnblockError):
-                        await self._begin_closed(settings)
 
     async def stop(self):
         self.generation += 1
@@ -1054,6 +1098,13 @@ class Connection:
             self.stopping = False
 
     async def _end(self):
+        """The connection is over. Whether the settings of the computer go back is a question of the rule."""
+        settings = (self.holding and self._asked) or self._wanted or self._service.options()
+        if not self.stopping and self.closes() and self._leads(settings):
+            return await self._stay(settings)
+        await self._drop()
+
+    async def _drop(self):
         session, helper = self.session, self._helper
         self.wants_system = False
         if session is not None:
@@ -1084,6 +1135,8 @@ class Connection:
             phase = 'checking' if self.starting or self._service.auto.running else 'blocked'
         elif row['state'] == 'starting' or self._opening or self.starting and row['state'] in ('no_node', 'offline'):
             phase = 'checking' if row['nodes'] else 'starting'
+        elif row['code'] == 'exit_unproven' and self.code is None and (self._service.exits.proving() or self._service.auto._unproved()):
+            phase = 'checking'              # A moment: what sites see behind this server in this network.
         else:
             phase = _PHASES.get(row['state']) or ('blocked' if self._service.guard.closed(session) else 'reconnecting')
         running, on = phase != 'stopped', phase == 'connected'
@@ -1121,10 +1174,14 @@ class Connection:
                          source=current['source']) if current else None,
             port=session.port if running and session is not None else None,
             system_proxy=ours, system_proxy_wanted=running and self.wants_system,
-            system_proxy_holder=system.get('holder'), kill_switch=settings['kill_switch'] or bool(settings.get('sealed')),
+            system_proxy_holder=system.get('holder'), kill_switch=self._keeps(settings, running),
             up=traffic.get('up_total', 0), down=traffic.get('down_total', 0),
             since=int(row['started_at']) if running and row and row['started_at'] else None,
             stopping=self.stopping, selected=self._service.private.get('selected'))
+
+    def _keeps(self, settings, running):
+        now = self._service.promise.options()
+        return bool(settings['kill_switch'] if not running else now['kill_switch'] or hidden(now) or self._card_closes())
 
     def _hidden(self, settings, way, current):
         """Whether sites see another address behind this connection: True, False, or None when it is not known."""

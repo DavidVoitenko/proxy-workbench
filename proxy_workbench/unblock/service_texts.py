@@ -231,6 +231,8 @@ TEXT = {
     'address_open': ('Скрывающего способа больше нет, поэтому включён обход без сервера. Сайты снова видят ваш настоящий адрес.',
                      'No way that hides you works any more, so the way without a server is on. '
                      'Sites see your real address again.'),
+    'past_stopped': ('Локальный прокси, который шёл мимо сервера, остановлен: вы выбрали скрывать адрес.',
+                     'A local proxy that went past the server was stopped: you have chosen to hide the address.'),
     'shows_address': ('Эта проверка идёт мимо сервера, и сайт увидит ваш адрес, а вы выбрали его скрывать. Повторите с --agree, если согласны.',
                       'This goes past the server, and the site would see your address, which you have chosen to hide. Repeat it with --agree if that is fine.'),
     'shield_on': ('Выбрана защита сильнее одного сервера, поэтому это подключение не началось. Сначала выберите обычную.',

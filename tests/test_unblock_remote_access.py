@@ -204,7 +204,7 @@ class Commands(unittest.TestCase):
     def test_the_ports_reach_the_connection_and_are_said(self):
         self.add()
 
-        def start(connection, settings, changes=None):
+        def start(connection, settings, changes=None, pressed=None):
             self.sent.append((settings, changes, connection.options(settings)))
             raise UnblockError('no_nodes')
         with mock.patch.object(service_connection.Connection, 'start', start), \
@@ -227,7 +227,7 @@ class Commands(unittest.TestCase):
         secret = self.data / 'password'
         secret.write_text(PASSWORD + '\n')
 
-        def start(connection, settings, changes=None):
+        def start(connection, settings, changes=None, pressed=None):
             session = connection._service.session(settings)
             self.sent.append((session.port, session.credentials(), connection.options(settings).lan))
             raise UnblockError('no_nodes')

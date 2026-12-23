@@ -56,6 +56,12 @@ class SystemProxy:
         """Whether the system may still point at the port on the promise of personal nodes only."""
         return self._promised and self.status()['state'] not in ('off', 'error')
 
+    def agree(self):
+        """The person has said yes to strangers since. The settings stay as they are: to give them back for a moment and take
+        them again would open the direct way for that moment.
+        """
+        self._promised = False
+
     def probe(self, port, personal=False):
         """Called by the switch every second. An exception returns the previous settings."""
         session = self.session

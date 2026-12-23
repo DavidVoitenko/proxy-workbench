@@ -86,6 +86,11 @@ class GuestTests(unittest.TestCase):
         made = self.build(f'{self.login}>!{self.guest.key}', nodes=[self.live, self.guest], password='secret')
         self.assertEqual(made['authentication'], ['workbench:secret', f'{self.login}:{self.login}'])
 
+    def test_a_guest_without_a_server_is_the_question_for_the_own_address(self):
+        made = self.build(self.login, nodes=[self.live])
+        self.assertEqual(made['rules'][0], f'IN-USER,{self.login},DIRECT')
+        self.assertEqual([proxy['name'] for proxy in made['proxies']], ['Live'], 'nobody else gets out directly')
+
     def test_a_route_that_is_still_being_proved_lets_only_the_question_in(self):
         for password, accounts in ((None, None), ('secret', ['workbench:secret', 'proof-0123456789:proof-0123456789'])):
             made = self.build(nodes=[self.live], proving='proof-0123456789', password=password)
@@ -96,7 +101,7 @@ class GuestTests(unittest.TestCase):
                 self.build(nodes=[self.live], proving=wrong)
 
     def test_what_is_no_login_or_no_node_is_refused(self):
-        for row in (f'x,MATCH>!{self.guest.key}', self.login, f'{self.login}>!nobody', f'short>!{self.guest.key}'):
+        for row in (f'x,MATCH>!{self.guest.key}', f'{self.login}>', f'{self.login}>!nobody', f'short>!{self.guest.key}'):
             with self.subTest(row), self.assertRaises(UnblockError):
                 self.build(row)
 
@@ -159,7 +164,7 @@ class GateTests(limited.Case):
         self.assertEqual(self.hidden(kill_switch=True)['result'], dict(way='public'))
         self.opens |= {'Leaky', 'Mute', 'Good'}
         self.opens.discard('First')
-        self.sessions[-1].phase = 'no_node'
+        base.Session.alive.discard('First')
         until(lambda: (self.view()['current'] or {}).get('name') == 'Good', 20)
         self.assertEqual(self.sessions[0].log.count('stop'), 0)
         self.never()
@@ -218,7 +223,7 @@ class GateTests(limited.Case):
         self.assertEqual(self.start(allow_public=True)['result'], dict(way='public'))
         self.assertEqual((self.proved, self.view()['current']['name']), ([], 'Leaky'))
         self.ok('save_options', hide_address=True)              # The wish comes while it carries the traffic.
-        until(lambda: 'Leaky' in self.proved or 'Leaky' not in [node.name for node in self.sessions[-1].nodes], 20)
+        until(lambda: self.sessions[-1].now is None, 20)
 
     def test_two_servers_in_a_row_are_measured_as_one(self):
         self.ok('add', text='\n'.join((link('Entry', 451), link('Home', 452, host='home.example.net'))))
@@ -262,7 +267,9 @@ class GateTests(limited.Case):
         self.assertEqual(self.hidden()['result'], dict(way='own'))
         self.assertEqual(self.view()['current']['name'], 'Home')
         self.exits[None], place[0] = '203.0.113.7', 'home'
-        until(lambda: 'Home' not in [node.name for node in self.sessions[-1].nodes], 20)
+        until(lambda: self.sessions[-1].now is None, 20)        # At once, and it stays so.
+        until(lambda: not self.service.auto.running and 'address_visible' in [code for _, code in self.steps().values()], 20)
+        self.assertIsNone(self.sessions[-1].now)
 
     def test_a_pair_that_proves_itself_is_not_asked_from_here(self):
         """The second server of such a pair must never hear from this computer, see `service_shield`."""

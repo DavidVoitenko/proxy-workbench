@@ -34,6 +34,7 @@ from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
+from .service_promise import Promise
 from .service_exit import Exits
 from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .service_many import Many
@@ -125,6 +126,7 @@ class Service:
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
         self.jobs = Jobs(self.loop)
+        self.promise = Promise(self)    # the one rule about what may be open
         self.connection, self.truth, self.exits = Connection(self), Truth(self), Exits(self)
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
@@ -243,7 +245,7 @@ class Service:
 
     def _left_connected(self):
         """Whether the application ended while connected."""
-        return self.application is not None and bool(self.private.get('resume'))
+        return self.application is not None and (bool(self.private.get('resume')) or not self.promise.back())
 
     async def _come_back(self):
         """Connect again after a restart of the application or of the computer, as the person left it.
@@ -253,7 +255,9 @@ class Service:
         asks for a password. Until then at least the browser is protected, and `truth` says that it is no more.
         """
         from .service_shield import LATER
-        connection, self.returning = self.connection, self.private.get('resume')
+        # What was closed by the rule comes back closed, and looks for a server with the saved choices.
+        connection, self.returning = self.connection, self.private.get('resume') or dict(action='start')
+        await connection.obey()
         try:
             for pause in self.returns:
                 await asyncio.sleep(pause)
@@ -261,10 +265,12 @@ class Service:
                     if await blocking(self.network):
                         break
                     await asyncio.sleep(1)
-                if (connection.session is not None or connection.starting or self.auto.active
+                if (connection.session is not None and not connection.holding or connection.starting or self.auto.active
                         or not self._left_connected()):
                     return
                 partly = self.options()['device']
+                if self.returning.get('without_server') and not self.promise.back():
+                    self.returning = dict(action='start')
                 reply = await blocking(self.act, {**self.returning, **(
                     dict(remember=False, device=False, system_proxy=True) if partly else {})})
                 self.coming = False         # From here on the connection itself says what it does.
@@ -692,8 +698,7 @@ class Service:
                 return await through(url)
             except UnblockError:
                 # A server can refuse on purpose, and the site of the list would then see who asks.
-                if strict or self.connection.session is not None and (
-                        self.connection.settings['hide_address'] or self.connection.settings['kill_switch']):
+                if strict or self.connection.session is not None and not self.promise.back():
                     raise
                 return await direct(url)
         return fetch
@@ -704,7 +709,7 @@ class Service:
         from .runtime import Session
         listen = settings.get('listen') or {}       # Other devices use the port, with a password.
         session = Session(self.data, port=listen.get('port') or self.private.get('port', 0),
-                          password=listen.get('password'), kill_switch=settings['kill_switch'],
+                          password=listen.get('password'), kill_switch=False,      # The rule decides, see `Ruled`.
                           on_event=self._session_event, timing=self._timing)
         session.waits = lambda: self.auto.waits
         return session
@@ -714,7 +719,10 @@ class Service:
             if self._shield is not None:
                 self._shield.invalidate()
             if self._auto is not None and row['event'] in ('offline', 'network_changed', 'woke'):
-                self._auto._direct = None
+                self._auto._direct = None       # The next network can have the same local address.
+                self.exits.moved()
+                self._auto.unmeasured()
+                self.guard.seen.pop('address', None)
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
@@ -885,6 +893,7 @@ class Service:
         changes = service_rules.one_wish(self.options(), changes)
         self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
+        self.promise.changed()
 
     def core(self):
         """The pinned core of this folder. It is verified again only after a file has changed or disappeared.
