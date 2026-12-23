@@ -227,7 +227,7 @@ final class ProxiesScreen extends Screen {
         }
         list = p.column(page);
         for (ProxyFinder.Proxy proxy : shown) add(proxy);
-        if (!searching && shown.size() > 1) p.second(page, t("proxies_all"), () -> copy(FINDER.text(), Lang.join(t("copied"), t("risk_copied"))));
+        if (!searching && shown.size() > 1) p.second(page, t("proxies_all"), () -> copy(FINDER.text()));
     }
 
     private void add(ProxyFinder.Proxy proxy) {
@@ -271,11 +271,9 @@ final class ProxiesScreen extends Screen {
     }
 
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */
-    private void copy(String text) { copy(text, t("copied")); }
-
-    private void copy(String text, String said) {
+    private void copy(String text) {
         ((ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
-        app.notice(said);
+        app.notice(text.indexOf('\n') < 0 ? t("copied") : Lang.join(t("copied"), t("risk_copied"))); // a whole list goes to another app
     }
 
     private void check(ProxyFinder.Proxy proxy) { agreed(t("check"), false, () -> asked(proxy)); }

@@ -252,7 +252,7 @@ export default {
     'help.faqTitle': 'Frequently Asked Questions',
     'help.faqSubtitle': 'Everything you need to know about proxies and privacy',
     'help.faq1Q': 'What is a proxy and why do I need it?',
-    'help.faq1A': "A proxy is somebody else’s computer that passes your requests on. A site sees its address instead of yours. But the owner of the proxy sees which sites you open, so do not enter passwords through free proxies.",
+    'help.faq1A': 'A proxy acts as an intermediary between your device and the internet. Websites see the proxy\'s IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.',
     'help.faq2Q': 'What is the difference between HTTP and SOCKS5?',
     'help.faq2A': 'HTTP/HTTPS proxies are designed for web browsers and websites. SOCKS5 handles TCP streams and DNS through the proxy. This local gateway does not implement SOCKS5 UDP ASSOCIATE, Telegram calls and games that require UDP are not supported here.',
     'help.faq3Q': 'Why do free proxies stop working after some time?',

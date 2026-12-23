@@ -22,7 +22,7 @@ Strangers run the free servers and proxies. We do not know them and cannot vouch
 | **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |
 | **Free proxy** | Its owner, a stranger, and your provider too: the link to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
 | **Paid proxy or VPN** | The seller, who also knows who paid. With a proxy without encryption, your provider too. | Whatever you would trust the seller with | Your bank and documents, unless you are sure of the seller |
-| **[Your own server](own-server.md)** | The hosting company sees where its traffic goes and knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
+| [**Your own server**](own-server.md) | The hosting company sees where its traffic goes and knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
 | **Without a server** | Your provider, as usual. | Everything you do on the ordinary internet, your bank included | Hiding your address: sites see it |
 
 Why not torrents: everybody who shares the same file sees the address of the server, and its owner gets the complaints. A torrent program may also go past the connection and show your own address.
@@ -62,6 +62,6 @@ If the page had the lock and the browser gave no warning, most likely nobody saw
 ## Where to find this in the app
 
 - **On the computer:** **Internet → All ways and settings → How safe is it?** The same link is in the question before free servers and below the list of proxies.
-- **On the phone:** **More → Help → How safe is it?**
+- **On an Android phone:** **More → Help → How safe is it?**
 
-Would you rather have no strangers at all? Take [a key from somebody you trust](i-have-a-key.md) or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
+Would you rather have no strangers at all? Take [a proxy or a VPN from somebody you trust](i-have-a-key.md), or set up [your own server](own-server.md). Which addresses the app itself asks is written in [Privacy](../privacy.md).
