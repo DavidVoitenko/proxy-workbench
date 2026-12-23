@@ -250,9 +250,9 @@ features:
   search: "Search the functions"
   found: "Functions found:"
   none: "Nothing matches."
-  map_heading: "What was tested, and where"
-  map_text: "A list of 196 improvements up to version 3.3.3 says where each one was tested. It is history, and in Russian."
-  map: "Open the list"
+  map_heading: "Every single function"
+  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
+  map: "Open the full list"
 
 download:
   title: "Download Proxy Workbench for Windows, Mac, Linux and Android"

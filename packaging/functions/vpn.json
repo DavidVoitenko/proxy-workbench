@@ -8,7 +8,7 @@
   "what_ru": "Программа читает текущие маршруты IPv4 и IPv6 и объясняет возможные конфликты.",
   "what_en": "Read the current IPv4 and IPv6 routes and see explanations of possible conflicts.",
   "where": "proxy-workbench vpn-conflicts --local",
-  "guide": "docs/vpn/vpn-conflicts.md",
+  "guide": "docs/vpn-conflicts.md",
   "guide_ok": true
  },
  {
@@ -20,7 +20,7 @@
   "what_ru": "Можно разобрать файл другой системы и сопоставить запланированные порты с настройками Workbench.",
   "what_en": "Analyse a saved export from another system and compare planned ports with Workbench settings.",
   "where": "proxy-workbench vpn-conflicts routes.json --data-dir DATA",
-  "guide": "docs/vpn/vpn-conflicts.md",
+  "guide": "docs/vpn-conflicts.md",
   "guide_ok": true
  },
  {
@@ -32,7 +32,7 @@
   "what_ru": "Тест показывает, кому принадлежат два порта временного компонента VPN и как ограничен доступ к ним.",
   "what_en": "The test checks ownership and access controls on the two ports of a temporary VPN core.",
   "where": "proxy-workbench vpn-port-windows --data DATA",
-  "guide": "docs/gateway/vpn-port-windows.md",
+  "guide": "docs/vpn-port-windows.md",
   "guide_ok": true
  },
  {
@@ -44,7 +44,7 @@
   "what_ru": "Собственный HTTPS-сервер может фиксировать адреса и получать отчёты DNS для сравнения подключений.",
   "what_en": "Your own HTTPS server can observe IP addresses and read DNS reports for connection comparisons.",
   "where": "proxy-workbench vpn-observe serve --origin ORIGIN --confirm-owned --bind IP --cert CERT --key FILE",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -56,7 +56,7 @@
   "what_ru": "Собственная служба измерений помогает проверить изменения IPv4, IPv6 и DNS при включении VPN.",
   "what_en": "Use your own measurement service to compare IPv4, IPv6 and DNS before and after VPN activation.",
   "where": "Источники → Замеры до и после подключения VPN → Снять до подключения → Снять после и сравнить",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -68,7 +68,7 @@
   "what_ru": "Можно связать два замера с одним системным профилем и подтвердить их вместе.",
   "what_en": "Tie two measurements to one system VPN profile and approve them together.",
   "where": "Источники → Замеры до и после подключения VPN → Разрешить два замера за один раз → Начать парную проверку",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -80,7 +80,7 @@
   "what_ru": "Два снимка подключения сравниваются с ожидаемыми адресами и настройками DNS.",
   "what_en": "Compare two connection snapshots with the expected addresses and DNS settings.",
   "where": "proxy-workbench vpn-leaks --before before.json --after after.json --policy policy.json",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -92,7 +92,7 @@
   "what_ru": "Можно проверить, изменились ли видимые браузеру адреса в одной вкладке.",
   "what_en": "See whether the addresses visible to the browser changed in the same tab.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → WebRTC в этой вкладке → Снять до подключения → Снять после подключения",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -104,7 +104,7 @@
   "what_ru": "Сравнение с ожидаемой зоной учитывает и текущее смещение от UTC.",
   "what_en": "The comparison checks the expected time zone and current UTC offset.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Ожидаемый часовой пояс → Проверить вкладку",
-  "guide": "docs/vpn/vpn-leaks.md",
+  "guide": "docs/vpn-leaks.md",
   "guide_ok": true
  },
  {
@@ -116,7 +116,7 @@
   "what_ru": "Отчёт по файлу измерений показывает пропущенные, устаревшие и неудачные проверки.",
   "what_en": "Review a measurement file for missing, stale or failed tests.",
   "where": "proxy-workbench vpn-platform-evidence --file evidence.json --json",
-  "guide": "docs/development/vpn-platform-evidence.md",
+  "guide": "docs/vpn-platform-evidence.md",
   "guide_ok": true
  },
  {
@@ -128,7 +128,7 @@
   "what_ru": "На Mac с Apple Silicon можно запустить тестовый туннель Linux и сменить профиль без изменения маршрутов Mac.",
   "what_en": "On an Apple silicon Mac, start a test Linux tunnel and switch profiles without changing Mac routes.",
   "where": "Шлюз → TUN в изолированной Linux-ВМ → Запустить TUN в ВМ → Сменить тестовый профиль",
-  "guide": "docs/development/vpn-lab-desktop.md",
+  "guide": "docs/vpn-lab-desktop.md",
   "guide_ok": true
  },
  {
@@ -140,7 +140,7 @@
   "what_ru": "При потере виртуальной машины можно вернуть последний профиль вручную или разрешить один автоматический перезапуск.",
   "what_en": "If the VM is lost, restore the last profile manually or allow one automatic restart.",
   "where": "Шлюз → TUN в изолированной Linux-ВМ → Разрешить один автоперезапуск",
-  "guide": "docs/development/vpn-lab-desktop.md",
+  "guide": "docs/vpn-lab-desktop.md",
   "guide_ok": true
  },
  {
@@ -152,7 +152,7 @@
   "what_ru": "Для известной сети можно сохранить рекомендацию использовать VPN по желанию или для выбранных адресов.",
   "what_en": "Store whether VPN use is optional or recommended for selected destinations on a known network.",
   "where": "Источники → Доверенные сети → Доверять этой сети",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -164,7 +164,7 @@
   "what_ru": "На поддерживаемых системах программа замечает смену Wi-Fi, потерю сети и необходимость входа.",
   "what_en": "On supported systems the app tracks Wi-Fi changes, loss of connectivity and sign-in requirements.",
   "where": "Источники → Доверенные сети → Наблюдать через NetworkManager, Наблюдать за Wi-Fi на Mac или Наблюдать за Wi-Fi в Windows",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -176,7 +176,7 @@
   "what_ru": "При переходе на другую сеть программа приостановит работу привязанного к сети порта.",
   "what_en": "When the network changes, the app pauses the port tied to that network.",
   "where": "Источники → Доверенные сети → Личный шлюз → Приостанавливать порт при смене сети",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -188,7 +188,7 @@
   "what_ru": "При возвращении в знакомую сеть личный шлюз сможет снова взять назначенный ей прокси.",
   "what_en": "When a known network returns, the personal gateway can reuse its assigned proxy.",
   "where": "Источники → Доверенные сети → Личный шлюз → Автовозобновление со своим выходом для каждой сети",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -200,7 +200,7 @@
   "what_ru": "Домашнюю сеть можно отметить для паузы, сохранив работу в других выбранных сетях.",
   "what_en": "Pause on your home network while allowing the gateway on other selected networks.",
   "where": "Источники → Доверенные сети → Личный шлюз → Дома — пауза",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -212,7 +212,7 @@
   "what_ru": "В Linux можно ограничить личный порт одной незнакомой точкой и разрешить возврат при повторном входе.",
   "what_en": "On Linux, restrict a personal port to one unfamiliar access point and allow it to resume on return.",
   "where": "Источники → Доверенные сети → Личный шлюз → Ограничить порт текущей точкой Wi-Fi",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -224,7 +224,7 @@
   "what_ru": "В Linux личный порт можно привязать к мобильной сети с отдельным согласием на возврат.",
   "what_en": "On Linux, tie a personal port to a mobile connection with separate approval for automatic return.",
   "where": "Источники → Доверенные сети → Личный шлюз → Использовать порт только на этом мобильном подключении",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -236,7 +236,7 @@
   "what_ru": "Личное расписание можно ограничить текущей подтверждённой сетью.",
   "what_en": "Limit a personal check schedule to the currently verified network.",
   "where": "Источники → Доверенные сети → Личные расписания → Только в этой сети",
-  "guide": "docs/gateway/trusted-networks.md",
+  "guide": "docs/trusted-networks.md",
   "guide_ok": true
  },
  {
@@ -248,7 +248,7 @@
   "what_ru": "Можно следить за привязкой до четырёх мобильных подключений без отправки запросов на сайт.",
   "what_en": "Monitor route bindings for up to four mobile connections without sending website requests.",
   "where": "Источники → Доверенные сети → USB-модемы в Linux → Показать активные USB-подключения → Проверить и наблюдать",
-  "guide": "docs/phone/usb-modems.md",
+  "guide": "docs/usb-modems.md",
   "guide_ok": true
  },
  {
@@ -260,7 +260,7 @@
   "what_ru": "По адресу и порту прокси устройство получит доступ к видео и загрузкам, а игры могут идти напрямую.",
   "what_en": "Use the proxy address and port for videos and downloads while games may connect directly.",
   "where": "Интернет → Телефон и другие устройства → Телевизор и приставка → Приставка или телевизор, где можно указать прокси → Показать адрес и порт",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -272,7 +272,7 @@
   "what_ru": "Инструкция объясняет, когда поможет повтор экрана или роутер, в том числе для Xbox.",
   "what_en": "The guide explains when screen mirroring or a router can help, including options for Xbox.",
   "where": "Интернет → Телефон и другие устройства → Телевизор и приставка → Другой телевизор или Xbox",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -284,7 +284,7 @@
   "what_ru": "Можно проверить адрес устройства, принять или отклонить запрос и пересмотреть отказ.",
   "what_en": "Check the device address, approve or decline its request and reconsider a previous denial.",
   "where": "Интернет → Телефон и другие устройства → Устройство просит доступ → Да, разрешить",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -296,7 +296,7 @@
   "what_ru": "Список показывает разрешённые устройства, их адреса и состояние подключения.",
   "what_en": "The list shows allowed devices, their addresses and connection status.",
   "where": "Интернет → Телефон и другие устройства",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -308,7 +308,7 @@
   "what_ru": "Можно закрыть доступ одному устройству, оставив остальные подключёнными.",
   "what_en": "Revoke one device's access while keeping other devices connected.",
   "where": "Интернет → Телефон и другие устройства → Убрать",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -320,7 +320,7 @@
   "what_ru": "Программа закрывает порт раздачи и забывает разрешённые устройства.",
   "what_en": "The app closes the sharing port and forgets approved devices.",
   "where": "Интернет → Телефон и другие устройства → Выключить для всех",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -332,7 +332,7 @@
   "what_ru": "Из своего совместимого ключа можно получить файл для подключения домашней сети без компьютера.",
   "what_en": "Turn a compatible personal key into a router file for home use without the computer.",
   "where": "Интернет → Телефон и другие устройства → Роутер → В роутере есть WireGuard → Сохранить файл для роутера",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -344,7 +344,7 @@
   "what_ru": "В файл попадут подходящие рабочие серверы, чтобы роутер мог переключаться между ними.",
   "what_en": "The file includes compatible working servers so the router can switch between them.",
   "where": "Интернет → Телефон и другие устройства → Роутер → В роутере есть OpenClash → Сохранить файл для роутера",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -356,7 +356,7 @@
   "what_ru": "Домашние устройства смогут пользоваться прокси на выбранном порту с именем и паролем.",
   "what_en": "Home devices can use a proxy on your chosen port with a username and password.",
   "where": "proxy-workbench unblock up --listen 7890 --password-file FILE",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -368,7 +368,7 @@
   "what_ru": "Контейнер даёт устройствам один адрес HTTP и SOCKS5 с паролем.",
   "what_en": "The container gives home devices one password-protected HTTP and SOCKS5 address.",
   "where": "docker compose -f compose.vpn.yml up -d",
-  "guide": "docs/automation/docker.ru.md",
+  "guide": "docs/docker.ru.md",
   "guide_ok": true
  },
  {
@@ -380,7 +380,7 @@
   "what_ru": "Для роутера можно задать число личных выходов и максимальный размер файла.",
   "what_en": "Set a limit on the number of personal exits and the router file size.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Экспорт для роутера · OpenClash, HomeProxy, Passwall2 или Podkop → OpenClash → Сохранить профиль OpenClash",
-  "guide": "docs/gateway/router-profile.md",
+  "guide": "docs/router-profile.md",
   "guide_ok": true
  },
  {
@@ -392,7 +392,7 @@
   "what_ru": "Можно подготовить ссылки для импорта в HomeProxy на OpenWrt.",
   "what_en": "Prepare links for import into HomeProxy on OpenWrt.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Экспорт для роутера · OpenClash, HomeProxy, Passwall2 или Podkop → HomeProxy → Сохранить ссылки HomeProxy",
-  "guide": "docs/gateway/router-profile.md",
+  "guide": "docs/router-profile.md",
   "guide_ok": true
  },
  {
@@ -404,7 +404,7 @@
   "what_ru": "Совместимые личные прокси можно перенести в Passwall2 через файл ссылок.",
   "what_en": "Transfer compatible personal proxies into Passwall2 using a link file.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Экспорт для роутера · OpenClash, HomeProxy, Passwall2 или Podkop → Passwall2 → Сохранить ссылки Passwall2",
-  "guide": "docs/gateway/router-profile.md",
+  "guide": "docs/router-profile.md",
   "guide_ok": true
  },
  {
@@ -416,7 +416,7 @@
   "what_ru": "Выбранный личный выход можно сохранить в формате JSON для Podkop.",
   "what_en": "Save a selected personal exit as JSON for Podkop.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Экспорт для роутера · OpenClash, HomeProxy, Passwall2 или Podkop → Podkop → Сохранить JSON для Podkop",
-  "guide": "docs/gateway/router-profile.md",
+  "guide": "docs/router-profile.md",
   "guide_ok": true
  },
  {
@@ -428,8 +428,8 @@
   "what_ru": "Вставьте полученное приглашение, чтобы выходить в интернет через компьютер близкого человека.",
   "what_en": "Paste an invitation to connect through someone you trust.",
   "where": "Интернет → Все способы и настройки → Для опытных → Интернет от близкого → Приглашение → Добавить → Подключить",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share",
@@ -440,8 +440,8 @@
   "what_ru": "Приглашённые смогут выходить в интернет через ваш включённый компьютер под вашим адресом.",
   "what_en": "Guests can go online through your computer using your IP while it is on.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Посмотреть, что изменится → Начать делиться → Копировать приглашение",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-time",
@@ -452,7 +452,7 @@
   "what_ru": "Через один, семь или тридцать дней доступ завершится автоматически.",
   "what_en": "Access expires automatically after one, seven or thirty days.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → На сколько дней",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -464,8 +464,8 @@
   "what_ru": "До начала раздачи можно задать число гостей и суточный объём данных.",
   "what_en": "Set a guest count and a daily data allowance before sharing.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Трафик в сутки, МБ и Сколько человек",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-ports",
@@ -476,8 +476,8 @@
   "what_ru": "Перед запуском видно, какие порты потребуются на компьютере и роутере.",
   "what_en": "Review the ports needed on the computer and router before starting.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Посмотреть, что изменится",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-usage",
@@ -488,8 +488,8 @@
   "what_ru": "В списке гостей виден объём данных, использованный каждым человеком.",
   "what_en": "The guest list shows how much data each person has used.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-revoke",
@@ -500,8 +500,8 @@
   "what_ru": "Выбранный гость потеряет доступ, остальные смогут продолжить работу.",
   "what_en": "The selected guest loses access while everyone else can stay connected.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → строка гостя → Выключить",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-new",
@@ -512,8 +512,8 @@
   "what_ru": "Освободившееся место можно передать другому человеку с новым приглашением.",
   "what_en": "Give a freed place to another person with a new invitation.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Пригласить кого-то ещё",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-stop",
@@ -524,8 +524,8 @@
   "what_ru": "Можно сразу закрыть доступ для всех приглашённых.",
   "what_en": "End access for all invited guests at once.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поделиться своим интернетом → Перестать делиться",
-  "guide": "docs/start/help-relatives.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-snowflake",
@@ -536,8 +536,8 @@
   "what_ru": "Программа Snowflake на вашем компьютере станет промежуточным узлом для людей с ограниченным доступом.",
   "what_en": "Snowflake on your computer acts as a relay for people with restricted access.",
   "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Посмотреть, что изменится → Начать помогать",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-snowflake-limits",
@@ -548,8 +548,8 @@
   "what_ru": "Можно ограничить число одновременных пользователей, объём данных за сутки и часы работы.",
   "what_en": "Set a maximum user count, a daily data allowance and operating hours.",
   "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Сколько человек одновременно",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-snowflake-pause",
@@ -560,8 +560,80 @@
   "what_ru": "Можно запретить работу Snowflake от батареи и в сетях с оплатой за трафик.",
   "what_en": "Prevent Snowflake from running on battery power or metered connections.",
   "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Помочь незнакомым людям → Работать и от батареи",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/access-for-others.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-check",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Проверить защиту текущего подключения",
+  "en": "Review protection on the current connection",
+  "what_ru": "Видно, что проверено, когда это было и может ли кто-то выдать себя за сервер.",
+  "what_en": "See which checks ran, when they ran and whether someone could impersonate the server.",
+  "where": "Интернет → Все способы и настройки → Защита от чужих серверов → Что защищено сейчас → Проверить ещё раз",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-plain",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Остановить незашифрованные страницы и почту",
+  "en": "Block unencrypted web pages and mail",
+  "what_ru": "Через чужие серверы программа блокирует обычные незашифрованные службы на известных портах.",
+  "what_en": "The app blocks common unencrypted services on known ports when using other people's servers.",
+  "where": "Интернет → Все способы и настройки → Защита от чужих серверов → Страницы без шифрования",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-https",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Открыть защищённую версию остановленного сайта",
+  "en": "Open the secure version of a blocked page",
+  "what_ru": "Со страницы предупреждения можно попробовать открыть этот сайт по HTTPS.",
+  "what_en": "The warning page lets you try opening the site over HTTPS.",
+  "where": "Страница предупреждения в браузере → Открыть с шифрованием",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-exception",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Временно разрешить сайт без шифрования",
+  "en": "Temporarily allow an unencrypted site",
+  "what_ru": "Исключение для сайта и его поддоменов действует только до отключения.",
+  "what_en": "The exception covers the site and its subdomains until disconnection.",
+  "where": "Интернет → Все способы и настройки → Защита от чужих серверов → Страницы без шифрования → Открыть до отключения",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-forgery",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Выявить сервер, который подменяет сайты",
+  "en": "Detect a server that substitutes websites",
+  "what_ru": "Программа сверяет сертификаты и исключает чужой сервер при подтверждённой подмене.",
+  "what_en": "The app checks certificates and excludes a public server when tampering is confirmed.",
+  "where": "Интернет → Все способы и настройки → Защита от чужих серверов → Подмена сайтов",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-guard-consent",
+  "group": "Защита от чужих серверов",
+  "level": "simple",
+  "ru": "Выбрать замену своему серверу при сбое",
+  "en": "Choose a fallback if your server fails",
+  "what_ru": "Можно ждать свой сервер, разово разрешить чужой или запомнить разрешение.",
+  "what_en": "Wait for your server, allow a public one once or save permission for future use.",
+  "where": "Интернет → Все способы и настройки → Защита от чужих серверов → Спрашивать перед чужим сервером → при сбое «Подключить бесплатный» или «Ждать свой»",
+  "guide": "docs/strangers-servers.ru.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-dns",
@@ -572,8 +644,8 @@
   "what_ru": "Запросы имён сайтов можно защитить отдельно от VPN даже без ключа.",
   "what_en": "Encrypt domain lookups separately from the VPN even without a key.",
   "where": "Интернет → Все способы и настройки → Защитить адреса сайтов (шифрованный DNS) → Включить для всего компьютера → Включить",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/protected-dns.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-dns-check",
@@ -584,8 +656,8 @@
   "what_ru": "Команда проверяет, какие службы отвечают из вашей сети в выбранном регионе.",
   "what_en": "Check which resolvers for the chosen region respond from your network.",
   "where": "proxy-workbench unblock dns check --region RU",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/protected-dns.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-dns-custom",
@@ -596,8 +668,8 @@
   "what_ru": "Можно явно указать сервер и поддерживаемый системой способ подключения к нему.",
   "what_en": "Choose a resolver and a setup method supported by the system.",
   "where": "proxy-workbench unblock dns on --resolver ID --method local",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/protected-dns.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-dns-state",
@@ -608,8 +680,8 @@
   "what_ru": "Видно, применены ли настройки и не изменила ли их другая программа.",
   "what_en": "See whether the settings took effect or another app changed them.",
   "where": "Интернет → Все способы и настройки → Защитить адреса сайтов (шифрованный DNS)",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/protected-dns.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-dns-reset",
@@ -620,8 +692,8 @@
   "what_ru": "Приложение возвращает прежний DNS или подсказывает, как убрать профиль в системе.",
   "what_en": "The app restores the previous DNS settings or explains how to remove the system profile.",
   "where": "proxy-workbench unblock dns off",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/protected-dns.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-udp-test",
@@ -632,7 +704,7 @@
   "what_ru": "Проверка отправляет пробный пакет через выбранный SOCKS-прокси на ваш сервер проверки.",
   "what_en": "The test sends a UDP probe through the selected SOCKS proxy to your test server.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Ваши результаты UDP → Проверить UDP один раз",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -644,7 +716,7 @@
   "what_ru": "Можно заполнить шаблон измерения и сохранить результат отдельно от автоматической проверки.",
   "what_en": "Fill in a measurement template and record the result separately from automatic checks.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Сохранить шаблон UDP → Импортировать результат UDP",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -656,7 +728,7 @@
   "what_ru": "Рабочие выходы можно сохранить в виде ссылок SOCKS или профиля Clash для UDP.",
   "what_en": "Save working exits as SOCKS links or a UDP-only Clash profile.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Ваши результаты UDP → Сохранить профиль Clash только для UDP",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -668,7 +740,7 @@
   "what_ru": "Профиль Clash пропустит UDP только к указанной службе на сервере.",
   "what_en": "The Clash profile allows UDP only to the specified service on the server.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Ваше приложение на сервере проверки (IPv4:порт) → Сохранить Clash для одного UDP-сервиса",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -680,7 +752,7 @@
   "what_ru": "Можно выделить локальный порт UDP для передачи пакетов одной выбранной службе.",
   "what_en": "Assign a local UDP port to forward packets to one selected service.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Локальный UDP-порт по желанию (49152–65535) → Сохранить Clash для одного UDP-сервиса",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -692,8 +764,8 @@
   "what_ru": "Вставьте ссылку VLESS, Trojan или Shadowsocks, чтобы проверить сервер и подключиться.",
   "what_en": "Paste a VLESS, Trojan or Shadowsocks link to test the server and connect.",
   "where": "Интернет → У меня есть свой прокси → Вставьте строку от продавца → Проверить и подключить",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-save-keys",
@@ -704,8 +776,8 @@
   "what_ru": "Программа разберёт вставленные строки, пропустит повторы и укажет ошибки.",
   "what_en": "The app parses pasted lines, skips duplicates and flags errors.",
   "where": "Интернет → У меня есть свой прокси → Что ещё подойдёт → Только добавить",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-client-files",
@@ -716,8 +788,8 @@
   "what_ru": "Из файлов Clash, sing-box, Xray и Shadowsocks можно извлечь поддерживаемые серверы.",
   "what_en": "Extract supported servers from Clash, sing-box, Xray and Shadowsocks files.",
   "where": "proxy-workbench unblock add --file FILE",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-wg-file",
@@ -728,8 +800,8 @@
   "what_ru": "Параметры туннеля можно прочитать из файла конфигурации.",
   "what_en": "Read tunnel settings from a configuration file.",
   "where": "proxy-workbench unblock add --file tunnel.conf",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-subscription",
@@ -740,8 +812,8 @@
   "what_ru": "Одна ссылка добавляет список серверов, который программа затем обновляет.",
   "what_en": "One link adds a server list that the app refreshes later.",
   "where": "Интернет → У меня есть свой прокси → Вставьте строку от продавца → Проверить и подключить",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-sub-usage",
@@ -752,8 +824,8 @@
   "what_ru": "Если сервис сообщил данные, видны использованный трафик, лимит и дата окончания.",
   "what_en": "When the provider supplies them, see data usage, allowance and expiry date.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подписки",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-sub-refresh",
@@ -764,8 +836,8 @@
   "what_ru": "Можно загрузить свежий список, не дожидаясь очередного обновления.",
   "what_en": "Fetch the latest list without waiting for the next update.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подписки → Обновить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-sub-remove",
@@ -776,8 +848,8 @@
   "what_ru": "Программа удаляет адрес подписки и полученные по нему ключи.",
   "what_en": "The app removes the subscription URL and keys obtained from it.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подписки → Удалить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-search",
@@ -788,8 +860,8 @@
   "what_ru": "В списке от десяти серверов можно отфильтровать строки по части названия.",
   "what_en": "Filter a list of ten or more servers by part of a name.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Найти по названию",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-test",
@@ -800,8 +872,8 @@
   "what_ru": "Видно, какие серверы отвечают и сколько времени занимает ответ.",
   "what_en": "See which servers respond and how long each takes.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Проверить все",
-  "guide": "docs/start/it-does-not-work.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-info",
@@ -812,8 +884,8 @@
   "what_ru": "В карточке видны адрес, тип соединения, защита, имя для сети и причина сбоя.",
   "what_en": "The card shows the address, connection type, security, visible host name and failure reason.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подробности",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-name",
@@ -824,8 +896,8 @@
   "what_ru": "Удобное вам имя появится в списке серверов.",
   "what_en": "The server list shows the name you choose.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подробности → Переименовать",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-off",
@@ -836,8 +908,8 @@
   "what_ru": "Ключ останется в списке, и его можно будет включить снова.",
   "what_en": "The key stays in the list and can be enabled again.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подробности → Выключить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-manual",
@@ -848,8 +920,8 @@
   "what_ru": "Можно указать конкретный сервер и затем вернуться к автоматическому выбору.",
   "what_en": "Pick a specific server and return to automatic selection later.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Использовать",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-delete",
@@ -860,8 +932,8 @@
   "what_ru": "Программа уберёт выбранный ключ с компьютера.",
   "what_en": "The app removes the selected key from the computer.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подробности → Удалить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-key-prune",
@@ -872,8 +944,8 @@
   "what_ru": "Можно сразу убрать серверы, которые не прошли последнюю проверку.",
   "what_en": "Remove all servers that failed their last check in one go.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Удалить нерабочие",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cdn",
@@ -884,8 +956,8 @@
   "what_ru": "Для совместимого ключа за CDN можно проверить другие адреса и выбрать рабочий.",
   "what_en": "For a compatible key behind a CDN, test alternative addresses and select one that works.",
   "where": "Интернет → Все способы и настройки → Для опытных → Мои серверы → Подробности → Подобрать рабочий адрес",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-subscription-auto",
@@ -896,8 +968,8 @@
   "what_ru": "Пока соединение активно, программа обновляет списки серверов, для которых подошёл срок.",
   "what_en": "While connected, the app refreshes server lists that are due for an update.",
   "where": "Интернет → У меня есть свой прокси → вставить адрес подписки → Проверить и подключить",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-core-download",
@@ -908,7 +980,7 @@
   "what_ru": "Пакет для этой системы сверяется по размеру и контрольной сумме до установки.",
   "what_en": "The package for this system is checked by size and checksum before installation.",
   "where": "proxy-workbench vpn --data DATA --download",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -920,7 +992,7 @@
   "what_ru": "Можно указать порядок поддерживаемых источников на случай недоступности основного.",
   "what_en": "Choose the order of supported download sources in case the main one is unavailable.",
   "where": "proxy-workbench vpn --data DATA --download --mirror github --mirror gcs:BUCKET",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -932,7 +1004,7 @@
   "what_ru": "Проверка поддержки AVX2 помогает выбрать обычную или совместимую сборку x86-64.",
   "what_en": "The AVX2 check helps choose between the standard and compatible x86-64 builds.",
   "where": "proxy-workbench vpn --data DATA --inventory --cpu-info",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -944,7 +1016,7 @@
   "what_ru": "Можно сверить выбранную и резервную версии Mihomo без запуска туннеля.",
   "what_en": "Check the current and rollback versions without starting a tunnel.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверить файлы ядра",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -956,7 +1028,7 @@
   "what_ru": "Программа восстанавливает выбранную версию из подходящего локального пакета.",
   "what_en": "Restore the selected version from a matching local package.",
   "where": "proxy-workbench vpn --data DATA --repair ARCHIVE",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -968,7 +1040,7 @@
   "what_ru": "Можно вернуться к сохранённой версии, если она ещё разрешена и прошла проверку.",
   "what_en": "Restore the saved release if it is still allowed and passes verification.",
   "where": "proxy-workbench vpn --data DATA --rollback",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -980,7 +1052,7 @@
   "what_ru": "На новом Mac можно заменить сохранённую сборку Intel локальным архивом для ARM.",
   "what_en": "On a new Mac, replace the saved Intel build with a local ARM archive.",
   "where": "proxy-workbench vpn --data DATA --move-from-intel ARCHIVE",
-  "guide": "docs/development/vpn-distribution.md",
+  "guide": "docs/vpn-distribution.md",
   "guide_ok": true
  },
  {
@@ -1064,7 +1136,7 @@
   "what_ru": "Команда отменяет регистрацию этого компьютера в WARP.",
   "what_en": "The command unregisters this computer from WARP.",
   "where": "proxy-workbench unblock warp --forget",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1128,6 +1200,54 @@
   "guide_ok": false
  },
  {
+  "id": "vpn-tor-get",
+  "group": "Обход блокировок",
+  "level": "simple",
+  "ru": "Скачать и проверить Tor в приложении",
+  "en": "Download and verify Tor in the app",
+  "what_ru": "Приложение может заранее загрузить и проверить Tor для работы при ограничениях.",
+  "what_en": "The app can download and verify Tor ahead of time for use on restricted networks.",
+  "where": "Интернет → Все способы и настройки → Tor → Скачать Tor",
+  "guide": "docs/tor-and-warp.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-tor-auto",
+  "group": "Обход блокировок",
+  "level": "simple",
+  "ru": "Разрешить автоматическую загрузку Tor при поиске",
+  "en": "Allow automatic Tor downloads during connection search",
+  "what_ru": "Если быстрые способы недоступны, программа сможет сама скачать Tor и подключиться через него.",
+  "what_en": "If faster methods fail, the app can download Tor when missing and connect through it.",
+  "where": "proxy-workbench unblock up --auto --agree --tor",
+  "guide": "docs/tor-and-warp.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-tor-auto-bridge",
+  "group": "Обход блокировок",
+  "level": "simple",
+  "ru": "Подобрать мосты Tor для своей сети",
+  "en": "Find Tor bridges for your network",
+  "what_ru": "Программа запрашивает подходящие мосты и пробует разные способы подключения к Tor.",
+  "what_en": "The app requests suitable bridges and tries different ways to reach Tor.",
+  "where": "proxy-workbench unblock tor --install --auto",
+  "guide": "docs/tor-and-warp.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-warp-auto",
+  "group": "Обход блокировок",
+  "level": "simple",
+  "ru": "Пробовать WARP при автоматическом подключении",
+  "en": "Try WARP during automatic connection",
+  "what_ru": "После согласия с условиями Cloudflare программа включает WARP в общий поиск, если вы не требуете скрывать адрес.",
+  "what_en": "Once you accept the Cloudflare terms, automatic search includes WARP unless you require IP hiding.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Пробовать Cloudflare WARP при подключении",
+  "guide": "docs/tor-and-warp.ru.md",
+  "guide_ok": true
+ },
+ {
   "id": "vpn-tor-identity",
   "group": "Обход блокировок",
   "level": "expert",
@@ -1160,8 +1280,8 @@
   "what_ru": "Файл .pwopen может содержать установщики для выбранных систем и защищённые паролем ключи.",
   "what_en": "A .pwopen file can contain installers for selected systems and password-protected keys.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Добавить приложение для → Сделать файл",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-bundle-reserve",
@@ -1172,8 +1292,8 @@
   "what_ru": "В передаваемый набор можно включить заранее найденные серверы для ограниченной сети.",
   "what_en": "Include previously found backup servers for restricted networks in the package.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Добавить запас: серверы для сетей с ограничениями",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-package-component",
@@ -1184,8 +1304,8 @@
   "what_ru": "В файл передачи можно положить Mihomo для указанной операционной системы и процессора.",
   "what_en": "Include Mihomo for a chosen operating system and processor in a transfer file.",
   "where": "proxy-workbench unblock handoff create --component windows-amd64",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-share-wifi",
@@ -1196,8 +1316,8 @@
   "what_ru": "Временная страница с кодом позволяет получить файлы в той же сети без флешки.",
   "what_en": "A temporary page with a code lets devices on the same network get files without a USB drive.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Раздать по Wi-Fi",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-qr-series",
@@ -1208,8 +1328,8 @@
   "what_ru": "Набор ключей делится на коды для считывания с экрана и защищается паролем.",
   "what_en": "The app splits a password-protected set of keys into codes to scan from the screen.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Показать коды (только серверы)",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-qr-join",
@@ -1220,8 +1340,8 @@
   "what_ru": "Команда читает расшифрованные камерой строки и восстанавливает переданный набор.",
   "what_en": "The command reads the scanned lines and reconstructs the transferred set.",
   "where": "proxy-workbench unblock handoff join --file FILE",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-inspect",
@@ -1232,8 +1352,8 @@
   "what_ru": "До сохранения видны состав набора, истёкшие ключи и файлы с неподтверждённым происхождением.",
   "what_en": "Review contents, expired keys and files of unverified origin before saving.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Мне передали файл → Проверить файл",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-receive",
@@ -1244,8 +1364,8 @@
   "what_ru": "После проверки можно добавить ключи и сохранить полученные файлы на компьютере.",
   "what_en": "After checking the package, add its keys and save the received files locally.",
   "where": "Интернет → Все способы и настройки → Поделиться программой → Мне передали файл → Проверить файл → Добавить серверы и сохранить файлы",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-import-limit",
@@ -1256,8 +1376,8 @@
   "what_ru": "По истечении срока приложение не добавит ключи из пакета, но уже выданные ключи продолжат работать.",
   "what_en": "After the deadline, the app skips the packaged keys while previously imported keys keep working.",
   "where": "proxy-workbench unblock handoff create ID --days 7",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/pass-on-in-detail.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-move",
@@ -1268,7 +1388,7 @@
   "what_ru": "Файл с паролем переносит серверы, подписки, списки сайтов, настройки и доступные личные прокси.",
   "what_en": "A password-protected file transfers servers, subscriptions, site lists, settings and accessible personal proxies.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Перенести на другой компьютер → Сделать файл",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1280,7 +1400,7 @@
   "what_ru": "Полный импорт добавляет сохранённые данные и применяет прежние настройки интернета.",
   "what_en": "A full import adds the saved data and applies your old connection settings.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Перенести на другой компьютер → Открыть файл со старого компьютера → Да, перенести всё",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1292,7 +1412,7 @@
   "what_ru": "Можно принять серверы без чужих подписок и настроек.",
   "what_en": "Import servers without taking someone else's subscriptions and settings.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Перенести на другой компьютер → Открыть файл со старого компьютера → Нет, только серверы",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1304,7 +1424,7 @@
   "what_ru": "Программа отключит раздачу, восстановит настройки сети и автозапуска и проверит результат, сохранив данные.",
   "what_en": "The app stops sharing, restores network and startup settings and checks the result while preserving saved data.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Убрать всё с этого компьютера → Вернуть всё как было",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1316,7 +1436,7 @@
   "what_ru": "До подтверждения видны объём данных, затронутые файлы и то, что останется.",
   "what_en": "Review the data size, affected files and what will remain before confirming.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Убрать всё с этого компьютера → Вернуть всё как было → Что именно удалится",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1328,7 +1448,7 @@
   "what_ru": "После подтверждения приложение закроется, удалит свои данные и сообщит, что осталось.",
   "what_en": "After confirmation the app closes, removes its data and reports anything left behind.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Убрать всё с этого компьютера → Вернуть всё как было → Понимаю, что вернуть ничего нельзя → Удалить всё и закрыть приложение",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1340,7 +1460,7 @@
   "what_ru": "Подсказка учитывает способ установки и напоминает о действиях, которые осталось выполнить вручную.",
   "what_en": "Instructions match your installation type and identify any manual cleanup still needed.",
   "where": "Интернет → Все способы и настройки → Этот компьютер → Убрать всё с этого компьютера → Вернуть всё как было → Как удалить само приложение",
-  "guide": "docs/program/uninstall.ru.md",
+  "guide": "docs/uninstall.ru.md",
   "guide_ok": true
  },
  {
@@ -1352,8 +1472,8 @@
   "what_ru": "Программа ищет рабочий способ и спрашивает разрешение перед использованием чужих серверов.",
   "what_en": "The app looks for a working connection and asks before using other people's servers.",
   "where": "Интернет → Подключить → Понятно, подключить",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-own-only",
@@ -1364,8 +1484,8 @@
   "what_ru": "Поиск ограничится вашими серверами, прокси и способами без сервера.",
   "what_en": "The search uses only your servers, proxies and methods that need no server.",
   "where": "Интернет → Подключить → Только без чужих серверов",
-  "guide": "docs/start/no-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-remember",
@@ -1376,8 +1496,8 @@
   "what_ru": "Программа запоминает, какой способ сработал в этой сети, и пробует его снова.",
   "what_en": "The app remembers which method worked on this network and tries it again.",
   "where": "Интернет → Подключить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-resume",
@@ -1388,8 +1508,8 @@
   "what_ru": "Поиск продолжится, когда сеть перестанет показывать страницу входа.",
   "what_en": "The search resumes once the network stops showing its sign-in page.",
   "where": "Интернет → Подключить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-retry",
@@ -1400,8 +1520,8 @@
   "what_ru": "После перехода в другую сеть программа снова ищет доступный путь.",
   "what_en": "After a network change the app looks for a working connection again.",
   "where": "Интернет → Подключить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-stop",
@@ -1412,8 +1532,8 @@
   "what_ru": "Компьютер снова использует прежние настройки сети.",
   "what_en": "The computer returns to its previous network settings.",
   "where": "Интернет → Отключить",
-  "guide": "docs/start/it-does-not-work.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-boot",
@@ -1424,8 +1544,8 @@
   "what_ru": "После входа в систему приложение запускается и пробует восстановить подключение.",
   "what_en": "After sign-in the app starts and attempts to restore the connection.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Подключаться при включении компьютера",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-session",
@@ -1436,8 +1556,8 @@
   "what_ru": "Видно, сколько длится сеанс и сколько данных прошло в каждую сторону.",
   "what_en": "See how long the session has lasted and how much data moved in each direction.",
   "where": "Интернет → Все способы и настройки → Указать сайты, которые должны открываться → Подробности",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-flow",
@@ -1448,8 +1568,8 @@
   "what_ru": "На главном экране видны текущие скорости загрузки и отдачи.",
   "what_en": "The main screen shows the current download and upload rates.",
   "where": "Интернет → Загрузка и Отдача",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-log",
@@ -1460,8 +1580,8 @@
   "what_ru": "Можно проследить, когда менялись серверы и что прерывало связь.",
   "what_en": "See when servers changed and what interrupted the connection.",
   "where": "Интернет → Все способы и настройки → Для опытных → Журнал и другие инструменты → Что происходило",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-restore",
@@ -1484,8 +1604,8 @@
   "what_ru": "Архив Mihomo или подходящий файл .pwopen поможет, если загрузка заблокирована.",
   "what_en": "A Mihomo archive or a compatible .pwopen file works when downloads are blocked.",
   "where": "proxy-workbench unblock install --file FILE",
-  "guide": "docs/start/without-internet.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-timed",
@@ -1496,7 +1616,7 @@
   "what_ru": "Через заданное число минут пробное подключение завершится само.",
   "what_en": "The trial connection ends automatically after the specified number of minutes.",
   "where": "proxy-workbench unblock up --device --kill-switch --try-minutes 5",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1508,7 +1628,7 @@
   "what_ru": "Команда печатает описание службы для запуска VPN при загрузке Linux.",
   "what_en": "The command prints a service definition for starting the VPN at Linux boot.",
   "where": "proxy-workbench unblock service --device --kill-switch",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1520,8 +1640,8 @@
   "what_ru": "Можно узнать состояние и завершить подключение, начатое в другом окне или приложении.",
   "what_en": "Check status and end a connection started in another window or the desktop app.",
   "where": "proxy-workbench unblock status → proxy-workbench unblock down",
-  "guide": "docs/vpn/linux-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-browser-fallback",
@@ -1532,7 +1652,19 @@
   "what_ru": "Когда система уже использует VPN, можно ограничиться настройкой прокси для браузера.",
   "what_en": "When a VPN is already active, use browser proxy settings instead of a second system tunnel.",
   "where": "Интернет → Весь компьютер → Подключить только браузер",
-  "guide": null,
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-packed",
+  "group": "Подключение",
+  "level": "simple",
+  "ru": "Впервые подключиться без отдельной загрузки Mihomo",
+  "en": "Connect for the first time without downloading Mihomo separately",
+  "what_ru": "В готовой сборке для Windows, Mac или Linux программа берёт проверенный компонент из комплекта.",
+  "what_en": "Packaged Windows, Mac and Linux builds use the verified component included with the app.",
+  "where": "Интернет → Подключить",
+  "guide": "docs/privacy.ru.md",
   "guide_ok": false
  },
  {
@@ -1544,8 +1676,8 @@
   "what_ru": "Если приложение закрыли с активным системным прокси, при следующем запуске оно попробует подключиться снова.",
   "what_en": "If you closed the app with the system proxy connected, it tries to reconnect next time.",
   "where": "Интернет → Подключить → закрыть и снова запустить приложение без нажатия «Отключить»",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-prefer-own",
@@ -1556,8 +1688,8 @@
   "what_ru": "Если новый ключ открывает нужные сайты, программа может заменить им чужой сервер.",
   "what_en": "If a new key opens your required sites, the app can use it in place of a public server.",
   "where": "Интернет → при автоматическом подключении через чужой сервер → У меня есть свой прокси → Добавить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-link",
@@ -1568,7 +1700,7 @@
   "what_ru": "Программа на этом компьютере сможет получать профиль по ссылке со сроком от минуты до суток.",
   "what_en": "An app on this computer can fetch a profile from a link valid for one minute to one day.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Создать локальную подписку",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -1580,8 +1712,8 @@
   "what_ru": "После проверки сохранённых параметров можно выпустить новую локальную ссылку взамен закрытой.",
   "what_en": "Review saved settings and issue a new local link to replace the closed one.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверить прерванные подписки → Создать ссылку взамен старой",
-  "guide": "docs/vpn/vpn-wake.md",
-  "guide_ok": false
+  "guide": "docs/vpn/keys-and-subscriptions.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-link-label",
@@ -1592,7 +1724,7 @@
   "what_ru": "Своё название помогает отличать ссылки разных устройств у владельца.",
   "what_en": "A private name helps the owner distinguish different devices' links.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Сохранить имя",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -1604,7 +1736,7 @@
   "what_ru": "Срок действия можно отсчитать заново без смены ссылки.",
   "what_en": "Reset the validity period without replacing the link.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Изменить срок",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -1616,7 +1748,7 @@
   "what_ru": "Новые загрузки прекратятся, а уже полученные профили останутся у пользователей.",
   "what_en": "Future downloads stop while users keep profiles they already received.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Отозвать или Отозвать все подписки",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -1628,7 +1760,7 @@
   "what_ru": "Журнал показывает успешные обращения устройств и отклонённые запросы.",
   "what_en": "The log shows successful device requests and denied attempts.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → История подписок → Показать историю",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1640,7 +1772,7 @@
   "what_ru": "Отчёт укажет подписки, по которым давно не было успешной загрузки.",
   "what_en": "The report identifies subscriptions without a recent successful download.",
   "where": "proxy-workbench vpn-grants --data DATA attention --days 3",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1652,7 +1784,7 @@
   "what_ru": "Можно выбрать устройства и задать более раннюю общую дату завершения доступа.",
   "what_en": "Select several devices and set an earlier common expiry time.",
   "where": "Источники → Управление доступом устройств → Сократить срок доступа → Сократить срок выбранных ссылок",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1664,7 +1796,7 @@
   "what_ru": "Можно отключить сразу часть ссылок, в том числе те, что скоро истекут.",
   "what_en": "Revoke a subset of links together, including ones close to expiry.",
   "where": "Источники → Управление доступом устройств → Отозвать доступ → Отозвать выбранные ссылки",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1676,7 +1808,7 @@
   "what_ru": "Для личного порта задаются дни, часы и число доступных минут в каждом окне.",
   "what_en": "Set days, hours and a minute allowance per time window for a personal port.",
   "where": "Источники → Расписание и уведомления о лимитах устройств → Изменить расписание → Посмотреть расписание → Подтвердить изменение",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1688,7 +1820,7 @@
   "what_ru": "Можно приостановить выдачу профиля, если версия клиента неизвестна или не подходит.",
   "what_en": "Suspend profile delivery when the client version is unknown or incompatible.",
   "where": "Источники → Обновления подписок устройств → Требовать совместимое ядро для этой подписки → Сохранить настройки версии",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1700,7 +1832,7 @@
   "what_ru": "Можно сверить локальную программу с ожидаемой версией и закрепить результат для устройства.",
   "what_en": "Compare a local program with the expected version and record the result for the device.",
   "where": "Источники → Обновления подписок устройств → Проверить и закрепить профиль",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1712,7 +1844,7 @@
   "what_ru": "Для действующих подписок можно сверить версии Mihomo и sing-box вручную или по файлу.",
   "what_en": "For active subscriptions, check Mihomo and sing-box versions manually or from a file.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Сравнить версии активных клиентов → Проверить все версии",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1724,7 +1856,7 @@
   "what_ru": "Сравнение покажет, совпадает ли локальный файл с последним полностью отправленным профилем.",
   "what_en": "Check whether a local file matches the last profile sent in full.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Проверить активацию → Сверить сохранённый профиль → Сравнить с локальным файлом",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1736,7 +1868,7 @@
   "what_ru": "Видно, каким устройствам сервер отправил профиль целиком и какие запросы отклонил.",
   "what_en": "See which devices were sent a complete profile and which requests were rejected.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Проверить обновления профилей выбранных устройств",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1748,7 +1880,7 @@
   "what_ru": "Можно вернуться к тем же записям и проверить их до истечения срока результатов.",
   "what_en": "Return to the original entries and recheck them before the test results expire.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Сверить исходные выходы",
-  "guide": "docs/vpn/vpn-personal.md",
+  "guide": "docs/vpn-personal.md",
   "guide_ok": true
  },
  {
@@ -1760,7 +1892,7 @@
   "what_ru": "Программа покажет, успеет ли расписание повторно проверить прокси вовремя.",
   "what_en": "See whether scheduled tests will recheck the proxies in time.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Следить за сроками проверок",
-  "guide": "docs/vpn/vpn-personal.md",
+  "guide": "docs/vpn-personal.md",
   "guide_ok": true
  },
  {
@@ -1772,7 +1904,7 @@
   "what_ru": "Выбранные локальные клиенты получат проверенные настройки DNS при обновлении профиля.",
   "what_en": "Selected local clients receive tested DNS settings on their next profile refresh.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Проверить региональный DNS для локальных подписок → Назначить DNS выбранным подпискам",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1784,7 +1916,7 @@
   "what_ru": "Квитанции показывают, для каких устройств сервер ещё не завершил отправку обновлённого файла.",
   "what_en": "Receipts show which devices are still awaiting a complete file transfer from the server.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Посмотреть квитанции отправки с DNS → Проверить отправку профилей с DNS",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1796,7 +1928,7 @@
   "what_ru": "Перед применением подписанного пакета можно сравнить изменения для всей группы ссылок.",
   "what_en": "Compare changes across a group of links before applying a signed regional package.",
   "where": "Подписанные региональные пресеты → Выбрать подписки → Сравнить одобренные подписки → Применить ревизию для выбранной группы",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1808,7 +1940,7 @@
   "what_ru": "Можно узнать, каким клиентам уже отправлен профиль с утверждёнными правилами.",
   "what_en": "See which clients have already been sent a profile with the approved rules.",
   "where": "Подписанные региональные пресеты → Выбрать подписки → Проверить скачивания профилей с подписанными правилами",
-  "guide": "docs/vpn/vpn-subscription.md",
+  "guide": "docs/vpn-subscription.md",
   "guide_ok": true
  },
  {
@@ -1820,7 +1952,7 @@
   "what_ru": "Панель показывает остаток по каждому устройству и предупреждает об исчерпании лимита.",
   "what_en": "The panel shows each device's remaining allowance and warns when it runs out.",
   "where": "Источники → Расписание и уведомления о лимитах устройств → Обновить остатки",
-  "guide": "docs/vpn/vpn-grants.md",
+  "guide": "docs/vpn-grants.md",
   "guide_ok": true
  },
  {
@@ -1832,7 +1964,7 @@
   "what_ru": "Владелец видит, активировал ли получатель приглашение и удалось ли сверить профиль.",
   "what_en": "The owner can see whether the recipient activated the invitation and verified the profile.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Доступ устройств → Проверить активацию",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -1844,7 +1976,7 @@
   "what_ru": "Для следующего обновления можно выбрать серверы и интервал от одного часа до суток без замены ссылки.",
   "what_en": "Choose servers and a refresh interval of one to twenty-four hours without replacing the link.",
   "where": "Источники → Обновления подписок устройств → Изменить подписку → Сохранить для следующего обновления",
-  "guide": "docs/vpn/vpn-share-tls.md",
+  "guide": "docs/vpn-share-tls.md",
   "guide_ok": true
  },
  {
@@ -1856,8 +1988,8 @@
   "what_ru": "Подключение подхватят программы, которые учитывают системные настройки прокси.",
   "what_en": "Apps that follow the system proxy settings use the connection.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Для чего работает подключение → Браузер и большинство программ",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-whole",
@@ -1868,7 +2000,7 @@
   "what_ru": "С разрешения системы VPN охватит и программы, которые игнорируют настройки прокси.",
   "what_en": "With system approval the VPN also covers apps that ignore proxy settings.",
   "where": "Интернет → Подключить → Весь компьютер или в Linux sudo proxy-workbench unblock up --device --kill-switch",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1880,7 +2012,7 @@
   "what_ru": "Один локальный порт принимает HTTP и SOCKS5 без изменения настроек остальных программ.",
   "what_en": "One local port accepts HTTP and SOCKS5 without changing other apps' settings.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Для чего работает подключение → Только программы, которые я настрою сам",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1892,8 +2024,8 @@
   "what_ru": "Правило охватывает все сайты в программах, которые пользуются подключением.",
   "what_en": "The rule covers all sites in apps that use the connection.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Все → Сохранить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-only-sites",
@@ -1904,8 +2036,8 @@
   "what_ru": "Остальные сайты открываются напрямую с вашего адреса.",
   "what_en": "Other sites open directly from your own address.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Только сайты из моего списка → Сохранить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-except-sites",
@@ -1916,8 +2048,8 @@
   "what_ru": "Банк или рабочий сайт увидит обычный адрес, а остальные сайты пойдут через подключение.",
   "what_en": "A bank or work site sees your regular address while other sites use the connection.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Все, кроме → Сохранить",
-  "guide": "docs/start/i-have-a-key.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-except-apps",
@@ -1928,7 +2060,7 @@
   "what_ru": "Выбранные по файлу программы выходят напрямую на поддерживаемых системах.",
   "what_en": "On supported systems apps selected by their executable connect directly.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Программы без VPN → Выбрать программу",
-  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide": "docs/internet-connection.ru.md",
   "guide_ok": true
  },
  {
@@ -1940,8 +2072,8 @@
   "what_ru": "Поиск принимает только способы, через которые открываются все указанные сайты, до восьми сразу.",
   "what_en": "The search accepts only methods that open all required sites, up to eight at once.",
   "where": "Интернет → Все способы и настройки → Указать сайты, которые должны открываться → Сохранить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-hide",
@@ -1952,8 +2084,8 @@
   "what_ru": "Автоматический поиск исключает способы без сервера, которые оставляют ваш адрес видимым.",
   "what_en": "Automatic search skips serverless methods that expose your IP address.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Всегда скрывать мой адрес",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-kill",
@@ -1964,7 +2096,7 @@
   "what_ru": "Защищённые программы не перейдут на прямое подключение при потере сервера.",
   "what_en": "Covered apps cannot switch to direct access when the server is lost.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Не выходить в интернет, если связь пропала или в Linux sudo proxy-workbench unblock up --device --kill-switch",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1976,7 +2108,7 @@
   "what_ru": "При защите от обрыва сохраняются ответы SSH и выбранных служб TCP.",
   "what_en": "With the kill switch on, SSH and selected TCP services can still reply.",
   "where": "proxy-workbench unblock up --device --kill-switch --open-port 443",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -1988,7 +2120,7 @@
   "what_ru": "Компьютер сообщит о потере и восстановлении связи даже при закрытой странице.",
   "what_en": "The computer reports connection loss and recovery even when the page is closed.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Сообщать, если подключение пропало",
-  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide": "docs/internet-connection.ru.md",
   "guide_ok": true
  },
  {
@@ -2000,7 +2132,7 @@
   "what_ru": "Пока подключение работает, программа отсеивает обращения к доменам из списка блокировки.",
   "what_en": "While connected the app blocks requests to domains on a blocklist.",
   "where": "Интернет → Все способы и настройки → Блокировать рекламу и слежку",
-  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide": "docs/internet-connection.ru.md",
   "guide_ok": true
  },
  {
@@ -2012,8 +2144,8 @@
   "what_ru": "Там, где хватает обхода без сервера, программа может открыть сайт напрямую.",
   "what_en": "The app can use a direct bypass when the site needs no server.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Ещё настройки → Открывать сайты без сервера, когда этого достаточно",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-fast",
@@ -2024,8 +2156,8 @@
   "what_ru": "Программа сравнивает время ответа доступных серверов и выбирает быстрый.",
   "what_en": "The app compares server response times and selects a fast one.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Ещё настройки → Как выбирать сервер → Самый быстрый",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-fallback",
@@ -2036,8 +2168,8 @@
   "what_ru": "Программа использует первый рабочий сервер из списка.",
   "what_en": "The app uses the first working server in the list.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Ещё настройки → Как выбирать сервер → Первый рабочий по порядку",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-balance",
@@ -2048,8 +2180,8 @@
   "what_ru": "Несколько доступных серверов обслуживают соединения одновременно.",
   "what_en": "Several available servers handle connections at the same time.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Ещё настройки → Как выбирать сервер → Несколько сразу",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-chain",
@@ -2060,8 +2192,56 @@
   "what_ru": "Можно задать два сервера на странице или более длинную цепочку в терминале.",
   "what_en": "Choose two servers on the page or a longer chain in the terminal.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Ещё настройки → Два сервера подряд или proxy-workbench unblock up --chain ID1,ID2,ID3",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-rules.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-sealed",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Закрыть интернет на время поиска сервера",
+  "en": "Block internet access while searching for a server",
+  "what_ru": "При постоянном скрытии адреса браузер остаётся без прямого доступа даже после неудачного поиска.",
+  "what_en": "With permanent IP hiding enabled the browser stays offline even if no server is found.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Всегда скрывать мой адрес",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-torrents",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Скрыть адрес от участников торрент-раздачи",
+  "en": "Hide your IP from torrent peers",
+  "what_ru": "На один сеанс приложение требует свой сервер, VPN всего компьютера и защиту при обрыве.",
+  "what_en": "For one session the app requires a personal server, whole-computer VPN and a kill switch.",
+  "where": "Интернет → Все способы и настройки → Для торрентов: скрыть мой адрес от остальных → Подключить для торрентов",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-work-sites",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Оставить рабочие сайты в другом VPN",
+  "en": "Keep work sites on another VPN",
+  "what_ru": "Когда замечен другой VPN, можно вывести рабочие сайты из подключения браузера.",
+  "what_en": "When another VPN is detected, exclude work sites from the browser proxy.",
+  "where": "Интернет → Указать рабочие сайты",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-partial",
+  "group": "Правила подключения",
+  "level": "simple",
+  "ru": "Узнать о неполной защите после перезапуска",
+  "en": "Check for partial protection after restart",
+  "what_ru": "Уведомление предупредит, если подключился только браузер и весь компьютер ещё нужно включить вручную.",
+  "what_en": "A notification warns when only the browser reconnected and whole-computer protection still needs approval.",
+  "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Подключаться при включении компьютера",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-apps-set",
@@ -2072,7 +2252,7 @@
   "what_ru": "В правила можно добавить имена браузеров, игр, мессенджеров или торрент-клиентов.",
   "what_en": "Add browser, game, messaging or torrent client names to the routing rules.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Разрешённые приложения → Готовый набор имён процессов (необязательно) → Добавить имена в список",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2084,7 +2264,7 @@
   "what_ru": "Профиль Mihomo отклонит подключения программ с указанными именами исполняемых файлов.",
   "what_en": "The Mihomo profile rejects connections from programs with the specified executable names.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Разрешённые приложения → Заблокированные приложения → Сохранить профиль приложений",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2096,7 +2276,7 @@
   "what_ru": "Можно выполнить согласованный запрос через личный выход по сохранённым правилам приложения.",
   "what_en": "Send an approved request through a personal exit under the saved app rules.",
   "where": "proxy-workbench app-routes run-mac --profile FILE --sha256 HASH --data DATA --app curl --target IP --confirm-owner < PROXY_FILE",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2108,7 +2288,7 @@
   "what_ru": "Выбранные запросы из проверенного плана выполняются в заданном вами порядке.",
   "what_en": "Selected requests from a verified plan run in the order you specify.",
   "where": "proxy-workbench app-routes run-mac-plan --profile FILE --sha256 HASH --data DATA --plan PLAN --plan-sha256 PLAN_HASH --select NAME --confirm-owner < PROXY_FILE",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2120,7 +2300,7 @@
   "what_ru": "Дочерний процесс Python выполняет один HTTPS-запрос по выбранному профилю.",
   "what_en": "A Python child process makes one HTTPS request using the chosen profile.",
   "where": "Get-Content -LiteralPath PROXY_FILE | proxy-workbench app-routes run-windows --profile FILE --sha256 HASH --data DATA --target IP --confirm-owner",
-  "guide": "docs/gateway/app-routes-windows.md",
+  "guide": "docs/app-routes-windows.md",
   "guide_ok": true
  },
  {
@@ -2132,7 +2312,7 @@
   "what_ru": "По ссылке или QR-коду одно устройство сможет активировать подписку в разрешённой сети.",
   "what_en": "A link or QR code lets one device activate a subscription on the permitted network.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Пригласить устройство по HTTPS",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2144,7 +2324,7 @@
   "what_ru": "Лимит учитывает трафик через привязанный личный порт для одного выхода.",
   "what_en": "The limit counts traffic through a linked personal port for a single exit.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Лимит трафика устройства, МБ (необязательно) → Пригласить устройство по HTTPS",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2156,7 +2336,7 @@
   "what_ru": "Можно выбрать язык и платформу получателя и сохранить памятку через окно печати.",
   "what_en": "Choose the recipient's language and platform and save the guide through the print dialog.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Пригласить устройство по HTTPS → Распечатать приглашение",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2168,7 +2348,7 @@
   "what_ru": "Снимки экрана можно приложить к печатной памятке или показать получателю на телефоне.",
   "what_en": "Attach screenshots to the printed guide or show them on the recipient's phone.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Пригласить устройство по HTTPS → Добавить снимки экрана в памятку (необязательно)",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2180,7 +2360,7 @@
   "what_ru": "Владелец отзывает старую ссылку и оформляет приглашение с оставшимися сроком и лимитами.",
   "what_en": "The owner revokes the old link and issues an invitation retaining the remaining time and limits.",
   "where": "Источники → Замена потерянного или старого устройства → Посмотреть условия замены",
-  "guide": "docs/phone/device-replacement.md",
+  "guide": "docs/device-replacement.md",
   "guide_ok": true
  },
  {
@@ -2192,7 +2372,7 @@
   "what_ru": "Временная ссылка позволяет проверить связь с сервером без выдачи профиля.",
   "what_en": "A temporary link tests access to the server without granting a profile.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверка связи с телефона → Создать ссылку для проверки",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2204,7 +2384,7 @@
   "what_ru": "Можно проверить до трёх портов одного сервера за несколько попыток.",
   "what_en": "Test up to three ports on one server over multiple attempts.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверка связи с телефона → Проверить все порты",
-  "guide": "docs/vpn/vpn-share-tls.md",
+  "guide": "docs/vpn-share-tls.md",
   "guide_ok": true
  },
  {
@@ -2216,7 +2396,7 @@
   "what_ru": "Отчёт JSON можно дополнить локальной квитанцией для последующей сверки.",
   "what_en": "Save a JSON report with an optional local receipt for future verification.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверка связи с телефона → Сохранить с локальной квитанцией (JSON)",
-  "guide": "docs/vpn/vpn-share-tls.md",
+  "guide": "docs/vpn-share-tls.md",
   "guide_ok": true
  },
  {
@@ -2228,7 +2408,7 @@
   "what_ru": "По сохранённым отчётам видно, где связь с портом появилась или пропала.",
   "what_en": "Saved reports show where port connectivity was gained or lost.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Сравнить сохранённые проверки HTTPS",
-  "guide": "docs/vpn/vpn-share-tls.md",
+  "guide": "docs/vpn-share-tls.md",
   "guide_ok": true
  },
  {
@@ -2240,7 +2420,7 @@
   "what_ru": "Получатель может сверить профиль и передать его совместимому приложению.",
   "what_en": "The recipient can verify the profile and import it into a compatible app.",
   "where": "Страница приглашения → Активировать приглашение → Проверить подписку → Открыть в приложении",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2252,7 +2432,7 @@
   "what_ru": "Получатель может скачать YAML со ссылкой для обновления выходов в совместимом клиенте.",
   "what_en": "The recipient can download a YAML file with an exit update link for a compatible client.",
   "where": "Страница приглашения → Автообновление выходов в Mihomo → Скачать секретный файл YAML",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2264,7 +2444,7 @@
   "what_ru": "Получатель может посмотреть сводку проверки и обновить её без повторной загрузки профиля.",
   "what_en": "The recipient can see and refresh the check summary without downloading the profile again.",
   "where": "Страница приглашения → Активировать приглашение → Проверить подписку → Проверить подключение",
-  "guide": "docs/phone/device-invite.md",
+  "guide": "docs/device-invite.md",
   "guide_ok": true
  },
  {
@@ -2276,7 +2456,7 @@
   "what_ru": "При закрытой странице можно проверить состояние, подключиться, сменить сервер или отключиться.",
   "what_en": "With the page closed, check status, connect, switch servers or disconnect.",
   "where": "Значок у часов → Интернет: подключить, Другой сервер или Интернет: отключить",
-  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide": "docs/internet-connection.ru.md",
   "guide_ok": true
  },
  {
@@ -2288,7 +2468,7 @@
   "what_ru": "Проверка показывает скорость загрузки и отдачи с VPN или без него.",
   "what_en": "Measure download and upload speeds with or without the VPN.",
   "where": "Интернет → Скорость и чистота → Скорость",
-  "guide": "docs/vpn/speed-and-cleanliness.ru.md",
+  "guide": "docs/speed-and-cleanliness.ru.md",
   "guide_ok": true
  },
  {
@@ -2300,7 +2480,7 @@
   "what_ru": "Видны страна, провайдер, тип сети, признаки VPN и совпадения с чёрными списками.",
   "what_en": "See the country, provider, network type, VPN indicators and blocklist matches.",
   "where": "Интернет → Скорость и чистота → Чистота адреса",
-  "guide": "docs/vpn/speed-and-cleanliness.ru.md",
+  "guide": "docs/speed-and-cleanliness.ru.md",
   "guide_ok": true
  },
  {
@@ -2312,7 +2492,7 @@
   "what_ru": "Проверка помогает заметить выход в обход VPN через DNS, IPv6 или WebRTC в этом браузере.",
   "what_en": "The test checks for bypasses via DNS, IPv6 or WebRTC in this browser.",
   "where": "Интернет → Скорость и чистота → Утечки",
-  "guide": "docs/vpn/speed-and-cleanliness.ru.md",
+  "guide": "docs/speed-and-cleanliness.ru.md",
   "guide_ok": true
  },
  {
@@ -2324,7 +2504,7 @@
   "what_ru": "После переключения программа заново проверит скорость, адрес и утечки.",
   "what_en": "After switching servers the app checks speed, IP reputation and leaks again.",
   "where": "Интернет → Скорость и чистота → Другой сервер",
-  "guide": "docs/vpn/speed-and-cleanliness.ru.md",
+  "guide": "docs/speed-and-cleanliness.ru.md",
   "guide_ok": true
  },
  {
@@ -2336,8 +2516,8 @@
   "what_ru": "Программа проверит адрес, покажет вероятную причину сбоя и предложит подходящее действие.",
   "what_en": "The app tests the address, shows the likely cause and suggests what to try.",
   "where": "Интернет → Сайт не открывается? → Адрес сайта → Узнать",
-  "guide": "docs/start/site-does-not-open.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-open-blocked",
@@ -2348,8 +2528,8 @@
   "what_ru": "После диагностики сайт можно добавить к обязательным и найти для него подключение.",
   "what_en": "After diagnosis, make the site a requirement and find a connection that opens it.",
   "where": "Интернет → Сайт не открывается? → Узнать → Открыть через сервер",
-  "guide": "docs/start/site-does-not-open.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-recheck",
@@ -2360,8 +2540,8 @@
   "what_ru": "Если сайт перестал открываться, программа проверит его снова и при возможности сменит сервер.",
   "what_en": "If a site stops opening, the app retests it and switches servers when possible.",
   "where": "Интернет → Все способы и настройки → Указать сайты, которые должны открываться → Сайт перестал открываться или proxy-workbench unblock recheck",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-ai-test",
@@ -2372,8 +2552,8 @@
   "what_ru": "Можно проверить ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral напрямую или через подключение.",
   "what_en": "Test ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral directly or through the connection.",
   "where": "Интернет → Все способы и настройки → Для ИИ-сервисов: ChatGPT, Claude, Gemini → ChatGPT → Проверить отсюда или Проверить через подключение",
-  "guide": "docs/start/ai-services.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-ai-reason",
@@ -2384,8 +2564,8 @@
   "what_ru": "Результат различает запрет страны, отказ конкретному адресу, проверку человека и сбой сервиса.",
   "what_en": "Results distinguish country restrictions, IP rejection, human verification and service outages.",
   "where": "Интернет → Все способы и настройки → Для ИИ-сервисов: ChatGPT, Claude, Gemini → Проверить отсюда",
-  "guide": "docs/start/ai-services.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-ai-connect",
@@ -2396,8 +2576,8 @@
   "what_ru": "Программа ищет один выход для выбранных сервисов и старается сохранять его адрес.",
   "what_en": "The app looks for one exit for all selected services and tries to keep its address stable.",
   "where": "Интернет → Все способы и настройки → Для ИИ-сервисов: ChatGPT, Claude, Gemini → Найти способ и подключиться",
-  "guide": "docs/start/ai-services.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-check-address",
@@ -2408,8 +2588,8 @@
   "what_ru": "Одна команда проверяет список сайтов и ИИ-сервисов без входа в аккаунты.",
   "what_en": "One command checks a list of websites and AI services without signing in.",
   "where": "proxy-workbench unblock check example.org chatgpt claude",
-  "guide": "docs/start/ai-services.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-operator",
@@ -2420,8 +2600,8 @@
   "what_ru": "Сводка показывает, какие способы чаще помогали в выбранной сети.",
   "what_en": "The summary shows which methods succeeded more often on the selected network.",
   "where": "proxy-workbench unblock report --operator ru-mts --suggest",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-report",
@@ -2432,8 +2612,8 @@
   "what_ru": "Можно просмотреть и сохранить описание сработавших способов без адресов и ключей.",
   "what_en": "Review and save a summary of successful methods without addresses or keys.",
   "where": "proxy-workbench unblock report --operator ru-mts --output FOLDER",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-report-share",
@@ -2444,8 +2624,68 @@
   "what_ru": "Проверенный текст можно показать в QR-коде или передать в форму GitHub.",
   "what_en": "Show the reviewed text as a QR code or pass it to a GitHub form.",
   "where": "Интернет (?ob=report#unblock) → Рассказать, что работает у моего оператора → Показать текст → Показать QR-код или Открыть форму на GitHub",
-  "guide": null,
+  "guide": "docs/vpn/connection-checks.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-truth",
+  "group": "Проверка подключения",
+  "level": "simple",
+  "ru": "Убедиться, что выбранный сервер скрывает адрес",
+  "en": "Verify that a selected server hides your IP",
+  "what_ru": "После ручного выбора программа сравнивает прямой адрес и адрес через сервер и показывает неопределённый результат при нехватке данных.",
+  "what_en": "After manual selection the app compares direct and server IPs and reports when the result is inconclusive.",
+  "where": "Интернет → строка под кнопкой подключения",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-calls",
+  "group": "Проверка подключения",
+  "level": "simple",
+  "ru": "Проверить сервер для игр и звонков",
+  "en": "Test a server for games and calls",
+  "what_ru": "Пробные пакеты UDP покажут, проходит ли такой трафик через текущий сервер.",
+  "what_en": "UDP probes check whether the current server carries game and call traffic.",
+  "where": "Интернет → Подключить → Игры и звонки",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-calls-switch",
+  "group": "Проверка подключения",
+  "level": "simple",
+  "ru": "Найти сервер для игр и звонков",
+  "en": "Find a server for games and calls",
+  "what_ru": "Можно перейти на первый из проверенных серверов, через который проходит UDP.",
+  "what_en": "Switch to the first tested server that passes UDP traffic.",
+  "where": "Интернет → Игры и звонки → Другой сервер",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "vpn-calls-keep",
+  "group": "Проверка подключения",
+  "level": "simple",
+  "ru": "Избежать смены сервера во время звонка",
+  "en": "Avoid server changes during calls",
+  "what_ru": "При активной игре или звонке программа откладывает переход на более быстрый сервер.",
+  "what_en": "During a game or call the app postpones switching to a faster server.",
+  "where": "Интернет → Подключить → Игры и звонки",
+  "guide": "docs/connection-truth.ru.md",
   "guide_ok": false
+ },
+ {
+  "id": "vpn-clock",
+  "group": "Проверка подключения",
+  "level": "simple",
+  "ru": "Обнаружить неверное время на компьютере",
+  "en": "Detect an incorrect computer clock",
+  "what_ru": "При подтверждённой ошибке часов можно открыть настройки даты и времени и продолжить поиск.",
+  "what_en": "If checks confirm a clock error, open date and time settings and resume the search.",
+  "where": "Интернет → Открыть дату и время",
+  "guide": "docs/connection-truth.ru.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-validate",
@@ -2456,7 +2696,7 @@
   "what_ru": "Ошибки в правилах для приложений и адресов можно найти до подключения.",
   "what_en": "Find errors in application and destination rules before connecting.",
   "where": "proxy-workbench vpn-policy validate policy.json",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2468,7 +2708,7 @@
   "what_ru": "Программа объяснит совпадение правил и ограничения для чувствительных сайтов без обращения к ним.",
   "what_en": "See matching rules and sensitive site restrictions without contacting the destination.",
   "where": "proxy-workbench vpn-policy explain example.org --file policy.json",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2480,7 +2720,7 @@
   "what_ru": "Можно проверить сочетание программы, выхода и ответа DNS без сетевого запроса.",
   "what_en": "Test an app, exit and DNS answer together without making a network request.",
   "where": "proxy-workbench vpn-policy dry-run example.org --file policy.json --app APP --exit-id ID --answer IP",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2492,7 +2732,7 @@
   "what_ru": "Программа сопоставит локальные замеры с контрольными и объяснит причины отказа для каждого выхода.",
   "what_en": "Compare local measurements against a reference and see rejection reasons for each exit.",
   "where": "Источники → Проверить доверие к выходам → Проверить сохранённые измерения",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2504,7 +2744,7 @@
   "what_ru": "Можно воспроизвести результат по исходным файлам и узнать, что изменилось с момента проверки.",
   "what_en": "Reproduce an earlier result from the source files and see what changed since then.",
   "where": "proxy-workbench vpn-policy admission HOST --file POLICY --app APP --reference FILE --reference-sha256 HASH --measurements DATA --check-review REVIEW",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2516,7 +2756,7 @@
   "what_ru": "Сравнение помогает решить, оставить профиль, заменить его или прекратить использование.",
   "what_en": "The comparison helps decide whether to keep, replace or stop using an exported profile.",
   "where": "Источники → Проверить доверие к выходам → Выбрать свой выход для этого результата → Проверить сохранённый профиль",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2528,7 +2768,7 @@
   "what_ru": "Можно очистить локальную историю подтверждённых профилей без удаления самих файлов.",
   "what_en": "Clear the local record of confirmed profiles without deleting the profile files.",
   "where": "Источники → Проверить доверие к выходам → Удалить отпечатки профилей",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2540,7 +2780,7 @@
   "what_ru": "Можно подготовить профиль, который разрешает конкретному приложению только проверенный маршрут к выбранному серверу.",
   "what_en": "Create a profile that lets one app use only the reviewed route to the selected destination.",
   "where": "Источники → Проверить доверие к выходам → Выбрать свой выход для этого результата → Сохранить профиль устройства",
-  "guide": "docs/vpn/vpn-policy.md",
+  "guide": "docs/vpn-policy.md",
   "guide_ok": true
  },
  {
@@ -2552,7 +2792,7 @@
   "what_ru": "Можно вставить данные продавца, а для адреса без типа программа попробует определить протокол.",
   "what_en": "Paste the provider's details and the app will try to identify the protocol if omitted.",
   "where": "Интернет → У меня есть свой прокси → Вставьте строку от продавца → Проверить и подключить",
-  "guide": "docs/proxies/own-proxies.ru.md",
+  "guide": "docs/own-proxies.ru.md",
   "guide_ok": true
  },
  {
@@ -2564,8 +2804,8 @@
   "what_ru": "Можно взять один или все адреса из «Моих прокси» вместе с сохранёнными данными входа.",
   "what_en": "Use one or all entries from My proxies with their saved credentials.",
   "where": "Интернет → У меня есть свой прокси → Что ещё подойдёт → Или возьмите из «Моих прокси» → Проверить и подключиться",
-  "guide": "docs/proxies/own-proxies.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-test",
@@ -2576,7 +2816,7 @@
   "what_ru": "Проверка различает недоступность, отказ во входе и ограничения продавца.",
   "what_en": "The check distinguishes unreachable proxies, login failures and provider restrictions.",
   "where": "proxy-workbench unblock proxies check",
-  "guide": "docs/program/manual.ru.md",
+  "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
  {
@@ -2588,7 +2828,7 @@
   "what_ru": "Проверка отмечает, если сайты видят другую страну выхода.",
   "what_en": "The check flags a difference between the advertised country and the one sites see.",
   "where": "proxy-workbench unblock proxies check",
-  "guide": "docs/program/manual.ru.md",
+  "guide": "docs/manual.ru.md",
   "guide_ok": true
  },
  {
@@ -2600,8 +2840,8 @@
   "what_ru": "Программа проверяет открытые списки и подключается через прокси, пропускающий нужный сайт.",
   "what_en": "The app checks public lists and connects through a proxy that opens the requested site.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Бесплатные прокси: найти, проверить и подключиться → Найти и подключиться",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-country",
@@ -2612,8 +2852,8 @@
   "what_ru": "Можно задать код страны и нужное количество адресов.",
   "what_en": "Set a country code and the number of addresses to look for.",
   "where": "proxy-workbench unblock proxies find --country DE --want 20",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-reuse",
@@ -2624,8 +2864,8 @@
   "what_ru": "Можно взять рабочие адреса из предыдущего поиска.",
   "what_en": "Use working addresses from the previous search.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Бесплатные прокси: найти, проверить и подключиться → Подключиться через уже проверенные",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-reserve",
@@ -2636,8 +2876,8 @@
   "what_ru": "Свои адреса используются первыми, а найденные служат заменой.",
   "what_en": "Your own addresses take priority and discovered proxies serve as a backup.",
   "where": "proxy-workbench unblock up --own --found --agree",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-copy",
@@ -2648,8 +2888,8 @@
   "what_ru": "Адреса можно скопировать, а для своих прокси при необходимости добавить логины и пароли.",
   "what_en": "Copy addresses and optionally include usernames and passwords for your own proxies.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Бесплатные прокси: найти, проверить и подключиться → Скопировать адреса или proxy-workbench unblock proxies copy --own --with-logins",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-clear",
@@ -2660,8 +2900,8 @@
   "what_ru": "Можно очистить результаты поиска, сохранив собственные прокси.",
   "what_en": "Clear the search results while keeping your own proxies.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Бесплатные прокси: найти, проверить и подключиться → Удалить найденные прокси",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-public",
@@ -2672,8 +2912,8 @@
   "what_ru": "После согласия с риском программа ищет серверы, открытые другими людьми.",
   "what_en": "After you accept the risk the app looks for servers shared by others.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Публичные серверы → Найти публичные серверы",
-  "guide": "docs/vpn/server-lists.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-public-remove",
@@ -2684,8 +2924,8 @@
   "what_ru": "Можно убрать чужие серверы, сохранив собственные ключи.",
   "what_en": "Remove public servers while keeping personal keys.",
   "where": "Интернет → Все способы и настройки → Бесплатные способы: без сервера, Telegram → Публичные серверы → Удалить все публичные серверы",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-public-restore",
@@ -2696,8 +2936,8 @@
   "what_ru": "При новом поиске программа снова допустит удалённые серверы из открытых списков.",
   "what_en": "A new search can include previously removed public servers again.",
   "where": "proxy-workbench unblock public --restore",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-public-permission",
@@ -2708,8 +2948,8 @@
   "what_ru": "Автоматический поиск перестанет использовать чужие серверы и прокси.",
   "what_en": "Automatic search stops using other people's servers and proxies.",
   "where": "Интернет → Все способы и настройки → Выбрать, какие сайты идут через подключение → Использовать и чужие серверы и прокси",
-  "guide": "docs/vpn/server-lists.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-profile-port",
@@ -2720,8 +2960,8 @@
   "what_ru": "Можно выделить до двадцати локальных портов и закрепить за каждым отдельный сервер.",
   "what_en": "Assign each of up to twenty local ports to one fixed server without automatic substitution.",
   "where": "Интернет (?ob=ports#unblock) → Отдельный адрес для профиля браузера → Выделить адрес",
-  "guide": "docs/proxies/own-proxies.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-profile-browser",
@@ -2732,8 +2972,8 @@
   "what_ru": "Поддерживаемый браузер запускается с отдельными данными профиля и закреплённым адресом.",
   "what_en": "A supported browser starts with separate profile data and the assigned proxy address.",
   "where": "Интернет (?ob=ports#unblock) → Отдельный адрес для профиля браузера → Открыть браузер",
-  "guide": "docs/proxies/own-proxies.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-profile-server",
@@ -2744,8 +2984,8 @@
   "what_ru": "Порт и данные профиля сохраняются при замене сервера.",
   "what_en": "The port and browser profile data stay the same when the server changes.",
   "where": "Интернет (?ob=ports#unblock) → Отдельный адрес для профиля браузера → Сменить сервер",
-  "guide": "docs/proxies/own-proxies.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-proxy-watch",
@@ -2756,7 +2996,7 @@
   "what_ru": "Проверка повторяется с выбранным интервалом, пока приложение запущено.",
   "what_en": "The app repeats checks at the selected interval while it is running.",
   "where": "Пулы и расписания → Проверять мои прокси по часам → Включить или Интернет (?ob=watch#unblock)",
-  "guide": "docs/proxies/own-proxies.ru.md",
+  "guide": "docs/own-proxies.ru.md",
   "guide_ok": true
  },
  {
@@ -2768,7 +3008,7 @@
   "what_ru": "Компьютер сообщит, когда число работающих прокси опустится ниже вашего порога.",
   "what_en": "Get a desktop notification when the working proxy count falls below your threshold.",
   "where": "Пулы и расписания → Проверять мои прокси по часам → и сообщать, если работает меньше → Включить",
-  "guide": "docs/proxies/own-proxies.ru.md",
+  "guide": "docs/own-proxies.ru.md",
   "guide_ok": true
  },
  {
@@ -2780,8 +3020,8 @@
   "what_ru": "Программа создаёт файл для импорта локального порта или выбранных HTTP- и SOCKS5-прокси в браузер с профилями.",
   "what_en": "Create a file to import the local port or selected HTTP and SOCKS5 proxies into a browser with profiles.",
   "where": "Локальный сеанс Desktop → POST /api/unblock {\"action\":\"antidetect.export\",\"format\":\"adspower\"}",
-  "guide": "docs/gateway/antidetect.md",
-  "guide_ok": false
+  "guide": "docs/vpn/free-servers.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-preflight",
@@ -2792,7 +3032,7 @@
   "what_ru": "Отчёт показывает состояние компонента, доступные проверки и недостающие данные.",
   "what_en": "The report shows component status, available checks and missing evidence.",
   "where": "proxy-workbench vpn-readiness --data DATA",
-  "guide": "docs/development/vpn-readiness.md",
+  "guide": "docs/vpn-readiness.md",
   "guide_ok": true
  },
  {
@@ -2804,7 +3044,7 @@
   "what_ru": "Программа проверит настройки выбранных личных прокси без запуска системного туннеля.",
   "what_en": "Check the configuration of selected personal proxies without starting a system tunnel.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверить конфигурацию",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2816,7 +3056,7 @@
   "what_ru": "Из сопоставимых результатов можно оставить заданное число выходов с лучшими показателями.",
   "what_en": "Keep a chosen number of top-performing exits from comparable checks.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Сколько выходов оставить → Оставить лучшие выбранные выходы",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2828,7 +3068,7 @@
   "what_ru": "До сохранения видно, какие личные прокси поддерживает каждый формат.",
   "what_en": "See which personal proxies each format supports before saving.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Проверить форматы экспорта",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2840,7 +3080,7 @@
   "what_ru": "Из выбранных прокси можно собрать профиль Clash, фрагмент настроек sing-box или список ссылок.",
   "what_en": "Create a Clash profile, a sing-box fragment or a link list from selected proxies.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Формат профиля устройства → Сохранить профиль устройства",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2852,7 +3092,7 @@
   "what_ru": "Локальная программа сможет пользоваться выбранным личным прокси через отдельный порт с временным паролем.",
   "what_en": "A local app can use the selected personal proxy through a private port with a temporary password.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Открыть порт с паролем",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2864,7 +3104,7 @@
   "what_ru": "Для одного своего сайта на порту 443 можно сохранить профиль Mihomo с заданным порядком двух прокси.",
   "what_en": "Save a Mihomo profile that routes one HTTPS service you own on port 443 through two proxies in a specified order.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Два личных HTTPS-прокси → Проверить маршрут → Сохранить профиль с двумя прокси",
-  "guide": "docs/vpn/vpn-devices.md",
+  "guide": "docs/vpn-devices.md",
   "guide_ok": true
  },
  {
@@ -2876,7 +3116,7 @@
   "what_ru": "Профиль Clash или sing-box пропустит только разрешённые назначения.",
   "what_en": "The Clash or sing-box profile permits only approved destinations.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Ограничить это устройство определёнными сайтами → Разрешённые сайты",
-  "guide": "docs/phone/device-rules.ru.md",
+  "guide": "docs/device-rules.ru.md",
   "guide_ok": true
  },
  {
@@ -2888,7 +3128,7 @@
   "what_ru": "Каждый домен можно закрепить за проверенным выходом нужной страны.",
   "what_en": "Pin each domain to a verified exit in the desired country.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Назначать сайты по стране выхода → Страна и сайт",
-  "guide": "docs/gateway/country-routes.ru.md",
+  "guide": "docs/country-routes.ru.md",
   "guide_ok": true
  },
  {
@@ -2900,7 +3140,7 @@
   "what_ru": "Оба имени можно включить в список прямых подключений профиля.",
   "what_en": "Add both names to the profile's direct connection list.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Назначать сайты по стране выхода → Ваш домен без www → Добавить домен и www в DIRECT",
-  "guide": "docs/gateway/country-routes.ru.md",
+  "guide": "docs/country-routes.ru.md",
   "guide_ok": true
  },
  {
@@ -2912,7 +3152,7 @@
   "what_ru": "Программа покажет домены нужной страны из вашего списка и добавит отмеченные в исключения.",
   "what_en": "Filter your site list by country and add the selected domains as exceptions.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Страна напрямую → Страна сайта → Добавить отмеченные сайты в DIRECT",
-  "guide": "docs/gateway/country-routes.ru.md",
+  "guide": "docs/country-routes.ru.md",
   "guide_ok": true
  },
  {
@@ -2924,7 +3164,7 @@
   "what_ru": "Черновик позволяет вернуться к списку назначений и исключений позже.",
   "what_en": "A saved draft lets you return to your routes and exceptions later.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Назначать сайты по стране выхода → Сохранить черновик маршрутов",
-  "guide": "docs/gateway/country-routes.ru.md",
+  "guide": "docs/country-routes.ru.md",
   "guide_ok": true
  },
  {
@@ -2936,7 +3176,7 @@
   "what_ru": "В профиле Mihomo можно указать имена разрешённых программ и правила для остальных.",
   "what_en": "A Mihomo profile can specify allowed program names and rules for other apps.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Разрешённые приложения → Сохранить профиль приложений",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2948,7 +3188,7 @@
   "what_ru": "Проверка показывает, может ли установленный Mihomo различать программы на этом Mac.",
   "what_en": "The test checks whether the installed Mihomo can distinguish applications on this Mac.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Разрешённые приложения → Проверить правила приложений на этом Mac",
-  "guide": "docs/gateway/app-routes.md",
+  "guide": "docs/app-routes.md",
   "guide_ok": true
  },
  {
@@ -2960,7 +3200,7 @@
   "what_ru": "Для выбранной системы можно подготовить профиль, направляющий трафик через личный HTTPS-прокси.",
   "what_en": "Prepare a profile for the selected system that routes traffic through a personal HTTPS proxy.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Личный TUN для маршрута по умолчанию → Проверить и сохранить профиль для маршрута по умолчанию",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2972,7 +3212,7 @@
   "what_ru": "В профиль TUN можно включить конкретные адреса IPv4 и настройки перехвата DNS.",
   "what_en": "Include specific IPv4 destinations and DNS interception settings in a TUN profile.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Личный профиль с выборочной маршрутизацией TUN → Проверить и сохранить профиль TUN",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2984,7 +3224,7 @@
   "what_ru": "Проверенный HTTPS-прокси можно использовать для соединений TCP с адресами IPv6.",
   "what_en": "Use a verified HTTPS proxy for TCP connections to IPv6 addresses.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Личный TUN для маршрута по умолчанию → Разрешить TCP по IPv6 через этот HTTPS-прокси",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  },
  {
@@ -2996,7 +3236,7 @@
   "what_ru": "Программа подготовит открытый ключ для заказа сервера и команду для консоли хостинга.",
   "what_en": "Get a public key for the hosting order and a command for the hosting console.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Создать ключ",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -3008,8 +3248,8 @@
   "what_ru": "Показанный отпечаток можно сравнить с данными хостера до установки.",
   "what_en": "Compare the fingerprint with the hosting provider's records before installing.",
   "where": "proxy-workbench unblock server host-key HOST",
-  "guide": "docs/start/own-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-server-plan",
@@ -3020,8 +3260,8 @@
   "what_ru": "До подтверждения видны запланированные изменения на удалённом компьютере.",
   "what_en": "Review planned changes on the remote computer before confirming.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Посмотреть, что изменится",
-  "guide": "docs/start/own-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-server",
@@ -3032,8 +3272,8 @@
   "what_ru": "Приложение установит на Debian или Ubuntu сервер VLESS Reality с выбранным сайтом для маскировки.",
   "what_en": "The app sets up VLESS Reality on Debian or Ubuntu with your chosen cover site.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Сайт для маскировки → Посмотреть, что изменится → Настроить сервер",
-  "guide": "docs/start/own-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-hysteria",
@@ -3044,8 +3284,8 @@
   "what_ru": "На том же сервере появится ещё один способ подключения по UDP.",
   "what_en": "The same server offers a second connection method over UDP.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Добавить второй, более быстрый вход",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-server-domain",
@@ -3056,8 +3296,8 @@
   "what_ru": "Для домена за CDN программа добавляет вход VLESS через WebSocket.",
   "what_en": "For a domain behind a CDN the app adds a VLESS entry over WebSocket.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Свой домен, если он есть",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-server-check",
@@ -3068,8 +3308,8 @@
   "what_ru": "Можно проверить, отвечает ли установленный на сервере VPN.",
   "what_en": "Check whether the VPN installed on the server responds.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Проверить сервер",
-  "guide": "docs/start/own-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-server-remove",
@@ -3080,8 +3320,8 @@
   "what_ru": "Программа убирает установленные ею компоненты, а аренда сервера продолжается.",
   "what_en": "The app removes the components it installed while the server rental continues.",
   "where": "Интернет → Все способы и настройки → Для опытных → Поднять свой сервер → Удалить с сервера",
-  "guide": "docs/start/own-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/server-care.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-allowlist",
@@ -3092,8 +3332,8 @@
   "what_ru": "Проверка покажет, доступны ли только разрешённые сайты.",
   "what_en": "The test checks whether only approved websites are accessible.",
   "where": "Интернет → Сайт не открывается? → Проверить, не работают ли здесь только разрешённые сайты",
-  "guide": "docs/start/allowed-sites-only.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-reserve",
@@ -3104,8 +3344,8 @@
   "what_ru": "Программа заранее сохраняет рабочие публичные серверы и обновляет запас.",
   "what_en": "The app saves working public servers in advance and refreshes the reserve.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Обновить",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay",
@@ -3116,8 +3356,8 @@
   "what_ru": "Помощник связывает местный сервер с вашим сервером за границей для сети с белым списком.",
   "what_en": "The wizard links a local entry server to your server abroad for use on an allowlisted network.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Проверить сеть → Настроить сервер → Проверить оба сервера вместе",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-verify",
@@ -3128,8 +3368,8 @@
   "what_ru": "До настройки можно выяснить, пропускает ли сеть выбранный адрес.",
   "what_en": "Before setup, check whether the network allows the chosen address.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Проверить его адрес → Проверить с этого компьютера",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-change",
@@ -3140,8 +3380,8 @@
   "what_ru": "Если адрес недоступен, помощник позволяет повторить проверку с другим адресом или хостером.",
   "what_en": "If the address fails, repeat the check using another address or provider.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Проверить его адрес → Взять другой адрес",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-cost",
@@ -3152,8 +3392,8 @@
   "what_ru": "Помощник складывает введённые расходы на попытки аренды.",
   "what_en": "The wizard totals the rental costs you enter across attempts.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Арендовать сервер внутри страны → Сколько заплатили, если хотите считать",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-phone",
@@ -3164,8 +3404,8 @@
   "what_ru": "Можно передать задание на телефон или знакомому и загрузить ответ в помощник.",
   "what_en": "Send a test task to a phone or another person and import the reply into the wizard.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Проверить с телефона или Попросить того, кто там → Принять ответ",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-answer",
@@ -3176,8 +3416,8 @@
   "what_ru": "По полученной ссылке программа выполняет проверку и готовит ответ для отправителя.",
   "what_en": "The app runs the test in the received link and prepares a reply for the sender.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Меня попросили проверить → Проверить",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-test",
@@ -3188,8 +3428,8 @@
   "what_ru": "Помощник проверяет весь путь и помогает понять, какой сервер перестал отвечать.",
   "what_en": "The wizard tests the full path and helps identify which server stopped responding.",
   "where": "Интернет → Сайт не открывается? → Здесь открываются только некоторые сайты → Проверить оба сервера вместе → Проверить с этого компьютера",
-  "guide": "docs/start/own-entry-server.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-relay-return",
@@ -3200,8 +3440,8 @@
   "what_ru": "Когда сеть снова открыта, программа проверяет доступность нужных сайтов через один сервер и может отказаться от цепочки.",
   "what_en": "When restrictions end, the app tests your sites via one server and can switch away from the chain.",
   "where": "Интернет → Подключить, когда действуют ограничения → оставить подключение включённым",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/networks-with-limits.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-windows-prepare",
@@ -3212,7 +3452,7 @@
   "what_ru": "Профиль и сборку можно проверить до передачи файлов администратору для установки.",
   "what_en": "Check the profile and build before handing files to the administrator for installation.",
   "where": "proxy-workbench vpn-policy windows-service --profile FILE --output DIR --arch amd64 --confirm-owner",
-  "guide": "docs/development/vpn-windows-service.md",
+  "guide": "docs/vpn-windows-service.md",
   "guide_ok": true
  },
  {
@@ -3224,7 +3464,7 @@
   "what_ru": "В панели можно запустить или остановить настроенную службу и проверить её состояние.",
   "what_en": "Start or stop a configured service and check its status from the panel.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Показать панель установленного туннеля → Установленный туннель Windows → Запустить установленный туннель Windows",
-  "guide": "docs/development/vpn-windows-service.md",
+  "guide": "docs/vpn-windows-service.md",
   "guide_ok": true
  },
  {
@@ -3236,7 +3476,7 @@
   "what_ru": "Проверка сопоставляет локальный адаптер и маршруты с экспортированным профилем Windows.",
   "what_en": "Compare the local adapter and routes with an exported Windows profile.",
   "where": "proxy-workbench vpn-policy windows-status --profile FILE --confirm-owner",
-  "guide": "docs/development/vpn-windows-status.md",
+  "guide": "docs/vpn-windows-status.md",
   "guide_ok": true
  },
  {
@@ -3248,7 +3488,7 @@
   "what_ru": "Можно узнать, какие из указанных адресов IPv4 направлены в туннель.",
   "what_en": "Check which of the specified IPv4 destinations use the tunnel.",
   "where": "proxy-workbench vpn-policy windows-status --split-stdin",
-  "guide": "docs/development/vpn-windows-status.md",
+  "guide": "docs/vpn-windows-status.md",
   "guide_ok": true
  },
  {
@@ -3260,7 +3500,7 @@
   "what_ru": "Команда проверяет профиль и готовит файлы launchd для установки администратором.",
   "what_en": "The command checks the profile and prepares launchd files for administrator installation.",
   "where": "proxy-workbench vpn-policy macos-service --profile FILE --data DATA --output DIR --confirm-owner",
-  "guide": "docs/development/vpn-macos-service.md",
+  "guide": "docs/vpn-macos-service.md",
   "guide_ok": true
  },
  {
@@ -3272,7 +3512,7 @@
   "what_ru": "Панель следит за состоянием туннеля после запуска или остановки администратором.",
   "what_en": "Monitor the tunnel after an administrator starts or stops it.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Показать панель установленного туннеля → Установленный туннель macOS → Проверить после запуска администратором",
-  "guide": "docs/development/vpn-macos-status.md",
+  "guide": "docs/vpn-macos-status.md",
   "guide_ok": true
  },
  {
@@ -3284,7 +3524,7 @@
   "what_ru": "Можно подготовить команду запуска или остановки туннеля, которую проверит администратор.",
   "what_en": "Prepare a start or stop command for the signed helper for an administrator to review.",
   "where": "proxy-workbench vpn-policy macos-status installed start --profile FILE --team-id TEAM",
-  "guide": "docs/development/vpn-macos-service.md",
+  "guide": "docs/vpn-macos-service.md",
   "guide_ok": true
  },
  {
@@ -3296,7 +3536,7 @@
   "what_ru": "Для работающего туннеля на Mac можно подготовить ручную блокировку новых исходящих соединений.",
   "what_en": "Prepare a manual filter for new outbound connections while a Mac tunnel is active.",
   "where": "proxy-workbench vpn-policy macos-status installed pf-arm --profile FILE --team-id TEAM --accept-disconnect",
-  "guide": "docs/development/vpn-macos-service.md",
+  "guide": "docs/vpn-macos-service.md",
   "guide_ok": true
  },
  {
@@ -3308,7 +3548,7 @@
   "what_ru": "Команда готовит правила ограничения трафика для профиля TUN и выделенной учётной записи.",
   "what_en": "Prepare traffic restrictions for a TUN profile and a dedicated service account.",
   "where": "proxy-workbench vpn-policy linux-guard --profile FILE --output DIR --core-uid UID --confirm-owner",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3320,7 +3560,7 @@
   "what_ru": "Файлы systemd позволяют включить защиту до настройки сети и запускать туннель вручную.",
   "what_en": "The systemd files let protection start before network setup while keeping tunnel startup manual.",
   "where": "proxy-workbench vpn-policy linux-guard --profile FILE --output DIR --core-uid UID --confirm-owner --systemd amd64 --always-on --confirm-network-loss",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3332,7 +3572,7 @@
   "what_ru": "Работающую службу Linux можно настроить на переподключение при активной блокировке трафика.",
   "what_en": "Configure a running Linux service to reconnect while its firewall remains active.",
   "where": "proxy-workbench vpn-policy linux-guard --profile FILE --output DIR --core-uid UID --confirm-owner --systemd amd64 --resume-on-network-change --confirm-resume",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3344,7 +3584,7 @@
   "what_ru": "При неполной доступности сети по данным NetworkManager блокировка сохраняется.",
   "what_en": "If NetworkManager reports limited connectivity, the firewall remains closed.",
   "where": "proxy-workbench vpn-policy linux-guard --profile FILE --output DIR --core-uid UID --confirm-owner --systemd amd64 --resume-on-network-change --confirm-resume --pause-on-portal",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3356,7 +3596,7 @@
   "what_ru": "Туннель можно запустить или остановить, оставив защиту от прямого выхода в сеть.",
   "what_en": "Start or stop the tunnel while keeping direct internet access blocked.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Показать панель установленного туннеля → Установленный туннель Linux → Запустить установленный туннель",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3368,7 +3608,7 @@
   "what_ru": "После остановки туннеля можно отдельно вернуть прямой выход в сеть.",
   "what_en": "After stopping the tunnel, separately restore direct network access.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Показать панель установленного туннеля → Установленный туннель Linux → Снять блокировку трафика",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3380,7 +3620,7 @@
   "what_ru": "Выделенный шлюз передаёт трафик разрешённых проводных устройств через системный туннель.",
   "what_en": "A dedicated gateway forwards approved wired devices through the system tunnel.",
   "where": "Источники → Показать настройки VPN в этом сеансе → Настройка VPN → Показать панель установленного туннеля → Установленный туннель Linux → Начать раздачу через туннель",
-  "guide": "docs/development/vpn-linux-tun.md",
+  "guide": "docs/vpn-linux-tun.md",
   "guide_ok": true
  },
  {
@@ -3392,7 +3632,7 @@
   "what_ru": "Команда проверяет состояние служб и свежий снимок межсетевого экрана от администратора.",
   "what_en": "Check the services and a recent firewall snapshot supplied by an administrator.",
   "where": "proxy-workbench vpn-policy linux-status --verify-firewall",
-  "guide": "docs/development/vpn-linux-status.md",
+  "guide": "docs/vpn-linux-status.md",
   "guide_ok": true
  },
  {
@@ -3404,7 +3644,7 @@
   "what_ru": "Отчёт показывает, вернулся ли туннель за заданное время и подтверждена ли защита.",
   "what_en": "Check whether the tunnel recovered within the time limit and protection was verified.",
   "where": "proxy-workbench vpn-policy linux-status --wait-recovered 90",
-  "guide": "docs/development/vpn-linux-status.md",
+  "guide": "docs/vpn-linux-status.md",
   "guide_ok": true
  },
  {
@@ -3416,7 +3656,7 @@
   "what_ru": "Можно выбрать сохранённый в системе профиль по идентификатору и управлять сеансом Workbench.",
   "what_en": "Select a saved system profile by ID and control the session started by Workbench.",
   "where": "proxy-workbench host-vpn list → proxy-workbench host-vpn connect --uuid UUID --confirm",
-  "guide": "docs/gateway/host-vpn.md",
+  "guide": "docs/host-vpn.md",
   "guide_ok": true
  },
  {
@@ -3428,7 +3668,7 @@
   "what_ru": "Команда проверяет издателя отдельного приложения для подключения к личному серверу IKEv2.",
   "what_en": "The command checks the publisher of the separate app used to connect to a personal IKEv2 server.",
   "where": "proxy-workbench host-vpn personal --app APP --team-id TEAM --open",
-  "guide": "docs/vpn/personal-vpn-macos.md",
+  "guide": "docs/personal-vpn-macos.md",
   "guide_ok": true
  },
  {
@@ -3440,8 +3680,8 @@
   "what_ru": "Программа запоминает ссылку провайдера и выдерживает заданную паузу между запросами.",
   "what_en": "The app stores the provider's rotation link and waits the selected interval between requests.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Ваш мобильный прокси → Ссылка для смены адреса → Сменить адрес",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-mobile-remove",
@@ -3452,8 +3692,8 @@
   "what_ru": "Сохранённая ссылка провайдера удаляется с компьютера.",
   "what_en": "The saved provider link is removed from the computer.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Ваш мобильный прокси → Забыть ссылку",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-modem",
@@ -3464,8 +3704,8 @@
   "what_ru": "Можно проверить, изменился ли внешний адрес после переподключения поддерживаемого устройства.",
   "what_en": "See whether reconnecting a supported device changed its external IP address.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой модем или телефон → Устройство → Посмотреть, что изменится → Сменить адрес",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-modem-impact",
@@ -3476,8 +3716,8 @@
   "what_ru": "До разрыва связи видно, затронет ли он основной выход в интернет.",
   "what_en": "Before disconnecting, see whether the main internet connection will be interrupted.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой модем или телефон → Посмотреть, что изменится",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-list",
@@ -3488,8 +3728,8 @@
   "what_ru": "По данным провайдера можно выбрать нужный сервер и его адрес.",
   "what_en": "Use the provider's inventory to select a server and its address.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Показать мои серверы",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-cost",
@@ -3500,8 +3740,8 @@
   "what_ru": "Программа покажет известные расходы и предупредит о перерыве связи или удалении адреса.",
   "what_en": "Review known costs and warnings about interruptions or address removal.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Посмотреть, что изменится",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-change",
@@ -3512,8 +3752,8 @@
   "what_ru": "Можно запросить новый адрес у Hetzner, DigitalOcean, Vultr, Scaleway или Lightsail.",
   "what_en": "Request a new address from Hetzner, DigitalOcean, Vultr, Scaleway or Lightsail.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Посмотреть, что изменится → Сменить адрес",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-keep",
@@ -3524,8 +3764,8 @@
   "what_ru": "Если провайдер позволяет, можно оставить старый адрес вместе с новым за возможную доплату.",
   "what_en": "Where supported, keep the old address alongside the new one for a possible extra charge.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Оставить и старый адрес, он может стоить денег",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-finish",
@@ -3536,8 +3776,8 @@
   "what_ru": "Программа показывает незавершённые операции и помогает закончить смену у провайдера.",
   "what_en": "Review unfinished operations and complete an address change with the provider.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Завершить",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-forget",
@@ -3548,8 +3788,8 @@
   "what_ru": "Ключ выбранного провайдера удаляется из системного хранилища паролей.",
   "what_en": "The selected provider's access key is removed from the system credential store.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Забыть ключ доступа",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-access",
@@ -3560,8 +3800,8 @@
   "what_ru": "Системное хранилище позволяет повторно обращаться к провайдеру без ввода ключа при каждой смене адреса.",
   "what_en": "The system credential store lets you reuse provider access without entering a key for each IP change.",
   "where": "proxy-workbench unblock cloud token --provider hetzner",
-  "guide": "docs/privacy.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-cloud-dismiss",
@@ -3572,8 +3812,8 @@
   "what_ru": "Если завершить смену нельзя, можно убрать запись из списка без новой операции у провайдера.",
   "what_en": "If an IP change cannot be completed, dismiss the record without starting another provider operation.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Свой облачный сервер → Закрыть запись",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/vpn/change-ip.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-country",
@@ -3584,7 +3824,7 @@
   "what_ru": "Поиск по названию или коду страны помогает найти сервер с подтверждённым выходом там.",
   "what_en": "Search by name or country code to find a server with a verified exit there.",
   "where": "Интернет → Страна → Найти страну",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3596,7 +3836,7 @@
   "what_ru": "Список отличает проверенные страны от заявленных и показывает время ответа.",
   "what_en": "The list distinguishes verified locations from advertised ones and shows response times.",
   "where": "Интернет → Страна → Проверенные страны",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3608,7 +3848,7 @@
   "what_ru": "Поиск снимает ограничение по стране и подбирает быстрый сервер.",
   "what_en": "The search drops the country restriction and looks for a fast server.",
   "where": "Интернет → Страна → Самая быстрая",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3620,7 +3860,7 @@
   "what_ru": "Если первый поиск не удался, программа проверит следующую часть списка.",
   "what_en": "If the first search fails, the app checks another batch of servers.",
   "where": "Интернет → Страна → при неудачном поиске «Искать ещё»",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3632,7 +3872,7 @@
   "what_ru": "Программа пропускает указанные страны и меняет сервер, если узнаёт его страну позже.",
   "what_en": "The app skips excluded countries and switches servers if it discovers the location later.",
   "where": "Интернет → Страна → Не подключаться через… → Готово",
-  "guide": "docs/vpn/internet-connection.ru.md",
+  "guide": "docs/internet-connection.ru.md",
   "guide_ok": true
  },
  {
@@ -3644,7 +3884,7 @@
   "what_ru": "Звёздочка сохраняет приоритет сервера при обновлении списка.",
   "what_en": "The star keeps the server's priority when the list refreshes.",
   "where": "Интернет → Страна → звёздочка «Пробовать этот сервер первым»",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3656,7 +3896,7 @@
   "what_ru": "Можно выбрать другой проверенный сервер из списка текущей страны.",
   "what_en": "Choose another tested server from the current country's list.",
   "where": "Интернет → Страна → Другой сервер",
-  "guide": "docs/vpn/vpn-countries.ru.md",
+  "guide": "docs/vpn-countries.ru.md",
   "guide_ok": true
  },
  {
@@ -3668,8 +3908,8 @@
   "what_ru": "Программа выбирает другой доступный сервер с учётом уже использованных адресов.",
   "what_en": "The app selects another available server taking previous choices into account.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Взять другой адрес",
-  "guide": "docs/vpn/internet-connection.ru.md",
-  "guide_ok": false
+  "guide": "docs/vpn/connection-control.md",
+  "guide_ok": true
  },
  {
   "id": "vpn-round-robin",
@@ -3680,7 +3920,7 @@
   "what_ru": "Серверы сменяют друг друга по кругу через заданное число минут.",
   "what_en": "Servers rotate in sequence at the interval you set in minutes.",
   "where": "Интернет → Все способы и настройки → Получить другой IP-адрес → Менять адрес каждые → Включить или proxy-workbench unblock up --change-every 10",
-  "guide": "docs/vpn/linux-server.ru.md",
+  "guide": "docs/linux-server.ru.md",
   "guide_ok": true
  },
  {
@@ -3716,7 +3956,7 @@
   "what_ru": "Телефон получит список чужих серверов, который обновляется, пока компьютер включён.",
   "what_en": "The phone gets a public server list that refreshes while the computer is on.",
   "where": "Интернет → Телефон и другие устройства → iPhone → Через бесплатные серверы → Найти серверы и показать код",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": false
  },
  {
@@ -3728,7 +3968,7 @@
   "what_ru": "В той же сети Wi-Fi телефон использует прокси подключённого компьютера.",
   "what_en": "On the same Wi-Fi network the phone uses the connected computer's proxy.",
   "where": "Интернет → Телефон и другие устройства → iPhone → Без приложений, через этот Wi‑Fi",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -3740,7 +3980,7 @@
   "what_ru": "Каждый следующий телефон получает отдельный код без отключения прежних устройств.",
   "what_en": "Each additional phone gets its own code while other devices remain connected.",
   "where": "Интернет → Телефон и другие устройства → iPhone → Без приложений, через этот Wi‑Fi → Ещё один телефон",
-  "guide": "docs/phone/other-devices.ru.md",
+  "guide": "docs/other-devices.ru.md",
   "guide_ok": true
  },
  {
@@ -3812,7 +4052,7 @@
   "what_ru": "Компьютер проверит доступность вашего HTTPS-сервиса через телефон с временным перенаправлением порта.",
   "what_en": "Test your HTTPS service through a phone using temporary USB port forwarding.",
   "where": "Источники → Проверка Android по USB → Временно перенаправить порт по USB → Проверить один раз",
-  "guide": "docs/phone/personal-vpn-android.md",
+  "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
  {
@@ -3824,7 +4064,7 @@
   "what_ru": "Выбранные проверенные серверы Trojan можно передать в Workbench VPN в файле с паролем.",
   "what_en": "Transfer selected tested Trojan servers to Workbench VPN in a password-protected file.",
   "where": "Шлюз → Мои узлы → Пул для Android → Сверить пул для Android → Перепроверить и скачать pool.pwb",
-  "guide": "docs/development/vpn-preview.ru.md",
+  "guide": "docs/vpn-preview.ru.md",
   "guide_ok": true
  }
 ]

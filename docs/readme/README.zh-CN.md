@@ -388,7 +388,7 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 
 </details>
 
-[All functions on one page of the website](https://davidvoitenko.github.io/proxy-workbench/features.zh-CN.html)
+[Every single function, one line each](../program/functions.md)<sup>EN</sup>
 
 <a id="guides"></a>
 

@@ -388,7 +388,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 </details>
 
-[Все функции на одной странице сайта](https://davidvoitenko.github.io/proxy-workbench/features.ru.html)
+[Каждая функция одной строкой](../program/functions.ru.md)
 
 <a id="guides"></a>
 

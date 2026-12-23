@@ -58,6 +58,6 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
     })();
   </script>
   <section class="site-wrap block">
-    <div class="card"><h2>{{ p.map_heading }}</h2><p>{{ p.map_text }}</p><p><a class="button quiet" href="{{ '/roadmap.html' | relative_url }}" hreflang="ru">{{ p.map }}</a></p></div>
+    <div class="card"><h2>{{ p.map_heading }}</h2><p>{{ p.map_text }}</p><p>{% include link.html path="functions" %}<a class="button quiet" href="{{ url }}">{{ p.map }}</a></p></div>
   </section>
 </main>

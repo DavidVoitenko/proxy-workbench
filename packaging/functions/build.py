@@ -6,7 +6,9 @@
     python packaging/functions/build.py --missing FILE     also write the functions without a good guide to FILE
 
 vpn, proxies, gateway, phone and system are the five areas. A function has an id, a group, a level (simple or expert),
-its name and one sentence in both languages, the place in the program and its guide. groups.json has the English names.
+its name and one sentence in both languages, the place in the program and its guide. groups.json has the English names,
+guides.json the guides that were written after the lists: they count more than what a list says, edits.json doubles and
+better words. An unfinished function counts when the tree of its author is no longer in `waiting` there.
 A page is written only when all five areas are there: half a list would look like all of it.
 """
 import argparse
@@ -20,25 +22,37 @@ HERE = Path(__file__).resolve().parent
 AREAS = ('vpn', 'proxies', 'gateway', 'phone', 'system')
 FIELDS = ('id', 'group', 'level', 'ru', 'en', 'what_ru', 'what_en', 'where', 'guide', 'guide_ok')
 PAGE = 'docs/program/functions'
-#: In the program, but not announced: our app for a television has not been released yet.
-HOLD = {'vpn-android-tv'}
 TEXT = {
     'en': dict(title='All functions', other='[Русский](functions.ru.md)', count='{count} functions of version {version}, taken from its code. First those for everybody, then those for experienced people.',
-               simple='For everybody', expert='For experienced people'),
+               simple='For everybody', expert='For experienced people',
+               areas=('The VPN on the computer', 'Proxies', 'The gateway and the API', 'The Android app', 'The program itself')),
     'ru': dict(title='Все функции', other='[English](functions.md)', count='Функций в версии {version}: {count}, они собраны по коду программы. Сначала те, что нужны всем, потом для опытных.',
-               simple='Для всех', expert='Для опытных'),
+               simple='Для всех', expert='Для опытных',
+               areas=('VPN на компьютере', 'Прокси', 'Шлюз и API', 'Приложение для Android', 'Сама программа')),
 }
 
 
+def note(name):
+    path = HERE / name
+    return json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
+
+
+def here(area, row, waiting):
+    """Whether the program has the function. `proof` names its code, for an unfinished one in the tree of its author."""
+    tree = re.match(r'\.\./([\w-]+)/', row.get('proof') or '')
+    return row.get('state', 'works') == 'works' or area not in waiting and not (tree and tree[1] in waiting)
+
+
 def load(folder):
-    """{area: functions that work}. A list from outside has more fields and functions that are not in the program yet."""
-    found = {}
+    """{area: functions of this program}. A list from outside has more fields than a list of this folder."""
+    found, guides, edits = {}, note('guides.json'), note('edits.json')
     for area in AREAS:
         path = folder / f'{area}.json'
         if path.is_file():
-            rows = json.loads(path.read_text(encoding='utf-8'))
-            found[area] = [{key: row[key] for key in FIELDS} for row in rows
-                           if row.get('state', 'works') == 'works' and row['id'] not in HOLD]
+            found[area] = [{key: row[key] for key in FIELDS} | edits['change'].get(row['id'], {})
+                           | {'group': edits['groups'].get(area, {}).get(row['group'], row['group'])}
+                           | ({'guide': guides[row['id']], 'guide_ok': True} if row['id'] in guides else {})
+                           for row in json.loads(path.read_text(encoding='utf-8')) if row['id'] not in edits['drop'] and here(area, row, edits['waiting'])]
     return found
 
 
@@ -73,17 +87,23 @@ def problems(areas, groups):
 def render(code, areas, groups, version):
     text, rows = TEXT[code], [row for area in AREAS for row in areas[area]]
     blocks = [f'<!-- Generated. Edit packaging/functions/*.json and run python packaging/functions/build.py -->', f'# {text["title"]}', text['other'],
-              text['count'].format(count=len(rows), version=version)]
+              text['count'].format(count=len(rows), version=version),
+              '\n'.join(f'- {text[level]}: ' + ' · '.join(f'[{title}](#{level}-{area})' for area, title in zip(AREAS, text['areas'])
+                                                          if any(row['level'] == level for row in areas[area])) for level in ('simple', 'expert'))]
     for level in ('simple', 'expert'):
         blocks.append(f'## {text[level]}')
-        for group in dict.fromkeys(row['group'] for row in rows if row['level'] == level):
-            lines = []
-            for row in rows:
-                if (row['group'], row['level']) == (group, level):
-                    page = guide(row['guide'], code) if row['guide_ok'] else None
-                    name = f'[{row[code]}]({"../" + page.relative_to(ROOT / "docs").as_posix()})' if page else row[code]
-                    lines.append(f'- {name}. {row["what_" + code]}')
-            blocks += [f'### {group if code == "ru" else groups[group]}', '\n'.join(lines)]
+        for area, title in zip(AREAS, text['areas']):
+            mine = [row for row in areas[area] if row['level'] == level]
+            if mine:
+                blocks += [f'<a id="{level}-{area}"></a>', f'### {title}']
+            for group in dict.fromkeys(row['group'] for row in mine):
+                lines = []
+                for row in mine:
+                    if row['group'] == group:
+                        page = guide(row['guide'], code) if row['guide_ok'] else None
+                        name = f'[{row[code]}]({"../" + page.relative_to(ROOT / "docs").as_posix()})' if page else row[code]
+                        lines.append(f'- {name}. {row["what_" + code]}')
+                blocks += [f'**{group if code == "ru" else groups[group]}**', '\n'.join(lines)]
     return '\n\n'.join(blocks).replace('](../program/', '](') + '\n'
 
 

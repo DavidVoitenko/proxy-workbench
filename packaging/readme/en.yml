@@ -305,7 +305,7 @@ ways.volunteer: "**[Help strangers reach Tor](@manual_open).** Your computer pas
 ways.report: "**[Tell what works with your operator](@manual_open).** A text without personal data that you read before you post it."
 
 # After the functions.
-more.all: "[All functions on one page of the website](@features)"
+more.all: "[Every single function, one line each](@functions)"
 more.limits: "What else to know"
 star.give: "Did it help? A star on the [project page](@repo) makes the app easier to find. Everybody can see who gave one."
 

@@ -4,7 +4,7 @@
 
 [English user guide](program/guide.md) · [Руководство на русском](program/guide.ru.md) · [Release history](../CHANGELOG.md)
 
-**[Все функции](https://davidvoitenko.github.io/proxy-workbench/features.ru.html)** · [VPN и устройства](development/vpn-preview.ru.md) · [Что осталось проверить](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=review) · [Начатые функции](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?state=partial)
+**[Все функции](program/functions.ru.md) · [All functions](program/functions.md)** · [VPN и устройства](development/vpn-preview.ru.md)
 
 [Proxy Workbench 4.0.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [Roadmap](development/next.md#en) · [Будущие обновления](development/next.md#ru) · [Состояние всех требований](development/implementation.ru.md)
 
@@ -406,6 +406,28 @@ Native clients, optional dependencies and system services have separate installa
 [Public stability](proxies/result-stability.md) · [Automatic pauses](proxies/public-quarantine.md) · [Scheduled checks](automation/scheduled-quarantine.md) · [Recover the gateway](gateway/gateway-recovery.md) · [Test network failures](development/network-lab.md)
 
 [Per-target group ports](gateway/group-ports.md) · [Purchase review](proxies/purchase-history.md) · [Installation diagnostics](program/doctor.md) · [Route conflicts](vpn/vpn-conflicts.md) · [Resume and skip counts](automation/api.md#source-reuse-and-scheduled-skips)
+
+## Инструкции по темам · Guides by subject
+
+- [Ключи и подписки](vpn/keys-and-subscriptions.ru.md) · [Keys and subscriptions](vpn/keys-and-subscriptions.md)
+- [Всё о подключении](vpn/connection-control.ru.md) · [Everything about the connection](vpn/connection-control.md)
+- [Бесплатные серверы и прокси для подключения](vpn/free-servers.ru.md) · [Free servers and proxies for the connection](vpn/free-servers.md)
+- [Сменить IP-адрес](vpn/change-ip.ru.md) · [Change the IP address](vpn/change-ip.md)
+- [Дать доступ другим](vpn/access-for-others.ru.md) · [Give others access](vpn/access-for-others.md)
+- [Что идёт через подключение](vpn/connection-rules.ru.md) · [What goes through the connection](vpn/connection-rules.md)
+- [Проверить подключение подробно](vpn/connection-checks.ru.md) · [Check the connection in detail](vpn/connection-checks.md)
+- [Сети с ограничениями](vpn/networks-with-limits.ru.md) · [Networks with limits](vpn/networks-with-limits.md)
+- [Передать серверы и программу](vpn/pass-on-in-detail.ru.md) · [Pass servers and the app on](vpn/pass-on-in-detail.md)
+- [Ухаживать за своим сервером](vpn/server-care.ru.md) · [Look after your own server](vpn/server-care.md)
+- [Защищённый DNS](vpn/protected-dns.ru.md) · [Protected DNS](vpn/protected-dns.md)
+- [Настроить проверку прокси](proxies/proxy-check-settings.ru.md) · [Set up a check of proxies](proxies/proxy-check-settings.md)
+- [Шлюз на каждый день](gateway/gateway-daily.ru.md) · [The gateway from day to day](gateway/gateway-daily.md)
+- [Сеансы и своя сеть IPv6](gateway/gateway-sessions.ru.md) · [Sessions and your own IPv6 network](gateway/gateway-sessions.md)
+- [Доступ к API](automation/api-access.ru.md) · [Access to the API](automation/api-access.md)
+- [Пулы и коллекции через API](automation/api-pools.ru.md) · [Pools and collections over the API](automation/api-pools.md)
+- [Источники через API](automation/api-sources.ru.md) · [Sources over the API](automation/api-sources.md)
+- [Профили, задания и расписания через API](automation/api-jobs.ru.md) · [Profiles, jobs and schedules over the API](automation/api-jobs.md)
+- [Результаты и экспорт через API](automation/api-results.ru.md) · [Results and export over the API](automation/api-results.md)
 
 ## New in this checkout
 

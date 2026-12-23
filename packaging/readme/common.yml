@@ -188,6 +188,8 @@ links:
     default: docs/vpn/tor-and-warp.md
   notices:
     default: THIRD_PARTY_NOTICES.md
+  functions:
+    default: docs/program/functions.md
   start_country:
     default: docs/start/choose-country.md
   start_check:

@@ -1232,8 +1232,8 @@
   "what_ru": "Локальным программам понадобится выданный пароль для HTTP или SOCKS5.",
   "what_en": "Local apps need the issued password for HTTP or SOCKS5.",
   "where": "Источники → Мои прокси → Открыть порт с паролем",
-  "guide": "personal.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "own-rotate",
@@ -1352,8 +1352,8 @@
   "what_ru": "Для каждого ответа задаётся предел в байтах.",
   "what_en": "Set a byte limit for each response.",
   "where": "Проверка → Производительность и размер ответа → Максимум байт ответа",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-confirm",
@@ -1400,8 +1400,8 @@
   "what_ru": "Готовые режимы меняют параметры проверки в зависимости от задачи.",
   "what_en": "Preset modes adjust check settings for the task.",
   "where": "Проверка → Как проверять → Быстро / Баланс / Тщательно",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-prefilter",
@@ -1412,8 +1412,8 @@
   "what_ru": "Можно задать число одновременных предварительных соединений.",
   "what_en": "Set the number of simultaneous preliminary connections.",
   "where": "Проверка → Производительность и размер ответа → Быстрая предпроверка, соединений",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-preview",
@@ -1424,8 +1424,8 @@
   "what_ru": "Видны ошибки формы и расчёт числа запросов на адрес.",
   "what_en": "See form issues and estimated requests per address.",
   "where": "Проверка → Проверить настройки",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-rate",
@@ -1448,8 +1448,8 @@
   "what_ru": "Параметры формы можно использовать при следующем запуске.",
   "what_en": "Reuse the form settings on the next run.",
   "where": "Проверка → Сохранить настройки",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-sim",
@@ -1460,8 +1460,8 @@
   "what_ru": "Можно узнать, при каких сбоях адрес ещё проходит проверку.",
   "what_en": "See which failures still allow an address to pass.",
   "where": "Проверка → Проверить настройки → Смоделировать попытки",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-threshold",
@@ -1484,8 +1484,8 @@
   "what_ru": "Для подключения и всего запроса можно задать разное время.",
   "what_en": "Set separate time limits for connecting and completing the request.",
   "where": "Проверка → Как проверять → Таймаут, секунд / Таймаут подключения, секунд",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "check-workers",
@@ -1724,8 +1724,8 @@
   "what_ru": "Локальная база провайдеров помогает исключить хостинги заранее.",
   "what_en": "The local provider database helps exclude hosting networks in advance.",
   "where": "Источники → Пропускать хостинг-провайдеров и дата-центры",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "find-protocol",
@@ -1748,8 +1748,8 @@
   "what_ru": "Готовые настройки рассчитаны на проверку большого списка.",
   "what_en": "The preset configures checks for a large list.",
   "where": "Проверка → Умные экспресс-сценарии → Массовый обход",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "find-site",
@@ -3528,18 +3528,6 @@
   "guide_ok": true
  },
  {
-  "id": "svc-bing-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Bing",
-  "en": "Check the Bing home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы Bing.",
-  "what_en": "The check expects status 200 from the Bing home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Bing: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
   "id": "svc-browse",
   "group": "Сервисы",
   "level": "simple",
@@ -3567,23 +3555,11 @@
   "id": "svc-chatgpt",
   "group": "Сервисы",
   "level": "simple",
-  "ru": "Проверить, пускает ли адрес ChatGPT",
-  "en": "Check whether ChatGPT accepts the address",
-  "what_ru": "Проверяются ответ API о доступности в стране и страница чата.",
-  "what_en": "The check covers regional API access and the chat page.",
+  "ru": "Проверить, какие нейросети пускают прокси",
+  "en": "Check which AI services let a proxy in",
+  "what_ru": "ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney и Mistral, каждая отдельно.",
+  "what_en": "ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney and Mistral, each on its own.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → ChatGPT: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → ChatGPT → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
-  "id": "svc-claude",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Claude",
-  "en": "Check whether Claude accepts the address",
-  "what_ru": "Программа проверяет региональное перенаправление и ответ API Anthropic.",
-  "what_en": "The app checks for a regional redirect and checks the Anthropic API response.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Claude: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Claude → Проверить отсюда",
   "guide": "start/ai-services.ru.md",
   "guide_ok": true
  },
@@ -3598,30 +3574,6 @@
   "where": "Проверка → Каталог сервисов → Открыть каталог → Cloudflare: диагностический trace → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
- },
- {
-  "id": "svc-copilot",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Copilot",
-  "en": "Check whether Copilot accepts the address",
-  "what_ru": "Гостевой ответ должен содержать код региона.",
-  "what_en": "The guest response must include a region code.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Copilot: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Copilot → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
-  "id": "svc-deepseek",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес DeepSeek",
-  "en": "Check whether DeepSeek accepts the address",
-  "what_ru": "Проверка ждёт от приложения DeepSeek код 0 при успешном ответе.",
-  "what_en": "The check expects code 0 in a successful response from the DeepSeek app.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → DeepSeek: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → DeepSeek → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
  },
  {
   "id": "svc-delete",
@@ -3648,37 +3600,13 @@
   "guide_ok": false
  },
  {
-  "id": "svc-duckduckgo-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу DuckDuckGo",
-  "en": "Check the DuckDuckGo home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы DuckDuckGo.",
-  "what_en": "The check expects status 200 from the DuckDuckGo home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → DuckDuckGo: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-gemini",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Gemini",
-  "en": "Check whether Gemini accepts the address",
-  "what_ru": "Проверка ждёт успешный ответ страницы Gemini без входа в аккаунт.",
-  "what_en": "The check expects the Gemini page to respond successfully without signing in.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Gemini: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Gemini → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
   "id": "svc-github-home",
   "group": "Сервисы",
   "level": "simple",
-  "ru": "Проверить главную страницу GitHub",
-  "en": "Check the GitHub home page",
-  "what_ru": "Проверка ждёт код 200 и название GitHub в тексте от главной страницы GitHub.",
-  "what_en": "The check expects status 200 and the name GitHub in the text from the GitHub home page.",
+  "ru": "Проверить, открываются ли известные сайты",
+  "en": "Check whether well-known sites open",
+  "what_ru": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing и DuckDuckGo, каждый отдельно.",
+  "what_en": "GitHub, Wikipedia, Telegram, Signal, Reddit, Instagram, TikTok, X, Bing and DuckDuckGo, each on its own.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → GitHub: главная страница → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
@@ -3696,18 +3624,6 @@
   "guide_ok": false
  },
  {
-  "id": "svc-grok",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Grok",
-  "en": "Check whether Grok accepts the address",
-  "what_ru": "Программа проверяет, отвечает ли страница Grok кодом 200.",
-  "what_en": "The app checks whether the Grok page returns status 200.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Grok: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Grok → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
   "id": "svc-info",
   "group": "Сервисы",
   "level": "simple",
@@ -3716,18 +3632,6 @@
   "what_ru": "В карточке видны запросы, признаки успеха и ограничения проверки.",
   "what_en": "The card shows requests, success criteria and limitations.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Сервис → Условие прохождения",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-instagram-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Instagram",
-  "en": "Check the Instagram home page",
-  "what_ru": "Проверка ждёт код 200 и название Instagram в тексте от главной страницы Instagram.",
-  "what_en": "The check expects status 200 and the name Instagram in the text from the Instagram home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Instagram: главная страница → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
  },
@@ -3742,30 +3646,6 @@
   "where": "Проверка → Каталог сервисов → Открыть каталог → Microsoft identity platform: OIDC discovery → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
- },
- {
-  "id": "svc-midjourney",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Midjourney",
-  "en": "Check whether Midjourney accepts the address",
-  "what_ru": "Проверка распознаёт страницу проверки Cloudflare без входа в аккаунт.",
-  "what_en": "The check recognises a Cloudflare challenge page without signing in.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Midjourney: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Midjourney → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
-  "id": "svc-mistral",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Mistral",
-  "en": "Check whether Mistral accepts the address",
-  "what_ru": "Проверяются ответ API без ключа и страница проверки Cloudflare у чата.",
-  "what_en": "The check covers the API response without a key and the chat’s Cloudflare challenge page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Mistral: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Mistral → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
  },
  {
   "id": "svc-openai-models",
@@ -3788,30 +3668,6 @@
   "what_ru": "Копии условий сохранятся вместе с набором.",
   "what_en": "Copies of the check rules are saved with the set.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Сохранить свой набор → Сохранить набор",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-perplexity",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить, пускает ли адрес Perplexity",
-  "en": "Check whether Perplexity accepts the address",
-  "what_ru": "В успешном ответе страницы должно быть название Perplexity.",
-  "what_en": "A successful page response must contain the name Perplexity.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Perplexity: пускает ли этот адрес → Проверять выбранное → Найти и проверить или Открытый интернет → Открыть нейросети → Perplexity → Проверить отсюда",
-  "guide": "start/ai-services.ru.md",
-  "guide_ok": true
- },
- {
-  "id": "svc-reddit-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Reddit",
-  "en": "Check the Reddit home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы Reddit.",
-  "what_en": "The check expects status 200 from the Reddit home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Reddit: главная страница → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
  },
@@ -3840,18 +3696,6 @@
   "guide_ok": false
  },
  {
-  "id": "svc-signal-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Signal",
-  "en": "Check the Signal home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы Signal.",
-  "what_en": "The check expects status 200 from the Signal home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Signal: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
   "id": "svc-steam-store-home",
   "group": "Сервисы",
   "level": "simple",
@@ -3864,30 +3708,6 @@
   "guide_ok": false
  },
  {
-  "id": "svc-telegram-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Telegram",
-  "en": "Check the Telegram home page",
-  "what_ru": "Проверка ждёт код 200 и название Telegram в тексте от главной страницы Telegram.",
-  "what_en": "The check expects status 200 and the name Telegram in the text from the Telegram home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Telegram: главная страница сайта → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-tiktok-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу TikTok",
-  "en": "Check the TikTok home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы TikTok.",
-  "what_en": "The check expects status 200 from the TikTok home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → TikTok: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
   "id": "svc-update",
   "group": "Сервисы",
   "level": "expert",
@@ -3896,30 +3716,6 @@
   "what_ru": "Перед обновлением видны отличия от новых определений каталога.",
   "what_en": "Review changes against current catalogue definitions before updating.",
   "where": "Проверка → Каталог сервисов → Открыть каталог → Наборы → Обновить определения → Применить обновление",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-wikipedia-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу Wikipedia",
-  "en": "Check the Wikipedia home page",
-  "what_ru": "Проверка ждёт код 200 и название Wikipedia в тексте от главной страницы Wikipedia.",
-  "what_en": "The check expects status 200 and the name Wikipedia in the text from the Wikipedia home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → Wikipedia: главная страница → Проверять выбранное → Найти и проверить",
-  "guide": null,
-  "guide_ok": false
- },
- {
-  "id": "svc-x-home",
-  "group": "Сервисы",
-  "level": "simple",
-  "ru": "Проверить главную страницу X",
-  "en": "Check the X home page",
-  "what_ru": "Проверка ждёт код 200 от главной страницы X.",
-  "what_en": "The check expects status 200 from the X home page.",
-  "where": "Проверка → Каталог сервисов → Открыть каталог → X: главная страница → Проверять выбранное → Найти и проверить",
   "guide": null,
   "guide_ok": false
  },
@@ -4064,8 +3860,8 @@
   "what_ru": "Найденные адреса проверяются по отмеченным условиям.",
   "what_en": "Found addresses are tested against the selected requirements.",
   "where": "Проверка → Что важно → Только быстрые / Только чистые",
-  "guide": "speed-and-cleanliness.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "prov-anon",
@@ -4196,8 +3992,8 @@
   "what_ru": "Можно перечислить страны, которые не должны попасть в выборку.",
   "what_en": "List countries to keep out of the selection.",
   "where": "proxy-workbench run --country-exclude DE,NL",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "geo-file",
@@ -4208,8 +4004,8 @@
   "what_ru": "Для определения страны можно указать свой файл GeoIP.",
   "what_en": "Use your own GeoIP file for country lookups.",
   "where": "proxy-workbench run --geoip-db FILE --country DE",
-  "guide": "guide.ru.md",
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "geo-select",
@@ -4460,8 +4256,8 @@
   "what_ru": "Видны скорость проверки, прогресс и примерное время до завершения.",
   "what_en": "See the check rate, progress and estimated time left.",
   "where": "Проверка → Текущая проверка → Осталось примерно",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "scan-full",
@@ -4484,8 +4280,8 @@
   "what_ru": "В ленте появляются задержка и результат для каждого адреса.",
   "what_en": "The feed displays latency and status for each address.",
   "where": "Проверка → Живая лента проверок",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "scan-log",
@@ -4496,8 +4292,8 @@
   "what_ru": "Можно проследить ход проверки по сообщениям программы.",
   "what_en": "Follow check progress through the app’s messages.",
   "where": "Проверка → Журнал выполнения",
-  "guide": null,
-  "guide_ok": false
+  "guide": "docs/proxies/proxy-check-settings.md",
+  "guide_ok": true
  },
  {
   "id": "scan-recheck",
