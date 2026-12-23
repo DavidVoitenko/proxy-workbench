@@ -18,15 +18,23 @@ The format follows Keep a Changelog and semantic versioning.
 - **Под рукой:** кнопка на главный экран телефона, «Другой сервер» и «Пауза» в уведомлении, последние страны на главной.
 - **Все страницы выстроены одинаково** и помещаются на маленьком экране.
 - **Ход подключения** показан четырьмя шагами. После неудачи остаётся одна кнопка, которая поможет, остальное рядом под «Другие способы».
+- **Новый адрес по времени.** Приложение само меняет сервер каждые 10, 30 или 60 минут и переключается, только когда новый уже отвечает.
+- **Всё ли в порядке.** Одна кнопка проверяет телефон, сеть и приложение и говорит, что исправить первым.
+- **Серверы готовы заранее.** После первого запуска приложение само читает списки, а по мобильной сети берёт только один короткий.
+- **Стабильнее и легче.** Списки открываются быстрее, память больше не растёт, подключение не теряется при смене сети.
 
 **На компьютере**
 
 - **Страны** устроены так же, как на телефоне: порядок, страница страны, до 50 серверов, «Найти ещё» рядом с подключением.
 - Под большой кнопкой написано, что программа делает сейчас. В покое картинка больше не нагружает процессор.
+- **«Всегда скрывать мой адрес»** строже: без подключения программа не скачивает списки сама, а сначала спрашивает.
 
 **Для всех**
 
 - **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы и бесплатные прокси, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
+- **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
+- **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
+- **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Условия для бизнеса: [COMMERCIAL.md](COMMERCIAL.md).
 
 
 **You see what is going on: which countries and servers there are, what is being checked and what opens.**
@@ -43,15 +51,23 @@ The format follows Keep a Changelog and semantic versioning.
 - **Close at hand:** a button for the home screen of the phone, “Another server” and “Pause” in the notification, the countries used last on the main page.
 - **All pages are built the same way** and fit a small screen.
 - **Connecting** is shown in four steps. After a failure there is one button that helps, the rest is under “Other ways”.
+- **A new address by the clock.** The app changes the server every 10, 30 or 60 minutes by itself, and only when the next one answers already.
+- **Is everything all right.** One button checks the phone, the network and the app and says what to repair first.
+- **Servers are ready in advance.** After the first start the app reads its lists by itself. On mobile data it takes only one short list.
+- **Steadier and lighter.** Lists open faster, memory no longer grows, and a change of the network does not lose the connection.
 
 **On the computer**
 
 - **Countries** work as on the phone: orders, a page for each country, up to 50 servers, “Find more” beside the connection.
 - A line below the big button says what the app is doing. At rest the picture no longer keeps the processor busy.
+- **“Always hide my address”** is stricter: without a connection the program no longer downloads lists by itself and asks first.
 
 **For everybody**
 
 - **A checked list.** Every three hours GitHub checks the open lists and publishes the servers and free proxies that answered, with their real country. The phone and the computer read it first and still check each server on your side.
+- **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
+- **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
+- **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. Terms for business: [COMMERCIAL.md](COMMERCIAL.md).
 
 ## [4.0.0] — 2026-12-23
 
