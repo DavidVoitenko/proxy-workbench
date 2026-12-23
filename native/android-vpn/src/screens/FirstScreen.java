@@ -42,7 +42,7 @@ public final class FirstScreen extends Screen {
             button.setContentDescription(Lang.join(button.getText().toString(),permission));
         }
         if (ui.large()) {
-            button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? 0xFF041B15 : ui.emerald()),null,null,null);
+            button.setCompoundDrawablesRelative(ui.icon(icon,24,others ? ui.onAccent() : ui.emerald()),null,null,null);
             button.setCompoundDrawablePadding(ui.dp(7));
         }
         button.setLayoutParams(Ui.wide(ui.dp(12)));

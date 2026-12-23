@@ -238,7 +238,7 @@ public final class AppLock {
             }
         }
         FrameLayout frame = new FrameLayout(app);
-        frame.setBackgroundColor(ui.dark ? 0xFF080C12 : 0xFFF3FAF6);
+        frame.setBackgroundColor(ui.dark ? 0xFF080C12 : 0xFFF4F7F8);
         frame.setClickable(true);
         frame.setFocusable(true);
         frame.setAccessibilityPaneTitle(Lang.t("discreet_locked_title"));
@@ -274,12 +274,12 @@ public final class AppLock {
         button.setText(Lang.t("discreet_unlock"));
         button.setAllCaps(false);
         button.setTextSize(17);
-        button.setTextColor(0xFF03150F);
+        button.setTextColor(ui.onAccent());
         button.setMinimumHeight(ui.dp(52));
         button.setPadding(ui.dp(28), ui.dp(12), ui.dp(28), ui.dp(12));
         button.setMinWidth(ui.dp(48));
         button.setMinimumWidth(ui.dp(48));
-        button.setBackground(ui.box(0xFF36F1B0, 0xFF36F1B0, Ui.RADIUS_BUTTON));
+        button.setBackground(ui.box(ui.emerald(), ui.emerald(), Ui.RADIUS_BUTTON));
         button.setFocusedByDefault(true);
         button.setOnClickListener(v -> promptUnlock(app, root, ui, app::afterUnlock));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);

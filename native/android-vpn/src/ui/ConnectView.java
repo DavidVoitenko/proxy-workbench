@@ -78,15 +78,15 @@ public final class ConnectView extends FrameLayout {
         float[] stops = {0,.58f,.86f,.975f,1};
         face = new RadialGradient(0,0,100,ui.dark ?
             new int[]{0xFF041317,0xFF082120,0xFF16403D,0xFF367369,0xFF1D5148} :
-            new int[]{0xFFF7FFFC,0xFFDCFFF1,0xFFAFF8DC,0xFF8CDEBE,0xFF499982},stops,CLAMP);
-        filled = new RadialGradient(0,7,102,new int[]{0xFF004732,0xFF00774D,0xFF00915D,0xFF20F79F,0xFF90FFDA},new float[]{0,.62f,.86f,.975f,1},CLAMP);
+            new int[]{0xFFFFFFFF,0xFFF6FAFA,0xFFDDEAEA,0xFFBCD2D0,0xFF7EA29D},stops,CLAMP);
+        filled = new RadialGradient(0,7,102,ui.dark ? new int[]{0xFF004732,0xFF00774D,0xFF00915D,0xFF20F79F,0xFF90FFDA} : new int[]{0xFF0A9468,0xFF08805A,0xFF06704E,0xFF35C595,0xFFC6F2E1},new float[]{0,.62f,.86f,.975f,1},CLAMP);
         amber = new RadialGradient(0,5,100,new int[]{0xFF45281C,0xFF64391A,0xFFB56612,0xFFFFAA32,0xFFFFDE8B},stops,CLAMP);
         gleam = new RadialGradient(-68,-87,110,new int[]{0xFFFFFFFF,0x90D3FFF7,0x2CBAF6EE,0x00CFFFFF},
             new float[]{0,.27f,.63f,1},CLAMP);
         reflected = new RadialGradient(61,86,82,new int[]{0xEAFFFFFF,0x63C1FFF1,0x00BDFEF5},null,CLAMP);
         rim = new SweepGradient(0,0,new int[]{0x605CA199,0xFFFFFFFF,0xB357E5C2,0x6681AFB2,0xFFFFFFFF,0x7490EEDC,0x605CA199},
             new float[]{0,.16f,.26f,.47f,.66f,.83f,1});
-        glow = halo(0xFF00FFA2);
+        glow = halo(ui.dark ? 0xFF00FFA2 : 0xFF6FD9B2);
         warm = halo(0xFFFFA323);
         arc = new SweepGradient(0,0,new int[]{0xFF3EFFC3,0xFF00ED96,0xFF88FFE0,0xFF3EFFC3},null);
     }

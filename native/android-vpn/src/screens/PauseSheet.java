@@ -88,7 +88,7 @@ public final class PauseSheet {
         row.setTextColor(quiet ? ui.ink() : ui.text());
         row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         row.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
-        row.setBackground(ui.box(ui.dark ? 0xFF132026 : 0xFFF3FAF6, ui.dark ? 0xFF263546 : 0xFFD2E3DC, 16));
+        row.setBackground(ui.box(ui.dark ? 0xFF132026 : 0xFFF4F7F8, ui.dark ? 0xFF263546 : 0xFFDAE3E4, 16));
         row.setLayoutParams(Ui.wide(ui.dp(8)));
         ui.touch(row, action);
         row.setMinimumHeight(ui.dp(52));

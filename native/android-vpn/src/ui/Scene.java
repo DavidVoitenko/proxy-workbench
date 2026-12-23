@@ -30,9 +30,9 @@ public final class Scene extends View {
         int width = Math.max(w, ui.dp(name.equals("night") ? 434 : 545)), height = Math.round(width / ratio);
         picture.setBounds((w-width)/2, 1, (w+width)/2, height + 1); // its first line never shines through the wash
         int bg = ui.background(), clear = bg & 0xFFFFFF;
-        int veil = ui.dark ? 0xA8080C12 : 0xD9F3FAF6;
+        int veil = ui.dark ? 0xA8080C12 : clear | 0x4D000000; // the morning sky is light enough for dark words
         vertical = new LinearGradient(0,0,0,Math.min(h,height),
-            new int[]{bg,veil,clear,clear,bg},ui.dark ? new float[]{0,.16f,.29f,.46f,.78f} : new float[]{0,.26f,.39f,.49f,.78f},Shader.TileMode.CLAMP);
+            new int[]{ui.dark ? bg : clear | 0xB3000000,veil,clear,clear,bg},ui.dark ? new float[]{0,.16f,.29f,.46f,.78f} : new float[]{0,.14f,.28f,.47f,.76f},Shader.TileMode.CLAMP);
         // On a television the page has margins, and the sky must not end there with a line.
         float soft = Math.min(.2f,ui.dp(72)/(float) w);
         sides = getRootView().getWidth() - w < ui.dp(48) ? null

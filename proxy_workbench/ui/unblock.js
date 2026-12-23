@@ -1184,10 +1184,10 @@
         ambientB: [16, 185, 129, 0.04],
         shadow: [12, 48, 38, 0.16],
         dome0: [255, 255, 255, 1],    // frosted sea-glass highlight
-        dome1: [224, 238, 233, 1],    // cool paper-jade mid
-        dome2: [184, 212, 203, 1],    // deeper glass cavity
-        dome3: [152, 214, 192, 1],    // soft emerald exit refraction
-        caustic: [16, 185, 129, 0.34],
+        dome1: [243, 248, 248, 1],    // white porcelain
+        dome2: [208, 224, 225, 1],    // its shade
+        dome3: [200, 230, 222, 1],    // a breath of emerald at the lower edge
+        caustic: [16, 185, 129, 0.20],
         causticCore: [255, 255, 255, 0.56],
         innerWall: [20, 68, 56, 0.16],
         innerRimTop: [255, 255, 255, 0.88],
@@ -3696,16 +3696,18 @@
 
   let deviceAsked = null;
   let lens, stateText, stepList, stepOrder = '', lensWays = '', lensMode = 'off';
+  // Night stands behind the button in the dark theme and a morning in the light one. The glass takes its light from there.
+  const lensTheme = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
   function syncLens() {
     if (!homeReady) return;
     const visible = present() && !inWays && !page.hasAttribute('data-ob-disabled') && !el('hero').hidden;
     if (!lens) {
       if (!visible) return;
-      // The scene behind the button is a night in both themes, so the glass is always the dark one.
-      lens = new Lens(el('connect'), {theme: 'dark', state: lensMode});
+      lens = new Lens(el('connect'), {theme: lensTheme(), state: lensMode});
     }
     lens.setVisible(visible);
     if (!visible) return;
+    lens.theme(lensTheme());
     const rows = list(auto().steps);
     const showWays = lensMode === 'searching' || (lensMode === 'connected' && lens.state() === 'searching');
     const ways = showWays ? rows.map(({way, state}) => ({id: way, state})) : [];
