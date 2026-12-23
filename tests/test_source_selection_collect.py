@@ -36,15 +36,12 @@ class SelectionDrivesCollectionTest(unittest.TestCase):
     """
 
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.data = Path(self.temp.name)
+        # Not in tearDown: that comes before the cleanups, and Windows keeps the files of an open application.
+        self.data = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.catalog = source_catalog.load_bundled()
         quick = [row for row in self.catalog['sets'] if row['id'] == 'quick']
         self.quick = set(quick[0]['members']) if quick else set()
         self.assertTrue(self.quick, 'в каталоге должен быть базовый набор')
-
-    def tearDown(self):
-        self.temp.cleanup()
 
     def _select_quick(self):
         settings = source_management.read_settings(self.data) or {'settings_version': 3}

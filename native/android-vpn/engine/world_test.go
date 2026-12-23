@@ -52,7 +52,6 @@ func (g guarded) visit(_ string, _ int, name string, _ manner) visit {
 func TestNetworkWithApprovedSites(t *testing.T) {
 	swap(t, &largeSites, []string{"www.google.com", "www.microsoft.com", "www.apple.com"})
 	swap(t, &quietSites, []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"})
-	swap(t, &nationalSites, map[string][]string{"IR": {"aparat.com"}})
 	yes, no := "yes", "no"
 	for name, tc := range map[string]struct {
 		country string

@@ -38,6 +38,8 @@ _GREETING_TIME = 15
 _FLIGHT_TIME = 2
 _HALF_OPEN_TIME = 120
 _SECOND_OPINION = 1             # seconds the other resolvers get after one says that a name does not exist
+_STAGGER = .7                   # seconds before the next resolver is asked beside the silent ones
+_CLOSED, _DEAF = 6, 120         # seconds for all of them where the network can be asked instead, and how long it is then
 _OWN_CARD = tuple(map(ipaddress.ip_network, ('198.18.0.0/15', 'fdfe:dcba:9876::/47')))
 _LOCAL_SUFFIXES = ('.local', '.lan', '.internal', '.home.arpa', '.onion')
 
@@ -75,8 +77,11 @@ class DnsServer:
         valid_port(self.port or 443)
 
 
-#: Quad9 stopped DoH over HTTP/1.1 on 15.12.2025 and recommends DoT to such clients.
-DNS_SERVERS = (DnsServer('1.1.1.1'), DnsServer('8.8.8.8'), DnsServer('9.9.9.9', kind='dot'))
+#: Quad9 stopped DoH over HTTP/1.1 on 15.12.2025 and recommends DoT to such clients. After the usual addresses come
+#: others of the same three services: networks close single addresses, and some have only IPv6.
+DNS_SERVERS = (DnsServer('1.1.1.1'), DnsServer('8.8.8.8'), DnsServer('9.9.9.9', kind='dot'),
+               DnsServer('2606:4700:4700::1111'), DnsServer('1.0.0.1'), DnsServer('8.8.4.4'),
+               DnsServer('149.112.112.112', kind='dot'), DnsServer('2001:4860:4860::8888'))
 
 
 def _question(name, kind):
@@ -124,11 +129,14 @@ class Resolver:
     Answers that point to private addresses are ignored: censors return them as
     a stub, and a public site has no reason to. `system=True` is a fallback for
     networks where every encrypted resolver is closed and for local names.
+    `system='closed'` is the first half of it: public names and public addresses only,
+    and the network is asked only while no encrypted resolver answers. Whoever uses it checks
+    the certificate of the site, so a false address leads nowhere.
     """
 
     def __init__(self, servers=DNS_SERVERS, *, system=False, timeout=5, context=None):
         self._servers, self._system, self._timeout = tuple(servers), system, timeout
-        self._context, self._client = context, None
+        self._context, self._client, self._deaf = context, None, 0.0
         self._cache, self._pending = OrderedDict(), {}
 
     async def resolve(self, name):
@@ -173,22 +181,20 @@ class Resolver:
     async def _refresh(self, name):
         addresses, ttl, failure = (), 15, None
         if '.' in name and not name.endswith(_LOCAL_SUFFIXES):
-            limit = asyncio.timeout(None)
-
-            async def ask(server):
+            closed = self._system == 'closed'
+            if closed and self._deaf > time.monotonic():
+                addresses, ttl = await self._ask_network(name), 30
+            if not addresses:
                 try:
-                    return await self._ask(server, name)
-                except UnblockError:
-                    if limit.when() is None:
-                        limit.reschedule(asyncio.get_running_loop().time() + _SECOND_OPINION)
-                    raise
-            try:
-                async with limit:
-                    addresses, ttl = await race([partial(ask, item) for item in self._servers], 1)
-            except (UnblockError, OSError, EOFError, ValueError, httpx.HTTPError):
-                if limit.when() is None:        # nobody gave a valid answer
-                    failure = UnblockError('dns_failed')
-        if not addresses and self._system:
+                    addresses, ttl = await self._ask_all(name, _CLOSED if closed else None)
+                    self._deaf = 0.0
+                except (UnblockError, OSError, EOFError, ValueError, httpx.HTTPError) as exc:
+                    if not isinstance(exc, UnblockError) or exc.code != 'dns_not_found':
+                        failure = UnblockError('dns_failed')        # Nobody gave a valid answer.
+                if failure and closed:
+                    self._deaf = time.monotonic() + _DEAF
+                    addresses, ttl = await self._ask_network(name), 30
+        if not addresses and self._system is True:
             addresses, ttl = await self._ask_system(name), 30
         if not addresses and failure:
             raise failure
@@ -197,6 +203,31 @@ class Resolver:
         while len(self._cache) > 1024:
             self._cache.popitem(last=False)
         return addresses
+
+    async def _ask_all(self, name, seconds):
+        """The encrypted resolvers, one joining after the other. `dns_not_found` when one of them says so."""
+        missing, limit = [], asyncio.timeout(seconds)
+
+        async def ask(server):
+            try:
+                return await self._ask(server, name)
+            except UnblockError as exc:
+                if not missing:
+                    missing.append(exc)
+                    end = asyncio.get_running_loop().time() + _SECOND_OPINION
+                    limit.reschedule(end if limit.when() is None else min(end, limit.when()))
+                raise
+        try:
+            async with limit:
+                return await race([partial(ask, item) for item in self._servers], _STAGGER)
+        except (UnblockError, OSError, EOFError, ValueError, httpx.HTTPError):
+            if missing:
+                raise UnblockError('dns_not_found') from None
+            raise
+
+    async def _ask_network(self, name):
+        """The resolver of the network, for a public name. Its answers inside this network are stubs."""
+        return tuple(item for item in await self._ask_system(name) if ipaddress.ip_address(item).is_global)
 
     async def _ask_system(self, name):
         try:
@@ -390,13 +421,13 @@ class Proxy:
 
     `strategy` applies to every site, `rules` maps a domain with its subdomains
     to another strategy or to None (send unchanged). A resolver passed in stays
-    open when the proxy closes.
+    open when the proxy closes. Its own one asks the network only where every encrypted one is closed.
     """
 
     def __init__(self, strategy=DEFAULTS[0], *, rules=None, resolver=None, connect_timeout=10,
                  limit=512, password=None):
         self._own_resolver = resolver is None
-        self._resolver = Resolver() if resolver is None else resolver
+        self._resolver = Resolver(system='closed') if resolver is None else resolver
         self._connect_timeout, self._limit = connect_timeout, limit
         self._password = str(password).encode() if password else None
         self._rules, self._sessions, self._moved, self._server, self._local = {}, set(), {}, None, None
@@ -815,7 +846,7 @@ class Finder:
 
     def __init__(self, *, resolver=None, context=None, network=network_key, ttl=6 * 3600, parallel=3, cache=None):
         self._own_resolver = resolver is None
-        self._resolver = Resolver() if resolver is None else resolver
+        self._resolver = Resolver(system='closed') if resolver is None else resolver
         self._context, self._network, self._ttl, self._parallel = context, network, ttl, max(1, parallel)
         self._cache = OrderedDict() if cache is None else cache
         self._running = set()

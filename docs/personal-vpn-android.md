@@ -177,7 +177,7 @@ The big button does all of this by itself. Servers of strangers take part only a
 * **A wrong date.** With a date that is far off, no site and no server can prove itself. The app says that the date of the
   phone is wrong and offers **Open date settings**.
 * **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
-  or you have signed in, while its page is open or while the VPN keeps the internet closed.
+  or you have signed in, while its page is open, for half an hour, or while the VPN keeps the internet closed.
 
 ### When only approved sites open
 
@@ -372,7 +372,7 @@ phone, and every control has a name for TalkBack.
 * Сеть медленная — серверов проверяется меньше сразу, а ждёт приложение дольше.
 * В гостинице, кафе или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**, даже если VPN
   включён. Страница входа откроется внутри приложения. Мимо VPN идёт только она, и её cookie приложение не хранит. После
-  входа поиск начнётся сам. Так же он начнётся, когда телефон перейдёт в другую сеть, если страница приложения открыта.
+  входа поиск начнётся сам. Так же он начнётся, когда телефон в течение получаса перейдёт в другую сеть, если страница приложения открыта.
 * На телефоне неверная дата — тогда не открывается ни один сайт. Экран так и скажет и предложит **Открыть настройки даты**.
 * Ночью или в кармане перестали отвечать все серверы — без сервера ничего не откроется. Приложение ищет дальше, а
   уведомление спросит: **Открыть без сервера** или **Отключить**.

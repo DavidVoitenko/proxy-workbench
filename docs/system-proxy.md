@@ -195,7 +195,7 @@ this even if new sessions are disabled.
 | --- | --- |
 | [macOS](system-proxy-macos.md) | One unambiguous primary network service. Only the six HTTP and HTTPS enable, host and port keys are edited, with Apple's `networksetup` or after the system password window. |
 | [Windows](system-proxy-windows.md) | The current user's default LAN connection. A registry transaction covers `ProxyEnable` and `ProxyServer`. WinINet itself turns automatic detection off and on. Notifications and read-back follow. There is no nontransactional fallback. |
-| [Linux GNOME](system-proxy-gnome.md) | Personal gateway only. Uses PyGObject, Gio.Settings and the current user's default dconf profile. Requires the proxy to be off. Publishes mode and both host/port pairs together. GNOME cannot lock out concurrent edits between the last check and commit. |
+| [Linux GNOME](system-proxy-gnome.md) | Personal gateway only, and the connection of the page **Internet**. Uses PyGObject, Gio.Settings and the current user's default dconf profile. Requires the proxy to be off. Publishes mode and both host/port pairs together. GNOME cannot lock out concurrent edits between the last check and commit. |
 
 Exclusions and unrelated settings stay outside the write set. PAC, automatic
 discovery on macOS and GNOME, policy restrictions, credential markers,

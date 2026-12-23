@@ -64,6 +64,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
     private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
+    private static final long AGAIN_MS = 30 * 60_000L; // so long after a search in vain the next network begins another one, as on the computer
     private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
     private final Runnable peek = this::peek;
     private long awake;             // when the screen was last seen on
@@ -72,6 +73,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     private Health present;         // of the connection that goes on while a better way is tried, for the pages
     private Exit presentExit;
     private Look looking;
+    private long failedAt;          // when the last search has ended in vain, or 0
     private long wrong;             // offset() when the date was found wrong, or before
     private Network judged;
     private Network signIn;         // the last one whose own page the person has been told about
@@ -289,6 +291,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         hungry = furthest = false;
         sight = Queue.Sight.NOTHING;
         unwatch();
+        failedAt = 0;
         progress.begin();
         ownsSession = TunnelService.openSession();
         stopOnGrant = false;
@@ -747,9 +750,10 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
      * it at once, and a new one starts only for a page that is open.
      */
     private void awaitNetwork() {
-        if (watcher != null || context == null || !NETWORK.contains(search.reason())) return;
+        if (watcher != null || context == null || late() || !NETWORK.contains(search.reason())) return;
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         Network before = networks.getActiveNetwork();
+        if (failedAt == 0) failedAt = SystemClock.elapsedRealtime();
         ConnectivityManager.NetworkCallback mine = new ConnectivityManager.NetworkCallback() {
             private boolean portal = Look.portal(context);
 
@@ -791,6 +795,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     /** The clock on the wall against the one that nobody can change. */
     private static long offset() { return System.currentTimeMillis() - SystemClock.elapsedRealtime(); }
 
+    private boolean late() { return search.failed() && failedAt != 0 && SystemClock.elapsedRealtime() - failedAt > AGAIN_MS; }
+
     private void unwatch() {
         chance = false;
         if (watcher == null) return;
@@ -807,6 +813,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
             return;
         }
         MainActivity app = activity();
+        if (late()) unwatch(); // the person has long forgotten the press
         if (!chance || !visible || app == null || !search.failed() || !app.idle() || app.starting()) return;
         unwatch();
         begin(app, strangers(app), country(app), sought);

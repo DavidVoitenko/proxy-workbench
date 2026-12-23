@@ -109,6 +109,7 @@ class Case(ladder.Case):
                       mock.patch.object(service_sites, 'visits', visits)):
             patch.start()
             self.addCleanup(patch.stop)
+        self.addCleanup(self.service.close)
         return near, far
 
 
@@ -291,7 +292,8 @@ class Flapping(Case):
                 begun = time.monotonic()
                 self.assertEqual(self.start()['code'], 'entry_needed')
         self.assertLess(waited[0], .9)
-        self.assertGreaterEqual(waited[1], 1)
+        # The clock of Windows goes on in steps of 16 ms, and a timer may ring up to one step early.
+        self.assertGreaterEqual(waited[1], .95)
 
 
 class Hiding(Case):
@@ -506,7 +508,7 @@ class Hiding(Case):
 
     def test_the_check_does_not_call_an_unknown_country_offline(self):
         self.unknown_country()
-        for country, code in ((None, 'whitelist_unclear'), ('IR', 'whitelist_unclear'), ('RU', 'offline')):
+        for country, code in ((None, 'whitelist_unclear'), ('TM', 'whitelist_unclear'), ('RU', 'offline')):
             with mock.patch.object(diagnose, 'whitelist', mock.AsyncMock(
                     return_value=diagnose.WhitelistReport(None, 'low', names=()))):
                 self.assertEqual(self.job('whitelist.check', **({} if country is None else dict(country=country)))['code'],
