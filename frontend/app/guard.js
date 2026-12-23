@@ -174,10 +174,10 @@
       box.addEventListener('change', () => { always = box.checked; });
       agree.append(box, make('span', '', label('ask.always')));
       const line = make('div', 'pw-guard-line');
-      // The answer without a risk stands first and is the strong one.
-      line.append(waiting || why === 'address' ? press('ask.stop', 'ob-quiet', () => send('stop')) :
-        press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
-      line.append(press('ask.connect', waiting || why === 'address' ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
+      // The answer without a risk stands first and is the strong one. The way out is the same as from every closed internet, below.
+      const answered = waiting || why === 'address';
+      if (!answered) line.append(press(why === 'sites' ? 'ask.stay' : 'ask.wait', 'ob-go', () => send('guard.answer', {connect: false})));
+      line.append(press('ask.connect', answered ? 'ob-go' : 'ob-go ob-second', () => send('guard.answer', {connect: true, always})));
       if (failed) card.append(small('failed'));
       card.append(line, agree);
       return card;
