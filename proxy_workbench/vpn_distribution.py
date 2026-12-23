@@ -24,6 +24,7 @@ import zipfile
 import zlib
 
 from .maintenance import exclusive_lock
+from .startup_help import disk_full
 from .vpn_exits import VpnError
 
 
@@ -593,18 +594,25 @@ def _patient(pin, part, progress, detours):
         sleep(min(misses, 1) or 1)
 
 
-def packed(name) -> bool:
-    """Whether the package of the application brings this archive along."""
-    return bool(name) and Path(__file__).with_name('core').joinpath(name).is_file()
+def packed(name) -> Path | None:
+    """The archive that the package of the application brings along, or None.
+
+    On a Mac it lies in the bundle. On Windows and in an AppImage it lies beside the program: a program in one file
+    unpacks itself at each start, and what it holds would be written to the disk every time.
+    """
+    folders = [Path(__file__).with_name('core')]
+    if getattr(sys, 'frozen', False):
+        folders.append(Path(sys.executable).parent)
+    return next((path for folder in folders if name and (path := folder / name).is_file()), None)
 
 
 def _packed(pin):
-    """The archive that came inside the package of the application, or None. It needs no network at all."""
+    """The packed archive as verified bytes, or None. It needs no network at all."""
     try:
-        with open(Path(__file__).with_name('core') / pin.archive, 'rb') as stream:
+        with open(packed(pin.archive) or os.devnull, 'rb') as stream:
             return _archive_bytes(stream, pin)
     except (OSError, VpnError):
-        return None                             # Not packed, or damaged: then it is downloaded.
+        return None                             # Not packed, taken away or damaged: then it is downloaded.
 
 
 def _unpack(archive, pin, output):
@@ -755,8 +763,8 @@ def _errors():
         raise
     except FileNotFoundError:
         raise VpnError('not_installed') from None
-    except (OSError, ValueError, TypeError, RuntimeError):
-        raise VpnError('storage_error') from None
+    except (OSError, ValueError, TypeError, RuntimeError) as exc:
+        raise VpnError('disk_full' if disk_full(exc) else 'storage_error') from None
 
 
 def resolve_pinned(data: Path) -> tuple[Path, str, str]:
