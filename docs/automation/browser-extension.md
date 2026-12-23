@@ -8,9 +8,12 @@ Run from the source directory with a fresh output directory.
 
 ```sh
 python packaging/build_browser_extension.py build --target all --out dist --unpack
-python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-chrome-3.2.0.zip --target chrome
-python packaging/build_browser_extension.py verify dist/proxy-workbench-browser-firefox-3.2.0.zip --target firefox
+VERSION=$(python -c "from proxy_workbench.branding import PRODUCT_VERSION; print(PRODUCT_VERSION)")
+python packaging/build_browser_extension.py verify "dist/proxy-workbench-browser-chrome-${VERSION}.zip" --target chrome
+python packaging/build_browser_extension.py verify "dist/proxy-workbench-browser-firefox-${VERSION}.zip" --target firefox
 ```
+
+The build command prints the real ZIP names. Use the printed version for `VERSION` on a different shell or package setup.
 
 Check for `"ok": true`. The build emits a SHA-256 sidecar for each ZIP. For a received package, supply `--sha256` followed by the expected digest from a trusted source. Structural checks alone cannot prove who built the archive. Load only a clean unpacked directory matching the verified ZIP.
 

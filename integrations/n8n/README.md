@@ -57,7 +57,12 @@ npm install --offline --no-audit --no-fund --ignore-scripts /absolute/path/to/n8
 
 Restart n8n. The package provides **Proxy Workbench**, **Proxy Workbench Trigger**, **Proxy Workbench Checks** and **Proxy Workbench Run Status**.
 
-Import `examples/private-check.json` from the package as a workflow. It has a manual trigger and contains no credentials. Save it before running. Assign a collection-scoped Jobs API credential to each Workbench action. Use `collections.read`, `jobs.read` and `jobs.submit` for submission, `jobs.read` for progress, and the four read permissions below for results. Enable both opt-ins only after reviewing the workflow. Change `manual-001` before an intentional new check. The workflow waits five seconds between up to twelve progress reads. Only a successful run reaches the address output.
+Import `examples/private-check.json` from the package as a workflow. It has a manual trigger and contains no credentials. Save it before running.
+
+1. **Allow the check to start:** In the **Check saved members** node, `allowRun` defaults to `false`. The check does not start until you explicitly allow it in the node.
+2. **Execution history is not saved:** The example sets `saveDataErrorExecution` and `saveDataSuccessExecution` to `none`, and sets `saveManualExecutions` and `saveExecutionProgress` to `false`. As a result, finished runs do not appear in execution history.
+
+Assign a collection-scoped Jobs API credential to each Workbench action. Use `collections.read`, `jobs.read` and `jobs.submit` for submission, `jobs.read` for progress, and the four read permissions below for results. Enable both opt-ins only after reviewing the workflow. Change `manual-001` before an intentional new check. The workflow waits five seconds between up to twelve progress reads. Only a successful run reaches the address output.
 
 For a country search import `examples/private-find.json` with the same credential scopes and opt-ins. **Private Find** selects approved manual and imported members. Set **Countries** identically on submission and output (default example `DE,NL`, blank for all). Use a new stable ID for each new search. The final **Get List** reads `?matches=true` on success, partial completion or timeout. Check `missing` before using `items`. Switch to **Take One** for a single address. Saved evidence can qualify while fresh. If the local clock is a few milliseconds behind the API, the node waits once and checks the time again without requesting new data. It rejects a snapshot that is still in the future and drops results that expired during the wait.
 
