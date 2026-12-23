@@ -100,6 +100,9 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 '''
 TERMS = {'MIT': MIT, 'BSD-3-Clause': BSD}
+#: Where the project says less than a file with a licence would.
+REMARKS = {'https://github.com/openlibrecommunity/twl': (
+    'The project names this license in its README. It has no file with the text and no line of its owner, so the line above is ours.')}
 
 
 def lists(seeds=None, networks=None):
@@ -128,19 +131,21 @@ def list_texts(rows=None):
     text = []
     rows = lists() if rows is None else rows
     for licence in sorted({row['licence'] for row in rows}):
-        owners = [f"{row['source']}\n{row['owner']}".strip() for row in rows if row['licence'] == licence]
+        owners = ['\n'.join(filter(None, (row['source'], row['owner'], REMARKS.get(row['source']))))
+                  for row in rows if row['licence'] == licence]
         text.append(f'{licence}\n\n' + '\n\n'.join(owners) + '\n' + ('\n' + TERMS[licence] if licence in TERMS else ''))
     return '\n\n'.join(text)
 
 
 def facts_text():
-    """Two sources of facts behind data/exit-regions.json, and the country database, which only a person downloads."""
+    """Sources of facts that ask for no notice or for a short one, and the databases that only a person downloads."""
     regions = json.loads((paths.PACKAGE / 'data' / 'exit-regions.json').read_text('utf-8'))
     return ('Languages and clock zones of countries\n\n'
             f"data/exit-regions.json is made from the IANA time zone database {regions['tzdb']}, which is in the public domain, "
             f"and from Unicode CLDR {regions['cldr']}:\n\n{UNICODE}\n"
-            'The country database\n\nIt is not in the package. When you download it: IP geolocation by DB-IP, https://db-ip.com, '
-            'under CC BY 4.0 (Creative Commons Attribution 4.0 International).')
+            'Networks of hosting companies\n\nThey come from https://iptoasn.com, which Frank Denis maintains and gives to the public domain (PDDL 1.0).\n\n'
+            'The databases of countries and providers\n\nThey are not in the package. When you download them: IP geolocation by DB-IP, '
+            'https://db-ip.com, under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).')
 
 
 def notices_file():

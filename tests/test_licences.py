@@ -1,4 +1,5 @@
 """Every package names the parts of others, and a part without a known licence ends the build."""
+import json
 import os
 from pathlib import Path
 import re
@@ -29,6 +30,16 @@ class Report(unittest.TestCase):
                 self.assertRegex(row['owner'], r'^Copyright \(c\) \d{4} .')
                 self.assertIn(row['owner'], text)
         self.assertIn(licences.BSD, text)
+
+    def test_facts_come_from_places_that_let_us_pass_them_on(self):
+        # RIPEstat, where the networks of hosting companies came from before, forbids that in article 3.3 of its terms.
+        data = json.loads((ROOT / 'proxy_workbench/unblock/whitelist_data.json').read_text(encoding='utf-8'))
+        self.assertEqual((data['hosting']['origin'], data['hosting']['license']), ('https://iptoasn.com/', 'PDDL-1.0'))
+        self.assertNotIn('ripe.net', json.dumps({key: value for key, value in data.items() if key != 'sources'}))
+        self.assertIn('https://iptoasn.com', licences.facts_text())
+        # A licence that only a README names is not shown as if there were a file with it.
+        self.assertIn('names this license in its README', licences.list_texts())
+        self.assertLessEqual(licences.REMARKS.keys(), {row['source'] for row in licences.lists()})
 
     def test_the_list_of_the_phone_reads_the_same(self):
         with tempfile.TemporaryDirectory() as folder:
