@@ -19,14 +19,14 @@ Auf der Nintendo Switch und Switch 2 lässt sich keine VPN-App installieren, abe
 
 ## Mit einem Android-Handy
 
-1. Verbinden Sie **Workbench VPN** auf dem Handy über einen Server. Im direkten Umgehungsmodus lässt sich die Verbindung nicht teilen. So installieren Sie die App: [Android](phone-android.de.md).
+1. Verbinden Sie **Workbench VPN** auf dem Handy über einen Server. Im Modus ohne Server lässt sich die Verbindung nicht teilen. So installieren Sie die App: [Android](phone-android.de.md).
 2. Öffnen Sie **Mehr → VPN teilen** und tippen Sie auf **Teilen einschalten**. Lassen Sie diese Seite geöffnet: **Adresse** und **Port** stehen direkt unter den Schritten (der Port ist meistens `8899`).
 3. Verbinden Sie die Switch oder Switch 2 mit demselben WLAN, mit dem Hotspot des Handys oder per LAN-Kabel mit demselben Router.
 4. Öffnen Sie die Proxy-Einstellungen: **HOME-Menü → Systemeinstellungen → Internet → Interneteinstellungen**. Wählen Sie unter **Gespeicherte Netzwerke** Ihr gespeichertes Netzwerk, dann **Einstellungen ändern**. Scrollen Sie zu **Proxy-Einstellungen** und stellen Sie sie auf **Ein**. Wenn eine Bezeichnung nach einem Systemupdate auf der Switch und Switch 2 leicht abweicht, öffnen Sie die Einstellungen des gespeicherten Netzwerks und suchen Sie nach Proxy.
 5. Geben Sie die Adresse des Handys unter **Server** und den Port unter **Port** ein. Lassen Sie **Automatische Authentifizierung** auf **Aus** (Benutzername und Passwort bleiben leer). Wählen Sie **Speichern** und dann **OK**.
 6. Verbinden Sie die Konsole mit dem Netzwerk oder starten Sie **Verbindung testen**. Das Handy fragt, ob das Gerät Ihnen gehört: Tippen Sie auf **Ja, zulassen**. Starten Sie **Verbindung testen** auf der Konsole erneut.
 
-**So sehen Sie, dass es funktioniert:** **Verbindung testen** ist erfolgreich, die Adresse der Konsole erscheint auf dem Handy unter **Zugelassene Geräte**, und Nintendo eShop oder Videos werden über das VPN-Land geöffnet.
+**So sehen Sie, dass es funktioniert:** **Verbindung testen** ist erfolgreich, die Adresse der Konsole erscheint auf dem Handy unter **Zugelassene Geräte**, und Nintendo eShop oder Videos werden über einen Server im gewählten VPN-Land geöffnet.
 
 ## Mit einem Computer
 

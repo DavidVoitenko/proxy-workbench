@@ -1,47 +1,55 @@
 ---
 layout: guide
 lang: tr
-title: "Nintendo Switch ve Switch 2: VPN bağlantısı"
-description: "Switch ağ ayarlarına Android telefonunuzdan veya bilgisayarınızdan adresi ve bağlantı noktasını girin."
+title: "Nintendo Switch ve Switch 2 ile VPN bağlantısı"
+description: "Android telefonunuzdan veya bilgisayarınızdan aldığınız adresi ve bağlantı noktasını Switch ağ ayarlarına girin."
 entrance: open
 order: 18.2
 ---
 
-# Nintendo Switch ve Switch 2: VPN bağlantısı
+# Nintendo Switch ve Switch 2 ile VPN bağlantısı
 
 [English](nintendo-switch.md)
 
-Nintendo Switch'e veya Switch 2'ye VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında elle proxy kurabilirsiniz. Aynı ağdaki bir Android telefon veya bilgisayar kullanın.
+Nintendo Switch’e veya Switch 2’ye VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında elle proxy kurabilirsiniz. Proxy, konsolun web trafiğini VPN üzerinden gönderen telefonunuzun veya bilgisayarınızın adresidir.
 
-**Gereken düğme: VPN'yi TV ile paylaş** (Android)
+**Gerekenler:** Nintendo Switch veya Switch 2 ve aynı ev Wi-Fi ağına ya da telefonun erişim noktasına bağlı (veya aynı yönlendiriciye kabloyla bağlı) bir Android telefon ya da bilgisayar. Misafir Wi-Fi ağı cihazları birbirinden ayırır ve çalışmaz.
+
+**Gereken düğme: VPN’i paylaş** (Android)
 
 ## Android telefonla
 
-1. Telefonda **Workbench VPN**'i bir sunucuya bağlayın. Sunucusuz modda paylaşım yapılamaz. Uygulamayı yükleme: [Android](phone-android.tr.md).
-2. **Diğer → VPN'yi TV ile paylaş** bölümünü açın ve **Paylaşımı aç**'a dokunun. Ekranda bir adres ve bağlantı noktası görünür.
-3. Switch'i veya Switch 2'yi aynı Wi-Fi ağına, telefonun erişim noktasına ya da aynı yönlendiriciye bağlayın.
-4. Proxy ayarlarını açın: **HOME Menüsü → Sistem Ayarları → İnternet → İnternet Ayarları**. Kaydedilmiş ağınızı seçin, **Ayarları Değiştir**'i seçin ve **Proxy Ayarları**'nı **Açık** yapın. Switch ve Switch 2 sistem güncellemelerinde bir menü adı biraz farklıysa kaydedilmiş ağ ayarlarını açıp **Proxy**'yi bulun.
-5. Telefonun adresini **Sunucu** alanına, bağlantı noktasını **Bağlantı Noktası** alanına girin. **Otomatik Kimlik Doğrulama** ayarını **Kapalı** bırakın. **Kaydet**'i, ardından **Tamam**'ı seçin.
-6. Ağa bağlanın veya bağlantı testini başlatın. Telefon, cihazın size ait olup olmadığını sorar: **Evet**'e dokunun. Konsolda testi yeniden çalıştırın.
+1. Telefonda **Workbench VPN**’i bir sunucu üzerinden bağlayın. Doğrudan bağlantı modunda paylaşım yapılamaz. Uygulamayı yükleme: [Android](phone-android.tr.md).
+2. **Diğer → VPN’i paylaş** bölümünü açın ve **Paylaşımı aç** düğmesine dokunun. Bu sayfayı açık tutun: **Adres** ve **Bağlantı noktası** adımların hemen altında görünür (bağlantı noktası genellikle `8899` olur).
+3. Switch’i veya Switch 2’yi aynı Wi-Fi ağına, telefonun erişim noktasına ya da aynı yönlendiriciye LAN kablosuyla bağlayın.
+4. Proxy ayarlarını açın: HOME Menüsü → Sistem Ayarları → İnternet → İnternet Ayarları. Kayıtlı Ağlar altında kaydettiğiniz ağı seçin, Ayarları Değiştir’i seçin, Proxy Ayarları’na gidin ve Açık yapın. Switch ve Switch 2 sistem güncellemelerinde menü adlarından biri biraz farklıysa kayıtlı ağ ayarlarını açıp Proxy’yi bulun.
+5. Telefon adresini Sunucu alanına, bağlantı noktasını Bağlantı Noktası alanına girin. Otomatik Kimlik Doğrulama ayarını Kapalı tutun (kullanıcı adı ve parola alanlarını boş bırakın). Kaydet’i, ardından **Tamam**’ı seçin.
+6. Ağa bağlanın veya Bağlantı Testi’ni başlatın. Telefon cihazın size ait olup olmadığını sorar: **Evet**’e dokunun. Konsolda Bağlantı Testi’ni yeniden çalıştırın.
+
+**Çalıştığını nasıl anlarsınız:** Bağlantı Testi başarılı olur, konsolun adresi telefonda **İzin verilen cihazlar** altında görünür ve Nintendo eShop ya da video VPN ülkesinde açılır.
 
 ## Bilgisayarla
 
-1. Bilgisayarda Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
-2. **Telefon ve diğer cihazlar**'a, ardından **TV ve oyun konsolu**, **Oyun konsolu veya proxy ayarı olan TV** ve **Adresi ve bağlantı noktasını gösterin** seçeneklerine basın.
-3. Bu adresi ve bağlantı noktasını Switch veya Switch 2'de **Proxy Ayarları** bölümüne girip kaydedin.
-4. Konsolda bağlantı testini çalıştırın. Bilgisayarda **Evet**'e basın, ardından testi tekrarlayın.
+1. Bilgisayarda Proxy Workbench’i açın ve soldan **İnternet**’i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlanın**’a basın.
+2. **Telefon ve diğer cihazlar**’a, ardından **TV ve oyun konsolu**, **Oyun konsolu veya proxy ayarı olan TV** ve **Adresi ve bağlantı noktasını gösterin** seçeneklerine basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (bağlantı noktası genellikle `8888`, `8080` veya `3128` olur). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce sorar.
+3. Bu adresi ve bağlantı noktasını Switch veya Switch 2’de Proxy Ayarları’na girin, Otomatik Kimlik Doğrulama’yı Kapalı bırakın ve Kaydet’i, ardından **Tamam**’ı seçin.
+4. Konsolda Bağlantı Testi’ni çalıştırın. Bilgisayarda **Evet, izin verin**’e basın, ardından Bağlantı Testi’ni tekrarlayın.
 
-## Neler VPN'den geçer, bağlantı nasıl geri alınır
+**Çalıştığını nasıl anlarsınız:** Bilgisayar konsol adresinin yanında **Bu bilgisayar üzerinden çalışıyor.** ifadesini gösterir ve Bağlantı Testi başarılı olur.
 
-- Nintendo eShop, güncellemeler, indirmeler ve videolar VPN'den geçer.
-- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy'yi atlar. Bunun için [kendi sunucunuzun](i-have-a-key.tr.md) kurulu olduğu bir yönlendirici gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
-- Telefonda verilen izin yalnızca geçerli oturum boyunca sürer. VPN veya Wi-Fi kesilirse paylaşım otomatik olarak durur.
-- Paylaşım durduğunda veya bilgisayar kapalı olduğunda konsol internete bağlanamaz. **Proxy Ayarları**'nı **Kapalı** yapıp kaydedin.
+## VPN’den neler geçer ve bağlantı nasıl geri alınır
+
+- Nintendo eShop, güncellemeler, indirmeler ve videolar VPN’den geçer (yalnızca TCP).
+- Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy’yi atlar. Çevrimiçi oyun için [kendi sunucunuzun](i-have-a-key.tr.md) bulunduğu bir yönlendirici gerekir. [TV, oyun konsolu veya yönlendirici](tv-console-router.tr.md) rehberine bakın.
+- Android telefonda izin yalnızca bu oturum boyunca geçerlidir. VPN veya Wi-Fi bağlantısı kesilirse paylaşım otomatik olarak durur. Cihazın yanındaki **Bağlantıyı kes**’e veya **Paylaşımı kapat**’a dokunarak paylaşımı bitirin.
+- Bilgisayarda erişim aynı ev ağında yeniden başlatmanın ardından da kayıtlı kalır (aynı anda en fazla 8 cihaz). Cihazın yanındaki **Kaldır**’ı veya **Tüm cihazlar için kapatın**’ı kullanarak erişimi bitirin.
+- Paylaşım durduğunda veya bilgisayar kapalı olduğunda konsol internete bağlanamaz. Proxy Ayarları’nı Kapalı yapıp Kaydet’i seçin.
 
 ## Çalışmadıysa
 
-- **Telefon veya bilgisayar sormuyor.** Konsol ve bilgisayar aynı ev ağına bağlı olmalı. Misafir ağı cihazları birbirinden ayırır. Bilgisayar gelen bağlantılar için izin isterse izin verin.
-- **Çalıştı ama sonra durdu.** Yönlendirici telefona veya bilgisayara yeni bir adres vermiş ya da telefondaki paylaşım durmuş olabilir. Adresi kontrol edip yeniden girin.
-- **eShop açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy'yi atlar. Çevrimiçi oyun için yönlendirici gerekir.
+- **Telefon veya bilgisayar sormuyor.** Konsol misafir Wi-Fi’de değil, aynı ev ağında olmalı. Bilgisayar güvenlik duvarı gelen bağlantılar için izin isterse izin verin.
+- **Çalıştı ama sonra durdu.** Yönlendirici telefona veya bilgisayara yeni bir adres vermiş ya da telefondaki paylaşım durmuş olabilir. Ekranı yeniden kontrol edip güncel adresi ve bağlantı noktasını girin.
+- **eShop açılıyor ama çevrimiçi oyun açılmıyor.** UDP üzerinden oyun trafiği proxy’yi atlar. Çevrimiçi oyun için kendi sunucunuzun bulunduğu bir yönlendirici gerekir.
+- **Paylaşımı kapattıktan sonra internet yok.** Switch veya Switch 2’de Proxy Ayarları’nı Kapalı yapıp kaydedin.
 
-Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [proje ekibine yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Bir şey çalışmıyor mu? Bir yapay zekâya sorun ya da [projeye yazın](https://github.com/DavidVoitenko/proxy-workbench/discussions).
