@@ -677,6 +677,7 @@
      "unblock/service_notices": "notices",
      "unblock/service_ports": "ports",
      "unblock/service_programs": "programs",
+     "unblock/service_promise": "promise",
      "unblock/service_proxies": "proxies",
      "unblock/service_reserve": "reserve",
      "unblock/service_rules": "rules",
