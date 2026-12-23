@@ -36,6 +36,6 @@ Check the date of the export and whether the checked results include HTTP or SOC
 
 A Clash/Mihomo profile and a sing-box profile are different formats. Choose the export your installed client actually accepts. Importing JSON into a client is not evidence that other apps are using it. Verify routing only from your test app, and disconnect afterward. TCP success does not establish that UDP calls or games will work. An endpoint working yesterday may no longer be reachable today; remeasure against your authorized fixture, and check the new export timestamp before importing.
 
-[All guides](../pages/guides.md) · [Privacy and responsible use](../privacy.md)
+[All guides](../pages/free-proxy-guides.md) · [Privacy and responsible use](../privacy.md)
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

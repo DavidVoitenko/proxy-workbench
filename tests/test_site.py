@@ -95,9 +95,6 @@ class SiteSources(unittest.TestCase):
         for code in self.languages:
             for page, key in PAGES.items():
                 name = f'{page}.html' if code == 'en' else f'{page}.{code}.html'
-                if name == 'guides.html':       # The English list opens the older guides.md.
-                    self.assertTrue((DOCS / 'pages/guides.md').is_file())
-                    continue
                 with self.subTest(page=name):
                     fields = front_matter(SOURCES[name])
                     self.assertEqual((fields['lang'], fields['key']), (code, key))

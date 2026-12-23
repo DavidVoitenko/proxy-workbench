@@ -33,7 +33,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For half an hour the app then searches again by itself. Nothing happens? Press **Try again**.
 - **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
-- **One site still does not open.** Press **A site does not open?** and [type its address](site-does-not-open.md).
+- **One site still does not open.** Press **All ways and settings**, then **Find out why a site does not open**, and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
 - **The bank refuses to work.** Press **Disconnect** while you use it, or [let the bank go past the VPN](whole-computer.md#only-some-sites).
 - **The internet is gone after a crash.** Start the app again. [More about this](it-does-not-work.md#the-internet-is-gone-completely)

@@ -827,7 +827,7 @@ After an interrupted activation, [try once in the same tab](../phone/device-invi
 
 On Windows, [compare the installed routes with your export](../development/vpn-windows-status.md#compare-your-windows-export). On a Mac with a signed system helper, [prepare and release the optional PF filter](../development/vpn-macos-service.md#optional-pf-filter) at a local console. It can block new connections after the tunnel stops. Existing connections may continue.
 
-The experimental [Installed Windows tunnel](../development/vpn-windows-service.md#start-and-stop-from-desktop) requires an administrator-installed service and explicit confirmation. It affects all users. Its firewall rules can leave the entire computer offline after a crash or restart. Prepare the [private kit](../vpn/windows-tunnel-kit.md) and save the [local recovery instructions](../development/vpn-windows-service.md#local-recovery) before activation. Windows enforcement is unverified.
+The experimental [Installed Windows tunnel](../development/vpn-windows-service.md#start-and-stop-from-desktop) requires an administrator-installed service and explicit confirmation. It affects all users. Its firewall rules can leave the entire computer offline after a crash or restart. Prepare the [private kit](../vpn/windows-tunnel-kit.md) and save the [local recovery instructions](../development/vpn-windows-service.md#local-recovery) before activation.
 
 An administrator can enable [Linux tunnel recovery after a network change](../development/vpn-linux-tun.md#recover-after-a-network-change). The running service may reconnect through a different network. In Windows, [review the exact Kerberos service](../gateway/corporate-pac.md#windows-kerberos-в-desktop) before opening a corporate PAC port.
 

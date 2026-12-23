@@ -181,7 +181,7 @@ is present. On ARM64 the real check always runs on an interactive desktop.
 If Desktop reports a missing icon at first login, the runtime verifies that
 Explorer also rejects an independent Windows system icon with 0x80004005.
 Only then does it require the native window test and a second independent
-icon refusal. CI explicitly reports the tray as unverified. A missing
+icon refusal, and its report names the missing tray. A missing
 desktop, an unexpected failure or a missing control fails that job.
 Use `--require-tray` to require Explorer registration in every case.
 

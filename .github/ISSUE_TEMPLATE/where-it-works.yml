@@ -9,7 +9,7 @@ body:
         The answers become the table [Where it works](https://github.com/DavidVoitenko/proxy-workbench#where-it-works). A number appears there when at least five people have written about the same kind of network. The page closes by itself: nothing is wrong, your answer is counted.
         **What you post is public: everyone sees your GitHub name beside your country. If that can harm you, close this page.** The app works without it.
 
-        Из ответов складывается таблица [«Где работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/README.ru.md#where-it-works). Число появляется в ней, когда о таком же виде сети написали хотя бы пять человек. Страница закроется сама: всё в порядке, ответ засчитан.
+        Из ответов складывается таблица [«Где работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/readme/README.ru.md#where-it-works). Число появляется в ней, когда о таком же виде сети написали хотя бы пять человек. Страница закроется сама: всё в порядке, ответ засчитан.
         **Всё, что вы отправите, видно всем: ваше имя на GitHub рядом со страной. Если это может вам навредить, закройте страницу.** Программа работает и без этого.
   # The one list of countries: the table of the README takes the names from here. Very small countries
   # are left out on purpose, because one answer from there would point at a few people.
