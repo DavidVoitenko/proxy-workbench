@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Bu tür bir sunucu yalnızca ilk sırada olabilir. Önceden olduğu gibi sizi bilir ama artık siteleri bilmez.</string>
     <string name="guard_limits">Neleri yapmaz</string>
     <string name="guard_one_limits">Oturum açtığınızda site sizi yine tanır. İnternet sağlayıcınız VPN kullandığınızı görür ama hangi siteleri açtığınızı görmez.</string>
-    <string name="guard_two_limits">Oturum açtığınızda siteler sizi tanıyabilir. İnternet sağlayıcınız VPN kullandığınızı görebilir. Arama sırasında Cloudflare (1.1.1.1) iki sunucunun da adreslerini ve ülkelerini görür. Sunucuların farklı olduğunu denetleriz. İki sunucuyu da aynı kişi veya şirket işletiyorsa adresinizi ve ziyaret ettiğiniz siteleri görebilir.</string>
+    <string name="guard_two_limits">Hesabınıza giriş yaptığınızda siteler sizi tanıyabilir. İnternet sağlayıcınız VPN kullandığınızı görebilir. İki sunucu aranırken Cloudflare (1.1.1.1) her iki sunucunun adresini ve ülkesini görür. Sunucuların farklı olduğunu denetleriz. İki sunucuyu da aynı kişi veya şirket işletiyorsa adresinizi ve ziyaret ettiğiniz siteleri görebilir. Telefonun daha önce doğrudan denediği ikinci sunucu adresinizi hâlâ biliyor olabilir.</string>
     <string name="guard_need_others">Ücretsiz sunucular başkalarına aittir. İlk sunucu adresinizi görür ama siteleri görmez. İkinci sunucu siteleri görür ama kim olduğunuzu bilmez.</string>
     <string name="trouble_no_pair">Şu an birlikte çalışan iki sunucu yok. Tek sunucu üzerinden bağlanılsın mı?</string>
     <string name="trouble_no_pair_closed">Şu an birlikte çalışan iki sunucu yok. Adresinizi her zaman gizlemeyi seçtiniz, bu yüzden daha zayıf bir yol kullanmıyoruz.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Bu denetim VPN’i atlar. Site adresinizi görür, internet sağlayıcınız da hangi siteyi denetlediğinizi öğrenir.</string>
     <string name="guard_finding">İki sunucu aranıyor</string>
     <string name="trouble_pair_kept">Başka bir çift bulunamadı. Önceki çifti kullanmaya devam ediyorsunuz.</string>
-    <string name="guard_two_own_limits">Aramaya kendi sunucunuz da katıldığında telefon, adresleri karşılaştırmak için Cloudflare’a (1.1.1.1) doğrudan da bağlanır. Cloudflare adresinizi sunucuların adresleriyle ilişkilendirebilir.</string>
+    <string name="guard_two_own_limits">Aramada kendi sunucunuz da varsa telefon, adresleri karşılaştırmak için Cloudflare’a (1.1.1.1 veya www.iana.org) doğrudan da bağlanır. Cloudflare adresinizi sunucuların adresleriyle ilişkilendirebilir.</string>
     <string name="guard_all_sites">Çift koruma tüm siteleri VPN üzerinden yönlendirir. Yalnızca engellenen siteler için kullanmak üzere önce Standart korumayı seçin.</string>
     <string name="guard_route_unknown">İki sunucuya bağlanıldı. Çift koruma doğrulanmadı.</string>
     <string name="guard_only_two">Çift koruma yalnızca iki sunucuyla çalışır. Bu şekilde bağlanmak için önce Standart korumayı seçin.</string>

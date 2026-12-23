@@ -11,5 +11,14 @@
     <string name="routes_home">Printer, TV, dan perangkat lain di rumah tetap berfungsi saat VPN aktif.</string>
     <string name="routes_home_locked">Pencarian perangkat seperti itu mungkin gagal sekarang karena Android memblokir koneksi tanpa VPN.</string>
     <string name="home_sees">Situs melihat: %1$s</string>
-    <string name="safe_address_unknown">Alamat Anda tidak dapat dibandingkan dengan alamat yang terlihat oleh situs, jadi belum dapat dipastikan bahwa alamat Anda tersembunyi</string>
+    <string name="safe_address_unknown">Alamat Anda tidak dapat dibandingkan dengan alamat yang dilihat situs, jadi belum dapat dipastikan bahwa alamat Anda tersembunyi</string>
+    <string name="trouble_unproven">Server merespons, tetapi belum dapat dipastikan bahwa server menyembunyikan alamat Anda. “Selalu sembunyikan alamat saya” aktif, jadi semua koneksi tetap diblokir.</string>
+    <string name="home_proving">Memeriksa apakah alamat Anda tersembunyi</string>
+    <string name="health_unproven">Belum dapat dipastikan bahwa alamat Anda tersembunyi</string>
+    <string name="health_visible">Dengan server ini, situs akan melihat alamat Anda sendiri</string>
+    <string name="trouble_visible">Dengan server ini, situs akan melihat alamat Anda sendiri. “Selalu sembunyikan alamat saya” aktif, jadi semua koneksi tetap diblokir.</string>
+    <string name="help_trust">Hubungkan</string>
+    <string name="help_wait">Tunggu</string>
+    <string name="safe_address_pair">Dengan dua server, alamat tidak dibandingkan agar tidak ada pihak yang mengetahui kedua sisi</string>
+    <string name="trouble_unproven_own">Alamat tidak dapat dibandingkan. Ini server Anda. Jika server ini berada di rumah Anda, situs akan melihat alamat Anda. Hubungkan?</string>
 </resources>

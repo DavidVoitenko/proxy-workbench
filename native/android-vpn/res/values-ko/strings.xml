@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">이 유형의 서버는 첫 번째로만 쓸 수 있어요. 전처럼 내 정보는 알지만 이제 사이트는 몰라요.</string>
     <string name="guard_limits">보호되지 않는 항목</string>
     <string name="guard_one_limits">로그인하면 사이트에서 여전히 내 신원을 알 수 있어요. 인터넷 제공업체는 VPN 사용 여부는 알지만 내가 여는 사이트는 몰라요.</string>
-    <string name="guard_two_limits">로그인하면 사이트에서 내 신원을 알아볼 수 있어요. 인터넷 제공업체는 VPN 사용 여부를 알 수 있어요. 검색 중 Cloudflare(1.1.1.1)는 두 서버의 주소와 국가를 확인해요. 앱은 두 서버가 서로 다른지 확인해요. 같은 사람이나 회사가 두 서버를 운영하면 내 주소와 방문하는 사이트를 모두 볼 수 있어요.</string>
+    <string name="guard_two_limits">로그인하면 사이트에서 누구인지 알 수 있어요. 인터넷 제공업체는 VPN을 사용 중인지 볼 수 있어요. 서버 쌍을 찾는 동안 Cloudflare (1.1.1.1)는 두 서버의 주소와 국가를 볼 수 있어요. 두 서버가 서로 다른지 확인해요. 두 서버를 한 사람이나 회사가 운영하면 그 운영자는 내 주소와 내가 방문하는 사이트를 모두 볼 수 있어요. 이 휴대전화가 전에 직접 확인한 두 번째 서버는 내 주소를 알고 있을 수도 있어요.</string>
     <string name="guard_need_others">무료 서버는 다른 사람이 운영해요. 첫 번째 서버는 내 주소를 알지만 사이트는 몰라요. 두 번째 서버는 사이트를 알지만 내가 누군지는 몰라요.</string>
     <string name="trouble_no_pair">현재 함께 작동하는 서버 두 개를 찾지 못했어요. 서버 하나로 연결할까요?</string>
     <string name="trouble_no_pair_closed">현재 함께 작동하는 서버 두 개를 찾지 못했어요. 주소를 항상 숨기도록 설정했으므로 보호 수준을 낮춰 연결하지 않아요.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">이 확인은 VPN을 거치지 않아요. 따라서 사이트에서 내 주소를 볼 수 있고 인터넷 제공업체도 내가 확인하는 사이트를 알 수 있어요.</string>
     <string name="guard_finding">서버 두 개 검색 중</string>
     <string name="trouble_pair_kept">다른 서버 쌍을 찾지 못했어요. 이전 서버 쌍을 계속 사용해요.</string>
-    <string name="guard_two_own_limits">내 서버를 포함해 검색하면 주소 비교를 위해 휴대전화가 Cloudflare(1.1.1.1)에도 직접 연결돼요. Cloudflare는 내 주소와 서버 주소를 연결해 알 수도 있어요.</string>
+    <string name="guard_two_own_limits">검색에 내 서버가 포함되면 휴대전화는 주소를 비교하기 위해 Cloudflare (1.1.1.1 또는 www.iana.org)에도 직접 연결해요. Cloudflare는 내 주소와 서버 주소를 연결 지을 수 있어요.</string>
     <string name="guard_all_sites">이중 보호를 사용하면 모든 사이트가 VPN을 거쳐요. 차단된 사이트에만 VPN을 사용하려면 먼저 기본 보호를 선택하세요.</string>
     <string name="guard_route_unknown">서버 두 개가 연결됐어요. 이중 보호는 확인되지 않았어요.</string>
     <string name="guard_only_two">이중 보호는 서버 두 개가 있어야 작동해요. 이렇게 연결하려면 먼저 기본 보호를 선택하세요.</string>

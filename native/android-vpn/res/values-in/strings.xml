@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">Server seperti ini hanya bisa menjadi server pertama. Server ini tetap mengetahui identitas Anda seperti sebelumnya, tetapi tidak lagi mengetahui situsnya.</string>
     <string name="guard_limits">Yang tidak dilakukan</string>
     <string name="guard_one_limits">Situs tetap mengenali Anda saat masuk ke akun. Penyedia internet Anda melihat bahwa Anda menggunakan VPN, tetapi tidak melihat situs yang Anda buka.</string>
-    <string name="guard_two_limits">Situs bisa mengenali Anda saat masuk ke akun. Penyedia internet Anda bisa melihat bahwa Anda menggunakan VPN. Selama pencarian, Cloudflare (1.1.1.1) melihat alamat dan negara kedua server. Kami memeriksa bahwa keduanya berbeda. Jika kedua server dikelola orang atau perusahaan yang sama, mereka bisa melihat alamat Anda dan situs yang Anda kunjungi.</string>
+    <string name="guard_two_limits">Situs dapat mengenali Anda saat Anda masuk ke akun. Penyedia internet Anda dapat melihat bahwa Anda menggunakan VPN. Saat pencarian berlangsung, Cloudflare (1.1.1.1) melihat alamat dan negara kedua server. Kami memeriksa bahwa keduanya berbeda. Jika kedua server dikelola orang atau perusahaan yang sama, mereka dapat melihat alamat Anda dan situs yang Anda kunjungi. Server kedua yang pernah diuji langsung oleh ponsel ini masih mungkin mengetahui alamat Anda.</string>
     <string name="guard_need_others">Server gratis milik orang lain. Server pertama melihat alamat Anda, tetapi tidak melihat situsnya. Server kedua melihat situsnya, tetapi tidak tahu siapa Anda.</string>
     <string name="trouble_no_pair">Saat ini tidak ada dua server yang bisa digunakan bersama. Hubungkan melalui satu server?</string>
     <string name="trouble_no_pair_closed">Saat ini tidak ada dua server yang bisa digunakan bersama. Anda memilih untuk selalu menyembunyikan alamat, jadi kami tidak menggunakan cara yang perlindungannya lebih rendah.</string>
@@ -764,7 +764,7 @@
     <string name="site_direct_ask">Pemeriksaan ini melewati VPN, jadi situs akan melihat alamat Anda dan penyedia internet Anda akan tahu situs yang sedang Anda periksa.</string>
     <string name="guard_finding">Mencari dua server</string>
     <string name="trouble_pair_kept">Pasangan lain tidak ditemukan. Anda masih menggunakan pasangan sebelumnya.</string>
-    <string name="guard_two_own_limits">Jika pencarian menyertakan server Anda sendiri, ponsel juga menghubungi Cloudflare di 1.1.1.1 secara langsung untuk membandingkan alamat. Cloudflare bisa menghubungkan alamat Anda dengan alamat server.</string>
+    <string name="guard_two_own_limits">Jika pencarian menyertakan server Anda sendiri, ponsel juga menghubungi Cloudflare (1.1.1.1 atau www.iana.org) secara langsung untuk membandingkan alamat. Cloudflare dapat mengaitkan alamat Anda dengan alamat server.</string>
     <string name="guard_all_sites">Perlindungan Ganda mengarahkan semua situs melalui VPN. Untuk menggunakannya hanya pada situs yang diblokir, pilih perlindungan Standar dulu.</string>
     <string name="guard_route_unknown">Dua server terhubung. Perlindungan ganda belum dipastikan.</string>
     <string name="guard_only_two">Perlindungan Ganda hanya berfungsi dengan dua server. Untuk terhubung dengan cara ini, pilih perlindungan Standar dulu.</string>
