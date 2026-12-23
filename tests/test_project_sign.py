@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from proxy_workbench import (
     apiv1, audit_compare, branding, check_explanation, cli_parser, corporate_pac, desktop, exportsvc, formats, i18n,
-    phone_control_page, project_sign, tray_texts, vpn_invite_page, vpn_reach_page,
+    phone_control_page, project_sign, telegram_profile, telegram_receive, tray_texts, vpn_invite_page, vpn_reach_page,
 )
 from proxy_workbench.unblock import cli as unblock_cli, formats as unblock_formats, handoff_page, share, share_home, share_page
 from proxy_workbench.unblock.model import Node
@@ -80,7 +80,7 @@ class Switch(Sign):
             self.assertTrue(project_sign.shown())
 
     def test_commands_with_a_folder_of_their_own_follow_the_choice_in_it(self):
-        from proxy_workbench import dashboard_widgets, pool_report, telegram_profile
+        from proxy_workbench import dashboard_widgets, pool_report
         project_sign.use(None)
         (self.data / 'project-sign.json').write_text(json.dumps(dict(mode='off')))
         commands = ((pool_report.main, ['--output', str(self.data / 'x' / 'pool.html')]), (dashboard_widgets.main, []),
@@ -191,6 +191,26 @@ class Files(Sign):
         self.assertEqual(unblock_formats.parse(file.content).nodes[0].server, 'a.example')
         self.save(False)
         self.assertNotIn(b'Workbench', share.export([node], 'flclash').file.content)
+
+
+    def test_a_saved_telegram_page_opens_wherever_it_was_made(self):
+        item = SimpleNamespace(endpoint=telegram_profile._endpoint('socks5://8.8.8.8:1080'), credentials=None, latency=12,
+                               checked=1797985779.0, deadline=1797992991.0)
+        pages = {}
+        for shown in (True, False):
+            self.save(shown)
+            pages[shown] = telegram_profile._page([item]).decode()
+            self.assertEqual(project_sign.ADDRESS in pages[shown], shown)
+        older_words = pages[True].replace('open source', 'made by people')
+        for here in (True, False):
+            self.save(here)
+            for page in (*pages.values(), older_words):
+                self.assertEqual(len(telegram_receive._parse(page)), 1)
+            for wrong in ('<b>x</b>', '<script>x</script>', '</span><a href="https://x.example">x</a><span>'):
+                with self.assertRaises(ValueError):
+                    telegram_receive._parse(pages[True].replace('open source', wrong))
+            with self.assertRaises(ValueError):
+                telegram_receive._parse(pages[True].replace('<footer>', '<footer><small>x</small></footer>\n<footer>'))
 
 
 class Pages(Sign):
