@@ -412,6 +412,7 @@ class StepTests(UndoCase):
             self.assertEqual(self.steps()['sharing'], ('done', None))
         self.assertFalse(saved['enabled'])
 
+    @unittest.skipIf(os.name == 'nt', 'a login item of Linux with its paths')
     def test_the_login_item_of_another_copy_is_named(self):
         path = self.home / 'proxy-workbench.desktop'
         path.write_text('x')
@@ -426,6 +427,7 @@ class StepTests(UndoCase):
         path.write_text('[Desktop Entry]\nExec="/gone/\\\\$x" "--background"\n')
         self.assertFalse(service_undo._orphan(path))        # A path that could be read wrongly is not judged.
 
+    @unittest.skipIf(os.name == 'nt', 'paths of Linux')
     def test_an_appimage_starts_by_its_own_file(self):
         """Its program lies in a folder that is another one after every start."""
         from proxy_workbench import desktop, desktop_autostart
