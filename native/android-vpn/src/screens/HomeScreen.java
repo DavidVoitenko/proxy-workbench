@@ -5,8 +5,9 @@ import android.content.res.Configuration;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Locale;
@@ -35,7 +36,6 @@ import org.proxyworkbench.vpn.state.Calls;
 import org.proxyworkbench.vpn.state.Invite;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
-import org.proxyworkbench.vpn.state.Moment;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.ConnectView;
 import org.proxyworkbench.vpn.ui.Face;
@@ -43,20 +43,19 @@ import org.proxyworkbench.vpn.ui.Flags;
 import org.proxyworkbench.vpn.ui.Parts;
 import org.proxyworkbench.vpn.ui.Scene;
 import org.proxyworkbench.vpn.ui.StateText;
-import org.proxyworkbench.vpn.ui.StepMark;
+import org.proxyworkbench.vpn.ui.StepTrack;
 import org.proxyworkbench.vpn.ui.Traffic;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** A single lens stays mounted between states. The service, through Model, owns the facts. */
 public final class HomeScreen extends Screen {
     private Scene night, aurora;
-    private LinearLayout body, foot, pair;
+    private LinearLayout body, foot;
     private StateText heading, timer;
     private ConnectView lens;
-    private Traffic down, up;
+    private Traffic traffic;
+    private StepTrack stepTrack;
     private Model.Now now;
-    private TextView count;
-    private StepMark mark;
     private boolean compact, low, active, watching, landscape;
     private LinearLayout control;
     private String content;
@@ -68,7 +67,7 @@ public final class HomeScreen extends Screen {
         stop();
         active = app.top() == this;
         compact = ui.compact() || app.getResources().getConfiguration().screenHeightDp < 730;
-        low = app.getResources().getConfiguration().screenHeightDp < 700;
+        low = ui.low();
         now = null;
         content = null;
         FrameLayout stage = new FrameLayout(app);
@@ -85,7 +84,7 @@ public final class HomeScreen extends Screen {
         int width = app.getResources().getConfiguration().screenWidthDp;
         landscape = app.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE && width >= 568 && !ui.large();
         int pad = ui.dp(landscape ? Math.max(12,(width-940)/2) : Math.max(16,(width-500)/2));
-        column.setPadding(pad,ui.top(),pad,ui.dp(12));
+        column.setPadding(pad,ui.top(),pad,ui.dp(low ? 8 : 10));
         column.setClipToPadding(false);
         if (landscape) {
             column.setOrientation(LinearLayout.HORIZONTAL);
@@ -100,18 +99,18 @@ public final class HomeScreen extends Screen {
         body.setLayoutParams(landscape ? Ui.share() : new LinearLayout.LayoutParams(-1,-2,1));
         body.setClipChildren(false);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        ui.space(body,compact ? 8 : 14,.55f);
-        heading = new StateText(ui,compact ? 30 : 34,800,ui.text(),true);
+        ui.space(body,compact ? 4 : 8,.45f);
+        heading = new StateText(ui,compact ? 26 : 30,800,ui.text(),true);
         body.addView(heading,Ui.wide(0));
-        timer = new StateText(ui,compact ? 35 : 41,750,ui.text(),false);
+        timer = new StateText(ui,compact ? 30 : 36,750,ui.text(),false);
         timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        body.addView(timer,Ui.wide(ui.dp(4)));
+        body.addView(timer,Ui.wide(ui.dp(2)));
         lens = new ConnectView(ui,() -> press(app));
         (landscape ? control : body).addView(lens,Ui.wide(0));
         lens.active(active);
         foot = ui.column(body);
         foot.setClipChildren(false);
-        ui.space(body,4,.58f);
+        ui.space(body,4,.5f);
     }
 
     static void press(MainActivity app) {
@@ -131,17 +130,17 @@ public final class HomeScreen extends Screen {
 
     private void stop() {
         active = false;
-        if (mark != null) mark.active(false);
+        if (stepTrack != null) stepTrack.stop();
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
         if (aurora != null) aurora.animate().cancel();
-        if (down != null) { down.stop(); up.stop(); }
+        if (traffic != null) traffic.stop();
         if (watching) { Model.unwatch(); watching = false; }
     }
 
     @Override public void resumed() {
         active = true;
-        if (mark != null) mark.active(true);
+        if (stepTrack != null) stepTrack.active(true);
         lens.active(true);
         refresh();
     }
@@ -158,12 +157,10 @@ public final class HomeScreen extends Screen {
     }
 
     private void rates() {
-        if (!active || pair == null) return;
+        if (!active || traffic == null) return;
         Rate rate = Model.rate();
-        pair.setVisibility(rate.known() ? View.VISIBLE : View.GONE);
-        if (!rate.known()) return;
-        down.sample(rate.downText(),rate.down(),rate.peak());
-        up.sample(rate.upText(),rate.up(),rate.peak());
+        traffic.setVisibility(rate.known() ? View.VISIBLE : View.GONE);
+        if (rate.known()) traffic.sample(rate);
     }
 
     @Override public void refresh() {
@@ -185,7 +182,7 @@ public final class HomeScreen extends Screen {
         if (animate) {
             // By day the ribbons stay until the sky has covered them.
             if (!sky || night != null) app.sky(sky);
-            aurora.animate().alpha(alpha).setDuration(on ? 700 : 220).setInterpolator(Ui.EASE).withEndAction(() -> { if (app.top() == this) app.sky(sky); }).start();
+            aurora.animate().alpha(alpha).setDuration(on ? 520 : 220).setInterpolator(Ui.EASE).withEndAction(() -> { if (app.top() == this) app.sky(sky); }).start();
         } else if (changed || !active || !Ui.motion() || !aurora.hasTransientState()) {
             aurora.setAlpha(alpha);
             app.sky(sky);
@@ -195,11 +192,11 @@ public final class HomeScreen extends Screen {
             timer.animate().cancel();
             timer.setAlpha(1);
             timer.setTranslationY(0);
-            if (on && animate) ui.enter(timer,100,false);
+            if (on && animate) ui.enter(timer,80,false);
         }
         if (on && !pool && now.since > 0) tick();
         else timer.removeCallbacks(tick);
-        if (search || trouble) {
+        if (trouble) {
             heading.setVisibility(View.GONE);
             heading.show("",ui.text());
         } else heading.setVisibility(View.VISIBLE);
@@ -207,24 +204,31 @@ public final class HomeScreen extends Screen {
         if (landscape) control.setVisibility(trouble || pool ? View.GONE : View.VISIBLE);
         NetState.Kind net = ClosedNetScreen.networkState(app);
         if (!trouble && !pool) {
-            if (!search && animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
-            if (!search) heading.show(on ? t("health_connected") : weak ? Face.word("home_weak") : Face.word("off"),
-                weak ? ui.warn() : ui.text());
-            int idleLow = net != NetState.Kind.UNKNOWN ? 176 : 192;
-            lens.show(now.state,now.fraction,landscape ? 230 : on || weak ? (low ? 150 : compact ? 176 : 219) : low ? idleLow : compact ? 244 : 284);
+            if (animate && heading.getVisibility()==View.VISIBLE) ui.enter(heading,0,false);
+            String title = on ? t("health_connected")
+                : weak ? Face.word("home_weak")
+                : search ? (Shield.doubled(app) ? t("guard_finding") : Face.word("home_connecting"))
+                : Face.word("off");
+            heading.show(title, weak ? ui.warn() : ui.text());
+            int lensDp = landscape ? 210
+                : on || weak ? (low ? 124 : compact ? 148 : 172)
+                : search ? (low ? 132 : compact ? 154 : 176)
+                : (low ? (net != NetState.Kind.UNKNOWN ? 164 : 176) : compact ? 208 : 244);
+            lens.show(now.state, now.fraction, lensDp);
         }
         String code = on ? now.country : Model.country(app);
-        String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + now.step + now.proving + ":" + now.reason + ":" + now.help + ":" +
+        // Step and proving update StepTrack in place without rebuilding foot.
+        String stepKey = search || weak ? "" : (now.step + ":" + now.proving);
+        String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + net;
         if (!key.equals(content)) {
             content = key;
-            if (mark != null) mark.active(false);
-            mark = null;
+            if (stepTrack != null) stepTrack.stop();
+            stepTrack = null;
+            if (traffic != null) traffic.stop();
+            traffic = null;
             foot.removeAllViews();
-            pair = null;
-            down = up = null;
-            count = null;
             if (pool) {
                 heading.setVisibility(View.GONE);
                 Face.title(ui,foot,t("pool_title"));
@@ -246,31 +250,33 @@ public final class HomeScreen extends Screen {
             if (animate) ui.enter(foot,0,false);
             if (changed && active && body.isLaidOut()) app.place(0);
         }
-        if (count != null) {
-            boolean tor = AutoRun.view().current() == AutoWay.Way.TOR;
-            Ui.put(count,now.total > 0 ? tor ? t("home_tor",now.done+"%") : Face.word("progress",now.done,now.total) : "");
-            boolean reserve = AutoRun.view().current() == AutoWay.Way.RESERVE;
-            if (now.total>0 && !tor) count.setContentDescription(t(reserve ? "home_reserve_progress" : "home_progress",now.done,now.total));
-            else count.setContentDescription(null);
+        if (stepTrack != null) {
+            int current = now.step == null ? 0 : now.step.ordinal();
+            stepTrack.active(active);
+            stepTrack.update(current, now.proving, now.done, now.total, AutoRun.view().current());
         }
-        if (pair != null && active && !watching) {
+        if (traffic != null && active && !watching) {
             watching = true;
             Model.watch(app,this::rates);
             rates();
-        } else if (pair != null) rates();
+        } else if (traffic != null) rates();
+    }
+
+    private boolean canSwitch() {
+        return !now.serverless && (TunnelService.health.pair || Model.others(app) || Model.ownServers(app) > 1);
     }
 
     private void country(String code,String name,Kind kind,String hint) {
-        LinearLayout row = ui.pane(foot,0,compact ? 78 : 91,() -> app.tab(1));
-        int side = ui.large() ? 38 : compact ? 48 : 58;
+        LinearLayout row = ui.pane(foot,0,compact ? 68 : 78,() -> app.tab(1));
+        int side = ui.large() ? 36 : compact ? 42 : 48;
         Flags.add(row,ui,code,side);
         LinearLayout text = Face.words(ui,row);
-        ui.type(text,name,ui.large() ? 19 : compact ? 20 : 23,730);
+        ui.type(text,name,ui.large() ? 18 : compact ? 19 : 21,730);
         if (kind != null || !hint.isEmpty()) {
-            TextView detail = ui.type(text,hint,compact ? 16 : 18,400);
+            TextView detail = ui.type(text,hint,compact ? 15 : 16,400);
             if (kind != null) detail.setText(kind.before(ui.dark,hint));
             detail.setTextColor(ui.ink());
-            detail.setPadding(0,ui.dp(4),0,0);
+            detail.setPadding(0,ui.dp(3),0,0);
         }
         ui.arrow(row);
         row.setContentDescription(Lang.join(name,kind == null ? hint : kind.before(ui.dark,hint).toString()));
@@ -282,10 +288,10 @@ public final class HomeScreen extends Screen {
             now.server != null ? Lang.quoted(Flag.plain(now.server)) : now.others ? t("home_free") : Face.word("country");
         // Tor, WARP and a page without a server belong to nobody of whom the person has to know.
         Kind kind = weak || now.serverless || now.service != null || now.server == null && !now.others && !TunnelService.health.pair ? null : TunnelService.health.pair ? Kind.TWO : now.others ? Kind.FREE : Kind.OWN;
-        // Beside the longer sign there is no place for the speed, which stands in the graphs.
+        // Beside the longer sign there is no place for the speed, which stands in the traffic card.
         if (weak || !ShieldScreen.route(app,ui,foot)) country(code,name,kind,weak ? t("home_weak_more") : unproven() ? t("home_unproven") : kind == Kind.FREE ? "" : Countries.Speed.of(now.ms).word());
         if (weak) {
-            steps();
+            steps(10);
             return;
         }
         if (now.others) new Parts(this,false).risk(foot,t("way_risk"));
@@ -293,13 +299,40 @@ public final class HomeScreen extends Screen {
         must();
         exit(code);
         graphs();
+        if (canSwitch()) otherServer();
         if (now.reason != null) {
             ui.note(foot,Model.why(app,now.reason)).setTextColor(ui.warn());
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
         String notice = Safety.notice();
-        if (notice != null) Face.action(ui,ui.pane(foot,13,compact ? 68 : 76,() -> app.open(new SafetyScreen())),"lock",notice,true);
+        if (notice != null) Face.action(ui,ui.pane(foot,10,compact ? 60 : 66,() -> app.open(new SafetyScreen())),"lock",notice,true);
+    }
+
+    private void otherServer() {
+        LinearLayout row = ui.pane(foot, compact ? 8 : 10, 52, () -> {
+            if (TunnelService.health.pair) AutoRun.otherPair(app);
+            else {
+                String chosen = Model.country(app);
+                if (chosen != null) Model.hunt(app, chosen, null, true);
+                else AutoRun.hunt(app, null, null, true);
+            }
+        });
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(8));
+        android.graphics.drawable.Drawable swap = ui.line("swap");
+        swap.setTint(ui.ink());
+        ImageView icon = new ImageView(app);
+        icon.setImageDrawable(swap);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(icon, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
+        TextView label = ui.type(row, Face.word("other"), compact ? 15 : 16, 650);
+        label.setTextColor(ui.text());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(ui.dp(8));
+        label.setLayoutParams(lp);
+        row.setContentDescription(Face.word("other"));
+        row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     /** One quiet line below the country card when the app already knows this network. */
@@ -357,11 +390,11 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,wrong == null ? String.join(" \u00B7 ",names) : wrong.name + ": " + wrong.answer.text(),compact ? 15 : 16,500);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         line.setTextColor(wrong == null ? ui.good() : ui.warn());
-        line.setPadding(ui.dp(8),ui.dp(compact ? 9 : 12),ui.dp(8),0);
-        line.setCompoundDrawablePadding(ui.dp(9));
+        line.setPadding(ui.dp(8),ui.dp(compact ? 6 : 8),ui.dp(8),0);
+        line.setCompoundDrawablePadding(ui.dp(8));
         android.graphics.drawable.Drawable sign = ui.line(wrong == null ? "check" : "spark");
         sign.setTint(wrong == null ? ui.good() : ui.warn());
-        sign.setBounds(0,0,ui.dp(22),ui.dp(22));
+        sign.setBounds(0,0,ui.dp(20),ui.dp(20));
         line.setCompoundDrawablesRelative(sign,null,null,null);
         if (wrong == null) line.setContentDescription(Lang.join(t("ai_ready") + ":",String.join(", ",names)));
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
@@ -372,20 +405,8 @@ public final class HomeScreen extends Screen {
     }
 
     private void graphs() {
-        pair = ui.horizontal(foot,compact ? 10 : 13);
-        pair.setClipChildren(false);
-        boolean vertical = ui.large() || app.getResources().getConfiguration().fontScale>1.13f;
-        if (vertical) pair.setOrientation(LinearLayout.VERTICAL);
-        down = new Traffic(ui,pair,false,vertical);
-        up = new Traffic(ui,pair,true,vertical);
-        for (int i=0;i<pair.getChildCount();i++) { // who looks at the speed wants to know more
-            View card = pair.getChildAt(i);
-            int tall = card.getMinimumHeight();
-            ui.touch(card,() -> app.open(new ConnectionScreen()));
-            card.setMinimumHeight(tall);
-            card.setForeground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ui.dark ? 0x2234D399 : 0x18059669),
-                null,ui.box(0xFFFFFFFF,0,24)));
-        }
+        traffic = new Traffic(ui, () -> app.open(new ConnectionScreen()));
+        foot.addView(traffic, Ui.wide(ui.dp(compact ? 8 : 10)));
     }
 
     /** Where sites see the person, or that they see the phone itself. */
@@ -402,11 +423,11 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,who,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 11 : 16);
+        middle.topMargin = ui.dp(compact ? 8 : 10);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        line.setCompoundDrawablePadding(ui.dp(10));
-        line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",28,hidden ? ui.emerald() : ui.ink()),null,null,null);
+        line.setCompoundDrawablePadding(ui.dp(8));
+        line.setCompoundDrawablesRelative(ui.icon(hidden ? "shield" : "globe",24,hidden ? ui.emerald() : ui.ink()),null,null,null);
         line.setTooltipText(now.serverless ? t("bypass_hint") : Lang.join(Face.word(Model.everything(app) ? "route_all" : "route_blocked"),
             now.server == null ? "" : t("route_server",Lang.quoted(now.server))));
         if (partly) ui.touch(line,() -> app.open(new AppsScreen()));
@@ -424,11 +445,11 @@ public final class HomeScreen extends Screen {
         TextView line = ui.type(foot,words,compact ? 15 : 16,500);
         LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(-2,-2);
         middle.gravity = Gravity.CENTER_HORIZONTAL;
-        middle.topMargin = ui.dp(compact ? 8 : 12);
+        middle.topMargin = ui.dp(compact ? 6 : 8);
         line.setLayoutParams(middle);
         line.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        line.setCompoundDrawablePadding(ui.dp(10));
-        line.setCompoundDrawablesRelative(ui.icon(icon,26,warn ? ui.warn() : ui.emerald()),null,null,null);
+        line.setCompoundDrawablePadding(ui.dp(8));
+        line.setCompoundDrawablesRelative(ui.icon(icon,24,warn ? ui.warn() : ui.emerald()),null,null,null);
         Ui.hug(line);
     }
 
@@ -439,50 +460,15 @@ public final class HomeScreen extends Screen {
     }
 
     private void searching() {
-        steps();
-        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(13)));
-        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(13)));
+        steps(0);
+        if (offer()) ui.button(foot,t("home_tor_offer"),Ui.SECONDARY,() -> Model.tor(app,this::refresh)).setLayoutParams(Ui.wide(ui.dp(10)));
+        ui.button(foot,t("cancel"),Ui.SECONDARY,() -> Model.press(app)).setLayoutParams(Ui.wide(ui.dp(10)));
     }
 
-    private void steps() {
-        LinearLayout card = ui.card(foot);
-        card.setLayoutParams(Ui.wide(ui.dp(now.state == Model.State.WEAK ? 12 : 0)));
-        card.setPadding(ui.dp(compact ? 12 : 17),ui.dp(4),ui.dp(compact ? 12 : 17),ui.dp(4));
-        int current = now.step == null ? 0 : now.step.ordinal();
-        for (int i=0;i<3;i++) {
-            if (i>0) {
-                View line = new View(app);
-                line.setBackgroundColor(ui.line());
-                card.addView(line,new LinearLayout.LayoutParams(-1,Math.max(1,ui.dp(1))));
-            }
-            LinearLayout row = ui.horizontal(card,0);
-            row.setMinimumHeight(ui.dp(compact ? 50 : 56));
-            row.setPadding(0,ui.dp(6),0,ui.dp(6));
-            StepMark indicator = new StepMark(ui,i-current);
-            if (i == current) {
-                mark = indicator;
-                mark.active(active);
-            }
-            int side = ui.dp(compact ? 24 : 28);
-            row.addView(indicator,new LinearLayout.LayoutParams(side,side));
-            LinearLayout text = Face.words(ui,row);
-            TextView word = ui.type(text,i == current && now.proving ? t("home_proving") : Moment.Step.values()[i].text(),compact ? 16 : 17,600);
-            if (i>current) word.setTextColor(ui.muted());
-            if (i==current) {
-                word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                AutoWay.Way way = AutoRun.view().current();
-                if (way == AutoWay.Way.RESERVE) word.setTooltipText(t("home_reserve"));
-                if (way == AutoWay.Way.PUBLIC) word.setTooltipText(t("home_public"));
-                if (way == AutoWay.Way.WITHOUT_SERVER) word.setTooltipText(t("home_alone"));
-            }
-            if (i==1 && current == 1) {
-                boolean stack = compact || ui.large();
-                count = ui.type(stack ? text : row,"",15,400);
-                count.setTextColor(ui.ink());
-                count.setFontFeatureSettings("tnum");
-                if (!stack) count.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-            }
-        }
+    private void steps(int topDp) {
+        stepTrack = new StepTrack(ui, compact);
+        stepTrack.active(active);
+        foot.addView(stepTrack, Ui.wide(ui.dp(topDp)));
     }
 
     /**
@@ -500,30 +486,34 @@ public final class HomeScreen extends Screen {
     }
 
     private void trouble() {
-        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 124 : now.on ? (compact ? 132 : 176) : compact ? 171 : 224)));
+        foot.addView(Parts.picture(ui,"trouble"),new LinearLayout.LayoutParams(-1,ui.dp(landscape ? 96 : now.on ? (compact ? 104 : 128) : compact ? 112 : 140)));
         Face.title(ui,foot,Face.word("home_stopped"));
-        TextView why = ui.type(foot,Model.why(app,now.reason),compact ? 17 : 19,400);
+        TextView why = ui.type(foot,Model.why(app,now.reason),compact ? 16 : 17,400);
         why.setGravity(Gravity.CENTER);
         why.setTextColor(ui.ink());
-        why.setPadding(ui.dp(4),ui.dp(11),ui.dp(4),ui.dp(shut() ? 5 : 15));
+        why.setPadding(ui.dp(4),ui.dp(8),ui.dp(4),ui.dp(shut() ? 4 : 12));
         if (shut()) {
-            TextView held = ui.type(foot,t("home_closed"),compact ? 17 : 19,600);
+            TextView held = ui.type(foot,t("home_closed"),compact ? 16 : 17,600);
             held.setGravity(Gravity.CENTER);
-            held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
+            held.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(12));
         } else if (!now.on && !TunnelService.closed() && (now.reason == Trouble.Reason.NO_PAIR || now.reason == Trouble.Reason.NO_PAIR_CLOSED)) {
             // "We take no weaker way" does not mean that anything holds the traffic.
-            TextView off = ui.type(foot,t("home_off_visible"),compact ? 17 : 19,600);
+            TextView off = ui.type(foot,t("home_off_visible"),compact ? 16 : 17,600);
             off.setGravity(Gravity.CENTER);
-            off.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(15));
+            off.setPadding(ui.dp(4),0,ui.dp(4),ui.dp(12));
         }
         Trouble.Help bright = Trouble.bright(now.reason);
         ui.button(foot,bright.text(),Ui.PRIMARY,() -> Model.take(app,bright));
         if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);
-        for (Trouble.Help help : now.help) { // in this order, without the bright one above
-            if (help == bright) continue;
-            String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
-                help == Trouble.Help.SETTINGS || help == Trouble.Help.WARP ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
-            Face.action(ui,ui.pane(foot,13,compact ? 68 : 79,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
+        java.util.List<Trouble.Help> others = new java.util.ArrayList<>();
+        for (Trouble.Help help : now.help) if (help != bright) others.add(help);
+        if (!others.isEmpty()) {
+            LinearLayout more = new Parts(this, false).details(foot, false, t("ui_other_ways"), t("ui_other_ways_hide"));
+            for (Trouble.Help help : others) {
+                String icon = help == Trouble.Help.OTHER_NETWORK ? "wifi" : help == Trouble.Help.FASTEST ? "bolt" :
+                    help == Trouble.Help.SETTINGS || help == Trouble.Help.WARP ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
+                Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
+            }
         }
     }
 }

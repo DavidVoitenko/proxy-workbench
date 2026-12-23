@@ -63,18 +63,27 @@ final class ConnectionScreen extends Screen {
             row.addView(wheel, new LinearLayout.LayoutParams(p.dp(26), p.dp(26)));
         }
 
+        private boolean wasRunning;
+
         void show(String said, String more, int tone, boolean runs) {
             Ui.put(word, said);
             Ui.put(advice, more);
             advice.setVisibility(more.isEmpty() ? View.GONE : View.VISIBLE);
             word.setTextColor(tone == Ui.IDLE ? runs ? ui.text() : ui.muted() : ui.tone(tone));
             wheel.setVisibility(runs ? View.VISIBLE : View.GONE);
+            boolean completed = wasRunning && !runs && tone != Ui.IDLE;
+            wasRunning = runs;
             if (tile != null) row.removeView(tile);
             // The tick on the shield is an answer, so nothing but a good one has it.
             String sign = !icon.equals("shield") || tone == Ui.GOOD ? icon : tone == Ui.BAD || tone == Ui.WAIT ? "warned" : "guard";
-            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 42 : 48);
+            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 40 : 44);
             row.removeView(tile);
             row.addView(tile, 0);
+            if (completed && Ui.motion()) {
+                tile.setScaleX(.85f);
+                tile.setScaleY(.85f);
+                tile.animate().scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(Ui.EASE); // starts on next frame
+            }
         }
     }
 
@@ -90,6 +99,10 @@ final class ConnectionScreen extends Screen {
         if (!on && result == null) {
             p.emblem(page, "gauge", Parts.GREEN);
             p.lead(page, t("check_first"), true);
+            LinearLayout preview = p.group(page);
+            previewRow(p, preview, "gauge", Parts.GREEN, t("check_speed"));
+            previewRow(p, preview, "globe", Parts.AZURE, t("check_clean"));
+            previewRow(p, preview, "shield", Parts.GREEN, t("check_leaks"));
             connecting(p);
             p.calm();
             return;
@@ -135,6 +148,12 @@ final class ConnectionScreen extends Screen {
         } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES)).setGravity(Gravity.CENTER);
         drawn = state();
         fill();
+    }
+
+    private void previewRow(Parts p, LinearLayout group, String icon, int tint, String label) {
+        LinearLayout row = p.bare(group, null);
+        p.tile(row, icon, tint, p.narrow() ? 40 : 44);
+        p.text(row, label, "");
     }
 
     /** One bright button: what helps now. */

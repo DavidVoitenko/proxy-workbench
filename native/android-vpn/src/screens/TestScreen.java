@@ -55,7 +55,7 @@ public final class TestScreen extends Screen {
         }
         boolean answers = alone && sites != null;
         if (answers) show(p, sites);
-        else p.art(page, "empty", 200);
+        else p.art(page, "empty", 128);
         Runnable again = () -> {
             asked = false;
             redraw();

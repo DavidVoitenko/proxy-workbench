@@ -58,7 +58,7 @@ final class ProxiesScreen extends Screen {
         }
         boolean first = FINDER.found.isEmpty() && !searching;
         if (first) {
-            if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() ? 150 : 200), p.dp(96)); // the button stays in sight
+            if (!p.large()) Parts.fit(page, p.art(page, "empty", p.narrow() || p.shortScreen() ? 104 : 128), p.dp(76)); // the button stays in sight
             p.lead(page, t("proxies_lead"), true);
         }
         p.risk(page, t("proxies_risk"));
@@ -264,6 +264,11 @@ final class ProxiesScreen extends Screen {
         LinearLayout place = p.column(list);
         places.put(proxy, place);
         fill(proxy);
+        if (searching && Ui.motion()) {
+            place.setAlpha(0f);
+            place.setTranslationY(-p.dp(12));
+            place.animate().alpha(1f).translationY(0f).setDuration(220).setInterpolator(Ui.EASE).start();
+        }
     }
 
     /** One proxy, and below it what can be done with it. */
@@ -298,6 +303,11 @@ final class ProxiesScreen extends Screen {
         p.deed(box, "link", Parts.BLUE, t("proxies_link"), () -> copy(proxy.url()));
         p.deed(box, "share", Parts.PURPLE, t("share"), () -> app.shareText(proxy.url()));
         p.deed(box, "check", Parts.AMBER, t("again"), () -> check(proxy));
+        if (Ui.motion()) {
+            box.setAlpha(0f);
+            box.setTranslationY(-p.dp(8));
+            box.animate().alpha(1f).translationY(0f).setDuration(180).setInterpolator(Ui.EASE).start();
+        }
     }
 
     /** Not MainActivity.copy(): its message is at the top of the page, far from the finger. */

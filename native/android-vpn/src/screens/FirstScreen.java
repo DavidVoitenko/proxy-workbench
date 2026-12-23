@@ -18,11 +18,13 @@ public final class FirstScreen extends Screen {
 
     @Override public void build() {
         String permission = app.permitted() ? null : t("vpn_permission");
-        page.addView(Parts.picture(ui,"gift"),new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() ? 156 : 196)));
-        TextView risk = ui.type(page,t("public_risk"),ui.compact() ? 17 : 19,500);
+        android.widget.ImageView picture = Parts.picture(ui,"gift");
+        page.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() || ui.low() ? 112 : 140)));
+        Parts.fit(page,picture,ui.dp(72));
+        TextView risk = ui.type(page,t("public_risk"),ui.compact() || ui.low() ? 16 : 17,500);
         risk.setGravity(Gravity.CENTER);
-        risk.setLineSpacing(0,1.13f);
-        risk.setPadding(0,ui.dp(6),0,ui.dp(14));
+        risk.setLineSpacing(0,1.15f);
+        risk.setPadding(0,ui.dp(4),0,ui.dp(10));
         card("people",true,permission);
         card("shield",false,permission);
         new Parts(this,false).quiet(page,t("risk_title"),() -> app.open(new RiskScreen()));

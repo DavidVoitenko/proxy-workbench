@@ -11,6 +11,7 @@ import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.Screen;
 import org.proxyworkbench.vpn.state.Model;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.StepMark;
 import org.proxyworkbench.vpn.ui.Ui;
 
 /** AI services such as ChatGPT: which ones the person needs, a server with which they work, and what each one says now. */
@@ -51,7 +52,7 @@ public final class ServicesScreen extends Screen {
 
         p.section(page, t(through ? "ai_through" : "ai_from"));
         LinearLayout list = p.group(page);
-        for (Services.Row row : rows) answer(p, list, row, asking);
+        for (Services.Row row : rows) answer(p, ui, list, row, asking);
         Button again = p.quiet(page, t(asking ? "ai_asking" : "again"), () -> {
             Model.askServices(app);
             redrawHere();
@@ -67,12 +68,26 @@ public final class ServicesScreen extends Screen {
         asked = true;
     }
 
-    private static void answer(Parts p, LinearLayout list, Services.Row row, boolean asking) {
+    private static void answer(Parts p, Ui ui, LinearLayout list, Services.Row row, boolean asking) {
         LinearLayout line = p.bare(list, null);
-        line.setMinimumHeight(p.dp(60));
         Services.Answer said = row.answer;
-        boolean works = said == Services.Answer.WORKS, open = said == null || said == Services.Answer.SILENT, human = said == Services.Answer.HUMAN;
-        p.tile(line, works ? "check" : open ? "clock" : human ? "help" : "close", works ? Parts.GREEN : open ? Parts.BLUE : human ? Parts.AMBER : Parts.RED, 38);
+        boolean works = said == Services.Answer.WORKS;
+        boolean checking = said == null && asking;
+        boolean silent = said == Services.Answer.SILENT;
+        boolean human = said == Services.Answer.HUMAN;
+        if (checking) {
+            StepMark mark = new StepMark(ui, 0);
+            mark.active(true);
+            int side = p.dp(p.narrow() ? 24 : 26);
+            android.widget.FrameLayout slot = new android.widget.FrameLayout(p.app);
+            slot.addView(mark, new android.widget.FrameLayout.LayoutParams(side, side, android.view.Gravity.CENTER));
+            int tileSize = p.dp(p.narrow() ? 40 : 44);
+            line.addView(slot, new LinearLayout.LayoutParams(tileSize, tileSize));
+        } else {
+            String icon = works ? "check" : silent ? "warned" : said == null ? "clock" : human ? "help" : "close";
+            int tint = works ? Parts.GREEN : silent || human ? Parts.AMBER : said == null ? Parts.BLUE : Parts.RED;
+            p.tile(line, icon, tint, p.narrow() ? 40 : 44);
+        }
         p.text(line, row.name, said != null ? said.text() : asking ? "\u2026" : "");
     }
 

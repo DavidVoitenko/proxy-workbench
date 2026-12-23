@@ -34,7 +34,7 @@ public final class Navigation extends LinearLayout {
         setGravity(Gravity.CENTER_VERTICAL);
         setClipToOutline(true);
         setBaselineAligned(false);
-        setPadding(ui.dp(4),ui.dp(5),ui.dp(4),ui.dp(5));
+        setPadding(ui.dp(4),ui.dp(ui.low() ? 4 : 5),ui.dp(4),ui.dp(ui.low() ? 4 : 5));
         Glass.apply(ui,this,Glass.CARD,26);
         String[] icons = {index == 0 ? "activehouse" : "house","globe","dots"};
         String[] names = {Face.word("home"), Face.word("countries"), Lang.t("more")};
@@ -57,7 +57,7 @@ public final class Navigation extends LinearLayout {
             item.setSelected(selected);
             int dest = i;
             ui.touch(item, () -> app.tab(dest));
-            item.setMinimumHeight(ui.dp(shortBar ? 48 : 60));
+            item.setMinimumHeight(ui.dp(shortBar ? 48 : ui.low() ? 54 : 58));
             item.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             item.setId(View.generateViewId());
             addView(item,Ui.share());

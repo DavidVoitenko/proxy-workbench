@@ -23,6 +23,7 @@ import org.proxyworkbench.vpn.state.Model;
 
 /** Coordinates in hundredths of the lens radius. The label is a real, scalable text view. */
 public final class ConnectView extends FrameLayout {
+    static final int PAD_DP = 32;
     private static final Shader.TileMode CLAMP = Shader.TileMode.CLAMP;
     private final Ui ui;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -42,13 +43,13 @@ public final class ConnectView extends FrameLayout {
     @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed,left,top,right,bottom);
         if (previousDiameter <= 0) return;
-        float ratio = previousDiameter / Math.max(1,getHeight()-ui.dp(50));
+        float ratio = previousDiameter / Math.max(1,getHeight()-ui.dp(PAD_DP));
         previousDiameter = 0;
         if (!active || !Ui.motion()) return;
         setTranslationY(previousCenter - (top + bottom)*.5f);
         setScaleX(ratio);
         setScaleY(ratio);
-        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(400).start();
+        animate().translationY(0).scaleX(1).scaleY(1).setInterpolator(Ui.EASE).setDuration(280).start();
     }
 
     public ConnectView(Ui ui, Runnable press) {
@@ -121,7 +122,7 @@ public final class ConnectView extends FrameLayout {
             if (animate) {
                 animate().cancel();
                 previousCenter = getY()+getHeight()*.5f;
-                previousDiameter = getScaleX()*(getHeight()-ui.dp(50));
+                previousDiameter = getScaleX()*(getHeight()-ui.dp(PAD_DP));
             }
             startLight = light;
             startWarm = heat;
@@ -134,14 +135,14 @@ public final class ConnectView extends FrameLayout {
             state = next;
             String title = search ? pair ? Lang.t("guard_finding") : Face.word("home_connecting") : Lang.t(connected ? "disconnect" : "connect");
             int color = connected || ui.dark ? Color.WHITE : ui.text();
-            int icon = ui.dp(ui.large() ? 42 : connected ? 54 : 64);
+            int icon = ui.dp(ui.large() ? 38 : connected ? (ui.low() ? 40 : 48) : search ? 44 : (ui.low() ? 48 : 58));
             glyph.setImageDrawable(ui.icon(search ? "find" : "power",60,color));
             glyph.setLayoutParams(new LinearLayout.LayoutParams(icon,icon));
             label.setTextColor(color);
-            label.setTextSize(ui.large() ? 18 : connected ? 23 : 26);
-            label.setPadding(0,ui.dp(10),0,0);
+            label.setTextSize(ui.large() ? 17 : connected ? (ui.low() ? 19 : 21) : search ? 18 : (ui.low() ? 22 : 24));
+            label.setPadding(0,ui.dp(8),0,0);
             label.setText(title);
-            label.setMaxWidth(search && !ui.large() ? ui.dp(146) : diameter);
+            label.setMaxWidth(search && !ui.large() ? ui.dp(132) : diameter);
             setClickable(!search);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             setFocusable(!search);
@@ -163,12 +164,12 @@ public final class ConnectView extends FrameLayout {
         int max = Math.round(d * .82f);
         words.measure(MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
         int height = Math.max(d, Math.round(words.getMeasuredHeight() * 1.35f));
-        setMeasuredDimension(width,height+ui.dp(50));
+        setMeasuredDimension(width,height+ui.dp(PAD_DP));
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && isClickable()) {
-            if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(32))/2f) return false;
+            if (Math.hypot(e.getX()-getWidth()/2f,e.getY()-getHeight()/2f) > (getHeight()-ui.dp(PAD_DP - 10))/2f) return false;
             performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
             pressedAt = SystemClock.uptimeMillis();
             velocity = -.15f;
@@ -199,14 +200,13 @@ public final class ConnectView extends FrameLayout {
         if (state == null) return;
         long now = SystemClock.uptimeMillis();
         boolean motion = Ui.motion();
-        float blend = motion ? ease(now-began,400) : 1;
+        float blend = motion ? ease(now-began,300) : 1;
         float track = motion ? ease(now-counted,220) : 1;
         shown = fromFraction + (fraction-fromFraction)*track;
         light = startLight*(1-blend)+(state == Model.State.CONNECTED ? blend : 0);
         heat = startWarm*(1-blend)+(state == Model.State.WEAK ? blend : 0);
         ring = startRing*(1-blend)+(state == Model.State.SEARCHING ? blend : 0);
         float time = motion ? (now % 120000) * .001f : 0;
-        float pulse = (float)Math.sin(time*Math.PI/4);
         float goal = motion && isPressed() ? .97f : 1;
         float dt = Math.min(50,now-last)*.0005f;
         last = now;
@@ -219,11 +219,11 @@ public final class ConnectView extends FrameLayout {
         words.setScaleY(size);
         c.save();
         c.translate(getWidth()/2f,getHeight()/2f);
-        float scale = Math.min(getWidth()-ui.dp(24),getHeight()-ui.dp(50))/200f;
+        float scale = Math.min(getWidth()-ui.dp(24),getHeight()-ui.dp(PAD_DP))/200f;
         c.scale(scale*size,scale*size);
         float idle = 1-light-heat;
-        disk(c,140,glow,(.14f+.05f*pulse)*idle + .75f*light + .15f*ring);
-        disk(c,140,warm,heat*(.74f+.1f*pulse));
+        disk(c,140,glow,.15f*idle + .72f*light + .16f*ring);
+        disk(c,140,warm,heat*.74f);
         disk(c,100,face,1);
         if (light > 0) {
             c.save();
@@ -250,15 +250,16 @@ public final class ConnectView extends FrameLayout {
         brush(null,Color.WHITE,light+heat,1.25f);
         c.drawCircle(0,0,99,p);
         if (ring > 0) progress(c,time);
-        if (motion && now-pressedAt<400) {
-            float t = ease(now-pressedAt,400);
+        if (motion && now-pressedAt<320) {
+            float t = ease(now-pressedAt,320);
             brush(null,Color.WHITE,1-t,2-t);
             c.drawCircle(0,0,6+109*t,p);
         }
         c.restore();
         removeCallbacks(frame);
-        if (visible && active && motion && getLocalVisibleRect(viewport))
-            postDelayed(frame,ring>0 || blend<1 || size!=goal || now-pressedAt<400 ? 16 : 34);
+        boolean busy = ring > .001f || blend < 1f || Math.abs(shown - fraction) > .002f || size != goal || velocity != 0f || now - pressedAt < 320;
+        if (visible && active && motion && busy && getLocalVisibleRect(viewport))
+            postDelayed(frame, 24);
     }
 
     private final android.graphics.Path fill = new android.graphics.Path();

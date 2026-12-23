@@ -24,7 +24,7 @@ public final class RoutesScreen extends Screen {
         p.answer(page, "globe", "open", t("routes_all"), t("routes_all_hint"), state.everything, () -> choose(true));
         p.answer(page, "lock", "blocked", t("routes_blocked"), t("routes_blocked_hint"), !state.everything, () -> choose(false));
         LinearLayout hide = p.tall(p.bare(page, null));
-        p.tile(hide, "guard", Parts.AZURE, 46);
+        p.tile(hide, "guard", Parts.AZURE, 44);
         p.text(hide, t("routes_hide"), t("routes_hide_hint"));
         p.toggle(hide, Model.alwaysHide(app), on -> {
             if (!Model.alwaysHide(app, on)) return false;

@@ -1,53 +1,132 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.ui;
 
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.View;
 
+/** Step indicator with animated completion checkmark and cleanly cancelled active spinner. */
 public final class StepMark extends View {
     private final Ui ui;
-    private final int phase;
+    private int phase;
     private boolean active;
-
-    public void active(boolean value) {
-        active = value;
-        invalidate();
-    }
+    private float checkProgress = 1f;
+    private ValueAnimator checkAnim;
+    private final Runnable tick = this::invalidate;
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    public StepMark(Ui ui,int phase) {
+    public StepMark(Ui ui, int phase) {
         super(ui.activity);
         this.ui = ui;
         this.phase = phase;
+        this.checkProgress = phase < 0 ? 1f : 0f;
         stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    @Override protected void onDraw(Canvas c) {
-        float r = getWidth()*.45f;
-        c.translate(getWidth()*.5f,getHeight()*.5f);
-        stroke.setStrokeWidth(ui.dp(2));
-        stroke.setStyle(Paint.Style.STROKE);
-        stroke.setColor(phase>0 ? ui.muted() : ui.emerald());
-        if (phase==0) {
-            if (active && Ui.motion() && isShown() && getWindowVisibility()==VISIBLE) {
-                c.rotate(SystemClock.uptimeMillis()%900*.4f);
-                postInvalidateDelayed(34);
+    public int phase() { return phase; }
+
+    public void setPhase(int next) {
+        int clamped = next < 0 ? -1 : next > 0 ? 1 : 0;
+        if (clamped == phase) return;
+        int prev = phase;
+        phase = clamped;
+        removeCallbacks(tick);
+        if (checkAnim != null) {
+            checkAnim.cancel();
+            checkAnim = null;
+        }
+        if (phase < 0) {
+            if (prev >= 0 && Ui.motion() && isLaidOut() && isShown()) {
+                checkProgress = 0f;
+                checkAnim = ValueAnimator.ofFloat(0f, 1f);
+                checkAnim.setDuration(220);
+                checkAnim.setInterpolator(Ui.EASE);
+                checkAnim.addUpdateListener(a -> {
+                    checkProgress = (Float) a.getAnimatedValue();
+                    invalidate();
+                });
+                checkAnim.start();
+            } else {
+                checkProgress = 1f;
             }
-            for (int i=0;i<9;i++) {
-                stroke.setAlpha(255-i*24);
-                c.drawLine(0,r*.64f,0,r,stroke);
+        } else {
+            checkProgress = 0f;
+        }
+        invalidate();
+    }
+
+    public void active(boolean value) {
+        active = value;
+        removeCallbacks(tick);
+        if (active && phase == 0) invalidate();
+    }
+
+    @Override public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        if (!isVisible) removeCallbacks(tick);
+        else if (active && phase == 0) invalidate();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        removeCallbacks(tick);
+        if (checkAnim != null) {
+            checkAnim.cancel();
+            checkAnim = null;
+        }
+        super.onDetachedFromWindow();
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        float r = Math.min(getWidth(), getHeight()) * .44f;
+        float cx = getWidth() * .5f, cy = getHeight() * .5f;
+        stroke.setStrokeWidth(Math.max(1.5f, ui.dp(2)));
+        if (phase == 0) {
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setColor(ui.emerald());
+            c.save();
+            c.translate(cx, cy);
+            if (active && Ui.motion() && isShown() && getWindowVisibility() == VISIBLE) {
+                c.rotate(SystemClock.uptimeMillis() % 900 * .4f);
+                removeCallbacks(tick);
+                postDelayed(tick, 34);
+            }
+            for (int i = 0; i < 9; i++) {
+                stroke.setAlpha(255 - i * 24);
+                c.drawLine(0, r * .62f, 0, r, stroke);
                 c.rotate(-40);
             }
-        } else if (phase>0) c.drawCircle(0,0,r,stroke);
-        else {
+            stroke.setAlpha(255);
+            c.restore();
+        } else if (phase > 0) {
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setColor(ui.muted());
+            stroke.setAlpha(140);
+            c.drawCircle(cx, cy, r, stroke);
+            stroke.setAlpha(255);
+        } else {
             stroke.setStyle(Paint.Style.FILL);
-            c.drawCircle(0,0,r,stroke);
-            stroke.setColor(ui.background());
-            c.drawLine(-r*.45f,0,-r*.1f,r*.32f,stroke);
-            c.drawLine(-r*.1f,r*.32f,r*.49f,-r*.35f,stroke);
+            stroke.setColor(ui.emerald());
+            stroke.setAlpha(255);
+            c.drawCircle(cx, cy, r, stroke);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setColor(ui.dark ? 0xFF03150F : 0xFFFFFFFF);
+            stroke.setStrokeWidth(Math.max(1.5f, r * .24f));
+            float x0 = cx - r * .44f, y0 = cy + r * .02f;
+            float x1 = cx - r * .10f, y1 = cy + r * .34f;
+            float x2 = cx + r * .46f, y2 = cy - r * .32f;
+            float t = checkProgress;
+            if (t <= .42f) {
+                float p = t / .42f;
+                c.drawLine(x0, y0, x0 + (x1 - x0) * p, y0 + (y1 - y0) * p, stroke);
+            } else {
+                c.drawLine(x0, y0, x1, y1, stroke);
+                float p = Math.min(1f, (t - .42f) / .58f);
+                c.drawLine(x1, y1, x1 + (x2 - x1) * p, y1 + (y2 - y1) * p, stroke);
+            }
         }
     }
 }

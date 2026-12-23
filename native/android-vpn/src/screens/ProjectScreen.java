@@ -25,7 +25,7 @@ final class ProjectScreen extends Screen {
         door(p, open, "link", Parts.BLUE, "project_code", "", Project.PAGE);
 
         p.section(page, t("project_account"));
-        p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), 0, p.dp(8), 0); // before the first tap
+        p.note(page, Lang.join(t("project_public"), t("project_safer"))).setPadding(p.dp(8), 0, p.dp(8), p.dp(6)); // before the first tap
         LinearLayout account = p.group(page);
         door(p, account, "star", Parts.AMBER, "project_star", "project_star_hint", Project.PAGE);
         p.row(account, "report", Parts.PURPLE, t("menu_report"), t("project_report"), "", () -> app.open(new ReportScreen()));

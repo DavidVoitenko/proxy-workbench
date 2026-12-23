@@ -50,7 +50,7 @@ public final class UpdateScreen extends Screen {
         shown = ready + " " + known;
         Parts.Field[] mirror = new Parts.Field[1];
         if (ready != null) {
-            p.art(page, "open", 170);
+            p.art(page, "open", 124);
             p.headline(page, t("update_new_ready"), 24);
             if (TunnelService.active >= 0 && TunnelService.openSession()) p.lead(page, t("update_install_hint"), true);
             p.main(page, t("update_install", ready), this::install);

@@ -99,7 +99,7 @@ class ClosedNetWiring(unittest.TestCase):
         self.assertIn('networkLine(net);', src)
         self.assertIn('new ClosedNetScreen()', src)
         self.assertIn('amber ? ui.warn() : ui.ink()', src)
-        self.assertIn('int idleLow = net != NetState.Kind.UNKNOWN ? 176 : 192;', src)
+        self.assertIn('(low ? (net != NetState.Kind.UNKNOWN ? 164 : 176)', src)
         self.assertIn('+ ":" + net;', src)
 
     def test_more_screen_links_and_restores_closed_net(self):

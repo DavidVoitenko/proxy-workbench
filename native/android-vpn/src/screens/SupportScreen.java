@@ -14,16 +14,17 @@ final class SupportScreen extends Screen {
     @Override public void build() {
         Parts p = new Parts(this);
         p.head(title(), true, true);
-        p.art(page, "gift", 150);
-        if (!Crash.text(app).isEmpty()) p.row(page, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
-        p.row(page, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
-        p.row(page, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
-        p.row(page, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
-        p.row(page, "file", Parts.GREEN, t("licences_title"), () -> app.open(new LicencesScreen()));
+        p.art(page, "gift", 104);
+        android.widget.LinearLayout list = p.group(page);
+        if (!Crash.text(app).isEmpty()) p.row(list, "report", Parts.RED, t("crash_title"), t("crash_show"), "", () -> Crash.show(app));
+        p.row(list, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
+        p.row(list, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
+        p.row(list, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
+        p.row(list, "file", Parts.GREEN, t("licences_title"), () -> app.open(new LicencesScreen()));
         android.widget.TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
-        about.setTextSize(15);
+        about.setTextSize(14);
         about.setGravity(Gravity.CENTER);
-        about.setPadding(p.dp(12), p.dp(20), p.dp(12), 0);
+        about.setPadding(p.dp(12), p.dp(16), p.dp(12), 0);
         p.calm();
     }
 }
