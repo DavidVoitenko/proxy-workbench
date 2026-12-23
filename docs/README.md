@@ -35,6 +35,7 @@ Native clients, optional dependencies and system services have separate installa
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
 | Чужие серверы · Strangers’ servers | [Защита](strangers-servers.ru.md) · [Protection](strangers-servers.md) |
 | Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
+| Свой VPN: что купить · A VPN of your own: what to buy | [Серверы, прокси, цены](start/buy-own-vpn.ru.md) · [Servers, proxies, prices](start/buy-own-vpn.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](other-devices.ru.md) · [Other devices](other-devices.md) |
 | VPN и устройства · VPN and devices | [Подключение](vpn-preview.ru.md) · [Device profiles](vpn-devices.md) · [Android Workbench VPN](personal-vpn-android.md) |

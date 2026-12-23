@@ -126,6 +126,7 @@
           <details id="ob-own-else" hidden>
             <summary data-i18n="workspace.unblock.own.else">What else fits</summary>
             <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.</p>
+            <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.nothing">Nothing to paste? Make a VPN of your own</button>
             <div class="ob-actions" id="ob-own-more"><button type="button" class="ob-quiet" id="ob-own-open" data-i18n="workspace.unblock.own.openFile">Open the file</button></div>
           </details>
         </details>
@@ -178,6 +179,10 @@
             <button type="button" data-ob-open="safe">
               <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 3.9M12 17.2v.2"/></svg></span>
               <span data-i18n="workspace.unblock.safe.title">How safe is it?</span>
+            </button>
+            <button type="button" data-ob-open="buy">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.6 12 2.4 2.4 4.4-4.8"/></svg></span>
+              <span data-i18n="workspace.unblock.buy.title">A safe VPN of your own</span>
             </button>
             <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
               <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
@@ -1192,9 +1197,69 @@
 
       <details class="card ob-group" id="ob-more">
         <summary><span><b data-i18n="workspace.unblock.group.more">More</b><small data-i18n="workspace.unblock.group.moreHint">Your own server, a Cloudflare key, what happened</small></span></summary>
+        <details class="ob-section" id="ob-buy">
+          <summary><span data-i18n="workspace.unblock.buy.title">A safe VPN of your own</span></summary>
+          <p class="ob-lead" data-i18n="workspace.unblock.buy.ask">How would you like to do it?</p>
+          <!-- Two answers, and the steps of only one of them. -->
+          <details class="ob-buy-way" id="ob-buy-ready" name="ob-buy-way">
+            <summary><b data-i18n="workspace.unblock.buy.ready">Buy a proxy and paste it</b><small data-i18n="workspace.unblock.buy.ready.text">Simpler. The seller gives you one line and sees which sites you open.</small></summary>
+            <ol class="ob-buy-list">
+              <li data-i18n="workspace.unblock.buy.ready.one">Choose a seller in the list and pay. SOCKS5 or HTTP, both fit.</li>
+              <li data-i18n="workspace.unblock.buy.ready.two">Copy the line that the seller shows: address, port, name and password.</li>
+              <li data-i18n="workspace.unblock.buy.ready.three">Paste it here. The app checks it and connects.</li>
+            </ol>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-buy-paste" data-ob-open="more-keys" data-i18n="workspace.unblock.buy.ready.paste">I have the line: paste it</button>
+              <a class="button light" id="ob-buy-sellers" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.buy.guide">Sellers, prices and how to pay</a>
+            </div>
+          </details>
+          <details class="ob-buy-way" id="ob-buy-own" name="ob-buy-way">
+            <summary><b data-i18n="workspace.unblock.buy.own">A server of your own, safer</b><small data-i18n="workspace.unblock.buy.own.text">Nobody else uses it. Three steps, about ten minutes.</small></summary>
+          <p class="hint" data-i18n="workspace.unblock.buy.hint">You rent a small server, and the app turns it into a VPN for you alone. The rent is about 2 to 7 dollars or euros a month. The app itself is free.</p>
+          <h3 data-i18n="workspace.unblock.buy.one">1. Buy a server</h3>
+          <ul class="ob-buy-list">
+            <li data-i18n="workspace.unblock.buy.size">The smallest VPS: 1 GB of memory is enough, 512 MB will do.</li>
+            <li data-i18n="workspace.unblock.buy.system">System: plain Ubuntu or Debian, without ready-made programs like WordPress.</li>
+            <li data-i18n="workspace.unblock.buy.address">One IPv4 address of its own. A plan with IPv6 only does not fit.</li>
+            <li data-i18n="workspace.unblock.buy.place">Country: close to you, and one where the sites you need open. To hide your country, choose another one.</li>
+            <li data-i18n="workspace.unblock.buy.pay">Pay by the hour or for one month, not for a year.</li>
+          </ul>
+          <div class="ob-actions">
+            <a class="button light" id="ob-buy-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.buy.guide">Sellers, prices and how to pay</a>
+            <button type="button" class="button light" id="ob-buy-key" data-i18n="workspace.unblock.buy.key">Create a key for the server</button>
+          </div>
+          <p class="hint" data-i18n="workspace.unblock.buy.free">The list opens in the browser. We get no money for it and recommend nobody in particular.</p>
+          <div id="ob-buy-lines" class="ob-review" hidden>
+            <p data-i18n="workspace.unblock.own.keyOrder">Ordering a server? Paste this line into its “SSH key” field:</p>
+            <div class="ob-copy"><code id="ob-buy-line" dir="ltr"></code><button type="button" class="button light compact" id="ob-buy-copy" data-i18n="workspace.unblock.entry.copyKey">Copy the key</button></div>
+            <p data-i18n="workspace.unblock.own.keyConsole">The server is already there? Paste this command into its console in the hosting panel:</p>
+            <div class="ob-copy"><code id="ob-buy-command" dir="ltr"></code><button type="button" class="button light compact" id="ob-buy-command-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
+          </div>
+          <form id="ob-buy-form" autocomplete="off">
+            <h3 data-i18n="workspace.unblock.buy.two">2. Paste its address</h3>
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-buy-host" type="text" required maxlength="253" placeholder="203.0.113.5" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.user">User</span><input id="ob-buy-user" type="text" required maxlength="64" value="root" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-buy-user-hint"><small id="ob-buy-user-hint" data-i18n="workspace.unblock.buy.user">Usually root. Some sellers use ubuntu, debian or admin: their letter about the server says it.</small></label>
+            </div>
+            <h3 data-i18n="workspace.unblock.buy.three">3. Set it up and connect</h3>
+            <p class="hint" data-i18n="workspace.unblock.buy.then">First you see everything that will change on the server. After “Set up the server” press “Connect”. Then show the code to your phone.</p>
+            <div class="ob-actions"><button type="submit" class="button primary" id="ob-buy-run" data-i18n="workspace.unblock.buy.run">Set up</button></div>
+          </form>
+          <div id="ob-buy-message" role="status"></div>
+          </details>
+          <details id="ob-buy-compare">
+            <summary data-i18n="workspace.unblock.buy.compare">Compare: free, own, ready paid VPN</summary>
+            <p><b data-i18n="workspace.unblock.buy.c.free">Free servers.</b> <span data-i18n="workspace.unblock.buy.c.freeText">Nothing to pay or to set up. Strangers run them: the owner sees which sites you open, and a server can vanish any day. Good for reading, not for passwords and the bank.</span></p>
+            <p><b data-i18n="workspace.unblock.buy.c.own">Your own server.</b> <span data-i18n="workspace.unblock.buy.c.ownText">Only you and those you give a key use it. The hosting company knows who pays and can see which addresses the server connects to. There is one address, only yours: sites can recognize you by it, and it can be blocked.</span></p>
+            <p><b data-i18n="workspace.unblock.buy.c.paid">A ready paid VPN.</b> <span data-i18n="workspace.unblock.buy.c.paidText">Nothing to set up, many countries. You trust the word of the company about what it records. Many people share its addresses, so some sites recognize and refuse them.</span></p>
+          </details>
+          <p class="hint" data-i18n="workspace.unblock.buy.law">Laws and rules differ from country to country. Check what is allowed where you are and where the server stands.</p>
+          <button type="button" class="ob-link" id="ob-buy-few" data-ob-open="entry" data-i18n="workspace.unblock.buy.few">Do only some sites open?</button>
+        </details>
         <details class="ob-section" id="ob-own">
           <summary><span data-i18n="workspace.unblock.own.title">Your own server</span></summary>
           <p class="hint" data-i18n="workspace.unblock.own.hint">Rent a server abroad with Debian or Ubuntu, and the app will set it up.</p>
+          <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.none">No server yet? What to buy and where</button>
           <form id="ob-own-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
@@ -1202,7 +1267,7 @@
               <label><span data-i18n="workspace.unblock.own.port">SSH port</span><input id="ob-own-port" type="number" required min="1" max="65535" value="22" autocomplete="off"></label>
               <div class="ob-path"><label><span data-i18n="workspace.unblock.own.identity">SSH key file on this computer</span><input id="ob-own-identity" type="text" required maxlength="1024" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocapitalize="off" autocomplete="off"><small data-i18n="workspace.unblock.own.keyWhy">No key yet? The app makes one. It never asks for the server password: whoever learns it owns the server.</small></label><button type="button" class="button light compact" id="ob-server-key" data-i18n="workspace.unblock.own.makeKey">Create a key</button></div>
               <label><span data-i18n="workspace.unblock.own.hostKey">Server key, if you know it (ssh-ed25519 …)</span><input id="ob-own-host-key" type="text" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-host-key-hint"><small id="ob-own-host-key-hint" data-i18n="workspace.unblock.own.hostKeyHint">You can leave this empty: the app will ask the server and show its fingerprint.</small></label>
-              <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small></label>
+              <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small><small data-i18n="workspace.unblock.own.coverAuto">Nothing comes to mind? Leave it empty: the app chooses one.</small></label>
               <label><span data-i18n="workspace.unblock.own.domain">Your domain, if you have one</span><input id="ob-own-domain" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
             </div>
             <div id="ob-server-key-lines" class="ob-review" hidden>
@@ -1222,6 +1287,8 @@
             <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
             <ul id="ob-own-changes"></ul>
             <div class="ob-risk" id="ob-own-compare"></div>
+            <p class="hint" data-i18n="workspace.unblock.own.compareHow">The panel does not show it? Run this in the console of the server:</p>
+            <div class="ob-copy"><code id="ob-own-compare-command" dir="ltr">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code><button type="button" class="button light compact" id="ob-own-compare-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
             <div class="ob-actions"><button type="button" class="button primary" id="ob-own-install" data-i18n="workspace.unblock.own.install">Set up the server</button></div>
           </div>
           <div class="ob-job" data-ob-job="server.install server.remove server.status server.preview server.host_key" hidden></div>

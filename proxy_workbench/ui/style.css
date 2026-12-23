@@ -24573,6 +24573,17 @@ html[data-theme="light"] .badge.warn { color: #92400e !important; }
 .ob-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
 :is(.ob-fields, .ob-choices) legend:not(.ob-sr) { padding: 0; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
 .ob-review { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); }
+#ob-buy h3 { font-size: 16px; }
+#ob-buy-compare p + p { margin-top: 10px; }
+/* Two large answers. Only the steps of the chosen one unfold. */
+#page-unblock .ob-buy-way { margin: 0 0 12px; border: 1.5px solid var(--pw-border); border-radius: 22px; background: var(--ob-tile); box-shadow: inset 0 1px 0 var(--ob-hair); }
+#page-unblock .ob-buy-way[open] { border-color: var(--pw-accent); }
+#page-unblock .ob-buy-way > summary { display: flex; flex-direction: column; gap: 5px; padding: 18px 20px; cursor: pointer; list-style: none; }
+.ob-buy-way > summary::-webkit-details-marker { display: none; }
+.ob-buy-way > summary b { font-size: 20px; font-weight: 680; line-height: 1.25; color: var(--ink); }
+.ob-buy-way > summary small { font-size: 16.5px; font-weight: 400; line-height: 1.4; color: var(--pw-muted); }
+.ob-buy-way > :not(summary) { margin-inline: 20px; }
+.ob-buy-way > :last-child { margin-bottom: 18px; }
 .ob-review ul { padding-left: 20px; font-size: 13px; overflow-wrap: anywhere; }
 .ob-review > :is(p, ul, div):empty { display: none; }
 #ob-why-result:not(:empty) { display: flex; flex-direction: column; gap: 12px; }

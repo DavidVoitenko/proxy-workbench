@@ -1574,6 +1574,31 @@ class ToolTests(Case):
         self.assertFalse(self.ok('state')['nodes'][0]['enabled'])
         self.assertEqual(self.job('server.status')['code'], 'plan_not_found')
 
+    def test_a_server_gets_a_cover_when_the_person_names_none(self):
+        from proxy_workbench.unblock import server_install
+        key = 'ssh-ed25519 ' + base64.b64encode(b'\0\0\0\x0bssh-ed25519\0\0\0 ' + bytes(32)).decode()
+        fields = dict(host='192.0.2.7', user='root', identity='/tmp/key', host_key=key)
+        review = SimpleNamespace(changes=(), warnings=(), confirm='digest', host_fingerprint='SHA256:x')
+        answers = {'ubuntu.com': ('redirect',), 'www.sony.com': ()}
+
+        async def check(name):
+            return SimpleNamespace(host=name, ok=answers.get(name) == (), problems=answers.get(name, ('unreachable',)), warnings=())
+        install = mock.AsyncMock(return_value=dict(state='installed', warnings=[], outside=dict(ok=False, code='no_answer')))
+        with mock.patch.object(server, 'check_cover', check), \
+                mock.patch.object(server_install, 'preview', mock.AsyncMock(return_value=review)) as preview, \
+                mock.patch.object(server_install, 'install', install):
+            shown = self.ok('server.preview', **fields)
+            self.assertEqual(shown['cover'], 'www.sony.com')
+            row = self.job('server.install', confirm=shown['confirm'])['result']
+            plan = preview.call_args.args[1]
+            self.assertEqual((row['outside']['code'], row['ports']), ('no_answer', ['443/tcp', f'{plan.hysteria_port}/udp']))
+            answers['www.sony.com'], answers['www.lg.com'] = ('tls13',), ()
+            for cover in ({}, dict(cover=''), dict(cover='WWW.sony.com')):      # The keys that were given out stay.
+                self.assertEqual(self.ok('server.preview', **fields, **cover)['cover'], 'www.sony.com')
+                self.assertEqual(preview.call_args.args[1], plan)
+            answers.clear()
+            self.assertEqual(self.act('server.preview', **dict(fields, host='192.0.2.8'))['code'], 'cover_unsuitable')
+
     def test_share_keeps_its_shape_when_the_client_takes_nothing(self):
         self.ok('add', text=link('One'))
         clients = self.ok('share.clients')['clients']

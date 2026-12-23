@@ -1011,7 +1011,7 @@ class Desktop(unittest.TestCase):
         own.locator('#ob-own-cover').fill('www.example.org')
         own.locator('#ob-own-identity').fill('/tmp/key')
         for code, reason, text in (
-                ('ssh_auth_failed', 'sudo_without_password_required', 'allow sudo without a password'), ('ssh_auth_failed', 'login_refused', 'Could not work'),
+                ('ssh_auth_failed', 'sudo_without_password_required', 'allow sudo without a password'), ('ssh_auth_failed', 'login_refused', 'did not let the app in'),
                 ('python_required', None, 'apt install python3'), ('debian_or_ubuntu_required', None, 'with Debian or Ubuntu'),
                 ('systemd_required', None, 'with Debian or Ubuntu'), ('amd64_or_arm64_required', None, 'processor'),
                 ('core_download_failed', None, 'The server could not download'), ('start_failed', None, 'did not start'),

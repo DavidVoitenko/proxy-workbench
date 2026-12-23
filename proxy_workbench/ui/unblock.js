@@ -274,7 +274,8 @@
       ['err.system', 'err.pac', undefined].includes(key) || code === 'storage_error' ? 'err.dnsSystem' : '',
     'entry-help': key => key === 'err.badAnswer' ? 'err.notTask' : '',
     programs: (key, code) => ({invalid_app: 'programs.wrong', app_only_starts: 'programs.starter', too_many_entries: 'programs.tooMany'}[code] || ''),
-    ads: () => adsAsked ? 'ads.failed' : ''
+    ads: () => adsAsked ? 'ads.failed' : '',
+    own: (key, code, reason) => reason === 'login_refused' ? 'own.refused' : code === 'port_busy' ? 'own.portBusy' : ''
   };
   function report(area, error) {
     const code = error?.code;
@@ -297,7 +298,7 @@
     }
     // The shared API client already translated its own transport messages.
     if (!code && error?.message) return notice(area, {text: error.message, tone: 'bad'});
-    const own = areaErrors[area]?.(errorKeys.get(code), code), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
+    const own = areaErrors[area]?.(errorKeys.get(code), code, error.reason), known = own || errorKey(error), tried = nodes().filter(item => item.enabled !== false && item.last);
     // Servers that answered and refused say something else than silence.
     const key = known === 'err.noneWork' && tried.length && tried.every(item => !item.last.ok && errorKeys.get(item.last.code) === 'err.auth') ? 'err.auth' : known;
     const buttons = {
@@ -6092,24 +6093,54 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   }
   function previewOwn() {
     forgetOwn();
-    const domain = el('own-domain').value.trim();
+    const domain = el('own-domain').value.trim(), cover = el('own-cover').value.trim();
     return work('own', async () => {
       const host = el('own-host').value.trim(), port = Number(el('own-port').value);
       let key = el('own-host-key').value.trim(), fingerprint = '';
       if (!key) ({host_key: key, fingerprint} = await task('server.host_key', {host, ssh_port: port}));
       const reply = await task('server.preview', {host, user: el('own-user').value.trim(),
         ssh_port: port, identity: el('own-identity').value.trim(), host_key: key,
-        cover: siteName(el('own-cover').value) || el('own-cover').value.trim(), ...(domain && {domain: siteName(domain) || domain}),
+        ...(cover && {cover: siteName(cover) || cover}), ...(domain && {domain: siteName(domain) || domain}),
         hysteria: el('own-extra').checked});
       // A preview that outlived its request has lost the confirmation, which never enters the shared state.
       if (!reply.confirm) throw fault('timeout');
       ownConfirm = reply.confirm;
+      if (reply.cover) el('own-cover').value = reply.cover;       // The one the application chose, for the next time.
       fingerprint = reply.fingerprint || fingerprint;
       write(el('own-compare'), fingerprint ? label('own.compare', {fingerprint}) : '');
       el('own-changes').replaceChildren(...changeRows(reply.details || reply.changes));
       el('own-review').hidden = false;
       el('own-install').focus({preventScroll: true});
     });
+  }
+
+  // The way from nothing: what to buy, the key for the order, the address. The page of the server does the rest.
+  async function makeKey(line, command, lines, button) {
+    const made = await act('server.create_key');
+    forgetOwn();
+    el('own-identity').value = made.path;
+    el(line).textContent = made.public;
+    el(command).textContent = made.command;
+    el(lines).hidden = false;
+    el(button).focus();
+  }
+  function renderBuy() {
+    el('buy-guide').href = el('buy-sellers').href = `https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn${lang === 'ru' ? '.ru' : ''}.html`;
+  }
+  async function setUpBought() {
+    if (!el('own-identity').value.trim()) {
+      notice('buy', {key: 'buy.needKey', tone: 'bad'});
+      return el('buy-key').focus();
+    }
+    notice('buy');
+    for (const name of ['host', 'user']) el('own-' + name).value = el('buy-' + name).value.trim();
+    openSection('own');
+    // The form is filled in already. What happens now stands below it, outside a small window.
+    const look = id => el(id).scrollIntoView({block: 'nearest', behavior: 'instant'});
+    const asked = previewOwn();
+    look('own-message');
+    await asked;
+    look(ownConfirm ? 'own-review' : 'own-message');
   }
 
   // ---- Encrypted DNS: one switch, and nothing changes before the preview is confirmed ----
@@ -7050,6 +7081,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     if (sheet === 'ai') renderAi();
     if (sheet === 'check') window.pwbCheck?.draw();
     if (sheet === 'more-keys') renderOwn();
+    renderBuy();
     homeDevices.renderTile();
     if (opened('phone')) {
       fillPhone();
@@ -7065,7 +7097,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     write(el('ip-now'), bypassing() ? label('ip.own') : running() && current ? label('ip.now', {name: quoted(routeName(current))}) : '');
     renderLog();
     window.renderOwnProxies?.({view, nodes: nodes(), act: task, work, copy, needComponent});
-    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
+    for (const name of ['main', 'routes', 'keys', 'why', 'desync', 'tg', 'invite', 'tor', 'warp', 'public', 'own', 'buy', 'phone', 'help', 'ip', 'entry', 'entry-help', 'dns',
       'handoff', 'receive', 'report', 'mobile', 'modem', 'cloud', 'tunnel', 'tunnel-plan', 'turn', 'psiphon', 'volunteer', 'proxies', 'must', 'mine-proxy', 'reserve', 'move', 'undo', 'ports']) {
       el(name + '-message').parentElement.toggleAttribute('data-ob-busy', turns.has(name));
     }
@@ -7360,21 +7392,21 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   });
   submit('own-form', previewOwn);
   el('own-form').addEventListener('input', forgetOwn);
-  click('server-key', () => work('own', async () => {
-    const made = await act('server.create_key');
-    forgetOwn();
-    el('own-identity').value = made.path;
-    el('server-key-line').textContent = made.public;
-    el('server-key-command').textContent = made.command;
-    el('server-key-lines').hidden = false;
-    el('server-key-copy').focus();
-  }));
+  click('server-key', () => work('own', () => makeKey('server-key-line', 'server-key-command', 'server-key-lines', 'server-key-copy')));
+  click('buy-key', () => work('buy', () => makeKey('buy-line', 'buy-command', 'buy-lines', 'buy-copy')));
+  click('buy-copy', () => copy('buy', el('buy-line').textContent));
+  click('buy-command-copy', () => copy('buy', el('buy-command').textContent));
+  submit('buy-form', setUpBought);
   click('server-key-copy', () => copy('own', el('server-key-line').textContent));
   click('server-command-copy', () => copy('own', el('server-key-command').textContent));
+  click('own-compare-copy', () => copy('own', el('own-compare-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
-    notice('own', {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good', buttons: [connectButton()]});
+    // The firewall of the hosting company stands before the server, and only the person can open it.
+    const shut = result.outside?.ok === false && ['port_closed', 'no_answer'].includes(result.outside.code);
+    notice('own', {...(shut ? {key: 'own.shut', values: {ports: list(result.ports).join(', ')}} :
+      {key: 'keysReady', values: {count: result.nodes || 0}, tone: 'good'}), buttons: [connectButton(), ['own.phone', () => openSection('phone')]]});
   }));
   click('own-status', () => work('own', async () => {
     await task('server.status');
