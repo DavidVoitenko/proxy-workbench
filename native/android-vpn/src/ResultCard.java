@@ -63,6 +63,9 @@ final class ResultCard {
         return new ResultCard(false, count, -1, millis, known * 10 < count * 9 ? Collections.emptyList() : codes, false, false, true);
     }
 
+    /** The words beside the picture say "right now", so a result is good for one for ten minutes. The app keeps it much longer. */
+    static boolean fresh(long at, long now) { return now - at < 600_000; }
+
     // ---- The words, in the language of this moment ----
 
     /** Above the number, or empty. */

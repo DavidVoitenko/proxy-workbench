@@ -137,7 +137,8 @@ like, then tap **Share**, or keep it with **Save to the gallery** or **Copy the 
 Everyone who sees the picture will know that you use a VPN. Show it only where that is safe for you.
 
 The phone draws the picture itself and sends it nowhere. Your address, provider and city are not on it. The country is there
-only when the check saw that your address is hidden. With a leak, a very slow line or no server there is no such button.
+only when the check saw that your address is hidden. With a leak, a very slow line or no server there is no
+such button. It stays for ten minutes after the check, because the text says “right now”.
 
 ### When the usual places are closed
 
@@ -324,6 +325,7 @@ phone, and every control has a name for TalkBack.
   ссылка на проект и QR-код. Сначала вы её видите, можете убрать страну и выбрать форму, а потом отправить, сохранить в галерею
   или скопировать. Каждый, кто увидит картинку, поймёт, что у вас VPN: показывайте её там, где это для вас безопасно. Вашего
   адреса, провайдера и города на ней нет, и сама она никуда не уходит. При утечке, очень медленной скорости или без сервера кнопки нет.
+  Она видна десять минут после проверки: в тексте сказано «сейчас».
 * **Меня попросили проверить** — откройте присланную ссылку, выключите Wi-Fi и VPN, нажмите
   **Проверить** и отправьте ответ обратно.
 * **Поделиться приложением** — покажите код, отправьте приложение файлом или раздайте по Wi-Fi.

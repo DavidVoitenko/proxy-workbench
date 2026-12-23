@@ -17,6 +17,7 @@ public final class CardTest {
     public static void main(String[] args) throws Exception {
         expect(ResultCard.PROJECT.equals(Updates.PROJECT), "One address of the project");
         expect(Qr.draw(ResultCard.PROJECT).length == 33, "The picture has room for 33 modules");
+        expect(ResultCard.fresh(1_000, 500_000) && !ResultCard.fresh(1_000, 700_000), "Yesterday is not \"right now\"");
         Texts.use("en");
         ResultCard whole = ResultCard.line(142.3, .8f, 84, "JP", true, true, true);
         first(whole, true, "My VPN right now: 142 Mbit/s · Japan · clean address · no leaks · free");

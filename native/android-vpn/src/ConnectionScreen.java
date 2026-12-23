@@ -124,14 +124,14 @@ final class ConnectionScreen extends Screen {
     }
 
     /**
-     * A picture of this result, or null. Only of a server that works well and through which nothing leaks, and with its
+     * A picture of this new result, or null. Only of a server that works well and through which nothing leaks, and with its
      * country only when the check has seen that the address of the person is hidden.
      */
     private ResultCard card(Checkup.Result result) {
         SpeedTest.Level level = result.speed == null ? null : result.speed.level();
         AddressCheck.Leaks.Verdict leaks = result.leaks == null ? AddressCheck.Leaks.Verdict.UNKNOWN : result.leaks.verdict;
         AddressCheck.Clean.Verdict clean = result.clean == null ? AddressCheck.Clean.Verdict.UNKNOWN : result.clean.verdict;
-        if (!result.here() || TunnelService.alone() || level == null || level == SpeedTest.Level.WEAK || clean == AddressCheck.Clean.Verdict.OWN
+        if (!ResultCard.fresh(result.at, System.currentTimeMillis()) || !result.here() || TunnelService.alone() || level == null || level == SpeedTest.Level.WEAK || clean == AddressCheck.Clean.Verdict.OWN
             || leaks == AddressCheck.Leaks.Verdict.OPEN || leaks == AddressCheck.Leaks.Verdict.OWN) return null;
         boolean hidden = leaks == AddressCheck.Leaks.Verdict.NONE;
         return ResultCard.line(result.speed.down, SpeedTest.part(result.speed.down), result.speed.delay, hidden ? result.country : null,
