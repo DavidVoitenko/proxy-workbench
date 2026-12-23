@@ -5,7 +5,6 @@
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !proxytool.py
-!examples/service.example.json
 !proxy_workbench/
 proxy_workbench/**
 !proxy_workbench/*.py
@@ -203,6 +202,7 @@ proxy_workbench/data/**
 !proxy_workbench/unblock/whitelist_data.json
 !examples/
 examples/**
+!examples/service.example.json
 !examples/gallery/
 !examples/gallery/demo-public-api.json
 !examples/gallery/demo-status-page.json
