@@ -143,16 +143,16 @@ class Recovery(unittest.TestCase):
         self.assertLess(took, limit)
 
     def test_refused(self):
-        self.broken(60, 0, mode=CLOSED)
+        self.broken(8, 0, mode=CLOSED)
 
     def test_silent(self):
-        self.broken(60, 0, mode=MUTE)
+        self.broken(10, 0, mode=MUTE)
 
     def test_two_silent(self):
-        self.broken(60, 0, 1, mode=MUTE)
+        self.broken(10, 0, 1, mode=MUTE)
 
     def test_the_network_is_gone_for_eight_seconds(self):
-        self.broken(60, 0, 1, 2, mode=MUTE, back=8)
+        self.broken(15, 0, 1, 2, mode=MUTE, back=8)
 
 
 if __name__ == '__main__':
