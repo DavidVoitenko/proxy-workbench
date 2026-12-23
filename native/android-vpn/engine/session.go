@@ -501,7 +501,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	var taskKbps, taskUdp, taskSpread, taskLoss map[int]int
 	taskMissed := false
 	var taskFit map[int]int
-	if keepForTask && len(best) > 0 {
+	if keepForTask && asksForTask(len(best), fd == checkOnly) {
 		candidateIDs := make([]int, len(best))
 		for i, row := range best {
 			candidateIDs[i] = row.at

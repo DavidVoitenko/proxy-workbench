@@ -206,3 +206,19 @@ func TestCallsCheckReportsLoss(t *testing.T) {
 		t.Fatalf("expected 20-45%% loss, got %d", pct)
 	}
 }
+
+// The greeting of a far server delays only what is sent before its end. It says nothing about calls.
+func TestLossForgetsTheGreeting(t *testing.T) {
+	direct := adapter.NewProxy(outbound.NewDirect())
+	var seq atomic.Int32
+	server := stun(t, func(q []byte) []byte {
+		if seq.Add(1) == 1 {
+			time.Sleep(300 * time.Millisecond)
+		}
+		return success(q)
+	})
+	res := measureUDPLoss(context.Background(), direct, []string{server}, 10, 1200*time.Millisecond, 20*time.Millisecond, 200*time.Millisecond)
+	if res.Sent != 10 || res.Got != 10 || res.LossPct != 0 || res.SpreadMs > 60 {
+		t.Fatalf("the greeting is counted: %+v", res)
+	}
+}

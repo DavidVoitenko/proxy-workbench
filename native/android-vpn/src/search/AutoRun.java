@@ -497,7 +497,12 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     public static boolean taskRunning() { return RUN.taskSearch && RUN.search.running(); }
-    public static boolean taskMissed() { return RUN.taskMissed; }
+
+    /** No server fits the chosen task: the search has found none, or the present connection had to do without one. */
+    public static boolean taskMissed(Context context) {
+        return TaskStore.get(context).measured() && !taskRunning()
+            && (RUN.taskMissed || TunnelService.openSession() && TunnelService.health.taskMissed);
+    }
 
     /** The servers of the chosen country, or all of them without a choice. */
     private OpenNodes there(OpenNodes list) {

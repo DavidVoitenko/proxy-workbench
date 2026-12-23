@@ -265,7 +265,7 @@ public final class HomeScreen extends Screen {
         boolean hotspot = on && !pool && LocalPage.hotspot();
         String key = (pool ? TunnelService.status() : "") + Safety.notice() + now.state + ":" + code + ":" + stepKey + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.address + now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed() + ":" + TunnelService.health.taskMissed + ":" + net;
+            Countries.Speed.of(now.ms) + ":" + Shield.version(app) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + Model.askingServices() + ":" + offer() + ":" + now.service + ":" + unproven() + ":" + canSwitch() + ":" + pauseTimer.kind + ":" + pauseTimer.untilMs + ":" + QuickStore.recentKey(app, code) + ":" + rotateMin + ":" + Model.summaryKey() + ":" + hotspot + ":" + TaskStore.get(app).id + ":" + AutoRun.taskMissed(app) + ":" + net;
         if (!key.equals(content)) {
             content = key;
             if (stepTrack != null) stepTrack.stop();
@@ -575,7 +575,7 @@ public final class HomeScreen extends Screen {
         line.setContentDescription(Lang.join(t("task_title") + ":", label));
         line.setTooltipText(t("task_title"));
         Ui.hug(line);
-        if (connected && (AutoRun.taskMissed() || TunnelService.health.taskMissed)) {
+        if (connected && AutoRun.taskMissed(app)) {
             TextView fallback = ui.type(foot, t("task_fallback"), compact ? 13 : 14, 500);
             fallback.setTextColor(ui.warn());
             fallback.setGravity(Gravity.CENTER);

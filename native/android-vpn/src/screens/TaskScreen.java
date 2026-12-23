@@ -4,7 +4,6 @@ package org.proxyworkbench.vpn.screens;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
-import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.ServiceDesk;
 import org.proxyworkbench.vpn.check.Services;
 import org.proxyworkbench.vpn.screens.settings.ServicesScreen;
@@ -28,7 +27,7 @@ public final class TaskScreen extends Screen {
 
         Task.Kind current = TaskStore.get(app);
         boolean searching = AutoRun.taskRunning();
-        boolean missed = !searching && (AutoRun.taskMissed() || (TunnelService.openSession() && TunnelService.health.taskMissed));
+        boolean missed = AutoRun.taskMissed(app);
         boolean metered = Model.metered(app);
         boolean animateNow = playMark;
         playMark = false;
@@ -87,7 +86,7 @@ public final class TaskScreen extends Screen {
         if (drawn == null || app == null || app.top() != this) return;
         Task.Kind current = TaskStore.get(app);
         boolean searching = AutoRun.taskRunning();
-        boolean missed = !searching && (AutoRun.taskMissed() || (TunnelService.openSession() && TunnelService.health.taskMissed));
+        boolean missed = AutoRun.taskMissed(app);
         boolean metered = Model.metered(app);
         String next = snapshot(current, searching, missed, metered);
         if (!next.equals(drawn)) page.post(() -> {
