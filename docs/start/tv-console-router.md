@@ -44,6 +44,19 @@ On an Android TV or TV box, install Workbench VPN right on the TV. For a PlaySta
 
 The store, video and downloads go through the phone. Online play and apps that ignore the device proxy go past it. Sharing stops automatically when the VPN or Wi-Fi drops, and you can disconnect any allowed device at any time. Afterwards, turn the proxy off on the TV or console so it has internet again.
 
+## Share the VPN with any device by QR code
+
+1. On the Android phone with a working VPN connection through a server, open **Share the VPN** and turn on sharing. The phone shows a QR code and the local address and port.
+2. On the other device, connect to the same Wi-Fi or the phone hotspot.
+3. Point the camera of the other device at the QR code. It opens a setup page served by the phone itself inside the local network. The page detects the device type and shows only the steps for it, with large copy buttons for the address and port.
+   - **iPhone and iPad:** follow the steps for **Settings → Wi-Fi → i → Configure Proxy → Automatic** using the `/proxy.pac` address shown on the page, or set a manual proxy.
+   - **Another Android phone:** download Workbench VPN directly from the first phone if needed, then tap **Connect through this phone** to add this phone as a server and connect. Manual Wi-Fi proxy steps are also shown.
+   - **Windows, macOS and Linux:** use the automatic setup script address (`/proxy.pac`) in system proxy settings, or set a manual proxy.
+   - **ChromeOS, TV and console browsers:** enter the address and port manually and leave login and password empty.
+4. When the other device actually uses the proxy, the first phone asks whether the device is yours. Opening the setup page or `/proxy.pac` does not trigger this question. Tap **Yes, allow** once for this session.
+
+The `/proxy.pac` file sends public sites through the phone without falling back to a direct connection, and keeps only home network addresses direct. Browsers, video and downloads go through the phone, while most online games and some apps ignore a proxy and go past it. When sharing ends, turn the proxy off on the other device so it gets internet again.
+
 ## Another TV or an Xbox
 
 - Connect the computer to the TV with an HDMI cable and open the video on the computer.

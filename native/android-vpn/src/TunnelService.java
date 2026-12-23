@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.check.Look;
 import org.proxyworkbench.vpn.check.Safety;
+import org.proxyworkbench.vpn.screens.TestScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.Pairs;
@@ -62,6 +63,8 @@ import org.proxyworkbench.vpn.state.PauseTimer;
 import org.proxyworkbench.vpn.state.Rotate;
 import org.proxyworkbench.vpn.state.SessionSummary;
 import org.proxyworkbench.vpn.state.Trouble;
+import org.proxyworkbench.vpn.update.ApkFiles;
+import org.proxyworkbench.vpn.update.Updates;
 
 public final class TunnelService extends VpnService {
     private static final String CHANNEL = "tunnel", LOST = "lost", SEEN = "seen";
@@ -231,7 +234,23 @@ public final class TunnelService extends VpnService {
             notifyBesideChanged();
             return false;
         }
-        String command = beside.begin(host, Beside.DEFAULT_PORT);
+        String apkPath = "";
+        String apkName = "";
+        TunnelService service = instance;
+        if (service != null) {
+            try {
+                java.io.File apk = new ApkFiles(service).file();
+                String version = service.getPackageManager().getPackageInfo(service.getPackageName(), 0).versionName;
+                if (apk != null && apk.isFile() && version != null && !version.trim().isEmpty()) {
+                    apkPath = apk.getPath();
+                    apkName = Updates.fileName(version.trim());
+                }
+            } catch (Exception unavailable) {
+                apkPath = "";
+                apkName = "";
+            }
+        }
+        String command = beside.begin(host, Beside.DEFAULT_PORT, apkPath, apkName);
         if (command == null) {
             notifyBesideChanged();
             return false;
@@ -1091,6 +1110,10 @@ public final class TunnelService extends VpnService {
                 Known.seen(TunnelService.this, nodes.nodes.get(fresh.now).key, exit.country);
             if (fresh.silentDns) silentDns = asked;
             else if (fresh.real > 0 && asked.equals(silentDns)) silentDns = null;
+            if (Beside.hasDeadPhoneProxy(nodes, fresh)) {
+                TestScreen.tested = nodes;
+                TestScreen.keys = fresh;
+            }
             Safety.heard(TunnelService.this, nodes, fresh);
             if (live == this && phase() == Phase.WORKS) status(0, "note_dns_works");
         }

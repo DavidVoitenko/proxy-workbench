@@ -56,6 +56,7 @@ public final class ShareVpnScreen extends Screen {
             p.busy(page, t("beside_starting"), TunnelService::stopBeside);
         } else if (snap.phase == Beside.Phase.ON) {
             showAsking(p, snap);
+            showCode(p, snap);
             showEndpoint(p, snap);
             showSteps(p);
             showAllowed(p, snap);
@@ -93,6 +94,11 @@ public final class ShareVpnScreen extends Screen {
             else p.second(card, t("beside_allow"), () -> TunnelService.allowBeside(addr));
             p.quiet(card, t("beside_deny"), () -> TunnelService.denyBeside(addr));
         }
+    }
+
+    private void showCode(Parts p, Beside.Snapshot snap) {
+        String url = Beside.setupUrl(snap);
+        if (!url.isEmpty()) p.code(page, url, t("beside_qr_desc"), t("beside_qr_hint"), false);
     }
 
     private void showEndpoint(Parts p, Beside.Snapshot snap) {
@@ -185,4 +191,6 @@ public final class ShareVpnScreen extends Screen {
         TunnelService.checkBeside();
         refresh();
     }
+
+    @Override public void turned() { redraw(); }
 }
