@@ -23,12 +23,14 @@ from pathlib import Path
 import secrets
 import socket
 import struct
+import sys
 import threading
 import time
 from types import SimpleNamespace
 from urllib.parse import quote
 
 from ..socket_address import socket_address
+from ..vpn_exits import VpnError
 from . import links, portmap, server
 from .model import UnblockError, host as _host, port as _port
 from .portmap import allowed
@@ -675,7 +677,12 @@ class Sharing:
             probe.settimeout(1)
             if probe.connect_ex((_LOOPBACK, self.internal['tcp'])):
                 return False
-        return not self.plan.hysteria_port or not portmap.is_free('udp', self.internal['udp'])
+        if not self.plan.hysteria_port:
+            return True
+        if sys.platform == 'win32':             # No guess there: Windows names the process that has the port.
+            with suppress(VpnError, OSError):
+                return self._core.pid in portmap.udp_holders(self.internal['udp'])
+        return not portmap.is_free('udp', self.internal['udp'])
 
     def _create(self, name, limits):
         if len(self.guests) >= MAX_GUESTS:
@@ -938,7 +945,7 @@ def _start_core(data):
             stack.callback(core.close)
             api = core.controller
             return SimpleNamespace(
-                alive=core.alive, load=api.load, close=stack.pop_all().close,
+                alive=core.alive, pid=core._child.pid, load=api.load, close=stack.pop_all().close,
                 # `Controller.connections` leaves out the account and the address, which this module needs.
                 rows=lambda: api._object('/connections').get('connections') or [],
                 drop=lambda ident: api._done('DELETE', '/connections/' + quote(ident, safe='')))
