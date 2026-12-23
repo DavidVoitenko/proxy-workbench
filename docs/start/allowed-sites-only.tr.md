@@ -15,6 +15,8 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 
 **Böyle bir ağdan çıkış yolu bulunacağını kimse garanti edemez; uygulama da edemez.** Sonuç operatöre ve bölgeye bağlıdır, bir gün içinde değişebilir.
 
+Birkaç site dışında her şey sizin için kapalıysa, kimse dışarı çıkamaz.
+
 **İhtiyacınız olan düğme: Burada yalnızca izinli sitelerin açılıp açılmadığını denetle**
 
 ## Android telefonda
@@ -22,7 +24,7 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 [Workbench VPN](phone-android.tr.md) uygulamamız telefonun ağını doğrudan denetler. Bilgisayar gerekmez.
 
 1. Wi-Fi'yi ve diğer VPN'leri kapatın; telefon artık mobil interneti kullanır.
-2. Uygulamayı açıp **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunun.
+2. Uygulamayı açıp **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunun.
 3. **Ayrıntılar** bölümünü açıp **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine dokunun.
 4. Yanıtı okuyun.
    - **“Bu ağda izin verilen site listesi yok.”** **Ana sayfa** ve **Bağlan** seçeneklerine dokunun; düğmeye basmanız yeterli.
@@ -37,7 +39,7 @@ Bazı ağlarda yalnızca onaylı listedeki siteler açılır. Bu listede bankala
 
 1. Telefonda Wi-Fi'yi ve varsa VPN'i kapatıp erişim noktasını açın (iPhone'da **Kişisel Erişim Noktası**). Bilgisayarı telefona bağlayın; artık mobil interneti kullanır.
 2. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Bir site açılmıyor mu?** seçeneğine basın.
+3. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basın.
 4. **Burada yalnızca izinli sitelerin açılıp açılmadığını denetle** seçeneğine basıp yanıtı okuyun.
    - **“Bu ağda izin verilen site listesi yok.”** [Tek düğmeyle bağlanın](connect.tr.md).
    - **“Bu ağda yalnızca izin verilen listedeki siteler açılıyor.”** 5. adıma geçin.

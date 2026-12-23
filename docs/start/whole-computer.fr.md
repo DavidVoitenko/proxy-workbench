@@ -19,7 +19,7 @@ Au départ, le VPN protège le navigateur et la plupart des programmes. Certains
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Se connecter** et attendez le message **Vous êtes connecté**.
-3. Activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application a ouvert les sites sans serveur : il n’y a donc pas de VPN à étendre. Appuyez sur **Se connecter par un serveur**. Vous pouvez aussi appuyer sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**, cocher **Toujours masquer mon adresse**, appuyer sur **Enregistrer** et vous reconnecter.
+3. Appuyez sur **Toutes les méthodes et réglages** et activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application a ouvert les sites sans serveur : il n’y a donc pas de VPN à étendre. Appuyez sur **Se connecter par un serveur**. Ou choisissez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse**, appuyez sur **Enregistrer** et reconnectez-vous.
 4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.
 5. Attendez que **Tous les navigateurs et applis** apparaisse sous le bouton.
 
@@ -31,9 +31,9 @@ Quand l’interrupteur est activé, l’application utilise uniquement des méth
 
 1. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**.
 2. Choisissez l’une de ces options :
-   - **Tout.**
+   - **Tous.**
    - **Seulement les sites de ma liste.** Les autres s’ouvrent directement, sans VPN.
-   - **Tout sauf.** Choisissez cette option pour votre banque et les sites qui refusent le VPN.
+   - **Tous sauf.** Choisissez cette option pour votre banque et les sites qui refusent le VPN.
 3. Saisissez les sites, un par ligne.
 4. Appuyez sur **Enregistrer**.
 

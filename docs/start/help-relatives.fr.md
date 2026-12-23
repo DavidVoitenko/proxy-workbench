@@ -37,7 +37,7 @@ Ne publiez jamais l’invitation dans une discussion de groupe : toute personne 
 2. Elle colle l’invitation entière et clique sur **Ajouter**.
 3. Elle revient à la première page et clique sur **Se connecter**.
 
-Sur un téléphone Android, elle appuie sur **Plus**, puis sur **Mon proxy** et colle l’invitation. Sur iPhone, elle suit la [troisième méthode](phone-iphone.fr.md#3-avec-mon-proxy). Elle n’a pas l’application et ne peut pas la télécharger ? [Transmettez-la sans internet](without-internet.fr.md).
+Sur un téléphone Android, elle appuie sur **Plus**, puis sur **Mon serveur ou proxy** et colle l’invitation. Sur iPhone, elle suit la [troisième méthode](phone-iphone.fr.md#3-avec-mon-proxy). Elle n’a pas l’application et ne peut pas la télécharger ? [Transmettez-la sans internet](without-internet.fr.md).
 
 ## Si ça n’a pas marché
 

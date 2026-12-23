@@ -2,7 +2,7 @@
 layout: guide
 lang: pt
 title: "Mude para outro computador"
-description: "Seus proxies, servidores, ajustes e resultados ficam numa pasta. Copie-a para continuar de onde parou."
+description: "Um arquivo com senha leva seus servidores, proxies e ajustes para outro computador."
 entrance: open
 order: 12
 ---
@@ -11,29 +11,27 @@ order: 12
 
 [English](new-computer.md)
 
-Seus proxies, servidores, ajustes e resultados ficam numa pasta. Copie-a para continuar de onde parou.
+Um arquivo com senha leva seus servidores, proxies, ajustes e listas de sites para outro computador. O novo computador fica configurado como o antigo.
+
+**O botão de que você precisa: Mudar para outro computador**
 
 ## O que fazer
 
-1. No computador antigo, feche o aplicativo: no Mac, pelo menu ao lado do relógio; no Windows, escolha **Quit Proxy Workbench** no menu Iniciar. Fechar a janela não basta.
-2. Abra a pasta indicada na tabela abaixo e suba um nível. Copie a pasta inteira `proxy-workbench` para um pendrive.
-3. No computador novo, [baixe o aplicativo](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [prepare-o](../program/download-warnings.md#if-your-system-warns-about-a-download), mas ainda não o abra.
-4. Coloque a pasta `proxy-workbench` no local indicado na tabela.
-5. Abra o aplicativo. Seus proxies e ajustes estarão lá. Pressione **Conectar**.
-6. Apague a cópia do pendrive.
+1. No computador antigo, abra o Proxy Workbench e escolha **Internet** à esquerda. Pressione **Todos os métodos e ajustes** e depois **Mudar para outro computador**.
+2. Pressione **Criar arquivo** e anote a senha. O navegador salva o arquivo na pasta Downloads.
+3. Leve o arquivo para o computador novo, por exemplo, em um pendrive.
+4. Lá, abra a mesma página e pressione **Abrir arquivo do computador antigo**. Escolha o arquivo e digite a senha. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. Pressione **Sim, transferir tudo** e depois **Conectar**. Apague o arquivo do pendrive.
 
-| Sistema | Onde fica a pasta | Como abrir |
-| --- | --- | --- |
-| Windows | `%LOCALAPPDATA%\proxy-workbench` | Cole o caminho na barra de endereço de qualquer pasta e pressione Enter |
-| Mac | `~/Library/Application Support/proxy-workbench` | No Finder, pressione Cmd+Shift+G e cole o caminho |
-| Linux | Ao lado do arquivo AppImage, com o mesmo nome e `.profile` no fim | Copie juntos o arquivo e esta pasta |
+**O que fica para trás.** Resultados das verificações, chaves de acesso a empresas de hospedagem, convites para pessoas próximas, Tor e o arquivo com uma chave SSH. A página informa quais desses itens você tem.
 
-**Atenção:** a pasta contém seus links e senhas. Não a envie por e-mail nem deixe o pendrive dando sopa.
+**Uma coisa importante.** O arquivo dá acesso aos seus servidores. Nunca o envie junto com a senha.
 
 ## Se não funcionar
 
-- **A pasta não existe.** Você usa a versão portátil do Windows? Os dados ficam na pasta `data`, ao lado do programa: copie essa pasta. Ou escolheu outro local antes? O aplicativo mostra onde em **Como funciona**.
-- **O aplicativo está vazio no computador novo.** A pasta está no lugar errado ou dentro de outra pasta com o mesmo nome. Feche o aplicativo, confira a tabela e tente de novo.
-- **O aplicativo pede seu login novamente.** Os logins guardados pelo próprio sistema continuam no computador antigo. Digite-os mais uma vez.
+- **Esse botão não aparece.** O aplicativo no computador antigo está desatualizado. [Atualize-o](../program/auto-update.md) e procure de novo.
+- **Você perdeu a senha.** Crie um novo arquivo no computador antigo. Ele terá outra senha.
+- **O computador antigo não inicia mais.** Ainda consegue acessar o disco? Então copie [a pasta com os dados](../program/storage.md#move-to-another-computer).
+- **Você também quer levar os resultados das verificações.** Copie a pasta inteira: [veja como](../program/storage.md#move-to-another-computer).
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

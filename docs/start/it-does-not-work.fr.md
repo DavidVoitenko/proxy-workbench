@@ -21,7 +21,7 @@ Choisissez **Internet** à gauche et regardez la grande ligne. Elle indique ce q
 | --- | --- |
 | **Non connecté** | Appuyez sur le gros bouton rond. |
 | **Recherche d’un serveur** depuis plus de trois minutes | Appuyez sur le bouton pour arrêter, puis appuyez de nouveau dessus. |
-| **Vous êtes connecté** ou **Activé, sans serveur**, mais un site reste inaccessible | Rechargez la page. Toujours inaccessible ? Appuyez sur **Un site ne s’ouvre pas ?** et [saisissez son adresse](site-does-not-open.fr.md). |
+| **Vous êtes connecté** ou **Activé, sans serveur**, mais un site reste inaccessible | Rechargez la page. Toujours inaccessible ? Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md). |
 | **Connexion faible** | Attendez une minute. L’application choisit un autre serveur. |
 | **Pas encore** | Appuyez sur **Réessayer**, puis essayez un autre Wi-Fi ou le partage de connexion d’un téléphone. |
 | **Pas d’internet** | Vérifiez le Wi-Fi ou le câble. L’application ne peut pas aider sans connexion internet. |

@@ -19,7 +19,7 @@ No início, a VPN protege o navegador e a maioria dos programas. Alguns ignoram 
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Toque em **Conectar** e espere aparecer **Você está conectado**.
-3. Ative **Todo o computador**. Aparece **Ativado, sem servidor** e não há essa chave? O aplicativo abriu os sites sem servidor, então não há VPN para estender. Pressione **Conectar por um servidor**. Ou pressione **Todos os métodos e ajustes**, depois **Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço**, pressione **Salvar** e conecte de novo.
+3. Pressione **Todos os métodos e ajustes** e ative **Todo o computador**. Aparece **Ativado, sem servidor** e não há essa chave? O aplicativo abriu os sites sem servidor, então não há VPN para estender. Pressione **Conectar por um servidor**. Ou escolha **Todos os métodos e ajustes → Escolher quais sites usam a conexão**, marque **Sempre ocultar meu endereço**, pressione **Salvar** e conecte de novo.
 4. O sistema pedirá permissão. Digite sua senha no Mac ou Linux, ou toque em **Sim** no Windows. Essa janela é do sistema; o aplicativo não vê sua senha.
 5. Espere aparecer **Todos os navegadores e apps** abaixo do botão.
 
@@ -31,7 +31,7 @@ Enquanto a chave estiver ligada, o aplicativo usa apenas opções que passam por
 
 1. Toque em **Todos os métodos e ajustes** e depois em **Escolher quais sites usam a conexão**.
 2. Escolha uma das três opções:
-   - **Todos.**
+   - **Tudo.**
    - **Só os sites da minha lista.** Os outros abrem direto, sem VPN.
    - **Todos, exceto.** É útil para o banco e outros sites que recusam VPN.
 3. Digite os sites, um por linha.

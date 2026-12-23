@@ -20,7 +20,7 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 ## Jesteście w jednym miejscu: przez Wi-Fi
 
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Udostępnij aplikację**.
+2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Udostępnij aplikację**. Otwórz **GitHub się nie otwiera?** i naciśnij **Przekaż bez internetu**.
 3. W polu **Dodaj aplikację dla** wybierz system drugiego urządzenia.
 4. Naciśnij **Udostępnij przez Wi-Fi**. Zobaczysz kod i numer.
 5. Druga osoba łączy się z tą samą siecią Wi-Fi, kieruje aparat na kod i wpisuje numer.
@@ -47,7 +47,7 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem 
 ## Jeśli się nie udało
 
 - **Nie możesz znaleźć zapisanego pliku.** Naciśnij **Kopiuj** obok jego ścieżki. Na Macu naciśnij Cmd+Shift+G w Finderze i wklej ścieżkę. W Windows wklej ją w pasek adresu folderu, usuń z końca nazwę pliku i naciśnij Enter.
-- **Drugi komputer informuje, że nie pobrała się część aplikacji.** Ten plik, około 20 MB, pochodzi z GitHuba. Połącz komputer raz z otwartą siecią albo naciśnij **Weź z pliku** i wybierz plik `.pwopen`, jeśli aplikacja została dodana dla tego systemu.
+- **Drugi komputer informuje, że brakuje części aplikacji.** Prawdopodobnie usunął ją program antywirusowy: [co zrobić](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Możesz też nacisnąć **Weź z pliku** i wybrać plik `.pwopen`, jeśli umieszczono w nim aplikację dla tego systemu.
 - **Hasło nie pasuje.** Porównaj je z tym zapisanym na kartce, znak po znaku. Nie zawiera liter I, L, O ani U.
 - **Przeglądarka ostrzega o certyfikacie strony.** To normalne: strona znajduje się na Twoim komputerze. Porównaj numer.
 - **Druga osoba ma iPhone’a.** Zobacz instrukcję [Połącz iPhone’a](phone-iphone.pl.md).

@@ -21,7 +21,7 @@ Escolha **Internet** à esquerda e veja a mensagem grande. Ela explica o que est
 | --- | --- |
 | **Desconectado** | Toque no botão redondo grande. |
 | **Procurando servidor** há mais de três minutos | Toque no botão para parar e depois toque nele de novo. |
-| **Você está conectado** ou **Ativado, sem servidor**, mas um site continua fechado | Atualize a página. Ainda não abriu? Toque em **Um site não abre?** e [digite o endereço](site-does-not-open.pt.md). |
+| **Você está conectado** ou **Ativado, sem servidor**, mas um site continua fechado | Atualize a página. Ainda não abriu? Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**, e [digite o endereço](site-does-not-open.pt.md). |
 | **Conexão fraca** | Espere um minuto. O aplicativo está escolhendo outro servidor. |
 | **Ainda não deu** | Toque em **Tentar de novo** e experimente outra rede Wi-Fi ou o ponto de acesso de um celular. |
 | **Sem internet** | Confira o Wi-Fi ou o cabo. O aplicativo não ajuda sem acesso à internet. |

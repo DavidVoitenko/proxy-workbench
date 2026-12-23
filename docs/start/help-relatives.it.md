@@ -37,7 +37,7 @@ Non pubblicare l’invito in una chat di gruppo: chiunque lo riceva può usare l
 2. Incolla tutto l’invito e premi **Aggiungi**.
 3. Torna alla prima pagina e premi **Connetti**.
 
-Su un telefono Android, premi **Altro**, poi **Il mio proxy** e incolla lì l’invito. Su un iPhone, segui il [terzo metodo](phone-iphone.it.md#3-con-il-mio-proxy). L’altra persona non ha l’app e non può scaricarla? [Passagliela senza internet](without-internet.it.md).
+Su un telefono Android, premi **Altro**, poi **Il mio server o proxy** e incolla lì l’invito. Su un iPhone, segui il [terzo metodo](phone-iphone.it.md#3-con-il-mio-proxy). L’altra persona non ha l’app e non può scaricarla? [Passagliela senza internet](without-internet.it.md).
 
 ## Se non ha funzionato
 
@@ -46,4 +46,4 @@ Su un telefono Android, premi **Altro**, poi **Il mio proxy** e incolla lì l’
 - **È lento.** Ogni pagina passa due volte dalla tua connessione: in entrata e in uscita.
 - **Vivete entrambi dove i siti sono bloccati.** La condivisione non risolve il problema. Se hai un server funzionante, [passaglielo](without-internet.it.md).
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -25,9 +25,9 @@ Sie brauchen [einen eigenen Server im Ausland](own-server.de.md) und Geld für e
 
 1. **Netz prüfen.** Schalten Sie jedes VPN aus und verbinden Sie den Computer mit dem [Hotspot Ihres Handys](allowed-sites-only.de.md#am-computer). Klicken Sie auf **Von diesem Computer prüfen**.
 2. **Server im Ausland.** Wählen Sie Ihren Server im Ausland aus und klicken Sie auf **Weiter**.
-3. **Auf wen der Server läuft.** Lesen Sie den Hinweis. Machen Sie nur weiter, wenn Sie einverstanden sind: Aktivieren Sie **Ich verstehe, dass der Anbieter weiß, wer ich bin** und klicken Sie auf **Weiter**.
-4. **Server im eigenen Land mieten.** Bestellen Sie den günstigsten Server mit stundenweiser Abrechnung. Die App zeigt eine Zeile, die mit `ssh-ed25519` beginnt. Fügen Sie sie dort ein, wo bei der Bestellung nach einem SSH-Schlüssel gefragt wird. Geben Sie die Adresse des neuen Servers ein und klicken Sie auf **Weiter**.
-5. **Adresse prüfen.** Verbinden Sie sich wieder über den Hotspot und klicken Sie auf **Von diesem Computer prüfen**. Diese Prüfung entscheidet.
+3. **Auf wessen Namen der Server läuft.** Lesen Sie den Hinweis. Machen Sie nur weiter, wenn Sie einverstanden sind: Aktivieren Sie **Ich verstehe, dass der Anbieter weiß, wer ich bin** und klicken Sie auf **Weiter**.
+4. **Server im Land mieten.** Bestellen Sie den günstigsten Server mit stundenweiser Abrechnung. Die App zeigt eine Zeile, die mit `ssh-ed25519` beginnt. Fügen Sie sie dort ein, wo bei der Bestellung nach einem SSH-Schlüssel gefragt wird. Geben Sie die Adresse des neuen Servers ein und klicken Sie auf **Weiter**.
+5. **Seine Adresse prüfen.** Verbinden Sie sich wieder über den Hotspot und klicken Sie auf **Von diesem Computer prüfen**. Diese Prüfung entscheidet.
    - **Die Adresse ist erreichbar.** Weiter mit Schritt 6.
    - **Sie ist nicht erreichbar.** Bestellen Sie zuerst eine neue Adresse und löschen Sie erst danach den alten Server. Sonst bekommen Sie vielleicht dieselbe Adresse noch einmal. Geben Sie die neue Adresse ein und klicken Sie auf **Andere Adresse nehmen**.
 6. **Server einrichten.** Verbinden Sie den Computer mit seinem üblichen Internet und klicken Sie auf **Einrichtung beginnen**. Vergleichen Sie den Fingerabdruck mit dem auf der Hosting-Seite. Sind sie gleich? Klicken Sie auf **Sie sind gleich**, lesen Sie die Liste der Änderungen und klicken Sie auf **Server einrichten**.

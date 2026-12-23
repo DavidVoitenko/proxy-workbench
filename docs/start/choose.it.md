@@ -13,7 +13,7 @@ order: 0
 
 Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi passaggi semplici.
 
-**VPN o proxy?** Una VPN fa passare siti e programmi da un altro server. La tua rete vede quel server, ma non i siti che apri. Se l’app usa un proxy gratuito o un metodo senza server, la rete continua a vedere i siti. Un proxy fa lo stesso per un solo programma e di solito non nasconde nulla alla tua rete.
+**VPN o proxy?** Una VPN fa passare siti e programmi da un altro server. La tua rete vede quel server, ma non i siti che apri. Se l’app usa un proxy gratuito o un metodo senza server, la rete continua a vedere i siti. Un proxy fa lo stesso per un solo programma, di solito senza nascondere nulla alla tua rete.
 
 ## 1. Voglio aprire i siti
 
@@ -24,6 +24,10 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **ChatGPT e altri servizi di IA:** [trova un indirizzo che accettano](ai-services.it.md).
 - **Telegram:** [ritrova i messaggi](telegram.it.md).
 - **Per tutti i programmi o solo per alcuni siti:** [scegli cosa passa dalla VPN](whole-computer.it.md).
+- **Solo un programma, o tutti tranne uno:** [un programma tramite la VPN](one-program.it.md).
+- **Una TV, una console o tutta casa:** [porta lì la VPN](tv-console-router.it.md).
+- **Un paese preciso:** [scegli un paese](choose-country.it.md).
+- **Questo server è valido?** [Controlla velocità e indirizzo](check-connection.it.md).
 
 ## 2. Mi servono proxy, non una VPN
 

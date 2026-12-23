@@ -37,7 +37,7 @@ order: 33
 2. 粘贴完整邀请，然后点击 **添加**。
 3. 回到首页并点击 **连接**。
 
-在 Android 手机上，点击 **更多**，再点击 **我的代理** 并粘贴邀请。在 iPhone 上，请看[第三种方法](phone-iphone.zh-CN.md)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
+在 Android 手机上，点击 **更多**，再点击 **自己的服务器或代理** 并粘贴邀请。在 iPhone 上，请看[第三种方法](phone-iphone.zh-CN.md)。对方没有应用，也无法下载？请[在没有互联网时传递应用](without-internet.zh-CN.md)。
 
 ## 如果还是不行
 

@@ -2,7 +2,7 @@
 layout: guide
 lang: zh-CN
 title: "ChatGPT 等 AI 服务无法打开"
-description: "选择需要使用的服务。应用会寻找它们确实允许访问的线路，并为您连接。"
+description: "选择需要使用的服务。应用会寻找它们确实允许访问的线路，并连接到服务。"
 entrance: open
 order: 5
 ---
@@ -19,16 +19,16 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **用于 AI 服务：ChatGPT、Claude、Gemini**。
-3. 选择需要的服务。ChatGPT、Claude 和 Gemini 已经选好；点击某项即可取消选择。选得越多，越难找到一个能同时访问它们的地址。
-4. 点击 **从这里检查**。如果都显示 **可用**，问题不在网络，您也不需要做别的。
-5. 点击 **寻找方式并连接**。应用会先尝试您的服务器；使用他人的服务器前会征求您的同意。
-6. 等到显示 **您已连接** 或 **已开启，不经过服务器**。只有每项所选服务都允许访问时，应用才会连接。然后打开服务并照常登录。
+3. 只选择需要的服务，然后点击 **从这里检查**。如果都显示 **可用**，问题就不在网络。
+4. 点击 **寻找方式并连接**。应用会先尝试您自己的服务器；使用陌生人的服务器前会先征求您的同意。
+5. 等到显示 **您已连接** 或 **已开启，不经过服务器**，然后打开服务并照常登录。
+
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="显示检测结果的 AI 服务列表" width="440">
 
 ## 在 Android 手机上
 
-1. 在 [Workbench VPN](phone-android.zh-CN.md) 中点按 **更多**，再点按 **AI 服务**。
+1. 在 [Workbench VPN](phone-android.zh-CN.md) 中点按 **更多**，再点按 **用于 AI 服务**。
 2. 选择需要的服务。应用会寻找能同时访问这些服务的服务器并连接。
 
 ## 检测结果是什么意思

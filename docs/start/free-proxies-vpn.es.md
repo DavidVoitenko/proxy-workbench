@@ -22,7 +22,7 @@ El botón **Conectar** ya prueba proxies gratuitos si no encuentra una opción m
 3. Abra **Proxies gratuitos: buscar, comprobar y conectar**.
 4. Escriba el sitio que necesita o deje el campo vacío.
 5. Marque **Entiendo el riesgo y no escribiré contraseñas** y pulse **Buscar y conectar**. La aplicación consulta listas públicas y muestra el recuento: **Comprobando cuáles funcionan**.
-6. Cuando aparezca **Estás conectado**, abra el sitio.
+6. Cuando aparezca **Está conectado**, abra el sitio.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="La aplicación cuenta los proxies gratuitos que ha comprobado" width="440">
 

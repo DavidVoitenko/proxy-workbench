@@ -24,6 +24,10 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **ChatGPT et autres services d’IA :** [trouver une adresse qu’ils acceptent](ai-services.fr.md).
 - **Telegram :** [retrouver vos conversations](telegram.fr.md).
 - **Pour tous les programmes ou seulement certains sites :** [choisir ce qui passe par le VPN](whole-computer.fr.md).
+- **Un seul programme, ou tous sauf un :** [faire passer un programme par le VPN](one-program.fr.md).
+- **Une télévision, une console ou toute la maison :** [installer le VPN ailleurs](tv-console-router.fr.md).
+- **Un pays précis :** [choisir un pays](choose-country.fr.md).
+- **Ce serveur est-il correct ?** [Vérifier sa vitesse et son adresse](check-connection.fr.md).
 
 ## 2. Il me faut des proxys, pas un VPN
 

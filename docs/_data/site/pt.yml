@@ -25,7 +25,7 @@ footer:
   ask: "Fazer uma pergunta"
   problem: "Relatar um problema"
   code: "Código no GitHub"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "O aplicativo ajudou? Uma estrela no [GitHub](https://github.com/DavidVoitenko/proxy-workbench) ajuda outras pessoas a encontrá-lo."
 
 common:
   foreign: "em inglês"
@@ -35,7 +35,7 @@ common:
 home:
   title: "VPN grátis e proxies grátis em um só aplicativo · Proxy Workbench"
   description: "Aplicativo gratuito e de código aberto para Windows, Mac, Linux e Android. Um botão abre sites bloqueados, sem precisar de conta. Também encontra e verifica proxies grátis."
-  try: "Experimente a demonstração"
+  try: "Veja a demonstração"
   more: "Buscar todas as funções"
   phones:
     heading: "No celular"
@@ -246,15 +246,15 @@ features:
   search: "Buscar uma função"
   found: "Funções encontradas:"
   none: "Nada encontrado."
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "Todas as funções"
+  map_text: "A lista completa, tirada do código do programa, uma linha para cada função, com seu guia."
+  map: "Abrir a lista completa"
 
 download:
   title: "Baixar o Proxy Workbench para Windows, Mac, Linux e Android"
   description: "Baixe grátis o Proxy Workbench {version}: instalador para Windows, DMG para Mac com Apple Silicon ou Intel, Linux, Android, Docker. Como conferir o arquivo."
   heading: "Baixar o Proxy Workbench {version}"
-  lead: "Grátis. No Windows e no Mac, você instala um arquivo. Na primeira vez que pressionar **Conectar**, o aplicativo baixa do GitHub mais uma parte dele mesmo, com cerca de 20 MB."
+  lead: "Grátis. No Windows e Mac, você instala um arquivo. O Mihomo, programa de código aberto que faz a VPN funcionar, já vem incluído."
   recommended: "Para este aparelho"
   notice: "**As versões {version} para Windows e Mac não têm assinatura do editor**, por isso o seu sistema vai mostrar um aviso. Isso é esperado. Primeiro confira o arquivo, depois abra: esta página ajuda com as duas coisas."
   notice_link: "Conferir o arquivo"
@@ -283,7 +283,7 @@ download:
     heading: "Android"
     text: "Um aplicativo separado, Workbench VPN, com o mesmo botão. Para Android 10 ou mais recente com ARM64, que inclui a maioria dos celulares. O arquivo é assinado com a chave deste projeto."
     permission: "O Android pergunta se o navegador pode instalar aplicativos. Permita e, depois, retire essa permissão."
-    apk: "APK"
+    apk: "Baixar para Android"
     sum: "SHA-256"
     setup: "Como instalar, passo a passo"
     setup_path: start/phone-android

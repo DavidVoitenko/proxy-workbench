@@ -13,7 +13,7 @@ order: 21
 
 Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi açtığını öğrenmek istiyorsunuz.
 
-**İhtiyacınız olan düğme: Bul**
+**İhtiyacınız olan düğme: Bulun**
 
 ## Ne yapmalısınız
 
@@ -22,7 +22,7 @@ Bir proxy listeniz var ve listedekilerden hangilerinin ihtiyacınız olan siteyi
 3. **Diğer ayarlar** bölümünü açın. Proxy'lerinizi **Kendi listenizi ekleyin** alanına satır satır yapıştırın. Şöyle görünürler: `203.0.113.5:8080` veya `socks5://203.0.113.5:1080`. **↑ TXT dosyası seç** düğmesine de basabilirsiniz.
 4. Soldan **Test** bölümünü seçin.
 5. Kontrol etme izniniz olan sitenin adresini yazın.
-6. **Bul** düğmesine basın. Alttaki satır çalışan proxy'leri sayar.
+6. **Bulun** düğmesine basın. Alttaki satır çalışan proxy'leri sayar.
 7. Proxy'leri almak için **Kopyala** düğmesine basın veya her birinin hızını görmek için soldan **Proxy** bölümünü seçin.
 
 ![Kaynaklar sayfası: gruplar hâlindeki genel listeler, her birinin yanında bir anahtar](../assets/screenshots/open/sources.webp)

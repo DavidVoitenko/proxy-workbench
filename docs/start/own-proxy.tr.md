@@ -27,7 +27,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 ## Telefonda
 
-- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi proxy’m** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetle ve bağlan** düğmesine dokunun.
+- **Android:** [Workbench VPN](phone-android.tr.md) uygulamasında **Daha fazla**, ardından **Kendi sunucum veya proxy** seçeneğine dokunun. Satıcının gönderdiği satırı yapıştırıp **Denetleyin ve bağlanın** düğmesine dokunun.
 - **iPhone:** Proxy'yi bilgisayara ekleyin, ardından [bir kodla telefona aktarın](phone-iphone.tr.md#3-kendi-proxym).
 
 ## Tek adres veya birden fazla adres
@@ -41,7 +41,7 @@ Bir proxy satın aldınız: satıcı size adres, bağlantı noktası, kullanıc�
 
 ## İşe yaramadıysa
 
-- **“Kullanıcı adı veya parola yanlış”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca hesabınızda belirttiğiniz adresten bağlantıya izin verir.
+- **“Yanlış kullanıcı adı veya parola”.** Bilgileri yeniden kopyalayın. Bazı satıcılar yalnızca hesabınızda belirttiğiniz adresten bağlantıya izin verir.
 - **Proxy yanıt vermiyor.** Hesabınızda ücretinin ödendiğini ve açık olduğunu denetleyin.
 - **Uygulama proxy türünü soruyor.** Satıcının mesajında HTTP, HTTPS veya SOCKS5 olup olmadığına bakıp doğru türü seçin.
 - **SOCKS4.** Bu eski tür VPN ile kullanılamaz. Satıcıdan SOCKS5 isteyin.

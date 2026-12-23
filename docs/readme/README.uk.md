@@ -8,88 +8,88 @@
 
 # Proxy Workbench
 
-### Безкоштовний VPN і проксі в одному застосунку.<br>Одна кнопка, без облікового запису.
+### Безкоштовний VPN, безкоштовні проксі й безкоштовний пошук, який їх перевіряє.<br>Один застосунок, без облікового запису.
 
-VPN: one button looks for a live server and connects when pages open through it.
+VPN: одна кнопка шукає доступний сервер і підключається, коли через нього відкриваються сторінки.
 
-Proxies: the app knows 112 public lists and keeps only the proxies that answer now.
+Проксі: застосунок знає 112 відкритих списків і залишає лише ті проксі, які відповідають зараз.
 
-Windows, macOS, Linux and Android. An iPhone connects through a computer.
+Windows, macOS, Linux і Android. iPhone підключається через комп’ютер.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&amp;color=0f9d6b" alt="версія" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&amp;color=0f9d6b" alt="завантажень" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ліцензія" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.uk.webp"><img src="../assets/screenshots/readme/connected-light.uk.webp" alt="Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.uk.webp"><img src="../assets/screenshots/readme/quick-start-found-light.uk.webp" alt="Застосунок знайшов робочі проксі й показує кнопку «Скопіювати»" width="410"></picture></a>
 
-<sub>The app with example data.</sub>
+<sub>Застосунок із прикладом даних.</sub>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Download for Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Download for Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Choose the file for a Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Download for Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Connect an iPhone, step by step"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Завантажити для Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Завантажити для Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Виберіть файл для Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Завантажити для Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Підключити iPhone: крок за кроком"></a>
 
-<sub>The files have no publisher signature yet: [how to check and open them](#check-the-file).</sub>
+<sub>У файлів ще немає підпису видавця: [як перевірити й відкрити їх](#check-the-file).</sub>
 
-[Try it in the browser](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk) · [Is it safe?](#know) · [Everything it can do](#everything) · [Guides](#guides)
+[Спробуйте в браузері](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk) · [Це безпечно?](#know) · [Усі можливості](#everything) · [Посібники](#guides)
 
 </div>
 
-> Why free? The servers belong to other people, the project has none of its own. Do not type passwords or open your bank through them.
+> Чому безкоштовно? Сервери належать іншим людям, у проєкту немає власних. Не вводьте через них паролі й не заходьте у свій банк.
 
 <a id="free-vpn"></a>
 
-## Free VPN
+## Безкоштовний VPN
 
-1. Відкрийте застосунок і виберіть **Інтернет**.
-2. Натисніть **Підключити**. Застосунок один раз запитає, чи можна користуватися безкоштовними серверами інших людей.
-3. Дочекайтеся напису **Ви підключені** або **Увімкнено, без сервера** й відкрийте сайт.
+1. Відкрийте застосунок. На комп’ютері виберіть **Інтернет**.
+2. Натисніть **Підключити** й погодьтеся на безкоштовні сервери.
+3. Дочекайтеся напису **Ви підключені**, а на телефоні — **Підключено**, і відкрийте сайт.
 
 [Як підключитися: покрокова інструкція](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN на телефоні: підключено, показано країну й швидкість" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»" width="31%"></a><br><sub>The same button on an Android phone.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN на телефоні: підключено, показано країну й швидкість" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»" width="31%"></a><br><sub>Та сама кнопка на телефоні з Android.</sub></p>
 
 <a id="free-proxies"></a>
 
-## Free proxies
+## Безкоштовні проксі
 
-1. Виберіть **Перевірка** та введіть сайт для перевірки або залиште поле порожнім.
-2. Натисніть **Знайти**. Застосунок залишить лише ті проксі, через які сайт справді відкривається.
-3. Натисніть **Скопіювати** або дайте програмі одну адресу: вона сама змінюватиме проксі.
+1. Виберіть **Перевірка** та введіть сайт, який мають відкривати проксі, або залиште поле порожнім.
+2. Натисніть **Знайти** й зачекайте, поки з’являться перші адреси.
+3. Натисніть **Скопіювати** й вставте їх у свою програму.
 
-20 working proxies were found in 4 to 5 seconds, version 3.3.3 took 10 to 31 (our measurement on a home connection).
+За 4–5 секунд знайшлося 20 робочих проксі; у версії 3.3.3 пошук тривав 10–31 секунду. (Виміряли на домашньому інтернеті.)
 
-On an Android phone: **More → Free proxies → Find proxies**.
+На телефоні Android: **Ще → Безкоштовні проксі → Знайти проксі**.
 
 [Як знайти проксі: покрокова інструкція](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html)
 
 <a id="know"></a>
 
-## Що варто знати заздалегідь
+## Це безпечно?
 
-| You use | Хто бачить, які сайти ви відкриваєте | Для чого підходить |
+| Ви користуєтеся | Хто бачить сайти, які ви відвідуєте | Для чого |
 | --- | --- | --- |
-| **Безкоштовні сервери інших людей**<br><sub>Безкоштовно</sub> | Незнайома людина, яка тримає сервер. З безкоштовним проксі або без сервера — ще й ваш інтернет-провайдер | Сайти, новини й відео. Не для паролів і банку<br>**Never:** passwords and the bank |
-| **Ваш власний проксі**<br><sub>Скільки просить продавець</sub> | Продавець і ваш інтернет-провайдер | На щодень, зі сталою адресою та вибором країни<br>**Never:** passwords without HTTPS |
-| **Ваш власний сервер, для досвідчених**<br><sub>Оренда невеликого сервера в хостингової компанії</sub> | Хостингова компанія бачить адреси сайтів і знає, хто платить | На щодень, для пошти й роботи, можна поділитися з рідними<br>**Never:** giving its link to strangers |
+| **Безкоштовні, чужі**<br><sub>Безкоштовно</sub> | Його власник, стороння людина | Сайти й відео без входу в обліковий запис<br>**Ніколи:** паролі й банківські дані |
+| **Ваш проксі**<br><sub>Ціна продавця</sub> | Продавець і Ваш провайдер | На щодень<br>**Ніколи:** паролі без HTTPS |
+| **Ваш сервер**<br><sub>Оренда сервера</sub> | Лише хостингова компанія | Пошта й облікові записи щодня<br>**Ніколи:** давати його посилання незнайомцям |
 
-Your address is not always hidden. If the screen says **On, without a server**, sites see your real one. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) rules that out. [Who sees what, in full](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
+Ваша адреса не завжди прихована. Якщо на екрані написано **Увімкнено, без сервера**, сайти бачать вашу справжню адресу. [Завжди приховувати мою адресу](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) не дає цього зробити. [Хто що бачить — докладно](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.uk.html)
 
 <details>
-<summary><b>What else to know</b></summary>
+<summary><b>Що ще варто знати</b></summary>
 
-- Жоден спосіб не працює в усіх мережах. Застосунок пробує кілька, але іноді не допомагає жоден.
-- When everything but a few sites is closed for you, nobody gets out, and neither does this app.
-- The owner of a free server or proxy can read and change pages without HTTPS.
-- Закони про VPN і заблоковані сайти різняться в різних країнах. Дізнайтеся, що дозволено там, де ви живете.
+- Жоден спосіб не працює в усіх мережах. Застосунок пробує кілька способів, але іноді не допомагає жоден.
+- Якщо для вас доступні лише кілька сайтів, ніхто не зможе вийти в інтернет — і цей застосунок теж.
+- Власник безкоштовного сервера або проксі може читати й змінювати сторінки без HTTPS.
+- Закони про VPN і заблоковані сайти в різних країнах відрізняються.
 
-Немає облікового запису, збору статистики й автоматичних звітів про збої. Посилання та результати залишаються на вашому комп’ютері. Сайти, сервери й проксі, до яких ви підключаєтеся, бачать ваші запити. [Що і де зберігається](../privacy.md)<sup>EN</sup>
+Без облікового запису, статистики використання та звітів про збої. [До чого звертається застосунок і що зберігає](../privacy.md)<sup>EN</sup>
 
 </details>
 
 <details>
-<summary><b>How to check us</b></summary>
+<summary><b>Як нас перевірити</b></summary>
 
-- GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
+- GitHub збирає файли з цього коду й підписує запис про це: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
+- Понад 18 000 автоматичних перевірок запускаються у Windows, macOS і Linux. [Переглянути результати](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Знайшли вразливість? Повідомте нам [приватно](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в публічному обговоренні.
 
-Inside is [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 20 MB.
+Усередині — [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), програма з відкритим кодом, яка забезпечує роботу VPN. Якщо встановити через pip або Docker, вона завантажиться під час першого підключення. Розмір — близько 20 МБ.
 
 </details>
 
@@ -102,7 +102,7 @@ Inside is [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-sourc
 <details>
 <summary>Windows або macOS попереджає про файл? Як перевірити й відкрити його</summary>
 
-Збірки 4.0.0 для Mac і Windows не мають підпису видавця, тому система попереджає про них. Спершу переконайтеся, що файл ніхто не підмінив: його SHA-256 — відбиток із 64 символів — має збігатися з рядком у [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона відрізняється. Збіг контрольної суми не підтверджує видавця.
+Збірки 4.0.0 для Mac і Windows не мають підпису видавця, тому система попереджає про них. Спершу переконайтеся, що файл ніхто не підмінив: його SHA-256 — відбиток із 64 символів — має збігатися з рядком у [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS). **Не відкривайте файл**, якщо контрольної суми немає або вона не збігається, чи якщо файл із невідомого Вам сайту. Збіг контрольної суми не підтверджує видавця.
 
 Замість `FILE` впишіть назву файла:
 
@@ -116,8 +116,8 @@ Linux · `sha256sum 'FILE'`
 
 | Система | Завантажити |
 | --- | --- |
-| **Android** 10 або новіший (ARM64, більшість телефонів) | [Download Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [How to install, step by step](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) · [TV, old phone, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Три способи підключитися без нашого застосунку](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html) |
+| **Android** 10 або новіший (ARM64, більшість телефонів) | [Завантажити Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-arm64.apk) · [Як установити: крок за кроком](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) · [Телевізор, старий телефон, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| **iPhone** | [Також потрібен комп’ютер: три способи, крок за кроком](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html) |
 | **Windows** (x64, майже будь-який комп’ютер) | [Інсталятор](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-setup.exe) · [Портативний ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-windows-x64-portable.zip) |
 | **Mac**, чип Apple (M1 і новіші) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-arm64.zip) |
 | **Mac**, процесор Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-4.0.0-macos-x86_64.zip) |
@@ -126,11 +126,11 @@ Linux · `sha256sum 'FILE'`
 
 [Усі файли](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/SHA256SUMS) · [Вихідний код](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/proxy-workbench-v4.0.0.tar.gz)
 
-Did it help? A star on the [project page](https://github.com/DavidVoitenko/proxy-workbench) makes the app easier to find. Everybody can see who gave one.
+Допомогло? Залиште зірочку на [сторінці проєкту](https://github.com/DavidVoitenko/proxy-workbench) — так застосунок легше знайти. Усі побачать, хто її поставив.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
 
-GitHub не відкривається? [Передайте застосунок без інтернету](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.uk.html).
+Хтось просить у вас застосунок? Надішліть посилання на цю сторінку, а не файл. [Якщо GitHub у нього не відкривається](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.uk.html)
 
 ---
 
@@ -138,54 +138,54 @@ GitHub не відкривається? [Передайте застосунок
 
 # Що вміє застосунок
 
-## Simple
+## Просто
 
-| Function | <sub>На комп’ютері</sub> | <sub>На телефоні Android</sub> |
+| Можливості | <sub>ПК</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | Відкривати заблоковані сайти однією кнопкою | ✓ | ✓ |
-| Вибрати країну | ✓ | ✓ |
-| Перевірити швидкість, надійність адреси й чи не обходить щось VPN | ✓ | ✓ |
+| Вибрати будь-яку країну з безкоштовних списків | ✓ | ✓ |
+| Перевірити швидкість, чистоту адреси й витоки | ✓ | ✓ |
 | Підключатися через власний проксі | ✓ | ✓ |
 | Знайти спосіб, який приймають сервіси ШІ | ✓ | ✓ |
-| Знайти безкоштовні проксі й перевірити їх на своїх сайтах | ✓ | ✓ |
+| Знайти безкоштовні проксі за країнами й підключитися через один із них | ✓ | ✓ |
 | Дізнатися, чому сайт не відкривається | ✓ | ✓ |
-| Залишити банк поза VPN | ✓ | ✓ |
-| Підключатися лише через сервер, який відкриває потрібні вам сайти | ✓ | ✓ |
-| Два сервери поспіль: жоден власник не бачить і вас, і сайти, які ви відкриваєте | ✓ | ✓ |
-| Відсіяти сервер незнайомця, який підмінює сайти, і не пускати через нього незашифровані сторінки | ✓ | ✓ |
-| Блокувати рекламу й стеження під час підключення | ✓ | ✓ |
-| Перевірити, чи працюють ігри й дзвінки | ✓ | ✓ |
-| Мати запас серверів для мереж, де відкриваються лише дозволені сайти | ✓ | ✓ |
+| Залишити банк та інші програми поза VPN | ✓ | ✓ |
+| Підключатися лише через сервер, який відкриває вказані вами сайти | ✓ | ✓ |
+| Два сервери поспіль: ніхто не знає і вас, і сайти, які ви відвідуєте | ✓ | ✓ |
+| Відкинути чужий сервер, який підробляє сайти | ✓ | ✓ |
+| Блокує рекламу й стеження | ✓ | ✓ |
+| Перевірити, чи працюють дзвінки та ігри | ✓ | ✓ |
+| Залишайте сервери для мереж, де відкриваються лише дозволені сайти | ✓ | ✓ |
 | Передати застосунок без інтернету | ✓ | ✓ |
 | Підключитися знову після перезапуску | ✓ | ✓ |
-| Наш застосунок для телевізора з Android TV або Google TV | – | ✓ |
+| Наш застосунок для Android TV і Google TV | – | ✓ |
 | Повернути Telegram без сервера | ✓ | – |
-| Не використовувати країни, у яких ви не хочете бути | ✓ | – |
+| Виключити країни, у яких ви не хочете бути | ✓ | – |
 | Підключити ігрову приставку, телевізор або роутер | ✓ | – |
-| Check proxies on your own site | ✓ | – |
-| Повернути всі налаштування перед видаленням застосунку | ✓ | – |
+| Перевірити проксі на власному сайті | ✓ | – |
+| Переглядати швидкість проксі й чорні списки | ✓ | – |
 
-The same and more, each function with its guide:
+Те саме й навіть більше — для кожної функції є інструкція:
 
 <details>
 <summary><b>VPN на комп’ютері</b> · <b>19</b></summary>
 
 - [Одна кнопка](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html). Застосунок сам шукає спосіб: без сервера, через безкоштовні сервери або перевірені безкоштовні проксі.
-- [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
-- [Leave out countries](../vpn/internet-connection.md)<sup>EN</sup> where you do not want to be, for example your own.
-- [Speed and a clean address](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. One button shows the speed, how sites see the address and whether anything goes past the VPN.
+- [Країна](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.uk.html). Найшвидша або будь-яка з країн у безкоштовних списках: застосунок шукатиме там сервер і перевірить, чи сайти справді бачать цю країну.
+- [Виключити країни](../vpn/internet-connection.md)<sup>EN</sup>, у яких ви не хочете бути, наприклад свою.
+- [Швидкість і чиста адреса](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.uk.html). Одна кнопка показує швидкість, як сайти бачать Вашу адресу та чи щось оминає VPN.
 - [Власний проксі](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.uk.html). Вставте рядок від продавця й натисніть **Перевірити й підключити**.
 - [Сервер перестав відповідати](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html)? Застосунок перейде на наступний робочий. Якщо ви дозволили безкоштовні сервери, це може бути один із них.
 - [Увесь комп’ютер чи браузер](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html). Один перемикач підключає всі програми. Без нього VPN працює для браузера й більшості програм.
-- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file.
+- [Приставка, телевізор або роутер](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.uk.html). Комп’ютер передає адресу PlayStation, Switch або телевізору, а роутеру — файл.
 - [Які сайти](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html). Усі, лише зі списку або всі, крім них, наприклад банку.
-- [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
-- [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
+- [Програми без VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.uk.html). Виберіть файл самої програми: зі Snap, Flatpak та AppImage це не працює. На Mac із macOS 27 натомість укажіть сайти.
+- [Блокувати рекламу й трекери](../vpn/internet-connection.md)<sup>EN</sup>. Спочатку вимкнено. Реклама у відео може залишитися.
 - [Завжди приховувати мою адресу](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html). Застосунок пропускатиме способи без сервера. Без **Увесь комп’ютер** дзвінки в браузері й деякі програми все одно можуть обходити VPN.
-- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
-- [Double protection](../vpn/double-protection.md)<sup>EN</sup>. Two servers in a row in two countries: nobody on the way knows both you and your sites. It is slower.
+- [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Безкоштовний сервер, який підмінює сертифікат або змінює сторінку, буде відхилено, а незашифровані сторінки через нього не відкриватимуться.
+- [Подвійний захист](../vpn/double-protection.md)<sup>EN</sup>. Два сервери поспіль у двох країнах: ніхто на шляху не знає і вас, і сайти, які ви відвідуєте. Це повільніше.
 - [Не виходити в інтернет, якщо VPN від’єднався](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html). Спочатку вимкнено. Тоді сайти в браузері чекатимуть на VPN, а не відкриватимуться напряму. Щоб це діяло для всіх програм, увімкніть також **Увесь комп’ютер**.
-- [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
+- [Сповіщення про втрату з’єднання](../vpn/internet-connection.md)<sup>EN</sup>, навіть коли сторінку закрито.
 - [Підключення після перезапуску](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.uk.html). Повідомлення знову працюють без сервера й облікового запису.
 - [Чому сайт не відкривається](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.uk.html). Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
@@ -195,13 +195,13 @@ The same and more, each function with its guide:
 <details>
 <summary><b>Проксі</b> · <b>8</b></summary>
 
-- [Free lists](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). **Find** reads 13 lists chosen for a quick start. Tick **All enabled sources** under **More settings**, and it reads all 112. You can add your own.
+- [Безкоштовні списки](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). **Знайти** читає 13 списків, вибраних для швидкого початку. Позначте **Усі ввімкнені джерела** в розділі **Ще налаштування** — і застосунок читатиме всі 112. Можна додати власні.
 - [Ваші проксі в будь-якому вигляді](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.uk.html). Вставте рядок, таблицю, повідомлення від продавця або посилання.
 - [VPN через безкоштовні проксі](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.uk.html). Застосунок підключається, лише якщо через проксі відкриваються потрібні вам сайти.
 - [Перевірка на ваших сайтах](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.uk.html). Справжні запити, скільки треба разів, із потрібною вам відповіддю.
-- [Response time](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> of every proxy that works, with each search.
-- [Country](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> after one free download of the country database on the page **Sources**.
-- [Speed and black lists](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> with the button **Check speed and cleanliness**. Or tick **Only fast** or **Only clean** before the search.
+- [Час відповіді](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> кожного робочого проксі під час кожного пошуку.
+- [Країна](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> після одного безкоштовного завантаження бази країн зі сторінки **Джерела**.
+- [Швидкість і чорні списки](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.uk.html) за допомогою кнопки **Перевірити швидкість і чистоту**. Або перед пошуком позначте **Лише швидкі** чи **Лише чисті**.
 - [Причини](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Пояснюється кожна помилка: немає відповіді, неправильний пароль, відмова сайту та інше.
 
 </details>
@@ -209,21 +209,21 @@ The same and more, each function with its guide:
 <details>
 <summary><b>Android</b> · <b>16</b></summary>
 
-- [Та сама кнопка на телефоні](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Наш застосунок, без комп’ютера й облікового запису.
-- [Countries](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one or any country of the free lists.
-- [Check the connection](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>. Speed, a clean address and leaks.
-- [AI services](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.uk.html). The app looks for a server that ChatGPT, Claude, Gemini and others accept.
-- [Free proxies](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). Up to 30 that work now, by country. Copy them or connect through one.
-- [Які програми використовують VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Банк та інші програми можна залишити поза ним.
+- [Та сама кнопка на телефоні](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Власний застосунок, без комп’ютера й облікового запису, 18 мовами.
+- [Країни](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.uk.html). Найшвидша або будь-яка країна з безкоштовних списків.
+- [Перевірити підключення](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.uk.html). Швидкість, чистота адреси й витоки.
+- [Сервіси ШІ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.uk.html). Застосунок шукатиме сервер, який підходить для ChatGPT, Claude, Gemini та інших сервісів.
+- [Безкоштовні проксі](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html). До 30 робочих зараз, із зазначенням країни. Скопіюйте їх або підключіться через один із них.
+- [Які застосунки використовують VPN](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Усі, крім вибраних, наприклад банку, або лише вибрані.
 - [Ваш власний проксі](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Вставте рядок від продавця або відскануйте код.
-- [Double protection](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Two servers in two countries: the first knows you and not the sites, the second the other way round.
-- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. While you are connected the app goes on checking the certificates of well-known sites and drops a server that forges them.
+- [Подвійний захист](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html). Два сервери в різних країнах: перший знає вас, але не сайти; другий — навпаки.
+- [Захист від чужих серверів](../vpn/strangers-servers.md)<sup>EN</sup>. Поки ви підключені, застосунок і далі перевіряє сертифікати відомих сайтів і відкидає сервер, який їх підробляє.
 - [Сайт не відкривається?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) Телефон сам знайде причину.
-- [Sites that must open](../phone/phone-extras.md)<sup>EN</sup>. Name up to four, and the app takes only a server that opens them all.
-- [Block ads and trackers](../phone/phone-extras.md)<sup>EN</sup>. The list comes with the app. Ads inside videos may stay.
-- [Calls and games](../phone/phone-extras.md)<sup>EN</sup>. After connecting, the app says whether they get through this server.
-- [A button in the quick settings](../phone/phone-extras.md)<sup>EN</sup>. One tap turns the VPN on and off.
-- [Android TV and Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. The same app, with the remote.
+- [Сайти, які мають відкриватися](../phone/phone-extras.md)<sup>EN</sup>. Вкажіть до чотирьох сайтів, і застосунок вибере лише сервер, який відкриває їх усі.
+- [Блокуйте рекламу й стеження](../phone/phone-extras.md)<sup>EN</sup>. Список уже є в застосунку. Реклама у відео може залишитися.
+- [Дзвінки та ігри](../phone/phone-extras.md)<sup>EN</sup>. Після підключення застосунок повідомить, чи працюють вони через цей сервер.
+- [Кнопка в швидких налаштуваннях](../phone/phone-extras.md)<sup>EN</sup>. Один дотик вмикає або вимикає VPN.
+- [Android TV і Google TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. Той самий застосунок, керувати можна пультом.
 - [Поділитися з близькою людиною](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.uk.html). Застосунок можна передати з телефона на телефон навіть без інтернету.
 
 </details>
@@ -248,7 +248,7 @@ The same and more, each function with its guide:
 <details>
 <summary><b>Мережі, де відкриваються лише дозволені сайти</b> · <b>2</b></summary>
 
-- [Перевірте](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html), чи така у вас мережа. Поки що застосунок знає дозволені сайти лише однієї країни. В інструкції показано, як перевірити це вручну.
+- [Перевірка](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html). Дізнайтеся, чи Ваша мережа одна з таких. Наразі застосунок знає дозволені сайти кількох країн. У посібнику показано, як перевірити вручну.
 - [Запас](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html). Поки мережа ще відкрита, застосунок збереже до 200 робочих серверів на той день, коли завантажити вже нічого не можна буде.
 
 Ніхто не може гарантувати вихід із такої мережі. Усе залежить від оператора й регіону та змінюється щодня.
@@ -267,13 +267,13 @@ The same and more, each function with its guide:
 <details>
 <summary><b>Зручність і приватність</b> · <b>7</b></summary>
 
-- 12 мов, темна й світла теми.
-- [All tools on one page](../program/all-tools.md)<sup>EN</sup>, with a search for what you want to do.
+- 12 мов на комп’ютері, 18 на телефоні, темна й світла теми.
+- [Усі інструменти на одній сторінці](../program/all-tools.md)<sup>EN</sup>, з пошуком потрібної дії.
 - [Застосунок оновлюється сам](../program/auto-update.md)<sup>EN</sup> з GitHub і спершу перевіряє файл. На Mac останній крок за вами, а Android може попросити підтвердження. Це можна вимкнути.
 - Без облікового запису й без статистики використання.
 - [Ваші посилання й результати залишаються на комп’ютері](../privacy.md)<sup>EN</sup>, в одній папці з налаштуваннями.
-- [Перехід на інший комп’ютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.uk.html). Закрийте застосунок і самі скопіюйте всю папку даних. Вбудована копія не містить ваших посилань VPN, власних серверів і збережених проксі.
-- [Remove everything](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.uk.html). One button gives the computer its own settings back and checks that.
+- [Перенесення на інший комп’ютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.uk.html). Один файл із паролем збереже Ваші сервери, налаштування й списки.
+- [Видалити все](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.uk.html). Одна кнопка повертає комп’ютеру його попередні налаштування й перевіряє це.
 
 </details>
 
@@ -281,18 +281,18 @@ The same and more, each function with its guide:
 
 ## Для досвідчених
 
-You do not need this to begin.
+Щоб почати, це не потрібно.
 
 <details>
-<summary><b>Your own server, Tor and other ways</b> · <b>11</b></summary>
+<summary><b>Власний сервер, Tor та інші способи</b> · <b>11</b></summary>
 
 - [Підключити власний сервер](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.uk.html). Посилання й підписки: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard і AmneziaWG.
-- [A safe VPN of your own](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. Which server to rent, where, what it costs and what to press after that.
+- [Безпечний власний VPN](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.uk.html). Який сервер орендувати, де, скільки це коштує і що натискати далі.
 - [Новий сервер за один раз](https://davidvoitenko.github.io/proxy-workbench/start/own-server.uk.html). Орендуйте сервер із Debian або Ubuntu. Застосунок покаже всі зміни й налаштує його.
 - [Поділитися інтернетом](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.uk.html). Близька людина виходить в інтернет через ваш комп’ютер; денний ліміт задаєте ви.
 - [Власний вхідний сервер](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.uk.html). Сім кроків — і адресу перевірять, перш ніж ви заплатите за решту.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. On a computer it needs Tor Browser, on Android it is inside the app. With bridges for networks that block Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>, on a computer and on Android, after you accept the terms of Cloudflare.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. На комп’ютері потрібен Tor Browser, на Android Tor уже в застосунку. Є мости для мереж, які блокують Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> на комп’ютері й Android, якщо погодитеся з умовами Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Працює з консольним клієнтом Psiphon і його файлом налаштувань, які ви маєте принести самі.
 - [Коли більше нічого не проходить](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Тунель через DNS або сервер для дзвінків (TURN).
 - [Допомогти незнайомим людям підключитися до Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Ваш комп’ютер передає зашифрований трафік у вибраний вами час.
@@ -301,7 +301,7 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>The VPN in detail</b> · <b>5</b></summary>
+<summary><b>VPN докладно</b> · <b>5</b></summary>
 
 - [Сайти, які мають відкриватися](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html). Укажіть до восьми сайтів — застосунок підключиться лише способом, який відкриває їх усі.
 - [Меню біля годинника](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) на Mac. У Windows спершу ввімкніть **Розширений режим**, потім **Як це працює → Тловий шар → Показувати піктограму в системному лотку** й натисніть **Застосувати**.
@@ -312,10 +312,10 @@ You do not need this to begin.
 </details>
 
 <details>
-<summary><b>Checks of proxies in detail</b> · <b>7</b></summary>
+<summary><b>Докладна перевірка проксі</b> · <b>7</b></summary>
 
-- [Many proxies of your own](../proxies/own-proxies.md)<sup>EN</sup>. Paste the whole list from the seller. The address can change every few minutes, and each browser profile can have one of its own.
-- [Анонімність](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Перевірте, чи передає проксі сайту вашу справжню адресу.
+- [Багато власних проксі](../proxies/own-proxies.md)<sup>EN</sup>. Вставте весь список від продавця. Адреса може змінюватися кожні кілька хвилин, а в кожному профілі браузера може бути своя.
+- [Анонімність](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. У розділі **Розширений режим** перевірте, чи проксі передає сайту Вашу справжню адресу.
 - [Підроблені сертифікати](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.uk.html). Застосунок відкине проксі, якщо помітить, що той підмінює сертифікат перевіреного сайту.
 - [Історія](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Попередні перевірки зберігаються — видно, які проксі працюють довше.
 - [Розклад](../automation/schedule-cli.md)<sup>EN</sup>. Застосунок повторює перевірки у заданий час, зокрема на домашньому сервері.
@@ -354,53 +354,53 @@ You do not need this to begin.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Локальний сервер для ШІ-агентів. Він лише читає, доки ви не дозволите більше.
 - [n8n](../automation/n8n.md)<sup>EN</sup>. Вузли спільноти `n8n-nodes-proxy-workbench`.
 - [Docker](../automation/docker.md)<sup>EN</sup>. Перевірки, API і шлюз на сервері або NAS.
-- [A Linux server without a screen](../vpn/linux-server.md)<sup>EN</sup>. A VPN for the whole server over SSH, and a start together with the system.
+- [Сервер Linux без екрана](../vpn/linux-server.md)<sup>EN</sup>. VPN для всього сервера через SSH і запуск разом із системою.
 - [Розширення для браузера](../automation/browser-extension.md)<sup>EN</sup> для Chrome і Firefox. Також є готові файли для [Home Assistant](../automation/home-assistant.md)<sup>EN</sup>, [Grafana](../gateway/group-metrics.md)<sup>EN</sup> та [Crawlee](../automation/crawlee.md)<sup>EN</sup>.
 - [Командний рядок](../program/guide.md)<sup>EN</sup>. Майже все працює і в терміналі: `proxy-workbench --help` з пакетом Python, `proxy-workbench-cli --help` з інсталятором для Windows.
 
 </details>
 
 <details>
-<summary><b>Why not just take a list from GitHub?</b></summary>
+<summary><b>Чому б просто не взяти список із GitHub?</b></summary>
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.uk.webp"><img src="../assets/screenshots/readme/proxies-light.uk.webp" alt="The page Proxies: twenty addresses, each with its country, its kind and how fast it answers" width="100%"></picture></a><br><sub>Example data.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.uk.webp"><img src="../assets/screenshots/readme/proxies-light.uk.webp" alt="Сторінка «Проксі»: двадцять адрес, для кожної вказано країну, тип і швидкість відповіді" width="100%"></picture></a><br><sub>Приклад даних.</sub></p>
 
-The addresses are the same, the app reads such lists too. The check is different.
+Адреси ті самі, застосунок теж читає такі списки. Перевірка інша.
 
-|  | A ready-made list | The app |
+|  | Готовий список | Застосунок |
 | --- | --- | --- |
-| **When** | When the file was made: minutes, hours or days ago | Now, after you press **Find** |
-| **From where** | The computer of its author | Your computer and your network |
-| **On what** | A site of the author’s choice, if any | The site that you type |
-| **One dies** | Your script gets an error | The gateway takes the next one |
+| **Коли** | Коли створено файл: кілька хвилин, годин або днів тому | Тепер, після натискання **Знайти** |
+| **Звідки** | Комп’ютер автора | Ваш комп’ютер і ваша мережа |
+| **Що саме** | Сайт на вибір автора, якщо є | Сайт, який Ви вводите |
+| **Один перестає працювати** | Скрипт видає помилку | Шлюз бере наступний |
 
-Many free proxies die within minutes. Search right before you need them.
+Багато безкоштовних проксі перестають працювати за кілька хвилин. Шукайте їх безпосередньо перед тим, як вони знадобляться.
 
-**What you learn about every proxy**
+**Що ви дізнаєтеся про кожен проксі**
 
-- **With every search:** whether it opens your site, how fast it answers, and the reason when it fails.
-- **With one more button,** **Check speed and cleanliness:** the speed in Mbit/s and whether black lists name the address.
-- **After one free download:** the country of every proxy. The **Country database** is on the page **Sources**.
-- **In Advanced mode:** whether the proxy passes your own address on, and whether public spam lists (DNSBL) name it.
+- **Під час кожного пошуку:** чи відкривається ваш сайт, як швидко надходить відповідь і чому не вдалося підключитися.
+- **Ще однією кнопкою** можна **Перевірити швидкість і чистоту**: швидкість у Мбіт/с і чи є адреса в чорних списках.
+- **Після одного безкоштовного завантаження:** країна кожного проксі. **База країн** — на сторінці **Джерела**.
+- **У розширеному режимі:** чи передає проксі вашу адресу далі та чи є він у відкритих списках спаму (DNSBL).
 
 </details>
 
 <details>
-<summary><b>For your script</b></summary>
+<summary><b>Для вашого скрипту</b></summary>
 
 ```sh
-# one checked proxy from the running app
+# один перевірений проксі з запущеного застосунку
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
 
-# five proxies that open your site, then stop (Python package)
+# п’ять проксі, які відкриють Ваш сайт, а потім зупиняться (пакет Python)
 proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal
 ```
 
-Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind it. [How to do it](https://davidvoitenko.github.io/proxy-workbench/start/one-address.uk.html) · [API, MCP, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.uk.html)
+Або введіть одну адресу, `127.0.0.1:8899`, і застосунок змінюватиме проксі за нею. [Як це зробити](https://davidvoitenko.github.io/proxy-workbench/start/one-address.uk.html) · [API, MCP, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.uk.html)
 
 </details>
 
-[Every single function, one line each](../program/functions.md)<sup>EN</sup>
+[Усі функції, кожна в окремому рядку](../program/functions.md)<sup>EN</sup>
 
 <a id="guides"></a>
 
@@ -408,36 +408,36 @@ Or enter one address, `127.0.0.1:8899`, and the app changes the proxies behind i
 
 Не знаєте, з чого почати? [Чотири запитання підкажуть потрібну сторінку](https://davidvoitenko.github.io/proxy-workbench/start/choose.uk.html).
 
-Pages marked EN are in English.
+Сторінки з позначкою EN — англійською.
 
-- **Open sites:** [on this computer](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) · [on Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) · [on an iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html) · [choose a country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup> · [through my own proxy](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.uk.html) · [AI services](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.uk.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.uk.html) · [for the whole computer](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html) · [one program](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [a TV, a console or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- **Відкрити сайти:** [на цьому комп’ютері](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) · [на Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uk.html) · [на iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.uk.html) · [вибрати країну](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.uk.html) · [через власний проксі](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.uk.html) · [сервіси ШІ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.uk.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.uk.html) · [на всьому комп’ютері](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.uk.html) · [в одній програмі](https://davidvoitenko.github.io/proxy-workbench/start/one-program.uk.html) · [на телевізорі, приставці або роутері](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.uk.html)
 - **Проксі:** [знайти безкоштовні](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html) · [підключитися через них](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.uk.html) · [перевірити список](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.uk.html) · [одна адреса для програми](https://davidvoitenko.github.io/proxy-workbench/start/one-address.uk.html) · [скрипти, ШІ-агенти, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.uk.html)
 - **Передати застосунок:** [без інтернету](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.uk.html)
-- **Trouble:** [it does not work](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.uk.html) · [a site does not open](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.uk.html) · [is this server any good?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [only a few sites open](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html) · [move to a new computer](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.uk.html) · [remove the app](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.uk.html)
-- **For experienced people:** [a VPN of your own: what to buy](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [your own server](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.uk.html) · [a new server](https://davidvoitenko.github.io/proxy-workbench/start/own-server.uk.html) · [your own entry server](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.uk.html) · [share your internet](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.uk.html)
+- **Проблеми:** [не працює](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.uk.html) · [сайт не відкривається](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.uk.html) · [чи годиться цей сервер?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.uk.html) · [відкриваються лише деякі сайти](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.uk.html) · [перехід на новий комп’ютер](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.uk.html) · [видалення застосунку](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.uk.html)
+- **Для досвідчених:** [власний VPN: що придбати](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.uk.html) · [власний сервер](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.uk.html) · [новий сервер](https://davidvoitenko.github.io/proxy-workbench/start/own-server.uk.html) · [власний вхідний сервер](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.uk.html) · [поділіться інтернетом](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.uk.html)
 
 [Посібник користувача](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Усі документи](https://davidvoitenko.github.io/proxy-workbench/guides.uk.html) · [Сайт](https://davidvoitenko.github.io/proxy-workbench/index.uk.html)
 
 <a id="where-it-works"></a>
 
-## Where it works
+## Де працює
 
-No table yet: it needs five answers about the same kind of network in one country.
+Таблиці ще немає: для неї потрібно п’ять відповідей про однаковий тип мережі в одній країні.
 
-[Tell us about yours](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): four questions, two minutes. What you write on GitHub is public. If that can harm you, do not write.
+[Розкажіть про свій випадок](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): чотири запитання, дві хвилини. Усе, що Ви пишете на GitHub, бачать усі. Якщо це може Вам зашкодити, не пишіть.
 
 <a id="help"></a>
 
-## Help in 5 minutes
+## Допомогти за 5 хвилин
 
-- **1 minute.** [Vote for what comes next](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): press the arrow beside an idea.
-- **2 minutes.** [Tell whether it works in your network](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): the country, the kind of network and what helped.
-- **5 minutes.** [Correct a clumsy phrase](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) in your language.
-- **5 minutes.** [Send a list](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) of free proxies or servers that you have found or keep yourself.
+- **Одна хвилина.** [Проголосуйте за наступну функцію](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): натисніть стрілку біля ідеї.
+- **2 хвилини.** [Розкажіть, чи працює у вашій мережі](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): країна, тип мережі та що допомогло.
+- **5 хвилин.** [Виправте незграбне формулювання](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=translation.yml) своєю мовою.
+- **5 хвилин.** [Надішліть список](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=list.yml) безкоштовних проксі або серверів, які Ви знайшли чи підтримуєте самі.
 
-Розкажіть, що працює у вашій країні, а що ні: [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), будь-якою мовою. Хочете писати код? Виберіть завдання з міткою [good first issue](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue): у кожному вказано файли й спосіб перевірки. Кроки описано в [CONTRIBUTING.md](../contributing/CONTRIBUTING.uk.md).
+Є більше часу? У [простому завданні для початківців](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) вказано файли, кроки й перевірку. [Як почати](../contributing/CONTRIBUTING.uk.md) · [Обговорення](https://github.com/DavidVoitenko/proxy-workbench/discussions) будь-якою мовою
 
-Дякуємо всім, хто допоміг:
+Допомогли:
 
 <a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
 <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
@@ -460,7 +460,7 @@ No table yet: it needs five answers about the same kind of network in one countr
 
 ## Для розробників
 
-A service in Python on your own computer with a web page, data in SQLite, Mihomo for the VPN. The Android app is separate: Java and an engine in Go.
+Сервіс на Python працює на вашому комп’ютері: вебсторінка, дані в SQLite, Mihomo для VPN. Застосунок для Android окремий: Java та рушій на Go.
 
 ```mermaid
 flowchart LR
@@ -476,19 +476,19 @@ Python 3.11 або новіший, локальний вебінтерфейс �
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
-## What is where
+## Що де лежить
 
-- [`proxy_workbench`](../../proxy_workbench): The app for the computer, in Python
-- [`frontend`](../../frontend): Its pages, before they are built
-- [`native`](../../native): The Android app and the Mac app
-- [`docs`](..): Guides, this website and the translations
-- [`packaging`](../../packaging): How the files for download, the demo and this page are made
-- [`integrations`](../../integrations): n8n, Home Assistant, Grafana, browsers and others
-- [`examples`](../../examples): Files to copy and change
-- [`tests`](../../tests): What runs before every version
+- [`proxy_workbench`](../../proxy_workbench): Застосунок для комп’ютера, написаний на Python
+- [`frontend`](../../frontend): Його сторінки до збирання
+- [`native`](../../native): Застосунок для Android і застосунок для Mac
+- [`docs`](..): Інструкції, цей сайт і переклади
+- [`packaging`](../../packaging): Як створюються файли для завантаження, демо та ця сторінка
+- [`integrations`](../../integrations): n8n, Home Assistant, Grafana, браузери та інші
+- [`examples`](../../examples): Файли, які можна скопіювати й змінити
+- [`tests`](../../tests): Що запускається перед кожною версією
 
 <a id="license"></a>
 
 ## Ліцензія
 
-Code of the program: [MIT](../../LICENSE). The Android app as a whole: [GPL-3.0](../../native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](../../THIRD_PARTY_NOTICES.md)
+Код програми: [MIT](../../LICENSE). Застосунок Android загалом: [GPL-3.0](../../native/android-vpn/LICENSE), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](../../THIRD_PARTY_NOTICES.md)

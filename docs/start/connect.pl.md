@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Otwórz zablokowane strony jednym przyciskiem"
-description: "Naciśnij Połącz. Aplikacja sama znajdzie działający sposób, bezpłatnie i bez konta."
+description: "Naciśnij Połącz. Aplikacja poszuka działającego sposobu, bezpłatnie i bez konta."
 entrance: open
 order: 1
 ---
@@ -17,12 +17,12 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Zobaczysz duży okrągły przycisk.
-2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o bezpłatne serwery.
-3. Naciśnij **Rozumiem, połącz**. Wolisz z nich nie korzystać? Naciśnij **Tylko bez cudzych serwerów**. Aplikacja będzie wtedy miała mniej sposobów do wypróbowania.
-4. Poczekaj, zwykle krócej niż minutę. Zobaczysz komunikat **Szukamy serwera** i kolejne etapy wyszukiwania. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.
-5. Gdy zobaczysz **Połączono** albo **Włączone, bez serwera**, otwórz stronę, która wcześniej się nie otwierała.
-6. Gdy skończysz, naciśnij **Rozłącz**.
+1. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Naciśnij **Połącz**. Za pierwszym razem aplikacja zapyta o darmowe serwery: naciśnij **Rozumiem, połącz** albo **Tylko bez cudzych serwerów**, jeśli chcesz z nich zrezygnować.
+3. Poczekaj, zwykle krócej niż minutę.
+4. Gdy zobaczysz **Połączono** albo **Włączone, bez serwera**, otwórz stronę, która wcześniej się nie otwierała.
+5. Gotowe? Naciśnij **Rozłącz**.
+
 
 ![Aplikacja jest połączona: duży okrągły przycisk, kraj i prędkość](../assets/screenshots/open/connected.webp)
 
@@ -31,11 +31,11 @@ To darmowy VPN na komputer. Naciśnij jeden przycisk, a aplikacja sama poszuka d
 ## Jeśli się nie udało
 
 - **„Jeszcze nie”.** Internet działa, ale ta sieć zablokowała wszystkie sposoby znalezione przez aplikację. Naciśnij **Spróbuj ponownie**.
-- **Nie pomogło.** Połącz się z inną siecią Wi-Fi albo z hotspotem telefonu i naciśnij **Spróbuj ponownie**.
-- **„Ta sieć wymaga najpierw zalogowania lub płatności”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Aplikacja sama wznowi wyszukiwanie.
+- **Nie pomogło.** Zostaw aplikację otwartą i połącz się z inną siecią Wi-Fi albo z hotspotem telefonu. Przez pół godziny aplikacja będzie ponawiać wyszukiwanie. Nic się nie dzieje? Naciśnij **Spróbuj ponownie**.
+- **„Ta sieć wymaga najpierw zalogowania lub opłaty”.** Otwórz dowolną stronę w przeglądarce i wykonaj te czynności. Wyszukiwanie będzie kontynuowane automatycznie.
 - **Nic nie pomaga.** Spróbuj ponownie później albo połącz się z inną siecią. Darmowe serwery pojawiają się i znikają. Jeśli masz kupione proxy, [połącz się przez nie](own-proxy.pl.md).
-- **Nie można pobrać brakującego składnika.** Naciśnij przycisk ponownie. Pobieranie będzie kontynuowane od miejsca, w którym się zatrzymało.
-- **Jedna strona nadal się nie otwiera.** Naciśnij **Strona się nie otwiera?** i [wpisz jej adres](site-does-not-open.pl.md).
+
+- **Jedna strona nadal się nie otwiera.** Naciśnij **Wszystkie sposoby i ustawienia**, potem **Sprawdź, dlaczego strona się nie otwiera**, i [wpisz jej adres](site-does-not-open.pl.md).
 - **Jeden program nie korzysta z VPN.** Włącz [**Cały komputer**](whole-computer.pl.md).
 - **Bank nie działa.** Na czas korzystania z niego naciśnij **Rozłącz** albo [pozwól bankowi omijać VPN](whole-computer.pl.md#tylko-niektóre-strony).
 - **Po awarii zniknął internet.** Uruchom aplikację ponownie. [Dowiedz się więcej](it-does-not-work.pl.md#internet-całkiem-zniknął).

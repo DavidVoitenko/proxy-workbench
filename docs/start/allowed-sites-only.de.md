@@ -1,19 +1,21 @@
 ---
 layout: guide
 lang: de
-title: "Es öffnen sich nur erlaubte Webseiten"
-description: "Finden Sie heraus, ob Ihr Netz nur bestimmte Webseiten durchlässt und was Sie noch versuchen können."
+title: "Es öffnen sich nur erlaubte Websites"
+description: "Finden Sie heraus, ob Ihr Netz nur bestimmte Websites durchlässt und was Sie noch versuchen können."
 entrance: open
 order: 10
 ---
 
-# Es öffnen sich nur erlaubte Webseiten
+# Es öffnen sich nur erlaubte Websites
 
 [English](allowed-sites-only.md)
 
-In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Beispiel von Banken, Behörden und einigen großen Firmen. Andere Seiten bleiben stumm. Auch gewöhnliche Server sind nicht erreichbar. Das kommt besonders häufig in Mobilfunknetzen vor.
+In manchen Netzen öffnen sich nur Websites aus einer genehmigten Liste, zum Beispiel von Banken, Behörden und einigen großen Firmen. Andere Seiten bleiben stumm. Auch gewöhnliche Server sind nicht erreichbar. Das kommt besonders häufig in Mobilfunknetzen vor.
 
 **Niemand kann versprechen, dass Sie aus so einem Netz herauskommen. Auch diese App nicht.** Es hängt vom Anbieter und von der Region ab und kann sich innerhalb eines Tages ändern.
+
+Wenn bis auf wenige Seiten alles gesperrt ist, kommt niemand heraus.
 
 **Diesen Knopf brauchen Sie: Prüfen, ob hier nur erlaubte Webseiten laden**
 
@@ -22,10 +24,10 @@ In manchen Netzen öffnen sich nur Webseiten aus einer genehmigten Liste, zum Be
 Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem Handy. Sie brauchen keinen Computer.
 
 1. Schalten Sie das WLAN und jedes andere VPN aus. Das Handy nutzt jetzt das mobile Internet.
-2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Hilfe** und **Eine Seite öffnet sich nicht?**
+2. Öffnen Sie die App und tippen Sie auf **Mehr**, dann auf **Eine Seite öffnet sich nicht?**
 3. Öffnen Sie **Mehr erfahren** und tippen Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden**.
 4. Lesen Sie die Antwort.
-   - **„Andere Webseiten laden auch. Dieses Netz hat keine Liste erlaubter Seiten“**. Tippen Sie auf **Start** und **Verbinden**. Das genügt.
+   - **„Andere Websites laden auch. Dieses Netz hat keine Liste erlaubter Seiten“**. Tippen Sie auf **Start** und **Verbinden**. Das genügt.
    - **„In diesem Netz öffnen sich gerade nur erlaubte Seiten. Versuchen Sie ein anderes Netz, etwa das WLAN zu Hause“**. Weiter mit Schritt 5.
    - **Keine eindeutige Antwort.** Prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und tippen Sie auf **Verbinden**.
@@ -37,15 +39,15 @@ Unsere App [Workbench VPN](phone-android.de.md) prüft das Netz direkt auf dem H
 
 1. Schalten Sie am Handy das WLAN und jedes VPN aus. Schalten Sie dann den Hotspot ein (beim iPhone heißt er **Persönlicher Hotspot**). Verbinden Sie den Computer damit. Er nutzt jetzt das mobile Internet.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Klicken Sie auf **Eine Seite öffnet sich nicht?**
+3. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Herausfinden, warum sich eine Seite nicht öffnet**.
 4. Klicken Sie auf **Prüfen, ob hier nur erlaubte Webseiten laden** und lesen Sie die Antwort.
    - **„Dieses Netz hat keine Liste erlaubter Seiten.“** Eine [Verbindung mit einem Knopf](connect.de.md) genügt.
-   - **„In diesem Netz öffnen sich derzeit nur Webseiten aus einer genehmigten Liste.“** Weiter mit Schritt 5.
-   - **Keine eindeutige Antwort.** Bisher kennt die App die erlaubten Webseiten nur für ein Land. In anderen Ländern prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
+   - **„In diesem Netz öffnen sich derzeit nur Websites aus einer genehmigten Liste.“** Weiter mit Schritt 5.
+   - **Keine eindeutige Antwort.** Bisher kennt die App die zugelassenen Websites aus drei Ländern. In anderen Ländern prüfen Sie es selbst: Wenn Ihre Bankseite öffnet, `wikipedia.org` und `github.com` aber nicht, fahren Sie mit Schritt 5 fort.
 5. Verbinden Sie sich mit einem anderen Netz, zum Beispiel mit dem WLAN zu Hause, und klicken Sie auf **Verbinden**. Beim Internet zu Hause gibt es so eine Liste oft nicht.
 6. Sie haben kein anderes Netz? Klicken Sie hier auf **Verbinden**. Die App versucht es mit den Servern, die sie vorher gespeichert hat.
 
-<img src="../assets/screenshots/open/allowed-check.webp" alt="Die Antwort auf die Prüfung, ob es eine Liste erlaubter Webseiten gibt" width="440">
+<img src="../assets/screenshots/open/allowed-check.webp" alt="Die Antwort auf die Prüfung, ob es eine Liste erlaubter Websites gibt" width="440">
 
 Sie haben ein iPhone und keinen Computer zur Hand? Wenn sich Ihre Bank am Handy öffnet, `wikipedia.org` und `github.com` aber nicht, sieht das nach so einer Liste aus.
 

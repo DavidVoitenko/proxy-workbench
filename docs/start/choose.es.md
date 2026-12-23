@@ -24,6 +24,10 @@ Elija la opción que más se parezca a su caso. Cada página tiene unos pocos pa
 - **ChatGPT y otros servicios de IA:** [busque una dirección que acepten](ai-services.es.md).
 - **Telegram:** [recupere los mensajes](telegram.es.md).
 - **En todos los programas o solo para algunos sitios:** [elija qué pasa por la VPN](whole-computer.es.md).
+- **Solo en un programa, o en todos menos uno:** [pase un programa por la VPN](one-program.es.md).
+- **Un televisor, una consola o toda la casa:** [lleve allí la VPN](tv-console-router.es.md).
+- **Un país concreto:** [elija un país](choose-country.es.md).
+- **¿Es bueno este servidor?** [Compruebe la velocidad y la dirección](check-connection.es.md).
 
 
 ## 2. Necesito proxies, no una VPN

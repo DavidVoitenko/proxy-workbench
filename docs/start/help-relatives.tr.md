@@ -37,7 +37,7 @@ Daveti grup sohbetinde paylaşmayın; davete sahip olan herkes internetinizi kul
 2. Davetin tamamını yapıştırıp **Ekle** düğmesine basın.
 3. İlk sayfaya dönüp **Bağlan** düğmesine basın.
 
-Android telefonda **Daha fazla**, ardından **Kendi proxy’m** düğmesine basıp daveti yapıştırın. iPhone'da [üçüncü yolu](phone-iphone.tr.md#3-kendi-proxym) izleyin. Uygulaması yok ve indirecek yeri de yok mu? [İnternet olmadan paylaşın](without-internet.tr.md).
+Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** düğmesine basıp daveti yapıştırın. iPhone'da [üçüncü yolu](phone-iphone.tr.md#3-kendi-proxym) izleyin. Uygulaması yok ve indirecek yeri de yok mu? [İnternet olmadan paylaşın](without-internet.tr.md).
 
 ## İşe yaramadıysa
 

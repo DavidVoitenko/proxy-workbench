@@ -27,7 +27,7 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 
 ## Su un telefono
 
-- **Android:** in [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Il mio proxy**. Incolla la riga e tocca **Verifica e connetti**.
+- **Android:** in [Workbench VPN](phone-android.it.md), tocca **Altro**, poi **Il mio server o proxy**. Incolla la riga e tocca **Verifica e connetti**.
 - **iPhone:** aggiungi il proxy sul computer, poi [passalo con un codice](phone-iphone.it.md#3-con-il-mio-proxy).
 
 ## Uno o più indirizzi
@@ -47,4 +47,4 @@ Hai comprato un proxy: il venditore ti ha mandato un indirizzo, una porta, un no
 - **SOCKS4.** La VPN non può usare questo vecchio tipo. Chiedi al venditore un SOCKS5.
 - **Un sito rifiuta l’indirizzo.** Molte persone usano lo stesso proxy. Chiedi un altro indirizzo.
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

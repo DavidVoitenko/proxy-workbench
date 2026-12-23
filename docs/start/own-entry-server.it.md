@@ -27,11 +27,11 @@ Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [
 2. **Un server all’estero.** Scegli il server all’estero e premi **Continua**.
 3. **A nome di chi è il server.** Leggi l’avviso. Prosegui solo se accetti: seleziona **Capisco che il provider sa chi sono** e premi **Continua**.
 4. **Noleggia un server nel paese.** Ordina il più economico, pagando a ore. L’app mostra una riga che inizia con `ssh-ed25519`: incollala dove ti viene chiesta una chiave SSH. Scrivi l’indirizzo del nuovo server e premi **Continua**.
-5. **Verifica l’indirizzo.** Collega di nuovo il telefono all’hotspot e premi **Verifica da questo computer**. Questa verifica è decisiva.
+5. **Verifica il suo indirizzo.** Collega di nuovo il telefono all’hotspot e premi **Verifica da questo computer**. Questa verifica è decisiva.
    - **L’indirizzo funziona.** Vai al passo 6.
    - **Non funziona.** Prima procurati un nuovo indirizzo, poi elimina il vecchio server. Altrimenti potresti ricevere di nuovo lo stesso. Scrivi il nuovo indirizzo e premi **Prendi un altro indirizzo**.
 6. **Configura il server.** Collega il computer alla solita rete e premi **Inizia la configurazione**. Confronta l’impronta con quella sul sito dell’hosting. Se coincidono, premi **Sono uguali**, leggi l’elenco delle modifiche e premi **Configura il server**.
-7. **Verifica insieme i due server.** Torna all’hotspot e premi **Verifica da questo computer**. Quando compare **Funziona tutto**, premi **Connetti**.
+7. **Verifica i due server insieme.** Torna all’hotspot e premi **Verifica da questo computer**. Quando compare **Funziona tutto**, premi **Connetti**.
 
 <!-- screenshot: ../assets/screenshots/open/entry-check.png | alt: L’app indica se la rete lascia passare l’indirizzo del server d’ingresso -->
 

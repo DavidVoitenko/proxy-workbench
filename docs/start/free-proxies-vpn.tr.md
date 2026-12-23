@@ -13,7 +13,7 @@ order: 8
 
 **Bağlan** düğmesi daha iyi bir yol bulamazsa ücretsiz proxy'leri zaten dener. Bu sayfayı, örneğin tek bir site için özellikle ücretsiz proxy kullanmak istediğinizde açın.
 
-**Size gereken düğme: Bul ve bağlan**
+**Size gereken düğme: Bulun ve bağlanın**
 
 ## Ne yapmalısınız
 
@@ -21,7 +21,7 @@ order: 8
 2. **Tüm yöntemler ve ayarlar**, ardından **Ücretsiz yollar: sunucusuz, Telegram** seçeneğine basın.
 3. **Ücretsiz proxy’ler: bul, denetle ve bağlan** bölümünü açın.
 4. İstediğiniz siteyi yazın veya alanı boş bırakın.
-5. **Riski anlıyorum ve parola girmeyeceğim** kutusunu işaretleyip **Bul ve bağlan** düğmesine basın. Uygulama herkese açık listeleri okur ve şu sayım görünür: **Hangilerinin çalıştığı denetleniyor**.
+5. **Riski anlıyorum ve parola girmeyeceğim** kutusunu işaretleyip **Bulun ve bağlanın** düğmesine basın. Uygulama herkese açık listeleri okur ve şu sayım görünür: **Hangilerinin çalıştığı denetleniyor**.
 6. **Bağlandınız** yazısını görünce siteyi açın.
 
 <img src="../assets/screenshots/open/free-proxies.webp" alt="Uygulama, denetlenmiş ücretsiz proxy'leri sayıyor" width="440">
@@ -41,7 +41,7 @@ Bu proxy'leri yabancılar işletir. Sahibi adresinizi ve hangi siteleri açtığ
 ## İşe yaramadıysa
 
 - **Proxy bulunamadı.** Site alanını boş bırakıp düğmeye yeniden basın.
-- **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bul** düğmesine basın.
+- **Yavaş.** Ücretsiz proxy'lerde bu olağandır. **Daha fazla ücretsiz proxy bulun** düğmesine basın.
 - **Çalışıyordu, sonra durdu.** Ücretsiz proxy'ler aylarca değil, saatlerce çalışır. Yeniden arayın.
 - **Proxy adreslerinin kendisi gerekiyor.** [Çalışan ücretsiz proxy bulun](find-free-proxies.tr.md) sayfasına bakın.
 

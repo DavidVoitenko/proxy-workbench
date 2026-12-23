@@ -19,10 +19,9 @@ Sul computer non ti serve un server. L’app fa passare Telegram dall’indirizz
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Tutti i metodi e le impostazioni**, poi **Gratis: senza server o con Telegram** e **Telegram**.
-3. Premi **Attiva per Telegram**. Il pulsante diventa **Apri in Telegram**.
-4. Premi **Apri in Telegram**. Se il browser ti chiede se aprire Telegram, conferma.
-5. Telegram mostra una piccola finestra con i dati di un server proxy e l’indirizzo `127.0.0.1`. È il tuo computer. Premi **Connetti proxy**.
-6. Dopo pochi secondi, le chat inizieranno ad aggiornarsi.
+3. Premi **Attiva per Telegram**. Quando il pulsante diventa **Apri in Telegram**, premilo di nuovo.
+4. Telegram mostra una piccola finestra con i dati di un server proxy e l’indirizzo `127.0.0.1`. È il tuo computer. Premi **Connect Proxy**.
+5. Dopo pochi secondi, le chat iniziano ad aggiornarsi.
 
 <img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram è attivo e mostra il pulsante Apri in Telegram" width="440">
 
@@ -48,4 +47,4 @@ In Telegram apri **Impostazioni → Avanzato → Tipo di connessione** e scegli 
 - **Telegram si è fermato dopo aver chiuso l’app o riavviato il computer.** Avvia l’app, torna nello stesso punto e premi di nuovo **Attiva per Telegram**. Telegram si riconnette da solo. Oppure disattiva il proxy come descritto sopra.
 - **Non funziona comunque.** La rete potrebbe bloccare anche il sito di Telegram. In quel caso [connettiti con un pulsante](connect.it.md).
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

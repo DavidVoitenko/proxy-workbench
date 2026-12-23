@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Nie masz serwera? Naciśnij jeden przycisk"
-description: "Ta strona została przeniesiona. Jeden przycisk sam znajdzie teraz sposób na połączenie."
+description: "Ta strona została przeniesiona. Jednym przyciskiem aplikacja szuka sposobu na połączenie."
 ---
 
 # Nie masz serwera? Naciśnij jeden przycisk

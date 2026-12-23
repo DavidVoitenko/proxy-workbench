@@ -20,7 +20,7 @@ L’altra persona non riesce ad aprire la pagina di download. Puoi passarle tu l
 ## Siete nella stessa stanza: via Wi-Fi
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Tutti i metodi e le impostazioni**, poi **Condividi l'app**.
+2. Premi **Tutti i metodi e le impostazioni**, poi **Condividi l'app**. Apri **GitHub non si apre?** e premi **Passala senza internet**.
 3. In **Aggiungi l’app per**, scegli il sistema dell’altro dispositivo.
 4. Premi **Condividi via Wi-Fi**. Vedrai un codice e un numero.
 5. L’altra persona si collega alla stessa rete Wi-Fi, inquadra il codice con la fotocamera e inserisce il numero.
@@ -47,9 +47,9 @@ Con un telefono Android è più semplice: tocca **Altro**, poi **Condividi l'app
 ## Se non ha funzionato
 
 - **Non trovi il file salvato.** Premi **Copia** accanto al percorso. Su Mac, nel Finder premi Cmd+Shift+G e incolla il percorso. Su Windows, incollalo nella barra degli indirizzi di una cartella, cancella il nome del file in fondo e premi Invio.
-- **Sull’altro computer compare un messaggio che dice che manca una parte dell’app.** Si scarica da GitHub e occupa circa 20 MB. Collega quel computer una volta a una rete aperta, oppure premi **Prendilo da un file** e scegli il file `.pwopen`, se avevi aggiunto l’app per quel sistema.
+- **Sull’altro computer compare un messaggio che dice che manca una parte dell’app.** Probabilmente l’ha rimossa un antivirus: [ecco cosa fare](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Oppure premi **Prendilo da un file** e scegli il file `.pwopen`, se avevi incluso l’app per quel sistema.
 - **La password non viene accettata.** Confrontala con quella sul foglio, un gruppo alla volta. Non contiene mai le lettere I, L, O o U.
 - **Il browser avvisa che il certificato della pagina non è valido.** È normale: la pagina è sul tuo computer. Controlla il numero.
 - **L’altra persona ha un iPhone.** Vedi [Collegare un iPhone](phone-iphone.it.md).
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

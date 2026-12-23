@@ -19,10 +19,9 @@ Am Computer brauchen Sie keinen Server. Die App leitet Telegram über die Adress
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **Kostenlose Wege: ohne Server, Telegram** und auf **Telegram**.
-3. Klicken Sie auf **Für Telegram einschalten**. Der Knopf heißt danach **In Telegram öffnen**.
-4. Klicken Sie auf **In Telegram öffnen**. Fragt der Browser, ob Telegram geöffnet werden soll, stimmen Sie zu.
-5. Telegram zeigt ein kleines Fenster zu einem Proxyserver mit der Adresse `127.0.0.1`. Das ist Ihr eigener Computer. Klicken Sie auf **Proxy verbinden**.
-6. Nach einigen Sekunden werden Ihre Chats aktualisiert.
+3. Klicken Sie auf **Für Telegram einschalten**. Wenn sich der Knopf in **In Telegram öffnen** ändert, klicken Sie erneut darauf.
+4. Telegram zeigt ein kleines Fenster zu einem Proxyserver mit der Adresse `127.0.0.1`. Das ist Ihr eigener Computer. Klicken Sie auf **Proxy verbinden**.
+5. Nach einigen Sekunden werden Ihre Chats aktualisiert.
 
 <img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram ist eingeschaltet und der Knopf In Telegram öffnen ist zu sehen" width="440">
 
@@ -34,7 +33,7 @@ Lassen Sie die App laufen, solange Sie Telegram nutzen. Die App-Seite im Browser
 
 1. Öffnen Sie [Workbench VPN](phone-android.de.md) und tippen Sie auf **Verbinden**.
 2. Warten Sie, bis **Verbunden** angezeigt wird, und sehen Sie auf die Zeile darunter. Steht dort ein Land? Dann läuft Telegram über einen Server. Öffnen Sie Telegram.
-3. Steht dort **Ohne Server**? Andere Webseiten öffnen sich vielleicht, Telegram aber möglicherweise nicht. Tippen Sie auf **Länder**, wählen Sie ein Land und verbinden Sie sich erneut. Jetzt nutzt die App nur Server.
+3. Steht dort **Ohne Server**? Andere Websites öffnen sich vielleicht, Telegram aber möglicherweise nicht. Tippen Sie auf **Länder**, wählen Sie ein Land und verbinden Sie sich erneut. Jetzt nutzt die App nur Server.
 
 Auf einem iPhone nutzen Sie eine dieser [drei Möglichkeiten](phone-iphone.de.md).
 

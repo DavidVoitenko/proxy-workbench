@@ -21,10 +21,9 @@ Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`
 
 1. Copiez toute la ligne, de la première à la dernière lettre.
 2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Appuyez sur **J’ai déjà un proxy**. Le champ qui s’ouvre accepte aussi les liens de serveur.
-4. Collez la ligne. L’application indique ce qu’elle a reconnu.
-5. Appuyez sur **Vérifier et se connecter**. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
-6. Quand le message **Vous êtes connecté** apparaît, ouvrez le site qui ne s’ouvrait pas.
+3. Appuyez sur **J’ai déjà un proxy** et collez la ligne. Le champ accepte aussi les liens de serveur ; l’application vous indique ce qu’elle a reconnu.
+4. Appuyez sur **Vérifier et se connecter**.
+5. Quand le message **Vous êtes connecté** apparaît, ouvrez le site qui ne s’ouvrait pas.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Le champ contient un lien collé et le bouton Vérifier et se connecter" width="440">
 
@@ -40,7 +39,7 @@ Un serveur vous fournit un lien qui commence par `vless://`, `vmess://`, `ss://`
 ## Si ça n’a pas marché
 
 - **L’application ne reconnaît pas la ligne.** Il en manque une partie. Copiez-la de nouveau.
-- **Vous avez un fichier ou une image avec un code carré.** Sur Android, appuyez sur **Plus**, puis **Mon proxy** et **Scanner un code QR**. Sur un ordinateur, collez le lien comme texte. Un fichier dont le nom se termine par `.pwopen` s’ouvre au même endroit : appuyez sur **Quels autres liens ?**, puis **Ouvrir le fichier**.
+- **Vous avez un fichier ou une image avec un code carré.** Sur Android, appuyez sur **Plus**, puis **Mon serveur ou proxy** et **Scanner un code QR**. Sur un ordinateur, collez le lien comme texte. Un fichier dont le nom se termine par `.pwopen` s’ouvre au même endroit : sur téléphone, appuyez sur **Ouvrir un fichier** ; sur ordinateur, appuyez sur **Quels autres liens ?**, puis **Ouvrir le fichier**.
 - **Aucun serveur ne répond.** Il est éteint ou bloqué ici. Vérifiez-le dans le panneau de votre hébergeur, ou [configurez-le de nouveau](own-server.fr.md).
 - **Le serveur vous refuse l’accès.** Le lien n’est plus à jour. Récupérez-en un nouveau auprès du serveur.
 - **Vous avez un proxy avec identifiant et mot de passe.** Consultez [Me connecter avec mon proxy](own-proxy.fr.md).

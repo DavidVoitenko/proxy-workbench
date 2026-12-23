@@ -19,7 +19,7 @@ Le bouton **Se connecter** essaie déjà des proxys gratuits si aucune meilleure
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Solutions gratuites : sans serveur, Telegram**.
-3. Ouvrez **Proxys gratuits : trouver, vérifier et se connecter**.
+3. Ouvrez **Proxies gratuits trouvés et vérifiés par l’application**.
 4. Saisissez le site voulu, ou laissez le champ vide.
 5. Cochez **Je comprends le risque et ne saisirai aucun mot de passe**, puis appuyez sur **Trouver et se connecter**. L’application consulte les listes publiques et affiche **Vérification de ceux qui fonctionnent** avec le nombre de résultats.
 6. Quand le message **Vous êtes connecté** apparaît, ouvrez le site.
@@ -41,7 +41,7 @@ Ces proxys sont gérés par des inconnus. Leur propriétaire voit votre adresse 
 ## Si ça n’a pas marché
 
 - **Aucun proxy trouvé.** Laissez le champ du site vide et appuyez de nouveau sur le bouton.
-- **C’est lent.** C’est courant avec les proxys gratuits. Appuyez sur **Chercher d’autres proxys gratuits**.
+- **C’est lent.** C’est courant avec les proxys gratuits. Appuyez sur **Chercher d’autres proxies gratuits**.
 - **Ça a marché, puis ça s’est arrêté.** Les proxys gratuits durent quelques heures, pas des mois. Relancez la recherche.
 - **Vous avez besoin des adresses elles-mêmes.** Consultez [Trouver des proxys gratuits qui fonctionnent](find-free-proxies.fr.md).
 
