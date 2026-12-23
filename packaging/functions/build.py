@@ -114,7 +114,7 @@ def main(argv=None):
     parser.add_argument('--missing', type=Path, metavar='FILE')
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
 
     if args.take:
         for area, rows in load(args.take).items():

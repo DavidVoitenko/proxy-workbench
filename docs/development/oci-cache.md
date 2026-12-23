@@ -685,33 +685,33 @@ temporary certificates and a preloaded cache.
 
 ## Reproduce the checks
 
-Run `python -m unittest tests.test_oci_runner184` for the runner CLI,
+Run `python -m unittest tests.integrations.test_oci_runner184` for the runner CLI,
 temporary mutual TLS identities, malformed responses, deadlines and
 byte limits. All connections stay on IPv4 loopback.
 
-Run `python -m unittest tests.test_registry_auth169` for Docker Hub and
+Run `python -m unittest tests.integrations.test_registry_auth169` for Docker Hub and
 GHCR challenges, token isolation, limits and refusals on a synthetic
 transport. This check never contacts either service.
 
-Run `python -m unittest tests.test_oci_fleet194` for concurrent cold HEAD
+Run `python -m unittest tests.integrations.test_oci_fleet194` for concurrent cold HEAD
 and GET requests from two pinned runners, shared limits, refusals and
 reads after gateway failure. These tests use real loopback sockets,
 temporary certificates and a synthetic HTTPS registry inside CONNECT.
 
-Run `python -m unittest tests.test_oci_fleet168` for concurrent reads
+Run `python -m unittest tests.integrations.test_oci_fleet168` for concurrent reads
 from two temporary client identities over HTTPS, refusals and cache
 damage. These checks use the CLI and real loopback sockets. They do
 not exercise a LAN or a Docker daemon over mutual TLS.
 
-Run `python -m unittest tests.test_oci_cache164` to check authorized
+Run `python -m unittest tests.integrations.test_oci_cache164` to check authorized
 and anonymous pulls against a synthetic HTTPS registry inside a loopback
 CONNECT tunnel. The tests use a temporary CA and a synthetic token.
 
-Run `python -m unittest tests.test_oci_cache158 tests.test_oci_cache159 tests.test_oci_transfer167`
+Run `python -m unittest tests.integrations.test_oci_cache158 tests.project.test_oci_cache159 tests.integrations.test_oci_transfer167`
 to check transfers, compaction and delivery to two independent temporary
 caches with socket creation blocked.
 
-Run `python -m unittest tests.test_oci_cache140 tests.test_oci_tags147 tests.test_oci_cache154`
+Run `python -m unittest tests.integrations.test_oci_cache140 tests.integrations.test_oci_tags147 tests.integrations.test_oci_cache154`
 for synthetic offline imports and real loopback requests. The Docker case
 is skipped by default.
 
@@ -720,7 +720,7 @@ no host mounts and an empty local Docker daemon on `/var/run/docker.sock`.
 From the checkout inside that VM run
 
 ```sh
-PWB_DISPOSABLE_OCI=1 python -m unittest -v tests.test_oci_cache154
+PWB_DISPOSABLE_OCI=1 python -m unittest -v tests.integrations.test_oci_cache154
 ```
 
 The test imports an image containing one text file through the Workbench

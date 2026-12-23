@@ -161,10 +161,10 @@ Verified locally with Kyverno CLI 1.15.2. To repeat the check from the project r
 
 ```sh
 PROXY_WORKBENCH_TEST_KYVERNO=/path/to/kyverno \
-  python -m unittest -v tests.test_kyverno_live152
+  python -m unittest -v tests.integrations.test_kyverno_live152
 ```
 
-The [test](../../tests/test_kyverno_live152.py) generates policies via `workload-proxy k8s`, passes Namespace labels via a local Values file, and runs `kyverno apply` twice on the example Pods. It compares full objects against `evaluate`, then verifies byte-for-byte equality between the first and second apply. If the path is not set, the test is skipped. It does not download the CLI, use kubeconfig, or contact an image registry. On macOS it blocks network access via `sandbox-exec`; on other systems run it in a network-disabled environment. This check does not cover ClusterPolicy installation or live webhook behavior.
+The [test](../../tests/integrations/test_kyverno_live152.py) generates policies via `workload-proxy k8s`, passes Namespace labels via a local Values file, and runs `kyverno apply` twice on the example Pods. It compares full objects against `evaluate`, then verifies byte-for-byte equality between the first and second apply. If the path is not set, the test is skipped. It does not download the CLI, use kubeconfig, or contact an image registry. On macOS it blocks network access via `sandbox-exec`; on other systems run it in a network-disabled environment. This check does not cover ClusterPolicy installation or live webhook behavior.
 
 ## Verification during Pod creation in Kubernetes
 

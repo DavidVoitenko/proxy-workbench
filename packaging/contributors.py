@@ -23,7 +23,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL     # noqa: E402
+from proxy_workbench.base.branding import PRODUCT_ID, PRODUCT_VERSION, PROJECT_URL     # noqa: E402
 
 FILE = ROOT / 'proxy_workbench' / 'contributors.json'
 REPOSITORY = PROJECT_URL.removeprefix('https://github.com/')

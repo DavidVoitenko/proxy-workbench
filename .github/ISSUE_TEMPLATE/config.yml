@@ -1,4 +1,4 @@
-# Must stay on: the app opens an empty form with the text of its own report (proxy_workbench/unblock/field_report.py).
+# Must stay on: the app opens an empty form with the text of its own report (proxy_workbench/unblock/diagnosis/field_report.py).
 blank_issues_enabled: true
 contact_links:
   - name: Talk, vote and ask / Поговорить, проголосовать, спросить

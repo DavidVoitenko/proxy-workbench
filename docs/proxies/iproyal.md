@@ -66,9 +66,9 @@ breaks again or the provider requests a pause, saved logins stay unchanged.
 Once any pause ends, choose **Preview list** or **Refresh IPRoyal Residential**
 again to start from page one. No partial pages survive the operation.
 
-The [integration checks](../../tests/test_royal241.py) use synthetic accounts.
-A [loopback HTTPS test](../../tests/test_royal_tls241.py) exercises two pages,
-a cookie and an interrupted response. The [recovery tests](../../tests/test_iproyal244.py)
+The [integration checks](../../tests/proxies/own/test_royal241.py) use synthetic accounts.
+A [loopback HTTPS test](../../tests/proxies/own/test_royal_tls241.py) exercises two pages,
+a cookie and an interrupted response. The [recovery tests](../../tests/proxies/providers/test_iproyal244.py)
 exercise conditional reads over loopback HTTPS and the Desktop controls.
 
 ## IPRoyal Datacenter
@@ -166,7 +166,7 @@ Datacenter endpoints and their credentials. The [Proxies API](https://docs.iproy
 reports availability by country. The dashboard export lets you choose
 the actual connection details.
 
-Run `python -m unittest tests.test_iproyal tests.test_iproyal197` for the
+Run `python -m unittest tests.proxies.own.test_iproyal tests.proxies.own.test_iproyal197` for the
 synthetic tests. Set `PROXY_WORKBENCH_TEST_CHROME=1` with Chrome and
 Playwright installed to include the loopback Desktop test.
 

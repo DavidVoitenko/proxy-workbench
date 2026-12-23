@@ -121,8 +121,8 @@ without waiting for a refresh response. The adapter does not observe these
 events itself. After wake or reconnection use a new session and fresh owner
 confirmation. A late reply cannot confirm a replacement approval.
 
-The offline tests in `tests/test_vpn_pool_update.py`,
-`tests/test_vpn_pool_update_128.py` and `tests/test_vpn_pool_supervisor134.py` use a session-only desk,
+The offline tests in `tests/vpn/test_vpn_pool_update.py`,
+`tests/vpn/test_vpn_pool_update_128.py` and `tests/vpn/test_vpn_pool_supervisor134.py` use a session-only desk,
 synthetic check results and a recording controller. They exercise the consent
 and stop decisions without starting the core or routing traffic.
 

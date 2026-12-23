@@ -7,11 +7,12 @@ from pathlib import Path
 import tempfile
 import time
 
-from proxy_workbench import personal, personal_history, vpn_core
-from proxy_workbench.vpn_controller import UpdateStatus
-from proxy_workbench.vpn_personal import MAX_AGE, PersonalPool
-from proxy_workbench.vpn_pool_update import PoolStopRequired, refresh
-from tests.offline_guard import offline_network
+from proxy_workbench.proxies.own import desk as personal, history as personal_history
+from proxy_workbench.vpn import core as vpn_core
+from proxy_workbench.vpn.controller import UpdateStatus
+from proxy_workbench.vpn.personal import MAX_AGE, PersonalPool
+from proxy_workbench.vpn.pool_update import PoolStopRequired, refresh
+from tests.support.offline_guard import offline_network
 
 
 def _live_members(exits, password):

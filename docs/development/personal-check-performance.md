@@ -44,5 +44,5 @@ holds the resolver through continuation to verify that the check can finish
 before the old answer arrives.
 
 ```sh
-python -m unittest -v tests.test_dnsreturn187
+python -m unittest -v tests.proxies.own.test_dnsreturn187
 ```

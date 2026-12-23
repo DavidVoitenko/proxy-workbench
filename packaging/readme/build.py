@@ -9,7 +9,7 @@
 The same strings are the front page and the page of all functions of the website: they are
 written to docs/_data/front.json with links that work there.
 
-Each fact has one place: the version is in proxy_workbench/branding.py, links,
+Each fact has one place: the version is in proxy_workbench/base/branding.py, links,
 languages and downloads are in common.yml, text is in <language>.yml with en.yml
 as the reference. A string that a language does not have yet appears in English.
 translated.json keeps a fingerprint of the English sentence that each translation was made from.
@@ -26,10 +26,10 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
-from proxy_workbench.branding import PRODUCT_VERSION
-from proxy_workbench.release_provenance import asset_names
-from proxy_workbench.vpn_controller import PINNED_VERSION
-from proxy_workbench.workspace_yaml import loads_yaml
+from proxy_workbench.base.branding import PRODUCT_VERSION
+from proxy_workbench.delivery.release_provenance import asset_names
+from proxy_workbench.vpn.controller import PINNED_VERSION
+from proxy_workbench.workspace.yaml import loads_yaml
 from report_form import countries
 
 

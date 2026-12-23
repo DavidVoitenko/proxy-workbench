@@ -66,7 +66,7 @@ Add the same absolute path to every launch for this agent. Substitute the
 real path in a client configuration. The client may not expand `$HOME`.
 
 ```json
-{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.mcp_status","--budget-file","/absolute/path/to/agent-a.sqlite3"]}
+{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.integrations.mcp.status","--budget-file","/absolute/path/to/agent-a.sqlite3"]}
 ```
 
 Check the balance without starting the server or spending any quota.
@@ -232,7 +232,7 @@ For clients using `mcpServers`, merge this line into the client configuration
 after replacing the interpreter path, job ID and collection ID.
 
 ```json
-{"mcpServers":{"workbench":{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.mcp_status","--allow-matches","--match-job","job-0123456789abcdef","--match-collection","my-private","--match-countries","DE,NL","--per-minute","30","--max-bytes","8000000"]}}}
+{"mcpServers":{"workbench":{"command":"/absolute/path/to/venv/bin/python","args":["-m","proxy_workbench.integrations.mcp.status","--allow-matches","--match-job","job-0123456789abcdef","--match-collection","my-private","--match-countries","DE,NL","--per-minute","30","--max-bytes","8000000"]}}}
 ```
 
 Ask for five German proxies with `private_matches(country="DE", limit=5)`.
@@ -1072,6 +1072,6 @@ Names, network destinations, tokens, rules, identifiers and exact timestamps
 are excluded. Stable pseudonyms still let the client correlate groups
 over time. Keep the local server and MCP client under your control.
 
-Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission requires opt-in to a private search or a fixed run. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.test_mcp_status tests.test_mcp_jobs tests.test_mcp_group_dashboard tests.test_mcp_budget156 tests.test_mcp_usage167 tests.test_mcp_matches192 tests.test_mcp_accept198` in the environment with the optional extra installed.
+Only the optional `private_matches` tool returns proxy addresses directly. No tool returns credentials, changes a route or modifies settings. Job submission requires opt-in to a private search or a fixed run. To stop the service, close the stdio connection. For the SDK integration test use `PWB_TEST_MCP=1 python -m unittest tests.integrations.mcp.test_mcp_status tests.integrations.mcp.test_mcp_jobs tests.integrations.mcp.test_mcp_group_dashboard tests.integrations.mcp.test_mcp_budget156 tests.integrations.mcp.test_mcp_usage167 tests.integrations.mcp.test_mcp_matches192 tests.web.api.test_mcp_accept198` in the environment with the optional extra installed.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

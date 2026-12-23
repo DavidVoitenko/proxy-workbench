@@ -92,7 +92,7 @@ A manual refresh on the same record changed two synthetic HTTPS exits to
 one. The saved interval changed from one hour to four. The remaining exit
 kept TLS enabled. After revocation the server returned empty HTTP 404
 responses. Hiddify displayed **Subscription not found** and kept its last
-configuration. The [offline regression tests](../../tests/test_hiddify246.py)
+configuration. The [offline regression tests](../../tests/vpn/sharing/test_hiddify246.py)
 exercise the web handoff and HTTPS contract without installing an app.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

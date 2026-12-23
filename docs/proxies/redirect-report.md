@@ -1,6 +1,6 @@
 # Redirect report from a HAR file
 
-`proxy_workbench.redirect_report` checks redirect chains of **your own site** in HAR 1.2 files that you already recorded, for example with the browser developer tools ("Save all as HAR"). It works fully offline: it reads local files and prints a JSON report.
+`proxy_workbench.sites.regions.redirect_report` checks redirect chains of **your own site** in HAR 1.2 files that you already recorded, for example with the browser developer tools ("Save all as HAR"). It works fully offline: it reads local files and prints a JSON report.
 
 It never sends, repeats or replays a request, never records traffic, never connects to a browser, never creates certificates and never decrypts or intercepts anything. It has no options for hiding who you are or getting around blocks. Use it only for sites you own or are explicitly allowed to test.
 
@@ -320,7 +320,7 @@ and report. Existing downloads remain on disk.
 
 ## Comparing regions
 
-`proxy_workbench.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](../development/regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.
+`proxy_workbench.sites.regions.redirect_compare` compares redirect chains of **your own site** across **2–12 saved HAR files**, one per region, that you recorded beforehand (see [regional-qa.md](../development/regional-qa.md)). It uses the same chain rules as above and works on the same terms: it only reads local files, never sends, repeats or replays a request and never intercepts anything.
 
 ```sh
 python -m proxy_workbench.redirect_compare --domain example.test \
@@ -421,7 +421,7 @@ cannot restore a cleared report. Original files and existing downloads
 remain on disk.
 
 The local endpoint accepts one comparison at a time. It passes
-`POST /api/redirect-review` to `proxy_workbench.redirect_report.desktop(payload)`
+`POST /api/redirect-review` to `proxy_workbench.sites.regions.redirect_report.desktop(payload)`
 with host disclosure disabled. The CLI-only `--show-hosts` option is unavailable.
 
 ### Request schema

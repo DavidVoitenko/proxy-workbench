@@ -25,7 +25,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import offline_kit, vpn_distribution      # noqa: E402
+from proxy_workbench.delivery import offline_kit      # noqa: E402
+from proxy_workbench.vpn import distribution as vpn_distribution      # noqa: E402
 
 LICENSE = ROOT / 'native' / 'android-vpn' / 'LICENSE'       # The text of the GPL-3.0, the same bytes as in the tag.
 NOTICES = 'mihomo-LICENSE.txt', 'mihomo-SOURCE.txt'

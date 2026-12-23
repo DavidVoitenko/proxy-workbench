@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # requiring an installation. The same verifier can be carried on its own.
 sys.path.insert(0, str(ROOT))
 try:
-    from proxy_workbench.portable_verify import (
+    from proxy_workbench.delivery.portable_verify import (
         SOURCE, STATIC, ZIP_ERRORS, archive_bytes, bundle_name, manifest_for, verify_zip,
     )
 finally:

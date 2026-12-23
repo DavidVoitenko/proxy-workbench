@@ -120,7 +120,7 @@ def read_examples(page):
 
 def private_gateway(stack, page, pw, app, chrome, home, target):
     from playwright.sync_api import expect
-    from proxy_workbench import personal_check
+    from proxy_workbench.proxies.own import check as personal_check
 
     upstream = listen(stack, PasswordFixture)
     upstream.target = urlsplit(target)
@@ -183,8 +183,8 @@ def private_gateway(stack, page, pw, app, chrome, home, target):
 
 def verify_ui(home, chrome):
     from playwright.sync_api import sync_playwright
-    from tests.local_clients import TARGET
-    from tests.web_support import ServerFixture
+    from tests.support.local_clients import TARGET
+    from tests.support.web_support import ServerFixture
 
     with ExitStack() as stack:
         fixture = stack.enter_context(closing(ServerFixture(home / 'desktop')))
@@ -217,8 +217,8 @@ def run_example(code, **settings):
 def verify_clients(home, examples, use_chrome):
     import scrapy
     from scrapy.crawler import CrawlerProcess
-    from proxy_workbench import gateway
-    from tests.local_clients import Fixture, TARGET, write_export
+    from proxy_workbench.gateway import server as gateway
+    from tests.support.local_clients import Fixture, TARGET, write_export
 
     with ExitStack() as stack:
         upstream = listen(stack, Fixture)
@@ -282,7 +282,7 @@ def main():
           'Wheel metadata missing')
     # Import the checkout fixtures only after resolving the installed package.
     sys.path.insert(0, str(ROOT))
-    from tests.offline_guard import offline_network
+    from tests.support.offline_guard import offline_network
     for name in ('proxy-workbench', 'requests', 'httpx', 'scrapy', 'playwright'):
         print(name, metadata.version(name))
     with offline_network() as problems, tempfile.TemporaryDirectory() as folder:

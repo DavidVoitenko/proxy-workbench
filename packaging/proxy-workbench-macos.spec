@@ -4,13 +4,13 @@
 #   ARCHFLAGS="$(_PYTHON_SYSCONFIGDATA_NAME -A)" pyinstaller ...
 #
 # The bundle is read-only for a normal user, so nothing may be written next to
-# the executable: proxy_workbench.desktop resolves per-user data/cache/logs and
+# the executable: proxy_workbench.desktop.host resolves per-user data/cache/logs and
 # the worker gets a writable working directory.
 #
 # Runtime dependencies that the bundle must provide:
 #
 #   * the menu bar helper.  The status item is a native Swift program
-#     whose source lives in proxy_workbench.desktop_tray.  On a source checkout the
+#     whose source lives in proxy_workbench.desktop.tray.  On a source checkout the
 #     application compiles it on first run, but an installed application has no
 #     swiftc and no writable cache to compile into, so the build compiles it
 #     here and collects it as data.  Without this the app runs with no menu bar
@@ -38,14 +38,14 @@ import pack_core
 import package_files
 import tray_helper
 from build_macos import cryptography_binaries
-from proxy_workbench import local_explanation
+from proxy_workbench.reports import local_explanation
 
 arch = os.environ.get('PROXY_WORKBENCH_BUILD_ARCH', platform.machine().lower())
 
 # Read the version from the single place that defines it, so the bundle can
 # never advertise a number the program does not report.
 version = re.search(r'PRODUCT_VERSION = "([^"]+)"',
-                    (package / 'branding.py').read_text(encoding='utf-8')).group(1)
+                    (package / 'base/branding.py').read_text(encoding='utf-8')).group(1)
 
 # F22: compile the menu bar helper and collect it.  A missing swiftc stops the
 # build here rather than shipping an application whose menu bar does not exist.

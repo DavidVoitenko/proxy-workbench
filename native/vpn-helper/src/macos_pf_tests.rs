@@ -134,7 +134,7 @@ impl Backend for Fake {
 }
 
 #[test]
-#[ignore = "tests.test_macpf204 generates a simulated installation"]
+#[ignore = "tests.vpn.macos.test_macpf204 generates a simulated installation"]
 fn pf_handoff() {
     let root = PathBuf::from(std::env::var_os("VPN_PF_FIXTURE").unwrap());
     let uid = fs::metadata(&root).unwrap().uid();
@@ -254,7 +254,7 @@ fn pf_handoff() {
 }
 
 #[test]
-#[ignore = "tests.test_macguard155 generates private Desktop handoffs"]
+#[ignore = "tests.vpn.macos.test_macguard155 generates private Desktop handoffs"]
 fn macguard_handoff() {
     let root = PathBuf::from(std::env::var_os("VPN_MACGUARD_FIXTURE").unwrap());
     let load = |name| fs::read_to_string(root.join(name)).unwrap();

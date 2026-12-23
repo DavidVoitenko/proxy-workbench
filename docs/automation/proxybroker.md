@@ -124,7 +124,7 @@ To repeat the release tests from this repository, set
 `examples` directory and run the following command.
 
 ```sh
-python -m unittest -v tests.test_livebroker215 tests.test_limits216 tests.test_broker217 tests.test_proxycompat226 tests.test_clients228 tests.test_broker231 tests.test_localbroker233 tests.test_broker239 tests.test_broker241 tests.test_broker243 tests.test_broker245 tests.test_broker321 tests.test_broker323 tests.test_broker_post163 tests.test_broker_preflight166 tests.test_proxybroker171 tests.test_broker_script174
+python -m unittest -v tests.integrations.proxybroker.test_livebroker215 tests.integrations.proxybroker.test_limits216 tests.integrations.proxybroker.test_broker217 tests.integrations.proxybroker.test_proxycompat226 tests.integrations.proxybroker.test_clients228 tests.integrations.proxybroker.test_broker231 tests.integrations.proxybroker.test_localbroker233 tests.integrations.proxybroker.test_broker239 tests.proxies.checks.test_broker241 tests.integrations.proxybroker.test_broker243 tests.integrations.proxybroker.test_broker245 tests.integrations.proxybroker.test_broker321 tests.integrations.proxybroker.test_broker323 tests.proxies.checks.test_broker_post163 tests.integrations.proxybroker.test_broker_preflight166 tests.integrations.proxybroker.test_proxybroker171 tests.proxies.own.test_broker_script174
 ```
 
 The tests check SHA-256 before running each example in temporary storage.
@@ -934,7 +934,7 @@ python -m proxy_workbench proxybroker run --file fresh.json --confirm-owner exam
 In an existing script, keep `from proxybroker import Broker, ProxyPool`
 or `from proxybroker.server import ProxyPool`. Import `NoProxyError`
 from `proxybroker.errors` to handle exhaustion. For the direct import,
-all three names are in `proxy_workbench.proxybroker`.
+all three names are in `proxy_workbench.integrations.proxybroker.queue`.
 
 ```python
 import asyncio
@@ -1030,7 +1030,7 @@ closes. Create a new pool for the next selection.
   still apply. File validation and a requested global sort happen before
   the first delivery. Neither mode performs a new check.
 
-[The queue tests](../../tests/test_poolstream190.py) hold back the second
+[The queue tests](../../tests/integrations/proxybroker/test_poolstream190.py) hold back the second
 result until the first has been borrowed and returned. They also cover
 a late error, cancellation, expiry and an invalid queue.
 

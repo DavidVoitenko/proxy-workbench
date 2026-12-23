@@ -179,7 +179,7 @@ From a source checkout with the test dependencies, Playwright and Chrome,
 run the following command on macOS or Linux.
 
 ~~~sh
-PROXY_WORKBENCH_TEST_CHROME=1 python3 -m unittest -v tests.test_region_watch151
+PROXY_WORKBENCH_TEST_CHROME=1 python3 -m unittest -v tests.sites.regions.test_region_watch151
 ~~~
 
 The test runs the CLI against two temporary group listeners on

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proxy-workbench"
-# Must equal proxy_workbench.branding.PRODUCT_VERSION: the binary advertised one
+# Must equal proxy_workbench.base.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
 version = "4.0.0"
 description = "Free VPN and free proxies in one app, open source: one button opens blocked sites without an account, and a search finds, checks and serves working HTTP and SOCKS proxies. Desktop, command line, API, MCP"
@@ -54,7 +54,70 @@ proxy-workbench = "proxy_workbench.__main__:main"
 [tool.setuptools]
 # Ship only the resources named below, even when a manifest is present.
 include-package-data = false
-packages = ["proxy_workbench", "proxy_workbench.demo", "proxy_workbench.gallery", "proxy_workbench.unblock"]
+packages = [
+  "proxy_workbench",
+  "proxy_workbench.base",
+  "proxy_workbench.base.storage",
+  "proxy_workbench.cli",
+  "proxy_workbench.delivery",
+  "proxy_workbench.delivery.catalog",
+  "proxy_workbench.desktop",
+  "proxy_workbench.desktop.updates",
+  "proxy_workbench.gateway",
+  "proxy_workbench.gateway.allowlist",
+  "proxy_workbench.gateway.rotation",
+  "proxy_workbench.integrations",
+  "proxy_workbench.integrations.dev",
+  "proxy_workbench.integrations.gallery",
+  "proxy_workbench.integrations.mcp",
+  "proxy_workbench.integrations.monitor",
+  "proxy_workbench.integrations.proxybroker",
+  "proxy_workbench.integrations.scrapoxy",
+  "proxy_workbench.integrations.telegram",
+  "proxy_workbench.network",
+  "proxy_workbench.network.corporate",
+  "proxy_workbench.network.dns",
+  "proxy_workbench.network.trusted",
+  "proxy_workbench.proxies",
+  "proxy_workbench.proxies.checks",
+  "proxy_workbench.proxies.checks.geography",
+  "proxy_workbench.proxies.export",
+  "proxy_workbench.proxies.health",
+  "proxy_workbench.proxies.history",
+  "proxy_workbench.proxies.jobs",
+  "proxy_workbench.proxies.own",
+  "proxy_workbench.proxies.own.search",
+  "proxy_workbench.proxies.providers",
+  "proxy_workbench.proxies.results",
+  "proxy_workbench.proxies.sources",
+  "proxy_workbench.reports",
+  "proxy_workbench.sites",
+  "proxy_workbench.sites.regions",
+  "proxy_workbench.unblock",
+  "proxy_workbench.unblock.connection",
+  "proxy_workbench.unblock.diagnosis",
+  "proxy_workbench.unblock.nodes",
+  "proxy_workbench.unblock.servers",
+  "proxy_workbench.unblock.service",
+  "proxy_workbench.unblock.sharing",
+  "proxy_workbench.unblock.terminal",
+  "proxy_workbench.unblock.ways",
+  "proxy_workbench.vpn",
+  "proxy_workbench.vpn.clients",
+  "proxy_workbench.vpn.devices",
+  "proxy_workbench.vpn.linux",
+  "proxy_workbench.vpn.macos",
+  "proxy_workbench.vpn.policy",
+  "proxy_workbench.vpn.sharing",
+  "proxy_workbench.vpn.ssh",
+  "proxy_workbench.vpn.windows",
+  "proxy_workbench.vpn.wireguard",
+  "proxy_workbench.web",
+  "proxy_workbench.web.api",
+  "proxy_workbench.workspace",
+  "proxy_workbench.demo",
+  "proxy_workbench.gallery",
+]
 package-dir = {"proxy_workbench.demo" = "docs", "proxy_workbench.gallery" = "examples/gallery"}
 
 [tool.setuptools.package-data]

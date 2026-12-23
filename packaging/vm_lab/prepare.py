@@ -481,8 +481,8 @@ def _socks_connect(target):
 
 def socks_check_files(token, password):
     """Use the application provider as-is. The fixture never forwards a CONNECT."""
-    from proxy_workbench.vpn_core import render_provider
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn.core import render_provider
+    from proxy_workbench.vpn.exits import Source, parse_exit
 
     config = json.loads(render_lab(token, password)['config.json'])
     server = 'exit.pwb.invalid'
@@ -522,8 +522,8 @@ def _guest_runtime(profile, runtime):
 
 def policy_check_files(token, password, *, reload=False):
     """Use all device profile fields unchanged, adding guest-only I/O settings."""
-    from proxy_workbench import vpn_devices
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn.clients import devices as vpn_devices
+    from proxy_workbench.vpn.exits import Source, parse_exit
 
     files = socks_check_files(token, password)
     runtime = json.loads(files.pop('config.json'))
@@ -554,8 +554,8 @@ def policy_check_files(token, password, *, reload=False):
 
 def country_check_files(token, password):
     """Two symbolic country labels. Both responders terminate on guest loopback."""
-    from proxy_workbench import vpn_country_routes
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn import country_routes as vpn_country_routes
+    from proxy_workbench.vpn.exits import Source, parse_exit
 
     files = socks_check_files(token, password)
     runtime = json.loads(files.pop('config.json'))
@@ -583,8 +583,8 @@ def country_check_files(token, password):
 
 def process_check_files(token, password):
     """Two policy exports, the same approved HTTP exit and identical guest clients."""
-    from proxy_workbench import vpn_app_routes
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn.clients import app_routes as vpn_app_routes
+    from proxy_workbench.vpn.exits import Source, parse_exit
 
     runtime = json.loads(render_lab(token, password)['config.json'])
     runtime['hosts'] = {}

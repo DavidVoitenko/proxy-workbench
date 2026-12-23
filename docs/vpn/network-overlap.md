@@ -29,8 +29,8 @@ the same access details as the ordinary personal list.
 
 To inspect exact confirmed check outcomes instead of the legacy "at least one pass per prefix" weekly indicator, call:
 
-- `proxy_workbench.network_overlap.outcome_summary(items, asn_db=None, *, facts=None, now=None) -> dict`
-- `proxy_workbench.network_overlap.report(items, asn_db=None, *, facts=None, outcomes=False, now=None) -> dict`
+- `proxy_workbench.network.overlap.outcome_summary(items, asn_db=None, *, facts=None, now=None) -> dict`
+- `proxy_workbench.network.overlap.report(items, asn_db=None, *, facts=None, outcomes=False, now=None) -> dict`
 
 When `outcomes=False` (the default), `report()` returns the existing payload with no behavior changes. When `outcomes=True`, `report()` performs one bounded pass over `items` (reusing the IP/ASN/local-facts cache) and attaches the `outcome_summary` dictionary under the top-level `"outcomes"` key.
 

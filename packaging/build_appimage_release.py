@@ -33,8 +33,8 @@ import urllib.request
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import release_provenance as origin
-from proxy_workbench.branding import PRODUCT_VERSION
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.base.branding import PRODUCT_VERSION
 
 RUNTIME_URL = 'https://github.com/AppImage/type2-runtime/releases/download'
 # Reviewed runtimes, in order of preference. The project replaces the files of

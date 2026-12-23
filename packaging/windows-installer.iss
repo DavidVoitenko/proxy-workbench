@@ -22,7 +22,7 @@
 
 #define AppName "Proxy Workbench"
 #define AppPublisher "Proxy Workbench contributors"
-; The same address as PROJECT_URL in proxy_workbench/branding.py. A test compares them.
+; The same address as PROJECT_URL in proxy_workbench/base/branding.py. A test compares them.
 #define AppUrl "https://github.com/DavidVoitenko/proxy-workbench"
 #define AppExeName "proxy-workbench-gui.exe"
 #define AppCliExeName "proxy-workbench-cli.exe"

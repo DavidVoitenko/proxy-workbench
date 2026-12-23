@@ -21,12 +21,12 @@ on:
       - .github/workflows/native-checks.yml
       - packaging/native_checks/device_vpn.py
       - packaging/native_checks/way_in_linux.py
-      - proxy_workbench/unblock/elevated*.py
-      - proxy_workbench/unblock/plain_gate.py
-      - proxy_workbench/unblock/profile.py
-      - proxy_workbench/unblock/runtime.py
-      - proxy_workbench/unblock/remote_access.py
-      - proxy_workbench/wireguard_port_guard.py
+      - proxy_workbench/unblock/connection/elevated*.py
+      - proxy_workbench/unblock/connection/plain_gate.py
+      - proxy_workbench/unblock/nodes/profile.py
+      - proxy_workbench/unblock/connection/runtime.py
+      - proxy_workbench/unblock/connection/remote_access.py
+      - proxy_workbench/vpn/wireguard/port_guard.py
 
 permissions:
   contents: read
@@ -205,7 +205,7 @@ jobs:
         shell: bash
         run: |
           sudo GITHUB_ACTIONS=true PROXY_WORKBENCH_NATIVE_RELAY=1 "$(command -v python)" -B \
-            -m unittest -v tests.test_unblock_whitelist.NativeRelay 2>&1 | tee "$RUNNER_TEMP/relay.log"
+            -m unittest -v tests.unblock.ways.test_unblock_whitelist.NativeRelay 2>&1 | tee "$RUNNER_TEMP/relay.log"
           # Skipped tests end with "OK (skipped=3)" and exit code 0.
           grep -qx OK "$RUNNER_TEMP/relay.log"
 
@@ -243,7 +243,7 @@ jobs:
       # The names of the tests and the time limits show what hangs.
       - name: Test the administrator's process without rights
         timeout-minutes: 5
-        run: python -B -m unittest -v tests.test_unblock_elevated
+        run: python -B -m unittest -v tests.unblock.connection.test_unblock_elevated
 
       - name: Connect, look for leaks, kill both sides and restore the machine
         timeout-minutes: 13
@@ -280,7 +280,7 @@ jobs:
           NO_PROXY: 127.0.0.1,localhost
         run: |
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          python -m unittest $(grep -l PROXY_WORKBENCH_TEST_CORE_DATA tests/test_*.py)
+          python -m unittest $(grep -rl PROXY_WORKBENCH_TEST_CORE_DATA tests --include='test_*.py')
 
   # The release builds these files only after its tag exists, so rehearse the same command here.
   # The images must stay equal to those of linux-appimage in release.yml.

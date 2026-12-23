@@ -313,7 +313,7 @@ class Machine:
 # ---------------------------------------------------------------- shared system changes
 
 def windows_tool(name):
-    from proxy_workbench.vpn_local_routes import _windows_directory
+    from proxy_workbench.vpn.local_routes import _windows_directory
     return str(_windows_directory() / name)
 
 
@@ -569,18 +569,18 @@ def server_document(nodes, authority, exit_, host=NODE_IP, match=f'IP-CIDR,{TARG
 def lookup(address):
     """The link the system would use now, and whether it is the tunnel. Sends no packet."""
     if sys.platform == 'darwin':
-        from proxy_workbench.vpn_macos_status import _route
+        from proxy_workbench.vpn.macos.status import _route
         kind, link = _route('-inet', address)
         require(link, 'route_unreadable', kind)
         return kind == 'utun', link
-    from proxy_workbench import vpn_windows_status as status
+    from proxy_workbench.vpn.windows import status
     destination = ipaddress.IPv4Address(address)
     _, (verdict,) = status._observe((destination,))
     return verdict == 'adapter', str(status._route(status._api()[1], destination))
 
 
 def default_routes():
-    from proxy_workbench import vpn_conflicts, vpn_local_routes
+    from proxy_workbench.vpn import conflicts as vpn_conflicts, local_routes as vpn_local_routes
     table = vpn_local_routes.snapshot()['routes']
     rows = vpn_conflicts._parse_routes(table['format'], table['text'])
     # The two halves of the address space are the usual way to override a default route.
@@ -591,7 +591,7 @@ def default_routes():
 def resolvers():
     if sys.platform != 'darwin':
         return []
-    from proxy_workbench.vpn_macos_status import _read
+    from proxy_workbench.vpn.macos.status import _read
     code, text = _read('/usr/sbin/scutil', '--dns')
     require(code == 0, 'resolvers_unreadable')
     return sorted({line.partition(':')[2].strip() for line in text.splitlines()
@@ -606,7 +606,7 @@ def adapter_gone():
     """Windows removes a named adapter a little later than its routes."""
     if sys.platform != 'win32':
         return True
-    from proxy_workbench import vpn_windows_status as status
+    from proxy_workbench.vpn.windows import status
     return status._adapter(status._api()[0]).state == 'missing'
 
 
@@ -672,7 +672,7 @@ def _diagnose(machine, core, profile):
 
 def check_profile(machine, core, label, link, platform, exit_, root, baseline):
     """Start the exact exported bytes, use the approved address, stop, compare the routes."""
-    from proxy_workbench import vpn_nodes
+    from proxy_workbench.vpn.clients import nodes as vpn_nodes
 
     node, = vpn_nodes.parse(link.encode('ascii'))
     profile = vpn_nodes.render(node, SERVICE_NAME, None, None, address=TARGET_IP, platform=platform).to_bytes()
@@ -713,14 +713,14 @@ def _listening(host, ports):
 
 def prepare_core(work, archive=None):
     """Install the pinned release and verify its checksum with the product's own code."""
-    from proxy_workbench import vpn_distribution
+    from proxy_workbench.vpn import distribution as vpn_distribution
     data = Path(work).resolve() / 'data'
     vpn_distribution.install(data, archive=archive, download=archive is None)
     return data, vpn_distribution.resolve_pinned(data)
 
 
 def run(archive=None):
-    from proxy_workbench import vpn_nodes
+    from proxy_workbench.vpn.clients import nodes as vpn_nodes
 
     platform = 'macos' if sys.platform == 'darwin' else 'windows'
     with tempfile.TemporaryDirectory(prefix='pwb-tun-') as work:

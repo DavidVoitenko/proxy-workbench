@@ -15,7 +15,7 @@
 
 1. 选择带有 [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) 标签的问题，并留言说明您开始处理了，以免别人重复开始。每个问题都会列出涉及的文件和检查结果的方法。
 2. Fork 仓库，并按照[开发环境设置](#开发环境设置)操作。
-3. 修改代码并运行问题中列出的测试，例如 `python -m unittest tests.test_feature_map`。提交 pull request 前，如果可以，请运行完整测试套件：`python packaging/run_tests.py`。
+3. 修改代码并运行问题中列出的测试，例如 `python -m unittest tests.project.test_feature_map`。提交 pull request 前，如果可以，请运行完整测试套件：`python packaging/run_tests.py`。
 4. 提交 pull request，说明用户修改前后会看到什么，并注明问题编号（`Fixes #123`）。
 
 欢迎在 issue 或 [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) 中提问。可以使用俄语或英语。
@@ -64,9 +64,9 @@ node --check proxy_workbench/ui/app.js
 
 测试发现和运行期间，测试运行器会将 Python 的套接字和 DNS 请求限制在回环地址范围内。即使应用捕获了异常，任何外部请求尝试也会导致测试失败。继承运行器环境并加载 `sitecustomize` 的 Python 子进程也使用同样的限制。包括 Node 在内的其他可执行程序需要各自的本地测试数据。如果要在离线环境中验证整个进程树，请使用操作系统的网络隔离功能。
 
-常规网关测试会提供模拟接口，并在监听器服务于回环地址时检查所请求的绑定地址。要在可信网络中检查真实的私有局域网接口，请单独运行 `python -m unittest tests.live_lan.LiveLanRecipeTests`。它会在所选接口上短暂开启一个经过身份验证的监听器；如果没有可用的私有接口，则会报告跳过测试。
+常规网关测试会提供模拟接口，并在监听器服务于回环地址时检查所请求的绑定地址。要在可信网络中检查真实的私有局域网接口，请单独运行 `python -m unittest tests.support.live_lan.LiveLanRecipeTests`。它会在所选接口上短暂开启一个经过身份验证的监听器；如果没有可用的私有接口，则会报告跳过测试。
 
-如果修改控制 API，请同时更新对应路由和打包的 [OpenAPI 文档](../../proxy_workbench/openapi.json)。运行 `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` 验证 API。可选的 API 长时间运行测试支持 macOS 和 Linux，运行命令为 `python -m tests.soak_api --seconds 900`。
+如果修改控制 API，请同时更新对应路由和打包的 [OpenAPI 文档](../../proxy_workbench/openapi.json)。运行 `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` 验证 API。可选的 API 长时间运行测试支持 macOS 和 Linux，运行命令为 `python -m tests.support.soak_api --seconds 900`。
 
 ## Pull request
 

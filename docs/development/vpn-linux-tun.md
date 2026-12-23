@@ -172,7 +172,7 @@ Use `arm64` on ARM. There is no automatic switch between builds.
 The [recovery wait](vpn-linux-status.md) accepts the same `--arch` option.
 It checks the executable on both candidate success readings and reports
 `service_binary_failed` if either fails. A timeout before the routes and
-guard recover may produce no executable report. The [offline tests](../../tests/test_linuxcpu184.py)
+guard recover may produce no executable report. The [offline tests](../../tests/vpn/test_linuxcpu184.py)
 simulate systemd, the recovery supervisor and Desktop actions without
 changing host routes.
 
@@ -675,20 +675,20 @@ and reported no dropped packets. Both runs ended with a normal Desktop
 stop. These observations cover the isolated guest, synthetic credentials
 and simulated Wi-Fi only.
 
-The [Desktop and handoff tests](../../tests/test_tun_ipv6_171.py) also
+The [Desktop and handoff tests](../../tests/vpn/test_tun_ipv6_171.py) also
 cover mismatched families, expired consent, changed measurements and
 the generated profiles for each target system. They do not operate the
 host's network or establish live macOS or Windows routing.
 
-[Network recovery tests](../../tests/test_linuxresume202.py) run the CLI
+[Network recovery tests](../../tests/vpn/linux/test_linuxresume202.py) run the CLI
 and its generated supervisor with synthetic links, unit states, rule
 counters, file metadata and route-check results. They exercise replacement,
 rejection of stale sessions, operator stops and bounded retries. These
 tests do not change host routes or exercise a physical network.
-[Portal recovery tests](../../tests/test_vpsroute211.py) exercise the
+[Portal recovery tests](../../tests/project/test_vpsroute211.py) exercise the
 generated supervisor with simulated system bus replies, including a
 portal that returns during recovery. They do not run NetworkManager or
-sign in to a portal. [Wake tests](../../tests/test_wake321.py) simulate sleep
+sign in to a portal. [Wake tests](../../tests/vpn/linux/test_wake321.py) simulate sleep
 during route, portal and home forwarding checks, a core exit and a local
 stop during the final observation.
 
@@ -719,7 +719,7 @@ In a second disposable guest, a deliberately changed rules file failed
 verification and prevented a dependent test `networking.service` from
 starting.
 Real network managers, early network boot and other firewalls still need
-host-specific review. [Offline tests](../../tests/test_guard197.py) also
+host-specific review. [Offline tests](../../tests/vpn/test_guard197.py) also
 check consent and confirmation binding.
 
 In a separate run, a guest LAN client reached an HTTPS exit by address
@@ -730,11 +730,11 @@ through the exit. A real [QUIC client](https://aioquic.readthedocs.io/en/latest/
 sent its initial packet into the TUN before and after the crash. Neither
 attempt reached the uplink. The same test service completed the handshake
 and echoed data after guard removal. The links were virtual.
-[Gateway tests](../../tests/test_home_gateway198.py) cover the preview,
+[Gateway tests](../../tests/vpn/linux/test_home_gateway198.py) cover the preview,
 selection, installed status and recovery constraints.
 
-[Browser tests](../../tests/test_linux_controls193.py) used a substitute
-service manager for the buttons. The [profile export](../../tests/test_default_tun193.py)
+[Browser tests](../../tests/vpn/test_linux_controls193.py) used a substitute
+service manager for the buttons. The [profile export](../../tests/vpn/test_default_tun193.py)
 used a real pinned syntax check in Chrome on macOS. No host routing
 changes were made.
 
@@ -824,7 +824,7 @@ a working tunnel. The fixture provides the authorized Desktop action,
 a fresh marker round trip to the specified test IP, and an independent
 LAN check accepting `ok` or `deny`. Check the final
 `CRASH_STOP_PROTECTED` record before releasing the guard for the direct
-control. The [offline checks](../../tests/test_killtest215.py) cover the
+control. The [offline checks](../../tests/project/test_killtest215.py) cover the
 generated units and capture filter. They do not boot the guests.
 
 ### Recovery after an uplink disappears
@@ -841,7 +841,7 @@ tunnel from restarting when the link returned. The uplink capture found
 no unexpected application packets. The guard was removed separately from
 the local console after the test.
 
-The [supervisor tests](../../tests/test_linuxresume202.py) simulate short and
+The [supervisor tests](../../tests/vpn/linux/test_linuxresume202.py) simulate short and
 long suspension on an unchanged link, altered files, a changed firewall,
 loss of the guard and retry exhaustion. A real laptop suspend, physical
 Wi-Fi and captive-portal sign-in were outside this guest.
@@ -864,7 +864,7 @@ and guard, created a new TUN, passed both route checks and delivered a
 fresh TCP request through the test HTTPS exit. Direct TCP failed during
 the pauses. The capture on both uplinks found no unexpected IP traffic.
 
-The [route detection tests](../../tests/test_wake216.py) exercise the
+The [route detection tests](../../tests/project/test_wake216.py) exercise the
 generated supervisor offline, including an interrupted final check and
 the outage deadline. The guest had both IPv4 and IPv6 routes. With no
 IPv6 default in a separate run, the TUN failed its dual-route readiness
@@ -888,7 +888,7 @@ new Mihomo process, created a fresh TUN and passed both route checks.
 Each delivered a new IPv4 TCP request through the test HTTPS exit.
 During repeated IPv4 and IPv6 probes to TCP port 443 and UDP ports 53
 and 443, the station capture recorded no unexpected outbound IP traffic
-and no capture drops. The [offline tests](../../tests/test_tunwifi216.py)
+and no capture drops. The [offline tests](../../tests/project/test_tunwifi216.py)
 also cover a change during a connectivity reading and a missing association.
 The guest had no external network.
 
@@ -914,7 +914,7 @@ capture loss during repeated IPv4 and IPv6 TCP and UDP probes.
 
 The lab ran the login form and connectivity checks over guest loopback.
 Workbench did not submit the form or permit a direct connection to an
-external portal. The [lease tests](../../tests/test_handoff217.py) isolate a source
+external portal. The [lease tests](../../tests/project/test_handoff217.py) isolate a source
 change without sleep or a new connection, including a change during the
 last check before restart.
 
@@ -936,7 +936,7 @@ new TUN delivered a fresh request through the guest's HTTPS test exit.
 The station capture showed no unexpected outgoing IP packets and no
 capture loss. A Desktop stop held across later Wi-Fi changes. This test
 used simulated radios and a loopback login service with no external
-network. The [offline checks](../../tests/test_roam323.py) also exercise
+network. The [offline checks](../../tests/vpn/linux/test_roam323.py) also exercise
 loss of one route, sleep and manual stop during the final checks.
 
 ### Address changes without a new activation
@@ -957,7 +957,7 @@ and removing a kernel-generated temporary IPv6 address left the same TUN
 running. The station capture showed no unexpected outgoing IP packets
 or capture loss during IPv4 and IPv6 probes to TCP port 443 and UDP
 ports 53 and 443. This tests blocking on those ports, without establishing
-a QUIC session or using a public service. The [offline tests](../../tests/test_vpnguard219.py)
+a QUIC session or using a public service. The [offline tests](../../tests/project/test_vpnguard219.py)
 also exercise interrupted reads, changing interface identity, inconsistent
 IPv6 defaults and a change during the last check before launch.
 
@@ -971,7 +971,7 @@ remained blocked. Stopping sharing through the Desktop controller during
 a second outage let only the host reconnect. The virtual uplink capture
 found no unexpected application packets. This test used systemd 257,
 a virtual Ethernet link and a local HTTPS proxy.
-[Offline tests](../../tests/test_linuxresume207.py) also cover route loss
+[Offline tests](../../tests/project/test_linuxresume207.py) also cover route loss
 inside the TUN, changed links, service replacement, altered firewall rules
 and failure while enabling the LAN.
 
@@ -1004,7 +1004,7 @@ needed no Workbench, tunnel client or proxy setting.
 
 The non-root operator used the same Desktop controller as the buttons.
 A separate account failed to stop sharing. Chrome covered the
-[interactive decisions](../../tests/test_home_controls200.py) with a stand-in
+[interactive decisions](../../tests/vpn/test_home_controls200.py) with a stand-in
 service manager. A virtual link and the OpenWrt user space do not test
 a physical router, switch, television, Wi-Fi or vendor firmware.
 

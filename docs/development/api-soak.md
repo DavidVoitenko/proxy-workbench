@@ -70,7 +70,7 @@ terminals. The queue benchmark uses simulated service responses.
 
 ```sh
 python -B packaging/benchmark_api_soak.py --seconds 600 --rows 30000 --rps 16 --switch-s 10
-python -B -m tests.soak_api --seconds 600
+python -B -m tests.support.soak_api --seconds 600
 ```
 
 | Observation | Publication changes | Queue and reads |
@@ -122,7 +122,7 @@ The second run used less memory and had shorter reload delays. Ordinary
 reads were slightly slower. See the [separate paired experiment](api-results-performance.md#reading-a-new-publication)
 for the shorter alternating runs.
 
-In parallel, `python -m tests.soak_api --seconds 1800` on `e597f5e7`
+In parallel, `python -m tests.support.soak_api --seconds 1800` on `e597f5e7`
 with the offline guard completed 450 recheck jobs and 10,800 mock checks.
 The API returned 20,611 HTTP 200 and 450 HTTP 202 responses. The p50,
 p95 and p99 were 2, 10 and 24 ms. Sampled process RSS peaked at 94.58 MiB.

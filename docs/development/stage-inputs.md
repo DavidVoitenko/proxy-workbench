@@ -143,7 +143,7 @@ python -m proxy_workbench stage-inputs --collection "${COLLECTION_ID:?}" \
   --api-port 8765 --run-budget "${JOB_ID:?}"
 ```
 
-In a [three-part test](../../tests/test_stage_inputs181.py) the worker exited
+In a [three-part test](../../tests/proxies/jobs/test_stage_inputs181.py) the worker exited
 after rolling back a batch in part two. Both runs had 80,044 canonical
 bytes, 25,622 bytes saved and 51,222 bytes charged. The extra 25,600 bytes
 were spent on the lost batch. The remaining 54,422 bytes include that batch.

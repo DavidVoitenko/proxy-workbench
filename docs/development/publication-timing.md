@@ -19,4 +19,4 @@ A synthetic 20,000-row snapshot used the published fields from [the country benc
 | All protocols, no extra filters | 21.26 ms | 11.38 ms |
 | HTTP, Germany, clean reputation and elite anonymity required | 43.32 ms | 38.48 ms |
 
-These are function timings on one machine. They do not predict the full page latency. The [compact summary tests](../../tests/test_publication_fast.py) compare admission results and check expiration, identity, quality and callback handling without environment-dependent timing assertions.
+These are function timings on one machine. They do not predict the full page latency. The [compact summary tests](../../tests/proxies/checks/geography/test_publication_fast.py) compare admission results and check expiration, identity, quality and callback handling without environment-dependent timing assertions.

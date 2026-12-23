@@ -30,7 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import db, gallery_bundle, profile_gallery, profiles, servicecatalog  # noqa: E402
+from proxy_workbench.base.storage import db  # noqa: E402
+from proxy_workbench.integrations.gallery import bundle as gallery_bundle, profiles as profile_gallery  # noqa: E402
+from proxy_workbench.proxies.checks import profiles, service_catalog as servicecatalog  # noqa: E402
 
 REPORT_KIND = 'proxy-workbench/gallery-review'
 REPORT_VERSION = 1

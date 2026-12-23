@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // One-shot measurements of the network under the phone, the counterpart of
-// proxy_workbench/unblock/diagnose_net.py. Every method returns a closed word and
+// proxy_workbench/unblock/diagnosis/diagnose_net.py. Every method returns a closed word and
 // no error text. A redirect is reported and never followed here.
 
 package main

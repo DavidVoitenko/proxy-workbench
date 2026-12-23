@@ -141,7 +141,7 @@ def frozen_appdir(path, stage, arch, *, gnome=False, publishers=None):
         # Activate PyInstaller's GI hooks for native libraries, overrides,
         # typelibs, GIO modules and compiled schemas, even for lazy imports.
         for module in ('gi', 'gi._gi', 'gi.repository.GObject', 'gi.repository.GLib', 'gi.repository.Gio',
-                       'proxy_workbench.desktop_linux_events', 'proxy_workbench.system_proxy_gnome'):
+                       'proxy_workbench.desktop.linux_events', 'proxy_workbench.network.system_proxy_gnome'):
             command.extend(('--hidden-import', module))
     for module in package_files.frozen_imports(payload):
         command.extend(('--hidden-import', module))

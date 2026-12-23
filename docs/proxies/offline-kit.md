@@ -39,12 +39,12 @@ python -m proxy_workbench offline-kit verify --python-wheels \
 ```
 
 Before Workbench is installed, carry a separately trusted copy of
-[`portable_wheels.py`](../../proxy_workbench/portable_wheels.py) outside the
+[`delivery/portable_wheels.py`](../../proxy_workbench/delivery/portable_wheels.py) outside the
 kit. Use Python 3.11+ with an existing `packaging` module or pip that bundles
 it. Both entry points perform the same verification and never run wheel code.
 
 ```sh
-python3 -I -B portable_wheels.py --kit ./python-kit --lock-sha256 "$TRUSTED_LOCK_SHA256"
+python3 -I -B delivery/portable_wheels.py --kit ./python-kit --lock-sha256 "$TRUSTED_LOCK_SHA256"
 ```
 
 Stop on any verification failure. A successful result reports the interpreter
@@ -272,7 +272,7 @@ failed, `components.portable_zip` can be `not_checked`. Require top-level
 
 For the application alone, without any cores, use either command below.
 The second needs only Python 3.11+ and one trusted copy of
-[`portable_verify.py`](../../proxy_workbench/portable_verify.py) obtained separately.
+[`delivery/portable_verify.py`](../../proxy_workbench/delivery/portable_verify.py) obtained separately.
 It works without installing Workbench. Neither command checks the surrounding
 guides or core files. Workbench up to 3.3.3 refuses the ZIP of a newer release,
 so use a program or verifier at least as new as the ZIP.
@@ -280,7 +280,7 @@ so use a program or verifier at least as new as the ZIP.
 ```sh
 python -m proxy_workbench offline-kit verify-portable \
     --app "./Proxy Workbench.zip" --app-sha256 "$TRUSTED_APP_SHA256"
-python3 -I -B portable_verify.py --verify-zip "./Proxy Workbench.zip" \
+python3 -I -B delivery/portable_verify.py --verify-zip "./Proxy Workbench.zip" \
     --sha256 "$TRUSTED_APP_SHA256"
 ```
 

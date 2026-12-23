@@ -389,12 +389,12 @@ link discovery or change of gateway. Stop the private listener when finished.
 
 ## Offline verification
 
-Run `python -m unittest tests.test_crawl227` on POSIX with Node.js 24.5+
+Run `python -m unittest tests.integrations.test_crawl227` on POSIX with Node.js 24.5+
 for both refusal callbacks. The test supplies stand-ins for the SDK imports
 and uses a real local Desktop, group and TLS service. It checks one report
 per signed delivery and verifies that the service receives no second GET.
 
-Run `python -m unittest tests.test_crawlee138 tests.test_crawlee197.LocalPackages`
+Run `python -m unittest tests.gateway.test_crawlee138 tests.project.test_crawlee197.LocalPackages`
 from the checkout root. The packaging tests use local build tools to
 install both packages in temporary directories without a registry.
 The tests substitute Crawlee's documented interfaces. They also exercise
@@ -406,7 +406,7 @@ and make the JavaScript SDK available under
 `integrations/crawlee/node_modules` as for the manual check.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee164 tests.test_crawlee182 tests.test_crawlee184 tests.test_crawlee193 tests.test_crawlee197 tests.test_crawlee_cost197
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.integrations.test_crawlee164 tests.gateway.test_crawlee182 tests.integrations.test_crawlee184 tests.integrations.test_crawlee193 tests.project.test_crawlee197 tests.integrations.test_crawlee_cost197
 ```
 
 A single loopback listener serves the gateway status, accepts CONNECT and
@@ -438,7 +438,7 @@ three temporary Desktop instances. On Windows this check requires Python
 3.13 or later for private grant storage.
 
 ```sh
-PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.test_crawlee_accept198
+PROXY_WORKBENCH_TEST_CRAWLEE=1 python -m unittest -v tests.vpn.sharing.test_crawlee_accept198
 ```
 
 Each instance checks a synthetic account, issues a grant for `site.test`

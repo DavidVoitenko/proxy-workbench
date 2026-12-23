@@ -12,6 +12,13 @@ import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import java.util.function.Consumer;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Countries;
+import org.proxyworkbench.vpn.session.Exit;
+import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.TileFace;
 
 /**
  * The button in the quick settings of Android. Android asks for its state whenever the person opens them, so a process that
@@ -40,7 +47,7 @@ public final class QuickTile extends TileService {
     }
 
     /** After every change of the session or of the search. */
-    static void changed() { if (open != null) open.draw(); }
+    public static void changed() { if (open != null) open.draw(); }
 
     /** The state of this moment. `quiet`: a better way is being tried while the present one goes on, and only that one counts. */
     private static TileFace face() {
@@ -106,7 +113,7 @@ public final class QuickTile extends TileService {
     }
 
     /** Android asks the person whether the button may be added. `then` hears whether it is there now. False before Android 13. */
-    static boolean offer(Context context, Consumer<Boolean> then) {
+    public static boolean offer(Context context, Consumer<Boolean> then) {
         if (Build.VERSION.SDK_INT < 33) return false;
         try {
             context.getSystemService(StatusBarManager.class).requestAddTileService(new ComponentName(context, QuickTile.class), "Workbench VPN",

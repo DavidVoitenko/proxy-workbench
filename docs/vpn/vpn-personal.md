@@ -259,7 +259,7 @@ whole document. These fictional examples illustrate the input shape.
 
 ## What the checks establish
 
-- **Import and export.** Run `python -m unittest tests.test_vpn_personal_path131`
+- **Import and export.** Run `python -m unittest tests.vpn.test_vpn_personal_path131`
   from the checkout. The three tests import 13 synthetic accounts, including
   different logins at a shared endpoint. They substitute successful network
   measurements and exercise the real session store, history, selection,

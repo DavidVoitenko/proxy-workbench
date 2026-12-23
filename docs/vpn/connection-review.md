@@ -200,9 +200,9 @@ write fails between copies, the complete group can still be active.
 Reload the list to check. The same [recovery and expiry
 rules](#check-my-ip-or-a-measured-exit) apply after restart.
 
-Run `PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_ippause174`
+Run `PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.gateway.test_ippause174`
 in a POSIX shell with Chrome and the test dependencies. The
-[synthetic tests](../../tests/test_ippause174.py) cover cancellation, duplicate
+[synthetic tests](../../tests/gateway/test_ippause174.py) cover cancellation, duplicate
 exits across pages, a competing writer, both listeners in another process
 and restart around the one-hour deadline. They use local fixtures only.
 
@@ -212,14 +212,14 @@ To reproduce the offline comparison, download the original
 [IPv4 range and CIDR samples](https://github.com/ip2location/sample-databases/tree/9359d9eb0009cc76b26361ebef7516166ae42bb8/IP2Proxy/PX10)
 as `ip2proxy-px10-sample.ipv4.csv` and `ip2proxy-px10-sample.ipv4.cidr.csv`
 in one directory. Set `PWB_TEST_IP2PROXY` to that directory and run
-`python -m unittest -v tests.test_ipproof216 tests.test_ip154`. Set
+`python -m unittest -v tests.gateway.test_ipproof216 tests.gateway.test_ip154`. Set
 `PROXY_WORKBENCH_TEST_CHROME=1` to include the Desktop selector in Chrome.
-The [test](../../tests/test_ipproof216.py) pins both SHA-256 digests and checks
+The [test](../../tests/gateway/test_ipproof216.py) pins both SHA-256 digests and checks
 the shared single-address entries through Desktop. The two samples agree
 on 12 RES and one PUB entry in that comparison. They cover different
 subsets from the same vendor. Agreement cannot establish current accuracy.
 
-The [manual pause test](../../tests/test_ip154.py) reads all 19,538 range rows.
+The [manual pause test](../../tests/gateway/test_ip154.py) reads all 19,538 range rows.
 Of 42 rows carrying BOTNET, 14 PUB, one RES and one TOR row qualify.
 The 23 DCH and three VPN rows do not. Local loopback tests exercise consent
 in Chrome, a simulated conflicting report, automatic listener refresh in
@@ -229,14 +229,14 @@ live reputation service or personal address is used in the tests.
 
 ### What the offline check covers
 
-Run `python -m unittest -v tests.test_ipcheck321` to exercise the Desktop
+Run `python -m unittest -v tests.gateway.test_ipcheck321` to exercise the Desktop
 handler and gateway selection with simulated replies and no network traffic.
 This covers changes in row order during a check, expired selections,
 conflicting reports and the exact deadline after a repeat check.
 
-Run `python -m unittest -v tests.test_ipresults215 tests.test_exitscreen208 tests.test_exitscreen220 tests.test_exitscreen223`
+Run `python -m unittest -v tests.gateway.test_ipresults215 tests.gateway.test_exitscreen208 tests.gateway.test_exitscreen220 tests.gateway.test_exitscreen223`
 with the project test dependencies. Set `PROXY_WORKBENCH_TEST_CHROME=1`
-to include the Chrome controls. [The replay test](../../tests/test_ipresults215.py)
+to include the Chrome controls. [The replay test](../../tests/gateway/test_ipresults215.py)
 uses fields from all nine single public IP examples in the
 [v3 test console](https://proxycheck.io/api/#test_console_v3) (24 June 2026
 version, selections 3–11) and its near-quota warning. It sends them over
@@ -249,7 +249,7 @@ attack flag. None contains both required flags. The [provider's dashboard
 example](https://proxycheck.io/blog/post/introducing-our-new-v3-api-and-enhanced-dashboard)
 describes that combination. A separate synthetic response exercises the
 pause and recovery through a local gateway and a group port in a separate
-process, including a restart. The [recovery test](../../tests/test_exitscreen223.py)
+process, including a restart. The [recovery test](../../tests/gateway/test_exitscreen223.py)
 truncates the primary snapshot and starts a separate gateway process one
 second before the simulated deadline. It checks the repaired bytes and
 reopens both listeners at the original deadline. These checks verify how
@@ -429,7 +429,7 @@ With the project test dependencies, Chrome, Playwright and IPv6 loopback
 available, run this from the source checkout in a POSIX shell.
 
 ```sh
-PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_dualstack152
+PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.vpn.test_dualstack152
 ```
 
 The test uses temporary certificates and real HTTPS requests to the

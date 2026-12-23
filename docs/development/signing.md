@@ -276,14 +276,14 @@ shasum -a 256 control/trusted_root.jsonl
 Transfer the directory and compare the root hash with the retained value. With the network disconnected and `gh` on PATH, run from a trusted checkout. No GitHub login is needed for this test.
 
 ```sh
-PWB_TEST_GH_ATTESTATION_DIR="$PWD/control" python3 -m unittest -v tests.test_integrity216
+PWB_TEST_GH_ATTESTATION_DIR="$PWD/control" python3 -m unittest -v tests.delivery.test_integrity216
 ```
 
 Both tests must pass without skips. The test pins the downloaded file and bundle by SHA-256 and checks `github/gh-ost/.github/workflows/release.yml` at tag `v1.1.11` and commit `2ed192cd39d8a5173b6ef7c4beaa746a2d3bf1aa`. Changes to the file, owner, workflow, tag or commit must fail. The release CLI must also reject the foreign proof even with a matching local inventory and proof hash.
 
 ### How the common list is produced
 
-After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/release_provenance.py` in the same change.
+After all file jobs finish, `packaging/release_checksums.py` downloads the expected attachments, verifies their digests and attestations against the workflow commit and writes `SHA256SUMS` in sorted filename order with UTF-8 bytes and LF endings. The list excludes itself. Its own attestation and GitHub digest cover it. The final job downloads the published list again and checks it against the release. A missing list can mean an unfinished or failed run. When changing the uploaded inventory, update `asset_names` in `proxy_workbench/delivery/release_provenance.py` in the same change.
 
 ### Direct attestation check
 

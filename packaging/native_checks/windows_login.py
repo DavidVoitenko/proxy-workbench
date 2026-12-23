@@ -29,7 +29,7 @@ from split_tun import (
     ROOT, CheckFailed, Machine, disposable, finish, require, run_tests, wait, windows_tool,
 )
 
-USB_TESTS = ('tests.test_android_usb_windows180.NativeWindows',)
+USB_TESTS = ('tests.vpn.devices.test_android_usb_windows180.NativeWindows',)
 RUN_KEY = r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run'
 _REMOVE = 'import pathlib, shutil, sys\nif pathlib.Path(sys.argv[1]).exists(): shutil.rmtree(sys.argv[1])'
 _UNSET = ('import contextlib, sys, winreg\nwith contextlib.suppress(FileNotFoundError):\n'
@@ -278,8 +278,8 @@ def child_main(path, action):
     request = json.loads(Path(path).read_text(encoding='utf-8'))
     os.environ.update(request['environment'])
     disposable(('win32',))
-    from proxy_workbench import ssh_port_windows
-    from proxy_workbench.vpn_exits import VpnError
+    from proxy_workbench.vpn.ssh import port_windows as ssh_port_windows
+    from proxy_workbench.vpn.exits import VpnError
 
     stop = threading.Timer(request['seconds'], os._exit, (3,))
     stop.daemon = True
@@ -319,7 +319,7 @@ def stored():
 
 def start_stored(line, layout, gateway):
     """Do what Windows does after sign-in: start the stored line, without a console or a browser."""
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
 
     child = subprocess.Popen(line, cwd=windows_tool(''), stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -352,7 +352,7 @@ def start_stored(line, layout, gateway):
 def run_key(folder, *, launch):
     """Write, read, start, protect a foreign value and delete, all in the real registry."""
     import winreg
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
 
     require(stored() is None, 'login_item_exists')
     layout = desktop.resolve_layout({desktop.DATA_ENV: str(folder / 'Data Folder')})
@@ -390,8 +390,8 @@ def run_key(folder, *, launch):
 # ---------------------------------------------------------------- entry points
 
 def as_user(request):
-    from proxy_workbench import wireguard_port_windows
-    from proxy_workbench.vpn_exits import VpnError
+    from proxy_workbench.vpn.wireguard import port_windows as wireguard_port_windows
+    from proxy_workbench.vpn.exits import VpnError
 
     with tempfile.TemporaryDirectory(prefix='pwb-') as home:
         keys = run_key(Path(home).resolve(), launch=True)

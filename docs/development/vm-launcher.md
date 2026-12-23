@@ -60,6 +60,6 @@ Continue reading until process exit. Require the expected guest completion
 record as well as a clean launcher exit. A successful write to the pipe alone
 does not confirm that an operation ran.
 
-`python -m unittest tests.test_vm_launcher139` checks the channel in isolation
+`python -m unittest tests.project.test_vm_launcher139` checks the channel in isolation
 on Apple Silicon by compiling the Swift input handler and reading its pipe
 from a test harness. It never boots a VM.

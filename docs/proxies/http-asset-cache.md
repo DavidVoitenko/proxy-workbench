@@ -1,6 +1,6 @@
 # Local HTTP Asset Cache
 
-Proxy Workbench provides an explicit, opt-in, RAM-only cache and single-flight request coalescer for static HTTP assets in `proxy_workbench.http_asset_cache` and `Gateway.handle_http`. It is **disabled by default** (`asset_cache=None` / `enabled=False`).
+Proxy Workbench provides an explicit, opt-in, RAM-only cache and single-flight request coalescer for static HTTP assets in `proxy_workbench.gateway.http_asset_cache` and `Gateway.handle_http`. It is **disabled by default** (`asset_cache=None` / `enabled=False`).
 
 ## Start from the desktop
 

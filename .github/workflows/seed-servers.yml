@@ -35,7 +35,7 @@ jobs:
       - name: Collect the lists and keep the servers that answer
         run: python packaging/seed_servers.py --check-alive
       - name: Check the file as the application reads it
-        run: python -m unittest tests.test_unblock_world.Packed
+        run: python -m unittest tests.unblock.nodes.test_unblock_world.Packed
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: seed-servers

@@ -1,5 +1,5 @@
 # Facts shared by every README. Text lives in <language>.yml.
-# The version comes from proxy_workbench/branding.py and the number of lists from source-catalog.json.
+# The version comes from proxy_workbench/base/branding.py and the number of lists from source-catalog.json.
 
 # In the order of the language line. The first one is README.md, the rest are README.<code>.md.
 languages:

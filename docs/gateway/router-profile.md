@@ -197,7 +197,7 @@ session after correcting it. For overlapping requests or a busy file,
 honor `Retry-After`. One read may start each second. No earlier file is
 served on a failed check.
 
-[Loopback tests](../../tests/test_router_https196.py) use a temporary CA,
+[Loopback tests](../../tests/network/test_router_https196.py) use a temporary CA,
 a verified TLS connection and simulated LAN addresses. They received all
 four payloads, selected a new winner and exercised conditional GET and
 revocation. Mihomo 1.19.35 accepted the delivered OpenClash file. Sing-box
@@ -205,7 +205,7 @@ revocation. Mihomo 1.19.35 accepted the delivered OpenClash file. Sing-box
 
 ## Offline import tests
 
-The [manual import tests](../../tests/test_router_accept198.py) pass both CLI
+The [manual import tests](../../tests/vpn/devices/test_router_accept198.py) pass both CLI
 files and the bytes downloaded over loopback HTTPS to the upstream importers.
 They check the nodes before and after a ranking change, including the label,
 host, port, protocol and TLS flags. Private file cases also check escaped
@@ -229,7 +229,7 @@ by basename in one private directory outside the checkout.
 
 ```sh
 PROXY_WORKBENCH_TEST_ROUTER_SOURCES=/path/to/private/sources \
-  python -m unittest -v tests.test_router_accept198
+  python -m unittest -v tests.vpn.devices.test_router_accept198
 ```
 
 The test checks SHA-256 digests before running either importer in a fresh

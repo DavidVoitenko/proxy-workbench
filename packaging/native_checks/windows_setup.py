@@ -54,7 +54,7 @@ def write_command(value):
 
 def compile_setup(work):
     from build_windows import iscc_path
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
 
     compiler = iscc_path()
     require(compiler, 'inno_setup_missing')

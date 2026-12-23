@@ -25,7 +25,7 @@ Everybody whose change is merged is named in the text of the next version and sh
 
 1. Pick an issue labelled [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) and leave a comment so nobody else starts the same one. Each issue lists the files involved and how to check the result.
 2. Fork the repository and follow [Development setup](#development-setup).
-3. Make the change and run the tests named in the issue, for example `python -m unittest tests.test_feature_map`. Before opening the pull request, run the whole suite with `python packaging/run_tests.py` if you can.
+3. Make the change and run the tests named in the issue, for example `python -m unittest tests.project.test_feature_map`. Before opening the pull request, run the whole suite with `python packaging/run_tests.py` if you can.
 4. Open a pull request that says what a user sees before and after, and mention the issue number (`Fixes #123`).
 
 Questions are welcome in the issue itself or in [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). Russian or English is fine.
@@ -113,9 +113,9 @@ node --check proxy_workbench/ui/app.js
 
 The runner limits Python socket and DNS calls to loopback during discovery and tests. An external attempt fails the run even when the application catches the exception. Python children that inherit the runner's environment and load `sitecustomize` use the same guard. Other executables, including Node, need their own local fixtures. Use OS network isolation when verifying the entire process tree offline.
 
-The regular gateway tests supply a simulated interface and check the requested bind address while the listener serves loopback. To check a real private LAN interface on a trusted network, run `python -m unittest tests.live_lan.LiveLanRecipeTests` separately. It briefly opens an authenticated listener on the selected interface and reports a skip if no private interface is available.
+The regular gateway tests supply a simulated interface and check the requested bind address while the listener serves loopback. To check a real private LAN interface on a trusted network, run `python -m unittest tests.support.live_lan.LiveLanRecipeTests` separately. It briefly opens an authenticated listener on the selected interface and reports a skip if no private interface is available.
 
-For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.soak_api --seconds 900`.
+For changes to the control API, update the corresponding routes and the packaged [OpenAPI document](proxy_workbench/openapi.json) together. Verify the API with `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. The optional API soak test runs on macOS and Linux with `python -m tests.support.soak_api --seconds 900`.
 
 ## License of your contribution
 

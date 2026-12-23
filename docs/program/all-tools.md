@@ -32,6 +32,6 @@ A tile appears only when the tool exists on your system:
 
 ## For developers
 
-There is one list: `TOOL_TILES` in [all-tools.js](../../frontend/app/all-tools.js). A tile names the element of the page where the tool works. A new panel takes an existing tile over with the attribute `data-tool-for`, for example `data-tool-for="speed"`, `"clean"` or `"leaks"`. The test [test_all_tools.py](../../tests/test_all_tools.py) presses every tile in a wide and in a narrow window and goes back.
+There is one list: `TOOL_TILES` in [all-tools.js](../../frontend/app/all-tools.js). A tile names the element of the page where the tool works. A new panel takes an existing tile over with the attribute `data-tool-for`, for example `data-tool-for="speed"`, `"clean"` or `"leaks"`. The test [test_all_tools.py](../../tests/web/test_all_tools.py) presses every tile in a wide and in a narrow window and goes back.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

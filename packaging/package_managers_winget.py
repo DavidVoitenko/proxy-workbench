@@ -16,8 +16,8 @@ from package_managers_catalog import (
     validate_tree,
 )
 
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as local
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as local
 
 
 def verified_review(review, report_sha256, version, commit, arch):

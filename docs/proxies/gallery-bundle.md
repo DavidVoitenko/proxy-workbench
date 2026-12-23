@@ -1,6 +1,6 @@
 # Пакеты локальной галереи профилей (Н35 и 10.4)
 
-Модуль `proxy_workbench/gallery_bundle.py` проверяет и атомарно импортирует несколько локальных документов галереи (`profile_gallery`) в указанную базу Workbench или во временное изолированное хранилище. Всё выполняется локально и офлайн: без сети, без запуска кода из файлов, без открытия шлюзов и без запуска проверок профилей.
+Модуль `proxy_workbench/integrations/gallery/bundle.py` проверяет и атомарно импортирует несколько локальных документов галереи (`profile_gallery`) в указанную базу Workbench или во временное изолированное хранилище. Всё выполняется локально и офлайн: без сети, без запуска кода из файлов, без открытия шлюзов и без запуска проверок профилей.
 
 ## Импорт в браузере
 
@@ -273,6 +273,6 @@ python -m proxy_workbench.gallery_bundle install entry1.json entry2.json --temp 
 
 * Для обычной установки используйте `read_bundle`, `plan_bundle`, `apply_bundle`. При отдельном вычислении `compute_confirm_sha256` передайте открытое соединение SQLite в аргументе `conn=`.
 * Исключение: `BundleError` (наследник `profile_gallery.GalleryError`).
-* Тесты: `tests.test_gallery_bundle` (под `tests.offline_guard.offline_network()`).
+* Тесты: `tests.integrations.gallery.test_gallery_bundle` (под `tests.support.offline_guard.offline_network()`).
 
 Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

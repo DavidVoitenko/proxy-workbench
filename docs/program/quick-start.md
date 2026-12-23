@@ -51,7 +51,7 @@ or Linux.
 
 ```sh
 PROXY_WORKBENCH_TEST_CHROME=1 python -B -m unittest \
-  tests.test_quickstart_live152 tests.test_quick_start_browser
+  tests.proxies.checks.test_quickstart_live152 tests.web.test_quick_start_browser
 ```
 
 Each test uses a fresh Chrome profile and temporary workspace. Clipboard

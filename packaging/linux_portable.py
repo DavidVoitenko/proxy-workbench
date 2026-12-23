@@ -259,7 +259,7 @@ def gnome_probe():
 
         step = 'desktop_linux_events'
         if frozen:
-            events = importlib.import_module('proxy_workbench.desktop_linux_events')
+            events = importlib.import_module('proxy_workbench.desktop.linux_events')
             gio, glib = events._bindings()
         else:
             from gi.repository import Gio as gio, GLib as glib
@@ -274,7 +274,7 @@ def gnome_probe():
 
         step = 'system_proxy_gnome'
         if frozen:
-            proxy = importlib.import_module('proxy_workbench.system_proxy_gnome')
+            proxy = importlib.import_module('proxy_workbench.network.system_proxy_gnome')
             if proxy._bindings() is not gio:
                 raise ImportError
         if not callable(gio.Settings.new_full) or not callable(gio.Settings.apply):
@@ -323,7 +323,7 @@ def gnome_probe():
 def _gnome_config(base, watcher):
     """Pin GLib's cached config directory before portable HOME redirection."""
     import pwd
-    from proxy_workbench import system_proxy_gnome as proxy
+    from proxy_workbench.network import system_proxy_gnome as proxy
 
     try:
         proxy._desktop_scope()
@@ -354,7 +354,7 @@ def _gnome_config(base, watcher):
 def frozen_main(argv):
     """Run the self-contained Linux image and every worker through one guard."""
     import sqlite3
-    from proxy_workbench import portable_profile
+    from proxy_workbench.desktop.updates import portable_profile
 
     os.umask(0o077)
     appdir = Path(sys.executable).resolve().parents[2]
@@ -372,12 +372,12 @@ def frozen_main(argv):
         if argv[:1] == ['appimage']:
             # A stopped profile can be absent, damaged or in a recovery
             # directory. Opening it here would invalidate the saved receipt.
-            from proxy_workbench import portable_appimage
+            from proxy_workbench.desktop.updates import portable_appimage
             return portable_appimage.main(argv[1:])
         if argv == ['--check-gnome']:
             return gnome_probe()
         if argv == ['ssh-port', '--supervise']:
-            from proxy_workbench import ssh_port
+            from proxy_workbench.vpn.ssh import port as ssh_port
             return ssh_port.main(argv[1:])
         if argv and argv[0] in ('--wireguard-guard', '--wireguard-desktop', '--ssh-desktop'):
             # A private re-exec receives a pinned launch through private pipes.
@@ -411,7 +411,7 @@ def frozen_main(argv):
         if private_echo:
             # Read after inherited state has been cleared. Keep it out of
             # argv, the portable profile, the GUI and worker environments.
-            from proxy_workbench import vpn_udp
+            from proxy_workbench.vpn import udp as vpn_udp
             vpn_udp.configure_private_pipe(sys.stdin)
         if GNOME_FLAVOR:
             if disabled:

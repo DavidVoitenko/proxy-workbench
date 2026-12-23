@@ -99,7 +99,7 @@ CA или несовпадении сумм экспорт исключён.
 
 ### Локальная проверка без системных корней
 
-В исходном дереве проекта выполните `python -m unittest -v tests.test_corporate_setup150`.
+В исходном дереве проекта выполните `python -m unittest -v tests.base.test_corporate_setup150`.
 Тест запускает `python -m proxy_workbench corporate-setup` для временного
 HTTPS-сервиса на `127.0.0.1`. Вместо системного хранилища он передаёт
 TLS-контексту два тестовых корня. Проверяются выбор одного корня, отказ
@@ -126,7 +126,7 @@ TLS-контексту два тестовых корня. Проверяютс�
 и `SSL_CERT_DIR`.
 
 ```sh
-PWB_DISPOSABLE_TRUST=1 python -m unittest -v tests.test_corporate_setup154
+PWB_DISPOSABLE_TRUST=1 python -m unittest -v tests.project.test_corporate_setup154
 ```
 
 Тест создаёт одноразовые сертификаты внутри машины. Сначала в штатном
@@ -141,7 +141,7 @@ Python отклоняют сертификат сервиса на `127.0.0.1`. 
 ### Один комплект для нескольких клиентов
 
 Для сквозной проверки из корня проекта выполните
-`python -m unittest -v tests.test_corporate_clients152` на Python 3.13+.
+`python -m unittest -v tests.base.test_corporate_clients152` на Python 3.13+.
 Тест подставляет два временных корня только на этапе загрузки корней в
 `corporate-setup`. Временные сервисы слушают только `127.0.0.1`.
 Команда проверяет цепочку из трёх сертификатов и выпускает один комплект.
@@ -184,7 +184,7 @@ Requests получают по одной строке из `session.env` в о�
 `python:3.12-slim`. Из корня исходного дерева внутри этой машины выполните
 
 ```sh
-PWB_DISPOSABLE_BUILDKIT=1 python -m unittest -v tests.test_corporate_buildkit153
+PWB_DISPOSABLE_BUILDKIT=1 python -m unittest -v tests.project.test_corporate_buildkit153
 ```
 
 Тест создаёт образ и кэш в локальном Docker. После проверки удалите

@@ -77,10 +77,11 @@ def slim(text, words, groups):
 def collect(app):
     """Every file of the demo: its path below docs/ and its content."""
     sys.path.insert(0, str(app))
-    from proxy_workbench import gui, gui_http
-    from proxy_workbench.branding import PRODUCT_VERSION
-    from proxy_workbench.unblock import service_actions, share
-    from proxy_workbench.workspace_yaml import loads_yaml
+    from proxy_workbench.web import app as gui, http as gui_http
+    from proxy_workbench.base.branding import PRODUCT_VERSION
+    from proxy_workbench.unblock.service import actions as service_actions
+    from proxy_workbench.unblock.sharing import share
+    from proxy_workbench.workspace.yaml import loads_yaml
 
     ui = app / 'proxy_workbench' / 'ui'
     page = (ui / 'index.html').read_text(encoding='utf-8').replace('__PRODUCT_VERSION__', PRODUCT_VERSION)

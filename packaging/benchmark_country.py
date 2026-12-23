@@ -13,8 +13,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tests import web_support as ws
-from tests.offline_guard import offline_network
+from tests.support import web_support as ws
+from tests.support.offline_guard import offline_network
 
 
 @contextmanager

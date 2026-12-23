@@ -98,7 +98,8 @@ else:
     # "packaging" is also an installed distribution.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop, portable_profile
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.desktop.updates import portable_profile
 from windows_kit_format import (CLI_EXE, CORE_FILE, GUI_EXE, PE_MACHINE_AMD64, PORTABLE_README, PRODUCT,
                                 SHA256_RE, VERSION_RE as STABLE_VERSION_RE, core_files, pe_info)
 

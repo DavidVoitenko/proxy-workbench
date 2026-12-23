@@ -43,7 +43,7 @@ Passing verifies browser startup, local gateway availability and the selector. `
 
 ## Distinguish a routing test from a rendering test
 
-The checkout's `python -m tests.local_clients` additionally navigates Chromium to the non-forwarding fixture and checks the response status and page title. A page populated with `set_content` proves neither routing nor target reachability. If Chromium reports a proxy connection error, check the listener port and credentials. If it reports a certificate error, stop and check the approved upstream. Never disable browser certificate verification to make this check pass.
+The checkout's `python -m tests.support.local_clients` additionally navigates Chromium to the non-forwarding fixture and checks the response status and page title. A page populated with `set_content` proves neither routing nor target reachability. If Chromium reports a proxy connection error, check the listener port and credentials. If it reports a certificate error, stop and check the approved upstream. Never disable browser certificate verification to make this check pass.
 
 Keep the smoke test small: load a credential-free staging page under your control rather than an entire authenticated application. Use a fresh disposable browser context to isolate cookies and local storage, **not** to change network identity. A browser page can open multiple TCP connections; a browser context is not a guarantee of one IP. Use a single approved private upstream if the test requires a predictable path.
 

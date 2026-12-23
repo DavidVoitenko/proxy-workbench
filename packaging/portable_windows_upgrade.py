@@ -17,10 +17,15 @@ import zlib
 
 import build_portable as kit
 import windows_signing as signing
-from proxy_workbench import db, desktop, portable_profile as profile, update_preflight as check
-from proxy_workbench import dns_lab_windows as storage, vpn_core_windows, wireguard_port_windows as win
-from proxy_workbench import workspace_plan_store as store, workspace_upgrade as workspace
-from proxy_workbench.workspace_plan_store import WorkspaceStoreError as Refusal
+from proxy_workbench.base.storage import db
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.desktop.updates import portable_profile as profile
+from proxy_workbench.delivery import update_preflight as check
+from proxy_workbench.network.dns import lab_windows as storage
+from proxy_workbench.vpn.windows import core as vpn_core_windows
+from proxy_workbench.vpn.wireguard import port_windows as win
+from proxy_workbench.workspace import plan_store as store, upgrade as workspace
+from proxy_workbench.workspace.plan_store import WorkspaceStoreError as Refusal
 
 
 def _platform(current, archive, into=None, old=None):

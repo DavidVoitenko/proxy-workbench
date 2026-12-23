@@ -4,7 +4,7 @@
     python packaging/sellers.py --write    # put the tables into the guides
 
 Prices grow old. Read every page in `sources` again, correct docs/_data/sellers.json, set `checked`
-to that day and run this with --write. tests/test_sellers.py asks for it after 120 days.
+to that day and run this with --write. tests/project/test_sellers.py asks for it after 120 days.
 """
 from __future__ import annotations
 

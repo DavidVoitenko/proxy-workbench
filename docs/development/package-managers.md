@@ -372,7 +372,7 @@ The [same recovery records and conflict rules](#recover-an-interrupted-checkout-
 apply. Recovery rechecks both pins on upgrades. Restore any missing original
 inputs before retrying.
 
-Run `python -m unittest tests.test_distribution154` for the offline tests.
+Run `python -m unittest tests.native.test_distribution154` for the offline tests.
 The optional installation test runs only on a disposable GitHub-hosted
 Windows runner with `PWB_TEST_WINDOWS_CATALOG=1`, `PWB_RELEASE` pointing
 to the 3.2.0 build directory, `PWB_INDEX_SHA256` set to its trusted index
@@ -640,7 +640,7 @@ such a release, ask for `--target winget --target scoop` only.
 ## Tests
 
 On macOS with Homebrew available on PATH, run the file loader checks with
-`PWB_TEST_BREW=1 python -m unittest -v tests.test_brew216`. This uses the
+`PWB_TEST_BREW=1 python -m unittest -v tests.native.test_brew216`. This uses the
 actual `brew ruby` command with generated test metadata and deliberately
 invalid casks. It does not register a tap, download a disk image or install
 an app. A pass establishes how Homebrew interprets the manifest.
@@ -657,7 +657,7 @@ digests in `old_sha` and `new_sha` on Apple silicon, run
 PWB_TEST_BREW_UPGRADE=1 \
 PWB_BREW_OLD=old/proxy-workbench-3.2.0-macos-arm64.dmg PWB_BREW_OLD_SHA256="$old_sha" \
 PWB_BREW_NEW=new/proxy-workbench-3.2.1-macos-arm64.dmg PWB_BREW_NEW_SHA256="$new_sha" \
-python -m unittest -v tests.test_offline245.BrewUpgradeTests
+python -m unittest -v tests.project.test_offline245.BrewUpgradeTests
 ```
 
 The test copies Homebrew into a temporary prefix under `/private/tmp` with
@@ -682,7 +682,7 @@ exports no cask and supplies no release or public tap approval.
 
 ### Offline catalog tests
 
-`python -m unittest tests.test_offline245.TapUpgradeTests tests.test_package_manager_release147 tests.test_package_managers tests.test_package_managers_catalog tests.test_winget169 tests.test_distribution171 tests.test_catalog178 tests.test_scoop188 tests.test_winget197 tests.test_packaging205 tests.test_release228 tests.test_release232`
+`python -m unittest tests.project.test_offline245.TapUpgradeTests tests.delivery.test_package_manager_release147 tests.project.test_package_managers tests.project.test_package_managers_catalog tests.native.test_winget169 tests.native.test_distribution171 tests.native.test_catalog178 tests.native.test_scoop188 tests.native.test_winget197 tests.native.test_packaging205 tests.project.test_release228 tests.delivery.test_release232`
 runs the workflow fixture, the local generator tests and offline
 catalog creation, reproducibility, upgrade, conflict and rollback checks.
 The recovery tests stop real CLI subprocesses during apply, rollback and
@@ -700,7 +700,7 @@ a changed setup, an altered catalog, mismatched binaries, a disabled local
 manifest setting and a missing receipt. These tests run without installing
 software, publishing or using real signing credentials.
 
-`tests/test_package_managers.py` builds synthetic releases in temporary
+`tests/project/test_package_managers.py` builds synthetic releases in temporary
 folders, uses minimal PE headers and the real `release_manifest.build_manifest`,
 and injects signature tool runners. Network access is blocked by
 `offline_network()`. The tests cover: digests in the outputs, a same-size

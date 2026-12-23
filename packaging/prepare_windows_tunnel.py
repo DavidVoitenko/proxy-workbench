@@ -15,9 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if __name__ == '__main__':
     sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import corporate_bundle, device_bundle, vpn_distribution as dist
-from proxy_workbench import vpn_profile_review, vpn_windows_service, workspace_transfer
-from proxy_workbench.vpn_exits import VpnError
+from proxy_workbench.base import local_files as corporate_bundle
+from proxy_workbench.vpn.devices import bundle as device_bundle
+from proxy_workbench.vpn import distribution as dist
+from proxy_workbench.vpn.clients import profile_review as vpn_profile_review
+from proxy_workbench.vpn.windows import service as vpn_windows_service
+from proxy_workbench.workspace import transfer as workspace_transfer
+from proxy_workbench.vpn.exits import VpnError
 
 _MACHINES = {arch: {'amd64': 0x8664, 'arm64': 0xAA64}[native]
              for arch, native in vpn_windows_service.HOST_ARCH.items()}
@@ -182,7 +186,7 @@ def main(argv=None):
         if os.name == 'nt':
             if sys.version_info < (3, 13):
                 raise VpnError('private_storage_unavailable')
-            from proxy_workbench.wireguard_port_windows import _identity, _local_paths
+            from proxy_workbench.vpn.wireguard.port_windows import _identity, _local_paths
             _identity()
             for path in vars(args).values():
                 if isinstance(path, Path):

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Why a site does not open, and whether the network opens only approved sites. The
-// steps, words and confidence are those of proxy_workbench/unblock/diagnose.py.
+// steps, words and confidence are those of proxy_workbench/unblock/diagnosis/diagnose.py.
 // TestDiagnosisMatchesDesktop replays the answers of the desktop module.
 
 package main

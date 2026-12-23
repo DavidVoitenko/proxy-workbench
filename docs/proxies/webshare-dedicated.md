@@ -108,8 +108,8 @@ app session and never refresh in parallel. After a restart a read in the
 same encrypted file also checks the other connection's saved pause before
 contacting the provider.
 
-The [connection tests](../../tests/test_webshare_dedicated160.py) and
-[recovery tests](../../tests/test_dedicated_pages162.py) use synthetic provider
+The [connection tests](../../tests/proxies/providers/test_webshare_dedicated160.py) and
+[recovery tests](../../tests/proxies/own/test_dedicated_pages162.py) use synthetic provider
 responses, a loopback TLS server and Chrome against a local Desktop server.
 No live account or proxy was tested.
 

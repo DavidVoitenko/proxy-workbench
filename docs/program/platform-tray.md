@@ -1,6 +1,6 @@
 # System tray on Windows and Linux
 
-macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windows and Linux can show an optional tray icon from `proxy_workbench.platform_tray`. The icon is off unless you turn it on.
+macOS has its own menu bar helper (`desktop.Tray`, a small Swift program). Windows and Linux can show an optional tray icon from `proxy_workbench.desktop.platform_tray`. The icon is off unless you turn it on.
 
 ## Turning it on
 
@@ -151,9 +151,9 @@ The Windows GUI build includes the optional backend. For a Python installation o
 
 ## Tests
 
-`tests/test_platform_tray.py` runs offline with a fake backend and fake `pystray` and `PIL` modules. The instance is a real `ControlServer`, or a real `DesktopHost`, on a temporary local socket. No tray is drawn, no login item is touched, and nothing goes past `127.0.0.1`.
+`tests/desktop/test_platform_tray.py` runs offline with a fake backend and fake `pystray` and `PIL` modules. The instance is a real `ControlServer`, or a real `DesktopHost`, on a temporary local socket. No tray is drawn, no login item is touched, and nothing goes past `127.0.0.1`.
 
-`tests/test_tray172.py` simulates the Windows backend and shell DLL. It
+`tests/desktop/test_tray172.py` simulates the Windows backend and shell DLL. It
 checks late login, taskbar recreation, updated menu actions and cancellation.
 It does not restart Explorer or verify the Windows notification area visually.
 
@@ -212,9 +212,9 @@ and interface ports close and the icon and Desktop instance disappear.
 Neither mode changes the user's Run key, signs in to Windows, restarts
 Explorer, opens a real browser or checks notification-area pixels. Windows
 may place the registered icon in the overflow panel. The offline regression
-in `tests/test_wintray203.py` exercises the flow with Win32 and pystray
+in `tests/desktop/test_wintray203.py` exercises the flow with Win32 and pystray
 stand-ins, a real Desktop control channel and loopback HTTP.
-`tests/test_wintray321.py` also covers a late taskbar, a lost notification
+`tests/desktop/test_wintray321.py` also covers a late taskbar, a lost notification
 with the gateway on or off, and quitting during a pending retry.
 
 Add `--simulate-proxy` to either Windows command to check system proxy
@@ -304,7 +304,7 @@ entry on its own. Leave Desktop out of the session startup script.
    **Quit**. Verify that the XDG entry and icon are gone and that neither
    the gateway nor the interface accepts connections.
 
-The offline regression in `tests/test_wintray215.py` checks the startup
+The offline regression in `tests/desktop/test_wintray215.py` checks the startup
 refresh over the Desktop control channel using a test backend. It cannot
 establish that a display manager, browser or panel works.
 

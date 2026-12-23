@@ -1,6 +1,6 @@
 # Offline destination policy for a personal exit
 
-Use `proxy_workbench.vpn_policy` to validate a policy or review a destination before a request. It opens no sockets, performs no DNS lookup, and makes no system or application changes. It does not activate a gateway, a tunnel, or a firewall. A program must explicitly enforce the decision at its connection boundary.
+Use `proxy_workbench.vpn.policy.policy` to validate a policy or review a destination before a request. It opens no sockets, performs no DNS lookup, and makes no system or application changes. It does not activate a gateway, a tunnel, or a firewall. A program must explicitly enforce the decision at its connection boundary.
 
 ## Review a policy
 
@@ -34,7 +34,7 @@ Status 0 means the validation or simulation completed, including a refusal. Stat
 
 ## Check sensitive destinations
 
-Every policy uses the [built-in domain list](../../proxy_workbench/vpn_sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
+Every policy uses the [built-in domain list](../../proxy_workbench/vpn/sensitive.py). It covers selected banks and payment services (`finance`), mail providers (`mail`), sign-in services (`accounts`), password managers (`passwords`), government services (`government`), healthcare (`health`), exchanges and wallets (`crypto`) and corporate sign-in (`organization`). The list ships with the application and needs no download.
 
 Inspect an address against the example policy, even before selecting an exit.
 
@@ -411,7 +411,7 @@ Use Apple Silicon macOS with Swift, Clang, `/opt/homebrew/bin/ld.lld`, Chrome, P
 ```sh
 PROXY_WORKBENCH_TEST_CHROME=1 PROXY_WORKBENCH_SYSTEM_PROXY=0 \
   PWB_POLICY_ALPINE_ISO="$iso" PWB_POLICY_LINUX_ARCHIVE="$archive" \
-  python -m unittest -v tests.test_policy_runtime164
+  python -m unittest -v tests.vpn.test_policy_runtime164
 ```
 
 The test uses synthetic approvals and observations, downloads the file in Chrome from a temporary loopback Desktop, and checks its syntax inside a disposable Linux VM with only loopback. The guest runs the same rules on Mihomo v1.19.35 with local session authentication, a disposable TLS trust root and a private diagnostic log. A non-forwarding HTTPS exit accepts one CONNECT, verifies its destination and serves a second TLS session for the test site.

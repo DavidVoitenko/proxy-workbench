@@ -268,7 +268,7 @@ func (l live) explain(host string, port int, country string, node bool) explaine
 	return result
 }
 
-// ---- The task of the entry wizard, proxy_workbench/unblock/entry_wizard.py ----
+// ---- The task of the entry wizard, proxy_workbench/unblock/servers/entry_wizard.py ----
 
 // entryTask was written by somebody else. Besides the target the phone contacts only
 // the approved and the control sites below, whatever the task says.

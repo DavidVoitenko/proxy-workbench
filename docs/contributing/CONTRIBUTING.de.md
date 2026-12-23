@@ -15,7 +15,7 @@ Vielen Dank für Ihre Hilfe. Fehlermeldungen, neue öffentliche Proxy-Quellen, �
 
 1. Wählen Sie ein Issue mit der Markierung [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) und schreiben Sie einen Kommentar dazu, damit niemand sonst dieselbe Aufgabe anfängt. In jedem Issue stehen die betroffenen Dateien und wie Sie das Ergebnis prüfen können.
 2. Erstellen Sie einen Fork des Repositorys und folgen Sie der Anleitung unter [Entwicklungsumgebung einrichten](#entwicklungsumgebung-einrichten).
-3. Nehmen Sie die Änderung vor und führen Sie die im Issue genannten Tests aus, zum Beispiel `python -m unittest tests.test_feature_map`. Führen Sie vor dem Pull Request nach Möglichkeit die gesamte Testsuite mit `python packaging/run_tests.py` aus.
+3. Nehmen Sie die Änderung vor und führen Sie die im Issue genannten Tests aus, zum Beispiel `python -m unittest tests.project.test_feature_map`. Führen Sie vor dem Pull Request nach Möglichkeit die gesamte Testsuite mit `python packaging/run_tests.py` aus.
 4. Eröffnen Sie einen Pull Request. Beschreiben Sie, was Nutzer vorher und nachher sehen, und nennen Sie die Issue-Nummer (`Fixes #123`).
 
 Fragen können Sie direkt im Issue oder in den [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) stellen. Englisch oder Russisch ist in Ordnung.
@@ -65,9 +65,9 @@ node --check proxy_workbench/ui/app.js
 
 Der Testlauf beschränkt Python-Socket- und DNS-Aufrufe während der Tests und der Testsammlung auf Loopback. Jeder externe Versuch lässt den Lauf fehlschlagen, auch wenn die Anwendung die Ausnahme abfängt. Python-Unterprozesse, die die Umgebung des Testlaufs übernehmen und `sitecustomize` laden, verwenden dieselbe Sperre. Andere Programme, auch Node, benötigen eigene lokale Testdaten. Verwenden Sie eine Netzwerksperre des Betriebssystems, wenn Sie den gesamten Prozessbaum offline prüfen.
 
-Die regulären Gateway-Tests verwenden eine simulierte Schnittstelle und prüfen die angeforderte Bind-Adresse, während der Listener Loopback bedient. Um eine echte private LAN-Schnittstelle in einem vertrauenswürdigen Netz zu prüfen, führen Sie separat `python -m unittest tests.live_lan.LiveLanRecipeTests` aus. Dabei wird kurzzeitig ein authentifizierter Listener an der ausgewählten Schnittstelle geöffnet. Falls keine private Schnittstelle verfügbar ist, wird die Prüfung übersprungen.
+Die regulären Gateway-Tests verwenden eine simulierte Schnittstelle und prüfen die angeforderte Bind-Adresse, während der Listener Loopback bedient. Um eine echte private LAN-Schnittstelle in einem vertrauenswürdigen Netz zu prüfen, führen Sie separat `python -m unittest tests.support.live_lan.LiveLanRecipeTests` aus. Dabei wird kurzzeitig ein authentifizierter Listener an der ausgewählten Schnittstelle geöffnet. Falls keine private Schnittstelle verfügbar ist, wird die Prüfung übersprungen.
 
-Aktualisieren Sie bei Änderungen an der Steuerungs-API die zugehörigen Routen und das mitgelieferte [OpenAPI-Dokument](../../proxy_workbench/openapi.json) gemeinsam. Prüfen Sie die API mit `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Der optionale Dauertest der API läuft unter macOS und Linux mit `python -m tests.soak_api --seconds 900`.
+Aktualisieren Sie bei Änderungen an der Steuerungs-API die zugehörigen Routen und das mitgelieferte [OpenAPI-Dokument](../../proxy_workbench/openapi.json) gemeinsam. Prüfen Sie die API mit `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Der optionale Dauertest der API läuft unter macOS und Linux mit `python -m tests.support.soak_api --seconds 900`.
 
 ## Pull Requests
 

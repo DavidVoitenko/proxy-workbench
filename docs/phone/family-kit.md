@@ -206,14 +206,14 @@ family kit remains sealed.
 
 ## Reproduce the offline check
 
-From a source checkout, run `python -m unittest tests.test_family_kit`
+From a source checkout, run `python -m unittest tests.vpn.devices.test_family_kit`
 for the browser-free check. On macOS with Playwright, its matching
 Chromium and Swift already available, include the PDF check as follows.
 Use the local Playwright browser cache path if it differs from the default.
 
 ```sh
 PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$HOME/Library/Caches/ms-playwright}" \
-  WORKBENCH_FAMILY_PDF_TEST=1 python -m unittest -v tests.test_family_kit
+  WORKBENCH_FAMILY_PDF_TEST=1 python -m unittest -v tests.vpn.devices.test_family_kit
 ```
 
 The test uses synthetic Android and core archives, test release hashes

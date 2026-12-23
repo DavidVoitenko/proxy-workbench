@@ -1,6 +1,6 @@
 # Regional QA of your own site
 
-`proxy_workbench.region_qa` checks your own site's localization through the group ports you already configured (see [group-ports.md](../gateway/group-ports.md)). It covers classic localization QA only: whether the German storefront shows euros, German text and the right legal pages when the request comes from Germany, and the same for each country you serve.
+`proxy_workbench.sites.regions.qa` checks your own site's localization through the group ports you already configured (see [group-ports.md](../gateway/group-ports.md)). It covers classic localization QA only: whether the German storefront shows euros, German text and the right legal pages when the request comes from Germany, and the same for each country you serve.
 
 It is not a tool for hiding who you are. It never changes time zones, languages, browser fingerprints or headers, never creates, discovers or scans proxies, and never retries a request that a site or an echo refused. Test only sites you own or are explicitly allowed to test, within their terms.
 

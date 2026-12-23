@@ -18,7 +18,7 @@ import threading
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 sys.path.insert(0, str(DOCS.parent))
-from proxy_workbench.workspace_yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_yaml
 
 OUT = DOCS / 'assets' / 'screenshots' / 'open'
 LIMIT = 300_000

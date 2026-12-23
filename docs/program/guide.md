@@ -894,10 +894,10 @@ Have an idea? Open a [feature request](https://github.com/DavidVoitenko/proxy-wo
 Bug reports, new sources, translations and code are welcome — open an [issue](https://github.com/DavidVoitenko/proxy-workbench/issues) or a pull request. Tests run entirely on local mocks:
 
 ```sh
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -t . -v
 ```
 
-For a 15-minute API and memory test on macOS or Linux, run `python -m tests.soak_api --seconds 900` from the repository. Four clients poll job state while a worker rechecks 24 synthetic addresses per job. It uses a temporary database and a loopback HTTP server. The last JSON line reports response times, HTTP status counts, database checks and resident memory for the combined process, including the clients.
+For a 15-minute API and memory test on macOS or Linux, run `python -m tests.support.soak_api --seconds 900` from the repository. Four clients poll job state while a worker rechecks 24 synthetic addresses per job. It uses a temporary database and a loopback HTTP server. The last JSON line reports response times, HTTP status counts, database checks and resident memory for the combined process, including the clients.
 
 Found a vulnerability? Please report it privately through [GitHub security advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) rather than a public issue.
 

@@ -68,7 +68,7 @@
         uiLabel('clients.checkThePoolInTheScrapy'),
         uiLabel('clients.appendTheSnippetToYourProject'),
         uiLabel('clients.runYourExistingSpiderAgainstA'),
-      ], 'DOWNLOADER_MIDDLEWARES = {\n    **globals().get("DOWNLOADER_MIDDLEWARES", {}),\n    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,\n}',
+      ], 'DOWNLOADER_MIDDLEWARES = {\n    **globals().get("DOWNLOADER_MIDDLEWARES", {}),\n    "proxy_workbench.gateway.client_adapters.ScrapyGatewayMiddleware": 760,\n}',
       uiLabel('clients.requestsUseTheLocalGatewayAutomatic'),
       uiLabel('clients.checkForAnotherMiddlewareThatChanges')));
   }

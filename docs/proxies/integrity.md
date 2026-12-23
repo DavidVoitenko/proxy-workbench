@@ -101,14 +101,14 @@ Without a reference, these labels are absent. Selecting an unrelated URL
 does not cause a background request to another host. The address-only
 output of `--passed-only` remains suitable for scripts.
 
-Run `python -B -m tests.test_integrity_run` in the checkout to measure
+Run `python -B -m tests.sites.test_integrity_run` in the checkout to measure
 the cost on two loopback listeners. It alternates 20 pairs of warmed-up
 CLI runs, serving the same 49-byte JavaScript file with and without a
 query string. The plain URL triggers verification. Both runs must use
 six GETs and 294 response bytes with the default three attempts. The
 benchmark reports median elapsed times in milliseconds. Use the paired
 difference to assess local noise. Run
-`python -B -m unittest tests.test_integrity_run` for the separate
+`python -B -m unittest tests.sites.test_integrity_run` for the separate
 insertion test. The default failure threshold stops the altered response
 after two failed attempts, while the unchanged one completes all three.
 
@@ -230,7 +230,7 @@ python -m proxy_workbench.reference_store remove --data ./data --origin https://
 Removal keeps the new revision number with an empty list. All three commands
 return JSON. Exit 2 reports a refusal without showing a path or address.
 
-For a reproducible local measurement run `python -B -m tests.test_saved_reference140`.
+For a reproducible local measurement run `python -B -m tests.proxies.own.test_saved_reference140`.
 It alternates 20 pairs of warmed-up private check workers with and without
 the saved default on the same origin, URL, access and synthetic JavaScript
 response. It checks every GET count and reports the median worker duration

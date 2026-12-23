@@ -593,7 +593,7 @@ pub fn macos_control(args: &[OsString]) -> Result<(), &'static str> {
 }
 
 #[test]
-#[ignore = "tests.test_sysvpn201 provides a generated private handoff"]
+#[ignore = "tests.vpn.macos.test_sysvpn201 provides a generated private handoff"]
 fn python_control_handoff() {
     // All external tools are simulated, including the live PID signature check.
     let root = PathBuf::from(std::env::var_os("VPN_CONTROL_FIXTURE").unwrap());

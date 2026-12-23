@@ -2,7 +2,7 @@
 
 [Русский](check-bundle.ru.md)
 
-The `proxy_workbench.check_bundle` module describes, validates, and compiles custom declarative checks for your own public HTTPS service **without executing code**, making network requests, performing DNS lookups, or modifying the database or active profiles.
+The `proxy_workbench.proxies.results.check_bundle` module describes, validates, and compiles custom declarative checks for your own public HTTPS service **without executing code**, making network requests, performing DNS lookups, or modifying the database or active profiles.
 
 The output of `convert` is a regular `--config` JSON file that runs directly on the built-in `proxytool` / `probes` engine (for example, with `proxy-workbench scan --config ...`).
 

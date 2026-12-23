@@ -15,7 +15,7 @@ Dziękujemy za pomoc. Zgłoszenia błędów, nowe publiczne źródła proxy, tł
 
 1. Wybierz zgłoszenie oznaczone [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) i zostaw komentarz, żeby nikt inny nie zaczął tej samej pracy. W każdym zgłoszeniu podano pliki, których dotyczy, i sposób sprawdzenia wyniku.
 2. Zrób fork repozytorium i wykonaj kroki opisane w sekcji [Konfiguracja do pracy](#konfiguracja-do-pracy).
-3. Wprowadź zmianę i uruchom testy podane w zgłoszeniu, na przykład `python -m unittest tests.test_feature_map`. Jeśli możesz, przed otwarciem pull requestu uruchom cały zestaw poleceniem `python packaging/run_tests.py`.
+3. Wprowadź zmianę i uruchom testy podane w zgłoszeniu, na przykład `python -m unittest tests.project.test_feature_map`. Jeśli możesz, przed otwarciem pull requestu uruchom cały zestaw poleceniem `python packaging/run_tests.py`.
 4. Otwórz pull request. Opisz, co użytkownik widzi przed zmianą i po niej, oraz podaj numer zgłoszenia (`Fixes #123`).
 
 Możesz zadawać pytania w samym zgłoszeniu lub w [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). Pisz po rosyjsku lub angielsku.
@@ -65,9 +65,9 @@ node --check proxy_workbench/ui/app.js
 
 Podczas wykrywania i uruchamiania testów skrypt ogranicza połączenia Python przez socket i DNS do interfejsu loopback. Próba połączenia zewnętrznego kończy testy niepowodzeniem, nawet jeśli aplikacja przechwyci wyjątek. Procesy potomne Pythona, które dziedziczą środowisko skryptu i ładują `sitecustomize`, podlegają tej samej ochronie. Inne programy, w tym Node, wymagają własnych lokalnych plików testowych. Aby sprawdzić cały proces bez dostępu do sieci, użyj izolacji sieciowej systemu operacyjnego.
 
-Standardowe testy bramy używają symulowanego interfejsu i sprawdzają wskazany adres powiązania, gdy nasłuchujący serwer obsługuje interfejs loopback. Aby sprawdzić prawdziwy, prywatny interfejs LAN w zaufanej sieci, osobno uruchom `python -m unittest tests.live_lan.LiveLanRecipeTests`. Na krótko otworzy on uwierzytelniony serwer na wybranym interfejsie i pominie test, jeśli nie znajdzie prywatnego interfejsu.
+Standardowe testy bramy używają symulowanego interfejsu i sprawdzają wskazany adres powiązania, gdy nasłuchujący serwer obsługuje interfejs loopback. Aby sprawdzić prawdziwy, prywatny interfejs LAN w zaufanej sieci, osobno uruchom `python -m unittest tests.support.live_lan.LiveLanRecipeTests`. Na krótko otworzy on uwierzytelniony serwer na wybranym interfejsie i pominie test, jeśli nie znajdzie prywatnego interfejsu.
 
-Przy zmianach API sterującego zaktualizuj powiązane trasy i dołączony [dokument OpenAPI](../../proxy_workbench/openapi.json). Sprawdź API poleceniem `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Opcjonalny długi test API działa na macOS i Linuxie: `python -m tests.soak_api --seconds 900`.
+Przy zmianach API sterującego zaktualizuj powiązane trasy i dołączony [dokument OpenAPI](../../proxy_workbench/openapi.json). Sprawdź API poleceniem `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Opcjonalny długi test API działa na macOS i Linuxie: `python -m tests.support.soak_api --seconds 900`.
 
 ## Pull requesty
 

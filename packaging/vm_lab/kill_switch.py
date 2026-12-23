@@ -109,7 +109,7 @@ def exercise(operate, echo, client):
             or set(os.listdir('/sys/class/net')) != {'lo', WAN, 'homewan0', 'pwbtun0'}
             or Path('/sys/class/net/homewan0/address').read_text().strip() != '02:05:04:03:02:10'):
         raise RuntimeError('Expected the disposable gateway VM')
-    from proxy_workbench import vpn_linux_firewall
+    from proxy_workbench.vpn.linux import firewall as vpn_linux_firewall
     invocation = show('InvocationID', GUARD)
     assert invocation
     with socket.socket(socket.AF_PACKET, socket.SOCK_DGRAM, socket.htons(3)) as capture:

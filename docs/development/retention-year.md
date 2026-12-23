@@ -17,7 +17,7 @@ workspace, uses the synthetic workload from the annual benchmark and blocks
 external network access in the test and its Python subprocesses.
 
 ~~~sh
-python -m unittest -v tests.test_retention_acceptance151
+python -m unittest -v tests.proxies.history.test_retention_acceptance151
 ~~~
 
 Two feeds continue to update while scans stop in weeks 43–47. In week 47
@@ -215,7 +215,7 @@ complete v2 output directory for recovery.
 
 ### Small offline comparison
 
-Run `python -m unittest -v tests.test_retention_128` to reproduce the
+Run `python -m unittest -v tests.proxies.history.test_retention_128` to reproduce the
 comparison. On a synthetic copy with 20 extra old single-address checks
 and one older mixed check, the extended preview selected 21 measurements
 on public members. The ordinary v2 working file used 409,600 bytes and
@@ -283,7 +283,7 @@ Each arm also verified undo of all 46 archived memberships. The test
 does not demonstrate savings for addresses that stay in the current
 feed or share all their jobs with protected entries.
 
-Run `python -m unittest -v tests.test_retention_active_year` for the
+Run `python -m unittest -v tests.base.storage.test_retention_active_year` for the
 shorter grouping, accounting and recovery checks.
 
 ### Repeated completed checks over 52 weeks
@@ -333,7 +333,7 @@ the compact database. All 47 mixed jobs and 474 control observations
 remained in each working copy. A protected member still keeps the entire
 job. The benchmark does not establish a bound for those histories.
 
-Run `python -m unittest -v tests.test_history_rechecks133` for the
+Run `python -m unittest -v tests.proxies.jobs.test_history_rechecks133` for the
 shorter two-transfer test and rejection of inconsistent job documents.
 
 ### Comparing gzip and plain cold history over 52 weeks
@@ -390,7 +390,7 @@ and all unchanged files, it saved 1,404,077 bytes (8.05%). The total with
 gzip grew from 4,219,753 bytes in week 26 to 16,030,693 in week 52.
 Compression alone did not bound storage growth.
 
-Run `python -m unittest -v tests.test_retention_gzip131` for a shorter check
+Run `python -m unittest -v tests.project.test_retention_gzip131` for a shorter check
 of the comparison, repeated restores and rejection of damaged archives.
 
 ## Keeping recent originals while preserving every recovery point
@@ -459,7 +459,7 @@ during confirmation from 2.38 to 0.55 MB in separate traced runs.
 All three published files matched the source byte for byte. The full
 command showed no measurable speedup in this sample (median elapsed
 time 0.63 s before and 0.65 s after). Run
-`python -m unittest -v tests.test_retention159` to check the checksum
+`python -m unittest -v tests.proxies.history.test_retention159` to check the checksum
 passes and rejection of changed files.
 
 ### Retire only the verified duplicate partition
@@ -511,7 +511,7 @@ file stayed intact and the separate archive restored the full snapshot.
 These are allocated file blocks, including the settings file, measured
 after the archive copy already existed. Filesystem snapshots, compression
 and shared blocks can change the free-space gain. Run
-`python -m unittest tests.test_history_migration138` to repeat the checks.
+`python -m unittest tests.proxies.history.test_history_migration138` to repeat the checks.
 
 ### Review stopped copies without deleting files
 
@@ -661,7 +661,7 @@ working database and 510 bytes of current settings.
 
 The final saving was 27.19%. Retained storage still grew by 7,452,796
 bytes between weeks 26 and 52. Run
-`python -m unittest -v tests.test_history_snapshots132` to check the
+`python -m unittest -v tests.proxies.history.test_history_snapshots132` to check the
 selection, privacy of the report and recovery after exclusions.
 
 ### What a verified year-end migration actually frees
@@ -731,7 +731,7 @@ All 693 jobs and 1,325 observations were accounted for, including
 47 mixed jobs and 474 protected control observations in the active copy.
 Settings, annotations, ten protected membership classes and observations
 referenced by checkpoints, audit and export data passed their checks.
-Run `python -m unittest tests.test_cold_year139` for the short two-point
+Run `python -m unittest tests.project.test_cold_year139` for the short two-point
 test. These results cover a synthetic year and one local filesystem.
 They do not establish an indefinite storage bound or off-device redundancy.
 
@@ -897,10 +897,10 @@ milestones before planning disk usage.
 - `bottlenecks_q2_to_end` uses SQLite table sizes when available. It
   reports a separate row count for each table group.
 
-Run `python -m unittest -v tests.test_retention_job_year` for a short
+Run `python -m unittest -v tests.base.storage.test_retention_job_year` for a short
 comparison of job grouping, recovery and accounting.
 
-Run `python -m unittest -v tests.test_retention_year` for repeated trials,
+Run `python -m unittest -v tests.proxies.history.test_retention_year` for repeated trials,
 data protections, a five-week pause, and a separate CLI round trip. The
 tests can take several minutes. Cleanup remains explicit. The experiment
 does not delete related history or configure a scheduled task.

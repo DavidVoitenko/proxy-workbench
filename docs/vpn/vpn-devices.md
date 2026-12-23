@@ -414,7 +414,7 @@ its own test login in the requested order. A separate HTTPS service
 returned a fresh marker and received no proxy authorization header.
 Another domain and port were refused. Stopping either proxy prevented
 delivery. The prior successful account checks were seeded. The
-[Desktop tests](../../tests/test_vpn_two_hop185.py) cover order reversal,
+[Desktop tests](../../tests/vpn/test_vpn_two_hop185.py) cover order reversal,
 private download, expired reviews, restrictions and stale access.
 No external provider, mobile client or system VPN was used.
 

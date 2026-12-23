@@ -15,7 +15,7 @@ Merci de contribuer. Les signalements de bogues, les nouvelles sources publiques
 
 1. Choisissez une issue avec le label [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) et laissez un commentaire pour éviter que quelqu’un d’autre commence la même tâche. Chaque issue précise les fichiers concernés et la façon de vérifier le résultat.
 2. Créez un fork du dépôt et suivez les instructions de [configuration pour le développement](#configuration-pour-le-développement).
-3. Faites la modification et lancez les tests indiqués dans l’issue, par exemple `python -m unittest tests.test_feature_map`. Si possible, lancez toute la suite avec `python packaging/run_tests.py` avant d’ouvrir la pull request.
+3. Faites la modification et lancez les tests indiqués dans l’issue, par exemple `python -m unittest tests.project.test_feature_map`. Si possible, lancez toute la suite avec `python packaging/run_tests.py` avant d’ouvrir la pull request.
 4. Ouvrez une pull request en décrivant ce que l’utilisateur voit avant et après, et mentionnez le numéro de l’issue (`Fixes #123`).
 
 Vous pouvez poser vos questions dans l’issue ou dans les [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions), en russe ou en anglais.
@@ -67,9 +67,9 @@ node --check proxy_workbench/ui/app.js
 
 Lors de la découverte des tests et de leur exécution, le lanceur limite les appels Python aux sockets et au DNS à l’interface locale. Toute tentative vers l’extérieur fait échouer l’exécution, même si l’application intercepte l’exception. Les processus Python enfants qui héritent de l’environnement du lanceur et chargent `sitecustomize` utilisent la même protection. Les autres exécutables, dont Node, ont besoin de leurs propres fichiers de test locaux. Pour vérifier hors ligne tout l’arbre des processus, utilisez l’isolation réseau du système d’exploitation.
 
-Les tests habituels de la passerelle utilisent une interface simulée et vérifient l’adresse de liaison demandée pendant que le service écoute sur l’interface locale. Pour tester une véritable interface LAN privée sur un réseau de confiance, lancez séparément `python -m unittest tests.live_lan.LiveLanRecipeTests`. Le test ouvre brièvement un service avec authentification sur l’interface choisie et indique qu’il est ignoré si aucune interface privée n’est disponible.
+Les tests habituels de la passerelle utilisent une interface simulée et vérifient l’adresse de liaison demandée pendant que le service écoute sur l’interface locale. Pour tester une véritable interface LAN privée sur un réseau de confiance, lancez séparément `python -m unittest tests.support.live_lan.LiveLanRecipeTests`. Le test ouvre brièvement un service avec authentification sur l’interface choisie et indique qu’il est ignoré si aucune interface privée n’est disponible.
 
-Pour toute modification de l’API de contrôle, mettez à jour ensemble les routes correspondantes et le [document OpenAPI intégré au paquet](../../proxy_workbench/openapi.json). Vérifiez l’API avec `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Le test de charge facultatif de l’API s’exécute sur macOS et Linux avec `python -m tests.soak_api --seconds 900`.
+Pour toute modification de l’API de contrôle, mettez à jour ensemble les routes correspondantes et le [document OpenAPI intégré au paquet](../../proxy_workbench/openapi.json). Vérifiez l’API avec `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Le test de charge facultatif de l’API s’exécute sur macOS et Linux avec `python -m tests.support.soak_api --seconds 900`.
 
 ## Pull requests
 

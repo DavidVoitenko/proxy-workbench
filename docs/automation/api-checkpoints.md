@@ -11,9 +11,9 @@ For a run, read collection costs under `collect` and check costs at the top leve
 
 Each progress poll reads the job, queue counts, event position and checkpoints from one SQLite snapshot. If a pause commits during the read, the next poll sees it. After resume, live costs can be absent until the worker saves a sample matching the new event sequence. An absent sample does not mean the job spent nothing.
 
-Leave out `progress=true` when you only need the job state. A progress poll looks up both checkpoints by key and decodes the job scope once. The [polling tests](../../tests/test_api_progress_cost.py) check query counts and a concurrent pause without relying on a timing threshold.
+Leave out `progress=true` when you only need the job state. A progress poll looks up both checkpoints by key and decodes the job scope once. The [polling tests](../../tests/proxies/jobs/test_api_progress_cost.py) check query counts and a concurrent pause without relying on a timing threshold.
 
-The counts come from the current database snapshot on every poll. When all stored queue items belong to one job, the reader can count the index by page and subtract the other states to derive the pending count, or the done count for a finished job. If another job has items, the reader counts only the requested job's indexed state ranges. The [queue tests](../../tests/test_progress_counts.py) cover both paths, including a concurrent commit and a rollback.
+The counts come from the current database snapshot on every poll. When all stored queue items belong to one job, the reader can count the index by page and subtract the other states to derive the pending count, or the done count for a finished job. If another job has items, the reader counts only the requested job's indexed state ranges. The [queue tests](../../tests/proxies/jobs/test_progress_counts.py) cover both paths, including a concurrent commit and a rollback.
 
 In the default mode, if SQLite fails while saving the check queue, the phase stays at `collect` and `progress.total` stays at zero. The collected members and their costs survive. Resuming the job rebuilds the queue from the collection and skips fully processed, unchanged lists. Checks start only after the queue and the phase change are saved together.
 
@@ -36,7 +36,7 @@ remain charged.
 A new eligible member can leave work pending. A new source, a missing
 observation, an expired deadline or a service stop can also prevent
 completion. The worker keeps these cases separate from a lost final
-phase update. See the [recovery tests](../../tests/test_run_resume140.py).
+phase update. See the [recovery tests](../../tests/proxies/checks/test_run_resume140.py).
 
 ## Choose the right owner
 

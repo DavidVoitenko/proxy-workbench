@@ -494,7 +494,7 @@ python -m proxy_workbench.route_policy restore /local/before-pac.json \
 
 ## Выбор маршрута из Python
 
-В модуле `proxy_workbench.corporate_pac` доступны следующие операции.
+В модуле `proxy_workbench.network.corporate.pac` доступны следующие операции.
 
 - `PACPolicy(path, confirm_sha256, approved_proxies=(), allow_direct=False)` — политика с обязательным SHA-256 файла PAC и списком согласованных с администратором HTTP/HTTPS-прокси. В Python прямой маршрут теперь выключен по умолчанию. Если скрипту разрешён явный `DIRECT` из PAC, передайте `allow_direct=True` только для такого вызова.
 - `select_route(url, policy)` — возвращает `RouteSelection` только при успешной проверке SHA-256, безопасном разборе PAC и попадании выбранного прокси в `approved_proxies` (либо разрешённом явном `DIRECT`). При любом нарушении выбрасывает `CorporatePACError`.

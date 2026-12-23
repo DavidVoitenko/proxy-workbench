@@ -7,8 +7,8 @@ import secrets
 from threading import Event, Thread
 import time
 
-from proxy_workbench.vpn_controller import Peer, UpdateStatus
-from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
+from proxy_workbench.vpn.controller import Peer, UpdateStatus
+from proxy_workbench.vpn.exits import Source, VpnError, parse_exit
 
 
 HOST = '127.0.0.1'

@@ -1,6 +1,6 @@
 # macOS system proxy operations
 
-`proxy_workbench.system_proxy_macos.Operations()` implements the native side
+`proxy_workbench.network.system_proxy_macos.Operations()` implements the native side
 of the [proxy switch and recovery model](system-proxy.md). Construction
 performs no I/O. A trusted host supplies this object to
 `Switch(private_directory, MacOS, operations)`. The host remains responsible
@@ -71,9 +71,9 @@ recovery procedure. Never force a stale snapshot onto another service.
 
 ## Verification boundary
 
-The synthetic tests in `tests.test_system_proxy_macos136` replace the native
+The synthetic tests in `tests.network.test_system_proxy_macos136` replace the native
 transport, guard library loading and exercise the real switch and its
-temporary recovery journal. `tests.test_system_proxy_macos_setup` does the same
+temporary recovery journal. `tests.network.test_system_proxy_macos_setup` does the same
 with a model of `networksetup`. They do not read or change macOS settings.
 The C signatures were checked against the local Apple SDK headers for
 SystemConfiguration and CoreFoundation.

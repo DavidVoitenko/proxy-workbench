@@ -64,7 +64,7 @@ jobs:
           python packaging/community/where_it_works.py "$RUNNER_TEMP/reports.json" --write
           python packaging/community/thanks.py people --write
           python packaging/readme/build.py
-          python -m unittest tests.test_readme_build
+          python -m unittest tests.project.test_readme_build
       - name: Commit when something has changed
         run: |
           git add README.md docs/readme packaging/readme/works.json packaging/readme/people.json

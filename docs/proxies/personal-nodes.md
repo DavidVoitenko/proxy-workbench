@@ -102,7 +102,7 @@ steps. Even a change to a counter requires a new digest and review.
 #### Client check with a local SIP008 file
 
 On macOS ARM64 and in an isolated Linux ARM64 guest, the
-[client check](../../tests/test_sipclients187.py) read one local file with
+[client check](../../tests/native/test_sipclients187.py) read one local file with
 the five supported methods. Each row passed the CLI check before export
 to Mihomo 1.19.35 and sing-box 1.14.9. With each of the ten profiles,
 both HTTP CONNECT and SOCKS5 reached the approved HTTPS service and
@@ -367,7 +367,7 @@ custom transports and certificate exceptions are unsupported.
 
 #### Client check with a local Xray input
 
-The [native client test](../../tests/test_xray_clients180.py) used one
+The [native client test](../../tests/vpn/test_xray_clients180.py) used one
 three-row JSON file on macOS ARM64 and in an isolated Linux ARM64 guest.
 On each platform `node-port` exported six profiles for Mihomo 1.19.35
 and sing-box 1.14.9. Both HTTP CONNECT and SOCKS5 reached the approved
@@ -1742,7 +1742,7 @@ The CLI itself never changed system routes.
 
 ## Verification scope
 
-The [early preparation tests](../../tests/test_node_prepare165.py) cover
+The [early preparation tests](../../tests/vpn/clients/test_node_prepare165.py) cover
 approval changes, the eight-row and eight-service limits, interrupted
 checks, losing a listener, startup and cleanup errors, and Desktop
 review in loopback Chrome. The native macOS ARM64 test used Mihomo
@@ -1771,16 +1771,16 @@ To repeat a series on an Apple silicon Mac, set
 the checkout with the test dependencies installed.
 
 ```sh
-PROXY_WORKBENCH_TEST_NODE_TIMING=1 python -B -m unittest -v tests.test_node_prepare165.Native
+PROXY_WORKBENCH_TEST_NODE_TIMING=1 python -B -m unittest -v tests.vpn.clients.test_node_prepare165.Native
 ```
 
-The [subscription split profile tests](../../tests/test_nodetun158.py) use
+The [subscription split profile tests](../../tests/vpn/clients/test_nodetun158.py) use
 simulated publishers, core and HTTPS checks. They compare CLI and loopback
 Chrome downloads with the equivalent local profile and cover changed
 routes, consent to export credentials, replay, refusal, expiry and policy changes.
 They never activate a system tunnel.
 
-The [Desktop selection tests](../../tests/test_nodes323.py) compare both
+The [Desktop selection tests](../../tests/vpn/clients/test_nodes323.py) compare both
 sorted views and verify selection by the original row number. On macOS,
 Chrome with Mihomo 1.19.35 and a loopback sing-box 1.14.9 peer resumed a
 mixed check at service 2 after recreating the panel. A second restart
@@ -1789,13 +1789,13 @@ again. The extra application-port check and separate HTTP CONNECT and
 SOCKS5 clients each received HTTPS 204. Simulated HTTP 429 and a changed
 denylist prevented password handoff.
 
-The [CLI recovery tests](../../tests/test_nodes321.py) interrupt a simulated
+The [CLI recovery tests](../../tests/proxies/checks/test_nodes321.py) interrupt a simulated
 eight-node, eight-service check and count the remaining probes and rule
 parses. They also cover a same-size denylist edit with an unchanged file
 timestamp, completed checks, failed rows, subscription pins and one-use
 selection after restoring results.
 
-The [named Desktop tests](../../tests/test_checkpoint245.py) cover a CLI
+The [named Desktop tests](../../tests/vpn/clients/test_checkpoint245.py) cover a CLI
 handoff, changed inputs, expiry, replay, an uncertain result, four
 subscriptions and eight services. On macOS, Chrome uses a loopback
 publisher and two services. The test recreates the owner panel twice
@@ -1803,13 +1803,13 @@ with the same data directory, continues a mixed check at service 2,
 then restores the completed rows and downloads the selected Android
 pool after fresh approvals and a full recheck.
 
-The [named CLI tests](../../tests/test_node243.py) restart a synthetic check
+The [named CLI tests](../../tests/vpn/clients/test_node243.py) restart a synthetic check
 after a process exits without printing its receipt. They cover a changed
 file, target order, subscription response, expiry, replay, storage failure
 and an unknown probe outcome. On macOS the mixed loopback test resumes a
 named check and rechecks both services before opening a local port.
 
-The [mixed multi-service tests](../../tests/test_nodes242.py) use a local
+The [mixed multi-service tests](../../tests/vpn/clients/test_nodes242.py) use a local
 HTTPS publisher, Mihomo 1.19.35 and sing-box 1.14.9 on macOS. The CLI
 and Chrome each resume at the second service and recheck both names
 before opening a port on the selected Trojan row. HTTP CONNECT and
@@ -1818,111 +1818,111 @@ fixture uses loopback addresses and a disposable CA. Simulated cases
 cover eight names, changed responses, refusal, replay and the requirement
 to keep the original service list for a mixed Android export.
 
-The [multi-service Android export tests](../../tests/test_mobile244.py)
+The [multi-service Android export tests](../../tests/vpn/test_mobile244.py)
 use the same loopback setup. The CLI and Chrome recheck two services on
 the selected Trojan/TLS row. They verify the exact transfer file and
 withhold it when the second service returns HTTP 429. Simulated checks
 cover eight services, incomplete rows, timeouts and expiry. The tests
 end at file delivery on the computer.
 
-The [SIP008 tests](../../tests/test_sipfiles186.py) use a loopback HTTPS
+The [SIP008 tests](../../tests/vpn/clients/test_sipfiles186.py) use a loopback HTTPS
 publisher, simulated core and service checks, the CLI and the Desktop
 handler. They cover changed counters, invalid documents, separate approvals
 and a single-use split profile download. On macOS ARM64, sing-box 1.14.9
 accepted all five synthetic CLI exports with its offline `check` command.
 No tunnel or client listener was started.
 
-The [Xray and V2Ray import tests](../../tests/test_xray_import179.py)
+The [Xray and V2Ray import tests](../../tests/vpn/clients/test_xray_import179.py)
 compare the three TLS protocols with equivalent links. The
-[Shadowsocks tests](../../tests/test_xjson190.py) compare both JSON forms
+[Shadowsocks tests](../../tests/vpn/clients/test_xjson190.py) compare both JSON forms
 with SIP008 and exercise mixed lists through the CLI and Desktop handler
 with a loopback publisher and simulated checks. On macOS ARM64, a separate
 local file test exported all five methods to Mihomo 1.19.35 and sing-box
 1.14.9. HTTP CONNECT and SOCKS5 each reached the approved HTTPS service
 with status 204 through all ten profiles. No Xray or V2Ray process runs.
 
-The [sing-box import tests](../../tests/test_group240.py) compare all six
+The [sing-box import tests](../../tests/vpn/clients/test_group240.py) compare all six
 types with Clash rows and exported outbounds. They check the same mixed
 batch through the CLI and Desktop handler with simulated downloads,
 core and probes. A separate offline `sing-box check` with version 1.14.9
 accepted a synthetic eight-row list including both Shadowsocks 2022 key
 sizes. This check starts no server and sends no test requests.
 
-The [mixed Android export tests](../../tests/test_pool239.py) use loopback
+The [mixed Android export tests](../../tests/vpn/clients/test_pool239.py) use loopback
 Chrome with simulated downloads from publishers, core and node probes.
 They verify the downloaded file, approval boundaries, tampering, replay
 and refusal. They do not run an Android device.
 
-The [mixed Desktop tests](../../tests/test_mixpanel236.py) cover both source
+The [mixed Desktop tests](../../tests/vpn/clients/test_mixpanel236.py) cover both source
 orders, separate approvals, changes between downloads, interrupted
 continuation and opening a passed row from Results in loopback Chrome.
 Publishers, probes and the core are simulated.
 
-The [service continuation tests](../../tests/test_node241.py) interrupt a
+The [service continuation tests](../../tests/vpn/clients/test_node241.py) interrupt a
 loopback TLS check twice, verify one HEAD per service and exercise the
 Desktop workflow in Chrome with a simulated core. They also cover pinned
 lists, expired receipts, refusals and fresh checks before port opening.
 
-The [mixed CLI tests](../../tests/test_mix235.py) use simulated publishers,
+The [mixed CLI tests](../../tests/vpn/clients/test_mix235.py) use simulated publishers,
 core and probes. They cover interleaved sources, duplicate locations,
 separate approvals, interruptions, replay, refusal and port selection.
 
-The [Desktop subscription tests for multiple sources](../../tests/test_subscriptions232.py)
+The [Desktop subscription tests for multiple sources](../../tests/project/test_subscriptions232.py)
 use simulated GETs and probes with local Chrome. They cover separate
 approvals, source changes, deduplication, cancellation, continuation,
 refusal and rechecking a passed row before opening a port.
 
-The [multiple subscription CLI tests](../../tests/test_remote231.py)
+The [multiple subscription CLI tests](../../tests/vpn/clients/test_remote231.py)
 use a loopback HTTPS publisher and simulated downloads, core and probes.
 They cover separate approvals, combined limits, duplicates, continuation,
 selection, replay, refusal and changes before and during a live port.
 
-The [multi-file export tests](../../tests/test_node230.py) check Android
+The [multi-file export tests](../../tests/vpn/clients/test_node230.py) check Android
 pool order, both local client formats and split routes through the CLI.
 Chrome downloads a pool and a split profile from the same batch. The
 tests simulate the core and HTTPS checks, including a refusal and a
 change to a file containing only duplicates. They do not start a VPN.
 
-The [Desktop multi-file tests](../../tests/test_profile229.py) exercise
+The [Desktop multi-file tests](../../tests/desktop/updates/test_profile229.py) exercise
 review in Chrome, duplicate locations, consent reset, results after
 reload, interruption, continuation, selected rows and source changes
 with simulated core and HTTPS checks.
 
-The [multi-file CLI tests](../../tests/test_nodes228.py) combine Base64 links,
+The [multi-file CLI tests](../../tests/vpn/clients/test_nodes228.py) combine Base64 links,
 JSON and YAML with simulated core and HTTPS checks. They cover duplicate
 locations, input limits, interruption, continuation, selection of a passed
 row, changed files, refused requests and single-use receipts.
 
-The [CLI selection tests](../../tests/test_selected226.py) use a loopback
+The [CLI selection tests](../../tests/vpn/clients/test_selected226.py) use a loopback
 HTTPS publisher, pinned Mihomo and a private sing-box peer on macOS.
 They check two service names, open one reviewed row and exercise HTTP
 CONNECT and SOCKS5. Simulated cases cover partial results, expiry,
 changed inputs, replay and refusal.
 
-The [Desktop subscription tests](../../tests/test_subdesktop225.py) use
+The [Desktop subscription tests](../../tests/network/corporate/test_subdesktop225.py) use
 Chrome, a loopback TLS publisher and the pinned Mac cores. They exercise
 two separate approvals, exactly two downloads, a failed first candidate,
 one successful target check, authenticated HTTP CONNECT, reload and
 closure. Simulated tests cover cancellation during either GET, replay,
 changed bytes, expiry and network changes.
 
-The [ordered port tests](../../tests/test_node223.py) exercise a closed first
+The [ordered port tests](../../tests/vpn/clients/test_node223.py) exercise a closed first
 node, a working alternative and an unused third candidate on macOS ARM64.
 The CLI, Mihomo 1.19.35 and a local sing-box 1.14.9 peer serve authenticated
 HTTP CONNECT and SOCKS5 on the same port. A temporary test CA and loopback
 node addresses apply only to the fixture. HTTP 403, 429 and a mismatched
-target certificate stop selection. The [Desktop tests](../../tests/test_nodepanel223.py)
+target certificate stop selection. The [Desktop tests](../../tests/vpn/clients/test_nodepanel223.py)
 also run the ordered selection in Chrome with the same local cores.
 They verify both client protocols, the selected and untried rows after a
 reload, the one-time password display and closure of the listener.
 
-The [YAML import tests](../../tests/test_import227.py) compare all six types
+The [YAML import tests](../../tests/vpn/clients/test_import227.py) compare all six types
 with JSON. The offline CLI tests cover selection of one local row, the
 two subscription approvals, changed response bytes, replay, invalid
 snapshots and rejection of unsupported fields. The publisher, core and
 HTTPS checks are simulated.
 
-The [JSON import tests](../../tests/test_node221.py) compare all six types
+The [JSON import tests](../../tests/vpn/clients/test_node221.py) compare all six types
 with their link equivalents. Chrome Desktop and a loopback HTTPS publisher
 exercise the approval steps with simulated node checks. On macOS, the CLI
 also read VLESS, VMess and Trojan from JSON and got HTTP 204 for each
@@ -1934,7 +1934,7 @@ a pinned subscription, authenticated HTTP CONNECT and SOCKS5 clients,
 both exported client formats and split TUN profiles reached two owned
 HTTPS services. Each service received 27 HEAD requests. Both routes were
 present and an unrelated address stayed outside the tunnel. A 429 on the
-second service prevented export. The [Desktop tests](../../tests/test_multinode218.py)
+second service prevented export. The [Desktop tests](../../tests/vpn/clients/test_multinode218.py)
 also exercise review, results and a two-address download in Chrome with
 the core and HTTP measurements simulated.
 
@@ -1949,7 +1949,7 @@ The tests used temporary secrets and a local test CA.
 
 On macOS ARM64, six native exports for Shadowsocks AES-256-GCM,
 Hysteria 2 and TUIC v5 passed HTTP CONNECT and SOCKS5 tests in
-Mihomo 1.19.35 and sing-box 1.14.9. The [loopback test](../../tests/test_quicnodes217.py)
+Mihomo 1.19.35 and sing-box 1.14.9. The [loopback test](../../tests/vpn/clients/test_quicnodes217.py)
 used a temporary CA. For QUIC, this Mihomo version did not recognize the
 test CA in its global custom certificates at startup. The harness pinned
 the non-leaf test CA and checked rejection of a wrong name. Workbench
@@ -1964,22 +1964,22 @@ both authenticated local client protocols and the three exported Linux TUN
 profiles. The target returned HTTP 204. Other hosts, missing port credentials
 and a wrong TLS name failed. The test confirmed the target's /32 route
 and checked that the node and an unrelated address remained outside it.
-[Desktop and CLI tests](../../tests/test_nodes201.py) cover review expiry,
+[Desktop and CLI tests](../../tests/vpn/clients/test_nodes201.py) cover review expiry,
 changed inputs, rejection, cleanup and Chrome with a simulated core.
-[Eight-row batch tests](../../tests/test_batch206.py) simulate a core exit
+[Eight-row batch tests](../../tests/vpn/clients/test_batch206.py) simulate a core exit
 after a response, a refusal during shutdown and a CLI interruption.
-[CLI continuation tests](../../tests/test_resumeprofile213.py) exercise
+[CLI continuation tests](../../tests/vpn/clients/test_resumeprofile213.py) exercise
 Ctrl+C, local CONNECT and verified TLS with a simulated core, changed
 inputs, expiry and replay after refusal.
-[Subscription continuation tests](../../tests/test_subscriptionhost214.py)
+[Subscription continuation tests](../../tests/network/corporate/test_subscriptionhost214.py)
 use a loopback HTTPS publisher with a test CA, simulated DNS, core and
 node responses. They cover separate approvals, changed response bytes,
 interruption, replay and refusal.
-[Desktop download tests](../../tests/test_desktopnode209.py) cover the
+[Desktop download tests](../../tests/vpn/clients/test_desktopnode209.py) cover the
 one-time approval, input changes during recheck and a Chrome download
 with simulated node traffic.
 
-[Native macOS tests](../../tests/test_personalclient215.py) run Mihomo
+[Native macOS tests](../../tests/vpn/test_personalclient215.py) run Mihomo
 1.19.35 and sing-box 1.14.9 on Apple silicon. The test substitutes loopback
 for public node addresses and adds a disposable CA to the test profiles
 and test process. Both cores load the saved profiles unchanged. Each of
@@ -1998,7 +1998,7 @@ and rejected missing local credentials, another host and another port.
 All five Linux split TUN profiles routed the approved /32 and returned
 204 over verified HTTPS. A wrong node key, a mismatched HTTPS certificate
 name and HTTP 429 each prevented profile export.
-[Shadowsocks tests](../../tests/test_node217.py) cover parsing, restricted
+[Shadowsocks tests](../../tests/vpn/clients/test_node217.py) cover parsing, restricted
 profiles, local policy, consent and Chrome review with a simulated core.
 
 There is no public-node collection or automatic rotation.

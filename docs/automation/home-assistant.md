@@ -153,7 +153,7 @@ To switch back to snapshots, remove the IPv4 parameter, save the settings, and r
 Run from the project root in an environment with the test dependencies installed.
 
 ```sh
-python -m unittest tests.test_home_assistant135 tests.test_home_assistant153 tests.test_ha_setup184 tests.test_homeassistant201
+python -m unittest tests.proxies.export.test_home_assistant135 tests.proxies.export.test_home_assistant153 tests.project.test_ha_setup184 tests.workspace.test_homeassistant201
 ```
 
 The check starts the app and the Workbench HTTPS API on loopback with a temporary database, certificates, and a read key scoped to a collection and pool. Over HTTP, it verifies publication updates, pausing a job, changing the pool target, stopping the API, restarting the app during an outage, and reconnecting. To speed up the test, the pause between polls is shortened and the overall summary is refreshed forcibly. A local receiver verifies the `attention` → `unavailable` → `ok` event requests. In addition, it checks that no secrets appear in the output, snapshot replacement and expiration, and refusal to fall back to a snapshot when HTTPS configuration fails.
@@ -164,7 +164,7 @@ The package test runs packaging for both profiles, verifies the ZIP contents, an
 
 ### Verification with Supervisor
 
-[A separate test](../../tests/test_supervisor215.py) passed in a disposable Linux ARM64 VM with no external network adapter. It ran components of [Supervisor 2026.12.4](https://github.com/home-assistant/supervisor/releases/tag/2026.12.4) from the official image, Docker 28.5.2, and Buildx. The Python image was served by a local Docker Registry. The VM used an empty data directory and its own Docker instance. For this check, free-space, internet-access, and Supervisor/plugin update checks were disabled. Leave them enabled on a production installation.
+[A separate test](../../tests/project/test_supervisor215.py) passed in a disposable Linux ARM64 VM with no external network adapter. It ran components of [Supervisor 2026.12.4](https://github.com/home-assistant/supervisor/releases/tag/2026.12.4) from the official image, Docker 28.5.2, and Buildx. The Python image was served by a local Docker Registry. The VM used an empty data directory and its own Docker instance. For this check, free-space, internet-access, and Supervisor/plugin update checks were disabled. Leave them enabled on a production installation.
 
 - The local store discovered the unpacked package. Through the Supervisor REST API, version 0.5.2 was installed, the minimum was set to 9, the panel was started, and an update to the 0.5.3 events profile was performed. Both images were built from the ZIP with the standard Dockerfile. Both containers reached `healthy` status. During updates and shutdown, the process exited with code 0.
 - In both profiles, `/ingress/panels` returned an active panel for administrators only. The display setting was configured inside Supervisor. Without a session, Ingress returned 401; for a regular user, 403; for the owner, 200. The page retained the minimum of 9 and a shortfall of 7 with two available entries from the snapshot. The `/config` directory was mounted read-only, and no host ports were published.

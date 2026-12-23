@@ -40,7 +40,7 @@ def parse_route(flags, server):
 
 
 def _connection(code, number=0):
-    from proxy_workbench import system_proxy_windows as win
+    from proxy_workbench.network import system_proxy_windows as win
     items = (win._Option * 1)()
     items[0].code, items[0].value.number = code, number
     return win._Native(), items, win._Options(c.sizeof(win._Options), None, 1, 0, items)
@@ -127,7 +127,7 @@ class Windows:
 
     @staticmethod
     def interrupt(mode):
-        from proxy_workbench.system_proxy_windows import _Native
+        from proxy_workbench.network.system_proxy_windows import _Native
         notify = _Native.notify
         if mode == 'unannounced':
             _Native.notify = lambda self: die()
@@ -138,7 +138,7 @@ class Windows:
     @staticmethod
     def extra(port):
         """A session that is not interrupted turns detection off. Seen by WinINet and by the saved entry."""
-        from proxy_workbench import system_proxy as sp, system_proxy_windows as win
+        from proxy_workbench.network import system_proxy as sp, system_proxy_windows as win
         def entry():
             with win._Native().transaction(write=False) as transaction:
                 return transaction.read(_DETECT) is not None
@@ -171,14 +171,14 @@ class Windows:
 
     @staticmethod
     def _look(_):
-        from proxy_workbench.system_proxy_windows import _Native
+        from proxy_workbench.network.system_proxy_windows import _Native
         with _Native().transaction(write=False) as transaction:
             print(json.dumps(transaction.lan()))
         return 0
 
     @staticmethod
     def _put(value):
-        from proxy_workbench.system_proxy_windows import _Native
+        from proxy_workbench.network.system_proxy_windows import _Native
         import winreg
         state = json.loads(value)
         # The flag first: this call may rewrite the values below.
@@ -200,7 +200,7 @@ class Windows:
     @staticmethod
     def _connection(value):
         """Print or set the flags of the default connection and the separate AutoDetect value."""
-        from proxy_workbench.system_proxy_windows import _Native
+        from proxy_workbench.network.system_proxy_windows import _Native
         import winreg
 
         def saved(path, name):

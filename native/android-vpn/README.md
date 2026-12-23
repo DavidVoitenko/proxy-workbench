@@ -508,7 +508,7 @@ The desktop and the phone exchange nodes as JSON in Mihomo's own spelling.
 ```
 
 Each entry is `Node.outbound()` of
-[`proxy_workbench/unblock/model.py`](../../proxy_workbench/unblock/model.py).
+[`proxy_workbench/unblock/nodes/model.py`](../../proxy_workbench/unblock/nodes/model.py).
 The same table of accepted fields is applied in the app and again in the core
 process, so an imported file cannot name a certificate path, another
 outbound or an interface. Entries of other types are skipped and counted.
@@ -582,7 +582,7 @@ A child without a TUN answers one question. The app binds each of its sockets to
 the physical network, so the answer never describes the tunnel.
 
 * **`site`** finds out why a site does not open. The steps, codes and confidence
-  are those of [`diagnose.py`](../../proxy_workbench/unblock/diagnose.py). When the
+  are those of [`unblock/diagnosis/diagnose.py`](../../proxy_workbench/unblock/diagnosis/diagnose.py). When the
   site is closed, the child also tries the bypass on it and reports whether that
   opened the site here.
 * **`allowed`** tells whether the network opens only approved sites, and whether datagrams pass. `scene.go` goes further than
@@ -591,7 +591,7 @@ the physical network, so the answer never describes the tunnel.
   quiet page is silent, only approved sites open here. No list of the country is needed.
 * **`entry`** does a task of the desktop wizard that prepares an entry server. The
   format is described in
-  [`entry_wizard.py`](../../proxy_workbench/unblock/entry_wizard.py). Besides the
+  [`unblock/servers/entry_wizard.py`](../../proxy_workbench/unblock/servers/entry_wizard.py). Besides the
   address in the task it contacts only the approved and control sites of the
   wizard, whatever the task says. It refuses to run while a VPN is on.
 * **`fetch`** downloads one https address: directly, with the bypass, then through
@@ -620,7 +620,7 @@ a 16-bit length and the number of the question. A new question ends the one befo
   own open-source test uses the same addresses, and of `cachefly.cachefly.net`, the public test file of that network. The test hosts of Hetzner are not used: they close every request from a hosting address. An unmeasured value is missing, never zero.
 * **`clean`** learns the exit from `1.1.1.1` and asks [proxycheck.io](https://proxycheck.io/api/) (100 questions a day without a key),
   [IPQuery](https://ipquery.io/) (single addresses without a key; its page states no further terms), the Tor Project and three black lists that anybody
-  may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `probe_dnsbl.py`.
+  may ask through a public resolver. Spamhaus refuses such resolvers, so it is not asked. The rules for answers of a list are those of `proxies/checks/probe_dnsbl.py`.
 * **`leaks`** compares the address, its IPv6 twin and the resolver behind two test names with and without the session. The address of the phone stays in the
   core. `Checkup.routes` adds what Android says about the routes of the VPN.
 
@@ -715,7 +715,7 @@ files. Values are numbered, `%1$s`. `TextsTest` fails when a name has no text, a
 text is not used, a language lacks one or changes its values, Russian words are
 left in another language, a button is too long for a screen of 320 dp, or a page for everybody says
 "key" instead of server, link, code or file.
-`tests/test_android_screens.py` in the repository root compares the main labels
+`tests/android/test_android_screens.py` in the repository root compares the main labels
 with the Open internet tab of the desktop and the list of permissions with the
 reviewed one. A phone with a language that is not among the 12 gets English, or
 Russian where that is understood more often. `resources.arsc` holds all of it.
@@ -861,7 +861,7 @@ These checks don't establish that Android has routed device traffic.
 
 The phone repeats words, files and conclusions of the desktop. The examples in
 `engine/testdata` and `tests/desktop/phone.json` were recorded from the Python
-modules, and the Go and Java tests replay them. `tests/test_android_desktop_parity.py`
+modules, and the Go and Java tests replay them. `tests/android/test_android_desktop_parity.py`
 in the repository root fails when a desktop module starts to answer differently.
 After an intended change record the examples again and bring the phone in line.
 
@@ -901,7 +901,7 @@ For a new version change the number and the checksum there, and take the bridges
 `https://bridges.torproject.org/moat/circumvention/builtin`.
 
 For the [CLI transfer](../../docs/phone/personal-vpn-android.md#export-an-encrypted-pool)
-test, run `python3 -m unittest tests.test_androidpool160` from the repository
+test, run `python3 -m unittest tests.vpn.clients.test_androidpool160` from the repository
 root as a regular macOS or Linux user with Workbench dependencies and
 `JAVA_HOME` set to JDK 21. The test passes a real CLI file to the JVM reader
 using simulated node checks. It also checks changes to the header, payload

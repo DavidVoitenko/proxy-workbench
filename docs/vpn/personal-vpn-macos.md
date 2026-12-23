@@ -141,8 +141,8 @@ sessions without packaging or signing the app. The second also builds and
 inspects the ad hoc app.
 
 ```sh
-PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.test_macpersonal321
-PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.test_personalvpn214
+PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.native.test_macpersonal321
+PWB_TEST_SWIFT_PERSONAL=1 python3 -m unittest tests.vpn.macos.test_personalvpn214
 ```
 
 ## Prepare a Developer ID build
@@ -179,7 +179,7 @@ during a preference read and refusal after profile changes. The tests
 also simulated expired confirmations for all six commands, including
 removal of a profile whose visible details stayed the same. The live path
 monitor and system notifications still need a provisioned Mac test.
-[CLI tests](../../tests/test_personalvpn214.py)
+[CLI tests](../../tests/vpn/macos/test_personalvpn214.py)
 covered publisher and path checks, a changed executable, missing capability
 and a tampered bundle. Developer ID, entitlement issuance, notarization,
 native authorization dialogs, an actual IKEv2 connection and Intel execution

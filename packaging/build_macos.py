@@ -41,7 +41,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop
+from proxy_workbench.desktop import host as desktop
 from release_manifest import ProvenanceError, build_manifest, write_manifest
 from verify_delivery import (CheckError, child_environment, verify_component, verify_service_catalog,
                              wait_for_gui_page)
@@ -80,7 +80,7 @@ def bundle_executable(bundle, app_name=APP_NAME):
 
 def explanation_helper(bundle):
     """A sibling of the frozen launcher, collected as a separate executable."""
-    from proxy_workbench import local_explanation
+    from proxy_workbench.reports import local_explanation
     return bundle_executable(bundle).parent / local_explanation.BUNDLE_SUBFOLDER / local_explanation.HELPER_NAME
 
 
@@ -447,7 +447,7 @@ def _bundled_resource(bundle, name):
 def verify_local_explanation(bundle):
     # A file can be executable and signed but still crash in the runtime.
     # Run only the on-device availability check, never a generation.
-    from proxy_workbench import local_explanation
+    from proxy_workbench.reports import local_explanation
     try:
         with tempfile.TemporaryDirectory(prefix='pw-explanation-') as home:
             result = subprocess.run(
@@ -661,7 +661,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     dist = Path(args.dist).absolute()  # PyInstaller runs in the source folder
 
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
     if args.notarize and not args.sign:
         print('--notarize requires --sign', file=sys.stderr)
         return 3

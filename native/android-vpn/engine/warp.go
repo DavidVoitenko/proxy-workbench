@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Cloudflare WARP as one more server, the same way as proxy_workbench/unblock/warp.py on the desktop. The interface of
+// Cloudflare WARP as one more server, the same way as proxy_workbench/unblock/ways/warp.py on the desktop. The interface of
 // the 1.1.1.1 application has no public contract, so the address, the headers and the fields follow wgcf v2.3.1. Nothing
 // is sent before the app passes on that the person has accepted the terms. This project is not affiliated with Cloudflare.
 //

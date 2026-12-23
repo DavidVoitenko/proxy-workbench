@@ -31810,35 +31810,35 @@ if ($('gh-problem')) {
         uiLabel('clients.startTheGatewayInProxyWorkbench'),
         uiLabel('clients.checkItsPortAndPasswordSettings'),
         uiLabel('clients.runTheSnippetInPython'),
-      ], 'from proxy_workbench.clients import check_gateway\nprint(check_gateway())',
+      ], 'from proxy_workbench.gateway.client_adapters import check_gateway\nprint(check_gateway())',
       uiLabel('clients.youShouldSeeAPositiveNumber'),
       uiLabel('clients.ifThePoolIsEmptyRun')),
       recipe(uiLabel('clients.createARequestsSession'), [
         uiLabel('clients.installRequestsInYourPythonEnvironment'),
         uiLabel('clients.checkThePoolUsingTheFirst'),
         uiLabel('clients.runThisCodeAndUseSession'),
-      ], 'from proxy_workbench.clients import requests_session\nwith requests_session() as session:\n    print(session.proxies["https"])',
+      ], 'from proxy_workbench.gateway.client_adapters import requests_session\nwith requests_session() as session:\n    print(session.proxies["https"])',
       uiLabel('clients.theSessionPrintsTheLocalGateway'),
       uiLabel('clients.ifTheImportFailsCheckWhich')),
       recipe(uiLabel('clients.createAnHttpxClient'), [
         uiLabel('clients.activateTheProjectEnvironment'),
         uiLabel('clients.checkTheLocalPool2'),
         uiLabel('clients.runThisCodeAndUseClient'),
-      ], 'from proxy_workbench.clients import httpx_client\nwith httpx_client() as client:\n    print("HTTPX ready")',
+      ], 'from proxy_workbench.gateway.client_adapters import httpx_client\nwith httpx_client() as client:\n    print("HTTPX ready")',
       uiLabel('clients.httpxReadyConfirmsClientCreationNo'),
       uiLabel('clients.forAnAuthenticationErrorCheckThe')),
       recipe(uiLabel('clients.launchChromiumWithPlaywright'), [
         uiLabel('clients.installPlaywrightAndItsChromiumBrowser'),
         uiLabel('clients.checkTheLocalPool2'),
         uiLabel('clients.runTheExampleInASynchronous'),
-      ], 'from playwright.sync_api import sync_playwright\nfrom proxy_workbench.clients import launch_chromium\nwith sync_playwright() as pw:\n    browser = launch_chromium(pw)\n    try:\n        print(browser.version)\n    finally:\n        browser.close()',
+      ], 'from playwright.sync_api import sync_playwright\nfrom proxy_workbench.gateway.client_adapters import launch_chromium\nwith sync_playwright() as pw:\n    browser = launch_chromium(pw)\n    try:\n        print(browser.version)\n    finally:\n        browser.close()',
       uiLabel('clients.chromiumStartsInTheBackgroundPrints'),
       uiLabel('clients.ifChromiumIsMissingRunPython')),
       recipe(uiLabel('clients.connectAScrapyProject'), [
         uiLabel('clients.checkThePoolInTheScrapy'),
         uiLabel('clients.appendTheSnippetToYourProject'),
         uiLabel('clients.runYourExistingSpiderAgainstA'),
-      ], 'DOWNLOADER_MIDDLEWARES = {\n    **globals().get("DOWNLOADER_MIDDLEWARES", {}),\n    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,\n}',
+      ], 'DOWNLOADER_MIDDLEWARES = {\n    **globals().get("DOWNLOADER_MIDDLEWARES", {}),\n    "proxy_workbench.gateway.client_adapters.ScrapyGatewayMiddleware": 760,\n}',
       uiLabel('clients.requestsUseTheLocalGatewayAutomatic'),
       uiLabel('clients.checkForAnotherMiddlewareThatChanges')));
   }
@@ -31976,7 +31976,7 @@ if ($('gh-problem')) {
   'use strict';
   const PROJECT = 'https://github.com/DavidVoitenko/proxy-workbench', SHORT = PROJECT.replace('https://', '');
   // The QR code of PROJECT without its quiet zone, a row of modules in each number (33 of them, the first is the highest bit).
-  // tests/test_result_card.py compares it with unblock/share.py, which draws all other codes.
+  // tests/unblock/sharing/test_result_card.py compares it with unblock/share.py, which draws all other codes.
   const CODE = ('1fc39ba7f 1046f9c41 1751bcc5d 175b7155d 175da4a5d 1055f9141 1fd55557f 1624b00 17c5e807c 73a1726f 8f1245d6 ' +
     'd977199f 1c5247bb 1b33792e7 15ef064c6 1d80d3bfc c575a7b9 5901da6d dd7791b4 18142fcff cc39359b 1187a4a45 ' +
     '13ce711a2 15b464ffc 1253e05f0 19d2315 1fc635b56 105051b1f 1752469f9 175ef139b 17574a468 104897edc 1fdd4a7ea').split(' ').map(row => parseInt(row, 16));

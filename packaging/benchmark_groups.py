@@ -13,9 +13,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import api, group_ports
-from tests.gateway_support import export_row
-from tests.offline_guard import offline_network
+from proxy_workbench.web.api import server as api
+from proxy_workbench.gateway import group_ports
+from tests.support.gateway_support import export_row
+from tests.support.offline_guard import offline_network
 
 
 def bench(home, count=20_000):

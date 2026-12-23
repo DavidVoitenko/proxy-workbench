@@ -49,7 +49,7 @@ profiles.import_profile(store, open('/tmp/service-basic.import.json', encoding='
 
 <a id="community-repository"></a>
 
-После 3.2.0 автономная проверка включает `db_startup.py`. Если ранее подготовленная копия не может импортировать этот модуль, создайте новую галерею в отдельной папке и перенесите в неё проверенные профили.
+После 3.2.0 автономная проверка включает `base/storage/db_startup.py`. Если ранее подготовленная копия не может импортировать этот модуль, создайте новую галерею в отдельной папке и перенесите в неё проверенные профили.
 
 ## Создать отдельный репозиторий сообщества
 
@@ -121,7 +121,7 @@ python -I -B -S packaging/review_pr.py BASE_SHA HEAD_SHA --json
 и недопустимые пути в неё не попадают. Модератор сверяет обе ревизии с PR,
 проверяет назначение изменённых профилей и при необходимости просит автора
 исправить отмеченные файлы. Задание не пишет комментарии и не публикует
-выпуск. Локальный тест с двумя деревьями предложений — `tests/test_gallery172.py`.
+выпуск. Локальный тест с двумя деревьями предложений — `tests/integrations/gallery/test_gallery172.py`.
 
 <a id="gitea-review"></a>
 
@@ -281,7 +281,7 @@ python -m proxy_workbench.profile_gallery sync service-basic --repository CLONE 
   Локальные правки по умолчанию тоже блокируют его. Проверка профиля
   повторяется в транзакции, а перед её завершением ещё раз сверяется `main`.
 * Автозапуска измерений нет. Локальный пример с `git apply`, модерацией,
-  установкой и обновлением проверяет `python -m unittest tests.test_gallery199`.
+  установкой и обновлением проверяет `python -m unittest tests.integrations.gallery.test_gallery199`.
 
 ### Сохранить личные настройки при обновлении
 
@@ -304,7 +304,7 @@ ID, историю и статус по умолчанию. При ошибке 
 Режим требует, чтобы в истории профиля была версия из `FIRST`, а локальная,
 прежняя и новая конфигурации различались. Автоматического смешивания
 настроек нет. Пример с двумя авторами и откатом при сбое записи проверяет
-`python -m unittest tests.test_profilegal211`.
+`python -m unittest tests.integrations.gallery.test_profilegal211`.
 
 ## Через приложение
 
@@ -356,7 +356,7 @@ python -m proxy_workbench.profile_gallery install service-basic --db <база> 
 
 Из кода: `read_install_source(path_or_id)`, `plan_install(db, source,
 on_conflict='fail'|'reuse')`, `apply_install(db, source, confirm_sha256=...,
-on_conflict=...)`. Тесты: `python -m unittest tests.test_gallery_install`.
+on_conflict=...)`. Тесты: `python -m unittest tests.integrations.gallery.test_gallery_install`.
 
 После установки откройте профиль по ID через `proxy-workbench profile show ID --data DATA --json` или по точному имени через `proxy-workbench profile show --name "Имя профиля" --data DATA --json`. Если имя одной записи совпадает с ID другой, явный `--name` отдаёт приоритет имени, а позиционный аргумент отдаёт приоритет ID.
 
@@ -412,8 +412,8 @@ on_conflict=...)`. Тесты: `python -m unittest tests.test_gallery_install`.
 `to_import_document` → `profiles.import_profile` → `profiles.export_profile` →
 `entry_from_export`. Прогон идёт в свежей базе `db.migrate()` во временном
 каталоге. Запись должна вернуться без изменений. Тесты:
-`python -m unittest tests.test_profile_gallery`. Они идут под
-`tests.offline_guard.offline_network()`.
+`python -m unittest tests.integrations.gallery.test_profile_gallery`. Они идут под
+`tests.support.offline_guard.offline_network()`.
 
 ## Подача заявки и модерация через GitHub PR
 
@@ -475,6 +475,6 @@ python -I -B packaging/check_gallery.py --canonical path/to/new-entry.json --bas
 Просмотрите все профили и только затем подтвердите выпуск. Передавать
 подписанту отчёт или собирать массив JSON вручную не требуется.
 
-Автоматизированные офлайн-тесты модерации: `tests/test_gallery_review.py` (под `tests.offline_guard.offline_network()`).
+Автоматизированные офлайн-тесты модерации: `tests/integrations/gallery/test_gallery_review.py` (под `tests.support.offline_guard.offline_network()`).
 
 Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

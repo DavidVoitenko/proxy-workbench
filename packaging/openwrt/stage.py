@@ -22,7 +22,8 @@ sys.path.insert(0, str(ROOT / 'packaging'))
 sys.path.insert(0, str(ROOT))
 import package_files
 import verify_wheel
-from proxy_workbench import __version__, portable_wheels
+from proxy_workbench import __version__
+from proxy_workbench.delivery import portable_wheels
 
 
 def project_wheel(work):

@@ -30,7 +30,7 @@ shared controls, navigation and the footer are included. Scan opens the
 quick start form, Results waits for populated rows, Gateway shows a
 stopped listener and Sources includes the source catalog.
 
-The same command runs `tests.test_web_accessibility`. Its keyboard scenario
+The same command runs `tests.web.test_web_accessibility`. Its keyboard scenario
 uses synthetic responses and a private in-page clipboard. It checks
 keyboard-only navigation, starting Quick Start, copying a result, dismissing
 menus and returning focus. It also checks accessible control names and

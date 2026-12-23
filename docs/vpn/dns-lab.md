@@ -1,6 +1,6 @@
 # Test your own loopback DNS stand
 
-`proxy_workbench.dns_lab` sends real DNS queries to an authoritative server that you run yourself on `127.0.0.1`. It measures response time and checks each answer against expectations you supply. Use it for a reproducible check of a local test stand. It is not a resolver benchmark. [vpn-leaks.md](vpn-leaks.md) covers the passive leak comparison.
+`proxy_workbench.network.dns.lab` sends real DNS queries to an authoritative server that you run yourself on `127.0.0.1`. It measures response time and checks each answer against expectations you supply. Use it for a reproducible check of a local test stand. It is not a resolver benchmark. [vpn-leaks.md](vpn-leaks.md) covers the passive leak comparison.
 
 ```sh
 python -m proxy_workbench.dns_lab self-test
@@ -99,8 +99,8 @@ system, gateway and VPN settings unchanged.
   attempt. Neither certificate details nor HTTP contents enter the report.
 
 To exercise the comparison without configuring a server, run
-`python -B -m unittest tests.test_dns_lab_encrypted` or
-`python -B -m unittest tests.test_dns_baseline` from the checkout.
+`python -B -m unittest tests.network.dns.test_dns_lab_encrypted` or
+`python -B -m unittest tests.network.dns.test_dns_baseline` from the checkout.
 The tests generate disposable certificates and start local fixtures.
 They also verify rejection of an untrusted self-signed server certificate
 and a trusted certificate for the wrong host.
@@ -967,19 +967,19 @@ Invalid input produces `{"verdict": "invalid_input", "reason": "..."}`, with `ca
 returns the comparison report. Without `recommend`, `baseline` or
 `include_conditions`, its output is unchanged. Use the same endpoint
 strings as on the command line. The four transports share the same
-validated cases. `proxy_workbench.dns_lab_baseline` (also re-exported from
-`proxy_workbench.dns_lab`) provides `recommend_transport`,
+validated cases. `proxy_workbench.network.dns.lab_baseline` (also re-exported from
+`proxy_workbench.network.dns.lab`) provides `recommend_transport`,
 `build_case_conditions`, `build_run_conditions`, `load_baseline_file`,
 `load_baseline_json`, `validate_baseline_report`,
 `compare_with_baseline`, `validate_output_path` and `write_report_file`.
 
 `compare_servers(servers, cases, *, transport='auto', ca_file=None, rounds=1, timeout=1.0, qps=20.0)`
-(defined in `proxy_workbench.dns_servers` and re-exported from
-`proxy_workbench.dns_lab`) runs the parallel multi-server comparison and
+(defined in `proxy_workbench.network.dns.servers` and re-exported from
+`proxy_workbench.network.dns.lab`) runs the parallel multi-server comparison and
 selection report.
 
 `run_lab(server, cases, *, transport, rounds, timeout, qps)` returns the same report as the CLI. `load_cases(document)` and `load_cases_json(raw)` validate the cases. `LoopbackZone(records, zones=..., faults=...)` is the in-process fixture used by `self_test()` and the tests. It answers only for its zones, returns NXDOMAIN for unknown names in them, returns REFUSED outside them, and never recurses. Its `faults` simulate a faulty server in tests.
 
-Run `python -m unittest tests.test_dns_lab_reliability` to reproduce failures over local sockets. Use `faults={'a.lab.test': {'tc_udp', 'short_tcp'}}` to force a UDP retry followed by a TCP length prefix and DNS header with the body missing. `short_tcp` closes the stream, `stall_tcp` keeps it open, `drop_tcp` sends nothing and `refuse_tcp` returns a complete DNS refusal. With `tcp=False` the fixture reserves the TCP port without listening. Depending on the OS, connection attempts time out or receive a refusal.
+Run `python -m unittest tests.network.dns.test_dns_lab_reliability` to reproduce failures over local sockets. Use `faults={'a.lab.test': {'tc_udp', 'short_tcp'}}` to force a UDP retry followed by a TCP length prefix and DNS header with the body missing. `short_tcp` closes the stream, `stall_tcp` keeps it open, `drop_tcp` sends nothing and `refuse_tcp` returns a complete DNS refusal. With `tcp=False` the fixture reserves the TCP port without listening. Depending on the OS, connection attempts time out or receive a refusal.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

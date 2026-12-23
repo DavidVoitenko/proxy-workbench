@@ -788,15 +788,15 @@ docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:889
 
 - `proxy_workbench/` — сам пакет:
   - `proxytool.py` — CLI, collector, scanner, reputation и export pipeline;
-  - `api.py` — локальное API только для чтения (`/random`, `/proxies`, `/pac`, `/clash`, `/status`);
-  - `gateway.py` — ротирующий прокси-шлюз (HTTP, CONNECT, SOCKS5);
+  - `web/api/server.py` — локальное API только для чтения (`/random`, `/proxies`, `/pac`, `/clash`, `/status`);
+  - `gateway/server.py` — ротирующий прокси-шлюз (HTTP, CONNECT, SOCKS5);
   - `formats.py` — `proxy.pac` и `clash.yaml`;
-  - `socks4.py` — подключение через SOCKS4 (httpx умеет только HTTP и SOCKS5);
-  - `i18n.py` — язык сообщений в терминале; `paths.py` — папка данных и запуск фоновой проверки;
+  - `proxies/checks/socks4.py` — подключение через SOCKS4 (httpx умеет только HTTP и SOCKS5);
+  - `base/i18n.py` — язык сообщений в терминале; `base/paths.py` — папка данных и запуск фоновой проверки;
   - `desktop.py` — фоновый слой поставки (F22): per-user `data`/`cache`/`logs`, portable mode, перенос старой папки, один экземпляр, меню-бар на macOS, запуск при входе, сон/пробуждение;
   - `gui.py` / `ui/` — loopback-only browser interface;
-  - `reputation.py` — denylist/DNSBL verdicts; `branding.py` — версия и request-профили;
-  - `maintenance.py` — блокировка папки `data` и очистка локальных данных;
+  - `proxies/checks/reputation.py` — denylist/DNSBL verdicts; `base/branding.py` — версия и request-профили;
+  - `base/maintenance.py` — блокировка папки `data` и очистка локальных данных;
   - `sources.json` — встроенные источники.
 - `proxytool.py`, `gui.py` — запуск из папки с кодом (их вызывают `Start.bat`, `Start.command`, `run.sh`).
 - `packaging/` — сборка `.app`/`.dmg` для macOS и GUI/CLI `.exe` + per-user installer для Windows (PyInstaller), сборка helper меню-бара, манифест артефактов и сквозные проверки собранного пакета.
@@ -855,10 +855,10 @@ docker run -d --name pw-gateway --user "$(id -u):$(id -g)" -p 127.0.0.1:8899:889
 ## Разработка и тесты
 
 ```sh
-.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m unittest discover -s tests -t . -v
 ```
 
-Для 15-минутной проверки API и памяти на macOS или Linux запустите `python -m tests.soak_api --seconds 900` из каталога проекта. Четыре клиента читают состояние очереди, фоновый обработчик перепроверяет по 24 тестовых адреса в каждом задании. Используются временная база и локальный HTTP-сервер. Последняя строка JSON содержит время ответов, число запросов по кодам HTTP, число проверок и замеры оперативной памяти общего процесса вместе с клиентами.
+Для 15-минутной проверки API и памяти на macOS или Linux запустите `python -m tests.support.soak_api --seconds 900` из каталога проекта. Четыре клиента читают состояние очереди, фоновый обработчик перепроверяет по 24 тестовых адреса в каждом задании. Используются временная база и локальный HTTP-сервер. Последняя строка JSON содержит время ответов, число запросов по кодам HTTP, число проверок и замеры оперативной памяти общего процесса вместе с клиентами.
 
 Тесты используют временные базы, имитацию 190 000 кандидатов, локальные mock-DNSBL и HTTP-прокси. Внешних сервисов и рабочих аккаунтов не касаются. Документация транспорта: [HTTPX proxy support](https://www.python-httpx.org/advanced/proxies/).
 

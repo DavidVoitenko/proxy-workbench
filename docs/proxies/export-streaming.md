@@ -33,8 +33,8 @@ One offline comparison with Python 3.14 used the same saved generation for seven
 
 ## Regression checks
 
-Run `python -m unittest tests.test_large_export` for the synthetic streaming cases. The tests check that both ranked files receive bytes before the last input, compare output against the standalone renderers, check compatibility counts and limits, and verify that failed writes and name collisions preserve the previous publication.
+Run `python -m unittest tests.proxies.export.test_large_export` for the synthetic streaming cases. The tests check that both ranked files receive bytes before the last input, compare output against the standalone renderers, check compatibility counts and limits, and verify that failed writes and name collisions preserve the previous publication.
 
-Run `python -m unittest tests.test_exportsvc159 tests.test_snapshot_compact_reads` to check summary reads, expiry, malformed attempts, checksum mismatches and fallback when SQLite JSON support is unavailable.
+Run `python -m unittest tests.proxies.export.test_exportsvc159 tests.proxies.export.test_snapshot_compact_reads` to check summary reads, expiry, malformed attempts, checksum mismatches and fallback when SQLite JSON support is unavailable.
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -1,9 +1,9 @@
 # Per-device traffic accounting, limits and renewals
 
-`proxy_workbench.device_usage` keeps a local, isolated record of measured traffic,
+`proxy_workbench.vpn.sharing.usage` keeps a local, isolated record of measured traffic,
 period budgets and access terms per explicit device alias (`grt_...` from
 [device grants](../vpn/vpn-grants.md) or `dev_...`). It pairs with
-`proxy_workbench.device_meter` to accept verified `start`, `sample` and `end`
+`proxy_workbench.vpn.sharing.meter` to accept verified `start`, `sample` and `end`
 readings from a local gateway listener or another explicit device meter.
 
 ## Measurement boundaries

@@ -1,6 +1,6 @@
 # Optional Browser Check for Your Own HTTPS Page
 
-`proxy_workbench.browser_check` is an optional Playwright CLI that checks one JavaScript-rendered HTTPS page of a site **you own** through 1–50 explicitly selected `127.0.0.1` Workbench group ports.
+`proxy_workbench.sites.browser_check` is an optional Playwright CLI that checks one JavaScript-rendered HTTPS page of a site **you own** through 1–50 explicitly selected `127.0.0.1` Workbench group ports.
 
 The operator explicitly declares ownership of one domain. Repeating the domain confirms intent. Independent ownership verification requires a marker such as the optional site meta tag. The checker uses browser TLS verification and never discovers or rotates remote proxies.
 
@@ -136,13 +136,13 @@ Startup and navigation share the overall time budget. Browser process teardown c
 Unit tests run completely offline:
 
 ```sh
-pwb_test tests.test_browser_check
+pwb_test tests.sites.test_browser_check
 ```
 
 Opt-in real Chrome loopback tests (synthetic non-forwarding `127.0.0.1` fixtures only, zero external DNS or network requests):
 
 ```sh
-PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.py" tests.test_browser_check
+PROXY_WORKBENCH_TEST_CHROME=1 "$P100/clients-venv/bin/python" -B "$OUT/offline.py" tests.sites.test_browser_check
 ```
 
 The plaintext fixture rejects every CONNECT locally with HTTP 403. Its
@@ -161,7 +161,7 @@ only the confirmed authority reaches the group.
 и заголовки предыдущей страницы не переносятся. Готовность DOM и метатег
 проверяются на конечной странице.
 
-`proxy_workbench.browser_check` — самостоятельная опциональная CLI-проверка одной JS-страницы **собственного** HTTPS-сайта через 1–50 явно выбранных локальных портов групп на `127.0.0.1` (через Playwright/Chrome без автоустановки и без новых runtime-зависимостей).
+`proxy_workbench.sites.browser_check` — самостоятельная опциональная CLI-проверка одной JS-страницы **собственного** HTTPS-сайта через 1–50 явно выбранных локальных портов групп на `127.0.0.1` (через Playwright/Chrome без автоустановки и без новых runtime-зависимостей).
 
 - Требует `https://`, точный единственный домен (`--domain`), явное подтверждение владения (`--confirm-owner`, опционально `--owner-meta`) и признак готовности DOM после выполнения JS (`--ready-selector`, `--ready-text`, `--ready-state`); заголовки страницы (`title`, `head` и т.п.) запрещены.
 - Для каждого порта создаётся свежий изолированный контекст без личных профилей; проверка TLS всегда включена; допускаются только GET и HEAD без тела в пределах одного источника. Блокируются сторонние обращения, `iframe`, загрузки, WebSocket и сторонние редиректы. Отказ сервиса (`401`/`403`/`407`/`451` или `429`) даже на запрос ресурса страницы останавливает проверку. Переходы по разрешённым редиректам расходуют общий лимит запросов порта.

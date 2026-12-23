@@ -15,7 +15,7 @@ from proxy_workbench.clients import check_gateway
 print(check_gateway())
 ```
 
-Expect a positive integer. On failure, catch `proxy_workbench.clients.GatewayError` and inspect its `code`.
+Expect a positive integer. On failure, catch `proxy_workbench.gateway.client_adapters.GatewayError` and inspect its `code`.
 
 | Code | What to check |
 | --- | --- |
@@ -61,7 +61,7 @@ Expect `HTTPX ready`. This example creates and closes the client. If the client 
 ### Optional signing for a service you control
 
 Follow the [key setup and local verification guide](web-bot-auth.md). For a service that verifies your agent, create
-`proxy_workbench.web_bot_auth.Signer(private, agent=agent, origin=origin)`
+`proxy_workbench.sites.web_bot_auth.Signer(private, agent=agent, origin=origin)`
 with the agreed HTTPS origin. Pass the object as `requests_session(signer=signer)`
 or `httpx_client(signer=signer)`. Keep the private key in your application.
 The default `signer=None` leaves requests unsigned. The signed Requests adapter
@@ -110,7 +110,7 @@ For an existing Chrome installation, use `browser = launch_chromium(pw, channel=
 ```python
 DOWNLOADER_MIDDLEWARES = {
     **globals().get("DOWNLOADER_MIDDLEWARES", {}),
-    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,
+    "proxy_workbench.gateway.client_adapters.ScrapyGatewayMiddleware": 760,
 }
 ```
 
@@ -118,7 +118,7 @@ Expect one local route. This middleware sets `request.meta["proxy"]` and `dont_r
 
 ## Signed calls for a service you control
 
-Import `proxy_workbench.clients` with just the project dependencies. Install
+Import `proxy_workbench.gateway.client_adapters` with just the project dependencies. Install
 the optional package for the client you choose. Read the
 [key setup and runnable examples](web-bot-auth.md#use-the-python-clients)
 and the [owner fetch guide](../proxies/owner-fetch.md) before contacting your service.
@@ -172,7 +172,7 @@ Python and JavaScript Crawlee adapters.
 
 The local integration check used HTTPX 0.29.0, Requests 2.34.2, Scrapy 2.20.0 and Playwright 1.66.0 with installed Chrome. Each client made one request through a password-protected loopback gateway. The test server received all four requests without the gateway password. Additional checks verified that HTTPX and Requests returned HTTP 429 without retrying.
 
-To repeat this test, install the four clients and the project dependencies in a dedicated environment. Run `python -m tests.local_clients` with Chrome installed. The fixture accepts requests on loopback and never forwards them to an origin. To use Playwright's own Chromium in your client code, leave out the optional `channel="chrome"` argument.
+To repeat this test, install the four clients and the project dependencies in a dedicated environment. Run `python -m tests.support.local_clients` with Chrome installed. The fixture accepts requests on loopback and never forwards them to an origin. To use Playwright's own Chromium in your client code, leave out the optional `channel="chrome"` argument.
 
 ## Verify an installed wheel offline
 

@@ -10,7 +10,10 @@ import struct
 import sys
 import time
 
-from proxy_workbench import container_health as health, db, paths, pools
+from proxy_workbench.gateway import container_health as health
+from proxy_workbench.base.storage import db
+from proxy_workbench.base import paths
+from proxy_workbench.gateway.rotation import pools
 
 
 def require(condition, message):

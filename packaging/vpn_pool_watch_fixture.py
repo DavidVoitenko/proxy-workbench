@@ -6,10 +6,10 @@ import socket
 from threading import Event
 import time
 
-from proxy_workbench import personal, personal_history
-from proxy_workbench.vpn_controller import Peer
-from proxy_workbench.vpn_exits import VpnError
-from proxy_workbench.vpn_personal import MAX_AGE, PersonalPool
+from proxy_workbench.proxies.own import desk as personal, history as personal_history
+from proxy_workbench.vpn.controller import Peer
+from proxy_workbench.vpn.exits import VpnError
+from proxy_workbench.vpn.personal import MAX_AGE, PersonalPool
 from vpn_relay_fixture import HOST, _auth
 
 
@@ -77,7 +77,7 @@ class Watch:
 
     @contextmanager
     def _supervise(self, controller, stop, reason):
-        from proxy_workbench.vpn_pool_update import PoolSupervisor
+        from proxy_workbench.vpn.pool_update import PoolSupervisor
 
         stopped = Event()
 
@@ -153,7 +153,7 @@ class Watch:
 
     def _check_failed_exit(self):
         from unittest.mock import patch
-        from proxy_workbench import personal_check
+        from proxy_workbench.proxies.own import check as personal_check
 
         # Production resolution rejects private proxy addresses. This lab-only
         # resolver accepts only the closed listener of the first responder.

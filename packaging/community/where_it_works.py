@@ -6,7 +6,7 @@
     python packaging/community/where_it_works.py reports.json --write    put it into packaging/readme/works.json
 
 Two kinds of reports are read: the form .github/ISSUE_TEMPLATE/where-it-works.yml, where every answer is a choice,
-and the text that the app itself writes (proxy_workbench/unblock/field_report.py). Nothing else on a page is
+and the text that the app itself writes (proxy_workbench/unblock/diagnosis/field_report.py). Nothing else on a page is
 read, and no name, number or link of a page gets into the table.
 
 A person counts once for a network of a country, with the newest answer. A number is shown when at least five
@@ -25,8 +25,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
-from proxy_workbench.unblock import field_report
-from proxy_workbench.unblock.model import UnblockError
+from proxy_workbench.unblock.diagnosis import field_report
+from proxy_workbench.unblock.nodes.model import UnblockError
 from report_form import questions
 
 

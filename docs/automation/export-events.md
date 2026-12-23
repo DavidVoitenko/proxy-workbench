@@ -269,15 +269,15 @@ and `workbench-private.yml` at the folder root. Its installed workflows
 continue to use `publish-github`. Check the branch manually after a lost
 reply with that command. Approvals are specific to each command.
 
-Run `python -B -m unittest tests.test_publish158 tests.test_publish323 tests.test_publish211`
-on a POSIX host with Git for an [offline rehearsal](../../tests/test_publish323.py).
+Run `python -B -m unittest tests.base.storage.test_publish158 tests.base.storage.test_publish323 tests.proxies.export.test_publish211`
+on a POSIX host with Git for an [offline rehearsal](../../tests/base/storage/test_publish323.py).
 It uses synthetic measurements, the actual CLI, SQLite and real commits
 and pushes to a temporary owner-only bare repository. It checks the files,
 repeat runs, revoked access, write denial and a competing commit.
-The [recovery tests](../../tests/test_publish158.py) drop replies to both
+The [recovery tests](../../tests/base/storage/test_publish158.py) drop replies to both
 branch operations and check for duplicate writes, mismatched contents
 and changes of access in one temporary Git checkout.
-The [earlier tests](../../tests/test_publish211.py) cover a lost success
+The [earlier tests](../../tests/proxies/export/test_publish211.py) cover a lost success
 reply with `publish-github`. The GitHub API, runner event and job token
 are simulated. Live GitHub Actions scheduling and permissions have not
 been tested.
@@ -322,7 +322,7 @@ new approval. On `push_unconfirmed`, check the snapshot branch, its write
 permissions and branch protection before retrying. Previous commits still
 contain older entries even after an empty snapshot.
 
-[Offline tests](../../tests/test_snap218.py) cover approval and runner checks.
+[Offline tests](../../tests/proxies/checks/test_snap218.py) cover approval and runner checks.
 An isolated Linux VM with loopback only ran the generated workflow with
 Gitea 1.25.4, act_runner 0.2.13 and Git 2.47.3. Advancing the guest clock
 triggered the real scheduler. The runs created the snapshot, removed a
@@ -679,8 +679,8 @@ pending release that is dropped.
 
 ## Scheduled delivery test
 
-Run `python -m unittest tests.test_scheduled_delivery` from the checkout.
-The [test](../../tests/test_scheduled_delivery.py) creates an hourly schedule
+Run `python -m unittest tests.proxies.jobs.test_scheduled_delivery` from the checkout.
+The [test](../../tests/proxies/jobs/test_scheduled_delivery.py) creates an hourly schedule
 through `schedule add` in a temporary data directory and runs one continuous
 `--send` watcher. A controlled clock drives the normal calendar and job
 worker for seven simulated days. Checks use synthetic HTTP responses.

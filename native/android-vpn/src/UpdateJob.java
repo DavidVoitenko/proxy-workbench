@@ -3,6 +3,7 @@ package org.proxyworkbench.vpn;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 
 /** Android wakes the app once a day for AutoUpdate, and once more when nobody uses the phone. */
 public final class UpdateJob extends JobService {

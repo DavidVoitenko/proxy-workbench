@@ -16,13 +16,15 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import build_windows as build
-from proxy_workbench import update_preflight, vpn_distribution, vpn_port_windows
+from proxy_workbench.delivery import update_preflight
+from proxy_workbench.vpn import distribution as vpn_distribution
+from proxy_workbench.vpn.windows import port as vpn_port_windows
 
 NATIVE = (
-    'tests.test_windows_login195.WindowsLogin.test_windows_runs_the_exact_generated_line_with_a_local_argv_probe',
-    'tests.test_port_windows_native195.WindowsLoopback',
-    'tests.test_vpn_windows_status.NativeWindowsStatus',
-    'tests.test_windows_archive195.WindowsWatch.test_native_second_process_observes_renewal_and_loss_of_lock',
+    'tests.desktop.test_windows_login195.WindowsLogin.test_windows_runs_the_exact_generated_line_with_a_local_argv_probe',
+    'tests.vpn.windows.test_port_windows_native195.WindowsLoopback',
+    'tests.vpn.windows.test_vpn_windows_status.NativeWindowsStatus',
+    'tests.proxies.export.test_windows_archive195.WindowsWatch.test_native_second_process_observes_renewal_and_loss_of_lock',
 )
 
 
@@ -131,7 +133,7 @@ def _offline_core(archive):
         data = Path(name).resolve()
         vpn_distribution.install(data, archive=archive)
         with patch.dict(os.environ, PWB_WINDOWS_PREFLIGHT_DATA=str(data)):
-            _tests('tests.test_vpn_core_windows195.InstalledWindowsCheck')
+            _tests('tests.vpn.windows.test_vpn_core_windows195.InstalledWindowsCheck')
         report = vpn_port_windows.check(data)
         if not all(report.get(k) is True for k in ('ok', 'controller', 'socks5', 'child_stopped')):
             raise build.BuildError('Windows core authentication or shutdown was incomplete')

@@ -346,13 +346,13 @@ def inside(address):
 # ---------------------------------------------------------------- the check
 
 def options(**more):
-    from proxy_workbench.unblock import profile
+    from proxy_workbench.unblock.nodes import profile
     # The nodes are on this computer, and `profile` asks for the way past the adapter that they do not need here.
     return profile.Options(tun=True, test_url=TEST_URL, bypass_addresses=('198.51.100.77',), **more)
 
 
 def nodes(server, exit_):
-    from proxy_workbench.unblock.model import Node
+    from proxy_workbench.unblock.nodes.model import Node
     account = dict(server=LOCAL, udp=True)
     return [
         Node.build(dict(account, type='ss', port=server.ports['ss'], cipher='aes-256-gcm',
@@ -365,7 +365,7 @@ def nodes(server, exit_):
 
 @contextmanager
 def session(data, **more):
-    from proxy_workbench.unblock import runtime
+    from proxy_workbench.unblock.connection import runtime
     events = []
 
     def happened(row):
@@ -386,8 +386,8 @@ def session(data, **more):
 
 def diagnose(data, rows, **more):
     """The product keeps the core silent. Start the same document with a log, for the output of this job only."""
-    from proxy_workbench import vpn_distribution
-    from proxy_workbench.unblock import elevated, elevated_host, runtime
+    from proxy_workbench.vpn import distribution as vpn_distribution
+    from proxy_workbench.unblock.connection import elevated, elevated_host, runtime
     from dataclasses import asdict, replace
     chosen = asdict(replace(options(**more), platform=elevated.PLATFORM))
     port = free_port()
@@ -406,7 +406,7 @@ def diagnose(data, rows, **more):
 
 
 def begin(found, rows, **more):
-    from proxy_workbench.unblock.model import UnblockError
+    from proxy_workbench.unblock.nodes.model import UnblockError
     say('starting')
     try:
         state = found.start(rows, options(**more))
@@ -424,7 +424,7 @@ def check_strangers():
     """Another user of this computer must not reach the core or its controller, which asks nobody for a password."""
     if sys.platform == 'win32':
         return                          # `elevated_windows.Host.open` refuses any other access list by itself.
-    from proxy_workbench.unblock import elevated_host
+    from proxy_workbench.unblock.connection import elevated_host
     folder = elevated_host.Posix()._place()
     require(list(folder.glob('run-*/control')), 'controller_not_found', str(folder))
     for place in (folder, *folder.glob('*'), *folder.glob('run-*/control')):
@@ -435,7 +435,7 @@ def check_strangers():
 
 def check_connection(data, rows, exit_, root, before, sniffer):
     """Connect, reach the service by name and by address through every node, look for leaks and leave."""
-    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.connection import elevated
     require(not elevated.other_vpn(), 'machine_already_has_a_vpn')
     with session(data, kill_switch=False) as found:
         begin(found, rows)
@@ -509,7 +509,7 @@ def beside(helper):
 
 def local_bypass():
     """The helper that opens sites without a server."""
-    from proxy_workbench.unblock import desync
+    from proxy_workbench.unblock.ways import desync
     return beside(desync.Proxy())
 
 
@@ -526,8 +526,8 @@ def page(host):
 def check_stopped_pages(data, rows, server, exit_, root, before, sniffer):
     """A stranger's server carries the computer. A page without encryption ends at the application, and the end of the
     server opens nothing."""
-    from proxy_workbench.unblock import plain_gate, runtime
-    from proxy_workbench.unblock.model import Node
+    from proxy_workbench.unblock.connection import plain_gate, runtime
+    from proxy_workbench.unblock.nodes.model import Node
     stranger, gate = Node.build(rows[0].options, rows[0].name, 'public'), plain_gate.Gate()
     with beside(gate) as port, session(data, kill_switch=True, timing=runtime.Timing(probe=2, rescan=(2,))) as found:
         begin(found, [stranger], allow_public=True, plain_port=port)
@@ -565,14 +565,14 @@ def check_lists(data, rows, exit_, root, before):
 
 def bound_to_the_card(sock):
     """Every program may do that on Linux."""
-    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.connection import elevated
     card = elevated._linux_link(socket.AF_INET, elevated._source(socket.AF_INET, ('192.0.2.1', 9)))
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, card.encode() + b'\0')
 
 
 def check_insistent_programs(sniffer, seconds):
     """A program that chooses the real card itself gets nothing either."""
-    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.connection import elevated
     for past in (elevated.outside, *([bound_to_the_card] if sys.platform == 'linux' else ())):
         require(not reaches_outside(seconds=seconds, past=past), 'leak_of_an_insistent_program')
         with suppress(OSError), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -648,7 +648,7 @@ def check_pushed_routes(data, rows, exit_, root, sniffer):
 
 def check_kill_switch(data, rows, server, exit_, root, before, sniffer):
     """Nothing leaves without a core and without a working server. A normal end opens the network."""
-    from proxy_workbench.unblock import runtime
+    from proxy_workbench.unblock.connection import runtime
     timing = runtime.Timing(probe=2, rescan=(2,), restart=(6, 6))
     with session(data, kill_switch=True, timing=timing) as found:
         begin(found, rows[:2])
@@ -709,8 +709,8 @@ def check_way_in(data, rows, before):
 
 def check_local_helper(data, binary, exit_, before, work):
     """The only server is a program of this computer. Its own connections must not come back to it for ever."""
-    from proxy_workbench.unblock import elevated
-    from proxy_workbench.unblock.model import Node
+    from proxy_workbench.unblock.connection import elevated
+    from proxy_workbench.unblock.nodes.model import Node
     if not elevated.sees_programs():
         return say('this system does not tell programs apart, so helpers stay out')
     helper = Helper(binary, exit_, work)
@@ -755,7 +755,7 @@ def check_killed_administrator(data, rows, before):
         begin(found, rows)
         question = found._device._question
         if sys.platform == 'win32':
-            from proxy_workbench.unblock import elevated_windows
+            from proxy_workbench.unblock.connection import elevated_windows
             pid = elevated_windows._dll('kernel32').GetProcessId(question._process)
         else:
             pid = question._child.pid
@@ -773,7 +773,7 @@ def check_other_account():
     A temporary account plays the application, and this one starts the administrator's process of the product.
     """
     import windows_login as login
-    from proxy_workbench.unblock import elevated, elevated_host
+    from proxy_workbench.unblock.connection import elevated, elevated_host
     say('starting as an ordinary user')
     token, ended = secrets.token_hex(32), []
     with split_tun.Machine() as machine:
@@ -802,7 +802,7 @@ def check_other_account():
 
 def as_user(request):
     """The application of `check_other_account`."""
-    from proxy_workbench.unblock import elevated_host, elevated_windows as windows
+    from proxy_workbench.unblock.connection import elevated_host, elevated_windows as windows
     require(not windows.administrator(), 'ordinary_user_required')
     listener = windows.Listener('proxy-workbench-' + secrets.token_hex(16))
     fresh = Path(request['result']).with_name('endpoint.new')
@@ -820,8 +820,8 @@ def as_user(request):
 def application(test_url):
     """The application that is going to be killed."""
     global TEST_URL
-    from proxy_workbench.unblock import runtime
-    from proxy_workbench.unblock.model import Node, UnblockError
+    from proxy_workbench.unblock.connection import runtime
+    from proxy_workbench.unblock.nodes.model import Node, UnblockError
     TEST_URL = test_url
     message = json.loads(sys.stdin.readline())
     found = runtime.Session(message['data'], kill_switch=True)
@@ -870,7 +870,7 @@ def limited(seconds):
 
 
 def run(archive=None):
-    from proxy_workbench.unblock import elevated
+    from proxy_workbench.unblock.connection import elevated
     faulthandler.dump_traceback_later(150, repeat=True)     # Where it hangs, if it does.
     require(elevated.administrator(), 'administrator_required')
     require(elevated.available() == dict(platform=elevated.PLATFORM, how='direct'), 'wrong_way')

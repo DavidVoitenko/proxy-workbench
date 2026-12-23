@@ -273,9 +273,9 @@ changed journal, connection or route. Native OS recovery still needs
 separate verification on each platform.
 
 ```sh
-python -m unittest tests.test_system_proxy_watch150 tests.test_system_proxy_linux177
-python -m unittest tests.test_sysrestore199 tests.test_recovery246
-python -m unittest tests.test_systemrestore321
+python -m unittest tests.network.test_system_proxy_watch150 tests.network.test_system_proxy_linux177
+python -m unittest tests.network.test_sysrestore199 tests.network.test_recovery246
+python -m unittest tests.network.test_systemrestore321
 ```
 
 The following tests use temporary directories, fake native operations
@@ -283,10 +283,10 @@ and local gateway fixtures. They cover interrupted writes, concurrent
 edits, listener replacement and recovery after a simulated crash.
 
 ```sh
-python -m unittest tests.test_system_proxy tests.test_system_proxy_recovery136 tests.test_system_proxy_gateway136
-python -m unittest tests.test_system_proxy_macos136 tests.test_system_proxy_tray136
-python -m unittest tests.test_system_proxy_windows136 tests.test_system_proxy_windows195
-python -m unittest tests.test_system_proxy_windows_detect tests.test_system_proxy_release tests.test_system_proxy_unblock
+python -m unittest tests.network.test_system_proxy tests.network.test_system_proxy_recovery136 tests.network.test_system_proxy_gateway136
+python -m unittest tests.network.test_system_proxy_macos136 tests.desktop.test_system_proxy_tray136
+python -m unittest tests.network.test_system_proxy_windows136 tests.network.test_system_proxy_windows195
+python -m unittest tests.network.test_system_proxy_windows_detect tests.network.test_system_proxy_release tests.network.test_system_proxy_unblock
 ```
 
 Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
