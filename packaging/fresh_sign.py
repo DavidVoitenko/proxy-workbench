@@ -4,6 +4,9 @@
     python packaging/fresh_sign.py sign --dir DIR [--time UTC]
     python packaging/fresh_sign.py verify --dir DIR (--public-key KEY | --public-key-file PATH)
 
+`sign` also puts a signed first line into every list of servers (proxy_workbench/unblock/nodes/signed_list.py). The apps
+prove a list from a mirror with that line, because a mirror keeps the files of a branch for different times.
+
 The private key is read only from the LIST_SIGNING_KEY environment variable during `sign`.
 It is never passed on the command line, printed, or written to a file by `sign`.
 """
@@ -23,6 +26,9 @@ import tempfile
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from cryptography.hazmat.primitives import serialization
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from proxy_workbench.unblock.nodes import signed_list  # noqa: E402
 
 MANIFEST_VERSION = 1
 MANIFEST_NAME = 'manifest.txt'
@@ -179,6 +185,19 @@ def sign_bytes(private_key: Ed25519PrivateKey, data: bytes) -> str:
     return base64.b64encode(sig).decode('ascii') + '\n'
 
 
+def sign_lists(directory: Path, private_key: Ed25519PrivateKey, timestamp: str | None = None) -> None:
+    """Put the signed first line into every list of servers. The apps ask for it when the list comes from a mirror."""
+    stamp = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    for rel_path in collect_manifest_files(directory):
+        if rel_path != 'fresh.txt' and not rel_path.startswith('servers/'):
+            continue            # a list of proxies is read by other programs, which know no comments
+        path = directory / rel_path
+        body = path.read_bytes()
+        if body.startswith(b'# signed '):
+            body = body.partition(b'\n')[2]
+        _atomic_write_bytes(path, signed_list.head(rel_path, body, stamp, private_key.sign) + body)
+
+
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
     fd, tmp_name = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
     try:
@@ -279,21 +298,22 @@ def _cmd_sign(directory: Path, timestamp: str | None) -> int:
     if not directory.is_dir():
         print('Target directory does not exist.', file=sys.stderr)
         return 1
-    manifest_bytes = build_manifest(directory, timestamp=timestamp)
-    _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
     sig_path = directory / SIGNATURE_NAME
-
     raw_key = os.environ.get(ENV_KEY, '')
-    if not raw_key.strip():
-        _remove_if_exists(sig_path)
-        print(f'{ENV_KEY} is not set; wrote {MANIFEST_NAME} without {SIGNATURE_NAME}.')
-        return 0
     try:
-        private_key = _load_private_key(raw_key)
+        private_key = _load_private_key(raw_key) if raw_key.strip() else None
     except Exception:
         _remove_if_exists(sig_path)
         print(f'{ENV_KEY} is not a valid Ed25519 private key.', file=sys.stderr)
         return 1
+    if private_key is not None:
+        sign_lists(directory, private_key, timestamp)
+    manifest_bytes = build_manifest(directory, timestamp=timestamp)
+    _atomic_write_bytes(directory / MANIFEST_NAME, manifest_bytes)
+    if private_key is None:
+        _remove_if_exists(sig_path)
+        print(f'{ENV_KEY} is not set; wrote {MANIFEST_NAME} without {SIGNATURE_NAME}.')
+        return 0
 
     sig_text = sign_bytes(private_key, manifest_bytes)
     _atomic_write_bytes(sig_path, sig_text.encode('ascii'))

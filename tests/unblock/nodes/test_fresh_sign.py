@@ -207,6 +207,32 @@ class ManifestSigningTests(unittest.TestCase):
                 self._restore_env_key(old)
             self.assertFalse((branch / 'manifest.sig').exists())
 
+    def test_sign_puts_a_signed_first_line_into_lists_of_servers_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            branch = tmp / 'branch'
+            _populate_branch(branch)
+            before = {name: (branch / name).read_bytes() for name in ('fresh.txt', 'servers/DE.txt', 'proxies.txt', 'proxies/http.txt')}
+            key_path = tmp / 'key.priv'
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(fresh_sign.main(['new-key', str(key_path)]), 0)
+            public = stdout.getvalue().strip()
+            old = self._set_env_key(key_path.read_text())
+            try:
+                for _ in range(2):              # the second time replaces the line of the first
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(fresh_sign.main(['sign', '--dir', str(branch)]), 0)
+                        self.assertEqual(fresh_sign.main(['verify', '--dir', str(branch), '--public-key', public]), 0)
+            finally:
+                self._restore_env_key(old)
+            for name in ('fresh.txt', 'servers/DE.txt'):
+                raw = (branch / name).read_bytes()
+                self.assertEqual(raw.count(b'# signed '), 1)
+                self.assertEqual(fresh_sign.signed_list.proved(name, raw, (public,)), before[name])
+            for name in ('proxies.txt', 'proxies/http.txt'):    # other programs read them, and know no comments
+                self.assertEqual((branch / name).read_bytes(), before[name])
+
 
 if __name__ == '__main__':
     unittest.main()
