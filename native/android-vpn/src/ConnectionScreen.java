@@ -54,7 +54,9 @@ final class ConnectionScreen extends Screen {
             word.setTextColor(tone == Ui.IDLE ? runs ? ui.text() : ui.muted() : ui.tone(tone));
             wheel.setVisibility(runs ? View.VISIBLE : View.GONE);
             if (tile != null) row.removeView(tile);
-            tile = p.tile(row, icon, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 42 : 48);
+            // The tick on the shield is an answer, so nothing but a good one has it.
+            String sign = !icon.equals("shield") || tone == Ui.GOOD ? icon : tone == Ui.BAD || tone == Ui.WAIT ? "warned" : "guard";
+            tile = p.tile(row, sign, tone == Ui.BAD ? Parts.RED : tone == Ui.WAIT ? Parts.AMBER : tone == Ui.GOOD || runs ? Parts.GREEN : Parts.AZURE, p.narrow() ? 42 : 48);
             row.removeView(tile);
             row.addView(tile, 0);
         }
@@ -66,19 +68,18 @@ final class ConnectionScreen extends Screen {
         drawn = null;
         Checkup.changed = this::refresh;
         Parts p = new Parts(this);
-        TextView head = p.head(title(), true, true);
-        // One line, or the button below three answers would leave the screen of a small phone.
-        if (!p.large()) head.setTextSize(p.narrow() ? 24 : 27);
+        p.head(title(), true, true);
         Checkup.Result result = Checkup.result(app);
         boolean on = Checkup.possible(), runs = Checkup.stage() != null;
         if (!on && result == null) {
-            p.emblem(page, "shield", Parts.GREEN);
+            p.emblem(page, "gauge", Parts.GREEN);
             p.lead(page, t("check_first"), true);
             connecting(p);
             p.calm();
             return;
         }
-        gauge = new Gauge(ui, app.getResources().getConfiguration().screenHeightDp < 830 ? 176 : 214);
+        int high = app.getResources().getConfiguration().screenHeightDp;
+        gauge = new Gauge(ui, high < 700 ? 158 : high < 830 ? 176 : 214);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(-1, -2);
         place.topMargin = p.dp(4);
         page.addView(gauge, place);
@@ -87,7 +88,7 @@ final class ConnectionScreen extends Screen {
         numbers.setLineSpacing(0, 1.15f);
         numbers.setFontFeatureSettings("tnum");
         numbers.setPadding(0, p.dp(4), 0, p.dp(6));
-        cards[0] = new Card(p, "bolt", t("check_speed"));
+        cards[0] = new Card(p, "gauge", t("check_speed"));
         cards[1] = new Card(p, "globe", t("check_clean"));
         cards[2] = new Card(p, "shield", t("check_leaks"));
         if (runs) p.second(page, t("check_stop"), () -> {
@@ -154,6 +155,12 @@ final class ConnectionScreen extends Screen {
             redraw();
             return;
         }
+        // A leak is found by comparing what is seen through the server and past it, so this check also asks from the phone itself.
+        if (app.state().hide) app.confirm(t("shows_address"), t("check_start"), this::data);
+        else data();
+    }
+
+    private void data() {
         // The files come through the VPN, and the network below it counts them.
         if (ReserveKeeper.metered(app)) app.confirm(t("check_data", SpeedTest.MEGABYTES), t("check_start"), this::start);
         else start();

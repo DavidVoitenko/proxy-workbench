@@ -53,6 +53,9 @@ class Seeds(unittest.TestCase):
         self.assertEqual(set(asked), set(seeds.LICENCES))
         self.assertLessEqual(set(seeds.LICENCES), {source.id for source in public_nodes.catalog()})
         self.assertEqual({row['id'] for row in found['sources']}, set(seeds.LICENCES))
+        self.assertEqual({name for name, licence in seeds.LICENCES.items() if licence == 'MIT'}, set(seeds.OWNERS))
+        self.assertTrue(all(row.get('copyright') for row in found['sources'] if row['licence'] == 'MIT'))
+        self.assertIn('this permission notice shall be included', found['notice'])
         self.assertTrue(all(row['homepage'].startswith('https://') and row['licence'] in ('MIT', 'GPL-3.0') for row in found['sources']))
 
     def test_mix(self):

@@ -61,20 +61,20 @@ class Service(unittest.TestCase):
         self.assertRegex(self.method('private VpnRequest again(boolean killed)'),
                          r'nodes\.isEmpty\(\) && \(saved\.state\.hide \|\| !"alone"\.equals')
 
-    def test_a_restart_of_the_phone_is_told_and_only_an_update_starts_the_vpn_again(self):
+    def test_the_vpn_comes_back_after_a_restart_of_the_phone_and_an_update(self):
         receiver = next(row for row in ET.parse(PHONE / 'AndroidManifest.xml').getroot().find('application').findall('receiver') if row.get(NS + 'name') == '.Restarted')
         self.assertEqual(receiver.get(NS + 'exported'), 'false')
         self.assertEqual({row.get(NS + 'name').rsplit('.', 1)[1] for row in receiver.iter('action')},
                          {'BOOT_COMPLETED', 'MY_PACKAGE_REPLACED'})
-        told = self.method('static void restarted(Context context, boolean updated)')
+        told = self.method('static void restarted(Context context)')
         self.assertIn('memory.getBoolean("on", false)', told)
         self.assertIn('warn(', told)
         self.assertEqual(len(re.findall(r'start(?:Foreground)?Service', told)), 1)
-        self.assertRegex(told, r'if \(updated && open && !"vpn"\.equals\(Look\.link\(context\)\)\) \{\s+try \{\s+context\.startForegroundService')
+        self.assertRegex(told, r'if \(open && !"vpn"\.equals\(Look\.link\(context\)\)\) \{\s+try \{\s+context\.startForegroundService')
         self.assertLess(told.index('memory.getBoolean("on", false)'), told.index('startForegroundService'))
         source = (PHONE / 'src/Restarted.java').read_text(encoding='utf-8')
         self.assertIn('boolean updated = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);', source)
-        self.assertIn('TunnelService.restarted(context, updated);', source)
+        self.assertIn('if (updated || Intent.ACTION_BOOT_COMPLETED.equals(action)) TunnelService.restarted(context);', source)
 
     def test_an_update_never_ends_a_connection_that_is_being_made(self):
         source = (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8')
@@ -93,14 +93,47 @@ class Service(unittest.TestCase):
         self.assertIn('if (way == Way.WITHOUT_SERVER && hid) trial(', run)
         self.assertIn('visible(context, "note_visible_more")', self.method('static void visible(Context context)'))
         note = self.method('private static void visible(Context context, String why)')
-        for part in ('IMPORTANCE_HIGH', 'setAction(STOP)', 'Lang.t("note_visible")', 'Lang.t(why)', 'Lang.t("disconnect")'):
+        for part in ('IMPORTANCE_HIGH', 'Lang.t("note_visible")', 'Lang.t(why)', 'action(context, "disconnect", STOP)'):
             self.assertIn(part, note)
-        # Whoever has refused notifications would never learn of it, so nothing opens then, not even after a trial.
-        tells = self.method('static boolean tells(Context context)')
-        self.assertIn('areNotificationsEnabled()', tells)
-        self.assertIn('getNotificationChannel(SEEN)', tells)
-        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null && !TunnelService.tells(context);', run)
+        # While nobody looks at the page nothing opens by itself, not even after a trial. A notice asks.
+        self.assertIn('return saved.state.hide || hid && TunnelService.changed == null; }', run)
+        self.assertIn('if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {', run)
+        asks = self.method('static void closed(Context context, boolean open)')
+        self.assertIn('if (open) notice.addAction(action(context, "note_open", BARE));', asks)
+        self.assertIn('action(context, "disconnect", STOP)', asks)
+        self.assertIn('setOnlyAlertOnce(true)', asks)  # the search comes back every ten minutes, also at night
         self.assertIn('if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails");', run)
+
+    def test_no_page_asks_a_site_past_the_server_without_a_question(self):
+        """With "always hide my address" such a question would show the address of the phone. The app is outside its own VPN."""
+        calls = {}
+        for path in sorted((PHONE / 'src').glob('*.java')):
+            source = path.read_text(encoding='utf-8')
+            for name in ('site', 'allowed', 'services', 'entry'):
+                if path.name != 'Look.java' and f'Look.{name}(' in source:
+                    calls.setdefault(name, []).append(path.stem)
+        # The search looks at the network itself (allowed), and an entry task is the question of another person.
+        self.assertEqual(calls, {'site': ['WhyScreen'], 'allowed': ['AutoRun', 'WhyScreen'], 'services': ['ServiceDesk', 'WhyScreen'],
+                                 'entry': ['EntryScreen']})
+        why = (PHONE / 'src/WhyScreen.java').read_text(encoding='utf-8')
+        self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check"), look);', why)
+        self.assertIn('if (server == null || !covered(app.state(), host)) direct(() -> measure(host));', why)
+        for name in ('measure', 'limits'):
+            started = re.findall(rf'(?<!void )(?<!\w)(?:this::)?{name}(?:\(\w+\))?(?=[);])', why)
+            self.assertTrue(started)
+            self.assertEqual(len(re.findall(rf'direct\((?:\(\) -> |this::){name}\b', why)), len(started), name)
+        desk = (PHONE / 'src/ServiceDesk.java').read_text(encoding='utf-8')
+        self.assertIn('if (shows(app)) app.confirm(', desk)
+        self.assertIn('return app.state().hide && server(app) == null;', desk)
+        # Lists and strangers with a proxy see the server in use, or the person was told that they see the phone.
+        page = (PHONE / 'src/ProxiesScreen.java').read_text(encoding='utf-8')
+        self.assertIn('private OpenNodes.Node carrier() { return ServiceDesk.server(app); }', page)
+        self.assertIn('if (carrier() == null) news.put("proxies_seen", t("proxies_seen"));', page)
+        self.assertEqual((page.count('Look.proxies('), page.count('OpenNodes.Node carrier = carrier();')), (2, 2))
+        page = (PHONE / 'src/ConnectionScreen.java').read_text(encoding='utf-8')
+        self.assertIn('if (app.state().hide) app.confirm(t("shows_address"), t("check_start"), this::data);', page)
+        self.assertEqual((page.count('Checkup.start('), page.count('this::start'), page.count('start();')), (1, 1, 1))
+        self.assertIn('if (alone && app.state().hide && !agreed)', (PHONE / 'src/TestScreen.java').read_text(encoding='utf-8'))
 
     def test_every_connection_through_a_server_is_watched(self):
         run = (PHONE / 'src/AutoRun.java').read_text(encoding='utf-8')

@@ -54,6 +54,7 @@ NOT_PROXY_REASONS = {
     "unknown_payload": "Назначение данных не установлено.",
 }
 ACCESS_REASONS = {
+    "account_required": "Требуется отдельный доступ, которого у приложения нет.",
     "paid": "Платный доступ.",
     "temporary_trial": "Временный trial, а не постоянный бесплатный тариф.",
     "free_with_api_key": "Нужен API-ключ; приложение не хранит ключи.",
@@ -115,11 +116,12 @@ def not_proxy_reason(source):
 
 
 def access_reason(source):
+    """The code of the access rule that keeps this source closed; the page has its words in every language."""
     access = source.get("access") or {}
     if access.get("account_required"):
         return "account_required"
     kind = access.get("kind")
-    return ACCESS_REASONS.get(kind)
+    return kind if kind in ACCESS_REASONS else None
 
 
 def _checked_at(source):
@@ -350,7 +352,7 @@ def public_row(source, *, selected_ids=(), disabled_ids=(), set_ids=(), runtime=
         'evidence': {key: (evidence.get(key) or {}) for key in source_catalog.EVIDENCE_STATES},
         'not_proxy_source': reason,
         'not_proxy_source_reason': NOT_PROXY_REASONS.get(reason, ''),
-        'access_blocked_reason': ACCESS_REASONS.get(blocked, 'Требуется отдельный доступ, которого у приложения нет.' if blocked else None),
+        'access_blocked_reason': ACCESS_REASONS.get(blocked),
         'access_blocked_code': blocked,
         'custom': bool(custom),
         'retired': bool(source.get('catalog_retired')),

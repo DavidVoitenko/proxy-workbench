@@ -20,7 +20,7 @@
     <string name="face_way_own">Skip shared servers</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
-    <string name="face_exit">Sites see %1$s instead of you</string>
+    <string name="face_exit">For sites you are here: %1$s</string>
     <string name="face_home_weak">Weak connection, reconnecting</string>
     <string name="face_home_stopped">Couldn’t connect yet</string>
     <string name="face_home_own">My servers</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">All sites use the server.</string>
     <string name="face_route_blocked">Only blocked sites use the server.</string>
     <string name="face_unknown">Exit address not verified</string>
+    <string name="face_try">Servers: %1$s</string>
+    <string name="face_unchecked">Not checked yet</string>
+    <string name="face_untested">Not checked yet</string>
+    <string name="face_unchecked_hint">Tap a country, and the app looks for a working server there.</string>
+    <string name="face_none_there">%1$s: no servers right now</string>
+    <string name="face_reading">Reading the lists of servers</string>
+    <string name="face_checking">Checking servers: %1$s of %2$s</string>
+    <string name="face_keeps">Your present connection stays on until a new one is found.</string>
+    <string name="face_kept">Your previous connection is still on.</string>
+    <string name="face_other">Another server</string>
+    <string name="face_no_other">No other server here answers now.</string>
+    <string name="face_seek">Find a server</string>
+    <string name="face_seek_more">Keep looking</string>
+    <string name="face_silent">Servers checked: %1$s. None of them works right now.</string>
+    <string name="face_near">Answered recently</string>
+    <string name="face_server">Server %1$s</string>
+    <string name="face_star">Try this one first</string>
+    <string name="face_unstar">Don’t try first any more</string>
 </resources>

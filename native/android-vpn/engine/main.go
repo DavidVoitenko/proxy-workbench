@@ -117,6 +117,9 @@ func receive(conn *net.UnixConn) (fd int, kind byte, err error) {
 	return files[0], b[0], nil
 }
 
+// bindTime is for the app to take one socket. While it reads a list of servers it takes none.
+var bindTime = 5 * time.Second
+
 // Serialize descriptor handoffs so a bind acknowledgment always belongs
 // to this socket. Abort the channel on timeout to discard any late reply.
 func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketControl {
@@ -139,7 +142,7 @@ func cellularHook(conn *net.UnixConn, bound <-chan struct{}) dialer.SocketContro
 			if ok {
 				return nil
 			}
-		case <-time.After(5 * time.Second):
+		case <-time.After(bindTime):
 			conn.Close()
 		}
 		return errors.New("cellular bind unavailable")

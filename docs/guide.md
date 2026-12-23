@@ -186,6 +186,10 @@ reply triggers a lookup for that request. The browser never repeats
 the start action automatically. Closing Desktop stops the local status
 session. The revision counts reflect added, changed and retired IDs.
 
+Some records are only named: the application never collects from them. Choose
+**State → Other services the app does not read** to see them. Each states its
+reason, such as a paid plan, an account of its own or a client configuration.
+
 ## Network filters and saved checks
 
 To see which local country and provider
@@ -303,9 +307,9 @@ These features are included in [version 3.1.0](https://github.com/DavidVoitenko/
 
 <sub>Proxy results, metrics, and locations shown here are synthetic; IPs use RFC 5737 documentation ranges. The Sources catalog is the bundled catalog. No working public proxy is implied.</sub>
 
-## 🧭 The eight tabs
+## 🧭 The tabs
 
-New installs start with four tabs. Use **Advanced mode** for all eight. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
+New installs start with the simple tabs. Use **Advanced mode** for all of them. Under **Sources → Add my proxies**, paste a list or choose a text file. You can [check, manage and use separate logins on the same address](personal.md).
 
 | Tab | What you do there |
 | --- | --- |
@@ -314,6 +318,7 @@ New installs start with four tabs. Use **Advanced mode** for all eight. Under **
 | **Rotating Gateway** | See gateway health and pool size, copy its local HTTP/SOCKS5 endpoint, and get client setup examples. |
 | **Mobile & Clients** | Copy or download sing-box and Clash/Mihomo configs. Set up Telegram through a link, or a QR code after enabling authenticated LAN mode. |
 | **Sources** | Select supported public feeds, import your own lists, inspect source yield and errors, and manage the optional country database. |
+| **Tools** | Find anything the app can do by what you want. [How it works](all-tools.md). |
 | **Pools & Schedules** | Keep a target number of passing proxies for a list and profile; set refresh intervals, quiet hours, and budgets. |
 | **API Keys** | Issue and manage scoped keys for the authenticated `/v1` control API. Secrets are shown once. |
 | **How it works** | Read setup guidance, investigate empty results and run diagnostics. Create a verified database backup, choose a saved copy and preview its restoration into an empty folder. |

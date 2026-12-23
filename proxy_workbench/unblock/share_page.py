@@ -52,8 +52,15 @@ _POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src
            "form-action 'none'; frame-ancestors 'none'")
 
 
+#: Networks of containers and virtual machines. No phone in the room is in one of them.
+_VIRTUAL = re.compile(r'docker|br-|virbr|veth|vmnet|vnic|vboxnet|bridge\d{3}|lxc|lxd|podman|cni|utun|tun|tap|wg|zt|tailscale')
+
+
 def addresses() -> list:
-    """Home network addresses of this computer, the one with the default route first."""
+    """Home network addresses of this computer, the one with the default route first.
+
+    While a VPN takes the whole computer, the default route is the tunnel, and only the names tell which one is home.
+    """
     from ..gateway_lan import interfaces
     from ..local_network import route_addresses
 
@@ -67,7 +74,7 @@ def addresses() -> list:
             for host, item in found.items() if _is_home(host)]
     for row in rows:
         row['network'] = str(ipaddress.ip_network(row['network'], strict=False))
-    return sorted(rows, key=lambda row: (row['host'] not in main, row['host']))
+    return sorted(rows, key=lambda row: (row['host'] not in main, bool(_VIRTUAL.match(row['name'])), row['host']))
 
 
 def _is_home(value):
@@ -535,6 +542,7 @@ _PAGE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Proxy Workbench</title>
@@ -557,7 +565,7 @@ _PAGE = """<!doctype html>
 </html>
 """
 
-_STYLE = """:root { color-scheme: light dark; font: 18px/1.45 system-ui, sans-serif; }
+_STYLE = """:root { color-scheme: dark; font: 18px/1.45 system-ui, sans-serif; background: #080c12; color: #f9fcfb; }
 body { margin: 0; }
 main { max-width: 34rem; margin: 0 auto; padding: 1rem 1.1rem 3rem; }
 h1 { font-size: 1.4rem; margin: .5rem 0 1rem; }
@@ -573,7 +581,7 @@ button, .button { font: inherit; display: block; width: 100%; box-sizing: border
   text-align: center; text-decoration: none; overflow-wrap: anywhere; }
 .main { background: #1664d9; border-color: #1664d9; color: #fff; font-weight: 600; }
 .warn { border-left: .25rem solid #d98a16; padding-left: .7rem; }
-#status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: Canvas;
+#status:not(:empty) { position: sticky; bottom: .5rem; padding: .7rem 1rem; border-radius: .8rem; background: #0f1622;
   border: 1px solid #8886; }
 textarea { font: 12px/1.4 ui-monospace, monospace; width: 100%; box-sizing: border-box; height: 4.5rem; }
 [hidden] { display: none; }

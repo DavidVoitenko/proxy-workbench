@@ -140,7 +140,7 @@ class BuildDescriptorTests(unittest.TestCase):
         text = self.spec('windows-installer.iss')
         self.assertIn('Filename: "{app}\\{#AppExeName}"; Parameters: "--quit"', text)
         uninstall = text.split('[UninstallRun]', 1)[1].split('\n[', 1)[0]
-        self.assertIn('Parameters: "--quit"', uninstall)
+        self.assertIn('Parameters: "--quit --uninstall"', uninstall)
         self.assertIn('RunOnceId:', uninstall)
         from proxy_workbench import __main__ as entry
         self.assertEqual(entry.resolve(['--quit'])[0], 'desktop')
@@ -149,13 +149,26 @@ class BuildDescriptorTests(unittest.TestCase):
         uninstall = self.spec('windows-installer.iss').split('[UninstallRun]', 1)[1].split('\n[', 1)[0]
         steps = [line for line in uninstall.splitlines() if line.startswith('Filename:')]
         self.assertEqual(len(steps), 2, steps)
-        self.assertIn('Parameters: "--quit"', steps[0])         # A running program gives them back itself.
-        self.assertIn('Filename: "{app}\\{#AppCliExeName}"; Parameters: "unblock recover"', steps[1])
+        self.assertIn('Parameters: "--quit --uninstall"', steps[0])         # A running program gives them back itself.
+        self.assertIn('Filename: "{app}\\{#AppCliExeName}"; Parameters: "unblock undo --yes"', steps[1])
         self.assertIn('runhidden waituntilterminated', steps[1])
         self.assertEqual(len({line.split('RunOnceId:')[1] for line in steps}), 2)
         from proxy_workbench.unblock import cli
-        with mock.patch.dict(cli._COMMANDS, recover=lambda args: 0):
-            self.assertEqual(cli.main(['recover']), 0)
+        wishes = []
+        with mock.patch.dict(cli._COMMANDS, undo=lambda args: wishes.append((args.everything, args.yes))):
+            for line in ('undo --yes', 'undo --everything --yes'):
+                self.assertEqual(cli.main(line.split()), 0)
+        self.assertEqual(wishes, [(False, True), (True, True)])
+
+    def test_the_uninstaller_deletes_the_data_only_after_a_yes(self):
+        script = self.spec('windows-installer.iss')
+        code = script.split('procedure PutBack;', 1)[1].split('\nend;', 1)[0]
+        ask, everything = code.index('MB_YESNO or MB_DEFBUTTON2) = IDYES then'), code.index("'unblock undo --everything --yes'")
+        self.assertLess(code.index('if not UninstallSilent then'), ask)     # A silent removal is never a yes.
+        self.assertLess(ask, everything)
+        self.assertEqual(script.count('--everything'), 1)
+        self.assertLess(code.index("'--quit --uninstall'"), code.index('{#AppCliExeName}'))
+        self.assertTrue(script.isascii())
 
     def test_the_uninstaller_takes_only_its_own_entry_out_of_path(self):
         # The two procedures run as Python, because a build machine without Windows has no

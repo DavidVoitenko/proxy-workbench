@@ -20,7 +20,7 @@
     <string name="face_way_own">Ohne fremde Server</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
-    <string name="face_exit">Seiten sehen %1$s statt Ihrer Adresse</string>
+    <string name="face_exit">Für Websites sind Sie hier: %1$s</string>
     <string name="face_home_weak">Schwaches Signal. Neuer Versuch</string>
     <string name="face_home_stopped">Noch keine Verbindung</string>
     <string name="face_home_own">Eigene Server</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Alle Seiten nutzen den Server.</string>
     <string name="face_route_blocked">Nur gesperrte Seiten nutzen den Server.</string>
     <string name="face_unknown">Ausgangsadresse nicht bestätigt</string>
+    <string name="face_try">Server: %1$s</string>
+    <string name="face_unchecked">Noch nicht geprüft</string>
+    <string name="face_untested">Noch nicht geprüft</string>
+    <string name="face_unchecked_hint">Tippen Sie auf ein Land. Die App sucht dort nach einem funktionierenden Server.</string>
+    <string name="face_none_there">%1$s: derzeit keine Server</string>
+    <string name="face_reading">Serverlisten werden gelesen</string>
+    <string name="face_checking">Server werden geprüft: %1$s von %2$s</string>
+    <string name="face_keeps">Ihre aktuelle Verbindung bleibt bestehen, bis eine neue gefunden wird.</string>
+    <string name="face_kept">Ihre vorherige Verbindung ist noch aktiv.</string>
+    <string name="face_other">Anderer Server</string>
+    <string name="face_no_other">Hier antwortet derzeit kein anderer Server.</string>
+    <string name="face_seek">Server suchen</string>
+    <string name="face_seek_more">Weiter suchen</string>
+    <string name="face_silent">Geprüfte Server: %1$s. Keiner davon funktioniert gerade.</string>
+    <string name="face_near">Hat vor Kurzem geantwortet</string>
+    <string name="face_server">Server %1$s</string>
+    <string name="face_star">Diesen zuerst prüfen</string>
+    <string name="face_unstar">Nicht mehr zuerst prüfen</string>
 </resources>

@@ -24,6 +24,8 @@ final class RoutesScreen extends Screen {
             if (app.top() == this) page.post(this::redrawHere); // it also takes all sites through the server
             return true;
         });
+        // The app can close the internet only while it runs itself.
+        if (Model.alwaysHide(app) && !TunnelService.lockdown()) p.row(page, "power", Parts.AZURE, t("routes_lock"), t("routes_lock_hint"), "", () -> app.open(new AutoScreen()));
 
         LinearLayout more = p.details(page, !state.sites.isEmpty());
         p.section(more, t("routes_sites"));

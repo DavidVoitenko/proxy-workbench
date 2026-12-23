@@ -256,7 +256,7 @@ NATIVE_ALERTS = {'win32': _windows_alert, 'darwin': _mac_alert}
 def show_native(caption, text, platform=None):
     """Show a blocking native alert; ``True`` only if it was actually shown."""
     adapter = NATIVE_ALERTS.get(sys.platform if platform is None else platform)
-    if adapter is None:
+    if adapter is None or 'PWB_STARTED_BY_UPDATE' in os.environ:    # The update waits for the end, not for a person.
         return False
     try:
         return bool(adapter(caption, text))

@@ -15,17 +15,40 @@ final class MoreScreen extends Screen {
         Parts p = new Parts(this);
         p.head(title(), false, false);
         share(p);
-        p.row(page, "apps", Parts.PURPLE, t("more_apps"), () -> app.open(new AppsScreen()));
-        p.row(page, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen()));
-        p.row(page, "bolt", Parts.AMBER, t("check_title"), () -> app.open(new ConnectionScreen()));
+        // In groups, so that a page with many rows is read by its headings. A new row belongs in one of them.
+        LinearLayout check = group(p, "more_check");
+        if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
+            slim(p, p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen())));
+        slim(p, p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen())));
+
+        LinearLayout way = group(p, "more_connection");
+        slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         int own = Model.ownServers(app);
-        p.row(page, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen()));
-        p.row(page, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
-        p.row(page, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen()));
-        p.row(page, "theme", Parts.PURPLE, t("theme"), "", ThemeScreen.name(Theme.chosen(app)), () -> app.open(new ThemeScreen()));
-        p.row(page, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen()));
-        p.row(page, "update", Parts.AMBER, t("menu_update"), "", AutoUpdate.known(app) != null ? t("update_badge") : app.version(), () -> app.open(new UpdateScreen()));
-        p.quiet(page, t("expert_title"), () -> app.open(new ExpertScreen()));
+        slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
+        slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
+        slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
+        slim(p, p.row(way, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen())));
+
+        LinearLayout phone = group(p, "more_phone");
+        slim(p, p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen())));
+        slim(p, p.row(phone, "language", Parts.PINK, t("language"), "", LanguageScreen.name(Locales.chosen(app), t("language_code")), () -> app.open(new LanguageScreen())));
+        slim(p, p.row(phone, "theme", Parts.PURPLE, t("theme"), "", ThemeScreen.name(Theme.chosen(app)), () -> app.open(new ThemeScreen())));
+        slim(p, p.row(phone, "update", Parts.AMBER, t("menu_update"), "", AutoUpdate.known(app) != null ? t("update_badge") : app.version(), () -> app.open(new UpdateScreen())));
+
+        LinearLayout rest = p.group(page);
+        slim(p, p.row(rest, "help", Parts.AZURE, t("support_title"), () -> app.open(new SupportScreen())));
+        slim(p, p.row(rest, "code", Parts.BLUE, t("expert_title"), () -> app.open(new ExpertScreen())));
+    }
+
+    private LinearLayout group(Parts p, String title) {
+        p.section(page, t(title));
+        return p.group(page);
+    }
+
+    /** Rows of a group stand closer than those of other pages, because there are many. */
+    private static void slim(Parts p, LinearLayout row) {
+        row.setMinimumHeight(p.dp(60));
+        row.setPadding(row.getPaddingLeft(), p.dp(8), row.getPaddingRight(), p.dp(8));
     }
 
     /** The emerald card. The phones lie on it and reach a little over its edge. */
@@ -45,6 +68,7 @@ final class MoreScreen extends Screen {
         TextView title = p.words(words, t("share_title"), p.narrow() ? 21 : 24, 700, 0xFFFFFFFF);
         title.setLetterSpacing(Lang.spacing(-.012f));
         title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        Parts.whole(title);
         TextView hint = p.words(words, t("share_hint"), 16, 400, 0xFFD5F7E8);
         hint.setPadding(0, p.dp(9), 0, 0);
         hint.setLineSpacing(0, 1.12f);
@@ -81,10 +105,12 @@ final class MoreScreen extends Screen {
             case "AutoScreen": return new AutoScreen();
             case "LanguageScreen": return new LanguageScreen();
             case "ThemeScreen": return new ThemeScreen();
+            case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
             case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
+            case "ProxiesScreen": return new ProxiesScreen();
             default: return null;
         }
     }

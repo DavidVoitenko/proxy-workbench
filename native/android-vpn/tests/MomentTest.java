@@ -78,8 +78,10 @@ public final class MomentTest {
         expect(now.others && now.cut && now.server == null && now.country.equals("NL"), "A stranger's server has no name here");
         now = now(f -> { f.on = true; f.health = bare; f.exit = new Exit("NL", "192.0.2.1", true); });
         expect(now.state == State.CONNECTED && now.serverless && !now.hidden && now.country == null && now.server == null, "Without a server nothing is hidden");
-        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = true; });
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = Reason.SERVICES_SILENT; });
         expect(now.state == State.CONNECTED && now.reason == Reason.SERVICES_SILENT && now.help.equals(Arrays.asList(Help.ANY_SERVER, Help.RETRY)), "No server for the services, and the connection goes on");
+        now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = Reason.SITE_SILENT; });
+        expect(now.reason == Reason.SITE_SILENT && now.help.equals(Arrays.asList(Help.OWN_SERVER, Help.RETRY)), "No server for the site");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.missed = "NL"; f.wanted = null; });
         expect(now.state == State.CONNECTED && now.reason == Reason.COUNTRY_SILENT && now.help.equals(Arrays.asList(Help.FASTEST, Help.RETRY)), "The move was in vain, and the page says so");
 
@@ -124,6 +126,7 @@ public final class MomentTest {
         run.finish("no_key");
         now = now(f -> { f.search = run; f.others = true; f.nodes = MINE; });
         expect(now.state == State.FAILED && now.reason == Reason.SERVERS_SILENT && now.help.equals(Arrays.asList(Help.RETRY, Help.OTHER_NETWORK, Help.OWN_SERVER)), "Silent");
+        expect(now(f -> { f.search = run; f.ended = true; f.nodes = MINE; }).reason == Reason.SERVERS_SILENT, "An older session that Android has ended is no reason any more");
 
         // The country says more than the last server that was asked.
         phone.session = Way.PUBLIC;
@@ -136,8 +139,26 @@ public final class MomentTest {
         expect(now.on && !now(f -> f.refused = true).on, "The big button switches off what is still on");
     }
 
+    /** The page of a cafe comes before every server, also when Android finds it later than the search. */
+    private static void portals() {
+        Health works = works(MINE, "\"real\":30"), dead = works(MINE, "\"why\":\"keys\""), begun = health(MINE, Recovery.Phase.CHECKING, null, Health.OFF);
+        for (Health bad : Arrays.asList(dead, begun, health(MINE, Recovery.Phase.CHECKING, null, works))) {
+            Now now = now(f -> { f.on = true; f.portal = true; f.nodes = MINE; f.health = bad; });
+            expect(now.state == State.FAILED && now.reason == Reason.SIGN_IN && now.help.get(0) == Help.SIGN_IN, "Sign-in with the VPN on: " + bad.state);
+        }
+        expect(now(f -> { f.on = true; f.portal = true; f.nodes = MINE; f.health = works; }).state == State.CONNECTED, "A connection that works needs none");
+        expect(now(f -> f.portal = true).state == State.OFF, "And without a press nothing is wrong");
+        for (String code : new String[]{"no_key", "unclear", "no_internet", "allowed_only", "bypass_fails", "subscription_unreachable", "country_silent"})
+            expect(Trouble.portal(code), code);
+        for (String code : new String[]{"no_network", "vpn_is_on", "refused", "stopped", "not_saved", "unreadable"}) expect(!Trouble.portal(code), code);
+        for (Reason reason : Reason.values()) expect(Trouble.bright(reason) == (reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : Help.RETRY), "The big button: " + reason);
+    }
+
     private static void troubles() {
-        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, "no_key", "subscription_unreachable",
+        for (String network : new String[]{"no_network", "network_changed", "no_internet", "sign_in", "clock"}) expect(!Trouble.servers(network), network);
+        expect(Trouble.help(Reason.CLOCK, true, false, false).equals(Arrays.asList(Help.DATE, Help.RETRY)), "A wrong date");
+        for (String server : new String[]{"no_key", "unclear", "allowed_only", "country_silent", "blocked"}) expect(Trouble.servers(server), server);
+        for (String code : new String[]{"no_network", "network_changed", "no_internet", "allowed_only", "country_silent", AutoWay.SERVICES, AutoWay.SITE, "no_key", "subscription_unreachable",
                 "bypass_fails", "vpn_is_on", "refused", "stopped", "consent_required", "not_saved", "unreadable"})
             expect(Trouble.of(code) != Reason.UNKNOWN, "No reason for " + code);
         for (Health.State state : new Health.State[]{Health.State.NO_NETWORK, Health.State.NO_INTERNET, Health.State.ALLOWED_ONLY, Health.State.NO_KEY, Health.State.BYPASS_FAILS})
@@ -146,7 +167,7 @@ public final class MomentTest {
             boolean country = (bits & 1) > 0, others = (bits & 2) > 0;
             List<Help> help = Trouble.help(reason, country, others, (bits & 4) > 0);
             expect(!help.isEmpty() && help.size() <= 3 && new java.util.HashSet<>(help).size() == help.size(), "Buttons of " + reason);
-            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
+            boolean server = Arrays.asList(Reason.ONLY_APPROVED, Reason.COUNTRY_SILENT, Reason.SERVICES_SILENT, Reason.SITE_SILENT, Reason.SERVERS_SILENT, Reason.BLOCKED, Reason.UNKNOWN).contains(reason);
             expect(server == (help.get(help.size() - 1) == Help.OWN_SERVER) && server == help.contains(Help.OWN_SERVER), "Where a server can help, one's own is the last way: " + reason);
             expect(!others || !help.contains(Help.ALLOW_OTHERS), "The consent is there already");
             expect(country || reason == Reason.COUNTRY_SILENT || !help.contains(Help.FASTEST), "No country to give up");
@@ -214,6 +235,7 @@ public final class MomentTest {
         states();
         searches();
         troubles();
+        portals();
         countries();
         rates();
         System.out.println("The model of the pages OK");

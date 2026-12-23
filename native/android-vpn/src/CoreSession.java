@@ -17,7 +17,6 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -45,7 +44,7 @@ final class CoreSession implements Runnable {
     private static final long SLOW_MS = 10 * 60_000L;
     private static volatile Network slow; // where a check has needed more time for every answer
     private static volatile long slowAt;
-    private Map<String, Object> services = Collections.emptyMap();
+    private final Map<String, Object> wanted = new java.util.LinkedHashMap<>(); // more of a check, see needs() and places()
     private volatile boolean cancelled;
     private OutputStream control; // set while a tunnel works, guarded by this
     private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
@@ -98,13 +97,19 @@ final class CoreSession implements Runnable {
 
     /** A check names only those servers as passed with which these services work, see Services.question(). */
     CoreSession needs(Map<String, Object> question) {
-        services = question;
+        wanted.putAll(question);
         return this;
     }
 
     /** A check that also finds servers whose connections stop after the first kilobytes. */
     CoreSession whole() {
         whole = true;
+        return this;
+    }
+
+    /** A check that also asks through every server that answers which country sites see there. */
+    CoreSession places() {
+        wanted.put("Places", true);
         return this;
     }
 
@@ -166,7 +171,7 @@ final class CoreSession implements Runnable {
     private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
 
     private byte[] request() throws Exception {
-        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), services);
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), wanted);
         return new JSONObject().put("Server", node.ip).put("Port", node.port)
             .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
             .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);

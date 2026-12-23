@@ -23,7 +23,7 @@ final class AutoWay {
         boolean hide();
         /**
          * Only some servers are wanted: those of one country, or those with which chosen services work. No other way may take
-         * their place. The reason for the case that none is found, `country_silent` or SERVICES, or null without a wish.
+         * their place. The reason for the case that none is found, `country_silent`, SERVICES or SITE, or null without a wish.
          */
         String wish();
         /**
@@ -49,7 +49,7 @@ final class AutoWay {
 
     private enum Download { NONE, BUSY, READY, EMPTY }
 
-    static final String SERVICES = "services_silent";
+    static final String SERVICES = "services_silent", SITE = "site_silent";
     private static final long LOST_MS = 15_000, AGAIN_MS = 60_000;
     /** Rests of a session that has lost its way, while every other one is closed too. The core goes on trying. */
     private static final long[] PAUSE_MS = {60_000, 180_000, 600_000};
@@ -70,6 +70,7 @@ final class AutoWay {
     private boolean slow;   // the line needs more time, and the present way has got it
     private long limit = 1, end, badSince = -1, again;
     private String reason = "", lostReason = "";
+    private String given = ""; // why the last move has ended, while the connection before it goes on
 
     AutoWay(Phone phone) { this(phone, null); }
 
@@ -98,10 +99,21 @@ final class AutoWay {
     /** A connection that has worked is lost, and another one is being looked for. After a round in vain it is a failure. */
     boolean recovering() { return held && (running() || chosen != null && badSince >= 0 && failures == 0); }
     boolean failed() { return failed; }
+    /** After a search in vain the traffic stays closed, and the next search waits for its time. */
+    boolean resting() { return chosen != null && badSince >= 0 && failures > 0; }
+
+    /** The network is another one now, so the next search need not wait. */
+    void nudge() {
+        if (!resting()) return;
+        again = phone.now() + AGAIN_MS;
+        begin(chosen);
+    }
+
     Way current() { return current; }
     Way chosen() { return chosen; }
     Mark mark(Way way) { return marks.getOrDefault(way, Mark.WAITING); }
     String reason() { return reason; }
+    String given() { return given; }
 
     void start() { start(false); }
 
@@ -130,6 +142,7 @@ final class AutoWay {
         held = false;
         failures = hops = 0;
         moving = from;
+        given = "";
         detour &= from;
         begin(null);
     }
@@ -264,8 +277,10 @@ final class AutoWay {
             }
             marks.put(current, Mark.TRYING);
             limit = quiet || current == Way.WITHOUT_SERVER && phone.hides() ? 40_000 : current == Way.OWN ? 20_000 : current == Way.WITHOUT_SERVER ? 25_000 : 40_000;
-            // Every server that answers has to be asked by the services as well.
-            if (SERVICES.equals(phone.wish())) limit = Math.max(limit, 90_000);
+            // Every server that answers has to open more than the usual sites.
+            if (SERVICES.equals(phone.wish()) || SITE.equals(phone.wish())) limit = Math.max(limit, 90_000);
+            // One country has few servers that live, so more of them have to be asked, and the page shows how far that is.
+            if (current == Way.PUBLIC && !quiet && phone.wish() != null) limit = Math.max(limit, 100_000);
             end = phone.now() + limit;
             slow = false;
             if (current == Way.PUBLIC) {
@@ -327,6 +342,7 @@ final class AutoWay {
 
     /** `consent_required` and `stopped` end the session. After any other end a session that has worked before stays. */
     void finish(String code) {
+        given = code;
         if (!code.equals("consent_required") && !code.equals("stopped") && giveUp()) return;
         moving = quiet = false;
         Way session = held && !code.equals("consent_required") && !code.equals("stopped") ? phone.session() : null;
@@ -409,6 +425,8 @@ final class AutoWay {
         } else if (health.state == Health.State.ALLOWED_ONLY) {
             restrict();
             fail("allowed_only");
+        } else if (health.state == Health.State.CLOCK) {
+            finish("clock"); // no other way does better
         } else if (health.state == Health.State.NO_KEY || health.state == Health.State.BYPASS_FAILS
                 || health.state == Health.State.NO_INTERNET || health.state == Health.State.UNCLEAR) {
             fail(health.state.name().toLowerCase(Locale.ROOT));

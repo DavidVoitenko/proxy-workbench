@@ -34,6 +34,8 @@ const messages = {
 
 // @include navigation-and-targets.js
 
+// @include all-tools.js
+
 // @include scan-control.js
 
 // @include live-progress.js
@@ -109,6 +111,8 @@ if (initToast) {
 }
 
 setupStartChoice();
+
+// @include tool-groups.js
 
 // @include narrow.js
 

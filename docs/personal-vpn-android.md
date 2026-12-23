@@ -41,7 +41,9 @@ you that.
 The same field takes a link to a server, such as `vless://…`, `ss://…` or `https://…`, and a whole list. The button with
 the scan sign reads a code, a picture with a code or a file. You can also open a link from another app, or send it
 to Workbench VPN with **Share**. Then a page shows what was found, and nothing is contacted or saved before
-**Add and connect**.
+**Add and connect**. A whole list is tested first. **Add those that work** leaves the silent ones out, **Add all**
+keeps them. For lines without `socks5://` or `http://` the app tries both kinds. A list holds up to 512 servers, and the page
+says how many did not fit.
 
 The app accepts VLESS (also with Reality), VMess, Trojan, Shadowsocks, Hysteria2,
 TUIC, AnyTLS, WireGuard and AmneziaWG, SOCKS5 and HTTP proxies as the seller wrote them, a subscription address, a QR picture and
@@ -55,6 +57,12 @@ The last server cannot be deleted while you are connected: sites would then see 
 answers. In **More → Which sites use the VPN** you can choose **Only blocked ones**. The others then open
 directly and see your own address. **Always hide my address** goes further: without a working server no site opens
 at all. **More details** adds sites that always go through the server.
+
+**ChatGPT, Claude and other AI services** let in only some countries and addresses. **More → For AI services** asks nine of them
+what they say to the address that sites see now: yours, or the one of your server. Mark those you need and tap **Find a server and
+connect**. The app then takes a server with which all of them work, and keeps the present connection until it has found one.
+Choose only what you need, because free servers are often refused. **Works** means that the service lets the address
+in. The app does not sign in, and the service may still restrict an account.
 
 **More → Which apps use the VPN** shows your apps with a switch. Turn off up to 50 of them, for example
 banks and government apps that refuse to work with a VPN. The choice counts when you leave the page.
@@ -74,6 +82,27 @@ The big button needs nothing from you. Two more ways are behind other pages:
 Servers of other people are free, and strangers run them. The owner sees which sites you open.
 Never enter passwords or open your bank through them. You decide about them at the first press of the
 big button and can change it under **More → For experienced people**.
+
+### Choose a country
+
+Open **Countries**. **Fastest** stands on top. Below it are the countries where a server has answered lately, with a word
+for the speed. Then come all other countries that the free lists name, under **Not checked yet**, with the number of
+servers there are to try. A country without any server is not shown. The search field takes the name of a country in the
+language of the app or in English, its two letters, everyday names such as `USA`, `England` or `Holland`, and large cities.
+If you allowed only your own servers, only their countries are here. **Use public servers** at the end of the page changes that.
+
+Tap a country. The app reads the lists when they are older than a day, asks up to 200 servers that say they stand there,
+and shows how far it is, for example **Checking servers: 12 of 200**. A list can be wrong, so a server counts only after
+sites have seen that country through it. Your present connection stays on until then. A search usually ends within two minutes.
+
+* **Another server** takes the next one in the same country. The page keeps up to six servers with their speed. Tap one to use it.
+* The **star** makes a server the first one to try there.
+* When nothing answers, **Keep looking** asks the next servers. Below it are countries where a server
+  has answered in the last three days, the nearest one first.
+* When the search stops for another reason, for example because the phone has lost its network, the page says so.
+
+What was found is remembered, so the next connection there usually takes a few seconds. The lists together have about three
+megabytes. On mobile data they are read again after three days. Without a network the page shows the numbers of the last time.
 
 ### What the main page says
 
@@ -98,19 +127,22 @@ and cannot come back, a separate notification says so. No app can close this gap
 completely. If it matters to you, allow the app to work in the background in the battery
 settings of the phone, and look for the notification of the VPN before you open a site.
 
-**After a restart of the phone** the VPN is off. If it was on before, a notification says so. Tap **Connect** in it.
-After an update of the app the VPN comes back by itself if it was on.
+**After a restart of the phone, or an update of the app,** the VPN comes back by itself if it was on. Until then, some
+seconds after you have unlocked the phone, sites see your own address. If the phone does not allow such a start, a
+notification says that the VPN is off: tap **Connect** in it.
 
 **Let Android start the VPN.** **More → Turn on automatically** opens the VPN settings of Android. Tap
 the gear next to Workbench VPN and turn on **Always-on VPN**. The VPN then starts after the phone is unlocked
 for the first time, with your saved servers and rules. **Block connections without VPN**, in the
 same place, closes the internet whenever the VPN is off, so no site sees your own
-address in between. With it, apps that you keep outside the VPN have no internet, and
+address in between. **Always hide my address** needs it for that: the app itself can close the internet only while it runs.
+The same page says when notifications of the app are off, and opens the battery settings for a phone that stops
+the VPN. To turn all of this off, open the same place. With **Block connections without VPN**, apps that you keep outside the VPN have no internet, and
 casting to a TV may stop working. The private pool never starts this way.
 
 ### Check speed, address and leaks
 
-While you are connected, tap **Speed and address** on the main page, or **More → Check the connection**, and then **Check**.
+While you are connected, tap **Speed and address** on the main page or in **More**, and then **Check**.
 Three cards fill one after another. It takes about half a minute and up to 25 MB, and on mobile data the app asks first.
 
 | Card | What it measures |
@@ -152,9 +184,12 @@ The big button does all of this by itself. Servers of strangers take part only a
   When this network does it to all of them, the page says that long downloads may stop.
 * **A slow line.** When every answer takes seconds, the app tests fewer servers at a time and waits longer.
 * **A hotel, a train, a cafe.** When the network wants you to sign in on its own page first, the app says so and offers
-  **Sign in**. **Try again** searches at once anyway.
+  **Sign in**, also while the VPN is on. The page opens inside the app and is the only one that goes past the VPN; the app
+  keeps no cookies of it. It closes by itself when the network lets you in. **Try again** searches at once anyway.
+* **A wrong date.** With a date that is far off, no site and no server can prove itself. The app says that the date of the
+  phone is wrong and offers **Open date settings**.
 * **Another network.** After a search in vain the app starts again by itself as soon as the phone gets another network
-  or you have signed in, while its page is open.
+  or you have signed in, while its page is open, for half an hour, or while the VPN keeps the internet closed.
 
 ### When only approved sites open
 
@@ -176,10 +211,33 @@ minutes, and the connection stays on until then. Without either it stays with th
 that runs at the moment of the change can break off.
 
 While you are connected through a server, the app goes on without one only when no server works any
-more. Then a notification says **Sites see your address again**, with a button to disconnect. If you have
-turned the notifications of this app off, it never does that behind your back: sites stay closed until a
-server answers or you open the app. With
+more and its page is open. Then a notification says **Sites see your address again**, with a button to
+disconnect. While nobody looks, for example at night, sites stay closed until a server answers. The app goes on
+looking, and a notification says **No server answers, the internet is closed**: **Open without a server** lets
+sites open with your own address, **Disconnect** ends the VPN. Messages may not arrive during that time. With
 **Always hide my address** or a chosen country it never does that.
+
+### Find free proxies
+
+For a browser, a messenger or another program that takes a proxy. **More → Free proxies → Find proxies** reads 13 open
+lists and shows HTTP and SOCKS5 proxies as they are found, with the country, the address and the time of an answer. The
+first ones usually come within ten seconds.
+
+* A proxy is shown only after a protected page with a genuine certificate has opened through it twice. The country is the
+  one that a site saw through the proxy. When no site told it, the page says **Country unknown**.
+* The search ends at 30 proxies or after four minutes. It stops when you leave the page, and nothing goes on in the
+  background. **Find more** goes on behind the addresses that were asked already.
+* The first row chooses a country and the buttons below it **HTTP** or **SOCKS5**. Countries with a number have working
+  proxies now. For another one the app has to search, and it may find none.
+* Tap a proxy to copy its address or a link, to share it, to check it again or to **connect through it**. That opens the same
+  check as for [your own proxy](#open-blocked-sites): only a proxy that passes it is saved and used. In the list of your
+  servers its name says **Somebody else’s server**. **Copy all** takes the whole list, one link on a line.
+
+Strangers run these proxies. They see which sites you open and can read unprotected pages, so never enter passwords
+through them. The app asks once before the first search. While you are connected through a server, the search goes through
+it. Without one the lists and the proxies see your address, and the app says so before. On a network that may have a data
+limit it also says once that a search takes up to 10 MB. With **Always hide my address** the search goes only through your
+server, so connect first. Free proxies often stop within hours. Then search again.
 
 ### Your own network
 
@@ -189,7 +247,10 @@ VPN is on.
 ### A site does not open?
 
 Open **More → Help → A site does not open?**, choose a site or type its address and tap **Check**. The
-check takes up to a minute and a half and looks at the network below the VPN. The answer is one
+check takes up to a minute and a half. While you are connected through a server, the app opens the site
+through it. When it does not open there, **Find a server that opens this site** looks for another one, and
+the present connection goes on meanwhile. Without a connection the app looks at your network itself; the site
+sees your address then, so with **Always hide my address** the app asks you first. The answer is one
 sentence and one button that helps: **Open through Workbench** connects and sends this site through the
 connection, **Open the site** shows that nothing blocks it.
 
@@ -281,10 +342,38 @@ phone, and every control has a name for TalkBack.
 отвечает, сохранится и сразу подключится. Прокси не шифрует: провайдер по-прежнему видит, какие сайты вы открываете.
 Туда же вставляются ссылки `vless://…`, `ss://…` и целые списки, а кнопка сканера читает код или файл.
 
+Нужен прокси для браузера или другой программы? **Ещё → Бесплатные прокси → Найти прокси**. Приложение прочитает 13
+открытых списков и покажет HTTP и SOCKS5, через которые дважды открылась защищённая страница: страна, адрес, время ответа.
+Нажмите на прокси, чтобы скопировать, отправить, проверить ещё раз или подключиться через него. Среди ваших серверов он
+называется **Сервер другого человека**. **Скопировать все** берёт весь список. Поиск останавливается на 30 найденных, через
+четыре минуты или когда вы уходите со страницы, **Найти ещё** продолжает его.
+Страну и тип можно выбрать сверху. Эти прокси держат незнакомые люди, поэтому не вводите через них пароли. Если вы
+подключены через сервер, поиск идёт через него. Без сервера списки и сами прокси увидят ваш адрес, и приложение скажет об
+этом до первого поиска. Если включено
+**Всегда скрывать мой адрес**, сначала подключитесь: поиск пойдёт только через ваш сервер. Бесплатные прокси часто
+перестают работать через несколько часов, тогда поищите снова.
+
 Если связь пропала, кнопка становится янтарной, и приложение переподключается само. Если не
 вышло, экран одной фразой говорит почему и предлагает **Попробовать ещё раз**. Окно с
 разрешением не появилось — скорее всего, другой VPN включён как постоянный: нажмите
 **Открыть настройки** и отключите его там.
+
+**Нужна определённая страна?** Откройте **Страны**. Сверху стоит **Самая быстрая**, ниже страны, где сервер недавно отвечал,
+а под словами **Ещё не проверены** все остальные, для которых в бесплатных списках есть серверы. Страну можно найти по
+названию на языке приложения или на английском, по двум буквам кода, по обычному имени (**США**, **Англия**,
+**Южная Корея**) и по большому городу. Если вы разрешили только свои серверы, здесь будут лишь их страны: остальные
+открывает кнопка **Использовать общие серверы** внизу страницы. Нажмите на нужную страну:
+
+* Приложение читает списки, если им больше суток, и проверяет до 200 серверов. Видно, сколько уже проверено: **Проверяем серверы: 12 из 200**.
+* Список может ошибаться, поэтому сервер подходит, только если сайты увидели через него именно эту страну. Прежнее
+  подключение работает, пока не найдётся новое. Поиск обычно занимает не больше двух минут.
+* **Другой сервер** берёт следующий в той же стране, звёздочка ставит сервер первым в очереди. Найденное запоминается,
+  и в следующий раз подключение обычно занимает несколько секунд.
+* Никто не ответил — **Искать ещё** проверит следующие серверы, а ниже видны страны, где сервер отвечал
+  за последние три дня.
+* Поиск остановился по другой причине, например пропала сеть, — страница скажет об этом.
+
+Все списки вместе занимают около трёх мегабайт. По мобильной сети приложение перечитывает их раз в три дня.
 
 Обычные места закрыты? Кнопка та же, остальное приложение делает само:
 
@@ -292,13 +381,20 @@ phone, and every control has a name for TalkBack.
   свежий список через рабочий сервер. Сколько такие серверы живут, заранее сказать нельзя, поэтому новая версия надёжнее.
 * Сервер отвечает, но страницы не грузятся — приложение замечает это до слова **Подключено** и берёт другой.
 * Сеть медленная — серверов проверяется меньше сразу, а ждёт приложение дольше.
-* В гостинице или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**. После входа
-  поиск начнётся сам. Так же он начнётся, когда телефон перейдёт в другую сеть, если страница приложения открыта.
+* В гостинице, кафе или поезде сначала нужно войти — экран скажет об этом и предложит **Войти в сеть**, даже если VPN
+  включён. Страница входа откроется внутри приложения. Мимо VPN идёт только она, и её cookie приложение не хранит. После
+  входа поиск начнётся сам. Так же он начнётся, когда телефон в течение получаса перейдёт в другую сеть, если страница приложения открыта.
+* На телефоне неверная дата — тогда не открывается ни один сайт. Экран так и скажет и предложит **Открыть настройки даты**.
+* Ночью или в кармане перестали отвечать все серверы — без сервера ничего не откроется. Приложение ищет дальше, а
+  уведомление спросит: **Открыть без сервера** или **Отключить**.
 * Открываются только разрешённые сайты — приложение узнаёт это в любой стране и пробует запас: до 100 серверов, которые
   отвечали раньше. Сработает ли хоть один, зависит от оператора, и часто не работает ни один. В мобильной сети иногда помогает
   один раз включить и выключить режим полёта.
 
 Серверы других людей при этом участвуют только с вашего согласия.
+
+После перезагрузки телефона VPN включится сам, если был включён. До этого момента сайты видят ваш адрес. Чтобы адрес не был
+виден ни секунды, откройте **Ещё → Включать автоматически** и включите там оба переключателя Android.
 
 Если телефону не хватает памяти, Android может остановить приложение в фоне. VPN при этом
 выключится, и до нового запуска сайты увидят ваш адрес. Приложение подключится снова само, а
@@ -315,7 +411,7 @@ phone, and every control has a name for TalkBack.
 
 * **Сайт не открывается?** — выберите сайт или введите адрес и нажмите **Проверить**. Приложение
   ответит одной фразой и предложит одну кнопку. Причина — в **Подробнее**.
-* **Проверить подключение** (или **Скорость и чистота** на главной) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
+* **Скорость и чистота** (на главной и в **Ещё**) — одно нажатие, около полуминуты и до 25 МБ. Три карточки:
   скорость и на что её хватит; каким сайты видят адрес сервера, известен ли он как VPN и есть ли в чёрных списках; не идёт ли
   что-то мимо VPN. Оценок в баллах нет: если службы молчат или говорят разное, приложение так и пишет — **Не удалось узнать**.
   «Похоже на VPN» для бесплатного сервера обычно. Если карточка плохая, нажмите **Другой сервер**. Утечку внутри браузера

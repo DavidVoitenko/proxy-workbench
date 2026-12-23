@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.Shader;
 import android.view.View;
 import android.view.ViewOutlineProvider;
@@ -14,7 +16,7 @@ import android.widget.LinearLayout;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Round, resolution-independent badges. Unsupported or unknown codes use the globe. */
+/** Round, resolution-independent badges. What is not drawn here comes from the pictures of the phone, and an unknown code gets the globe. */
 final class Flags extends View {
     private static final int W=Color.WHITE, R=0xFFE51E39, B=0xFF0847AC, Y=0xFFFFD42A, G=0xFF069960,
         K=0xFF101216, C=0xFF249BE1, N=0xFF112E67, O=0xFFFF8522;
@@ -53,14 +55,15 @@ final class Flags extends View {
     }
     private static final String VERTICAL = " PE FR IT BE RO IE NG ML CI GN TD ";
     private static final String SPECIAL = " FI SE DK NO IS CH US JP GB CA CN CZ BR TR IN ES PT GR GE IL AE SG VN KR AU NZ MX TW HK BD PK PH AR CL AZ KZ ZA MY ";
+    private static Rect sample;     // where a flag lies in the pictures of this phone, at a text size of 100
     private final String code;
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final Shader light = new RadialGradient(42,35,65,new int[]{0x1CFFFFFF,0x00FFFFFF,0x31000000},null,Shader.TileMode.CLAMP);
 
-    private static boolean known(String code) { return code!=null && code.length()==2 && (BANDS.containsKey(code) || SPECIAL.contains(" "+code+" ")); }
+    private static boolean known(String code) { return code!=null && code.matches("[A-Z]{2}") && (drawn(code) || new Paint().hasGlyph(letters(code))); }
 
-    /** Without a place of its own, for a picture. Null where the app has no drawing. */
+    /** Without a place of its own, for a picture. Null where neither the app nor the fonts have one. */
     static View view(Ui ui,String code) { return known(code) ? new Flags(ui,code) : null; }
 
     static void add(LinearLayout row,Ui ui,String code,int dp) {
@@ -70,6 +73,13 @@ final class Flags extends View {
         }
         int size = ui.dp(dp);
         row.addView(new Flags(ui,code),new LinearLayout.LayoutParams(size,size));
+    }
+
+    private static boolean drawn(String code) { return BANDS.containsKey(code) || SPECIAL.contains(" "+code+" "); }
+
+    /** The two signs that the fonts of the phone join to a flag. */
+    private static String letters(String code) {
+        return new String(Character.toChars(0x1F1E6+code.charAt(0)-'A'))+new String(Character.toChars(0x1F1E6+code.charAt(1)-'A'));
     }
 
     private Flags(Ui ui,String code) {
@@ -98,7 +108,8 @@ final class Flags extends View {
                 if (vertical) box(c,bands[i],a,0,b,100);
                 else box(c,bands[i],0,a,100,b);
             }
-        } else emblem(c);
+        } else if (drawn(code)) emblem(c);
+        else picture(c);
         pen.setShader(light);
         c.drawCircle(50,50,50,pen);
         pen.setShader(null);
@@ -106,6 +117,31 @@ final class Flags extends View {
         pen.setColor(0x48FFFFFF);
         pen.setStrokeWidth(1.6f);
         c.drawCircle(50,50,49.2f,pen);
+    }
+
+    /** The picture of a flag is wide and often waves, so its middle has to fill the circle. */
+    private void picture(Canvas c) {
+        String text=letters(code);
+        pen.setColor(K);
+        pen.setTextSize(100);
+        if (sample==null) sample=measure(text);
+        float zoom=112f/Math.max(20,sample.height());
+        c.save();
+        c.translate(50,50);
+        c.scale(zoom,zoom);
+        c.drawText(text,-sample.exactCenterX(),-sample.exactCenterY(),pen);
+        c.restore();
+    }
+
+    private Rect measure(String text) {
+        Bitmap image=Bitmap.createBitmap(200,200,Bitmap.Config.ARGB_8888);
+        new Canvas(image).drawText(text,20,140,pen);
+        int left=200,right=0,top=200,bottom=0;
+        for (int i=0;i<200;i++) if (Color.alpha(image.getPixel(i,100))>200) { left=Math.min(left,i); right=i; }
+        int middle=(left+right)/2;
+        for (int i=0;i<200;i++) if (Color.alpha(image.getPixel(middle,i))>200) { top=Math.min(top,i); bottom=i; }
+        image.recycle();
+        return new Rect(left-20,top-140,right-19,bottom-139);
     }
 
     private void box(Canvas c,int color,float l,float t,float r,float b) {

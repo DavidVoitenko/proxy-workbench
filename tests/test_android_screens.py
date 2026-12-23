@@ -44,7 +44,14 @@ class Manifest(unittest.TestCase):
         exported = [row.get(NS + 'name') for row in self.app if row.get(NS + 'exported') == 'true']
         self.assertEqual(exported, ['.MainActivity'])
         self.assertEqual(self.app.get(NS + 'allowBackup'), 'false')
-        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'false')
+        # Only for the sign-in page of a cafe. No other class opens an address with Android or Java.
+        self.assertEqual(self.app.get(NS + 'usesCleartextTraffic'), 'true')
+        used = {path.name for path in (PHONE / 'src').glob('*.java')
+                if re.search(r'WebView|URLConnection|openStream\(|DownloadManager|MediaPlayer|\.http\.', path.read_text(encoding='utf-8'))}
+        self.assertEqual(used, {'SignInScreen.java'})
+        settings = {item.get(NS + 'name'): item.get(NS + 'value') for item in self.app.findall('meta-data')}
+        self.assertEqual(settings.get('android.webkit.WebView.MetricsOptOut'), 'true')
+        self.assertEqual(settings.get('android.webkit.WebView.EnableSafeBrowsing'), 'false')
 
     def test_the_first_window_is_dark_on_every_phone(self):
         # Android draws it from the manifest before any code runs, so a style for the night would be white by day.
@@ -53,7 +60,8 @@ class Manifest(unittest.TestCase):
         theme = (PHONE / 'res/values/theme.xml').read_text(encoding='utf-8')
         dark = theme[theme.index('name="App"'):theme.index('name="Light"')]
         self.assertIn('parent="@android:style/Theme.Material.NoActionBar"', dark)
-        self.assertEqual(dark.count('@color/night'), 3)
+        self.assertEqual(dark.count('@color/night'), 1)      # the window. The bars show what is below them
+        self.assertEqual(theme.count('@android:color/transparent'), 4)
         self.assertNotIn('@color/paper', dark)
         self.assertIn('<color name="night">#080c12</color>', theme)
         source = (PHONE / 'src/MainActivity.java').read_text(encoding='utf-8')
@@ -131,10 +139,33 @@ class Manifest(unittest.TestCase):
         source = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
         page = source[source.index('private void trouble()'):]
         self.assertIn('if (now.on) ui.button(foot,t("home_turn_off"),Ui.SECONDARY,app::disconnect);', page)
-        self.assertLess(page.index('Trouble.Help.RETRY.text()'), page.index('home_turn_off'))
-        self.assertIn('+ now.on + ":" + shut();', source)     # part of what makes the page draw itself again
+        self.assertLess(page.index('bright.text()'), page.index('home_turn_off'))
+        self.assertIn('+ now.on + ":" + shut() + ":"', source)     # part of what makes the page draw itself again
         # The reason is said only where it is true: ordinary sites may go past the VPN, or there is no network at all.
         self.assertRegex(source, r'now\.on && !TunnelService\.health\.ordinary && now\.reason != Trouble\.Reason\.NO_NETWORK && now\.reason != Trouble\.Reason\.NO_INTERNET')
+
+    def test_what_matters_is_in_sight_on_a_low_screen(self):
+        # A phone of 720 x 1520 leaves the app 660 dp. The warning about a stranger's server and the first button lay below its edge.
+        home = (PHONE / 'src/HomeScreen.java').read_text(encoding='utf-8')
+        page = home[home.index('private void connected('):home.index('private void caution(')]
+        self.assertLess(page.index('country('), page.index('caution('))
+        self.assertLess(page.index('caution('), page.index('if (first) exit(code);'))
+        self.assertLess(page.index('if (first) exit(code);'), page.index('graphs();'))
+        self.assertIn('Parts.fit(page,picture,', (PHONE / 'src/WelcomeScreen.java').read_text(encoding='utf-8'))
+
+    def test_every_picture_that_the_code_names_is_there(self):
+        # They are found by name while the app runs, and a name without a file ends the app on that page.
+        drawable = {path.stem for path in (PHONE / 'res').glob('drawable*/*')}
+        calls = {'ic_': r'\bui\.(?:image|icon)\("(\w+)"', 'line_': r'(?:\bui\.line\("|\bp\.(?:row|tile|emblem|hint|square|image|line)\([^"();]*?"|p\.new Field\(\w+, "|\bFace\.action\(ui,[^;]*?, *")(\w+)"',
+                 'art_': r'(?:\bp\.art\(\w+, "|Parts\.picture\(ui, *"|\bp\.result\(\w+, ")(\w+)"', 'site_': r'\bp\.brand\("(\w+)"'}
+        seen = 0
+        for path in sorted((PHONE / 'src').glob('*.java')):
+            source = path.read_text(encoding='utf-8')
+            for prefix, pattern in calls.items():
+                for name in re.findall(pattern, source):
+                    seen += 1
+                    self.assertIn(prefix + name, drawable, path.name)
+        self.assertGreater(seen, 60)
 
     def test_the_page_of_the_check_never_ends_a_connection(self):
         # HomeScreen.press() switches off what runs. This page had that button also over a connection without a server and
@@ -168,8 +199,8 @@ class Manifest(unittest.TestCase):
     def test_notifications_have_the_sign_of_the_app(self):
         source = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertNotIn('android.R.drawable', source)
-        self.assertEqual(source.count('setSmallIcon(icon('), 3)     # it runs, it has ended, and it shows the address
-        self.assertEqual(source.count('new Notification.Builder('), 3)
+        self.assertEqual(source.count('setSmallIcon(icon('), 4)     # it runs, it has ended, it shows the address, and it is closed
+        self.assertEqual(source.count('new Notification.Builder('), 4)
         self.assertIn('.setSmallIcon(TunnelService.icon(context))', (PHONE / 'src/AutoUpdate.java').read_text(encoding='utf-8'))
         picture = (PHONE / 'res/drawable/ic_sign.xml').read_text(encoding='utf-8')
         self.assertEqual(set(re.findall(r'(?:fill|stroke)Color="([^"]+)"', picture)), {'#ffffffff'})
@@ -222,6 +253,13 @@ class Texts(unittest.TestCase):
             source = path.read_text(encoding='utf-8')
             for here, there in {'theme': 'themeLabel', 'theme_dark': 'themeDark', 'theme_light': 'themeLight'}.items():
                 self.assertEqual(texts(language)[here], re.search(rf"'shell\.{there}': \"([^\"]*)\"", source)[1], f'{language} {here}')
+
+    def test_the_ai_services_have_the_words_of_the_desktop(self):
+        for language in self.languages():
+            phone, computer = texts(language), desktop(language)
+            for here, there in {'ai_title': 'title', 'ai_few': 'few', 'service_works': 'c.works', 'service_country': 'c.country', 'service_refused': 'c.refused',
+                                'service_human': 'c.human', 'service_silent': 'c.silent'}.items():
+                self.assertEqual(phone[here], computer['ai.' + there], f'{language} {here}')
 
 
 if __name__ == '__main__':

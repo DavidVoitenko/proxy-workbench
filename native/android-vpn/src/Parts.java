@@ -133,6 +133,20 @@ final class Parts {
         return view;
     }
 
+    /**
+     * The same for a text beside a picture, whose place only the layout knows. Many phones have no rules to divide the words of
+     * a language, and then they cut a long one anywhere.
+     */
+    static void whole(TextView view) {
+        view.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            float room = r - l - view.getCompoundPaddingLeft() - view.getCompoundPaddingRight(), widest = 0;
+            if (room <= 0 || r - l == oldR - oldL) return;
+            for (String word : view.getText().toString().split("[ \\n]")) widest = Math.max(widest, view.getPaint().measureText(word));
+            float fits = view.getTextSize() * Math.max(.7f, room / Math.max(1, widest) * .985f);
+            if (widest > room) view.post(() -> view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fits));
+        });
+    }
+
     /** A headline further down, such as the one of a result. */
     TextView headline(LinearLayout parent, String text, float size) {
         TextView view = headline(text, narrow() ? size - 2 : size);
@@ -167,6 +181,27 @@ final class Parts {
         view.setScaleType(ImageView.ScaleType.FIT_CENTER);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return view;
+    }
+
+    /** The pictures of a page, which say nothing that the words do not say. */
+    static void pictures(ViewGroup page, boolean shown) {
+        for (int i = 0; i < page.getChildCount(); i++) if (page.getChildAt(i) instanceof Floating) page.getChildAt(i).setVisibility(shown ? View.VISIBLE : View.GONE);
+    }
+
+    /** Before the page is drawn for the first time, the picture gives up what the rest of the page lacks. */
+    static void fit(LinearLayout page, ImageView picture, int least) {
+        picture.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                int over = page.getParent() == null ? 0 : page.getHeight() - ((View) page.getParent()).getHeight(), now = picture.getHeight();
+                if (over > 0 && now > least) {
+                    picture.getLayoutParams().height = Math.max(least, now - over);
+                    picture.requestLayout();
+                    return false;
+                }
+                picture.getViewTreeObserver().removeOnPreDrawListener(this);
+                return true;
+            }
+        });
     }
 
     /** A large sign in a ball of glass, for a page without a picture of its own. */
@@ -404,7 +439,8 @@ final class Parts {
         place.setMarginEnd(dp(8));
         row.addView(text, place);
         TextView head = words(text, title, narrow() ? 18 : 19, 600, ui.text());
-        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL);
+        head.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NORMAL); // for a word that is too long even then
+        whole(head);
         head.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
         head.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START); // a foreign name stands where the others stand
         if (hint.isEmpty()) return text;
@@ -486,7 +522,8 @@ final class Parts {
             view.setImageDrawable(app.getDrawable(id("art_" + picture)));
             view.setScaleType(ImageView.ScaleType.FIT_CENTER);
             view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            row.addView(view, new LinearLayout.LayoutParams(dp(small ? 64 : 98), dp(small ? 64 : 98)));
+            int side = dp(small ? 64 : app.getResources().getConfiguration().screenWidthDp < 380 ? 78 : 98); // the words beside it need their place
+            row.addView(view, new LinearLayout.LayoutParams(side, side));
         }
         LinearLayout words = text(row, title, hint);
         if (chosen) bright(words);
@@ -744,6 +781,12 @@ final class Parts {
             if (lines) {
                 edit.setMaxLines(6);
                 edit.setTextSize(17);
+                // One letter alone in a second line looks like a mistake in the example, so it gets a little smaller first.
+                edit.addOnLayoutChangeListener((view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+                    float room = r - l - edit.getPaddingLeft() - edit.getPaddingRight(), need = edit.getPaint().measureText(example), full = 17 * app.getResources().getDisplayMetrics().scaledDensity;
+                    if (r - l != oldR - oldL && need > room && room / need > .8f)
+                        edit.post(() -> edit.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Math.max(full * .8f, edit.getTextSize() * room / need * .99f)));
+                });
                 edit.setTypeface(Typeface.DEFAULT); // the kind of the field above brings a wide one
             } else {
                 edit.setSingleLine(true);

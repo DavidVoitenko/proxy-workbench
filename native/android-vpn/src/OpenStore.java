@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec;
 /** The encrypted files of the open mode. The private pool keeps its own file and key. */
 final class OpenStore {
     private static final String ALIAS = "open-nodes-v2";
-    private static final String NODES = "open-v2", RESERVE = "reserve-v1", LIST = "list-v1";
+    private static final String NODES = "open-v2", RESERVE = "reserve-v1", LIST = "list-v1", FOUND = "found-v1", ATLAS = "atlas-v1";
     private static final int MAX = 4 << 20;
     final OpenNodes state;
     private final byte[] revision;
@@ -129,12 +129,67 @@ final class OpenStore {
 
     synchronized static void list(Context context, OpenNodes list) throws Exception { write(context, LIST, list.save()); }
 
+    /** The servers that have shown their country, as Known keeps them. */
+    synchronized static Finds found(Context context) {
+        try {
+            byte[] data = sealed(context, FOUND);
+            return data == null ? Finds.EMPTY : Finds.restore(open(data));
+        } catch (Exception unreadable) {
+            return Finds.EMPTY;
+        }
+    }
+
+    synchronized static void save(Context context, Finds found) throws Exception { write(context, FOUND, found.save()); }
+
+    // ---- The servers of all countries. The Keystore is slow, so it seals only the head, which has the key of the rest. ----
+
+    /** The numbers of every country, without the servers. */
+    synchronized static Atlas atlas(Context context) {
+        try {
+            byte[] data = sealed(context, ATLAS);
+            return data == null ? Atlas.EMPTY : Atlas.open(open(data));
+        } catch (Exception unreadable) {
+            return Atlas.EMPTY;
+        }
+    }
+
+    /** The body is written first and has a new name every time, so an interrupted change leaves the old pair or no body at all. */
+    synchronized static void save(Context context, Atlas.Packed packed) throws Exception {
+        long at = Atlas.open(packed.head).at;
+        try (FileOutputStream stream = new FileOutputStream(body(context, at))) {
+            stream.write(packed.body);
+            stream.getFD().sync();
+        }
+        write(context, ATLAS, packed.head);
+        bodies(context, at);
+    }
+
+    private static File body(Context context, long at) { return new File(context.getNoBackupFilesDir(), ATLAS + "." + at); }
+
+    private static void bodies(Context context, long keep) {
+        File[] old = context.getNoBackupFilesDir().listFiles((folder, name) -> name.startsWith(ATLAS + ".") && name.matches(".*\\.[0-9]+"));
+        if (old != null) for (File file : old) if (!file.equals(body(context, keep))) file.delete();
+    }
+
+    static Atlas.Body body(Context context, Atlas atlas) {
+        return (offset, length) -> {
+            try (java.io.RandomAccessFile file = new java.io.RandomAccessFile(body(context, atlas.at), "r")) {
+                if (length < 28 || length > MAX || offset < 0 || offset + (long) length > file.length()) throw new java.io.IOException();
+                byte[] block = new byte[length];
+                file.seek(offset);
+                file.readFully(block);
+                return block;
+            }
+        };
+    }
+
     synchronized static void clear(Context context) throws Exception {
         keys().deleteEntry(ALIAS);
+        bodies(context, -1);
         ReserveKeeper.cleared(context);
         Known.cleared(context);
         Checkup.cleared(context);
-        for (String name : new String[]{NODES, RESERVE, LIST}) {
+        for (String name : new String[]{NODES, RESERVE, LIST, FOUND, ATLAS}) {
             file(context, name).delete();
             if (file(context, name).getBaseFile().exists()) throw new IllegalStateException();
         }

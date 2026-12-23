@@ -95,6 +95,12 @@ class SharedConstants(unittest.TestCase):
         block = look[look.index('entryControl = '):look.index('func (t *entryTask) valid')]
         self.assertEqual(tuple(re.findall(r'\{"([^"]+)", "([^"]+)"\}', block)), entry_wizard.CONTROL)
 
+    def test_sites_that_prove_a_server(self):
+        from proxy_workbench.unblock import blocked_sites
+        engine = (golden.ENGINE.parent / 'services.go').read_text(encoding='utf-8')
+        listed = re.findall(r'"([^"]+)"', re.search(r'var proofSites = \[\]string\{([^}]*)\}', engine)[1])
+        self.assertEqual(listed, [site for site in blocked_sites.SITES if site != 'www.gstatic.com'])
+
     def test_block_pages(self):
         net, probes = golden.net, self.source('probes.go')
         def words(name):
@@ -119,14 +125,15 @@ class SharedConstants(unittest.TestCase):
 class FilesOfThePhone(unittest.TestCase):
     def test_protected_keys_open_on_the_desktop(self):
         tools = Path(os.environ['JAVA_HOME'], 'bin')
-        names = ('Json', 'Lang', 'Pool', 'PoolFile', 'OpenNodes', 'OpenLinks', 'WireGuardFile', 'SiteCheck', 'EntryTask', 'QrSeries', 'Handoff', 'Updates',
-                 'FieldReport', 'PublicLists', 'Incoming', 'LocalPage', 'Health', 'Recovery', 'ProxyLines', 'Exit', 'Flag')
+        # The same rule as in build.sh: whatever needs no Android runs here.
+        names = [f'src/{path.name}' for path in sorted((PHONE / 'src').glob('*.java'))
+                 if not re.search(r'^import android|android\.os\.|Context context|extends Screen', path.read_text('utf-8'), re.M)]
         with tempfile.TemporaryDirectory() as work:
             sealed = Path(work, 'keys.pwb')
-            subprocess.run([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *(f'src/{name}.java' for name in names),
-                            'tests/Texts.java', 'tests/PhoneTest.java'], cwd=PHONE, check=True, timeout=120, stderr=subprocess.DEVNULL)
-            subprocess.run([tools / 'java', '-cp', work, 'org.proxyworkbench.vpn.PhoneTest'], cwd=PHONE, check=True, timeout=300,
-                           stdout=subprocess.DEVNULL, env=dict(os.environ, PWB_SEALED=str(sealed)))
+            for command in ([tools / 'javac', '-nowarn', '-encoding', 'UTF-8', '-d', work, *names, 'tests/Texts.java', 'tests/PhoneTest.java'],
+                            [tools / 'java', '-cp', work, 'org.proxyworkbench.vpn.PhoneTest']):
+                done = subprocess.run(command, cwd=PHONE, timeout=300, capture_output=True, env=dict(os.environ, PWB_SEALED=str(sealed)))
+                self.assertEqual(done.returncode, 0, done.stderr.decode(errors='replace')[-4000:])
             password = Path(work, 'keys.pwb.password').read_text('ascii')
             found = handoff.unpack_nodes(sealed.read_bytes(), password)
         self.assertEqual([(node.name, node.server) for node in found.nodes], [('a', 'a.example')])

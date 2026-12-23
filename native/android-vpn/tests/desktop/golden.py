@@ -214,6 +214,8 @@ class Invented(Replay):
         return outcome
 
 
+#: The clock of this computer must not choose the list of a country.
+@mock.patch.object(diagnose, 'here', lambda: None)
 @mock.patch.object(diagnose, 'BUSY', 0)     # A recorded router needs no time to recover.
 def measured(case, network):
     """What the desktop says about one example."""
@@ -242,7 +244,8 @@ def _features(case):
     """What an example can teach: every verdict, and every step that led to one."""
     report = case['report']
     if case['kind'] == 'allowed':
-        return {('allowed', report['active'], report['confidence'], report['name_passes'], report['address_passes'])}
+        others = any(item['probe'] == 'other' for item in report['evidence'])       # the second look at a network
+        return {('allowed', others, report['active'], report['confidence'], report['name_passes'], report['address_passes'])}
     verdict = report['code'], report['confidence'], report['redirect'] is None
     steps = [item['probe'] for item in report['evidence']]
     return {verdict, (report['code'], report['udp']), (report['code'], case['port'] == 80, tuple(steps[-3:])),

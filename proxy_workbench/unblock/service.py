@@ -27,11 +27,14 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 import weakref
 
-from .. import pace
+from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
-from .service_jobs import Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
+from .service_many import Many
+from .service_notices import Notices
+from . import service_rules
 
 
 _TOOLS = dict(desync=dict(running=False, port=None, strategy=None), telegram=dict(running=False, port=None),
@@ -40,6 +43,8 @@ _REPORT_FRESH = 3600                # how long a diagnosis describes the network
 _MAX_REPLY = 64 * 1024 * 1024
 #: Failures of a download that a block of the host looks like.
 _BLOCKED = ('source_unreachable', 'source_timeout', 'source_tls_error', 'source_dns_error', 'source_private_address')
+#: Seconds without an answer until a download is also tried through the bypass.
+_PATIENT = 4.0
 # Names of the session's events for the interface. None hides a technical one.
 _EVENTS = dict(started=None, online=None, supervisor_error=None, node_found='connected')
 
@@ -120,15 +125,20 @@ class Service:
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
         self.returning = None           # how `_come_back` connects, until it is done or the person presses Stop
+        self.restoring = False          # The start is giving back the settings of a run that was cut off.
+        self.coming = False             # A connection that was on is about to come back for the first time.
         self._cloud_environment = None
         self.application = None         # the proxy part of the desktop application, see `service_proxies`
-        self._sites = self._found = self._approved = self._auto = self._reserve = None
+        self._sites = self._found = self._approved = self._auto = self._reserve = self._lists = None
+        self.many = Many(self)          # an address by the clock, a check by the clock, a port for each profile
         self.essential = set()          # tasks that must end by themselves, such as a modem that comes back
         self._life, self._lock, self._server = threading.RLock(), None, None
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
         self._giving = asyncio.Lock()
+        self.notices, self.names, self.exit = Notices(self), service_rules.Names(self.folder), service_rules.Exit()
+        self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
 
     # Life
 
@@ -156,13 +166,17 @@ class Service:
             if self.store.repair():
                 self.event('keys_recovered')
         if self.marks.get('system_proxy') or self.marks.get('sharing') or self._left_connected():
+            self.restoring, self.coming = bool(self.marks.get('system_proxy')), self._left_connected()
             self.loop.submit(self._recover())
         if self._want_control and (self.folder / 'volunteer.json').exists():
             self.loop.submit(self._volunteer())
         self.uploads.sweep()
         if self._want_control:
+            from .service_devices import come_back
+            self.loop.submit(come_back(self))
             self.loop.submit(self._look_at_dns())
             self.loop.submit(self.reserve.keep())
+        self.many.opened()
         return self
 
     async def _look_at_dns(self):
@@ -189,7 +203,7 @@ class Service:
     def waiting(self):
         """Whether the start of the application has something to finish or a consent to follow."""
         return (self.left_behind() or (self.folder / 'volunteer.json').exists() or self.reserve_wanted()
-                or self._left_connected())
+                or self._left_connected() or self.many.wanted())
 
     def _listen(self):
         from ..desktop_control import ControlServer
@@ -202,11 +216,17 @@ class Service:
 
     async def _recover(self):
         """Finish what a crash interrupted: the system proxy first, then the router ports."""
-        if self.marks.get('system_proxy'):
-            await self.give_back()
-        await self.close_ports()
-        if self._left_connected():
-            await self._come_back()
+        try:
+            if self.marks.get('system_proxy'):
+                await self.give_back()
+        finally:
+            self.restoring, self.coming = False, self._left_connected()
+        try:
+            await self.close_ports()
+            if self._left_connected():
+                await self._come_back()
+        finally:
+            self.coming = False
 
     def _left_connected(self):
         """Whether the application ended while connected. A VPN card needs the person: the system asks for a password."""
@@ -230,6 +250,7 @@ class Service:
                         or not self._left_connected()):
                     return
                 reply = await blocking(self.act, self.returning)
+                self.coming = False         # From here on the connection itself says what it does.
                 job = self.jobs.get(reply['job']) if 'job' in reply else None
                 while connection.starting or job is not None and job.state == 'running':
                     await asyncio.sleep(.2)
@@ -326,6 +347,8 @@ class Service:
             await self.auto.leave()
         with suppress(Exception):
             await self.connection.stop()
+        with suppress(Exception):
+            await self.many.close()
         await asyncio.gather(*(self.drop(name) for name in list(self.tools)), return_exceptions=True)
         self.uploads.drop()
         if self.essential:
@@ -339,6 +362,7 @@ class Service:
         name = payload.get('action') if type(payload) is dict else None
         try:
             action, fields = actions.read(payload)
+            self.notices.asked(name)
             if not action.local:
                 try:
                     self.open()
@@ -459,6 +483,14 @@ class Service:
                 self._reserve = Reserve(self)
             return self._reserve
 
+    @property
+    def lists(self):
+        with self._life:
+            if self._lists is None:
+                from .service_countries import Lists
+                self._lists = Lists(self)
+            return self._lists
+
     def reserve_wanted(self):
         """Whether the reserve is renewed by itself: only while the consent to public servers stands."""
         return self.options()['allow_public'] and bool(
@@ -473,7 +505,7 @@ class Service:
         """
         from . import service_countries
         if only == 'reserve':
-            return service_countries.only(self, self.reserve.nodes(), country) if public else []
+            return service_countries.only(self, self.reserve.nodes(packed=True), country) if public else []
         if only == 'tor':
             return [tool.node for name, tool in list(self.tools.items()) if name == 'tor' and tool.node]
         entries = [entry for entry, _ in self.entries() if entry.enabled and (
@@ -495,7 +527,7 @@ class Service:
     def find(self, ident):
         """One node by its public id, whether it is saved or belongs to a running tool."""
         tools = [tool.node for tool in list(self.tools.values()) if tool.node]
-        reserve = self.reserve.nodes() if self.connection.settings.get('only') == 'reserve' else ()
+        reserve = self.reserve.nodes(packed=True) if self.connection.settings.get('only') == 'reserve' else ()
         for node in (*(entry.node for entry, _ in self.entries()), *tools, *reserve):
             if node.key[:16] == ident:
                 return node
@@ -550,32 +582,54 @@ class Service:
             rows.append(Attempt('telegram_ws', 1))
         return rows
 
-    def fetch(self):
+    def fetch(self, *, partial=False, strict=False):
         """A download for subscriptions and lists: through the connection when there is one, else directly.
 
-        A network that blocks the host by its name gets one more try through the bypass without a server.
+        A network that blocks the host by its name gets one more try through the bypass without a server. For a list,
+        whose time is short, it begins beside a silent first one. A subscription is never asked for twice at once.
+        `partial` is for lists: it takes what came of one that was cut. `strict`: never past a connection that is on.
         """
         from . import desync, public_nodes
         view = self.connection.view()
 
+        async def bypass(url):                  # Its names come over encrypted DNS and never lead into this network.
+            async with desync.Proxy(self.strategy()) as proxy:
+                return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}', partial=partial)(url)
+
         async def direct(url):
+            ear, second = public_nodes.Ear.of_this_task(), None
+            first = asyncio.ensure_future(public_nodes.fetcher(partial=partial)(url))
             try:
-                return await public_nodes.fetcher()(url)
-            except UnblockError as exc:
-                if exc.code not in _BLOCKED or not public_nodes.public_host(urlsplit(url).hostname or ''):
-                    raise
-                with suppress(UnblockError):        # Its names come over encrypted DNS and never lead into this network.
-                    async with desync.Proxy(self.strategy()) as proxy:
-                        return await public_nodes.fetcher(proxy=f'http://127.0.0.1:{proxy.port}')(url)
-                raise
+                await (public_nodes.silence({first}, _PATIENT, [ear]) if partial else asyncio.wait({first}))
+                if first.done() and first.exception() is None:
+                    return first.result()
+                blocked = not first.done() or getattr(first.exception(), 'code', None) in _BLOCKED
+                if not blocked or not public_nodes.public_host(urlsplit(url).hostname or ''):
+                    return await first
+                second = asyncio.ensure_future(bypass(url))
+                await asyncio.wait({first, second}, return_when=asyncio.FIRST_COMPLETED)
+                for one, other in ((first, second), (second, first)):
+                    if one.done() and one.exception() is None:
+                        return one.result()
+                    if one.done():
+                        with suppress(UnblockError):
+                            return await other
+                return await first                  # Both have failed. The plain one tells why.
+            finally:
+                running = [task for task in (first, second) if task is not None]
+                for task in running:
+                    task.cancel()
+                await asyncio.gather(*running, return_exceptions=True)
         if view['phase'] != 'connected':
             return direct
-        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}')
+        through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
 
         async def fetch(url):
             try:
                 return await through(url)
             except UnblockError:
+                if strict:
+                    raise
                 return await direct(url)
         return fetch
 
@@ -583,7 +637,9 @@ class Service:
 
     def session(self, settings):
         from .runtime import Session
-        return Session(self.data, port=self.private.get('port', 0), kill_switch=settings['kill_switch'],
+        listen = settings.get('listen') or {}       # Other devices use the port, with a password.
+        return Session(self.data, port=listen.get('port') or self.private.get('port', 0),
+                       password=listen.get('password'), kill_switch=settings['kill_switch'],
                        on_event=self._session_event, timing=self._timing)
 
     def _session_event(self, row):
@@ -682,7 +738,10 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                await self.notices.tick()
+                await service_rules.follow(self)
                 await self.proxies.tick()
+                await self.many.tick()
                 if time.monotonic() >= due:
                     due = time.monotonic() + 600
                     await self._renew_subscriptions()
@@ -690,7 +749,7 @@ class Service:
                 report(exc, 'watch')
             with self._life:
                 if (not self.tools and self.connection.session is None and not self.connection.starting
-                        and not self.auto.active):
+                        and not self.auto.active and not self.auto.hoping and not self.notices.pending):
                     self._watching = False
                     pace.CURRENT.quiet_here = False
                     return
@@ -727,6 +786,11 @@ class Service:
         if 'country' in changes:
             from .service_countries import clean
             changes = dict(changes, country=clean(changes['country']))
+        if 'direct_apps' in changes:
+            changes = dict(changes, direct_apps=service_rules.clean_programs(changes['direct_apps'], self.options()['direct_apps']))
+        if 'avoid_countries' in changes:
+            changes = dict(changes, avoid_countries=service_rules.clean_countries(changes['avoid_countries']))
+        changes = service_rules.one_wish(self.options(), changes)
         self.connection.options({**self.options(), **changes})      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
 
@@ -747,7 +811,8 @@ class Service:
             with suppress(OSError, ValueError, KeyError, TypeError):
                 manifest = json.loads(Path(vpn_distribution.__file__).with_name('vpn-cores.json').read_text('utf-8'))
                 target = manifest['targets'][status['platform']]
-                size, name = target['archive_size'], target['archive']
+                name = target['archive']
+                size = 0 if vpn_distribution.packed(name) else target['archive_size']
             self._core = stamp, dict(installed=status['ok'], version=status['version'], download_bytes=size,
                                      platform=status['platform'], archive=name)
         return dict(self._core[1])
@@ -771,7 +836,7 @@ class Service:
         from .store import exact
         health, result = self.connection.health(), []
         promised, seen = self.private.get('promised', {}), {**self.private.get('countries', {}), **self.private.get('seen', {})}
-        place = self.network()
+        place, stars = self.network(), self.private.get('stars', {})
         for entry, public in self.entries():
             row, check = health.get(public['id']), entry.check
             last = check and dict(ok=check['ok'], latency_ms=check['delay'], code=check['code'], at=check['at'])
@@ -781,7 +846,7 @@ class Service:
             result.append(dict(public, subscription=next(iter(entry.subscriptions), None), enabled=entry.enabled,
                                last=last, group=next((item for item in entry.groups if item != 'public'), None),
                                **{**_place(promised.get(public['id']), seen.get(public['id'])), 'country': service_countries.of(self, entry.node)},
-                               checks=self.sites.about(entry.node, place)))
+                               star=public['id'] in stars, checks=self.sites.about(entry.node, place)))
         for tool in list(self.tools.values()):
             if tool.node is not None:
                 row = health.get(tool.node.key[:16])
@@ -801,6 +866,8 @@ class Service:
 
     def state(self):
         """Everything the page shows. No keys, passwords, links or subscription addresses."""
+        # Read before the connection. The list of thousands of servers between them takes long enough for it to begin.
+        restoring, returning = self.restoring or self.coming, self.returning is not None
         tools = {name: dict(values) for name, values in _TOOLS.items()}
         tools['tor']['available'] = self.tor_available()
         tools['proxies'] = self.proxies.view()
@@ -815,10 +882,13 @@ class Service:
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
-                    auto=self.auto.view(), reserve=self.reserve.view(),
+                    auto=self.auto.view(), reserve=self.reserve.view(), many=self.many.view(),
                     saved=dict(address_link=self.private.get('mobile') is not None, cloud=self.cloud_keys(),
-                               programs=_kept(self.private.get('programs', {}))),
-                    recovery=bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                               programs=_kept(self.private.get('programs', {})), rules=service_rules.view(self)),
+                    # The start does it alone in a few seconds. Until then there is nothing to report or to press.
+                    recovery=not self.restoring and bool(self.marks.get('system_proxy')) and self.connection.unsettled(),
+                    # A page that sees neither this nor a connection stops asking, and would miss the one that comes back.
+                    restoring=restoring, returning=returning,
                     dns_recovery=self.dns_recovery)
 
 
@@ -865,11 +935,12 @@ class Panel:
     """The service of one desktop application, reachable only through its own page."""
 
     def __init__(self, host):
-        self.host, self.closed = host, False
+        self.host, self.closed, self.moving = host, False, False
         data = getattr(host.app, 'data', None)
         self.service = Service(data, control=True) if data is not None else None
         if self.service is not None:
             self.service.application = host.app
+            self.service.language = lambda: getattr(host, 'language', None) or i18n.LANG
         if self.service is not None and self.service.waiting():
             threading.Thread(target=self._recover, name='unblock-recover', daemon=True).start()
 
@@ -882,8 +953,26 @@ class Panel:
         if self.service is None or self.closed:
             return None
         service, view = self.service, self.service.connection.view()
+        server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
         return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
-            service.options()['auto'] or service.usable(True) or service.private.get('without_server')))
+            service.options()['auto'] or service.usable(True) or service.private.get('without_server')),
+            server=server, country=self._seen(view['current']) if server else None, moving=self.moving,
+            other=server and view['way'] != 'chain' and 'countries.other' in ACTIONS and service.connection.steady())
+
+    def _seen(self, current):
+        """The country that a check through this server has seen, or None. What its owner says is no answer."""
+        auto = self.service.auto
+        if current is None:
+            return None
+        return (auto._country if auto._exit[0] == current['id'] else None) or self.service.private.get('seen', {}).get(current['id'])
+
+    def other(self):
+        """Go on through another server. The page does the same with its own button."""
+        self.moving = True
+        try:
+            return self.service.act(dict(action='countries.other'))
+        finally:
+            self.moving = False
 
     def switch(self, on):
         """Connect as the last time, or stop. Returns the reply of the service."""

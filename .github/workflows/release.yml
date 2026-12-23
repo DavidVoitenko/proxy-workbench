@@ -86,6 +86,9 @@ jobs:
           fi
       - name: Install pinned dependencies
         run: python -m pip install --requirement requirements.txt
+      # Only a warning: an old list helps less, and a release must not wait for it.
+      - name: Look at the age of the packed public servers
+        run: python packaging/seed_servers.py --age || echo "::warning::The packed servers are old. See .github/workflows/seed-servers.yml"
       - name: Determine and validate Android release requirements
         id: android
         env:
@@ -855,7 +858,7 @@ jobs:
               timeout 1080 python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --engine "$RUNNER_TEMP/engine"
           }
           if ! choose; then
-            echo '::warning::No servers for the first press in this release'
+            echo '::warning::No fresh servers for the first press. The build takes those of the desktop package, and fails without any'
             python native/android-vpn/release/seeds.py "$RUNNER_TEMP/seed_servers.json" --empty
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

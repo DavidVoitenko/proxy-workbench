@@ -69,7 +69,7 @@ class Moment {
             cut = on && health.cut;
             services = on ? facts.services : Collections.emptyList();
             this.reason = reason;
-            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? reason == Trouble.Reason.SERVICES_SILENT ? Trouble.UNMET : Trouble.MISSED
+            help = reason == null ? Collections.emptyList() : state == State.CONNECTED ? Trouble.kept(reason)
                 : Trouble.help(reason, facts.wanted != null, facts.others, facts.locked);
         }
     }
@@ -82,7 +82,7 @@ class Moment {
         Exit exit;
         Progress progress = new Progress();
         String wanted;          // the chosen country, or null
-        boolean unmet;          // no server serves the ticked services, and another connection goes on
+        Trouble.Reason unmet;   // no server serves the ticked services or the wanted site, and another connection goes on
         List<Services.Row> services = Collections.emptyList(); // the ticked ones with their last answers
         String missed;          // a country that was chosen in vain while another connection goes on, or null
         boolean others;         // servers of other people are allowed
@@ -94,6 +94,7 @@ class Moment {
         boolean changing;       // between Wi-Fi and mobile data, which is no failure yet
         boolean refused;        // the last start got no permission
         boolean locked;         // and asking again may only fail again
+        boolean portal;         // the network wants a sign-in on its own page first, and nothing opens before it
         boolean ended;          // the last session has ended by itself
     }
 
@@ -111,15 +112,18 @@ class Moment {
         }
         if (search.running() && !search.recovering() && !facts.quiet) return new Now(State.SEARCHING, facts, null, null);
         if (facts.on && health.good())
-            return new Now(State.CONNECTED, facts, health, facts.unmet ? Trouble.Reason.SERVICES_SILENT : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+            return new Now(State.CONNECTED, facts, health, facts.unmet != null ? facts.unmet : facts.missed == null ? null : Trouble.Reason.COUNTRY_SILENT);
+        // In front of such a page every server looks dead. Android can notice it later than the search.
+        if (facts.portal && (facts.on || search.failed() && Trouble.portal(search.reason()))) return failed(facts, "sign_in");
         if (facts.changing || search.recovering() || facts.on && health.worked && health.busy()) return new Now(State.WEAK, facts, null, null);
         if (facts.starting || facts.on && (health.busy() || health.state == Health.State.OFF)) return new Now(State.SEARCHING, facts, null, null);
         // The country explains more than the last server of it that was tried.
-        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES);
+        boolean wish = search.reason().equals("country_silent") || search.reason().equals(AutoWay.SERVICES) || search.reason().equals(AutoWay.SITE);
         if (facts.on) return failed(facts, wish ? search.reason() : health.state.name().toLowerCase(Locale.ROOT));
         if (!facts.readable) return failed(facts, "unreadable");
         if (facts.refused) return failed(facts, "refused");
-        if (facts.ended && !search.failed()) return failed(facts, "stopped"); // a search after that end says more
+        // A search that has ended since then knows better why there is no connection now.
+        if (facts.ended && !search.failed()) return failed(facts, "stopped");
         return search.failed() ? failed(facts, search.reason()) : new Now(State.OFF, facts, null, null);
     }
 }
