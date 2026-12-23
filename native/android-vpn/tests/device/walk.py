@@ -768,6 +768,23 @@ class Walk:
             self.tab(0)
             self.step('home for ' + row, wait=1.2)
 
+    def english(self):
+        """The pictures of the English guides, while the VPN is on."""
+        self.speak('English')
+        self.fresh()
+        self.tab(0)
+        time.sleep(3)
+        nodes = self.step('english, home')
+        if not self.tunnel():
+            self.press('connect', nodes=nodes, scroll=False)
+            time.sleep(25)
+            self.step('english, home connected')
+        self.tab(1)
+        self.step('english, countries', wait=2)
+        for name in ('help_own_server', 'seal_page', 'discreet_title', 'beside_title', 'move_title'):
+            self.page(name, suffix=', english')
+        self.speak('Русский')
+
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
         def icon():
@@ -868,7 +885,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])
