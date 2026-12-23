@@ -37,7 +37,7 @@ Nigdy nie publikuj zaproszenia na czacie grupowym: każda osoba, która je ma, m
 2. Wklej całe zaproszenie i naciśnij **Dodaj**.
 3. Wróć na pierwszą stronę i naciśnij **Połącz**.
 
-Na telefonie z Androidem naciśnij **Więcej**, potem **Moje własne proxy** i wklej tam zaproszenie. Na iPhonie skorzystaj z [trzeciego sposobu](phone-iphone.pl.md#3-z-własnym-proxy). Ta osoba nie ma aplikacji i nie może jej pobrać? [Przekaż aplikację bez internetu](without-internet.pl.md).
+Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub proxy** i wklej tam zaproszenie. Na iPhonie skorzystaj z [trzeciego sposobu](phone-iphone.pl.md#3-z-własnym-proxy). Ta osoba nie ma aplikacji i nie może jej pobrać? [Przekaż aplikację bez internetu](without-internet.pl.md).
 
 ## Jeśli się nie udało
 

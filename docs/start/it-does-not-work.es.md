@@ -21,7 +21,7 @@ Elija **Internet** a la izquierda y mire el mensaje grande. Ahí se indica qué 
 | --- | --- |
 | **Sin conexión** | Pulse el botón redondo grande. |
 | **Buscando servidor** durante más de tres minutos | Pulse el botón para detener la búsqueda y vuelva a pulsarlo. |
-| **Estás conectado** o **Activado, sin servidor**, pero un sitio sigue sin abrirse | Recargue la página. ¿Sigue sin abrirse? Pulse **¿No se abre un sitio?** y [escriba su dirección](site-does-not-open.es.md). |
+| **Está conectado** o **Activado, sin servidor**, pero un sitio sigue sin abrirse | Recargue la página. ¿Sigue sin abrirse? Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**; [escriba su dirección](site-does-not-open.es.md). |
 | **Conexión débil** | Espere un minuto. La aplicación está buscando otro servidor. |
 | **Aún no ha salido** | Pulse **Volver a intentarlo** y pruebe otra red Wi-Fi o el punto de acceso de un teléfono. |
 | **Sin internet** | Compruebe la red Wi-Fi o el cable. La aplicación no puede ayudarle si no tiene conexión a internet. |

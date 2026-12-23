@@ -24,7 +24,7 @@ footer:
   ask: "提问"
   problem: "报告问题"
   code: "GitHub 上的代码"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "应用帮到您了吗？在 [GitHub](https://github.com/DavidVoitenko/proxy-workbench) 点个 Star，能让更多人找到它。"
 
 common:
   foreign: "英文"
@@ -34,7 +34,7 @@ common:
 home:
   title: "一款应用，免费 VPN 和免费代理 · Proxy Workbench"
   description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
-  try: "试用演示"
+  try: "查看演示"
   more: "搜索全部功能"
   phones:
     heading: "在手机上"
@@ -46,7 +46,7 @@ home:
     items:
       - name: "API"
         path: api
-        text: "通过本地 HTTP 启动检测、读取结果。"
+        text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
       - name: "MCP"
         path: mcp-status
         text: "供 AI 智能体使用的本地服务器。在您允许更多操作之前，它只能读取。"
@@ -65,7 +65,7 @@ open:
   title: "免费 VPN：在电脑和手机上打开被屏蔽的网站 · Proxy Workbench"
   description: "按下一个按钮，应用就会寻找可用的方式。无需账号。也支持您自己的代理、手机、Telegram 和 AI 服务。"
   heading: "一个按钮的免费 VPN"
-  lead: "按下**连接**，应用就会寻找能打开您所需网站的方式。当前方式失效时，它会自动换到下一个。无需账号，也无需自己的服务器。"
+  lead: "免费。Windows 和 Mac 只需安装一个文件。VPN 所需的开源程序 Mihomo 已经包含在里面。"
   download: "下载应用"
   steps:
     heading: "使用过程"
@@ -94,7 +94,7 @@ open:
         path: start/whole-computer
       - id: phone
         title: "要在手机上用"
-        text: "Android 有单独的应用，按钮相同。iPhone 有三种方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
+        text: "Android 有自己的应用，按钮也一样。iPhone 有三种连接方式：使用免费服务器、不装任何应用而通过同一 Wi-Fi 上网，或使用自己的代理。"
         path: start/phone-android
         also: start/phone-iphone
       - id: free-proxies
@@ -245,9 +245,9 @@ features:
   search: "搜索功能"
   found: "找到的功能："
   none: "没有找到。"
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "每一项功能"
+  map_text: "完整功能清单直接取自程序代码，每项各占一行，并附有对应指南。"
+  map: "查看完整清单"
 
 download:
   title: "下载 Proxy Workbench：Windows、Mac、Linux 和 Android 版"
@@ -282,7 +282,7 @@ download:
     heading: "Android"
     text: "单独的应用 Workbench VPN，按钮相同。适用于 ARM64 架构的 Android 10 及更高版本，也就是大多数手机。文件使用本项目的密钥签名。"
     permission: "Android 会问是否允许浏览器安装应用。请允许，安装完再收回这个权限。"
-    apk: "APK"
+    apk: "下载 Android 版"
     sum: "SHA-256"
     setup: "分步安装说明"
     setup_path: start/phone-android

@@ -2,7 +2,7 @@
 layout: guide
 lang: pl
 title: "Przenieś aplikację na nowy komputer"
-description: "W jednym folderze są serwery, ustawienia i wyniki. Skopiuj go, a aplikacja będzie działać dalej tak jak wcześniej."
+description: "Jeden plik z hasłem przeniesie serwery, proxy i ustawienia."
 entrance: open
 order: 12
 ---
@@ -11,29 +11,27 @@ order: 12
 
 [English](new-computer.md)
 
-Proxy, serwery, ustawienia i wyniki są w jednym folderze. Skopiuj go, a aplikacja będzie działać dalej tak jak wcześniej.
+Jeden plik z hasłem przeniesie serwery, proxy, ustawienia i listy stron. Nowy komputer będzie skonfigurowany tak jak stary.
+
+**Potrzebny przycisk: Przenieś na inny komputer**
 
 ## Co zrobić
 
-1. Zamknij aplikację na starym komputerze: na Macu z menu obok zegara, a w Windows wybierz **Quit Proxy Workbench** w menu Start. Zamknięcie jej strony nie wystarczy.
-2. Otwórz folder z tabeli poniżej i przejdź poziom wyżej. Skopiuj cały folder `proxy-workbench` na pendrive.
-3. Na nowym komputerze [pobierz aplikację](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [przygotuj ją do użycia](../program/download-warnings.md#if-your-system-warns-about-a-download), ale jeszcze jej nie uruchamiaj.
-4. Umieść folder `proxy-workbench` we wskazanym miejscu.
-5. Uruchom aplikację. Proxy i ustawienia już tam będą. Naciśnij **Połącz**.
-6. Usuń kopię z pendrive'a.
+1. Na starym komputerze otwórz Proxy Workbench i wybierz po lewej **Internet**. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Przenieś na inny komputer**.
+2. Naciśnij **Utwórz plik** i zapisz hasło. Przeglądarka zapisze plik w folderze Pobrane.
+3. Przenieś plik na nowy komputer, na przykład na pendrivie.
+4. Otwórz tam tę samą stronę i naciśnij **Otwórz plik ze starego komputera**. Wybierz plik i wpisz hasło. Nie masz aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. Naciśnij **Tak, przenieś wszystko**, a potem **Połącz**. Usuń plik z pendrive'a.
 
-| System | Gdzie jest folder | Jak go otworzyć |
-| --- | --- | --- |
-| Windows | `%LOCALAPPDATA%\proxy-workbench` | Wklej tę ścieżkę w pasku adresu dowolnego folderu i naciśnij Enter |
-| Mac | `~/Library/Application Support/proxy-workbench` | W Finderze naciśnij Cmd+Shift+G i wklej tę ścieżkę |
-| Linux | Obok pliku AppImage, pod tą samą nazwą z dopiskiem `.profile` na końcu | Skopiuj razem plik i ten folder |
+**Co zostaje na starym komputerze.** Wyniki sprawdzania, klucze dostępu do firm hostingowych, zaproszenia dla bliskich, Tor i plik z kluczem SSH. Strona wymienia te, które masz.
 
-**Warto wiedzieć.** W folderze są Twoje linki i hasła. Nie wysyłaj go mailem i nie zostawiaj pendrive'a bez opieki.
+**Warto wiedzieć.** Plik otwiera Twoje serwery. Nigdy nie wysyłaj go razem z hasłem.
 
 ## Jeśli się nie udało
 
-- **Nie ma takiego folderu.** Korzystasz z przenośnej wersji na Windows? Jej dane są w folderze `data` obok programu — skopiuj właśnie ten folder. A może kiedyś wybrano inne miejsce? Aplikacja pokazuje je w sekcji **Jak to działa**.
-- **Aplikacja na nowym komputerze jest pusta.** Folder jest w złym miejscu albo znajduje się w innym folderze o tej samej nazwie. Zamknij aplikację, sprawdź tabelę i spróbuj ponownie.
-- **Aplikacja znowu prosi o login.** Loginy zapisywane przez sam system zostają na starym komputerze. Wpisz je ponownie.
+- **Nie ma takiego przycisku.** Aplikacja na starym komputerze jest starsza. [Zaktualizuj ją](../program/auto-update.md) i sprawdź ponownie.
+- **Nie pamiętasz hasła.** Utwórz nowy plik na starym komputerze. Będzie miał nowe hasło.
+- **Stary komputer się nie uruchamia.** Nadal masz dostęp do jego dysku? Skopiuj [folder z danymi](../program/storage.md#move-to-another-computer).
+- **Chcesz przenieść też wyniki sprawdzania.** Skopiuj cały folder: [instrukcja](../program/storage.md#move-to-another-computer).
 
 Nie udało się? Zapytaj AI albo napisz do [pomocy projektu](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -27,7 +27,7 @@ Kupione proxy: sprzedawca przysłał adres, port, login i hasło. Nie musisz prz
 
 ## Na telefonie
 
-- **Android:** w aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, potem **Moje własne proxy**. Wklej wiersz i naciśnij **Sprawdź i połącz**.
+- **Android:** w aplikacji [Workbench VPN](phone-android.pl.md) naciśnij **Więcej**, potem **Mój własny serwer lub proxy**. Wklej wiersz i naciśnij **Sprawdź i połącz**.
 - **iPhone:** dodaj proxy na komputerze, a potem [przekaż je za pomocą kodu](phone-iphone.pl.md#3-z-własnym-proxy).
 
 ## Jeden adres czy kilka

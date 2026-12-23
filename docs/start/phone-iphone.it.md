@@ -13,7 +13,7 @@ order: 3
 
 Non abbiamo un’app per iPhone. Il computer prepara tutto e l’iPhone scansiona un codice. Devono essere collegati alla stessa rete Wi-Fi.
 
-**Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Connetti un telefono**, poi **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Prima, sul computer:** apri Proxy Workbench, scegli **Internet**, premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router** e **iPhone**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Cosa serve | Funziona fuori casa |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Funziona con Safari e la maggior parte delle app. Chiamate, giochi, posta e alcu
 ## 3. Con il mio proxy
 
 1. Sul computer [aggiungi il proxy](own-proxy.it.md) e connettiti.
-2. Premi **Connetti un telefono**, poi **iPhone** e **Con il mio server**. Vedrai un codice.
+2. Premi **Tutti i metodi e le impostazioni**, poi **Connetti un telefono, una TV, una console o un router**, **iPhone** e **Con il mio server**. Vedrai un codice.
 3. Sull’iPhone segui i passaggi dal 2 al 7 del primo metodo.
 
 Da quel momento il telefono funziona senza il computer. Il codice dà accesso al tuo proxy: non mostrarlo a sconosciuti. Anche un link del [tuo server](i-have-a-key.it.md) si trasferisce al telefono allo stesso modo.
@@ -69,4 +69,4 @@ Da quel momento il telefono funziona senza il computer. Il codice dà accesso al
 
 Queste app sono create da altre persone e il progetto non può controllarle.
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

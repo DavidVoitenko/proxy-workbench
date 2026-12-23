@@ -13,22 +13,22 @@ order: 9
 
 Adresi yazın. Uygulama sorunun nedenini bulup işe yarayabilecek bir düğme önerir.
 
-**Size gereken düğme: Bir site açılmıyor mu?**
+**Size gereken düğme: Bir sitenin neden açılmadığını bulun**
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Daha fazla**, ardından **Yardım** ve **Bir site açılmıyor mu?** seçeneklerine dokunun. Siteyi yazıp **Test** düğmesine dokunun; uygulama ne yapacağınızı söyler.
-2. **Bir site açılmıyor mu?** düğmesine basın.
+1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). Android telefonda [Workbench VPN](phone-android.tr.md) uygulamasını açıp **Daha fazla**, ardından **Bir site açılmıyor mu?** seçeneğine dokunun. Siteyi yazıp **Test** düğmesine dokunun; uygulama ne yapacağınızı söyler.
+2. **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** düğmesine basın.
 3. Site adresini yazın, örneğin `example.org`. Mesajlaşma uygulaması için onun sitesini yazın: `whatsapp.com`, `signal.org` veya `discord.com`. Telegram'ın [kendi düğmesi](telegram.tr.md) var.
 4. **Öğren** düğmesine basın. Kısa süre sonra, örneğin **Ağınız bu siteyi engelliyor** gibi sade bir açıklama görürsünüz.
-5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden aç** yazabilir.
+5. Açıklamanın altındaki büyük yeşil düğmeye basın. Örneğin **Sunucu üzerinden açın** yazabilir.
 6. Siteyi yenileyin.
 
 <img src="../assets/screenshots/open/why-result.webp" alt="Sitenin neden açılmadığı ve işe yarayabilecek yeşil düğme" width="440">
 
 ## Hangi düğme çıkabilir
 
-- **Sunucu üzerinden aç.** Site burada engellenmiş. Uygulama bağlanıp siteyi açar.
+- **Sunucu üzerinden açın.** Site burada engellenmiş. Uygulama bağlanıp siteyi açar.
 - **Siteyi sunucusuz aç**, **Diğer yollar** altında. Uygulama, arada sunucu olmadan engeli aşmanın ücretsiz bir yolunu arar. Bu durumda site kendi adresinizi görür.
 - **IP adresini değiştir** veya kendi sunucunuz yoksa **Kendi sunucum olmadan yollar**. Ağda sorun yok; site sizi kabul etmiyor. Başka bir adres işe yarayabilir.
 

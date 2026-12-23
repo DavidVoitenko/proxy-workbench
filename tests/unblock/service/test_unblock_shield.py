@@ -585,7 +585,7 @@ class LevelTests(Levels):
         self.ok('save_options', shield='two', allow_public=True, system_proxy=False)
         self.service.private.set(resume=dict(action='auto.start'))
         found, self.pairs = self.pairs, []
-        until(lambda: self.service.network())
+        self.service.network = lambda: 'home'
         work = self.service.loop.submit(self.service._come_back())
         until(lambda: self.searches)
         self.pairs = found
@@ -726,16 +726,16 @@ class LevelTests(Levels):
         self.start(allow_public=True, shield='two')
         self.pairs, self.apart = [], False
         self.job('shield.other')
-        self.assertEqual(self.view()['phase'], 'blocked')
+        self.phase('blocked')
         self.assertNotIn('Fourth', [node.name for node in self.sessions[-1].nodes])
 
     def test_withdrawal_in_saved_settings_also_ends_public_pairs(self):
         self.start(allow_public=True, shield='two')
         self.ok('save_options', allow_public=False)
-        until(lambda: self.view()['phase'] == 'blocked', 2)
+        until(lambda: self.view()['phase'] == 'blocked')
         self.assertFalse(self.service.connection.settings['pairs'])
         self.assertEqual(len(self.searches), 1)
-        self.assertFalse(self.service.auto._consent)
+        until(lambda: not self.service.auto._consent)
 
     def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):
         self.start(allow_public=True, shield='two')

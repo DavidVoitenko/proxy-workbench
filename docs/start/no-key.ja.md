@@ -9,7 +9,7 @@ description: "このページは移動しました。今はボタン1つで使�
 
 [English](no-key.md)
 
-自分で用意するものはありません。**接続**を押すと、アプリが自動で方法を探します：[ボタン1つでブロックされたサイトを開く](connect.ja.md)。
+自分で用意するものはありません。<b>接続</b>を押すと、アプリが自動で方法を探します：[ボタン1つでブロックされたサイトを開く](connect.ja.md)。
 
 スマホの場合：[Android](phone-android.ja.md) · [iPhone](phone-iphone.ja.md)
 

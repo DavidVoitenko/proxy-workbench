@@ -299,7 +299,9 @@ def proxy_session(home, state, native, request, ready, api):
 
     with owner_session(state['url']) as client:
         def personal(action, **body):
-            return client.post('/api/personal/' + action, json=body).raise_for_status().json()
+            answer = client.post('/api/personal/' + action, json=body)
+            require(answer.is_success, f'{action}: {answer.status_code} {answer.text[:200]}')
+            return answer.json()
 
         def proxy(action, **body):
             return client.post('/api/system-proxy', json=dict(action=action, **body)).raise_for_status().json()

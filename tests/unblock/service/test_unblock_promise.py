@@ -70,7 +70,7 @@ KNOWN = (
     'key Home; country NL; live again; card gone; cancel; !stay on; key gone',
     'local proxy; !press; hotspot; !file; !hide on; shows home; crash', 'bare; by hand; stop; !hide on; level two; !hide on',
     'yes to strangers; stop; hide on; card; says nothing; shows home; !other; country NL; network',
-    'key Home; once hide; dies; time', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
+    'key Home; once hide; dies; time', 'hide on; pressed over', 'stay on; pressed over; lists full', 'key Good; once stay; dies; key gone', 'key Good; key Home; hide on; chain')
 
 
 class World(shield.Levels):
@@ -281,6 +281,10 @@ class World(shield.Levels):
             self.before, self.disconnected, self.once = not self.disconnected, False, once
         return reply
 
+    @staticmethod
+    async def busy():
+        time.sleep(.1)                                      # Nothing else runs on the loop of the service meanwhile.
+
     def server(self):
         session = self.service.connection.session
         return session.now.name if session is not None and session.now else None
@@ -298,6 +302,10 @@ class World(shield.Levels):
             self.ok('save_options', shield=rest)
         elif step == 'press':
             self.pressed(self.act('auto.start', system_proxy=True))
+        elif step == 'pressed over':                        # Two presses at once, and the second one is in vain.
+            self.service.loop.submit(self.busy())
+            self.pressed(self.act('auto.start', system_proxy=True))
+            self.pressed(self.act('start', system_proxy=True, device=True, kill_switch=False, remember=False))
         elif what == 'country':
             self.pressed(self.act('auto.start', system_proxy=True, country=rest))
         elif step == 'other':

@@ -2,7 +2,7 @@
 layout: guide
 lang: fr
 title: "Ouvrir les sites bloqués en appuyant sur un bouton"
-description: "Appuyez sur Se connecter. L’application cherche gratuitement une solution, sans compte."
+description: "Appuyez sur Se connecter. L’application cherche une solution, gratuitement et sans compte."
 entrance: open
 order: 1
 ---
@@ -17,12 +17,11 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download). Un gros bouton rond s’affiche.
-2. Appuyez sur **Se connecter**. La première fois, l’application vous demande si elle peut essayer des serveurs gratuits.
-3. Appuyez sur **Compris, se connecter**. Vous préférez ne pas les utiliser ? Choisissez **Seulement sans serveurs d’inconnus**. L’application aura alors moins de solutions à essayer.
-4. Attendez, généralement moins d’une minute. Vous voyez **Recherche d’un serveur** et les étapes de la recherche. La première fois, l’application télécharge aussi un composant qui lui manque, environ 20 Mo.
-5. Quand le message **Vous êtes connecté** ou **Activé, sans serveur** apparaît, ouvrez le site qui ne s’ouvrait pas.
-6. Quand vous avez fini, appuyez sur **Se déconnecter**.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Appuyez sur **Se connecter**. La première fois, l’application vous demande si elle peut essayer des serveurs gratuits : choisissez **Compris, se connecter** ou **Seulement sans serveurs d’inconnus** pour vous en passer.
+3. Attendez, généralement moins d’une minute.
+4. Quand le message **Vous êtes connecté** ou **Activé, sans serveur** apparaît, ouvrez le site qui ne s’ouvrait pas.
+5. Quand vous avez fini, appuyez sur **Se déconnecter**.
 
 ![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.webp)
 
@@ -31,11 +30,10 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 ## Si ça n’a pas marché
 
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
-- **Ça n’a rien changé.** Connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone, puis appuyez sur **Réessayer**.
-- **« Ce réseau demande d’abord une connexion ou un paiement. »** Ouvrez un site dans le navigateur et faites le nécessaire. L’application utilisera alors ce réseau comme d’habitude.
+- **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une demi-heure, elle réessaie toute seule. Rien ne se passe ? Appuyez sur **Réessayer**.
+- **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement »**
 - **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits vont et viennent. Si vous avez acheté un proxy, [connectez-vous avec lui](own-proxy.fr.md).
-- **Le composant ne se télécharge pas.** Appuyez de nouveau sur le bouton : le téléchargement reprendra là où il s’est arrêté.
-- **Un site ne s’ouvre toujours pas.** Appuyez sur **Un site ne s’ouvre pas ?** et [saisissez son adresse](site-does-not-open.fr.md).
+- **Un site ne s’ouvre toujours pas.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md).
 - **Un programme ne passe pas par le VPN.** Activez [**Tout l’ordinateur**](whole-computer.fr.md).
 - **Le site de votre banque ne fonctionne pas.** Appuyez sur **Se déconnecter** le temps de l’utiliser, ou [faites passer la banque en dehors du VPN](whole-computer.fr.md#seulement-certains-sites).
 - **Internet a disparu après un plantage.** Relancez l’application. [En savoir plus](it-does-not-work.fr.md#internet-ne-marche-plus-du-tout).

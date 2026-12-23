@@ -13,12 +13,12 @@ order: 9
 
 Digite o endereço. O aplicativo descobre o que está atrapalhando e oferece um botão que pode ajudar.
 
-**O botão que você precisa: Um site não abre?**
+**O botão que você precisa: Descobrir por que um site não abre**
 
 ## O que fazer
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Em um celular Android, abra o [Workbench VPN](phone-android.pt.md), toque em **Mais**, depois em **Ajuda** e **Um site não abre?**. Digite o endereço do site e toque em **Teste**: o aplicativo explica o que fazer.
-2. Toque em **Um site não abre?**
+2. Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**.
 3. Digite o endereço do site, como `example.org`. Para um mensageiro, digite o endereço dele: `whatsapp.com`, `signal.org` ou `discord.com`. O Telegram tem [um botão próprio](telegram.pt.md).
 4. Toque em **Descobrir**. Depois de esperar um pouco, você verá uma explicação simples, por exemplo: **Sua rede bloqueia este site**.
 5. Toque no botão verde grande que aparecer, por exemplo **Abrir por um servidor**.

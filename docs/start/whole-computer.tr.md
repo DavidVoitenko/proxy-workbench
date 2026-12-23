@@ -19,7 +19,7 @@ Başlangıçta VPN, tarayıcıyı ve programların çoğunu kullanır. Bazı pro
 
 1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Bağlan** düğmesine basın ve **Bağlandınız** yazısını bekleyin.
-3. **Tüm bilgisayar** seçeneğini açın. **Açık, sunucusuz** yazıyor ve böyle bir anahtar mı göremiyorsunuz? Uygulama siteleri sunucusuz açmıştır; bu nedenle genişletilecek VPN yoktur. **Bir sunucu üzerinden bağlan** düğmesine basın. Ya **Tüm yöntemler ve ayarlar** düğmesine, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın; **Adresimi her zaman gizle** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve yeniden bağlanın.
+3. **Tüm yöntemler ve ayarlar** düğmesine basıp **Tüm bilgisayar** seçeneğini açın. **Açık, sunucusuz** yazıyor ve böyle bir anahtar mı göremiyorsunuz? Uygulama siteleri sunucusuz açmıştır; bu nedenle genişletilecek VPN yoktur. **Bir sunucu üzerinden bağlanın** düğmesine basın. Ya **Tüm yöntemler ve ayarlar → Bağlantıdan geçecek siteleri seçin** yolunu izleyin, **Adresimi her zaman gizle** seçeneğini işaretleyin, **Kaydet** düğmesine basın ve yeniden bağlanın.
 4. Sistem izin ister. Mac veya Linux'ta parolanızı girin, Windows'ta **Evet** düğmesine basın. Bu pencere sisteme aittir; uygulama parolanızı görmez.
 5. Düğmenin altında **Tüm tarayıcılar ve uygulamalar** yazmasını bekleyin.
 
@@ -29,7 +29,7 @@ Düğme açıkken uygulama yalnızca sunucu üzerinden çalışan yolları kulla
 
 ## Yalnızca bazı siteler
 
-1. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seç** düğmesine basın.
+1. **Tüm yöntemler ve ayarlar**, ardından **Bağlantıdan geçecek siteleri seçin** düğmesine basın.
 2. Üç seçenekten birini belirleyin:
    - **Hepsi.**
    - **Yalnızca listemdeki siteler.** Diğer siteler VPN olmadan, doğrudan açılır.

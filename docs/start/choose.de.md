@@ -13,9 +13,9 @@ order: 0
 
 Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Schritte kurz.
 
-**VPN oder Proxy?** Ein VPN leitet Ihre Webseiten und Programme über einen anderen Server. Ihr Netz sieht dann diesen Server, aber nicht, welche Webseiten Sie öffnen. Nutzt die App einen kostenlosen Proxy oder einen Weg ohne Server, sieht Ihr Netz die Webseiten weiterhin. Ein Proxy macht dasselbe für ein Programm, verbirgt aber meist nichts vor Ihrem Netz.
+**VPN oder Proxy?** Ein VPN leitet Ihre Websites und Programme über einen anderen Server. Ihr Netz sieht dann diesen Server, aber nicht, welche Websites Sie öffnen. Nutzt die App einen kostenlosen Proxy oder einen Weg ohne Server, sieht Ihr Netz die Websites weiterhin. Ein Proxy macht dasselbe für ein Programm, verbirgt aber meist nichts vor Ihrem Netz.
 
-## 1. Ich möchte Webseiten öffnen
+## 1. Ich möchte Websites öffnen
 
 - **Am Computer:** [Eine Taste drücken](connect.de.md).
 - **Auf einem Android-Handy:** [Dieselbe Taste auf dem Handy](phone-android.de.md).
@@ -23,7 +23,11 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Über einen gekauften Proxy:** [Mit meinem eigenen Proxy verbinden](own-proxy.de.md).
 - **ChatGPT und andere KI-Dienste:** [Eine passende Adresse finden](ai-services.de.md).
 - **Telegram:** [Nachrichten wieder empfangen](telegram.de.md).
-- **Für alle Programme oder nur für bestimmte Webseiten:** [Festlegen, was durch das VPN läuft](whole-computer.de.md).
+- **Für alle Programme oder nur für bestimmte Websites:** [Festlegen, was durch das VPN läuft](whole-computer.de.md).
+- **Nur ein Programm oder alle bis auf eines:** [Ein Programm durchs VPN leiten](one-program.de.md).
+- **Fernseher, Spielkonsole oder das ganze Zuhause:** [Das VPN dorthin bringen](tv-console-router.de.md).
+- **Ein bestimmtes Land:** [Ein Land auswählen](choose-country.de.md).
+- **Ist dieser Server gut?** [Geschwindigkeit und Adresse prüfen](check-connection.de.md).
 
 ## 2. Ich brauche Proxys, kein VPN
 
@@ -39,8 +43,8 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 
 ## 4. Hier lässt sich fast nichts öffnen
 
-- **Nur wenige Webseiten funktionieren, zum Beispiel Banken:** [Nur erlaubte Webseiten öffnen](allowed-sites-only.de.md).
-- **Eine Webseite lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
+- **Nur wenige Websites funktionieren, zum Beispiel Banken:** [Nur erlaubte Websites öffnen](allowed-sites-only.de.md).
+- **Eine Website lässt sich nicht öffnen:** [Den Grund herausfinden](site-does-not-open.de.md).
 - **Die App funktioniert nicht:** [Die angezeigte Meldung finden](it-does-not-work.de.md).
 
 ## Die App ist schon da
@@ -55,4 +59,4 @@ Das alles brauchen Sie am Anfang nicht.
 - **Mit einem Link wie `vless://…` zu einem eigenen Server verbinden:** [Eigener Server](i-have-a-key.de.md).
 - **Einen Server mieten und von der App einrichten lassen:** [Neuen Server](own-server.de.md).
 - **Jemandem über Ihren Computer den Internetzugang ermöglichen:** [Internetverbindung teilen](help-relatives.de.md).
-- **Ein Netz, in dem nur genehmigte Webseiten öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).
+- **Ein Netz, in dem nur genehmigte Websites öffnen:** [Eigener Eingangsserver](own-entry-server.de.md).

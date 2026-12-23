@@ -19,10 +19,9 @@ Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı
 
 1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Ücretsiz yollar: sunucusuz, Telegram** ve **Telegram** seçeneklerine basın.
-3. **Telegram için aç** düğmesine basın. Düğmenin adı **Telegram’da aç** olur.
-4. **Telegram’da aç** düğmesine basın. Tarayıcı Telegram'ı açmak için izin isterse onaylayın.
-5. Telegram, `127.0.0.1` adresli proxy sunucusu hakkında küçük bir pencere gösterir. Bu sizin bilgisayarınızdır. **Proxy'ye bağlan** düğmesine basın.
-6. Birkaç saniye içinde sohbetleriniz güncellenmeye başlar.
+3. **Telegram için aç** düğmesine basın. Düğme **Telegram’da aç** olduğunda yeniden basın.
+4. Telegram, `127.0.0.1` adresli proxy sunucusu hakkında küçük bir pencere gösterir. Bu sizin bilgisayarınızdır. **Proxy'ye bağlan** düğmesine basın.
+5. Birkaç saniye içinde sohbetleriniz güncellenmeye başlar.
 
 <img src="../assets/screenshots/open/telegram-on.webp" alt="Telegram açık ve Telegram'da aç düğmesi görünüyor" width="440">
 

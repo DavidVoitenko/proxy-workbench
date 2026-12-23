@@ -2,7 +2,7 @@
 layout: guide
 lang: tr
 title: "Yeni bilgisayara geçin"
-description: "Proxy'leriniz, ayarlarınız ve sonuçlarınız tek klasörde. Kopyalayın, uygulama kaldığı yerden devam etsin."
+description: "Parolalı tek bir dosya sunucularınızı, proxy'lerinizi ve ayarlarınızı yanınızda götürür."
 entrance: open
 order: 12
 ---
@@ -11,29 +11,27 @@ order: 12
 
 [English](new-computer.md)
 
-Proxy'leriniz, sunucularınız, ayarlarınız ve sonuçlarınız tek klasörde. Kopyalayın, uygulama kaldığı yerden devam etsin.
+Parolalı tek bir dosya sunucularınızı, proxy'lerinizi, ayarlarınızı ve site listelerinizi yanınızda götürür. Yeni bilgisayar eski bilgisayar gibi ayarlanır.
+
+**Gereken düğme: Başka bilgisayara taşıyın**
 
 ## Ne yapmalısınız
 
-1. Eski bilgisayarda uygulamadan çıkın: Mac'te saatin yanındaki menüden, Windows'ta Başlat menüsündeki **Quit Proxy Workbench** seçeneğiyle. Pencereyi kapatmak yetmez.
-2. Aşağıdaki tabloda belirtilen klasörü açıp bir üst klasöre çıkın. `proxy-workbench` klasörünün tamamını bir USB belleğe kopyalayın.
-3. Yeni bilgisayarda [uygulamayı indirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [kullanıma hazır hâle getirin](../program/download-warnings.md#if-your-system-warns-about-a-download), ama henüz açmayın.
-4. `proxy-workbench` klasörünü tablodaki konuma yerleştirin.
-5. Uygulamayı açın. Proxy'leriniz ve ayarlarınız hazır. **Bağlan** düğmesine basın.
-6. USB bellekteki kopyayı silin.
+1. Eski bilgisayarda Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. **Tüm yöntemler ve ayarlar**, ardından **Başka bilgisayara taşıyın** düğmesine basın.
+2. **Dosyayı oluşturun** düğmesine basın ve parolayı bir yere yazın. Tarayıcı dosyayı İndirilenler klasörüne kaydeder.
+3. Dosyayı örneğin bir USB belleğe koyup yeni bilgisayara götürün.
+4. Yeni bilgisayarda aynı sayfayı açıp **Eski bilgisayardaki dosyayı açın** düğmesine basın. Dosyayı seçip parolayı yazın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+5. **Evet, her şeyi taşıyın** düğmesine, ardından **Bağlan** düğmesine basın. Dosyayı USB bellekten silin.
 
-| Sistem | Klasörün konumu | Nasıl açılır |
-| --- | --- | --- |
-| Windows | `%LOCALAPPDATA%\proxy-workbench` | Satırı herhangi bir klasörün adres çubuğuna yapıştırıp Enter'a basın |
-| Mac | `~/Library/Application Support/proxy-workbench` | Finder'da Cmd+Shift+G tuşlarına basıp satırı yapıştırın |
-| Linux | AppImage dosyasının yanında; aynı adlı ve sonunda `.profile` olan klasör | Dosyayı ve bu klasörü birlikte kopyalayın |
+**Taşınmayanlar.** Denetim sonuçları, barındırma şirketlerindeki erişim anahtarları, yakınlarınıza yönelik davetler, Tor ve SSH anahtarı içeren dosya. Sayfada sizde bulunanlar gösterilir.
 
-**Bilmeniz gereken bir şey var.** Klasörde bağlantılarınız ve parolalarınız bulunur. E-postayla göndermeyin, USB belleği ortada bırakmayın.
+**Bilmeniz gereken bir şey var.** Dosya sunucularınızı açar. Dosyayı parolasıyla birlikte asla göndermeyin.
 
 ## İşe yaramadıysa
 
-- **Böyle bir klasör yok.** Windows'un taşınabilir sürümünü mü kullanıyorsunuz? Verileriniz programın yanındaki `data` klasöründe; onu kopyalayın. Ya da daha önce başka bir konum seçmiş olabilirsiniz: uygulama bu konumu **Nasıl çalışır** bölümünde gösterir.
-- **Yeni bilgisayardaki uygulama boş.** Klasör yanlış yerde veya aynı adlı başka bir klasörün içinde. Uygulamadan çıkın, tabloya göre konumu kontrol edip yeniden deneyin.
-- **Uygulama yeniden giriş yapmanızı istiyor.** Sistemin sakladığı giriş bilgileri eski bilgisayarda kalır. Bilgileri yeniden girin.
+- **Bu düğme yok.** Eski bilgisayardaki uygulama daha eski. [Güncelleyin](../program/auto-update.md), sonra yeniden bakın.
+- **Parolayı kaybettiniz.** Eski bilgisayarda yeni bir dosya oluşturun. Yeni bir parolası olur.
+- **Eski bilgisayar artık açılmıyor.** Diskine hâlâ erişebiliyor musunuz? Öyleyse [verilerin bulunduğu klasörü](../program/storage.md#move-to-another-computer) kopyalayın.
+- **Denetim sonuçlarını da yanınızda götürmek istiyorsunuz.** Klasörün tamamını kopyalayın: [nasıl yapılır](../program/storage.md#move-to-another-computer).
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

@@ -15,6 +15,8 @@ Algunas redes solo permiten sitios de una lista aprobada, como bancos, páginas 
 
 **Nadie puede garantizar que vaya a poder salir de una red así. Esta aplicación tampoco.** Depende del operador y de la región, y puede cambiar en un solo día.
 
+Cuando no puede acceder a casi ningún sitio, nadie puede abrirse paso.
+
 **El botón que necesita: Comprobar si aquí solo se abren sitios permitidos**
 
 ## En un teléfono Android
@@ -22,7 +24,7 @@ Algunas redes solo permiten sitios de una lista aprobada, como bancos, páginas 
 Nuestra aplicación [Workbench VPN](phone-android.es.md) comprueba la red del propio teléfono. No necesita ordenador.
 
 1. Apague el Wi-Fi y cualquier otra VPN: ahora el teléfono usa internet móvil.
-2. Abra la aplicación y pulse **Más**, después **Ayuda** y **¿No se abre un sitio?**
+2. Abra la aplicación y pulse **Más** y después **¿No se abre un sitio?**
 3. Abra **Más detalles** y pulse **Comprobar si aquí solo se abren sitios permitidos**.
 4. Lea la respuesta.
    - **«También se abren otros sitios. Esta red no tiene una lista de permitidos».** Pulse **Inicio** y **Conectar**: basta con el botón.
@@ -31,17 +33,17 @@ Nuestra aplicación [Workbench VPN](phone-android.es.md) comprueba la red del pr
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 
-**Prepárese de antemano.** Permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
+**Prepararlo de antemano.** Permita usar servidores gratuitos una vez con **Entendido, conectar** y abra la aplicación de vez en cuando mientras tenga Wi-Fi. Una vez al día, renueva una reserva de hasta 100 servidores activos, si hay listas para esa red.
 
 ## En un ordenador
 
 1. En el teléfono, apague el Wi-Fi y cualquier VPN. Después active el punto de acceso (en un iPhone, **Punto de acceso personal**). Conecte el ordenador a ese punto: ahora usa internet móvil.
 2. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Pulse **¿No se abre un sitio?**
+3. Pulse **Todas las opciones y ajustes** y después **Averiguar por qué no abre un sitio**.
 4. Pulse **Comprobar si aquí solo se abren sitios permitidos** y lea el resultado.
    - **«Esta red no tiene una lista de sitios permitidos».** Basta con [un botón](connect.es.md).
    - **«Ahora, en esta red, solo se abren sitios de una lista permitida».** Continúe con el paso 5.
-   - **No hay una respuesta clara.** Por ahora, la aplicación solo conoce los sitios permitidos de tres países. En otros lugares, compruébelo a mano: si abre la página de su banco, pero no `wikipedia.org` ni `github.com`, continúe con el paso 5.
+   - **No hay una respuesta clara.** Por ahora, la aplicación conoce los sitios permitidos de tres países. En otros lugares, compruébelo a mano: si abre la página de su banco, pero no `wikipedia.org` ni `github.com`, continúe con el paso 5.
 5. Conéctese a otra red, por ejemplo al Wi-Fi de casa, y pulse **Conectar**. Muchas conexiones domésticas no tienen esa lista.
 6. ¿No tiene otra red? Pulse **Conectar** aquí mismo. La aplicación probará los servidores que guardó de antemano.
 

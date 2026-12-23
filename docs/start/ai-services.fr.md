@@ -19,10 +19,9 @@ Un service d’IA peut afficher sa page, puis refuser votre pays ou votre adress
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Cliquez sur **Toutes les méthodes et réglages**, puis sur **Pour les services d’IA : ChatGPT, Claude, Gemini**.
-3. Choisissez les services dont vous avez besoin. ChatGPT, Claude et Gemini sont déjà sélectionnés : cliquez sur l’un d’eux pour le retirer. Plus vous en choisissez, plus il est difficile de trouver une seule adresse qui les ouvre tous.
-4. Cliquez sur **Vérifier d’ici**. Si chaque service indique **fonctionne**, le problème ne vient pas du réseau et vous n’avez rien d’autre à faire.
-5. Cliquez sur **Trouver une solution et se connecter**. L’application essaie d’abord vos propres serveurs et vous demande votre accord avant d’utiliser ceux d’inconnus.
-6. Attendez **Vous êtes connecté** ou **Activé, sans serveur**. L’application se connecte seulement si tous les services choisis vous laissent entrer. Ouvrez ensuite le service et connectez-vous comme d’habitude.
+3. Choisissez seulement les services dont vous avez besoin, puis cliquez sur **Vérifier d’ici**. Si chacun indique **fonctionne**, le problème ne vient pas du réseau.
+4. Cliquez sur **Trouver une solution et se connecter**. L’application essaie d’abord vos propres serveurs et vous demande votre accord avant d’utiliser ceux d’inconnus.
+5. Attendez **Vous êtes connecté** ou **Activé, sans serveur**, puis ouvrez le service et connectez-vous comme d’habitude.
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="La liste des services d’IA et le résultat de la vérification" width="440">
 

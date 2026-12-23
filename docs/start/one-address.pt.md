@@ -41,7 +41,7 @@ Deixe o Proxy Workbench aberto enquanto usa o programa. Você pode fechar a pág
 
 ## Se não funcionou
 
-- **“Proxies no pool” mostra 0.** Essa informação aparece em **Mais definições**. Nenhum proxy está funcionando no momento: pesquise ou verifique de novo.
+- **“Proxies no pool” mostra 0.** Essa informação aparece em **Mais configurações**. Nenhum proxy está funcionando no momento: pesquise ou verifique de novo.
 - **Os nomes à esquerda estão diferentes.** O **Modo avançado** está ativado. Pressione-o no alto para voltar à visão simples descrita nesta página.
 - **O programa não consegue se conectar.** Compare o endereço e a porta com os que aparecem no aplicativo. Tente o outro tipo, HTTP ou SOCKS5.
 - **Alguns sites abrem, outros não.** Um proxy que abre um site pode ser bloqueado por outro. Verifique os proxies com o site de que precisa.

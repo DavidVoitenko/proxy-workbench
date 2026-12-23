@@ -626,28 +626,36 @@ class Session(Guests, Ruled):
                        ) if hasattr(options, 'hosts') else options
 
     def _load(self, core, nodes, options, *, port):
-        """Load the configuration without the nodes that the core itself refuses."""
+        """Load the configuration without the nodes that the core itself refuses.
+
+        The rule is asked once for each document, and what was asked is what is remembered. A wish that comes while the
+        core is still loading differs from it, so the next turn loads again.
+        """
         known = pins.table(nodes)               # A name whose address was forgotten meanwhile is given to nobody.
         nodes = tuple(node for node in nodes if all(name in known for name in pins.names(node)))
-        chain, options = _route(options), self._hosted(nodes, self.strict(options))
+        chain, strict = _route(options), self.strict(options)
+        options = self._hosted(nodes, strict)
         if not chain:                       # A chain is complete or it is another route.
             nodes = tuple(node for node in nodes if node.key not in self._refused) or nodes
         bypass = getattr(options, 'desync_port', None) is not None and getattr(options, 'mode', None) == 'blocked'
         if getattr(options, 'geoip', False):
             core.provide_geoip(self.data)
         while True:
-            config = self._config(core, nodes, options)
+            config, closes = self._config(core, nodes, options), self.closes
             try:
                 if hasattr(core, 'load'):   # The administrator's process builds the same document itself.
                     core.load(nodes, options, port=self.port, listen=port, password=self._password,
-                              kill_switch=self.closes)
+                              kill_switch=closes)
                 else:
                     core.controller.load(self._builder().encode(dict(config, **{'mixed-port': port})))
                 used = {proxy.get('name') for proxy in config.get('proxies') or ()}
                 if getattr(options, 'pairs', ()):       # Tests and the choice are about the second servers.
                     used -= {proxy.get('dialer-proxy') for proxy in config['proxies']}
                 named = {node.name: node for node in nodes if node.name in used}
-                return nodes, named, self._resolver(config)
+                resolver = self._resolver(config)
+                with self._lock:
+                    self._loaded, self._locked = strict, closes
+                return nodes, named, resolver
             except UnblockError as exc:
                 bad, silent = self._culprits(exc, config, nodes), exc.code == 'controller_unavailable'
                 if not bad:
@@ -705,7 +713,6 @@ class Session(Guests, Ruled):
             raise
         with self._lock:
             self._core, self._pool, self._live, self._options = core, pool, live, options
-            self._loaded, self._locked = self.strict(options), self.closes
             self._groups, self._named, self._dns = groups, named, dns
             self._epoch += 1
             self._forget()
@@ -752,7 +759,7 @@ class Session(Guests, Ruled):
 
     def _apply(self, pool, live, options, finish=False):
         """The same for a running core. The port stays open and unrelated connections survive."""
-        core = self._core
+        core, some = self._core, getattr(self._loaded, 'mode', None) in ('blocked', 'except')
         with self._lock:
             self._epoch += 1                # From here on an answer may belong to either configuration.
         try:
@@ -774,10 +781,9 @@ class Session(Guests, Ruled):
             raise
         with self._lock:
             before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
-            some = getattr(self._loaded, 'mode', None) in ('blocked', 'except')
             keep = self._current if before is not None and named.get(self._current) == before and self.permitted(before, options) else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
-            self._pool, self._live, self._options, self._loaded = pool, live, options, self.strict(options)
+            self._pool, self._live, self._options = pool, live, options
             self._groups, self._named, self._dns, self._current = groups, named, dns, keep
             # Without the old node the first answer must open the way, not the end of the whole test.
             self._epoch, self._seek = self._epoch + 1, self._seek or keep is None
@@ -788,7 +794,7 @@ class Session(Guests, Ruled):
             core.controller.select(OPEN, keep or REJECT)
         if past - {*getattr(options, 'direct_apps', ())}:
             core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
-        if some and getattr(self.strict(options), 'mode', None) == 'all':
+        if some and getattr(self._loaded, 'mode', None) == 'all':
             core.controller.close_past(OPEN)            # The same for every page that went directly until now.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
@@ -879,13 +885,16 @@ class Session(Guests, Ruled):
     def _watch(self):
         self._sweep_now, network, me = True, None, threading.current_thread()
         while not self._stop.is_set() and self._thread is me:       # After `_fall` a new session may start at once.
+            epoch = self._epoch
             try:
                 if network is None:
                     network = seen = self._network()
                 network, seen = self._moved(network, seen)
                 self._step(bool(network))
             except Exception as exc:        # Never leave a session without supervision.
-                self._trouble(getattr(exc, 'code', type(exc).__name__))
+                code = getattr(exc, 'code', type(exc).__name__)
+                if code != 'unknown_node' or epoch == self._epoch:     # Else the servers were replaced during the question.
+                    self._trouble(code)
             before = time.time()
             self._kick.wait(self.timing.tick)
             self._kick.clear()
@@ -924,7 +933,6 @@ class Session(Guests, Ruled):
             with self._op:                      # Also for the process of the administrator, which holds a lock of its own.
                 if core is self._core and not self._stop.is_set():
                     self._apply(self._pool, self._live, options)
-                    self._locked = self.closes
             self._sweep_now = True
             return True
         if self._state == 'on' and self._named:

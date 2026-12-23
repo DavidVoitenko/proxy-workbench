@@ -2,7 +2,7 @@
 layout: guide
 lang: de
 title: "ChatGPT und andere KI-Dienste lassen sich nicht öffnen"
-description: "Wählen Sie die gewünschten Dienste aus. Die App sucht einen Weg, über den sie Sie wirklich hereinlassen, und verbindet Sie."
+description: "Wählen Sie die gewünschten Dienste aus. Die App sucht nach einem Weg, über den sie Sie wirklich hereinlassen, und verbindet Sie."
 entrance: open
 order: 5
 ---
@@ -19,16 +19,16 @@ Ein KI-Dienst kann seine Seite anzeigen und trotzdem Ihr Land oder Ihre Adresse 
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Für KI-Dienste: ChatGPT, Claude, Gemini**.
-3. Wählen Sie die gewünschten Dienste aus. ChatGPT, Claude und Gemini sind bereits ausgewählt. Klicken Sie auf einen Dienst, um ihn abzuwählen. Je mehr Dienste Sie auswählen, desto schwieriger ist es, eine Adresse für alle zu finden.
-4. Klicken Sie auf **Von hier prüfen**. Steht überall **funktioniert**, liegt es nicht am Netz und Sie müssen nichts weiter tun.
-5. Klicken Sie auf **Weg finden und verbinden**. Die App versucht es zuerst mit Ihren eigenen Servern. Bevor sie fremde Server nutzt, fragt sie Sie.
-6. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Die App verbindet sich nur, wenn Sie alle ausgewählten Dienste erreichen können. Öffnen Sie dann den Dienst und melden Sie sich wie gewohnt an.
+3. Wählen Sie nur die Dienste aus, die Sie brauchen, und klicken Sie auf **Von hier prüfen**. Steht überall **funktioniert**, liegt es nicht am Netz.
+4. Klicken Sie auf **Weg finden und verbinden**. Die App versucht es zuerst mit Ihren eigenen Servern und fragt, bevor sie fremde Server nutzt.
+5. Warten Sie, bis **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird. Öffnen Sie den Dienst und melden Sie sich wie gewohnt an.
+
 
 <img src="../assets/screenshots/open/ai-services.webp" alt="Die Liste der KI-Dienste mit den Prüfergebnissen" width="440">
 
 ## Auf einem Android-Handy
 
-1. Öffnen Sie [Workbench VPN](phone-android.de.md) und tippen Sie auf **Mehr**, dann auf **KI-Dienste**.
+1. Öffnen Sie [Workbench VPN](phone-android.de.md) und tippen Sie auf **Mehr**, dann auf **Für KI-Dienste**.
 2. Wählen Sie die gewünschten Dienste aus. Die App sucht einen Server, über den Sie alle erreichen können, und verbindet sich.
 
 ## Was die Ergebnisse bedeuten

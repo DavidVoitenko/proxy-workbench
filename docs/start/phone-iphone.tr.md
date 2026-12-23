@@ -13,7 +13,7 @@ order: 3
 
 Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
 
-**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Telefon bağla**, ardından **iPhone** seçeneğine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-p
 ## 3. Kendi proxy'm
 
 1. Bilgisayarda [proxy'nizi ekleyip](own-proxy.tr.md) bağlanın.
-2. **Telefon bağla**, ardından **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
+2. **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın**, **iPhone** ve **Kendi sunucumla** seçeneklerine basın. Bir kod görürsünüz.
 3. iPhone'da ilk yöntemin 2–7. adımlarını uygulayın.
 
 Bundan sonra telefon bilgisayar olmadan çalışır. Kod proxy'nize erişim verir; yabancılara göstermeyin. [Kendi sunucunuzun](i-have-a-key.tr.md) bağlantısını da aynı şekilde telefona aktarabilirsiniz.

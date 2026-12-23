@@ -21,10 +21,9 @@ A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic:
 
 1. Satırın tamamını, ilk harfinden son harfine kadar kopyalayın.
 2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. **Kendi proxy’m var** düğmesine basın. Açılan alana sunucu bağlantıları da yazılabilir.
-4. Satırı yapıştırın. Uygulama ne olduğunu anladığını size söyler.
-5. **Denetle ve bağlan** düğmesine basın. İlk seferinde uygulama eksik bir parçasını da indirir; yaklaşık 20 MB'tır.
-6. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
+3. **Kendi proxy’m var** düğmesine basıp satırı yapıştırın. Alana sunucu bağlantıları da yazılabilir; uygulama ne olduğunu anladığını söyler.
+4. **Denetleyin ve bağlanın** düğmesine basın.
+5. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Yapıştırılmış bağlantının ve Denetle ve bağlan düğmesinin bulunduğu alan" width="440">
 
@@ -40,7 +39,7 @@ A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic:
 ## İşe yaramadıysa
 
 - **Uygulama satırı tanımıyor.** Bir bölümü eksik olabilir. Yeniden kopyalayın.
-- **Dosya veya kare kodlu bir resim var.** Android telefonda **Daha fazla**, ardından **Kendi proxy’m** ve **QR kodu tara** düğmelerine basın. Bilgisayarda bağlantıyı metin olarak yapıştırın. Adı `.pwopen` ile biten dosyayı aynı yerden açabilirsiniz: **Başka neler uygun?**, ardından **Dosyayı aç** düğmesine basın.
+- **Dosya veya kare kodlu bir resim var.** Android telefonda **Daha fazla**, ardından **Kendi sunucum veya proxy** ve **QR kodu tara** düğmelerine basın. Bilgisayarda bağlantıyı metin olarak yapıştırın. Adı `.pwopen` ile biten dosyayı aynı yerden açabilirsiniz: telefonda **Dosya aç** düğmesine, bilgisayarda **Başka neler uygun?**, ardından **Dosyayı açın** düğmesine basın.
 - **Hiçbir sunucu yanıt vermedi.** Sunucu kapalı veya burada engellenmiş olabilir. Barındırma şirketinin panelinden kontrol edin ya da [yeniden kurun](own-server.tr.md).
 - **Sunucu bağlantınıza izin vermedi.** Bağlantının süresi dolmuş. Sunucudan yenisini alın.
 - **Kullanıcı adı ve parolası olan bir proxy'niz var.** [Kendi proxy'm üzerinden bağlanın](own-proxy.tr.md) sayfasına bakın.

@@ -27,7 +27,7 @@ Vous avez acheté un proxy : le vendeur vous a envoyé une adresse, un port, un 
 
 ## Sur un téléphone
 
-- **Android :** dans [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Mon proxy**. Collez la ligne et touchez **Vérifier et se connecter**.
+- **Android :** dans [Workbench VPN](phone-android.fr.md), touchez **Plus**, puis **Mon serveur ou proxy**. Collez la ligne et touchez **Vérifier et se connecter**.
 - **iPhone :** ajoutez le proxy sur l’ordinateur, puis [transférez-le avec un code](phone-iphone.fr.md#3-avec-mon-proxy).
 
 ## Une adresse ou plusieurs

@@ -13,7 +13,7 @@ order: 3
 
 Nous n’avons pas d’application pour iPhone. Votre ordinateur prépare tout, puis l’iPhone lit un code. L’ordinateur et le téléphone doivent être sur le même Wi-Fi.
 
-**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Connecter un téléphone**, puis sur **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**D’abord, sur l’ordinateur :** ouvrez Proxy Workbench, choisissez **Internet**, appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur** et **iPhone**. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Ce qu’il vous faut | Fonctionne hors de chez vous |
 | --- | --- | --- |
@@ -53,7 +53,7 @@ Safari et la plupart des applications fonctionnent ainsi. Les appels, les jeux, 
 ## 3. Avec mon proxy
 
 1. Sur l’ordinateur, [ajoutez votre proxy](own-proxy.fr.md) et connectez-vous.
-2. Appuyez sur **Connecter un téléphone**, puis sur **iPhone** et **Avec mon serveur**. Un code apparaît.
+2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Connecter un téléphone, une télé, une console ou un routeur**, **iPhone** et **Avec mon serveur**. Un code apparaît.
 3. Sur l’iPhone, suivez les étapes 2 à 7 de la première méthode.
 
 Le téléphone fonctionnera ensuite sans l’ordinateur. Le code donne accès à votre proxy : ne le montrez pas à des inconnus. Un lien de [votre propre serveur](i-have-a-key.fr.md) se transmet de la même façon.

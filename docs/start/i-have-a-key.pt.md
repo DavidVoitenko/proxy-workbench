@@ -21,10 +21,9 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 
 1. Copie a linha inteira, da primeira letra até a última.
 2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Pressione **Tenho meu próprio proxy**. O campo que aparece também aceita links de servidores.
-4. Cole a linha. O aplicativo informa o que reconheceu.
-5. Pressione **Verificar e conectar**. Na primeira vez, o aplicativo também baixa uma parte que falta, com cerca de 20 MB.
-6. Quando aparecer **Você está conectado**, abra o site que não abria antes.
+3. Pressione **Tenho meu próprio proxy** e cole a linha. O campo também aceita links de servidores, e o aplicativo informa o que reconheceu.
+4. Pressione **Verificar e conectar**.
+5. Quando aparecer **Você está conectado**, abra o site que não abria antes.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Campo com o link colado e o botão Verificar e conectar" width="440">
 
@@ -40,7 +39,7 @@ Um servidor fornece um link que começa com `vless://`, `vmess://`, `ss://`, `tr
 ## Se não funcionar
 
 - **O aplicativo não reconhece a linha.** Está faltando uma parte. Copie tudo de novo.
-- **Você recebeu um arquivo ou uma imagem com um código quadrado.** Em um celular Android, toque em **Mais**, depois em **Meu proxy** e **Escanear um código QR**. No computador, cole o link como texto. Um arquivo com nome terminado em `.pwopen` abre no mesmo lugar: pressione **O que mais serve?** e depois **Abrir o arquivo**.
+- **Você recebeu um arquivo ou uma imagem com um código quadrado.** Em um celular Android, toque em **Mais**, depois em **Meu servidor ou proxy** e **Escanear um código QR**. No computador, cole o link como texto. Um arquivo com nome terminado em `.pwopen` abre no mesmo lugar: no celular, toque em **Abrir um arquivo**; no computador, pressione **O que mais serve?** e depois **Abrir o arquivo**.
 - **Nenhum servidor respondeu.** Ele pode estar desligado ou bloqueado nesta rede. Confira no painel da empresa de hospedagem ou [configure-o de novo](own-server.pt.md).
 - **O servidor recusou sua conexão.** O link está desatualizado. Pegue outro no servidor.
 - **Você tem um proxy com usuário e senha.** Veja [meu proxy](own-proxy.pt.md).

@@ -24,7 +24,7 @@ footer:
   ask: "Soru sorun"
   problem: "Sorun bildirin"
   code: "GitHub’daki kod"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "Uygulama işinize yaradı mı? [GitHub](https://github.com/DavidVoitenko/proxy-workbench) sayfasına yıldız vermeniz başkalarının uygulamayı bulmasına yardımcı olur."
 
 common:
   foreign: "İngilizce"
@@ -34,7 +34,7 @@ common:
 home:
   title: "Tek uygulamada ücretsiz VPN ve ücretsiz proxy’ler · Proxy Workbench"
   description: "Windows, Mac, Linux ve Android için ücretsiz, açık kaynaklı uygulama. Tek düğmeyle engellenen siteleri açar, hesap gerekmez. Ücretsiz proxy’leri de bulur ve kontrol eder."
-  try: "Demoyu deneyin"
+  try: "Demoyu görün"
   more: "Tüm özelliklerde arayın"
   phones:
     heading: "Telefonunuzda"
@@ -245,15 +245,15 @@ features:
   search: "Özelliklerde arayın"
   found: "Bulunan özellik:"
   none: "Eşleşen bir şey yok."
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "Tüm işlevler"
+  map_text: "Programın kodundan alınan tam liste. Her satırda bir işlev ve kılavuzu var."
+  map: "Tam listeyi açın"
 
 download:
   title: "Windows, Mac, Linux ve Android için Proxy Workbench indirin"
   description: "Proxy Workbench {version} sürümünü ücretsiz indirin: Windows yükleyicisi, Apple Silicon ve Intel Mac’ler için DMG, Linux, Android, Docker. Dosya nasıl kontrol edilir."
   heading: "Proxy Workbench {version} sürümünü indirin"
-  lead: "Ücretsiz. Windows ve Mac’te tek bir dosya kurarsınız. İlk kez **Bağlan** düğmesine bastığınızda uygulama, GitHub’dan kendisine ait yaklaşık 20 MB’lık bir parça daha indirir."
+  lead: "Ücretsiz. Windows ve Mac’te tek bir dosya kurarsınız. VPN bağlantısını sağlayan açık kaynaklı Mihomo uygulamanın içindedir."
   recommended: "Bu cihaz için"
   notice: "**{version} sürümünün Windows ve Mac dosyalarında yayıncı imzası yoktur**, bu yüzden sisteminiz bir uyarı gösterir. Bu beklenen bir durumdur. Önce dosyayı kontrol edin, sonra açın: bu sayfa ikisinde de yardımcı olur."
   notice_link: "Dosyayı kontrol edin"
@@ -282,7 +282,7 @@ download:
     heading: "Android"
     text: "Aynı düğmeye sahip ayrı bir uygulama: Workbench VPN. Çoğu telefonun kullandığı ARM64 işlemcili Android 10 ve üzeri içindir. Dosya bu projenin anahtarıyla imzalanmıştır."
     permission: "Android, tarayıcının uygulama yüklemesine izin verip vermediğinizi sorar. İzin verin, kurulumdan sonra bu izni geri alın."
-    apk: "APK"
+    apk: "Android için indirin"
     sum: "SHA-256"
     setup: "Adım adım kurulum"
     setup_path: start/phone-android

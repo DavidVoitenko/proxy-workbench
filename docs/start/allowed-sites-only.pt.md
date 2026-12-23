@@ -22,12 +22,12 @@ Em algumas redes, só abrem os sites de uma lista aprovada, como bancos, sites d
 Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do próprio celular. Você não precisa de computador.
 
 1. Desligue o Wi-Fi e qualquer outra VPN: agora o celular usa a internet móvel.
-2. Abra o aplicativo e toque em **Mais**, depois em **Ajuda** e **Um site não abre?**.
+2. Abra o aplicativo e toque em **Mais**, depois em **Um site não abre?**.
 3. Abra **Mais detalhes** e toque em **Verificar se aqui só abrem sites permitidos**.
 4. Leia a resposta.
    - **“Outros sites também abrem. Esta rede não tem lista de permitidos”** Toque em **Início** e **Conectar**: só isso basta.
    - **“Nesta rede, agora só abrem sites autorizados. Tente outra rede, como o Wi-Fi de casa”** Continue no passo 5.
-   - **Sem uma resposta clara.** Faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
+   - **Sem uma resposta clara.** Por enquanto, o aplicativo conhece os sites aprovados de três países. Em outros lugares, faça um teste: se o banco abrir, mas `wikipedia.org` e `github.com` não, continue no passo 5.
 5. Conecte-se a outra rede, por exemplo, ao Wi-Fi de casa, e toque em **Conectar**.
 6. Não tem outra rede? Toque em **Conectar** aqui mesmo. O aplicativo tenta os servidores que guardou antes.
 
@@ -37,7 +37,7 @@ Nosso aplicativo [Workbench VPN](phone-android.pt.md) verifica a rede do própri
 
 1. No celular, desligue o Wi-Fi e qualquer VPN e ative o roteador Wi-Fi (no iPhone, **Acesso Pessoal**). Conecte o computador a ele: assim, o computador usa a internet móvel.
 2. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Pressione **Um site não abre?**
+3. Pressione **Todos os métodos e ajustes**, depois **Descobrir por que um site não abre**.
 4. Pressione **Verificar se aqui só abrem sites permitidos** e leia a resposta.
    - **“Esta rede não tem uma lista de sites permitidos.”** [Um botão](connect.pt.md) basta.
    - **“Nesta rede, agora só abrem sites de uma lista permitida.”** Continue no passo 5.

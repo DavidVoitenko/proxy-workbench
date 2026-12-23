@@ -24,7 +24,7 @@ footer:
   ask: "質問する"
   problem: "問題を報告する"
   code: "GitHub のコード"
-  star: "Did the app help you? A star on [GitHub](https://github.com/DavidVoitenko/proxy-workbench) helps other people find it."
+  star: "アプリは役に立ちましたか？[GitHub](https://github.com/DavidVoitenko/proxy-workbench)でスターを付けると、ほかの人が見つけやすくなります。"
 
 common:
   foreign: "英語"
@@ -34,7 +34,7 @@ common:
 home:
   title: "無料 VPN と無料プロキシをひとつのアプリで · Proxy Workbench"
   description: "Windows、Mac、Linux、Android 用の無料オープンソースアプリです。ボタンひとつでブロックされたサイトを開けます。アカウントは不要です。無料プロキシも検索してチェックできます。"
-  try: "デモを試す"
+  try: "デモを見る"
   more: "すべての機能を見る"
   phones:
     heading: "スマートフォンで"
@@ -245,15 +245,15 @@ features:
   search: "機能を検索"
   found: "見つかった機能："
   none: "当てはまる機能はありません。"
-  map_heading: "Every single function"
-  map_text: "The full list, taken from the code of the program, one line for each, with its guide."
-  map: "Open the full list"
+  map_heading: "すべての機能"
+  map_text: "プログラムのコードから作った全機能の一覧です。1 行ずつガイドへのリンクがあります。"
+  map: "全機能を見る"
 
 download:
   title: "Proxy Workbench をダウンロード：Windows、Mac、Linux、Android"
   description: "Proxy Workbench {version} の無料ダウンロード：Windows 用インストーラー、Apple シリコンと Intel の Mac 用 DMG、Linux、Android、Docker。ファイルの確認方法も。"
   heading: "Proxy Workbench {version} をダウンロード"
-  lead: "無料です。Windows と Mac ではファイルをひとつインストールします。初めて **接続**を押すと、アプリの追加コンポーネント（約 20 MB）を GitHub からダウンロードします。"
+  lead: "無料です。Windows と Mac ではファイル 1 つをインストールします。VPN 通信を担うオープンソースの Mihomo は、すでに含まれています。"
   recommended: "お使いの端末用"
   notice: "**{version} の Windows 版と Mac 版には、発行元の署名がありません。** そのため、システムが警告を表示します。これは想定どおりの表示です。先にファイルを確認し、それから開いてください。このページで両方の方法をご案内します。"
   notice_link: "ファイルを確認する"
@@ -280,9 +280,9 @@ download:
     setup_anchor: install
   android:
     heading: "Android"
-    text: "同じボタンで使える専用アプリ Workbench VPN です。ほとんどのスマートフォンにあたる、ARM64 搭載の Android 10 以降に対応しています。ファイルにはこのプロジェクトの鍵で署名されています。"
+    text: "Android 10 以降、ARM64（ほとんどのスマホ）用の専用アプリ Workbench VPN です。パソコン版と同じボタンで使えます。ファイルにはプロジェクトの鍵で署名されています。"
     permission: "ブラウザーからのアプリのインストールを許可するかどうか、Android が聞いてきます。許可して、インストールが終わったら、その許可を取り消してください。"
-    apk: "APK"
+    apk: "Android 版をダウンロード"
     sum: "SHA-256"
     setup: "インストール方法を順番に見る"
     setup_path: start/phone-android

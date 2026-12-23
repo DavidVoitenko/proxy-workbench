@@ -24,6 +24,10 @@ order: 0
 - **ChatGPT 和其他 AI 服务：**[找一个能用的地址](ai-services.zh-CN.md)。
 - **Telegram：**[恢复消息连接](telegram.zh-CN.md)。
 - **让所有程序或部分网站通过 VPN：**[选择 VPN 接管哪些连接](whole-computer.zh-CN.md)。
+- **只让一个程序或除一个程序外的所有程序通过 VPN：**[让一个程序使用 VPN](one-program.zh-CN.md)。
+- **电视、游戏机或整个家庭网络：**[在那里使用 VPN](tv-console-router.zh-CN.md)。
+- **指定国家：**[选择国家](choose-country.zh-CN.md)。
+- **这个服务器好用吗？**[检查速度和地址](check-connection.zh-CN.md)。
 
 ## 2. 我需要代理，不需要 VPN
 

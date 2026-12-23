@@ -24,6 +24,10 @@ Wybierz opis, który pasuje do Ciebie. Na każdej stronie znajdziesz kilka krót
 - **ChatGPT i inne usługi AI:** [znajdź adres, który zaakceptują](ai-services.pl.md).
 - **Telegram:** [przywróć wiadomości](telegram.pl.md).
 - **We wszystkich programach albo tylko dla niektórych stron:** [wybierz, co przechodzi przez VPN](whole-computer.pl.md).
+- **Tylko w jednym programie albo we wszystkich oprócz jednego:** [jeden program przez VPN](one-program.pl.md).
+- **Telewizor, konsola albo cały dom:** [przenieś tam VPN](tv-console-router.pl.md).
+- **Konkretny kraj:** [wybierz kraj](choose-country.pl.md).
+- **Czy ten serwer jest dobry?** [Sprawdź szybkość i adres](check-connection.pl.md).
 
 
 

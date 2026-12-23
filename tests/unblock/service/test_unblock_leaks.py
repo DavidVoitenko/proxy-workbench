@@ -159,6 +159,7 @@ class NightTests(together.Watched, auto.Case):
     def test_a_restart_is_no_press(self):
         """The application comes back by itself, and the component is gone."""
         self.service.application, self.service.returns = SimpleNamespace(language=lambda: 'en'), (0,)
+        self.service.network = lambda: 'home'
         self.ok('save_options', hide_address=True, allow_public=True, system_proxy=True)
         self.service.private.set(resume=dict(action='auto.start'))
 
@@ -570,9 +571,23 @@ class RealSessionTests(SessionCase):
                 session, '_apply', lambda *args: (told.append(session.closes), apply(*args))):
             rule.may = False                                # The process of the administrator has a lock of its own.
             session.look()
-            self.wait(lambda: told == [True])
+            self.wait(lambda: told[-1:] == [True])          # On a slow machine a turn may come before the wish does.
             time.sleep(.2)
-            self.assertEqual(told, [True], 'once')
+            self.assertEqual(told.count(True), 1, 'once')
+
+    def test_a_wish_that_comes_while_the_document_is_loading(self):
+        session, rule = self.ruled('a', health=dict(a=1), mode='except')
+        config, resolver, modes = session._config, session._resolver, []
+
+        def late(*args):                                    # The core has the old document at this moment.
+            rule.may = rule.sites = False
+            return resolver(*args)
+        with mock.patch.object(session, '_config', lambda core, nodes, options: (
+                modes.append(options.mode), config(core, nodes, options))[1]):
+            with mock.patch.object(session, '_resolver', late):
+                session.change(test_url='http://other.test/')
+            self.assertEqual((modes[0], session._loaded.mode, session._locked), ('except', 'except', False))
+            self.wait(lambda: modes[-1] == 'all' and session._loaded.mode == 'all' and session._locked)
 
 
 class OpenPagesInUseTests(SessionCase):

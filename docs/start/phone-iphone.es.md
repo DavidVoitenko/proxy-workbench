@@ -13,7 +13,7 @@ order: 3
 
 No tenemos una aplicación propia para iPhone. El ordenador lo prepara todo y el iPhone escanea un código. El ordenador y el teléfono deben estar conectados a la misma red Wi-Fi.
 
-**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Conectar un teléfono** y después **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Qué necesita | Funciona fuera de casa |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Los servidores son de desconocidos, que pueden ver qué sitios abre. No escriba 
 
 ## 2. Sin aplicaciones, con esta red Wi-Fi
 
-1. En el ordenador, pulse **Conectar** y espere a que aparezca **Estás conectado**.
+1. En el ordenador, pulse **Conectar** y espere a que aparezca **Está conectado**.
 2. Elija **Sin aplicaciones, por esta Wi-Fi**. Aparecerá un código.
 3. Escanéelo con el iPhone y pulse **Copiar la dirección** en la página.
 4. En el iPhone, abra **Ajustes → Wi-Fi** y pulse la «i» junto a su red.
@@ -53,7 +53,7 @@ Funciona con Safari y la mayoría de las aplicaciones. Las llamadas, los juegos,
 ## 3. Con mi propio proxy
 
 1. En el ordenador, [añada su proxy](own-proxy.es.md) y conéctese.
-2. Pulse **Conectar un teléfono**, luego **iPhone** y **Con mi servidor**. Aparecerá un código.
+2. Pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router**, **iPhone** y **Con mi servidor**. Aparecerá un código.
 3. En el iPhone, siga los pasos 2 a 7 de la primera opción.
 
 Después, el teléfono funcionará sin el ordenador. El código da acceso a su proxy; no se lo enseñe a desconocidos. También puede pasar al teléfono un enlace de [su propio servidor](i-have-a-key.es.md) de la misma manera.

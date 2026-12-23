@@ -2,7 +2,7 @@
 layout: guide
 lang: it
 title: "Apri i siti bloccati con un pulsante"
-description: "Premi Connetti. L’app trova da sola un modo che funziona, gratis e senza registrazione."
+description: "Premi Connetti. L’app cerca un modo che funziona, gratis e senza registrazione."
 entrance: open
 order: 1
 ---
@@ -18,11 +18,10 @@ order: 1
 ## Cosa fare
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti.
-3. Premi **Capito, connetti**. Preferisci non usarli? Premi **Solo senza server altrui**: così l’app ha meno possibilità da provare.
-4. Aspetta, di solito meno di un minuto. Vedrai **Ricerca del server** e i passaggi della ricerca. La prima volta l’app scarica anche una parte mancante, circa 20 MB.
-5. Quando vedi **Sei connesso** oppure **Attivo, senza server**, apri il sito che prima non si apriva.
-6. Hai finito? Premi **Disconnetti**.
+2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti: premi **Capito, connetti** oppure **Solo senza server altrui** per farne a meno.
+3. Aspetta, di solito meno di un minuto.
+4. Quando vedi **Sei connesso** oppure **Attivo, senza server**, apri il sito che prima non si apriva.
+5. Hai finito? Premi **Disconnetti**.
 
 ![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.webp)
 
@@ -31,11 +30,10 @@ order: 1
 ## Se non ha funzionato
 
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
-- **Non è servito.** Connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono, poi premi **Riprova**.
+- **Non è servito.** Lascia l’app aperta e connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono. Per mezz’ora l’app riprova da sola. Non succede nulla? Premi **Riprova**.
 - **«Questa rete chiede prima di accedere o pagare.»** Apri un sito qualsiasi nel browser e fallo lì. La ricerca continua da sola.
 - **Non funziona niente.** Riprova più tardi o con un’altra rete: i server gratuiti vanno e vengono. Se hai comprato un proxy, [collegati tramite quello](own-proxy.it.md).
-- **La parte mancante non si scarica.** Premi di nuovo il pulsante: il download riprende da dove si era fermato.
-- **Un sito continua a non aprirsi.** Premi **Un sito non si apre?** e [scrivi il suo indirizzo](site-does-not-open.it.md).
+- **Un sito continua a non aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**, e [scrivi il suo indirizzo](site-does-not-open.it.md).
 - **Un programma non passa dalla VPN.** Attiva [**Tutto il computer**](whole-computer.it.md).
 - **La banca non funziona.** Premi **Disconnetti** mentre la usi oppure [falla passare fuori dalla VPN](whole-computer.it.md#solo-alcuni-siti).
 - **Dopo un blocco non c’è più internet.** Riavvia l’app. [Scopri cosa fare](it-does-not-work.it.md#internet-è-sparito-del-tutto).
@@ -56,4 +54,4 @@ order: 1
 - **Cloudflare WARP.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
 
-Non ha funzionato? Chieda a un’IA o scriva all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).
+Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

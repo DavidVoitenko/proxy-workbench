@@ -77,6 +77,7 @@ class Promise:
         self._once = {name: changes[name] for name in WISHES if changes.get(name)} if once else {}
         self._service.connection._refused = False       # What he refused before belonged to the press before.
         self._note(True)
+        self._service.wake()                    # Whatever becomes of this press, the rule is asked once a second from here on.
 
     def disconnect(self):
         self._once = {}

@@ -15,16 +15,15 @@ Zum Start brauchen Sie das nicht: [Ein Knopfdruck](connect.de.md) findet selbst 
 
 Ein Server gibt Ihnen einen Link, der mit `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic://`, `anytls://` oder `wireguard://` beginnt. Ein Link mit `https://` kann mehrere Server auf einmal enthalten. Haben Sie noch keinen Server? [Die App richtet einen für Sie ein](own-server.de.md).
 
-**Die Taste, die Sie brauchen: Prüfen und verbinden**
+**Der Knopf, den Sie brauchen: Prüfen und verbinden**
 
 ## So geht es
 
 1. Kopieren Sie die ganze Zeile, vom ersten bis zum letzten Zeichen.
 2. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Drücken Sie **Ich habe einen eigenen Proxy**. Das Eingabefeld nimmt auch Serverlinks an.
-4. Fügen Sie die Zeile ein. Die App teilt Ihnen mit, was sie erkannt hat.
-5. Drücken Sie **Prüfen und verbinden**. Beim ersten Mal lädt die App außerdem einen fehlenden eigenen Bestandteil herunter. Er ist etwa 20 MB groß.
-6. Sobald **Sie sind verbunden** angezeigt wird, öffnen Sie die Webseite, die vorher nicht erreichbar war.
+3. Drücken Sie **Ich habe einen eigenen Proxy** und fügen Sie die Zeile ein. Das Eingabefeld nimmt auch Serverlinks an. Die App teilt Ihnen mit, was sie erkannt hat.
+4. Drücken Sie **Prüfen und verbinden**.
+5. Sobald **Sie sind verbunden** angezeigt wird, öffnen Sie die Website, die vorher nicht erreichbar war.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Das Eingabefeld mit einem eingefügten Link und der Taste Prüfen und verbinden" width="440">
 
@@ -40,7 +39,7 @@ Ein Server gibt Ihnen einen Link, der mit `vless://`, `vmess://`, `ss://`, `troj
 ## Wenn es nicht funktioniert
 
 - **Die App erkennt die Zeile nicht.** Ein Teil fehlt. Kopieren Sie sie noch einmal.
-- **Sie haben eine Datei oder ein Bild mit einem quadratischen Code erhalten.** Tippen Sie auf einem Android-Handy auf **Mehr**, dann auf **Mein eigener Proxy** und **QR-Code scannen**. Am Computer fügen Sie den Link als Text ein. Eine Datei mit der Endung `.pwopen` öffnet sich an derselben Stelle: Klicken Sie auf **Was passt noch?** und dann auf **Datei öffnen**.
+- **Sie haben eine Datei oder ein Bild mit einem quadratischen Code erhalten.** Tippen Sie auf einem Android-Handy auf **Mehr**, dann auf **Eigener Server oder Proxy** und **QR-Code scannen**. Am Computer fügen Sie den Link als Text ein. Eine Datei mit der Endung `.pwopen` öffnet sich an derselben Stelle: Tippen Sie am Handy auf **Datei öffnen**. Am Computer klicken Sie auf **Was passt noch?** und dann auf **Datei öffnen**.
 - **Kein Server hat geantwortet.** Der Server ist ausgeschaltet oder wird hier blockiert. Prüfen Sie ihn im Bedienfeld des Hosting-Anbieters oder [richten Sie ihn erneut ein](own-server.de.md).
 - **Der Server lehnt Sie ab.** Der Link ist veraltet. Holen Sie sich einen neuen vom Server.
 - **Sie haben einen Proxy mit Benutzername und Passwort.** Siehe [Mein eigener Proxy](own-proxy.de.md).

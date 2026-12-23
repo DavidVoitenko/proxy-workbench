@@ -21,10 +21,9 @@ Serwer daje Ci link zaczynający się od `vless://`, `vmess://`, `ss://`, `troja
 
 1. Skopiuj cały wiersz, od pierwszego do ostatniego znaku.
 2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
-3. Naciśnij **Mam własne proxy**. Otworzy się pole, w którym można wkleić również link do serwera.
-4. Wklej link. Aplikacja pokaże, co rozpoznała.
-5. Naciśnij **Sprawdź i połącz**. Za pierwszym razem aplikacja pobierze też brakujący własny składnik, około 20 MB.
-6. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
+3. Naciśnij **Mam własne proxy** i wklej wiersz. Pole przyjmuje również linki do serwerów, a aplikacja powie, co rozpoznała.
+4. Naciśnij **Sprawdź i połącz**.
+5. Gdy zobaczysz komunikat **Połączono**, otwórz stronę, która wcześniej się nie otwierała.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="Pole z wklejonym linkiem i przyciskiem Sprawdź i połącz" width="440">
 
@@ -40,7 +39,7 @@ Serwer daje Ci link zaczynający się od `vless://`, `vmess://`, `ss://`, `troja
 ## Jeśli się nie udało
 
 - **Aplikacja nie rozpoznaje linku.** Brakuje jego części. Skopiuj go ponownie.
-- **Masz plik albo obraz z kodem QR.** Na telefonie z Androidem naciśnij **Więcej**, potem **Moje własne proxy** i **Zeskanuj kod QR**. Na komputerze wklej link jako tekst. Plik z końcówką `.pwopen` otworzysz w tym samym miejscu: naciśnij **Co jeszcze pasuje**, a potem **Otwórz plik**.
+- **Masz plik albo obraz z kodem QR.** Na telefonie z Androidem naciśnij **Więcej**, potem **Mój własny serwer lub proxy** i **Zeskanuj kod QR**. Na komputerze wklej link jako tekst. Plik z końcówką `.pwopen` otworzysz w tym samym miejscu. Na telefonie naciśnij **Otwórz plik**, a na komputerze **Co jeszcze pasuje**, potem **Otwórz plik**.
 - **Żaden serwer nie odpowiada.** Serwer jest wyłączony albo zablokowany w tej sieci. Sprawdź go w panelu firmy hostingowej albo [skonfiguruj ponownie](own-server.pl.md).
 - **Serwer odrzuca połączenie.** Link jest nieaktualny. Pobierz nowy z serwera.
 - **Masz proxy z loginem i hasłem.** Zobacz [własne proxy](own-proxy.pl.md).
