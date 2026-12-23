@@ -845,6 +845,30 @@ class Walk:
         time.sleep(1)
         self.complete()
 
+    def probe(self):
+        """Is it the light home page that ends the emulator, and in which one."""
+        self.picture = lambda name: ''
+        alive = lambda what: print(f'==== ALIVE after {what}, {time.time() - self.began:.0f} s', flush=True)
+        self.begin()
+        for connected in (False, True):
+            if connected:
+                self.press('connect', scroll=False)
+                time.sleep(25)
+            for theme in ('theme_dark', 'theme_light'):
+                self.go(['look_title'])
+                self.press(theme)
+                time.sleep(2)
+                self.back()
+                self.tab(0)
+                for _ in range(10):
+                    time.sleep(3)
+                    self.step(f'{theme}, connected {connected}')
+                alive(f'{theme}, connected {connected}')
+        for index in (1, 2):
+            self.tab(index)
+            self.step('another tab', wait=3)
+        alive('the other tabs')
+
     def quiet(self):
         """Another sign and name on the home screen, back again, and everything erased."""
         def icon():
@@ -948,7 +972,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'probe': (walk.probe,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])

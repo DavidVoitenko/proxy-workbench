@@ -59,16 +59,50 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: '29'
-          api: 29
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+        - name: '34-swift'
+          api: 34
+          gpu: swiftshader_indirect
+          scenes: install,probe
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: '34-lavapipe'
+          api: 34
+          gpu: lavapipe
+          scenes: install,probe
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: '34-guest'
+          api: 34
+          gpu: guest
+          scenes: install,probe
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: '34-small'
+          api: 34
+          gpu: swiftshader_indirect
+          scenes: install,probe
           screen: -1
           width: 720
           height: 1280
           density: 320
-        - name: '34'
-          api: 34
-          scenes: install,pages,connect,english,task,day,quiet,news,countries
+        - name: '33-swift'
+          api: 33
+          gpu: swiftshader_indirect
+          scenes: install,probe
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: '36-swift'
+          api: 36
+          gpu: swiftshader_indirect
+          scenes: install,probe
           screen: -1
           width: 1080
           height: 2400
@@ -106,7 +140,7 @@ jobs:
         # assertion of its own, 139 a broken memory access, 137 somebody else.
         ulimit -c 0
         nohup sh -c '"$0" "$@"; echo "THE EMULATOR HAS ENDED with code $?"' "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
-          -gpu swiftshader_indirect -dns-server 8.8.8.8,1.1.1.1 -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
+          -gpu ${{ matrix.gpu }} -dns-server 8.8.8.8,1.1.1.1 -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
         timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
           'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
     - name: Open every page and connect
