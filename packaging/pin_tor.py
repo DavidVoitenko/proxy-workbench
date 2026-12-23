@@ -1,4 +1,4 @@
-"""Pin the newest Tor Expert Bundle in proxy_workbench/unblock/tor_bundle.py before a release.
+"""Pin the newest Tor Expert Bundle in proxy_workbench/unblock/ways/tor_bundle.py before a release.
 
     python packaging/pin_tor.py             # says whether a newer version is out
     python packaging/pin_tor.py --write     # downloads every archive, compares it and writes the new pins
@@ -21,11 +21,11 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock import tor_bundle      # noqa: E402
+from proxy_workbench.unblock.ways import tor_bundle      # noqa: E402
 
 NEWEST = 'https://aus1.torproject.org/torbrowser/update_3/release/download-linux-x86_64.json'
 PLACE = 'https://dist.torproject.org/torbrowser/{0}/'
-SOURCE = ROOT / 'proxy_workbench' / 'unblock' / 'tor_bundle.py'
+SOURCE = ROOT / 'proxy_workbench' / 'unblock' / 'ways/tor_bundle.py'
 LIMIT = 64 << 20
 
 

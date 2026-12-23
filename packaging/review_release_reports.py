@@ -17,9 +17,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_download
 
-from proxy_workbench import corporate_bundle
-from proxy_workbench import release_provenance as origin
-from proxy_workbench import update_preflight as files
+from proxy_workbench.base import local_files as corporate_bundle
+from proxy_workbench.delivery import release_provenance as origin
+from proxy_workbench.delivery import update_preflight as files
 
 _HOST = 'www.virustotal.com'
 _MAX = 4 * 1024 * 1024

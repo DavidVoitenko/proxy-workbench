@@ -15,8 +15,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_windows_embedded as builder
 import ci_windows
 import embedded_launcher
-from proxy_workbench import __version__, desktop, portable_wheels as wheels
-from proxy_workbench.branding import PRODUCT_NAME
+from proxy_workbench import __version__
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.delivery import portable_wheels as wheels
+from proxy_workbench.base.branding import PRODUCT_NAME
 from verify_delivery import CheckError, _marker_version, stop, verify_service_catalog, wait_for_gui_page
 
 BUNDLE = f'proxy-workbench-{__version__}-windows-x64-embedded.zip'

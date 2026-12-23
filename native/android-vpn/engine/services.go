@@ -22,7 +22,7 @@ import (
 //
 // An ordinary site has to show its page. An AI service has a rule of its own:
 //
-// the same questions and the same reading of the answers as in proxy_workbench/ai_services.py and service_sites.py. The rules
+// the same questions and the same reading of the answers as in proxy_workbench/proxies/checks/ai_services.py and service_sites.py. The rules
 // come with the request, from the service catalog of the desktop. Such a service may open its page and still refuse the
 // country, so an ordinary visit says little. Nothing here signs in, uses a key or passes a check for people.
 

@@ -4,7 +4,7 @@ The default endpoint is local. For a separate, explicitly enabled HTTPS
 listener and one-time QR invitation see [Private network sharing](vpn-share-tls.md).
 It does not expose the desktop or control API.
 
-`proxy_workbench.vpn_subscription.Subscriptions` delivers one owner-approved
+`proxy_workbench.vpn.sharing.server.Subscriptions` delivers one owner-approved
 profile per device URL. It combines
 [device grants](vpn-grants.md), the [personal pool](vpn-personal.md) and the
 [device exports](vpn-devices.md). Ordinary issues use `127.0.0.1`.
@@ -333,7 +333,7 @@ instruction. Use the full receipt check to see their IDs. The snapshot
 never contacts clients, reads passwords, reapplies DNS or rotates links.
 Verify import separately.
 
-Run `python -m unittest -v tests.test_delivery233 tests.test_dns232 tests.test_subscription231 tests.test_dns230`
+Run `python -m unittest -v tests.base.test_delivery233 tests.sites.regions.test_dns232 tests.vpn.sharing.test_subscription231 tests.sites.regions.test_dns230`
 for the offline owner API and loopback delivery checks. With Playwright
 and local Chrome installed, set `PROXY_WORKBENCH_TEST_CHROME=1` to include
 the Desktop flow against a loopback DoH fixture.
@@ -345,7 +345,7 @@ listed in [the core manifest](../proxy_workbench/vpn-cores.json).
 Set `PROXY_WORKBENCH_TEST_SING_BOX` to a local executable and
 `PROXY_WORKBENCH_TEST_SING_BOX_SHA256` and
 `PROXY_WORKBENCH_TEST_SING_BOX_VERSION` to its verified digest and release.
-Run `python -m unittest -v tests.test_dns218`. Without these inputs the
+Run `python -m unittest -v tests.vpn.test_dns218`. Without these inputs the
 corresponding client checks are omitted.
 
 The test uses the owner API, two subscription URLs and temporary DoT and
@@ -505,7 +505,7 @@ Download one activated profile and one local profile, then recheck the
 local link with its current ETag. The report shows two complete transfers
 and two links with direct requests. The local row also shows HTTP 304. Revoking the
 activated link and checking again leaves one complete transfer. Run
-`PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.test_region_receipts183`
+`PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest -v tests.vpn.sharing.test_region_receipts183`
 with Playwright and Chrome installed to repeat this example using disposable
 links, a temporary signing key and loopback servers.
 
@@ -591,7 +591,7 @@ required DNS `transport`, or `paused` with a `reason`. The installation
 request uses the returned `preview_sha256`. Repeat the preview on
 `plan_changed`, including after a revocation or a newer group restriction.
 
-Run `python -m unittest -v tests.test_region155 tests.test_region157 tests.test_region163 tests.test_region_protocols181` using the optional
+Run `python -m unittest -v tests.sites.regions.test_region155 tests.sites.regions.test_region157 tests.vpn.sharing.test_region163 tests.sites.regions.test_region_protocols181` using the optional
 [local client test inputs](#repeat-the-two-client-test). Set
 `PROXY_WORKBENCH_TEST_CHROME=1` for the owner panel. The tests use temporary
 keys, local HTTPS activation and loopback DNS. They exercise explicit
@@ -811,7 +811,7 @@ the request. Verify import, exit membership and connectivity inside the
 client. Workbench makes no call to the device or its exits and spends no
 download use for the observation.
 
-For an offline check run `python -m unittest -v tests.test_snapshot227`.
+For an offline check run `python -m unittest -v tests.vpn.test_snapshot227`.
 Use the [local client inputs](#repeat-the-two-client-test) to include
 both core checks on macOS. One isolated Mihomo process uses a one-second
 timer, temporary CA and authenticated controller. It keeps the previous
@@ -882,7 +882,7 @@ Read status again after a session or network change. Retry a `busy`
 request with the same checkpoints. Monitoring consumes no downloads
 and contacts neither the devices nor the exits.
 
-Run `python -m unittest -v tests.test_delivery228` for the offline
+Run `python -m unittest -v tests.project.test_delivery228` for the offline
 Desktop and loopback HTTPS checks.
 
 ## Refresh a remote profile in sing-box for Android
@@ -948,7 +948,7 @@ a phone's power management and VPN traffic were outside the test scope.
 The [sing-box export](vpn-devices.md#formats-and-compatibility) contains
 no TUN inbound.
 
-Run `python -m unittest -v tests.test_subscription244` to repeat the
+Run `python -m unittest -v tests.native.test_subscription244` to repeat the
 server checks over loopback HTTPS. This command does not run Android.
 
 ## Check an import in Hiddify
@@ -983,7 +983,7 @@ Developers can repeat the client checks in a disposable Linux ARM64 guest
 with only `lo` and an unprivileged user. Set `PROXY_WORKBENCH_TEST_HIDDIFY`
 to the absolute path of the extracted `hiddify-core` binary from
 `hiddify-core-linux-arm64.tar.gz` in the release above. Run
-`python -m unittest -v tests.test_mobileclient215`. The test verifies
+`python -m unittest -v tests.project.test_mobileclient215`. The test verifies
 the executable SHA-256 and uses a private, temporary CA for the child
 process. It advances only the grant store clock to test expiry.
 
@@ -1490,7 +1490,7 @@ the absolute path of a local archive for this platform matching
 [`vpn-cores.json`](../proxy_workbench/vpn-cores.json), then run
 
 ```sh
-python -m unittest -v tests.test_subscription_client151 tests.test_subscriptions199
+python -m unittest -v tests.vpn.test_subscription_client151 tests.vpn.test_subscriptions199
 ```
 
 Both suites use temporary accounts and a temporary certificate on loopback.

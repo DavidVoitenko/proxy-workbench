@@ -187,7 +187,7 @@ launch. A `socks5h` URI is refused because the parser loses the remote DNS
 marker. This check covers the local parser only. It cannot verify a phone,
 the app's saved settings or a connection to a remote server.
 
-To repeat the [integration tests](../tests/test_profiles218.py) use a
+To repeat the [integration tests](../tests/vpn/test_profiles218.py) use a
 disposable loopback-only Linux ARM64 guest and a regular user with user
 and network namespaces. Set `PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE` to the
 pinned 1.19.35 archive and `PROXY_WORKBENCH_TEST_HIDDIFY` and
@@ -195,7 +195,7 @@ pinned 1.19.35 archive and `PROXY_WORKBENCH_TEST_HIDDIFY` and
 6.1.0 and 1.14.9 executables. For the rejection tests set
 `PROXY_WORKBENCH_TEST_HIDDIFY_600` and `PROXY_WORKBENCH_TEST_SING_BOX_BETA`
 to Hiddify Core 6.0.0 and sing-box 1.15.0-beta.1 respectively.
-Run `python -m unittest -v tests.test_profiles218`.
+Run `python -m unittest -v tests.vpn.test_profiles218`.
 
 ## Apply the server's client requirements
 
@@ -1155,9 +1155,9 @@ each step. All four files in the reissued bundle matched byte for byte.
 These individual timings reflect whole-system emulation and host load.
 
 The subsequent runs used the original 65-second per-command timeout.
-[Initial verification and reissue](../tests/test_proof227.py) passed
-in one guest. [Client-specific selection](../tests/test_kit239.py)
-and [publication after an upgrade](../tests/test_kit240.py) passed
+[Initial verification and reissue](../tests/vpn/devices/test_proof227.py) passed
+in one guest. [Client-specific selection](../tests/vpn/devices/test_kit239.py)
+and [publication after an upgrade](../tests/vpn/devices/test_kit240.py) passed
 in another. All three ran on the guest's loopback-only system. The
 tests used no external providers or hardware networking.
 

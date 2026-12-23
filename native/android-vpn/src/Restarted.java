@@ -4,6 +4,7 @@ package org.proxyworkbench.vpn;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 
 /** The phone or this app starts anew, and a session that was on before is gone without a word. */
 public final class Restarted extends BroadcastReceiver {

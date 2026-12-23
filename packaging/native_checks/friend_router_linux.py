@@ -190,7 +190,7 @@ def echo(kind):
 
 
 def ports(router, folder):
-    from proxy_workbench.unblock import portmap
+    from proxy_workbench.unblock.servers import portmap
 
     now = [time.time()]
     for kind in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
@@ -278,8 +278,8 @@ def site():
 
 def guest(data, link):
     """The guest's application on the internet side: which addresses answer through the link."""
-    from proxy_workbench.unblock import links
-    from proxy_workbench.unblock.controller import Core, Cores
+    from proxy_workbench.unblock.nodes import links
+    from proxy_workbench.unblock.connection.controller import Core, Cores
 
     answers = {}
     with Cores(data) as cores:
@@ -298,7 +298,8 @@ def guest(data, link):
 
 
 def sharing(router, folder, data):
-    from proxy_workbench.unblock import friend, portmap
+    from proxy_workbench.unblock.sharing import friend
+    from proxy_workbench.unblock.servers import portmap
 
     router.start()
     now = [0]

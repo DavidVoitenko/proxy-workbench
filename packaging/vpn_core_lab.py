@@ -13,9 +13,10 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import vpn_core, vpn_devices, vpn_distribution, vpn_policy
-from proxy_workbench.vpn_exits import Source, VpnError, parse_exit
-from tests.offline_guard import offline_network
+from proxy_workbench.vpn import core as vpn_core, distribution as vpn_distribution, policy as vpn_policy
+from proxy_workbench.vpn.clients import devices as vpn_devices
+from proxy_workbench.vpn.exits import Source, VpnError, parse_exit
+from tests.support.offline_guard import offline_network
 
 
 # Restrict the external process itself, in addition to the Python test guard.
@@ -45,9 +46,9 @@ def owns(process, peer):
 def exercise_approved_pool(controller, data):
     """Run a real provider reload from a private, disposable desk. No upstream network."""
     from contextlib import closing
-    from proxy_workbench import personal, personal_history
-    from proxy_workbench.vpn_personal import MAX_AGE, PersonalPool
-    from proxy_workbench.vpn_pool_update import PoolStopRequired, refresh
+    from proxy_workbench.proxies.own import desk as personal, history as personal_history
+    from proxy_workbench.vpn.personal import MAX_AGE, PersonalPool
+    from proxy_workbench.vpn.pool_update import PoolStopRequired, refresh
 
     with closing(personal.PersonalDesk(data, system_vault_factory=lambda: None)) as desk:
         ticket = desk.handle('preview', dict(text='\n'.join(
@@ -85,7 +86,7 @@ def exercise_approved_pool(controller, data):
 
 def _wait_mixed(child, port, deadline):
     """The controller can be ready before the separate HTTP/SOCKS listener."""
-    from proxy_workbench.vpn_app_routes_macos import _owns
+    from proxy_workbench.vpn.macos.app_routes import _owns
 
     while child.poll() is None:
         if time.monotonic() >= deadline:
@@ -110,7 +111,7 @@ def _stop(child):
 
 
 def run(archive, *, relay_test=False, pool_watch=False, pool_failure=False):
-    from proxy_workbench.vpn_controller import Controller, ControllerError, UpdateStatus
+    from proxy_workbench.vpn.controller import Controller, ControllerError, UpdateStatus
     from vpn_relay_fixture import local_relays
 
     supervised = pool_watch or pool_failure

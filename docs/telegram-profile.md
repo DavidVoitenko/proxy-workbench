@@ -487,7 +487,7 @@ input, approval, storage or other command error.
 Only plain 16-byte secrets are supported. The check follows Telegram's
 [transport specification](https://core.telegram.org/mtproto/mtproto-transports)
 and the initial [`req_pq_multi` exchange](https://core.telegram.org/mtproto/auth_key).
-The [loopback tests](../tests/test_telegram225.py) also use the
+The [loopback tests](../tests/integrations/telegram/test_telegram225.py) also use the
 [published response example](https://core.telegram.org/mtproto/samples-auth_key).
 They do not establish that any external server is reachable.
 

@@ -15,7 +15,7 @@
 
 1. [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) のラベルが付いた issue を選び、ほかの人が同じ作業を始めないようコメントを残します。各 issue に、関係するファイルと確認方法が書かれています。
 2. リポジトリをフォークし、[開発環境の準備](#開発環境の準備)に沿ってください。
-3. 変更を加え、issue に記載されたテストを実行します。たとえば `python -m unittest tests.test_feature_map` です。プルリクエストを作る前に、可能であれば `python packaging/run_tests.py` で全テストを実行してください。
+3. 変更を加え、issue に記載されたテストを実行します。たとえば `python -m unittest tests.project.test_feature_map` です。プルリクエストを作る前に、可能であれば `python packaging/run_tests.py` で全テストを実行してください。
 4. 変更前後にユーザーからどう見えるかを説明し、issue 番号（`Fixes #123`）を記載してプルリクエストを作成します。
 
 質問は issue または [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) に書いてください。ロシア語か英語でお願いします。
@@ -64,9 +64,9 @@ node --check proxy_workbench/ui/app.js
 
 テストの検出と実行中、ランナーは Python のソケット通信と DNS 呼び出しをループバックに制限します。アプリが例外を処理した場合でも、外部への接続を試みると実行全体が失敗します。ランナーの環境を引き継いで `sitecustomize` を読み込む Python の子プロセスにも同じ制限が適用されます。Node などほかの実行ファイルには、それぞれローカルのテスト用データが必要です。プロセス全体をオフラインで確認する場合は、OS のネットワーク分離を使ってください。
 
-通常のゲートウェイテストでは、模擬インターフェースを用意し、リスナーがループバックで動作している間に指定されたバインドアドレスを確認します。信頼できるネットワークで、実際のプライベート LAN インターフェースを確認するには、`python -m unittest tests.live_lan.LiveLanRecipeTests` を別に実行してください。選んだインターフェースで認証付きリスナーを短時間開き、利用できるプライベートインターフェースがなければスキップを報告します。
+通常のゲートウェイテストでは、模擬インターフェースを用意し、リスナーがループバックで動作している間に指定されたバインドアドレスを確認します。信頼できるネットワークで、実際のプライベート LAN インターフェースを確認するには、`python -m unittest tests.support.live_lan.LiveLanRecipeTests` を別に実行してください。選んだインターフェースで認証付きリスナーを短時間開き、利用できるプライベートインターフェースがなければスキップを報告します。
 
-制御 API を変更する場合は、対応するルートと配布用の [OpenAPI ドキュメント](proxy_workbench/openapi.json)も一緒に更新します。API は `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` で確認してください。任意の API 負荷テストは、macOS と Linux で `python -m tests.soak_api --seconds 900` を実行します。
+制御 API を変更する場合は、対応するルートと配布用の [OpenAPI ドキュメント](proxy_workbench/openapi.json)も一緒に更新します。API は `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` で確認してください。任意の API 負荷テストは、macOS と Linux で `python -m tests.support.soak_api --seconds 900` を実行します。
 
 ## プルリクエスト
 

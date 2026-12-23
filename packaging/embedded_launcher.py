@@ -37,7 +37,7 @@ def _verify(root):
                 with path.open('rb') as stream:
                     actual[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
     required = {'python.exe', 'pythonw.exe', 'proxy-workbench-portable.json',
-                'Lib/proxy_workbench/__main__.py', 'Lib/proxy_workbench/portable_profile.py'}
+                'Lib/proxy_workbench/__main__.py', 'Lib/proxy_workbench/desktop/updates/portable_profile.py'}
     if not required <= actual.keys() or actual != recorded:
         raise ValueError
 
@@ -58,11 +58,11 @@ def main():
             ctypes.windll.user32.MessageBoxW(None, message, 'Proxy Workbench', 0x10)
         return 2
 
-    from proxy_workbench.portable_profile import prepare_windows
+    from proxy_workbench.desktop.updates.portable_profile import prepare_windows
     result = prepare_windows(sys.argv[1:])
     if result is not None:
         return result
-    from proxy_workbench.desktop import resolve_layout
+    from proxy_workbench.desktop.host import resolve_layout
     layout = resolve_layout()
     if not layout.portable or layout.root != root:
         return 2

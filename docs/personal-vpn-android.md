@@ -1014,9 +1014,9 @@ your own leftover mapping as in step 4 of the USB setup. If you need to
 retry, recheck the cable, local ADB server, USB authorization, phone limits
 and service details. Use a new code and the current phone password.
 
-[Desktop tests](../tests/test_android_usb_desktop179.py) use Chrome, a
+[Desktop tests](../tests/vpn/devices/test_android_usb_desktop179.py) use Chrome, a
 simulated ADB executable and loopback TLS. The
-[Windows tests](../tests/test_android_usb_windows180.py) exercise the
+[Windows tests](../tests/vpn/devices/test_android_usb_windows180.py) exercise the
 CLI, Desktop and guard with simulated ADB responses and a loopback phone.
 The Windows file and permission checks were exercised in simulation only.
 The native Windows tests, physical USB, real Windows ADB and carrier
@@ -1058,7 +1058,7 @@ that your service answers `HEAD /` with a valid HTTP/1.x response.
 [After an interruption](#after-a-mobile-interruption), approve a fresh
 session and create a new forward before checking again.
 
-The [Desktop test](../tests/test_android_usb_desktop169.py) used Chrome,
+The [Desktop test](../tests/vpn/devices/test_android_usb_desktop169.py) used Chrome,
 a loopback phone fixture and a temporary certificate. It did not use a
 physical phone, ADB or a carrier network.
 
@@ -1102,7 +1102,7 @@ involved in that check.
 
 ## Verification scope
 
-The [CLI and JVM transfer test](../tests/test_androidpool160.py) used
+The [CLI and JVM transfer test](../tests/vpn/clients/test_androidpool160.py) used
 simulated node checks and a Unicode passphrase. The Java reader rejected
 the wrong phrase, edits to the header, ciphertext or tag, invalid sizes
 and duplicate rows. On an isolated Android 13 guest without a network
@@ -1115,7 +1115,7 @@ A Linux ARM64 guest without an external adapter ran Workbench with two
 test servers. The CLI refused missing permissions, rejected a reordered
 selection and issued no pool after an HTTP 429. After two 204 replies,
 the private file was written with mode 0600. The Android Java parser
-read the same bytes and found two servers. The [Desktop scenario](../tests/test_androidpool219.py)
+read the same bytes and found two servers. The [Desktop scenario](../tests/vpn/clients/test_androidpool219.py)
 checked the download in Chrome using simulated measurements.
 
 A later run used a file and an HTTPS subscription with one shared node.

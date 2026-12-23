@@ -288,7 +288,7 @@ volumes. A failed shutdown blocks the baseline update. If you see
 `compose_server_cleanup_failed` or kill the process, review the
 `pwb-api-` projects on your own Docker host. Never remove unrelated projects.
 
-[The installed-service check](../tests/test_monitorserver215.py) ran the
+[The installed-service check](../tests/integrations/monitor/test_monitorserver215.py) ran the
 actual CLI twice per server on Linux ARM64, with a personal listener,
 two controlled HTTPS exits and an isolated Docker daemon. The returned
 hashes changed, the port and budget carried over, and an old access ID
@@ -736,7 +736,7 @@ the comparisons. Adding, removing or replacing a URL needs a new directory.
 ### Verify delivery with the real interval
 
 In a disposable Linux ARM64 guest with Docker Compose and changedetection.io
-0.71.3, the [real-interval test](../tests/test_monitorserver215.py) ran the
+0.71.3, the [real-interval test](../tests/integrations/monitor/test_monitorserver215.py) ran the
 normal Desktop-approved command with two checks, an unmodified 300-second
 delay, and the same gateway port in `proxies.json`. The HTTPS service saw
 both requests. The report contained one text change and ended paused.
@@ -749,9 +749,9 @@ five minutes. Set `IMAGE_ID` to the reviewed local changedetection.io image
 ID described under [Run a bounded series](#run-a-bounded-series).
 
 ```sh
-PWB_MONITOR_SERVER_TEST=firecrawl python -m unittest tests.test_monitorserver215.Installed
-PWB_MONITOR_SERVER_TEST=crawl4ai python -m unittest tests.test_monitorserver215.Installed
-PWB_MONITOR_REAL_WAIT=1 PROXY_WORKBENCH_TEST_CHANGEDETECTION_IMAGE="$IMAGE_ID" python -m unittest tests.test_monitorserver215.RealInterval
+PWB_MONITOR_SERVER_TEST=firecrawl python -m unittest tests.integrations.monitor.test_monitorserver215.Installed
+PWB_MONITOR_SERVER_TEST=crawl4ai python -m unittest tests.integrations.monitor.test_monitorserver215.Installed
+PWB_MONITOR_REAL_WAIT=1 PROXY_WORKBENCH_TEST_CHANGEDETECTION_IMAGE="$IMAGE_ID" python -m unittest tests.integrations.monitor.test_monitorserver215.RealInterval
 ```
 
 ### Two snapshots in one second
@@ -764,7 +764,7 @@ a page request and does not change the configured checking interval.
 
 ## Verification scope
 
-`python -m unittest tests.test_change_monitor138 tests.test_change_monitor162 tests.test_monitor175 tests.test_monitor182 tests.test_monitor_watch183 tests.test_change_monitor193 tests.test_monitor196 tests.test_monitor199`
+`python -m unittest tests.integrations.monitor.test_change_monitor138 tests.integrations.monitor.test_change_monitor162 tests.integrations.monitor.test_monitor175 tests.integrations.monitor.test_monitor182 tests.integrations.monitor.test_monitor_watch183 tests.network.test_change_monitor193 tests.integrations.monitor.test_monitor196 tests.integrations.monitor.test_monitor199`
 checks file contents, permissions, refusal of unsafe destinations and CLI
 preparation against a live loopback personal listener. The Crawl4AI tests
 exercise an actual HTTPX CONNECT refusal on loopback, use synthetic responses
@@ -785,7 +785,7 @@ clock delay and Desktop approval. They check request order, independent
 comparisons, changed ports, early refusal and atomic state updates.
 
 In an isolated Linux ARM64 guest with Docker 28.5.2 and Compose 2.40.3,
-[the CLI](../tests/test_monitor_compose197.py) checked a synthetic HTTPS
+[the CLI](../tests/proxies/own/test_monitor_compose197.py) checked a synthetic HTTPS
 service, connected a real personal listener and compared two different
 versions of the page through that port. The installed Crawl4AI 0.9.0
 converter and the compiled Firecrawl Go converter each detected the change.
@@ -812,10 +812,10 @@ and the server observed only the two CLI marker checks. No scheduled
 fetch, notification or external network access was tested in that run.
 
 For the [bounded series](#run-a-bounded-series),
-`python -m unittest tests.test_desktopwatch208` checks consent, count,
+`python -m unittest tests.integrations.monitor.test_desktopwatch208` checks consent, count,
 intervals, Desktop refusal, listener loss, a changed marker and HTTP 429.
 In a loopback-only Linux ARM64 guest the additional
-[installed test](../tests/test_desktopwatch208.py) used Docker 28.5.2,
+[installed test](../tests/integrations/monitor/test_desktopwatch208.py) used Docker 28.5.2,
 Compose 2.40.3 and changedetection.io 0.71.3. It used a synthetic Desktop
 selection, an actual Workbench personal listener and a local HTTPS fixture.
 After admission, three GETs returned two distinct versions. The client's
@@ -824,7 +824,7 @@ pause. Bringing up the UI added no tunnel. The test intercepted the two
 300-second sleeps, so it did not measure elapsed scheduling time.
 
 For [two trusted networks](#keep-one-port-across-two-trusted-networks),
-`python -m unittest tests.test_changemonitor209` exercises the CLI with
+`python -m unittest tests.integrations.monitor.test_changemonitor209` exercises the CLI with
 a real Desktop listener, two loopback TLS peers and synthetic network
 readings. It substitutes the Markdown converters, verifies both settings
 and fingerprints across a switch and checks the settled byte totals. A

@@ -327,7 +327,7 @@ gathered a server-reflexive candidate for each phase from a separate
 the two WebRTC files the comparison returned incomplete (exit 2).
 With them all four channels passed (exit 0). The addresses and DNS zones
 belonged to the virtual lab. This result applies only to that link and
-client. [Desktop tests](../tests/test_leaks198.py) exercised the file
+client. [Desktop tests](../tests/vpn/test_leaks198.py) exercised the file
 picker and pairing separately with a simulated profile switch.
 
 ### Combine observer and WebRTC files offline
@@ -413,7 +413,7 @@ Supply the three required local regular files, each exactly once. You can also [
 proxy-workbench vpn-leaks --before before.json --after after.json --policy policy.json
 ```
 
-In Python, call `proxy_workbench.vpn_leaks.evaluate_pair(before_bytes, after_bytes, policy_bytes, *, webrtc_before=None, webrtc_after=None, now=None)`. The first three arguments are the original UTF-8 bytes. The default clock is system time. For a reproducible test, supply `now` as Unix seconds.
+In Python, call `proxy_workbench.vpn.leaks.evaluate_pair(before_bytes, after_bytes, policy_bytes, *, webrtc_before=None, webrtc_after=None, now=None)`. The first three arguments are the original UTF-8 bytes. The default clock is system time. For a reproducible test, supply `now` as Unix seconds.
 
 For example, the following three files describe a synthetic test. With `now=1800000000`, this pair returns `no_leak_observed` and `documentation_only`. The CLI uses the system clock. It returns `invalid_input` while a capture time is in the future and `incomplete` after this policy expires.
 
@@ -469,7 +469,7 @@ The original format below has no identity or time checks.
 python -m proxy_workbench.vpn_leaks < observations.json
 ```
 
-The single-document Python entry points are `proxy_workbench.vpn_leaks.evaluate(document)` for a decoded dictionary and `evaluate_json(raw)` for UTF-8 bytes. Both return the same report as the CLI. Use the bytes entry point to enforce the input size limit and detect duplicate JSON keys.
+The single-document Python entry points are `proxy_workbench.vpn.leaks.evaluate(document)` for a decoded dictionary and `evaluate_json(raw)` for UTF-8 bytes. Both return the same report as the CLI. Use the bytes entry point to enforce the input size limit and detect duplicate JSON keys.
 
 These documentation addresses describe a synthetic test with IPv6 blocking and one approved DNS source.
 

@@ -72,5 +72,5 @@ one-exit profile.
 
 The test covered manual updates. It did not exercise a physical camera,
 background updates or VPN traffic. Run
-`python -m unittest -v tests.test_flclash246` for the Workbench side over
+`python -m unittest -v tests.native.test_flclash246` for the Workbench side over
 loopback HTTPS. That command needs no Android device.

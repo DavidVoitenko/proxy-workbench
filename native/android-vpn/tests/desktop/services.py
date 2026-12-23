@@ -4,7 +4,7 @@
     python native/android-vpn/tests/desktop/services.py
 
 TestServices replays them in the engine, ServicesTest compares the rules that the phone takes out of the catalog, and
-tests/test_android_desktop_parity.py proves that the desktop still gives the same answers.
+tests/android/test_android_desktop_parity.py proves that the desktop still gives the same answers.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ FILE = ROOT / 'native/android-vpn/engine/testdata/services.json'
 
 def rules():
     """The rules in the words of the engine."""
-    from proxy_workbench import ai_services as ai
+    from proxy_workbench.proxies.checks import ai_services as ai
     return [dict(ID=preset.preset_id, Decides=preset.access.outside_decides, Outside=sorted(preset.access.outside),
                  Refusals=[dict(Marker=item.marker, Code=item.code) for item in preset.access.refusals],
                  Probes=[dict(URL=probe.url, Method=probe.method, Contains=probe.contains or '', Statuses=list(probe.statuses))
@@ -29,7 +29,7 @@ def rules():
 
 
 def cases():
-    from tests import test_ai_services as recorded
+    from tests.proxies.checks import test_ai_services as recorded
     odd = dict(no_country=recorded.NO_COUNTRY, vpn=recorded.VPN, away=recorded.AWAY, forbidden=recorded.FORBIDDEN, region=recorded.REGION,
                blocked=recorded.BLOCKED, banned=recorded.BANNED, quick=recorded.QUICK, page=recorded.PAGE, key=recorded.KEY, busy=(429, {}, ''),
                down=(503, {}, ''), gone=(404, {}, ''), silent=None,
@@ -44,7 +44,7 @@ def cases():
 
 
 def table():
-    from proxy_workbench import ai_services as ai
+    from proxy_workbench.proxies.checks import ai_services as ai
     return dict(trace=ai.catalog().preset(ai.TRACE).probes[0].url, rules=rules(), cases=list(cases()))
 
 

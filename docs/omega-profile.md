@@ -157,10 +157,10 @@ in a temporary browser profile. It does not download any software.
 ```sh
 PROXY_WORKBENCH_TEST_ZEROOMEGA_ZIP="/path/to/chromium-release.zip" \
 PWB_EXTENSION_CHROMIUM="/path/to/chrome-for-testing" \
-python -m unittest -v tests.test_omega216
+python -m unittest -v tests.gateway.test_omega216
 ```
 
 For separate parser and [profile matcher](https://github.com/zero-peak/ZeroOmega/blob/v3.5.2/omega-pac/test/profiles.coffee)
 checks, set the same ZIP variable and run
-`python -m unittest tests.test_omega_profile139 tests.test_omega201` with
+`python -m unittest tests.gateway.test_omega_profile139 tests.gateway.test_omega201` with
 Node.js 26 available.

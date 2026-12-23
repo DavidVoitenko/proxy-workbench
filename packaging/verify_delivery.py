@@ -368,7 +368,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root))
-    from proxy_workbench import desktop
+    from proxy_workbench.desktop import host as desktop
 
     program = executable(args.artifact)
     if not program.is_file():

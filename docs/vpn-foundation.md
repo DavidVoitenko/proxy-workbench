@@ -146,7 +146,7 @@ activation or route change.
 
 ```powershell
 $env:PWB_WINDOWS_PREFLIGHT_DATA = 'C:\private\workbench-data'
-python -m unittest -v tests.test_vpn_core_windows195.InstalledWindowsCheck
+python -m unittest -v tests.vpn.windows.test_vpn_core_windows195.InstalledWindowsCheck
 ```
 
 The path must contain the `vpn-core` directory. Missing opt-in or an

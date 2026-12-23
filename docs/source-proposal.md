@@ -30,7 +30,7 @@ reports always open the project's blank GitHub form.
 
 ### Verified workflow
 
-A [Chrome test](../tests/test_suggestion220.py) uses the normal local job
+A [Chrome test](../tests/proxies/checks/test_suggestion220.py) uses the normal local job
 runner and passes 50 synthetic list entries to separate loopback ports.
 45 returned the expected HTTPS response through CONNECT and five refused
 TCP. The test stops browser navigation and checks the generated link.

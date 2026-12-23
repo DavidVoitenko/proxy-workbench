@@ -147,7 +147,7 @@ DE static.shop.invalid
 
 ```sh
 PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.35.gz" \
-python3 -m unittest -v tests.test_country_live198
+python3 -m unittest -v tests.vpn.test_country_live198
 ```
 
 ### Проверка набора в Desktop, Mihomo и sing-box
@@ -164,5 +164,5 @@ PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="/path/to/mihomo-darwin-arm64-v1.19.35.gz" \
 PROXY_WORKBENCH_TEST_SING_BOX="/path/to/sing-box" \
 PROXY_WORKBENCH_TEST_SING_BOX_VERSION=1.14.9 \
 PROXY_WORKBENCH_TEST_SING_BOX_SHA256="<SHA-256>" \
-python3 -m unittest -v tests.test_country323 tests.test_country323_live
+python3 -m unittest -v tests.project.test_country323 tests.vpn.test_country323_live
 ```

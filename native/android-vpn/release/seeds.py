@@ -102,8 +102,8 @@ def tested(engine, nodes):
 
 async def lists(fetch=None):
     """The usable servers of every list, by its description."""
-    from proxy_workbench.unblock import public_nodes
-    from proxy_workbench.unblock.model import UnblockError
+    from proxy_workbench.unblock.nodes import public_nodes
+    from proxy_workbench.unblock.nodes.model import UnblockError
     found = {}
     for source in public_nodes.catalog():
         if source.id not in LICENCES:

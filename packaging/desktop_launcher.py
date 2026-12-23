@@ -6,7 +6,7 @@ Two things happen here and neither belongs to the product.
 entry points: the desktop host, the interface, and the command line.  The host
 starts the application; the interface is ``gui`` or ``--no-desktop``; and
 everything else is the CLI - which is not a nicety, it is how a check runs at
-all.  ``proxy_workbench.gui`` starts its worker with
+all.  ``proxy_workbench.web.app`` starts its worker with
 ``[sys.executable, 'scan', ...]``, so a frozen executable that did not route
 command words to the CLI would start an application that can never check a
 single proxy.  The rule itself lives in ``proxy_workbench.__main__`` and is the
@@ -30,7 +30,7 @@ def quietly(exc):
 # Pin a marked portable profile before any of those routes can access data.
 try:
     if __name__ == '__main__' and sys.platform == 'win32' and getattr(sys, 'frozen', False):
-        from proxy_workbench.portable_profile import prepare_windows
+        from proxy_workbench.desktop.updates.portable_profile import prepare_windows
         result = prepare_windows(sys.argv[1:])
         if result is not None:
             raise SystemExit(result)

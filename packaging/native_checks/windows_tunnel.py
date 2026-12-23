@@ -336,15 +336,15 @@ def attributed_drops(raw, filters):
 
 def profile_bytes(host, resolver, port=443):
     """The project's own export for one HTTPS exit, exactly as an owner would approve it."""
-    from proxy_workbench import vpn_core
-    from proxy_workbench.vpn_exits import Source, parse_exit
+    from proxy_workbench.vpn import core as vpn_core
+    from proxy_workbench.vpn.exits import Source, parse_exit
 
     access = parse_exit(f'https://{host}:{port}', source=Source.OWNER_APPROVED)
     return vpn_core.default_route_document([access], resolver, target='windows').to_bytes()
 
 
 def core_bytes(arch, archive=None):
-    from proxy_workbench import vpn_distribution as dist
+    from proxy_workbench.vpn import distribution as dist
 
     pin = next(iter(dist._pins('windows-' + arch).values()))
     with (dist._local_archive(archive, pin) if archive else dist._download(pin)) as packed, io.BytesIO() as out:
@@ -353,7 +353,7 @@ def core_bytes(arch, archive=None):
 
 
 def installation(service, pin, core, profile):
-    from proxy_workbench import vpn_windows_service
+    from proxy_workbench.vpn.windows import service as vpn_windows_service
 
     approval = vpn_windows_service.approval_bytes(hashlib.sha256(profile).hexdigest(), pin)
     return {'service.exe': service, CORE: core, 'profile.json': profile,
@@ -361,7 +361,7 @@ def installation(service, pin, core, profile):
 
 
 def select_arch():
-    from proxy_workbench import vpn_distribution as dist
+    from proxy_workbench.vpn import distribution as dist
 
     native = dist._windows_machine()
     if native == 'amd64' and dist._avx2() is False:
@@ -441,7 +441,7 @@ class Machine:
         return self._run(_tool('sc.exe'), 'query', SERVICE, codes=()).returncode == 1060
 
     def install(self):
-        from proxy_workbench import vpn_windows_service as control
+        from proxy_workbench.vpn.windows import service as control
 
         path = control._service_path()
         self.root = Path(path.strip('"')).parent
@@ -458,7 +458,7 @@ class Machine:
 
     def _control(self, use):
         """The same SCM calls as Desktop, which only an ordinary user may make through the panel."""
-        from proxy_workbench import vpn_windows_service as control
+        from proxy_workbench.vpn.windows import service as control
 
         api = control._bind()
         manager = api.OpenSCManagerW(None, None, 1)
@@ -524,7 +524,7 @@ class Machine:
         return self.until - time.monotonic()
 
     def service(self):
-        from proxy_workbench.vpn_exits import VpnError
+        from proxy_workbench.vpn.exits import VpnError
 
         try:
             name, pid, _, error, specific, _ = self._control(
@@ -544,7 +544,7 @@ class Machine:
 
     def network(self):
         """State of pwbtun0 and whether it carries each sample route."""
-        from proxy_workbench import vpn_windows_status
+        from proxy_workbench.vpn.windows import status as vpn_windows_status
 
         adapter, ipv4, ipv6, _ = vpn_windows_status._read()
         return adapter, ipv4, ipv6

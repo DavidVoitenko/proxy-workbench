@@ -71,6 +71,6 @@ def serve(stack, mode):
 
 
 if __name__ == '__main__':
-    guard = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'offline_guard.py'))
+    guard = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'support/offline_guard.py'))
     with guard['guard_sockets'](lambda operation: sys.exit(2)), ExitStack() as stack:
         serve(stack, sys.argv[1])

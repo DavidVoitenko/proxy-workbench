@@ -22,7 +22,7 @@ Use the same Python environment for Scrapy and Workbench. After the private list
 ```python
 DOWNLOADER_MIDDLEWARES = {
     **globals().get("DOWNLOADER_MIDDLEWARES", {}),
-    "proxy_workbench.clients.ScrapyGatewayMiddleware": 760,
+    "proxy_workbench.gateway.client_adapters.ScrapyGatewayMiddleware": 760,
 }
 RETRY_ENABLED = False
 REDIRECT_ENABLED = False
@@ -39,7 +39,7 @@ Look for the Workbench middleware at 760. For a live smoke test, use one start U
 
 ## Check the callback on the non-forwarding fixture
 
-For the fixture used by `python -m tests.local_clients`, use one start URL, `http://workbench.invalid/local-only`, and assert `response.css("title::text").get() == "ok-fixture"`. The fixture implements the response itself; the hostname is not resolved publicly. For a real staging check, replace both the URL and the marker with values approved by the owner. Do not follow links from the response or retry a refusal. A single observed request and one expected item are stronger evidence than a crawler that exits without an error.
+For the fixture used by `python -m tests.support.local_clients`, use one start URL, `http://workbench.invalid/local-only`, and assert `response.css("title::text").get() == "ok-fixture"`. The fixture implements the response itself; the hostname is not resolved publicly. For a real staging check, replace both the URL and the marker with values approved by the owner. Do not follow links from the response or retry a refusal. A single observed request and one expected item are stronger evidence than a crawler that exits without an error.
 
 Unlike a spider that carries a local proxy list around, Workbench's supported middleware connects the spider to one configured local gateway. This lets you check an approved upstream against a target marker before the crawl and inspect a single fixture callback afterward. Its documented middleware disables downloader retries for the request. Keep cookies, headers and serialized request objects out of logs. If a workflow requires a stable authorized path, use one private upstream; a cookie jar maintains application state, not IP identity.
 

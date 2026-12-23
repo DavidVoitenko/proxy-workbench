@@ -79,7 +79,7 @@
 | Сеанс через OpenSSH | Windows | `windows_ssh.py` |
 | Установка, удаление и запись в `Path` | Windows | `windows_setup.py` |
 | Временная связка ключей для подписи | macOS | `macos_keychain.py` |
-| Вход в режиме белых списков | Linux | `tests.test_unblock_whitelist.NativeRelay` |
+| Вход в режиме белых списков | Linux | `tests.unblock.ways.test_unblock_whitelist.NativeRelay` |
 | Тесты с закреплённым ядром Mihomo | Linux, Windows | все модули с `PROXY_WORKBENCH_TEST_CORE_DATA` |
 
 Две последние строки — обычные тесты, которые основной набор пропускает: первым нужны права
@@ -149,20 +149,20 @@ python -B packaging/run_tests.py --desktop-workflows
 | Mihomo | `clash` | 1.19.35 |
 | sing-box | `sing-box` | 1.14.9 |
 
-1. [Первичная выдача](../tests/test_proof227.py) проверяет обе версии,
+1. [Первичная выдача](../tests/vpn/devices/test_proof227.py) проверяет обе версии,
    отказ при неверном SHA-256 и запрет снизить требования при перевыпуске.
-2. [Отбор записей](../tests/test_kit239.py) проверяет согласование исключений
+2. [Отбор записей](../tests/vpn/devices/test_kit239.py) проверяет согласование исключений
    и сохранение разных наборов для двух клиентов.
-3. [Перевыпуск](../tests/test_kit240.py) повторно проверяет изменённые
+3. [Перевыпуск](../tests/vpn/devices/test_kit240.py) повторно проверяет изменённые
    профили при записи одного набора и целой партии.
-4. [Временный профиль sing-box](../tests/test_clientgate190.py) сверяет
+4. [Временный профиль sing-box](../tests/vpn/devices/test_clientgate190.py) сверяет
    передаваемые байты с профилем, который разобрал установленный клиент.
-5. [Временный профиль Mihomo](../tests/test_clientconfig190.py) проверяет
+5. [Временный профиль Mihomo](../tests/vpn/test_clientconfig190.py) проверяет
    те же условия для `mihomo.json`, версию клиента и отказ при подмене файла.
    Для пунктов 4 и 5 исполняются настоящие валидаторы. Удалённый SSH-сеанс
    и получение файла по HTTPS имитируются. Отдельно описан
    [запуск на изолированном сервере](ssh-port.md#what-the-hosting-check-covered).
-6. [Проверка нескольких комплектов](../tests/test_clients155.py)
+6. [Проверка нескольких комплектов](../tests/vpn/devices/test_clients155.py)
    запускает сервер и клиентов с согласованным набором протоколов до и
    после изменения требований к клиентам. Проверяются ответы локальных
    сервисов через HTTP, HTTPS и SOCKS5.
@@ -344,7 +344,7 @@ python packaging/verify_windows_runtime.py --expected-core windows-amd64 --dist 
 ## Локальная проверка
 
 Из корня репозитория запустите
-`python -B -m unittest -v tests.test_ci_gate148 tests.test_ci175 tests.test_clients242`.
+`python -B -m unittest -v tests.project.test_ci_gate148 tests.native.test_ci175 tests.project.test_clients242`.
 Тесты выполняют шаги Python из YAML на синтетических результатах и манифестах,
 проверяют пропуски отдельных сборок и каждой из 17 строк тестов Python,
 повторную попытку и отказ при ошибках в отчётах AppImage.

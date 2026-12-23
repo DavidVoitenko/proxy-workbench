@@ -7,7 +7,7 @@ plugins:
   - jekyll-sitemap
 
 # The pages for downloads and the notes about the next version follow these values.
-# `version` equals proxy_workbench/branding.py, `sources` the lists enabled by default.
+# `version` equals proxy_workbench/base/branding.py, `sources` the lists enabled by default.
 # `next_since` is the first release with the "Open internet" section and the Linux AppImage:
 # once `version` reaches it, the notes disappear and the new files appear.
 release:

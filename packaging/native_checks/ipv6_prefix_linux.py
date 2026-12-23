@@ -32,7 +32,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from proxy_workbench import ipv6_prefix  # noqa: E402
+from proxy_workbench.network import ipv6_prefix  # noqa: E402
 
 
 LIMIT = 240

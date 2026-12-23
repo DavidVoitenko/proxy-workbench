@@ -20,11 +20,14 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from proxy_workbench import api, apiv1, db, jobrunner, proxytool as engine
-from tests.offline_guard import offline_network
-from tests.soak_api import percentile, rss_mib
-from tests.test_apiv1_service import ADMIN, FakeKeys, get
-from tests.workbench_support import store_profile
+from proxy_workbench.web.api import server as api, v1 as apiv1
+from proxy_workbench.base.storage import db
+from proxy_workbench.proxies.jobs import runner as jobrunner
+from proxy_workbench.proxies.checks import engine
+from tests.support.offline_guard import offline_network
+from tests.support.soak_api import percentile, rss_mib
+from tests.web.api.test_apiv1_service import ADMIN, FakeKeys, get
+from tests.support.workbench_support import store_profile
 
 
 FAST, SLOW = 'https://fixture.invalid/first', 'https://fixture.invalid/last'

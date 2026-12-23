@@ -31,7 +31,7 @@ The panel loads the list of options through `POST /api/personal/compare`
 with `{}`. It requests the report through `POST /api/personal/provider-report`
 with the JSON fields below.
 
-`proxy_workbench.provider_report.build(connections, request, now=None)`
+`proxy_workbench.proxies.providers.report.build(connections, request, now=None)`
 takes the private stores that are already open (the same `PersonalDesk._db`
 mapping that `personal_history.compare_many` receives) and a JSON object:
 

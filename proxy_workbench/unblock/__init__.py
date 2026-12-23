@@ -1,6 +1,6 @@
 """Reach the open internet from a restricted network.
 
-The package is separate from the single-service node port (`node_port.py`).
+The package is separate from the single-service node port (`vpn/clients/node_port.py`).
 Here a person pastes the keys they already have, the application finds the one
 that works on this network, and all traffic can go through it.
 

@@ -35,6 +35,41 @@ import java.nio.channels.Channels;
 import java.nio.channels.SeekableByteChannel;
 import java.util.ArrayList;
 import java.util.List;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.screens.CountriesScreen;
+import org.proxyworkbench.vpn.screens.EntryScreen;
+import org.proxyworkbench.vpn.screens.FirstScreen;
+import org.proxyworkbench.vpn.screens.HomeScreen;
+import org.proxyworkbench.vpn.screens.MoreScreen;
+import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.screens.WelcomeScreen;
+import org.proxyworkbench.vpn.screens.keys.LoadScreen;
+import org.proxyworkbench.vpn.screens.keys.PasswordScreen;
+import org.proxyworkbench.vpn.screens.keys.ReceiveScreen;
+import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
+import org.proxyworkbench.vpn.screens.keys.ScanScreen;
+import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
+import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.ReserveKeeper;
+import org.proxyworkbench.vpn.servers.Handoff;
+import org.proxyworkbench.vpn.servers.Incoming;
+import org.proxyworkbench.vpn.servers.OpenLinks;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OpenStore;
+import org.proxyworkbench.vpn.servers.Pool;
+import org.proxyworkbench.vpn.servers.PoolFile;
+import org.proxyworkbench.vpn.session.AndroidApps;
+import org.proxyworkbench.vpn.session.VpnRequest;
+import org.proxyworkbench.vpn.state.Crash;
+import org.proxyworkbench.vpn.state.Lang;
+import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Navigation;
+import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.Sheet;
+import org.proxyworkbench.vpn.ui.Theme;
+import org.proxyworkbench.vpn.ui.Ui;
+import org.proxyworkbench.vpn.update.AutoUpdate;
 
 /** The only window: a stack of pages, the saved keys, the start of the VPN and everything that comes from outside. */
 public final class MainActivity extends Activity {
@@ -54,10 +89,10 @@ public final class MainActivity extends Activity {
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
     private boolean interrupted, typing;
-    AlertDialog preview;
-    OpenStore store;        // null when the saved list cannot be read
-    String failure = "";    // why the last start did not work, for the main page
-    boolean locked;         // the same button may only fail again, so the settings of Android are offered too
+    public AlertDialog preview;
+    public OpenStore store;        // null when the saved list cannot be read
+    public String failure = "";    // why the last start did not work, for the main page
+    public boolean locked;         // the same button may only fail again, so the settings of Android are offered too
 
     @Override protected void attachBaseContext(Context base) { super.attachBaseContext(Locales.wrap(base)); }
 
@@ -210,9 +245,9 @@ public final class MainActivity extends Activity {
 
     // ---- Pages ----
 
-    Screen top() { return stack.get(stack.size() - 1); }
+    public Screen top() { return stack.get(stack.size() - 1); }
 
-    void tab(int destination) {
+    public void tab(int destination) {
         if (Navigation.tab(top()) == destination) { place(0); return; }
         if (destination == 0) { home("", Ui.IDLE); return; }
         Screen next = destination == 1 ? new CountriesScreen() : new MoreScreen();
@@ -220,7 +255,7 @@ public final class MainActivity extends Activity {
         else replace(next);
     }
 
-    void show(Screen screen) {
+    public void show(Screen screen) {
         int previous = Navigation.tab(displayed);
         int destination = Navigation.tab(screen);
         boolean overlay = screen instanceof FirstScreen;
@@ -310,14 +345,14 @@ public final class MainActivity extends Activity {
     }
 
     /** The main page has a sky of its own, or takes it away again. */
-    void sky(boolean own) { light.plain(own); }
+    public void sky(boolean own) { light.plain(own); }
 
-    int place() { return scroll.getScrollY(); }
+    public int place() { return scroll.getScrollY(); }
 
     /** After the next layout, because a new page has no height before it. */
-    void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
+    public void place(int y) { scroll.post(() -> scroll.scrollTo(0, y)); }
 
-    void open(Screen screen) {
+    public void open(Screen screen) {
         top().leave();
         message = "";
         stack.add(screen);
@@ -325,7 +360,7 @@ public final class MainActivity extends Activity {
     }
 
     /** Puts a page in place of the top one, which was only a step on the way. */
-    void replace(Screen screen) {
+    public void replace(Screen screen) {
         top().leave();
         message = "";
         if (stack.size() > 1) stack.remove(stack.size() - 1).closed();
@@ -334,7 +369,7 @@ public final class MainActivity extends Activity {
     }
 
     /** Back to the main page with a word about what was done. */
-    void home(String text, int color) {
+    public void home(String text, int color) {
         top().leave();
         while (stack.size() > 1) stack.remove(stack.size() - 1).closed();
         message = text;
@@ -343,7 +378,7 @@ public final class MainActivity extends Activity {
     }
 
     /** A message at the top of this page. It stays until the next page, unlike a toast. */
-    void say(String text, int color) {
+    public void say(String text, int color) {
         message = text;
         tone = color;
         ui.tell(banner, text, color);
@@ -353,7 +388,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
+    public void notice(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
 
     @Override public void onBackPressed() {
         if (top().back()) return;
@@ -376,20 +411,20 @@ public final class MainActivity extends Activity {
         top().refresh();
     }
 
-    void keepAwake() {
+    public void keepAwake() {
         if (top().awake()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     // ---- One question at a time in a window ----
 
-    void dismissPreview() {
+    public void dismissPreview() {
         AlertDialog window = preview;
         preview = null;
         if (window != null) window.dismiss();
     }
 
-    AlertDialog window(AlertDialog.Builder builder) {
+    public AlertDialog window(AlertDialog.Builder builder) {
         dismissPreview();
         AlertDialog window = builder.create();
         preview = window;
@@ -404,7 +439,7 @@ public final class MainActivity extends Activity {
     }
 
     /** A long list to choose from. Every row is read and tapped as one control. */
-    void choose(String title, List<String> names, int now, java.util.function.IntConsumer action) {
+    public void choose(String title, List<String> names, int now, java.util.function.IntConsumer action) {
         AlertDialog window = window(new AlertDialog.Builder(this).setTitle(title).setNegativeButton(Lang.t("cancel"), null)
             .setSingleChoiceItems(names.toArray(new CharSequence[0]), now, (d, index) -> {
                 dismissPreview();
@@ -414,7 +449,7 @@ public final class MainActivity extends Activity {
     }
 
     /** For a step that cannot be undone. */
-    void confirm(String question, String yes, Runnable action) {
+    public void confirm(String question, String yes, Runnable action) {
         AlertDialog window = window(new AlertDialog.Builder(this).setMessage(question)
             .setNegativeButton(Lang.t("cancel"), null).setPositiveButton(yes, null));
         window.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -426,15 +461,15 @@ public final class MainActivity extends Activity {
 
     // ---- Saved keys ----
 
-    void load() {
+    public void load() {
         try { store = OpenStore.load(this); }
         catch (Exception unreadable) { store = null; }
     }
 
-    OpenNodes state() { return store == null ? OpenNodes.EMPTY : store.state; }
+    public OpenNodes state() { return store == null ? OpenNodes.EMPTY : store.state; }
 
     /** Whether new keys can be saved at all. Says what to do if not. */
-    boolean readable() {
+    public boolean readable() {
         if (store == null) say(Lang.t("keys_unreadable") + "\n" + Lang.t("keys_unreadable_more"), Ui.BAD);
         return store != null;
     }
@@ -443,7 +478,7 @@ public final class MainActivity extends Activity {
      * Saves a change. A running session takes it over and keeps its interface, so nothing leaks in between. False
      * also when it was saved and the session had to end: that is no success to talk about.
      */
-    boolean save(OpenNodes next) {
+    public boolean save(OpenNodes next) {
         if (!readable()) return false;
         if (starting()) {
             say(Lang.t("error_busy"), Ui.WAIT);
@@ -468,27 +503,27 @@ public final class MainActivity extends Activity {
     /** The person has chosen to open sites without a server, so the main page offers it again. */
     boolean bare() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("bare", false); }
 
-    void bare(boolean on) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("bare", on).apply(); }
+    public void bare(boolean on) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("bare", on).apply(); }
 
     /**
      * Android has allowed the VPN before. Remembered here, because VpnService.prepare() is not a question:
      * it takes the place of another VPN that runs now, and looking at a page must not do that.
      */
-    boolean permitted() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("permitted", false); }
+    public boolean permitted() { return getSharedPreferences("screen", MODE_PRIVATE).getBoolean("permitted", false); }
 
     private void permitted(boolean yes) { getSharedPreferences("screen", MODE_PRIVATE).edit().putBoolean("permitted", yes).apply(); }
 
     // ---- The VPN ----
 
-    boolean starting() { return pending != null || TunnelService.starting(); }
+    public boolean starting() { return pending != null || TunnelService.starting(); }
 
     /** Nothing runs and nothing is about to start. */
-    boolean idle() { return TunnelService.active < 0 && !starting(); }
+    public boolean idle() { return TunnelService.active < 0 && !starting(); }
 
-    void disconnect() { startService(new Intent(this, TunnelService.class).setAction(TunnelService.STOP)); }
+    public void disconnect() { startService(new Intent(this, TunnelService.class).setAction(TunnelService.STOP)); }
 
     /** Starts the saved choice. A running open session has already taken it over in save(). */
-    void connect() {
+    public void connect() {
         if (TunnelService.active >= 0 && !TunnelService.openSession()) say(Lang.t("disconnect_first"), Ui.WAIT);
         if (!idle() || store == null) return;
         VpnRequest request;
@@ -506,7 +541,7 @@ public final class MainActivity extends Activity {
     }
 
     /** The page has already confirmed the exact saved choice. */
-    void start(VpnRequest request) {
+    public void start(VpnRequest request) {
         if (!idle()) return;
         failure = "";
         locked = false;
@@ -532,12 +567,12 @@ public final class MainActivity extends Activity {
         refresh();
     }
 
-    void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
+    public void vpnSettings() { launch(new Intent(Settings.ACTION_VPN_SETTINGS), -1, "error_generic"); }
 
     /** Any page over plain http leads to the one that the network wants to show. This one is empty and asks for nothing. */
 
     /** Wi-Fi and mobile data in one small window, or the whole page of the settings where a phone has no such window. */
-    void networks() {
+    public void networks() {
         try { startActivityForResult(new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY), -1); }
         catch (RuntimeException missing) { launch(new Intent(Settings.ACTION_WIRELESS_SETTINGS), -1, "error_generic"); }
     }
@@ -563,14 +598,14 @@ public final class MainActivity extends Activity {
 
     // ---- Other apps ----
 
-    void pick(String type) {
+    public void pick(String type) {
         Intent chooser = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(type).addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_LOCAL_ONLY, true);
         launch(chooser, PICK, "no_file_app");
     }
 
     /** Starts another app, or says why that did not work. A negative request expects no answer. */
-    boolean launch(Intent intent, int request, String problem) {
+    public boolean launch(Intent intent, int request, String problem) {
         try {
             startActivityForResult(intent, request);
             return true;
@@ -580,12 +615,12 @@ public final class MainActivity extends Activity {
         }
     }
 
-    void askForCamera() { requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA); }
+    public void askForCamera() { requestPermissions(new String[]{android.Manifest.permission.CAMERA}, CAMERA); }
 
     /** Android will show its window once more. After the second refusal only its settings help. */
-    boolean mayAskForCamera() { return shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA); }
+    public boolean mayAskForCamera() { return shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA); }
 
-    boolean hasCamera() { return checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
+    public boolean hasCamera() { return checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED; }
 
     @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) {
         super.onRequestPermissionsResult(request, names, results);
@@ -610,7 +645,7 @@ public final class MainActivity extends Activity {
      * Hands over the text of the clipboard, or says that there is none. A copied file is read from the app that owns
      * it, which may take its time or never answer, so that happens away from the main thread.
      */
-    void clipboard(java.util.function.Consumer<String> then) {
+    public void clipboard(java.util.function.Consumer<String> then) {
         ClipData clip = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
         ClipData.Item item = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0);
         if (item == null || item.getText() != null || item.getUri() == null) {
@@ -633,16 +668,16 @@ public final class MainActivity extends Activity {
     }
 
     /** Only for texts without a secret. A key leaves the phone as a sealed file or code, see GiveScreen. */
-    void copy(String text) {
+    public void copy(String text) {
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Workbench VPN", text));
         say(Lang.t("copied"), Ui.GOOD);
     }
 
-    void shareText(String text) {
+    public void shareText(String text) {
         launch(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null), -1, "error_generic");
     }
 
-    String version() {
+    public String version() {
         try {
             String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             return version == null ? "" : version.trim();
@@ -691,7 +726,7 @@ public final class MainActivity extends Activity {
      * Text from the clipboard, a code, a link or another app. Nothing is saved or contacted before the
      * person agrees on the next page. `own`: the person pasted it here and expects a download at once.
      */
-    void take(String raw, boolean own) {
+    public void take(String raw, boolean own) {
         if (raw.length() > OpenNodes.MAX_BYTES) {
             say(Problem.text("too_large"), Ui.BAD);
             return;
@@ -729,7 +764,7 @@ public final class MainActivity extends Activity {
     }
 
     /** A .pwopen bundle, a protected pool.pwb, plain text or a picture of a code. */
-    void openFile(Uri uri) {
+    public void openFile(Uri uri) {
         if (!"content".equals(uri.getScheme())) {
             say(Problem.text("invalid_file"), Ui.BAD);
             return;

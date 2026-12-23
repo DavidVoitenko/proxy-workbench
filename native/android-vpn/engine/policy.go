@@ -45,7 +45,7 @@ const (
 )
 
 // Accepted fields of each outbound in Mihomo's own spelling, the same table as
-// proxy_workbench/unblock/model.py. Nothing outside it reaches the core.
+// proxy_workbench/unblock/nodes/model.py. Nothing outside it reaches the core.
 var fields = map[string]string{
 	"vless": commonFields + tlsFields + transportFields + " uuid flow packet-encoding encryption",
 	"vmess": commonFields + tlsFields + transportFields +

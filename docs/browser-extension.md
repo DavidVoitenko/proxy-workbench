@@ -85,7 +85,7 @@ disconnected state. A file with an unexpected host and a replacement
 while connected were both refused. The browser test used isolated local
 listeners and a synthetic destination. Firefox 162 also read a Desktop
 CSV, routed the two country selections separately and returned to the
-direct path after each disconnect. Run `tests.test_extension_csv166`
+direct path after each disconnect. Run `tests.integrations.test_extension_csv166`
 with `PWB_EXTENSION_CHROMIUM`, `PWB_EXTENSION_FIREFOX` and
 `PROXY_WORKBENCH_TEST_CHROME=1` to repeat both checks.
 
@@ -225,7 +225,7 @@ The default `exit_ip: null` is displayed as **Неизвестно**. When an im
 
 ## Verification coverage
 
-Run `python -m unittest tests.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response.
+Run `python -m unittest tests.base.test_browser_extension` with Node.js available. Offline tests load both unpacked builds with mock browser APIs. They cover control changes, timed release, site assignments, settings transfer and undo. The optional IP check uses a synthetic response.
 
 For an opt-in browser check, point the variables below at installed executables.
 Use Chromium or Chrome for Testing with unpacked extension support and Python
@@ -238,7 +238,7 @@ files to the ZIP and uses a disposable profile.
 ```sh
 PWB_EXTENSION_CHROMIUM="/path/to/chrome-for-testing" \
 PWB_EXTENSION_FIREFOX="/path/to/firefox" \
-python -m unittest -v tests.test_browser_extension_live
+python -m unittest -v tests.gateway.test_browser_extension_live
 ```
 
 - **Chromium 156** loaded the MV3 extension. The test opens its actual popup
@@ -288,7 +288,7 @@ To repeat just the Firefox HTTPS check, run
 
 ```sh
 PWB_EXTENSION_FIREFOX="/path/to/firefox" \
-python -m unittest -v tests.test_browser_extension_live.BrowserExtensionLive.test_firefox_echo
+python -m unittest -v tests.gateway.test_browser_extension_live.BrowserExtensionLive.test_firefox_echo
 ```
 
 The tests do not exercise the toolbar file chooser, an external IP service,

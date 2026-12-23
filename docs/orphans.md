@@ -527,7 +527,7 @@ measured 552,960 bytes each time. All three restores reproduced the
 logical snapshot before the corresponding move. At week 52 the three
 archives held 39 observations and the working database held 13.
 
-Run `python -m unittest -v tests.test_retention_limit147` to repeat
+Run `python -m unittest -v tests.proxies.history.test_retention_limit147` to repeat
 the experiment. The test allows two extra payloads beyond the initial
 quarter's file size. SQLite page sizes and exact counts of bytes can
 vary. This workload has a fixed input rate and no growing set of

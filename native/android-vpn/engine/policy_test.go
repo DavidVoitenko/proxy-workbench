@@ -70,7 +70,7 @@ func TestOpenHandoffByte(t *testing.T) {
 
 // The phone and the desktop must accept the same nodes.
 func TestFieldsMatchDesktop(t *testing.T) {
-	const model = "../../../proxy_workbench/unblock/model.py"
+	const model = "../../../proxy_workbench/unblock/nodes/model.py"
 	if _, err := os.Stat(model); err != nil {
 		t.Skip("standalone source tree")
 	}

@@ -1,6 +1,6 @@
 # Purchase acceptance report
 
-`proxy_workbench.purchase_history.build(connections, request, now=None, *, public_conn=None, asn_lookup=None, denylist_path=None)`
+`proxy_workbench.proxies.providers.purchase_history.build(connections, request, now=None, *, public_conn=None, asn_lookup=None, denylist_path=None)`
 reviews one purchased batch from a named provider. It uses saved
 [personal proxy checks](personal-history.md) and the conditions you enter. It
 produces a JSON table with one numbered row per access. Check the timestamps and counters before attaching it to
@@ -355,7 +355,7 @@ before you judge their current condition.
 
 ### Renewal alert summary
 
-`proxy_workbench.renewal_alerts.summarize(connections, *, days=7, now=None)`
+`proxy_workbench.proxies.providers.renewal_alerts.summarize(connections, *, days=7, now=None)`
 summarizes upcoming and overdue expirations across all active current-revision
 entries in the open private stores (`PersonalDesk._db`, a mapping of storage
 name to `sqlite3.Connection` or an iterable of connections), without filtering by
@@ -468,7 +468,7 @@ unknown.
 
 ### Evaluating an exported report
 
-`proxy_workbench.purchase_acceptance.evaluate(report)` evaluates a saved
+`proxy_workbench.proxies.providers.purchase_acceptance.evaluate(report)` evaluates a saved
 `purchase-history/1` report as of its original `generated_at`. It uses the
 saved age limit or the 24-hour default. Pass `stale_after_seconds` to override
 the age limit. Rebuild the report from local history to assess it at a later

@@ -302,7 +302,7 @@ python -m proxy_workbench network-lab --gateway-port 8899 --profile periodic-out
    the fourth request can succeed on its third attempt. A client using
    one persistent TCP connection may never encounter the outage.
 
-The automated HTTP example in `tests/test_network_lab_outage.py` starts
+The automated HTTP example in `tests/network/test_network_lab_outage.py` starts
 its own non-forwarding fixture and compares all 32 KiB of each reply.
 
 ## TCP self-check

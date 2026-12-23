@@ -1,6 +1,6 @@
 # TLS settings for private subscription sharing
 
-`proxy_workbench.vpn_share_tls.load_settings()` validates the owner's
+`proxy_workbench.vpn.sharing.share_tls.load_settings()` validates the owner's
 environment and builds a server TLS context. Loading the settings does
 not open a socket, change routing, modify system trust or grant access.
 With all settings unset or empty it returns `None`. A partial or

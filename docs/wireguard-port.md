@@ -255,7 +255,7 @@ processes you trust. No TCP control port is opened.
 
 ## Verification scope
 
-[Windows CLI tests](../tests/test_wireguard_port_windows195.py) use
+[Windows CLI tests](../tests/vpn/wireguard/test_wireguard_port_windows195.py) use
 synthetic profiles, simulated Windows APIs and a real loopback SOCKS5
 server. Native Windows launch, forced termination and WireGuard delivery
 through a Windows core remain unverified.

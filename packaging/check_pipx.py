@@ -23,7 +23,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT/'packaging'))
-from proxy_workbench import portable_wheels
+from proxy_workbench.delivery import portable_wheels
 import verify_wheel
 
 

@@ -59,7 +59,7 @@ Logins, passwords, country and notes use UTF-8 percent encoding for reserved cha
 
 ## Move your library to another installation
 
-The `proxy_workbench.export_templates` module copies the saved patterns between your own Workbench data folders. It never opens the records, the vault or the network. Close Workbench or leave it idle while importing.
+The `proxy_workbench.proxies.own.export_templates` module copies the saved patterns between your own Workbench data folders. It never opens the records, the vault or the network. Close Workbench or leave it idle while importing.
 
 ```sh
 python -m proxy_workbench.export_templates export --output templates.json [--data DIR] [--dry-run] [--replace]

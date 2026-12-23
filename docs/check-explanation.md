@@ -569,7 +569,7 @@ For every attempt, `evidence_report.stage_trace` records for each of the seven s
 
 ### Separate offline synthetic calibration
 
-`proxy_workbench.check_evidence` provides an isolated in-memory calibration suite that uses only synthetic checks (`synthetic: true`, `real_check: false`, `network_used: false`):
+`proxy_workbench.reports.check_evidence` provides an isolated in-memory calibration suite that uses only synthetic checks (`synthetic: true`, `real_check: false`, `network_used: false`):
 
 ```sh
 python -m proxy_workbench.check_evidence

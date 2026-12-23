@@ -3,7 +3,7 @@
 
     python native/android-vpn/tests/desktop/proxies.py
 
-ProxyLinesTest compares the reader of the phone with it, and tests/test_android_desktop_parity.py proves that the desktop
+ProxyLinesTest compares the reader of the phone with it, and tests/android/test_android_desktop_parity.py proves that the desktop
 still gives the same answers. With a file and a number it writes so many invented ones for a longer comparison.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
 FILE = Path(__file__).with_name('proxies.json')
-#: The spellings of tests/test_unblock_proxies.py and what must not be taken for a proxy.
+#: The spellings of tests/unblock/nodes/test_unblock_proxies.py and what must not be taken for a proxy.
 FIXED = (
     '1.2.3.4:8080', 'p.example.org:1080', '1.2.3.4:8080:bob:se:cr@et', 'bob:p@ss:w@rd@1.2.3.4:99', '[2001:db8::1]:1080:u:p',
     '1.2.3.4:80:user:p@h.example.org:99', '12:30', 'note: 5', 'v1.2:80', '300.1.1.1:80', '1.2.3.4:99999', '1.2.3.4:0', 'Meet at 12:30',
@@ -99,7 +99,7 @@ def invent(seed):
 
 
 def answer(text):
-    from proxy_workbench.unblock.proxy_lines import split_plain
+    from proxy_workbench.unblock.nodes.proxy_lines import split_plain
     rows, skipped, rest = split_plain(text)
     return dict(text=text, rows=[[row.line, row.last or 0, row.host, row.port, row.username, row.password, row.kind, row.country] for row in rows],
                 skipped=[[row.line, row.code] for row in skipped], rest=rest)

@@ -1,7 +1,7 @@
 # Восстановление совместного сбора и проверки
 
 Задание `POST /v1/checks/run` с `check_as_collected: true` читает списки и
-проверяет адреса в одном цикле (`proxy_workbench/run_stream.py`). Ниже — что
+проверяет адреса в одном цикле (`proxy_workbench/proxies/jobs/run_stream.py`). Ниже — что
 происходит после паузы или перезапуска службы.
 
 ## Обычный поиск из Desktop
@@ -31,7 +31,7 @@
 выполняется последовательно. `POST /v1/checks/run` и CLI сохраняют
 [собственные параметры](api.md#choose-a-job).
 
-В [проверке с Chrome и штатным процессом](../tests/test_fullrun213.py)
+В [проверке с Chrome и штатным процессом](../tests/proxies/checks/test_fullrun213.py)
 второй тестовый список ждал записи первого результата в SQLite.
 После остановки и повторного запуска первый список прочитан один раз,
 второй дважды. Один адрес присутствовал в обоих списках. По каждому
@@ -64,7 +64,7 @@
 Уже учтённые строки не расходуют бюджет байтов ещё раз. В `collect.inputs_done`
 по-прежнему входят только полностью обработанные файлы.
 
-Если SQLite [откатила запись партии](../tests/test_stream322.py),
+Если SQLite [откатила запись партии](../tests/proxies/checks/test_stream322.py),
 позиция остаётся на последней успешной записи. Служба учитывает расход
 байтов неудачной попытки. При продолжении она прочитает эту партию снова,
 поэтому при бюджете ровно по размеру файлов возможен результат `partial`.
@@ -120,7 +120,7 @@ python -m proxy_workbench stage-inputs --collection "$COLLECTION_ID" --run-budge
 | Лишних байтов при возобновлении после сбоя первой записи очереди | 249 996 | 0 |
 | Адресов после того же сбоя при бюджете ровно 1 874 970 байт | 40 000 | 50 000 |
 
-В [отдельном тесте](../tests/test_stream322.py) рабочий процесс завершился
+В [отдельном тесте](../tests/proxies/checks/test_stream322.py) рабочий процесс завершился
 аварийно во время разбора второго файла. Служба сохранила первый замер,
 проверила два оставшихся адреса и обработала все 73 003 строки в пределах
 первоначального бюджета.
@@ -143,9 +143,9 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 строки без повторного списания байтов.
 
 Большие завершённые TXT служба сверяет блоками по 256 КиБ. Для
-[старых контрольных точек](../tests/test_staged_restore165.py) за тот же
+[старых контрольных точек](../tests/proxies/checks/test_staged_restore165.py) за тот же
 проход она вычисляет прежний отпечаток содержимого вместе с правилами.
-После [сбоя посреди сверки](../tests/test_recovertext190.py) служба
+После [сбоя посреди сверки](../tests/proxies/jobs/test_recovertext190.py) служба
 начнёт сверку заново. Подмена даже последнего байта прервёт задание.
 Для разбора незаконченного файла или повторного разбора после смены правил
 по-прежнему нужна полная проверенная копия в памяти.
@@ -207,7 +207,7 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 для нормализации в CLI снизился с 13,3 до 10,4 МБ, для сборки содержимого
 на стороне службы с 6,0 до 3,0 МБ. Измеряли только эти операции через
 `tracemalloc`, без памяти уже загруженных данных и остального процесса.
-[Тест восстановления](../tests/test_staged_overlap180.py) проверяет
+[Тест восстановления](../tests/proxies/checks/test_staged_overlap180.py) проверяет
 состав коллекции и число попыток вставки на уменьшенном примере.
 
 ## Когда видны первые результаты
@@ -221,7 +221,7 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 также сохраняет первый новый результат, даже если в журнале уже есть
 четыре проверки или больше. Затем действуют обычные правила записи партиями.
 
-В [проверке с аварийным выходом рабочего процесса](../tests/test_staged_queue_restart.py)
+В [проверке с аварийным выходом рабочего процесса](../tests/proxies/jobs/test_staged_queue_restart.py)
 отдельное соединение с базой увидело 129-й результат, пока следующий ответ
 ещё не пришёл. Первые 128 наблюдений сохранили свои идентификаторы.
 При исчерпанном бюджете сбора служба сверяет содержимое завершённых
@@ -255,7 +255,7 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 пришёл из двух списков, сохраняются обе связи с источниками. В очереди
 адрес занимает одно место.
 
-В [локальной проверке](../tests/test_flow244.py) отдельное соединение
+В [локальной проверке](../tests/proxies/checks/test_flow244.py) отдельное соединение
 увидело первый и четвёртый результаты до ответа второго источника.
 В сравнении на двух тестовых списках с 24 580 строками и 4100 разными
 адресами медиана времени до первого сохранённого результата сократилась
@@ -271,7 +271,7 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 адресов. Проверки из этого списка ждут окончания чтения, пока адреса из
 уже сохранённых списков могут проверяться параллельно.
 
-При [проверке через API](../tests/test_source246.py) обрыв посреди строки
+При [проверке через API](../tests/proxies/checks/test_source246.py) обрыв посреди строки
 оставил в коллекции только первый завершённый список. После паузы служба
 повторно запросила второй список и учла байты обеих попыток. Ошибка записи
 в последнюю таблицу SQLite откатывает всю текущую партию адресов.
@@ -316,7 +316,7 @@ TXT служба проверяет доступ и SHA-256 всего соде�
 с каждым списком. Адрес из другой коллекции расходует место при добавлении
 в выбранную. После паузы служба сверяет состав коллекции заново.
 
-В [локальном тесте](../tests/test_source243.py) после паузы оставалось одно
+В [локальном тесте](../tests/proxies/checks/test_source243.py) после паузы оставалось одно
 место. Второй список содержал 4096 адресов из первого, ещё один повтор и
 один новый адрес. Число попыток вставки после продолжения сократилось
 с 4097 до одной в каждой из таблиц `membership` и `endpoints`.
@@ -612,7 +612,7 @@ CLI сверяет оставшиеся адреса со следующими �
 После успешного завершения следующая команда начинает новый сбор.
 
 Метка `cli_resume` остаётся в SQLite до успешной замены файла отчёта.
-При [принудительной остановке](../tests/test_cli_unclean_exit.py) перед заменой
+При [принудительной остановке](../tests/web/api/test_cli_unclean_exit.py) перед заменой
 или сразу после неё следующий вызов восстанавливает очереди и заново
 формирует отчёт. В проверке с двумя источниками не было повторных
 загрузок или замеров. После завершения записи и закрытия задания метка
@@ -641,21 +641,21 @@ CLI сверяет оставшиеся адреса со следующими �
 ## Проверка
 
 Для проверки Jobs в Chrome с установленным Playwright запустите
-`PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest tests.test_desktop_forecast162`.
+`PROXY_WORKBENCH_TEST_CHROME=1 python -m unittest tests.proxies.jobs.test_desktop_forecast162`.
 Тест повторного открытия подготовленных TXT требует POSIX.
 
 ```sh
-python -m unittest tests.test_recovertext190 tests.test_wininputs154
-python -m unittest tests.test_stage_inputs181 tests.test_staged_overlap180 tests.test_staged_restore165 tests.test_stage_inputs157 tests.test_stage_inputs161
-python -m unittest tests.test_desktop_forecast162 tests.test_staged_eta159 tests.test_staged_queue_restart tests.test_stream322 tests.test_files247
-python -m unittest tests.test_source246 tests.test_flow244 tests.test_source243 tests.test_source242 tests.test_stream238 tests.test_queue234 tests.test_run_resume140
-python -m unittest tests.test_run_stream_recovery tests.test_recovery227 tests.test_resume_recovery_127 tests.test_pipeline_find_pause tests.test_run_resume_129
-python -m unittest tests.test_run_feed_recovery130 tests.test_run_queue_cost131 tests.test_run_resume_cost131
-python -m unittest tests.test_run_unstable_resume131 tests.test_run_protocol_resume132 tests.test_run_batch_limit133 tests.test_run_start134 tests.test_run_eta135 tests.test_cli_run_eta136
-python -m unittest tests.test_resume_recovery168 tests.test_cli_resume_close tests.test_cli_recovery_budget tests.test_stream_continue196
-python -m unittest tests.test_stored_queue137 tests.test_no_sources136 tests.test_job_progress138 tests.test_scan_cost140
+python -m unittest tests.proxies.jobs.test_recovertext190 tests.proxies.jobs.test_wininputs154
+python -m unittest tests.proxies.jobs.test_stage_inputs181 tests.proxies.checks.test_staged_overlap180 tests.proxies.checks.test_staged_restore165 tests.proxies.jobs.test_stage_inputs157 tests.proxies.jobs.test_stage_inputs161
+python -m unittest tests.proxies.jobs.test_desktop_forecast162 tests.proxies.jobs.test_staged_eta159 tests.proxies.jobs.test_staged_queue_restart tests.proxies.checks.test_stream322 tests.web.api.test_files247
+python -m unittest tests.proxies.checks.test_source246 tests.proxies.checks.test_flow244 tests.proxies.checks.test_source243 tests.proxies.checks.test_source242 tests.proxies.jobs.test_stream238 tests.proxies.jobs.test_queue234 tests.proxies.checks.test_run_resume140
+python -m unittest tests.proxies.checks.test_run_stream_recovery tests.proxies.checks.test_recovery227 tests.project.test_resume_recovery_127 tests.proxies.checks.test_pipeline_find_pause tests.project.test_run_resume_129
+python -m unittest tests.project.test_run_feed_recovery130 tests.proxies.jobs.test_run_queue_cost131 tests.proxies.jobs.test_run_resume_cost131
+python -m unittest tests.base.storage.test_run_unstable_resume131 tests.proxies.checks.test_run_protocol_resume132 tests.proxies.jobs.test_run_batch_limit133 tests.proxies.checks.test_run_start134 tests.proxies.jobs.test_run_eta135 tests.proxies.checks.test_cli_run_eta136
+python -m unittest tests.proxies.checks.test_resume_recovery168 tests.project.test_cli_resume_close tests.proxies.checks.test_cli_recovery_budget tests.proxies.checks.test_stream_continue196
+python -m unittest tests.proxies.jobs.test_stored_queue137 tests.project.test_no_sources136 tests.proxies.jobs.test_job_progress138 tests.proxies.checks.test_scan_cost140
 ```
 
-Тесты работают без сети, под `tests.offline_guard.offline_network()`. Они
+Тесты работают без сети, под `tests.support.offline_guard.offline_network()`. Они
 используют подменённые списки и ответы проверки, временный каталог и только
 адреса из документационных диапазонов.

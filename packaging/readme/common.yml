@@ -1,5 +1,5 @@
 # Facts shared by every README. Text lives in <language>.yml.
-# The version comes from proxy_workbench/branding.py and the number of lists from source-catalog.json.
+# The version comes from proxy_workbench/base/branding.py and the number of lists from source-catalog.json.
 
 # The first release with the "Open internet" tab. Older versions get a note instead of a promise.
 open_internet_since: "4.0.0"

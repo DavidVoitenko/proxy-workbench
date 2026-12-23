@@ -380,7 +380,7 @@ By default an error stops the workflow. With the node setting *On Error: Continu
 
 ## Run the examples in the native engine
 
-The optional [runtime tests](../tests/test_n8n_runtime152.py) install the
+The optional [runtime tests](../tests/native/test_n8n_runtime152.py) install the
 Workbench archive offline and load its manifest with n8n's
 `PackageDirectoryLoader`. Each packaged JSON file is imported into
 `Workflow` with a temporary ID, three test credentials and both switches
@@ -424,13 +424,13 @@ tar -xzf "$archive" -C node_modules/n8n-nodes-base --strip-components=1 \
   package/dist/nodes/ManualTrigger package/dist/nodes/Wait \
   package/dist/nodes/Form package/dist/nodes/Webhook
 SETUP
-WORKBENCH_N8N_MODULES="$runtime/node_modules" python -m unittest -v tests.test_n8n_runtime152
+WORKBENCH_N8N_MODULES="$runtime/node_modules" python -m unittest -v tests.native.test_n8n_runtime152
 ```
 
 ## Limitations
 
-- `tests/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
-- `tests/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, both example graphs, tool declaration and installed node calls against a local API. The separate native engine tests above exercise both installed examples.
+- `tests/proxies/export/test_n8n_node.py` calls `execute` and `poll` in Node.js with stand-in contexts and serves replies on `127.0.0.1`, including the real API and gateway handlers in a temporary directory. Without a `node` binary those tests are skipped.
+- `tests/proxies/checks/test_n8n_package139.py` compares two offline npm archives, installs one in a temporary directory and checks its manifest, both example graphs, tool declaration and installed node calls against a local API. The separate native engine tests above exercise both installed examples.
 - The credential has no test request, so saving it does not check the password.
 - Checks supports combined `run` jobs only. Other job kinds do not provide this ETA.
 - Counters above 2^53 − 1 are dropped because JavaScript numbers cannot represent them exactly.
@@ -440,5 +440,5 @@ WORKBENCH_N8N_MODULES="$runtime/node_modules" python -m unittest -v tests.test_n
 Run the tests with:
 
 ```sh
-python -m unittest tests.test_n8n_node tests.test_n8n_checks136 tests.test_n8n_results138 tests.test_n8n_package139
+python -m unittest tests.proxies.export.test_n8n_node tests.web.api.test_n8n_checks136 tests.proxies.checks.test_n8n_results138 tests.proxies.checks.test_n8n_package139
 ```

@@ -43,7 +43,7 @@ proxy settings set the server to `${host}`, port to `${port}` and scheme
 to `${scheme}`. Use an endpoint under your control. Stop the test before
 closing the local ports.
 
-[The JMeter 5.6.3 test](../tests/test_group_import166.py) imported two
+[The JMeter 5.6.3 test](../tests/project/test_group_import166.py) imported two
 Desktop downloads in a temporary directory. The first used the default
 three columns and commas. The second used `port;host;scheme;name;country`.
 Each file selected the two expected Workbench listeners, received their
@@ -51,7 +51,7 @@ different test responses and stopped at EOF without a third request.
 The local upstream fixtures did not forward traffic. For a repeat, set
 `JAVA_HOME`, `PROXY_WORKBENCH_TEST_CHROME=1` and `PWB_TEST_JMETER_563`
 to the path of the [Apache binary archive](https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz).
-Run `python -B -m unittest -v tests.test_group_import166`. The test
+Run `python -B -m unittest -v tests.project.test_group_import166`. The test
 checks SHA-512 before extracting the archive.
 
 ## CSV для локальных HTTP-клиентов

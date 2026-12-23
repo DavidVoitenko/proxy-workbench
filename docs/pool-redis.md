@@ -74,6 +74,6 @@ mean that the server did not acknowledge a completed operation. Other
 validation failures use `invalid_name`, `invalid_socket`, `invalid_rows`,
 `invalid_row` or `invalid_ttl`.
 
-Run `python -m unittest tests.test_pool_redis138` to exercise the adapter.
+Run `python -m unittest tests.gateway.rotation.test_pool_redis138` to exercise the adapter.
 The integration cases start only their own temporary Unix-socket instance
 and skip when the required local Redis tools are unavailable.

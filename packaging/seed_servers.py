@@ -26,9 +26,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock import public_nodes, seed            # noqa: E402
-from proxy_workbench.unblock.model import MAX_NODES, Node         # noqa: E402
-from proxy_workbench.unblock.service_countries import from_title  # noqa: E402
+from proxy_workbench.unblock.nodes import public_nodes, seed            # noqa: E402
+from proxy_workbench.unblock.nodes.model import MAX_NODES, Node         # noqa: E402
+from proxy_workbench.unblock.service.countries import from_title  # noqa: E402
 
 #: Lists under the MIT licence, with the copyright line of each. MIT is also the licence of this project.
 LISTS = {
@@ -74,8 +74,8 @@ def choose(nodes, count):
 
 def _alive(nodes, seconds):
     """Those that answer now through the pinned core, the fastest first within each list."""
-    from proxy_workbench import vpn_distribution
-    from proxy_workbench.unblock import controller
+    from proxy_workbench.vpn import distribution as vpn_distribution
+    from proxy_workbench.unblock.connection import controller
     with tempfile.TemporaryDirectory() as folder:
         data = Path(folder).resolve()
         vpn_distribution.install(data, download=True)

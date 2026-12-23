@@ -132,7 +132,7 @@ class Owner:
 
 def run_owner(system, port, mode):
     """One real desktop session. Only the choice of a gateway is replaced."""
-    from proxy_workbench import system_proxy as sp, system_proxy_runtime as runtime
+    from proxy_workbench.network import system_proxy as sp, system_proxy_runtime as runtime
 
     gateway = sp.Gateway('native-check', LOCAL, port, 1, True, False)
     runtime.select = lambda app, allow_public=False: SimpleNamespace(
@@ -344,7 +344,7 @@ class MacOS:
 
     @staticmethod
     def interrupt(mode):
-        from proxy_workbench.system_proxy_networksetup import NetworkSetup
+        from proxy_workbench.network.system_proxy_networksetup import NetworkSetup
         write = NetworkSetup._run
 
         def between(self, command, guard):
@@ -383,7 +383,7 @@ class MacOS:
 
     @classmethod
     def part(cls, name, port):
-        from proxy_workbench import system_proxy as sp, system_proxy_macos as mac
+        from proxy_workbench.network import system_proxy as sp, system_proxy_macos as mac
         with tempfile.TemporaryDirectory() as folder:
             refuse = Path(folder) / 'refuse'
             refuse.write_text(f'#!/bin/sh\n[ "$1" = -listnetworkserviceorder ] && exec {_NETWORKSETUP} "$1"\n'

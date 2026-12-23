@@ -1,6 +1,6 @@
 # Core controller client
 
-`proxy_workbench.vpn_controller` is a narrow client of the HTTP controller of
+`proxy_workbench.vpn.controller` is a narrow client of the HTTP controller of
 the pinned external core (mihomo). It is meant for the isolated test stand and
 the local pool supervisor. It does not start the core, change a route,
 enable TUN or touch system settings.
@@ -191,11 +191,11 @@ the number of connections. Hosts, rules and chains are discarded.
 
 ## Tests
 
-`tests/test_vpn_controller.py` and `tests/test_vpn_live_connections.py` run synthetic controllers on `127.0.0.1`
-under `tests.offline_guard.offline_network()` with environment proxies set to
+`tests/vpn/test_vpn_controller.py` and `tests/vpn/test_vpn_live_connections.py` run synthetic controllers on `127.0.0.1`
+under `tests.support.offline_guard.offline_network()` with environment proxies set to
 an unused port. No real core, exit or external address is used.
 
 To include both pinned-core tests in the local unittest run, set
 `PROXY_WORKBENCH_TEST_CORE_ARCHIVE` to the same archive path and run
-`python -m unittest tests.test_pool_watch_lab134`. With the variable
+`python -m unittest tests.proxies.own.test_pool_watch_lab134`. With the variable
 unset, this suite tests safeguards, cleanup and a local TCP refusal without starting a core.

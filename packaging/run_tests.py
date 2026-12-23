@@ -13,37 +13,38 @@ from pathlib import Path
 from types import FunctionType, SimpleNamespace
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tests.offline_guard import offline_network
+ROOT = str(Path(__file__).resolve().parents[1])
+sys.path.insert(0, ROOT)
+from tests.support.offline_guard import offline_network
 
 
 # A short browser pass after the UI build. The regular unit suite leaves
 # Chrome optional, so a stale control or a lost edit can otherwise go unnoticed.
 DESKTOP_WORKFLOWS = (
-    'tests.test_find_desktop187.DesktopAdvance.test_desktop_click_and_confirm_one_queue',
-    'tests.test_collection_find_region170.DesktopRegional.test_browser_preview_pause_and_restart',
-    'tests.test_desktop_paths175.DesktopPaths.test_relapse_on_one_service_then_missing_history_on_refresh',
-    'tests.test_personal_plan_profiles.DesktopRestore.test_multiple_candidates_fill_only_on_choice_then_continue_only_pending',
-    'tests.test_personal_browser.PersonalBrowser.test_seller_preview_sync_and_removal_review_from_sources',
-    'tests.test_ui228.SellerReview.test_replaced_credentials_do_not_imply_account_removal',
-    'tests.test_ippause174.PagePause.test_chrome_preview_cancel_confirm_listener_refresh_and_restart',
-    'tests.test_region_ports174.SignedPorts.test_desktop_port_only_change_and_stop_all_destinations',
-    'tests.test_region_receipts183.RuleReceipts.test_desktop_checks_exact_group_and_discards_stale_results',
-    'tests.test_desktop_private_control184.Browser.test_confirm_exact_service_read_saved_result_after_response_loss',
-    'tests.test_deskrestore182.DesktopRecovery.test_compare_select_preview_and_restore_in_chrome',
-    'tests.test_manifest_desktop179.BrowserManifest.test_save_reopen_shuffled_and_confirm_separately',
-    'tests.test_telegram_refresh_desktop.DesktopRefresh.test_sources_review_cancel_clear_and_save_new_page',
-    'tests.test_device247.Activation.test_browser_recovers_without_reloading_or_losing_owner_edits',
-    'tests.test_vpn_schedule159.DeviceScheduleChrome.test_create_cancel_and_stop_for_only_the_originals',
-    'tests.test_device_timer160.TimerBrowser.test_device_only_confirmation_cancel_start_and_remove',
-    'tests.test_deskcommon187.CommonSearches.test_select_download_recheck_and_switch_back_in_chrome',
-    'tests.test_multitrial188.SeriesBrowser.test_confirm_separately_and_save_only_verified_anonymous_cells',
-    'tests.test_savedcontrols188.SavedControls.test_chrome_distinguishes_prior_timeout_and_certificate_after_recovery',
-    'tests.test_workbenchbudget186.SessionBrowser.test_minimum_ties_exact_fit_no_history_no_mutation_or_plan_request',
-    'tests.test_familytrend186.SiteChanges.test_chrome_form_to_changes_and_back',
-    'tests.test_fileproof187.SavedProfile.test_browser_uses_only_local_hash_and_handles_lost_and_superseded_replies',
-    'tests.test_cpu_inventory185.Browser.test_check_files_only_on_explicit_action',
-    'tests.test_asset_catalog_builds.Browser.test_first_compatible_switch_to_standard_and_back_offline_in_ordinary_desktop',
+    'tests.proxies.jobs.test_find_desktop187.DesktopAdvance.test_desktop_click_and_confirm_one_queue',
+    'tests.proxies.sources.test_collection_find_region170.DesktopRegional.test_browser_preview_pause_and_restart',
+    'tests.proxies.jobs.test_desktop_paths175.DesktopPaths.test_relapse_on_one_service_then_missing_history_on_refresh',
+    'tests.proxies.own.test_personal_plan_profiles.DesktopRestore.test_multiple_candidates_fill_only_on_choice_then_continue_only_pending',
+    'tests.proxies.checks.test_personal_browser.PersonalBrowser.test_seller_preview_sync_and_removal_review_from_sources',
+    'tests.project.test_ui228.SellerReview.test_replaced_credentials_do_not_imply_account_removal',
+    'tests.gateway.test_ippause174.PagePause.test_chrome_preview_cancel_confirm_listener_refresh_and_restart',
+    'tests.sites.regions.test_region_ports174.SignedPorts.test_desktop_port_only_change_and_stop_all_destinations',
+    'tests.vpn.sharing.test_region_receipts183.RuleReceipts.test_desktop_checks_exact_group_and_discards_stale_results',
+    'tests.proxies.own.search.test_desktop_private_control184.Browser.test_confirm_exact_service_read_saved_result_after_response_loss',
+    'tests.desktop.updates.test_deskrestore182.DesktopRecovery.test_compare_select_preview_and_restore_in_chrome',
+    'tests.sites.test_manifest_desktop179.BrowserManifest.test_save_reopen_shuffled_and_confirm_separately',
+    'tests.integrations.telegram.test_telegram_refresh_desktop.DesktopRefresh.test_sources_review_cancel_clear_and_save_new_page',
+    'tests.project.test_device247.Activation.test_browser_recovers_without_reloading_or_losing_owner_edits',
+    'tests.base.test_vpn_schedule159.DeviceScheduleChrome.test_create_cancel_and_stop_for_only_the_originals',
+    'tests.proxies.own.test_device_timer160.TimerBrowser.test_device_only_confirmation_cancel_start_and_remove',
+    'tests.proxies.sources.test_deskcommon187.CommonSearches.test_select_download_recheck_and_switch_back_in_chrome',
+    'tests.proxies.own.test_multitrial188.SeriesBrowser.test_confirm_separately_and_save_only_verified_anonymous_cells',
+    'tests.proxies.own.search.test_savedcontrols188.SavedControls.test_chrome_distinguishes_prior_timeout_and_certificate_after_recovery',
+    'tests.project.test_workbenchbudget186.SessionBrowser.test_minimum_ties_exact_fit_no_history_no_mutation_or_plan_request',
+    'tests.proxies.own.test_familytrend186.SiteChanges.test_chrome_form_to_changes_and_back',
+    'tests.project.test_fileproof187.SavedProfile.test_browser_uses_only_local_hash_and_handles_lost_and_superseded_replies',
+    'tests.vpn.test_cpu_inventory185.Browser.test_check_files_only_on_explicit_action',
+    'tests.vpn.test_asset_catalog_builds.Browser.test_first_compatible_switch_to_standard_and_back_offline_in_ordinary_desktop',
 )
 
 
@@ -201,7 +202,7 @@ def main(argv=None):
     chrome = patch.dict(os.environ, PROXY_WORKBENCH_TEST_CHROME='1') if args.desktop_workflows else nullcontext()
     with chrome, offline_network() as violations:
         suite = (unittest.defaultTestLoader.loadTestsFromNames(DESKTOP_WORKFLOWS) if args.desktop_workflows
-                 else unittest.defaultTestLoader.discover('tests'))
+                 else unittest.defaultTestLoader.discover('tests', top_level_dir=ROOT))
         total = suite.countTestCases()
         suite = shard_suite(suite, args.shard_index, args.shard_count)
         if not suite.countTestCases():

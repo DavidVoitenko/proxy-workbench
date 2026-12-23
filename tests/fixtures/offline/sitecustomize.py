@@ -13,7 +13,7 @@ if 'WORKBENCH_TEST_OFFLINE_LOG' in os.environ:
 
     try:
         # Do not import the application. Tests measure the child import graph.
-        _module = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'offline_guard.py'))
+        _module = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'support/offline_guard.py'))
         _guard = _module['guard_sockets'](_record)
         _guard.__enter__()
     except BaseException:

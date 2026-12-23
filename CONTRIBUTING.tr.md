@@ -15,7 +15,7 @@ Yardımınız için teşekkürler. Hata bildirimleri, yeni herkese açık proxy 
 
 1. [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) etiketli bir issue seçin ve başkasının aynı işe başlamaması için yorum bırakın. Her issue’da ilgili dosyalar ve sonucu nasıl kontrol edeceğiniz belirtilir.
 2. Depoyu fork edin ve [Geliştirme ortamının kurulumu](#geliştirme-ortamının-kurulumu) bölümündeki adımları uygulayın.
-3. Değişikliği yapıp issue’da belirtilen testleri çalıştırın. Örneğin `python -m unittest tests.test_feature_map`. Pull request açmadan önce mümkünse tüm test paketini `python packaging/run_tests.py` komutuyla çalıştırın.
+3. Değişikliği yapıp issue’da belirtilen testleri çalıştırın. Örneğin `python -m unittest tests.project.test_feature_map`. Pull request açmadan önce mümkünse tüm test paketini `python packaging/run_tests.py` komutuyla çalıştırın.
 4. Kullanıcının değişiklikten önce ve sonra ne göreceğini açıklayan, issue numarasını da belirten bir pull request açın (`Fixes #123`).
 
 Sorularınızı issue altında veya [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions) bölümünde sorabilirsiniz. Türkçe, Rusça veya İngilizce yazabilirsiniz.
@@ -64,9 +64,9 @@ node --check proxy_workbench/ui/app.js
 
 Testler bulunurken ve çalıştırılırken Python socket ve DNS çağrıları loopback ile sınırlandırılır. Uygulama hatayı yakalasa bile dışarıya yapılan bir deneme testleri başarısız kılar. Çalıştırıcının ortamını devralıp `sitecustomize` yükleyen Python alt süreçleri de aynı korumayı kullanır. Node dâhil diğer çalıştırılabilir dosyalar için kendi yerel test verileri gerekir. Tüm süreç ağacını çevrimdışı doğrulamak için işletim sisteminin ağ yalıtımını kullanın.
 
-Normal ağ geçidi testleri taklit edilmiş bir arayüz sağlar ve dinleyici loopback üzerinde hizmet verirken istenen bağlanma adresini kontrol eder. Güvenilir bir ağda gerçek bir özel LAN arayüzünü denemek için ayrıca `python -m unittest tests.live_lan.LiveLanRecipeTests` komutunu çalıştırın. Test seçilen arayüzde kısa süreliğine kimlik doğrulamalı bir dinleyici açar; özel bir arayüz yoksa atlandığını bildirir.
+Normal ağ geçidi testleri taklit edilmiş bir arayüz sağlar ve dinleyici loopback üzerinde hizmet verirken istenen bağlanma adresini kontrol eder. Güvenilir bir ağda gerçek bir özel LAN arayüzünü denemek için ayrıca `python -m unittest tests.support.live_lan.LiveLanRecipeTests` komutunu çalıştırın. Test seçilen arayüzde kısa süreliğine kimlik doğrulamalı bir dinleyici açar; özel bir arayüz yoksa atlandığını bildirir.
 
-Kontrol API’sindeki değişikliklerde ilgili rotaları ve paketlenmiş [OpenAPI belgesini](proxy_workbench/openapi.json) birlikte güncelleyin. API’yi `python -m unittest tests.test_apiv1_service tests.test_api_combined_run` komutuyla doğrulayın. İsteğe bağlı API dayanıklılık testi macOS ve Linux'ta `python -m tests.soak_api --seconds 900` komutuyla çalışır.
+Kontrol API’sindeki değişikliklerde ilgili rotaları ve paketlenmiş [OpenAPI belgesini](proxy_workbench/openapi.json) birlikte güncelleyin. API’yi `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run` komutuyla doğrulayın. İsteğe bağlı API dayanıklılık testi macOS ve Linux'ta `python -m tests.support.soak_api --seconds 900` komutuyla çalışır.
 
 ## Pull request'ler
 

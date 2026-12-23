@@ -1,0 +1,1415 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.search;
+
+import android.app.Activity;
+import android.app.Application;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import java.lang.ref.WeakReference;
+import java.security.MessageDigest;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import org.proxyworkbench.vpn.search.AutoWay.Way;
+import org.proxyworkbench.vpn.MainActivity;
+import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.check.ServiceDesk;
+import org.proxyworkbench.vpn.check.Services;
+import org.proxyworkbench.vpn.check.SiteCheck;
+import org.proxyworkbench.vpn.screens.WhyScreen;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.OpenStore;
+import org.proxyworkbench.vpn.servers.Pool;
+import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.session.Exit;
+import org.proxyworkbench.vpn.session.Health;
+import org.proxyworkbench.vpn.state.Progress;
+import org.proxyworkbench.vpn.state.Trouble;
+
+/** The process owns the search. Only the current window can save a choice or ask for VPN permission. */
+public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallbacks {
+    private static final AutoRun RUN = new AutoRun();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable pulse = this::update;
+    private WeakReference<MainActivity> window = new WeakReference<>(null);
+    private Application context;
+    private AutoWay search = new AutoWay(this);
+    private OpenStore saved;
+    private Way applied, pendingWay;
+    private OpenNodes pending, candidates;
+    private volatile Look.Download downloading;
+    private boolean hungry;         // every server that is here has been tested, and the search waits for the lists on their way
+    private boolean furthest;       // no list is left that could bring others
+    private Queue.Sight sight = Queue.Sight.NOTHING; // what this network was seen to close
+    private CoreSession checking;
+    private Object sorting;         // of the test whose servers are being put in order
+    private int done, total;
+    private boolean refreshing, ownsSession, stopOnGrant;
+    private long paused, waited;
+    private OpenNodes origin;       // the choice before a search that has found nothing yet
+    private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
+    private final Set<String> silent = new HashSet<>(); // and those that have not answered in a test of this round
+    private boolean sought;         // this search looks for a server with which the ticked services work
+    private String site;            // one that the wanted server has to open, for this search alone
+    private Trouble.Reason unmet;   // that search was in vain, and the connection before goes on
+    private final Set<String> dead = new HashSet<>();   // strangers' servers that have not answered in this search at all
+    private String previous, previousPick, missed; // the country and the pin before a move, and the country of a move in vain
+    private final Progress progress = new Progress();
+    private static final long EXIT_MS = 6_000, PROOF_MS = 8_000; // so long a chosen country and a hidden address wait for the proof
+    private boolean told;           // a notice says that no server answers and the traffic is closed
+    private boolean hid;            // sites see a server, or did until it was lost
+    private String hider;           // key of the server that was proven to hide the address
+    private boolean denied;         // the server in use now works and leads elsewhere, or shows the address
+    private final Set<String> bare = new HashSet<>(); // servers of this search through which sites see the phone itself
+    // The network that has been asked whether only approved sites open in it.
+    private static final long JUDGED_MS = 30 * 60_000L, FRESH_MS = 60_000; // for ReserveKeeper, and for a search
+    private static final long CUT_MS = 10_000; // for a server with whole connections, when only others have answered
+    private static final int WAVE = 256; // servers of one test. More would only wait in it
+    // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
+    // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
+    private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
+    private static final long AGAIN_MS = 30 * 60_000L; // so long after a search in vain the next network begins another one, as on the computer
+    private static final long SETTLED_MS = 6_000; // so long Android may need to find the sign-in page of a new network
+    private final Runnable peek = this::peek;
+    private long awake;             // when the screen was last seen on
+    private boolean agreed;         // the last look has said that the limits are over
+    private Way originWay;          // the way of `origin`
+    private Health present;         // of the connection that goes on while a better way is tried, for the pages
+    private Exit presentExit;
+    private Look looking;
+    private long failedAt;          // when the last search has ended in vain, or 0
+    private long wrong;             // offset() when the date was found wrong, or before
+    private Network judged;
+    private Network signIn;         // the last one whose own page the person has been told about
+    private ConnectivityManager.NetworkCallback watcher; // after a search in vain
+    private boolean visible, chance; // a page of the app is open, and the network has changed since the failure
+    private boolean over;           // the session of that search has ended, so any other one is of the person's making
+    private long judgedAt;
+    private boolean closed;
+    // ---- One country: servers that have shown it before, then a portion of those that claim it or say nothing ----
+    private String hunted;          // the country, or null while the fastest server of all is looked for
+    private int stage;              // of that hunt
+    private boolean reading;        // the lists are on their way, and nothing can be tested before
+    private String tapped, avoid;   // keys: the server that the person has tapped, and the one that has to be replaced
+    private String vain, ended;     // the country of a hunt in vain, after which the connection before goes on, and why it was
+    private String shown;           // the last server whose country was remembered
+    private static final long ASKED_MS = 30 * 60_000L, READ_MS = 20_000, MORE_MS = 1_500;
+    private static final java.util.Map<String, Set<String>> ASKED = new java.util.HashMap<>(); // by country: silent or elsewhere, so the next search goes on behind them
+    private static Network askedIn;
+    private static long askedAt;
+
+    private AutoRun() { }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences("screen", Context.MODE_PRIVATE);
+    }
+
+    public static boolean asked(Context context) { return prefs(context).contains("strangers"); }
+
+    public static boolean strangers(Context context) { return prefs(context).getBoolean("strangers", false); }
+
+    public static void strangers(Context context, boolean allowed) {
+        prefs(context).edit().putBoolean("strangers", allowed).apply();
+        if (!allowed) {
+            ReserveKeeper.stop();
+            Known.stop();
+        }
+        if (!allowed && RUN.active()) {
+            RUN.cancelDownload();
+            RUN.candidates = null;
+            RUN.search.refused();
+            RUN.refresh();
+        }
+    }
+
+    public static AutoWay view() { return RUN.search; }
+    static int done() { return RUN.done; }
+    static int total() { return RUN.total; }
+    public static Progress progress() { return RUN.progress; }
+
+    /** The detour that still carries the traffic, or null. Trying a better way is not the business of the person. */
+    public static Health present() { return RUN.search.quiet() ? RUN.present : null; }
+    public static Exit presentExit() { return RUN.presentExit; }
+
+    // ---- The country ----
+
+    /** Two letters, or null for the fastest server of all. */
+    public static String country(Context context) { return prefs(context).getString("country", null); }
+
+    /** A country that was chosen in vain while the connection before goes on. The choice is the previous one again. */
+    public static String missed() { return RUN.missed; }
+
+    /** Remembered. What runs moves there at once, otherwise the next search uses it. */
+    public static void choose(MainActivity app, String code) {
+        RUN.tapped = RUN.avoid = null;
+        choose(app, code, false);
+    }
+
+    /**
+     * Looks for a server of this country now, whatever runs. What works goes on until the new one has shown its country.
+     * `first`: the key of a server to try before all others, or null. `other`: any server but the present one.
+     */
+    public static void hunt(MainActivity app, String code, String first, boolean other) {
+        OpenNodes state = app.state();
+        RUN.tapped = first;
+        RUN.avoid = other && state.mode == OpenNodes.Mode.PICKED ? state.picked : null;
+        choose(app, code, true);
+    }
+
+    /** The country whose lists are being read for a search, or null. */
+    public static String reading() { return RUN.reading && RUN.search.running() ? RUN.hunted : null; }
+
+    /** Why the last search in this country has ended without a server, whether another connection goes on or not. Null when it has not. */
+    public static String vain(Context context, String code) {
+        if (RUN.search.running()) return null;
+        if (code.equals(RUN.vain)) return RUN.ended;
+        return code.equals(country(context)) && !RUN.search.reason().isEmpty() ? RUN.search.reason() : null;
+    }
+
+    /** The connection leads there already: the country becomes the choice, and nothing moves. */
+    public static void stay(MainActivity app, String code) {
+        OpenNodes state = app.state();
+        if (state.mode != OpenNodes.Mode.PICKED) { // the core may go on to an own server in another country
+            hunt(app, code, null, false);
+            return;
+        }
+        prefs(app).edit().putString("country", code).putString("auto_pick", brief(state.picked)).apply();
+        RUN.missed = RUN.vain = null;
+        RUN.refresh();
+    }
+
+    /** The country that a search looks for now, or null. */
+    static String hunted() { return RUN.search.running() ? RUN.hunted : null; }
+
+    /** Servers that were asked for this country in the last searches and are silent or stand elsewhere. */
+    public static int asked(String code) { return ASKED.containsKey(code) ? ASKED.get(code).size() : 0; }
+
+    private static void choose(MainActivity app, String code, boolean now) {
+        if (RUN.active()) RUN.adopt(app);
+        if (RUN.search.moving()) RUN.back(); // the last country had no time to answer
+        RUN.site = null;
+        RUN.unmet = null;
+        String before = country(app);
+        SharedPreferences.Editor edit = prefs(app).edit().putString("country", code);
+        // "Only this server" was said before, and the country is said now.
+        OpenNodes state = app.state();
+        if (state.mode == OpenNodes.Mode.PICKED && !state.strangers.contains(state.picked)) edit.putString("auto_pick", brief(state.picked));
+        edit.apply();
+        RUN.missed = null;
+        if (now || RUN.search.running() || TunnelService.openSession()) RUN.begin(app, strangers(app), before, false);
+        else RUN.refresh();
+    }
+
+    // ---- AI services ----
+
+    /** The ticked ones, which the next server has to serve. A search for them in vain, or a tick alone, asks nothing of a later one. */
+    static Set<String> needed(Context context, OpenNodes state) {
+        Set<String> wanted = pinnedByHand(context, state) || prefs(context).getBoolean("services_rest", false) ? java.util.Collections.emptySet() : ServiceDesk.ticked(context);
+        if (RUN.site == null) return wanted;
+        wanted = new java.util.LinkedHashSet<>(wanted);
+        wanted.add(RUN.site);
+        return wanted;
+    }
+
+    /** What no server could do, while the connection before goes on, or null. */
+    public static Trouble.Reason unmet() { return RUN.unmet; }
+
+    /** The site of the last search for one. */
+    public static String site() { return RUN.site; }
+
+    /** Only a tick. It counts from the next search that the person starts. */
+    public static void need(MainActivity app, String id, boolean on) {
+        ServiceDesk.tick(app, id, on);
+        RUN.unmet = null;
+        if (TunnelService.openSession() || RUN.search.running()) prefs(app).edit().putBoolean("services_rest", true).apply();
+        RUN.refresh();
+    }
+
+    /** Looks for a server with which all ticked ones work. What runs goes on until one is found. */
+    public static void seek(MainActivity app) {
+        prefs(app).edit().remove("services_rest").apply();
+        seek(app, null);
+    }
+
+    /** With `site`: for a server through which it opens. */
+    public static void seek(MainActivity app, String site) {
+        if (RUN.active()) RUN.adopt(app);
+        if (RUN.search.moving()) RUN.back();
+        SharedPreferences.Editor edit = prefs(app).edit();
+        OpenNodes state = app.state(); // as with a country, this says more than "only this server" before
+        if (state.mode == OpenNodes.Mode.PICKED && !state.strangers.contains(state.picked)) edit.putString("auto_pick", brief(state.picked));
+        edit.apply();
+        RUN.missed = null;
+        RUN.unmet = null;
+        RUN.site = site;
+        RUN.begin(app, strangers(app), country(app), true);
+    }
+
+    /** The person wants just one own server, which says more than a country. choose() ends that. */
+    public static boolean pinnedByHand(Context context, OpenNodes state) {
+        return state.mode == OpenNodes.Mode.PICKED && !state.strangers.contains(state.picked)
+            && !brief(state.picked).equals(prefs(context).getString("auto_pick", null));
+    }
+
+    public static String wanted(Context context, OpenNodes state) { return pinnedByHand(context, state) ? null : country(context); }
+
+    /** The servers of the chosen country, or all of them without a choice. */
+    private OpenNodes there(OpenNodes list) {
+        String wanted = wanted(context, saved.state);
+        return wanted == null && bare.isEmpty() ? list
+            : list.only(node -> !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node))));
+    }
+
+    public static void start(MainActivity app, boolean strangers) {
+        prefs(app).edit().remove("services_rest").apply();
+        RUN.site = null;
+        RUN.tapped = RUN.avoid = null;
+        RUN.begin(app, strangers, country(app), false);
+    }
+
+    private void prepare(Application owner, OpenStore store) {
+        if (context == null) {
+            context = owner;
+            context.registerActivityLifecycleCallbacks(this);
+        }
+        ReserveKeeper.stop();
+        Known.stop();
+        ServiceDesk.stop();
+        clearWork();
+        hunted = vain = null;
+        tried.clear();
+        silent.clear();
+        dead.clear();
+        bare.clear();
+        denied = false;
+        hider = null;
+        Way last = null;
+        try { last = Way.valueOf(prefs(context).getString("last_way", "")); }
+        catch (IllegalArgumentException unknown) { /* first search */ }
+        search = new AutoWay(this, last);
+        saved = store;
+        origin = null;
+        missed = null;
+        sought = false;
+        unmet = null;
+        hungry = furthest = false;
+        sight = Queue.Sight.NOTHING;
+        unwatch();
+        failedAt = 0;
+        progress.begin();
+        ownsSession = TunnelService.openSession();
+        stopOnGrant = false;
+        paused = waited = 0;
+    }
+
+    private void begin(MainActivity app, boolean allowed, String before, boolean services) {
+        if (app.starting() || TunnelService.active >= 0 && !TunnelService.openSession() || !app.readable()) return;
+        window = new WeakReference<>(app);
+        visible = true; // somebody has pressed a button of it
+        Way now = search.chosen();
+        boolean unwatched = !active();
+        prepare(app.getApplication(), app.store);
+        originWay = now;
+        // Android or a page has started this session, and it may be lost already. Its traffic is closed then, and stays so.
+        if (ownsSession && unwatched) hid = saved.state.mode != OpenNodes.Mode.ALONE && saved.state.everything;
+        if (!services) strangers(context, allowed); // that question is not answered by a search for services
+        sought = services;
+        origin = saved.state;
+        previous = before;
+        previousPick = prefs(context).getString("auto_pick", null);
+        boolean good = ownsSession && TunnelService.health.good();
+        if (good) hides(TunnelService.health);
+        hid &= ownsSession; // without a session nothing was hidden, and the person looks at the page now
+        shown(false);
+        remember(good ? "watch" : "search"); // after a restart in between the connection that works goes on
+        if (good) search.move();
+        else if (ownsSession && (origin.hide || hid)) search.resume(); // another try in vain must not open the traffic
+        else if (Look.link(context) == null) search.finish("no_network");
+        else if (portal()) search.finish("sign_in");
+        else search.start();
+        refresh();
+    }
+
+    /** The network wants a sign-in on its own page, and the person has not been told yet. The next press searches in it anyway. */
+    private boolean portal() {
+        Network here = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (here == null || here.equals(signIn) || !Look.portal(context)) return false;
+        signIn = here;
+        return true;
+    }
+
+    /**
+     * Android has started the saved choice without the window: after it had ended the app, as an always-on VPN, or by the
+     * button of a notice. A search or a watch of that time goes on, or nobody would look for another way later.
+     */
+    public static void resume(Application owner, OpenStore store) {
+        String mode = prefs(owner).getString("auto", null);
+        if (RUN.active()) return; // a search in this process takes the session over in update()
+        OpenNodes state = store.state;
+        // The phone has gone on without a server by itself, and nobody has pressed anything since. The notification of that
+        // moment is gone with the restart.
+        if (state.mode == OpenNodes.Mode.ALONE && prefs(owner).getBoolean("shown", false)) TunnelService.visible(owner);
+        String wanted = wanted(owner, state);
+        boolean elsewhere = wanted != null && (state.index() < 0 || !wanted.equals(Known.place(owner, state.nodes.get(state.index()))));
+        if (mode == null && !elsewhere) return;
+        RUN.prepare(owner, store);
+        if (!RUN.ownsSession) return;
+        RUN.hid = !"search".equals(mode) && state.mode != OpenNodes.Mode.ALONE && state.everything;
+        if (elsewhere) { // the choice came after the last connection
+            RUN.origin = state;
+            RUN.originWay = null;
+            RUN.previous = null;
+            RUN.previousPick = prefs(owner).getString("auto_pick", null);
+            RUN.search.move();
+        } else if (mode.equals("search")) RUN.search.resume();
+        else {
+            Way last = AutoWay.of(state);
+            boolean reserve = last == Way.PUBLIC && "RESERVE".equals(prefs(owner).getString("last_way", null));
+            RUN.applied = reserve ? Way.RESERVE : last;
+            RUN.search.watch(RUN.applied);
+            RUN.watchLimits(PEEK_MS);
+        }
+        RUN.refresh();
+    }
+
+    private void remember(String mode) {
+        if (mode == null) prefs(context).edit().remove("auto").apply();
+        else prefs(context).edit().putString("auto", mode).apply();
+    }
+
+    public static void cancel(MainActivity app) {
+        RUN.window = new WeakReference<>(app);
+        if (RUN.active()) RUN.adopt(app);
+        if (!RUN.search.giveUp()) RUN.search.cancel();
+        RUN.missed = RUN.vain = RUN.tapped = RUN.avoid = null;
+        RUN.unmet = null;
+        RUN.site = null;
+        RUN.refresh();
+    }
+
+    /** From the window, which may show a session that no search has started. */
+    public static void changed(MainActivity app) {
+        RUN.window = new WeakReference<>(app);
+        RUN.follow(app);
+        changed();
+    }
+
+    /** "Check and connect", the button of a notice and an always-on VPN start a server directly. Once it works, it is watched like any other. */
+    private void follow(MainActivity app) {
+        if (active() || refreshing || stopOnGrant || app.store == null || app.starting() || app.state().mode == OpenNodes.Mode.ALONE
+            || !TunnelService.openSession() || TunnelService.health.state != Health.State.CONNECTED) return;
+        prepare(app.getApplication(), app.store);
+        hid = false;
+        hides(TunnelService.health);
+        search.watch(AutoWay.of(saved.state));
+        applied = search.chosen();
+        remember("watch");
+        watchLimits(PEEK_MS);
+    }
+
+    /** Called with every message of the service. Never switch the core inside its own status callback. */
+    public static void changed() {
+        MainActivity app = RUN.activity();
+        RUN.overtaken();
+        if (app != null && !RUN.active()) ReserveKeeper.consider(app);
+        if (!RUN.refreshing && (RUN.active() || RUN.stopOnGrant)) {
+            RUN.main.removeCallbacks(RUN.pulse);
+            RUN.main.post(RUN.pulse);
+        }
+    }
+
+    private boolean active() { return search.running() || search.chosen() != null; }
+
+    private MainActivity activity() {
+        MainActivity app = window.get();
+        return app == null || app.isDestroyed() || app.isFinishing() ? null : app;
+    }
+
+    @Override public void onActivityStarted(Activity activity) {
+        if (activity instanceof MainActivity) {
+            window = new WeakReference<>((MainActivity) activity);
+            visible = true;
+            if (told) TunnelService.hidden(context); // the page says it now
+            told = false;
+            if (search.reason().equals("clock") && Math.abs(offset() - wrong) > 60_000) chance = true; // it was put right
+            changed();
+            if (chance) main.post(this::again);
+        }
+    }
+    @Override public void onActivityDestroyed(Activity activity) {
+        if (window.get() == activity) window.clear();
+    }
+    @Override public void onActivityCreated(Activity activity, Bundle state) { }
+    @Override public void onActivityResumed(Activity activity) { }
+    @Override public void onActivityPaused(Activity activity) { }
+    @Override public void onActivityStopped(Activity activity) { if (window.get() == activity) visible = false; }
+    @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+
+    @Override public boolean ownKeys() {
+        if (tapped != null) return false; // the person has tapped a server
+        String wanted = wanted(context, saved.state);
+        for (OpenNodes.Node node : saved.state.nodes)
+            if (!saved.state.strangers.contains(node.key) && !bare.contains(node.key) && !node.key.equals(avoid) && (wanted == null || wanted.equals(Known.place(context, node)))) return true;
+        return false;
+    }
+    @Override public String wish() {
+        return site != null ? AutoWay.SITE : !needed(context, saved.state).isEmpty() ? AutoWay.SERVICES : wanted(context, saved.state) != null ? "country_silent" : null;
+    }
+    @Override public boolean strangersAllowed() { return strangers(context); }
+    @Override public boolean limited() { return limited(context); }
+    /** Without a server sites see this phone. That never begins by itself while nobody looks: closed() asks then. */
+    @Override public boolean hide() { return saved.state.hide || hid && TunnelService.changed == null; }
+    @Override public boolean hides() { return hid; }
+    @Override public boolean reserve() { return !ReserveKeeper.empty(context); }
+    @Override public boolean freshKeys() { return prefs(context).getInt("tired_keys", 0) != ownKeysHash(); }
+    @Override public Way session() {
+        return ownsSession && TunnelService.openSession() && saved != null ? AutoWay.of(saved.state) : null;
+    }
+
+    private int ownKeysHash() {
+        Set<String> keys = new HashSet<>();
+        for (OpenNodes.Node node : saved.state.nodes) if (!saved.state.strangers.contains(node.key)) keys.add(node.key);
+        return keys.hashCode();
+    }
+
+    static boolean limited(Context context) {
+        return WhyScreen.limited() || RUN.closed && RUN.judged != null && SystemClock.elapsedRealtime() - RUN.judgedAt < JUDGED_MS
+            && RUN.judged.equals(context.getSystemService(ConnectivityManager.class).getActiveNetwork());
+    }
+
+    @Override public void look() {
+        silent.clear(); // a new round
+        if (SystemClock.elapsedRealtime() - judgedAt >= FRESH_MS) closed = false; // the limits come and go within minutes
+        judge();
+    }
+
+    /**
+     * Asks beside a way that may take long whether only approved sites open here. Then the reserve comes next, instead of
+     * downloads that cannot succeed, and without one the person hears the reason after some seconds.
+     */
+    private void judge() {
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (looking != null || network == null || limited()
+            || network.equals(judged) && SystemClock.elapsedRealtime() - judgedAt < FRESH_MS) return;
+        ask(network, active -> changed());
+    }
+
+    private void ask(Network network, java.util.function.Consumer<Boolean> then) {
+        looking = Look.allowed(context, new Look.Answer<SiteCheck.Allowed>() {
+            @Override public void done(SiteCheck.Allowed result) {
+                sight = new Queue.Sight(result.noDatagrams, sight.cuts);
+                // A wrong date is no word about the network, which is asked again at the next try.
+                seen(result.clock ? null : network, result.active, then);
+                if (result.clock && search.running() && !search.moving()) {
+                    search.finish("clock");
+                    refresh();
+                }
+            }
+            @Override public void failed(String code) { seen(null, null, then); }
+        });
+    }
+
+    /** `active`: only approved sites open. Null when nobody can tell. */
+    private void seen(Network network, Boolean active, java.util.function.Consumer<Boolean> then) {
+        looking = null;
+        if (network != null) {
+            judged = network;
+            judgedAt = SystemClock.elapsedRealtime();
+            closed = Boolean.TRUE.equals(active);
+        }
+        then.accept(active);
+    }
+
+    // ---- The way back when the limits end ----
+
+    private void watchLimits(long delay) {
+        main.removeCallbacks(peek);
+        agreed &= delay == TWICE_MS;
+        if (search.detour() && !search.running()) main.postDelayed(peek, delay);
+    }
+
+    /** Only while a detour works. Its end is another matter: then the search looks at the network itself. */
+    private void peek() {
+        if (!search.detour() || search.running()) return;
+        long now = SystemClock.elapsedRealtime();
+        if (awake == 0 || context.getSystemService(PowerManager.class).isInteractive()) awake = now;
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        if (looking != null || network == null || now - awake > ASLEEP_MS || !TunnelService.health.good()) watchLimits(PEEK_MS);
+        else ask(network, this::peeked);
+    }
+
+    private void peeked(Boolean active) {
+        if (!search.detour() || search.running()) return;
+        boolean open = Boolean.FALSE.equals(active);
+        if (!open || !agreed) {
+            agreed = open;
+            watchLimits(open ? TWICE_MS : PEEK_MS);
+            return;
+        }
+        origin = saved.state;
+        originWay = search.chosen();
+        previous = country(context);
+        previousPick = prefs(context).getString("auto_pick", null);
+        present = TunnelService.health;
+        presentExit = TunnelService.exit;
+        tried.clear();
+        silent.clear();
+        search.better();
+        if (!search.running()) {
+            origin = null;
+            watchLimits(NO_RETURN_MS);
+        }
+        refresh();
+    }
+
+    /** Nothing of the better way may cost the present one. */
+    private boolean returned() {
+        Health health = TunnelService.health;
+        boolean lost = applied == null ? !health.good() : !health.good() && !health.busy() && health.state != Health.State.OFF || search.share() >= 1;
+        return lost && search.giveUp();
+    }
+    @Override public long now() { return (paused == 0 ? SystemClock.elapsedRealtime() : paused) - waited; }
+
+    // An Android permission window can outlast the entire search. It is not a network test.
+    private boolean asking(MainActivity app) {
+        return app != null && app.starting() && !TunnelService.starting();
+    }
+
+    private void update() {
+        MainActivity app = activity();
+        if (asking(app)) {
+            if (paused == 0) paused = SystemClock.elapsedRealtime();
+            schedule();
+            return;
+        }
+        if (paused != 0) {
+            waited += SystemClock.elapsedRealtime() - paused;
+            paused = 0;
+        }
+        if (stopOnGrant) {
+            stopOnGrant = false;
+            disconnect();
+            return;
+        }
+        if (!active()) return;
+        adopt(app);
+        // Android may start the always-on VPN while the search has no session yet. It is the same choice, so both go on together.
+        if (search.running() && TunnelService.openSession()) ownsSession = true;
+        Way before = search.current(), chosen = search.chosen();
+        boolean quiet = search.quiet();
+        if (app != null && (app.store == null || !MessageDigest.isEqual(saved.identity(), app.store.identity()))) {
+            // A manual change owns the session now.
+            ownsSession = false;
+            search.cancel();
+        } else if (ownsSession && !TunnelService.openSession()) {
+            ownsSession = false;
+            if (TunnelService.health.state == Health.State.STOPPED || app != null && !app.failure.isEmpty())
+                search.finish("stopped");
+            else search.cancel(); // Disconnect from the notification must not start another VPN.
+        } else if (search.running() && !search.recovering() && !search.moving() && portal()) {
+            search.finish("sign_in"); // Android finds such a page some seconds after the network
+        } else if (!quiet || !returned()) {
+            if (applied == null && !denied && !quiet && !search.hopping() && search.recovering() && TunnelService.health.state == Health.State.CONNECTED) {
+                cancelDownload();
+                cancelCheck();
+                search.returned();
+                applied = search.chosen();
+            } else if (TunnelService.active >= 0 && (applied != null || TunnelService.health.state == Health.State.NO_NETWORK)) {
+                if (there(TunnelService.health)) search.health(TunnelService.health);
+            }
+            else if (search.running() && TunnelService.active < 0 && Look.link(context) == null)
+                search.finish("no_network");
+            search.tick();
+            if (pending != null && pendingWay == search.current()) apply(pending);
+        }
+        if (chosen != search.chosen() && search.chosen() != null) {
+            if (AutoWay.strange(search.chosen()) && saved != null && saved.state.picked != null) {
+                Known.worked(context, saved.state.picked);
+                ReserveKeeper.worked(context, saved.state.picked);
+                // Another one has answered in this network, so these are not quick any more, whatever a test has said before.
+                if (search.given().isEmpty()) Known.silent(context, new HashSet<>(dead));
+            }
+            dead.clear();
+            if (search.chosen() == Way.OWN && saved != null) settle(app);
+            SharedPreferences.Editor edit = prefs(context).edit().putString("last_way", search.chosen().name()).putString("auto", "watch");
+            if (search.mark(Way.OWN) == AutoWay.Mark.FAILED) edit.putInt("tired_keys", ownKeysHash());
+            edit.apply();
+            origin = null;
+            sought = false;
+            site = null; // the next loss asks for any server again
+            tapped = avoid = null; // later any of them may serve again
+            cancelDownload(); // the candidates stay for the day when this server stops
+            done = total = 0;
+            watchLimits(quiet ? NO_RETURN_MS : PEEK_MS);
+        }
+        if (search.chosen() != null && TunnelService.health.good()) {
+            hides(TunnelService.health);
+            proven(TunnelService.health);
+        }
+        if (search.running()) {
+            OpenNodes state = saved.state;
+            boolean many = applied == Way.OWN && state.mode == OpenNodes.Mode.AUTO; // the core itself looks for the best one
+            progress.look(search, applied != null && !many, many ? TunnelService.tested() : done, many ? state.nodes.size() : total);
+        }
+        if (search.running() && !quiet || before != search.current() || chosen != search.chosen()) refresh(); // the ring moves
+        else schedule();
+    }
+
+    /**
+     * Whether a new connection leads to the chosen country. Its name can say so while sites see another one. Then the
+     * next server gets its turn, and this one has shown where it is.
+     */
+    private boolean there(Health health) {
+        String wanted = saved == null ? null : wanted(context, saved.state);
+        if (wanted == null && !hid || !search.running() || health.state != Health.State.CONNECTED) return true;
+        Exit exit = TunnelService.exit;
+        long passed = SystemClock.elapsedRealtime() - health.since;
+        if (wanted != null) {
+            if (exit == null) return passed >= EXIT_MS && hidden(null, passed);
+            if (exit.country != null && !exit.country.equals(wanted)) {
+                denied = true;
+                if (hunted != null && saved.state.picked != null) asked().add(saved.state.picked);
+                use(search.current());
+                return false;
+            }
+        }
+        return hidden(exit, passed);
+    }
+
+    /** A server in the place of one that hid the address has to hide it too. One at home does not while the phone is there. */
+    private boolean hidden(Exit exit, long passed) {
+        if (!hid || exit != null && Boolean.TRUE.equals(exit.hidden)) return true;
+        boolean visible = exit != null && Boolean.FALSE.equals(exit.hidden);
+        if (!visible && passed < PROOF_MS) return false;
+        if (!visible && !search.quiet()) return true; // nobody can tell, and nothing else works
+        if (saved.state.picked != null) bare.add(saved.state.picked);
+        else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);
+        denied = true;
+        if (!search.quiet() || !search.giveUp()) use(search.current());
+        return false;
+    }
+
+    /** The server of a stranger that works now has shown its country, so the next search there begins with it. */
+    private void proven(Health health) {
+        Exit exit = TunnelService.exit;
+        if (exit == null || exit.country == null || !health.stranger || health.ms <= 0 || saved.state.index() < 0
+            || !saved.state.picked.equals(TunnelService.lastKey())) return;
+        String now = saved.state.picked + exit.country;
+        if (now.equals(shown)) return;
+        shown = now;
+        Known.found(context, saved.state.nodes.get(saved.state.index()), exit.country, health.ms);
+    }
+
+    /** The proxy that works has shown its kind. The session keeps its list, so nothing starts again. */
+    private void settle(MainActivity app) {
+        String key = TunnelService.lastKey();
+        OpenNodes less = key == null ? saved.state : saved.state.settled(key);
+        if (less == saved.state) return;
+        try {
+            saved = OpenStore.save(context, saved, less);
+            if (app != null) app.store = saved;
+        } catch (Exception later) { /* both readings stay, and the core tests them again */ }
+    }
+
+    /** What sites see through the connection that works now. Only blocked sites on a server hide nothing. */
+    private void hides(Health health) {
+        Exit exit = TunnelService.exit;
+        boolean now = health.state == Health.State.CONNECTED && saved.state.everything && (exit == null || !Boolean.FALSE.equals(exit.hidden));
+        if (now && (!hid || told)) {
+            shown(false);
+            told = false;
+            TunnelService.hidden(context);
+        }
+        // Among several own servers the core moves by itself. The same server has only come home together with the phone.
+        String key = TunnelService.lastKey();
+        if (hid && !now && saved.state.everything && health.state == Health.State.CONNECTED && hider != null && !hider.equals(key)) TunnelService.home(context);
+        if (now && exit != null && Boolean.TRUE.equals(exit.hidden)) hider = key;
+        hid = now;
+    }
+
+    /** A way that works needs no clock: the service tells every change of its state. */
+    private void schedule() {
+        if (!search.reason().equals("clock")) wrong = offset();
+        if (search.failed() || search.resting()) awaitNetwork();
+        else unwatch();
+        long due = stopOnGrant ? 250 : search.due();
+        main.removeCallbacks(pulse);
+        if (due >= 0) main.postDelayed(pulse, due);
+    }
+
+    private void refresh() {
+        schedule();
+        refreshing = true;
+        try { if (TunnelService.changed != null) TunnelService.changed.run(); }
+        finally { refreshing = false; }
+    }
+
+    // ---- After a search in vain ----
+
+    private static final Set<String> NETWORK = new HashSet<>(java.util.Arrays.asList("no_network", "no_internet", "allowed_only", "no_key",
+        "subscription_unreachable", "bypass_fails", "unclear", "country_silent", "sign_in"));
+
+    /**
+     * Another network, or the end of a sign-in, is a new chance that needs no press. A session whose traffic is closed takes
+     * it at once, and a new one starts only for a page that is open.
+     */
+    private void awaitNetwork() {
+        if (watcher != null || context == null || late() || !NETWORK.contains(search.reason())) return;
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        Network before = networks.getActiveNetwork();
+        if (failedAt == 0) failedAt = SystemClock.elapsedRealtime();
+        ConnectivityManager.NetworkCallback mine = new ConnectivityManager.NetworkCallback() {
+            private boolean portal = Look.portal(context);
+
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return;
+                boolean open = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                if (!open && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)) {
+                    if (portal) return;
+                    portal = true;
+                    if (TunnelService.changed != null) TunnelService.changed.run(); // the page offers the sign-in
+                    return;
+                }
+                if (network.equals(before) && !(portal && open)) return;
+                // Not in the first moment: Android needs some seconds to find such a page. But where its own test address is
+                // blocked, it never calls a network open, so nothing waits for that word alone.
+                main.postDelayed(() -> {
+                    if (watcher != this || Look.portal(context)) return;
+                    chance = true;
+                    again();
+                }, open ? 0 : SETTLED_MS);
+            }
+        };
+        try { networks.registerDefaultNetworkCallback(mine, main); }
+        catch (RuntimeException full) { return; }
+        watcher = mine;
+        over = TunnelService.active < 0;
+    }
+
+    /** Somebody has started another connection since the search in vain. When that one ends, nothing may begin by itself. */
+    private void overtaken() {
+        if (watcher == null) return;
+        if (TunnelService.active < 0) over = true;
+        else if (over) {
+            unwatch();
+            if (!active()) search.cancel(); // the failure is an old one
+        }
+    }
+
+    /** The clock on the wall against the one that nobody can change. */
+    private static long offset() { return System.currentTimeMillis() - SystemClock.elapsedRealtime(); }
+
+    private boolean late() { return search.failed() && failedAt != 0 && SystemClock.elapsedRealtime() - failedAt > AGAIN_MS; }
+
+    private void unwatch() {
+        chance = false;
+        if (watcher == null) return;
+        try { context.getSystemService(ConnectivityManager.class).unregisterNetworkCallback(watcher); }
+        catch (IllegalArgumentException gone) { /* already over */ }
+        watcher = null;
+    }
+
+    private void again() {
+        if (chance && search.resting()) {
+            unwatch();
+            search.nudge();
+            refresh();
+            return;
+        }
+        MainActivity app = activity();
+        if (late()) unwatch(); // the person has long forgotten the press
+        if (!chance || !visible || app == null || !search.failed() || !app.idle() || app.starting()) return;
+        unwatch();
+        begin(app, strangers(app), country(app), sought);
+    }
+
+    private void cancelDownload() {
+        if (downloading != null) downloading.cancel();
+        downloading = null;
+        hungry = reading = false;
+    }
+
+    private void cancelCheck() {
+        if (checking != null) checking.cancel();
+        checking = null;
+        sorting = null;
+        main.removeCallbacks(settleFor);
+        done = total = 0;
+    }
+
+    private void clearWork() {
+        cancelDownload();
+        cancelCheck();
+        if (looking != null) looking.cancel();
+        looking = null;
+        pending = candidates = null;
+        applied = null;
+    }
+
+    @Override public void rest() {
+        cancelDownload();
+        cancelCheck();
+        pending = null;
+        applied = search.chosen();
+        // The network itself is at fault otherwise, and no answer of a person would open anything.
+        if (hid && TunnelService.changed == null && Trouble.servers(search.reason()) && !Look.portal(context)) {
+            told = true;
+            TunnelService.closed(context, !saved.state.hide && wish() == null && !limited(context));
+        }
+    }
+
+    /** "Open without a server" in the notice of closed(). It is the choice of the person, like the same one on a page. */
+    public static void bare() {
+        if (!RUN.active() || !RUN.ownsSession || RUN.saved.state.hide) return;
+        MainActivity app = RUN.activity();
+        RUN.adopt(app);
+        OpenNodes choice = RUN.saved.state.choose(OpenNodes.Mode.ALONE, null);
+        if (app == null || app.store == null) {
+            if (RUN.save(choice)) RUN.taken(choice);
+        } else if (app.save(choice)) RUN.adopt(app);
+        RUN.refresh();
+    }
+
+    /** Whatever starts later by itself, such as an always-on VPN, must not use the last attempt of a search in vain. */
+    private void restore() {
+        if (origin == null || saved == null || saved.state.mode == origin.mode && Objects.equals(saved.state.picked, origin.picked)) return;
+        MainActivity app = activity();
+        try {
+            OpenStore back = OpenStore.save(context, saved, origin); // a pin of the search has taken the place of the last one
+            if (app != null && app.store != null) app.store = back;
+            prefs(context).edit().putString("auto_pick", previousPick).apply();
+        } catch (Exception changed) { /* the person has made another choice */ }
+    }
+
+    @Override public Way back() {
+        MainActivity app = activity();
+        if (!ownsSession || !TunnelService.openSession() || origin == null || asking(app)
+            || origin.hide && origin.mode == OpenNodes.Mode.ALONE) return null;
+        cancelDownload();
+        cancelCheck();
+        pending = null;
+        denied = false;
+        String wished = country(context);
+        if (!saved.state.save().equals(origin.save())) {
+            if (app == null ? !save(origin) : !app.save(origin)) return null;
+            if (app != null) saved = app.store;
+        }
+        prefs(context).edit().putString("country", previous).putString("auto_pick", previousPick).apply();
+        // Without a network nobody knows whether a server of that country lives.
+        missed = Objects.equals(wished, previous) || !Trouble.servers(search.given()) ? null : wished;
+        if (sought) { // the ticks stay on the page, and a lost connection must not wait for them
+            unmet = site != null ? Trouble.Reason.SITE_SILENT : Trouble.Reason.SERVICES_SILENT;
+            if (site == null) prefs(context).edit().putBoolean("services_rest", true).apply();
+        }
+        sought = false;
+        vain = hunted;
+        ended = search.given();
+        applied = originWay == null ? AutoWay.of(origin) : originWay;
+        origin = null;
+        remember("watch");
+        return applied;
+    }
+
+    @Override public void stop() {
+        clearWork();
+        restore();
+        origin = null;
+        hid = false;
+        remember(null);
+        stopOnGrant = ownsSession && asking(activity());
+        if (ownsSession && !stopOnGrant) disconnect();
+        ownsSession = false;
+        saved = null;
+    }
+
+    private void disconnect() {
+        if (!TunnelService.openSession()) return;
+        MainActivity app = activity();
+        if (app != null) app.disconnect();
+        else context.startService(new Intent(context, TunnelService.class).setAction(TunnelService.STOP));
+    }
+
+    @Override public void use(Way way) {
+        cancelCheck();
+        pending = null;
+        applied = null;
+        OpenNodes state = saved.state;
+        if (way == Way.WITHOUT_SERVER && hid) trial(state.choose(OpenNodes.Mode.ALONE, null));
+        else if (way == Way.WITHOUT_SERVER) {
+            judge();
+            apply(state.choose(OpenNodes.Mode.ALONE, null));
+        } else if (way == Way.OWN && pinnedByHand(context, state) && !bare.contains(state.picked)) apply(state);
+        else if (way == Way.OWN && state.strangers.isEmpty() && bare.isEmpty() && wish() == null && !search.quiet()) apply(state.choose(OpenNodes.Mode.AUTO, null));
+        else if (way == Way.PUBLIC) check(untried(ready()), true);
+        else if (way == Way.RESERVE) {
+            AutoWay run = search;
+            new Thread(() -> {
+                OpenNodes reserve = ReserveKeeper.load(context).list;
+                main.post(() -> { if (run == search && run.current() == Way.RESERVE) check(untried(there(reserve)), false); });
+            }, "reserve").start();
+        } else {
+            // AUTO would let the core try strangers too. Find a live personal key and pin just that one.
+            AutoWay run = search;
+            new Thread(() -> {
+                OpenNodes own = AutoWay.candidates(state, false);
+                main.post(() -> {
+                    if (run == search && run.current() == Way.OWN) check(there(own), false);
+                });
+            }, "own-keys").start();
+        }
+    }
+
+    private OpenNodes untried(OpenNodes list) {
+        OpenNodes answered = list.only(node -> !silent.contains(node.key)), rest = answered.only(node -> !tried.contains(node.key));
+        if (!rest.nodes.isEmpty() || answered.nodes.isEmpty()) return rest;
+        tried.clear(); // all of them had their turn, so the first one gets another
+        return answered;
+    }
+
+    /** What the search has at hand. A hunt has chosen it by country already, and only what was seen elsewhere since then leaves. */
+    private OpenNodes ready() {
+        return hunted == null ? there(candidates) : candidates.only(node -> !bare.contains(node.key) && !asked().contains(node.key));
+    }
+
+    private Set<String> asked() { return ASKED.computeIfAbsent(hunted, code -> new HashSet<>()); }
+
+    private boolean waits(OpenNodes.Node node) { return !tried.contains(node.key) && !silent.contains(node.key); }
+
+    /** Tells a key that a search has pinned from the one that the person wants alone. Not the key itself. */
+    private static String brief(String key) { return key.substring(0, 16); }
+
+    /** The found server in place of the previous one that a search had added, or the list would grow with every loss. */
+    private OpenNodes pinned(OpenNodes list, int index) {
+        String key = list.nodes.get(index).key, before = prefs(context).getString("auto_pick", null);
+        OpenNodes state = saved.state;
+        for (OpenNodes.Node node : saved.state.nodes)
+            if (saved.state.strangers.contains(node.key) && !node.key.equals(key) && brief(node.key).equals(before)) state = state.remove(node.key);
+        if (list.strangers.contains(key)) tried.add(key);
+        prefs(context).edit().putString("auto_pick", brief(key)).apply();
+        return AutoWay.pick(state, list, index);
+    }
+
+    private boolean save(OpenNodes choice) {
+        try { saved = OpenStore.save(context, saved, choice); }
+        catch (Exception failed) { return false; }
+        TunnelService.update(saved.state);
+        return true;
+    }
+
+    /**
+     * The person has changed something on a page, and the session has taken it over. That ends neither the search nor the
+     * watch, or a server that is lost later would not be replaced. Only another server, or none, is a choice of its own,
+     * and from now on it is the one to watch.
+     */
+    private void adopt(MainActivity app) {
+        if (app == null || app.store == null || MessageDigest.isEqual(saved.identity(), app.store.identity())) return;
+        OpenNodes next = app.store.state;
+        boolean same = next.mode == saved.state.mode && Objects.equals(next.picked, saved.state.picked);
+        if (!same && !TunnelService.openSession()) return; // update() ends the search
+        saved = app.store;
+        if (same) {
+            // Whatever a search in vain puts back must not take the new settings away.
+            try {
+                if (origin != null) origin = origin.mode == OpenNodes.Mode.PICKED ? AutoWay.pick(next, origin, origin.index()) : next.choose(origin.mode, null);
+            } catch (OpenNodes.Failure gone) { origin = next; }
+            return;
+        }
+        taken(next);
+    }
+
+    /** This choice of the person runs from now on. */
+    private void taken(OpenNodes next) {
+        clearWork();
+        origin = null;
+        shown(false);
+        TunnelService.hidden(context);
+        hid = next.mode != OpenNodes.Mode.ALONE && next.everything;
+        ownsSession = true;
+        search.watch(AutoWay.of(next));
+        applied = search.chosen();
+        remember("watch");
+        watchLimits(PEEK_MS);
+    }
+
+    /** Remembers that sites see the phone after a change that nobody has asked for, also for the next start of the phone. */
+    private void shown(boolean silently) { prefs(context).edit().putBoolean("shown", silently).apply(); }
+
+    /** A running session takes the choice over also without the window. Only the first start needs it, for the permission. */
+    private void apply(OpenNodes choice) {
+        MainActivity app = activity();
+        adopt(app);
+        if (!search.running()) return; // the person has chosen meanwhile
+        if (app == null ? !TunnelService.openSession() : app.starting()) {
+            pending = choice;
+            pendingWay = search.current();
+            return;
+        }
+        pending = null;
+        if (app != null && (app.store == null || !MessageDigest.isEqual(saved.identity(), app.store.identity()))
+                || ownsSession && !TunnelService.openSession() || !ownsSession && app != null && !app.idle()) {
+            ownsSession = false;
+            search.cancel();
+            return;
+        }
+        if (AutoWay.strange(search.current()) && !strangersAllowed()) {
+            search.finish("consent_required");
+            return;
+        }
+        if (app == null ? !save(choice) : !app.save(choice)) {
+            search.finish("not_saved");
+            return;
+        }
+        if (app != null) saved = app.store;
+        if (ownsSession && !TunnelService.openSession()) { // update() has ended it rather than go on without a key
+            ownsSession = false;
+            search.finish("stopped");
+            return;
+        }
+        applied = search.current();
+        ownsSession = true;
+        denied = false;
+        if (hid && choice.mode == OpenNodes.Mode.ALONE) {
+            hid = false;
+            shown(true);
+            TunnelService.visible(context);
+        }
+        if (app == null) return;
+        if (app.idle()) app.connect(); // save() already handed a running session the new choice
+        if (asking(app)) paused = SystemClock.elapsedRealtime();
+        else if (app.idle()) search.finish("stopped");
+    }
+
+    /**
+     * What is here is tested at once, while fresh lists are on their way: the last list, the servers that came with the app
+     * and those of an earlier search. The person waits for a download only when all of them are silent.
+     */
+    @Override public void collect() {
+        cancelDownload();
+        if (search.current() == Way.PUBLIC) {
+            cancelCheck();
+            pending = null;
+            applied = null;
+        }
+        judge();
+        candidates = null;
+        furthest = false;
+        Known.stop(); // its download asks for the same lists
+        OpenNodes state = saved.state;
+        hunted = wanted(context, state);
+        stage = 0;
+        if (hunted != null) {
+            portion(true);
+            return;
+        }
+        AutoWay run = search;
+        Look.Download task = downloading = new Look.Download(context, state, 30_000, null);
+        new Thread(() -> {
+            ReserveKeeper.sow(context);
+            OpenNodes old = Known.merge(Known.all(context), AutoWay.candidates(state, true));
+            main.post(() -> {
+                if (downloading != task || run != search) return;
+                boolean some = there(old).nodes.stream().anyMatch(this::waits);
+                // A detour gives way to a fresh server only. An old list says that nothing can be downloaded yet.
+                if (some && (!run.quiet() || Known.fresh(context, 60 * 60_000L))) {
+                    downloading = null;
+                    found(old);
+                    if (!Known.fresh(context, 60 * 60_000L) && search == run && search.current() == Way.PUBLIC) download(false);
+                } else download(true);
+            });
+        }, "public-lists").start();
+    }
+
+    /**
+     * The next servers of the chosen country. A tapped one comes first, then those that have shown this country, then a
+     * portion from the lists, which are read before when they are old. A later search goes on behind that portion.
+     */
+    private void portion(boolean first) {
+        String code = hunted, only = tapped;
+        tapped = null;
+        int step = only != null ? -1 : stage++;
+        if (step > 1) {
+            search.fail("no_key");
+            return;
+        }
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        long now = SystemClock.elapsedRealtime();
+        if (!Objects.equals(askedIn, network) || now - askedAt > ASKED_MS) ASKED.clear(); // another network may let others through
+        askedIn = network;
+        askedAt = now;
+        Set<String> skip = new HashSet<>(asked());
+        skip.addAll(silent);
+        skip.addAll(tried);
+        if (avoid != null) skip.add(avoid);
+        AutoWay run = search;
+        Queue.Sight seen = sight;
+        OpenNodes state = saved.state;
+        // While a server carries the traffic it may bring the lists too, and for a hidden address nothing else may.
+        Look.Download task = downloading = new Look.Download(context, state, READ_MS, null);
+        if (ownsSession && TunnelService.health.state == Health.State.CONNECTED && state.index() >= 0) task.through(state.nodes.get(state.index()), state.hide);
+        new Thread(() -> {
+            java.util.List<OpenNodes.Node> found = Known.proven(context, code);
+            if (step < 0) found.removeIf(node -> !node.key.equals(only));
+            else if (step == 0) found.removeIf(node -> skip.contains(node.key));
+            else {
+                if (Known.old(context)) {
+                    main.post(() -> {
+                        if (downloading != task) return;
+                        reading = true;
+                        refresh();
+                    });
+                    Known.gather(context, task, () -> downloading == task && strangers(context));
+                }
+                found = Known.there(context, code, Known.PORTION, node -> skip.contains(node.key), seen);
+                // Every one has had its turn, so the first ones get another.
+                if (found.isEmpty()) found = Known.there(context, code, Known.PORTION, node -> silent.contains(node.key) || node.key.equals(avoid), seen);
+            }
+            OpenNodes some = OpenNodes.strangers(found);
+            main.post(() -> {
+                if (downloading != task || run != search || !strangersAllowed()) return;
+                downloading = null;
+                reading = false;
+                if (step == 1) for (OpenNodes.Node node : some.nodes) asked().remove(node.key);
+                if (some.nodes.isEmpty() && step < 1) portion(first);
+                else {
+                    candidates = some;
+                    if (first) search.collected(some.nodes.size());
+                    else if (search.current() == Way.PUBLIC && applied == null && pending == null) check(some, true);
+                }
+                refresh();
+            });
+        }, "public-lists").start();
+    }
+
+    /** Lists that have not been read in this hour. `first`: nothing is here, so the search has not begun to test yet. */
+    private void download(boolean first) {
+        OpenNodes state = saved.state;
+        boolean restricted = limited();
+        AutoWay run = search;
+        // Under limits a list seldom arrives, and the person waits for the reason.
+        Look.Download task = downloading = new Look.Download(context, state, restricted ? 12_000 : 25_000, null);
+        new Thread(() -> {
+            boolean more = Known.more(context, restricted);
+            OpenNodes fresh = Known.renew(context, restricted, task, () -> downloading == task && strangers(context));
+            OpenNodes all = Known.merge(Known.all(context), AutoWay.candidates(state, true));
+            main.post(() -> {
+                if (downloading != task || run != search || !strangersAllowed()) return;
+                furthest = !more || fresh.nodes.isEmpty(); // a host that has just failed is not asked again in this search
+                boolean wait = hungry;
+                hungry = false;
+                if (first) {
+                    found(run.quiet() && !Known.fresh(context, 60 * 60_000L) ? OpenNodes.EMPTY : all);
+                    return;
+                }
+                downloading = null;
+                candidates = all;
+                if (search.current() != Way.PUBLIC || applied != null || pending != null) return;
+                OpenNodes better = there(fresh).only(this::waits);
+                if (!better.nodes.isEmpty()) { // more of them live than of the old ones that are being tested
+                    if (search.share() > .4) search.patient();
+                    cancelCheck();
+                    check(better, true);
+                } else if (wait) further();
+            });
+        }, "public-lists").start();
+    }
+
+    /** Every server of the last test is silent. Others that are here come next, then other lists, then another way. */
+    private void further() {
+        if (hunted != null) {
+            portion(false);
+            refresh();
+            return;
+        }
+        OpenNodes rest = there(candidates).only(this::waits);
+        if (!rest.nodes.isEmpty()) check(rest, true);
+        else if (downloading != null) hungry = true;
+        else if (furthest) search.fail("no_key");
+        else {
+            furthest = true; // unless the lists say otherwise
+            download(false);
+            hungry = true;
+        }
+        refresh();
+    }
+
+    private void found(OpenNodes list) {
+        downloading = null;
+        candidates = list;
+        search.collected(there(list).nodes.size());
+        refresh();
+    }
+
+    /** Whether a blocked site opens without a server at all. Until then the traffic stays closed rather than show the address. */
+    private void trial(OpenNodes choice) {
+        AutoWay run = search;
+        checking = new CoreSession(context, choice, null, context.getSystemService(ConnectivityManager.class).getActiveNetwork(),
+            SystemClock.elapsedRealtime() + 35_000, report -> { }, null, result -> {
+                checking = null;
+                if (run != search || run.current() != Way.WITHOUT_SERVER) return;
+                if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails"); // the person may have left the page meanwhile
+                else if (denied || TunnelService.health.state != Health.State.CONNECTED) apply(choice); // else a server has come back
+                changed();
+            });
+        new Thread(checking, "test-bypass").start();
+    }
+
+    private Runnable settleFor = () -> { };
+
+    /** A probe only identifies a candidate. The session still has to open a page through it. `more`: others may follow. */
+    private void check(OpenNodes all, boolean more) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        Network network = networks.getActiveNetwork();
+        if (!CoreSession.current(networks, network, false)) {
+            search.finish("vpn".equals(Look.link(context)) ? "vpn_is_on" : "no_network");
+            refresh();
+            return;
+        }
+        if (all.nodes.isEmpty()) {
+            if (hunted != null && more) further();
+            else search.fail("no_key");
+            return;
+        }
+        Way way = search.current();
+        AutoWay run = search;
+        all = suited(all, needed(context, saved.state));
+        if (way != Way.PUBLIC) {
+            check(all, way, network, more);
+            return;
+        }
+        // What the network was seen to close since the last test decides the order.
+        Queue.Sight now = sight;
+        Object mine = sorting = new Object();
+        if (hunted != null) { // it has an order of its own
+            check(all, way, network, more);
+            return;
+        }
+        OpenNodes list = all;
+        new Thread(() -> {
+            OpenNodes some = Known.ordered(context, list, now);
+            OpenNodes wave = some.nodes.size() <= WAVE ? some : OpenNodes.strangers(some.nodes.subList(0, WAVE));
+            main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
+        }, "test-keys").start();
+    }
+
+    private void check(OpenNodes list, Way way, Network network, boolean more) {
+        sorting = null;
+        boolean strange = AutoWay.strange(way);
+        Set<String> services = needed(context, saved.state);
+        boolean asks = strange || !services.isEmpty(); // a free server has to open sites that are often blocked, and what is wanted
+        total = list.nodes.size();
+        String wanted = strange ? wanted(context, saved.state) : null; // then a server counts only when sites see this country behind it
+        Known.Shown shown = new Known.Shown(context, list);
+        int[] cut = {-1}, sure = {-1}; // the best server through which no page loads, and the best one of a country
+        Set<OpenNodes.Node> alive = new java.util.LinkedHashSet<>(); // those through which one may
+        CoreSession[] mine = {null};
+        CoreSession run = mine[0] = checking = new CoreSession(context, list, null, network, SystemClock.elapsedRealtime() + (asks ? 110_000 : 80_000), report -> {
+            if (report.slow) search.patient();
+            search.tick();
+            if (search.current() != way || checking != mine[0]) {
+                refresh();
+                return;
+            }
+            done = report.delays.size();
+            if (strange) shown.look(report);
+            int best = -1, delay = Integer.MAX_VALUE, spare = -1, second = Integer.MAX_VALUE;
+            for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
+                if (row.getKey() >= list.nodes.size()) continue;
+                Known.measured(list.nodes.get(row.getKey()).key, row.getValue());
+                if (strange && row.getValue() <= 0) {
+                    silent.add(list.nodes.get(row.getKey()).key);
+                    dead.add(list.nodes.get(row.getKey()).key);
+                }
+                if (wanted != null && !report.stands(row.getKey(), wanted)) {
+                    silent.add(list.nodes.get(row.getKey()).key);
+                    if (hunted != null) asked().add(list.nodes.get(row.getKey()).key);
+                    continue;
+                }
+                if (row.getValue() <= 0) continue;
+                // No page of proof comes through a server that stops halfway. It is better than none, unless something is wanted of it.
+                boolean halfway = strange && report.cuts.contains(row.getKey());
+                if (asks && !report.passed.contains(row.getKey()) && !(halfway && services.isEmpty())) continue;
+                // The order of the reserve says more than a delay: approved addresses are its first ones.
+                int rank = way == Way.RESERVE ? row.getKey() : row.getValue();
+                if (halfway) {
+                    if (rank < second) {
+                        spare = row.getKey();
+                        second = rank;
+                    }
+                } else {
+                    alive.add(list.nodes.get(row.getKey()));
+                    if (rank < delay) {
+                        best = row.getKey();
+                        delay = rank;
+                    }
+                }
+            }
+            if (best < 0 && spare >= 0) {
+                // It has to do only when no better one answers soon.
+                if (cut[0] < 0) main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, cut[0]); }, CUT_MS);
+                cut[0] = spare;
+                sight = new Queue.Sight(sight.noDatagrams, true);
+            }
+            if (best >= 0) {
+                if (strange) ReserveKeeper.alive(context, alive);
+                if (wanted == null) take(list, best);
+                else { // a moment more brings others of this country, for the day when this one stops
+                    if (sure[0] < 0) {
+                        main.removeCallbacks(settleFor);
+                        main.postDelayed(settleFor = () -> { if (checking == mine[0] && search.current() == way) take(list, sure[0]); }, MORE_MS);
+                    }
+                    sure[0] = best;
+                }
+            }
+            refresh();
+        }, null, result -> {
+            if (checking != mine[0]) return;
+            checking = null;
+            // They all had their turn. A core that could not start names none of them, and one that is refused by a service
+            // answers: both would come back at once and for ever.
+            if (strange) for (OpenNodes.Node node : list.nodes) silent.add(node.key);
+            if (strange) shown.end();
+            if (sure[0] >= 0 && search.current() == way) take(list, sure[0]);
+            else if (cut[0] >= 0 && search.current() == way) take(list, cut[0]);
+            else if (more && way == Way.PUBLIC && search.current() == way) further();
+            else search.fail("no_key");
+            refresh();
+        });
+        if (strange) run.whole();
+        if (asks) {
+            Map<String, Object> question = ServiceDesk.catalog(context).question(services);
+            question.put("Proof", strange);
+            run.needs(question);
+        }
+        if (wanted != null) run.places();
+        new Thread(run, "test-keys").start();
+    }
+
+    private void take(OpenNodes list, int index) {
+        main.removeCallbacks(settleFor);
+        if (checking != null) checking.cancel();
+        checking = null;
+        Set<String> services = needed(context, saved.state);
+        if (!services.isEmpty()) ServiceDesk.works(list.nodes.get(index).key, services);
+        try { apply(pinned(list, index)); }
+        catch (OpenNodes.Failure invalid) { search.fail(invalid.code); }
+    }
+
+    /** Without servers in countries that the services leave out, as long as there are others. */
+    private OpenNodes suited(OpenNodes list, Set<String> services) {
+        if (services.isEmpty()) return list;
+        Services catalog = ServiceDesk.catalog(context);
+        OpenNodes rest = list.only(node -> !catalog.outside(services, Known.place(context, node)));
+        return rest.nodes.isEmpty() ? list : rest;
+    }
+}

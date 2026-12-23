@@ -19,6 +19,10 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.SeekableByteChannel;
 import java.util.List;
 import java.util.UUID;
+import org.proxyworkbench.vpn.servers.Handoff;
+import org.proxyworkbench.vpn.servers.LocalPage;
+import org.proxyworkbench.vpn.update.ApkFiles;
+import org.proxyworkbench.vpn.update.Updates;
 
 /**
  * Read-only files for the system window "Share" and for the installer. Another app sees one file only
@@ -36,25 +40,25 @@ public final class ShareFiles extends ContentProvider {
     }
 
     /** The APK of this app under the name of a release. */
-    static Uri app(Context context, String version) {
+    public static Uri app(Context context, String version) {
         return address(context).appendPath("app").appendPath(Updates.fileName(version)).build();
     }
 
     /** An empty file for something to share. Files older than an hour are removed first. */
-    static File create(Context context, String name) throws IOException {
+    public static File create(Context context, String name) throws IOException {
         clean(context, KEEP_MS);
         File place = new File(folder(context), UUID.randomUUID().toString());
         if (!name.matches("[A-Za-z0-9._-]{1,100}") || !place.mkdirs()) throw new IOException();
         return new File(place, name);
     }
 
-    static Uri save(Context context, String name, byte[] content) throws IOException {
+    public static Uri save(Context context, String name, byte[] content) throws IOException {
         File file = create(context, name);
         try (FileOutputStream stream = new FileOutputStream(file)) { stream.write(content); }
         return uri(context, file);
     }
 
-    static Uri uri(Context context, File file) {
+    public static Uri uri(Context context, File file) {
         return address(context).appendPath("out").appendPath(file.getParentFile().getName()).appendPath(file.getName()).build();
     }
 
@@ -87,7 +91,7 @@ public final class ShareFiles extends ContentProvider {
     }
 
     /** The system window with one file. The chosen app may read it until this app is closed. */
-    static Intent share(Uri file, String type, String title) {
+    public static Intent share(Uri file, String type, String title) {
         Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, file)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         send.setClipData(android.content.ClipData.newRawUri(null, file));

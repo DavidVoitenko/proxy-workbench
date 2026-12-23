@@ -113,7 +113,7 @@ SSL_CERT_FILE="$PWD/company-ca.pem" curl -q --proto '=https' --max-time 10 \
 к `company-ca.pem`. Это особенно важно для `git -C` и процессов, которые
 меняют рабочий каталог. Не загружайте весь `session.env` в текущую оболочку.
 
-В тесте `tests.test_corporate_bundle_tools` адрес всегда находится на
+В тесте `tests.base.test_corporate_bundle_tools` адрес всегда находится на
 `127.0.0.1`. Тест создаёт временные CA и HTTPS-сервис, формирует пакет
 через `corporate-chain live`, переносит его в каталог с пробелами и
 передаёт каждому процессу только его строку из `session.env`.

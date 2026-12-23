@@ -5,7 +5,7 @@
     python packaging/readme/build.py --check --strict   also fail when a translation is incomplete
     python packaging/readme/build.py --missing          list the strings each language still needs
 
-Each fact has one place: the version is in proxy_workbench/branding.py, links,
+Each fact has one place: the version is in proxy_workbench/base/branding.py, links,
 languages and downloads are in common.yml, text is in <language>.yml with en.yml
 as the reference. A string that a language does not have yet appears in English.
 """
@@ -17,9 +17,9 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from proxy_workbench.branding import PRODUCT_VERSION
-from proxy_workbench.release_provenance import asset_names
-from proxy_workbench.workspace_yaml import loads_yaml
+from proxy_workbench.base.branding import PRODUCT_VERSION
+from proxy_workbench.delivery.release_provenance import asset_names
+from proxy_workbench.workspace.yaml import loads_yaml
 
 
 HERE = Path(__file__).resolve().parent

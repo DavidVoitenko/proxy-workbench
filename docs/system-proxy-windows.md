@@ -1,6 +1,6 @@
 # Windows manual proxy adapter
 
-`proxy_workbench.system_proxy_windows.Operations()` implements the
+`proxy_workbench.network.system_proxy_windows.Operations()` implements the
 [`Switch` recovery contract](system-proxy.md). Construction does no I/O.
 Use it through `Switch`, which requires explicit consent, checks gateway
 readiness and maintains the recovery journal. The adapter does not grant
@@ -68,7 +68,7 @@ that can contain a password or a token.
 
 ## Transactions and recovery
 
-`read()` returns the [snapshot](../proxy_workbench/system_proxy.py) for the
+`read()` returns the [snapshot](../proxy_workbench/network/system_proxy.py) for the
 current SID and LAN connection. `compare_exchange(expected, replacement)`
 rereads the fields and guards using [transacted registry handles](https://learn.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regopenkeytransactedw).
 A pre-write mismatch returns false. Errors raise a fixed-code exception.
@@ -90,7 +90,7 @@ another program has changed, whatever their format: `none`, `saved` or
 
 ## Test coverage
 
-`python -m unittest tests.test_system_proxy tests.test_system_proxy_windows136 tests.test_system_proxy_windows_detect`
+`python -m unittest tests.network.test_system_proxy tests.network.test_system_proxy_windows136 tests.network.test_system_proxy_windows_detect`
 uses synthetic registry handles and WinINet responses. The tests cover
 omitted fields, conflicts, failed writes and failures after a commit.
 `test_system_proxy_windows_detect` ends the process after every single write

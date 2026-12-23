@@ -24,7 +24,8 @@ sys.path[:0] = [str(ROOT / 'packaging'), str(ROOT)]
 import build_portable as portable
 import offline_index
 import verify_wheel
-from proxy_workbench import __version__, portable_verify as manifest, portable_wheels as wheels
+from proxy_workbench import __version__
+from proxy_workbench.delivery import portable_verify as manifest, portable_wheels as wheels
 
 LAUNCHER = 'embedded_launcher.py'
 MAX_FILES = 16384
@@ -186,7 +187,7 @@ def build(*, runtime, runtime_sha256, wheel, wheel_sha256, wheelhouse, lock_sha2
     verify_wheel.verify(io.BytesIO(app))
     dependencies = _dependencies(wheelhouse, lock_sha256, roots)
     _install(files, {wheel.name: app, **dependencies}, wheel.name)
-    if 'Lib/proxy_workbench/portable_profile.py' not in files:
+    if 'Lib/proxy_workbench/desktop/updates/portable_profile.py' not in files:
         raise ValueError('missing portable profile support')
     files[portable.MARKER] = portable._marker_bytes(0)
     files[LAUNCHER] = wheels._read(ROOT / 'packaging' / LAUNCHER, wheels.MAX_TEXT)

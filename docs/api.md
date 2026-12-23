@@ -1801,7 +1801,7 @@ detected. Publish with `exportsvc.publish`: it replaces the pointer
 atomically. On a local synthetic set of 2,000 rows, one reader's check
 dropped from about 70 µs to about 22 µs. With eight concurrent readers,
 throughput rose from about 4,000 to about 14,000 checks per second.
-`tests/test_publication_cost.py` checks the number of parses and loads.
+`tests/proxies/export/test_publication_cost.py` checks the number of parses and loads.
 
 ### List stable proxies
 
@@ -2058,6 +2058,6 @@ publication before taking a shortcut. Otherwise it checks access by
 group or by row. A malformed collection identifier in a legacy file is treated as
 unknown. It never grants access to a restricted key.
 
-`tests/test_filtered_page_cost.py` follows cursors over loopback and
+`tests/web/api/test_filtered_page_cost.py` follows cursors over loopback and
 checks items, totals, order, scope, expiry and a publication change.
 It measures access to result fields separately from the numeric scan.

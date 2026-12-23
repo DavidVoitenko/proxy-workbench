@@ -1,6 +1,6 @@
 # Trusted networks, sleep and Wi-Fi login pages
 
-`proxy_workbench.trusted_networks` decides whether the supervisor may enable
+`proxy_workbench.network.trusted_networks` decides whether the supervisor may enable
 an **already approved** local profile on the current network, and whether it
 may turn the VPN off. The policy tracker never applies a setting, changes a
 route, starts a core, approves a profile or opens a socket. Each answer has
@@ -295,7 +295,7 @@ during a portal pause and local test sign-in, the same port resumed,
 served the second unfamiliar network, paused at home and resumed away.
 The byte balance stayed unchanged during the pauses. Stopping the
 gateway prevented another return. A separate run used three trusted
-networks, two assigned exits and a home pause. The [offline checks](../tests/test_roam323_wifi.py)
+networks, two assigned exits and a home pause. The [offline checks](../tests/network/test_roam323_wifi.py)
 also cover the narrower choice and missed reconnection signals.
 
 ### Return on mobile data and pause at home on Linux

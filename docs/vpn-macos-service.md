@@ -333,7 +333,7 @@ Mihomo 1.19.35 accepted both default-route variants in offline syntax
 checks. For each, the CLI generated both files and Apple's `plutil -lint`
 accepted the property list.
 The ordinary CLI, Rust control and service paths were tested together with
-private fixtures and simulated OS responses. [These tests](../tests/test_macguard155.py)
+private fixtures and simulated OS responses. [These tests](../tests/vpn/macos/test_macguard155.py)
 cover approval, mismatched signatures, changed installations, stale starts,
 remaining core processes, refused releases and recovery after a lost reply.
 The real signed pair, terminal interaction, system job, PF, network changes,

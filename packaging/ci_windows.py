@@ -10,8 +10,8 @@ import tempfile
 import build_portable as kit
 from build_windows import iscc_path, require_windows
 from package_managers import ISS_PATH, installer_facts, windows_release
-from proxy_workbench import desktop
-from proxy_workbench.branding import PRODUCT_VERSION
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.base.branding import PRODUCT_VERSION
 from verify_delivery import CheckError, child_environment, stop, verify_service_catalog, wait_for_gui_page
 
 

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from split_tun import ROOT, CheckFailed, disposable, finish, prepare_core, require, run_tests
 
 CORE_DATA = 'PROXY_WORKBENCH_TEST_WINDOWS_CORE_DATA'
-WINDOWS_TESTS = ('tests.test_winapp210.NativeWindowsRoute', 'tests.test_winroute157.NativeWindowsLaunch')
+WINDOWS_TESTS = ('tests.vpn.test_winapp210.NativeWindowsRoute', 'tests.vpn.windows.test_winroute157.NativeWindowsLaunch')
 MACOS_RELEASE = '26'
 
 

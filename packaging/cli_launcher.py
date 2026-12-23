@@ -33,7 +33,7 @@ if __name__ == '__main__' and sys.platform == 'win32' and getattr(sys, 'frozen',
         raise SystemExit(frozen_main(sys.argv[2:]))
 
     # Pin a marked portable profile before normal standalone commands run.
-    from proxy_workbench.portable_profile import prepare_windows
+    from proxy_workbench.desktop.updates.portable_profile import prepare_windows
     result = prepare_windows(sys.argv[1:])
     if result is not None:
         raise SystemExit(result)

@@ -15,7 +15,7 @@ Gracias por ayudar. Agradecemos los informes de errores, nuevas fuentes pública
 
 1. Elija un issue con la etiqueta [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) y deje un comentario para que nadie más empiece la misma tarea. Cada issue indica los archivos afectados y cómo comprobar el resultado.
 2. Haga un fork del repositorio y siga las instrucciones de [Preparar el entorno de desarrollo](#preparar-el-entorno-de-desarrollo).
-3. Haga el cambio y ejecute las pruebas indicadas en el issue, por ejemplo `python -m unittest tests.test_feature_map`. Antes de abrir la solicitud de cambios, ejecute toda la batería con `python packaging/run_tests.py` si puede.
+3. Haga el cambio y ejecute las pruebas indicadas en el issue, por ejemplo `python -m unittest tests.project.test_feature_map`. Antes de abrir la solicitud de cambios, ejecute toda la batería con `python packaging/run_tests.py` si puede.
 4. Abra una solicitud de cambios. Explique qué ve la persona usuaria antes y después e indique el número del issue (`Fixes #123`).
 
 Puede hacer preguntas en el propio issue o en [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). Puede escribir en ruso o en inglés.
@@ -68,9 +68,9 @@ node --check proxy_workbench/ui/app.js
 
 Durante el descubrimiento y la ejecución de las pruebas, el ejecutor limita las conexiones de Python y las consultas DNS a la interfaz local. Cualquier intento externo hace que la ejecución falle, aunque la aplicación capture la excepción. Los procesos secundarios de Python que hereden el entorno del ejecutor y carguen `sitecustomize` usan la misma protección. Otros ejecutables, incluido Node, necesitan sus propios datos locales. Para comprobar todo el árbol de procesos sin conexión, use el aislamiento de red del sistema operativo.
 
-Las pruebas normales de la pasarela usan una interfaz simulada y comprueban la dirección de enlace solicitada mientras el servidor escucha en la interfaz local. Para comprobar una interfaz privada real de la red local de confianza, ejecute por separado `python -m unittest tests.live_lan.LiveLanRecipeTests`. Abre brevemente un servidor autenticado en la interfaz elegida e indica que se omite la prueba si no encuentra una interfaz privada.
+Las pruebas normales de la pasarela usan una interfaz simulada y comprueban la dirección de enlace solicitada mientras el servidor escucha en la interfaz local. Para comprobar una interfaz privada real de la red local de confianza, ejecute por separado `python -m unittest tests.support.live_lan.LiveLanRecipeTests`. Abre brevemente un servidor autenticado en la interfaz elegida e indica que se omite la prueba si no encuentra una interfaz privada.
 
-Si cambia la API de control, actualice a la vez las rutas correspondientes y el [documento OpenAPI incluido en el paquete](proxy_workbench/openapi.json). Compruebe la API con `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. La prueba de carga opcional de la API funciona en macOS y Linux: `python -m tests.soak_api --seconds 900`.
+Si cambia la API de control, actualice a la vez las rutas correspondientes y el [documento OpenAPI incluido en el paquete](proxy_workbench/openapi.json). Compruebe la API con `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. La prueba de carga opcional de la API funciona en macOS y Linux: `python -m tests.support.soak_api --seconds 900`.
 
 ## Solicitudes de cambios
 

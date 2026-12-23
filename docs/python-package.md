@@ -6,7 +6,7 @@ The local wheel contains the CLI, browser interface, language packs, privacy gui
 
 Start from a clean checkout with no previous build directory. Use an empty output directory. Setuptools includes only the named package data in `pyproject.toml`. The wheel verifier, the frozen programs, the AppImage and the OpenWrt package read the same list through `packaging/package_files.py`. The verifier rejects unexpected package data left over from earlier builds. It also requires every module of the checkout, even when the initial screen does not load it.
 
-A new Python module needs no list. Add a new data file to `package-data`, to `STATIC` in `proxy_workbench/portable_verify.py` and, for JSON, to `.dockerignore`. If the program reads one of its own modules as text, as it does to install the IPv6 prefix proxy on a server, add that module to `SCRIPTS` in `packaging/package_files.py`. `python -m unittest tests.test_package_files tests.test_publisher_build162` names whatever is missing.
+A new Python module needs no list. Add a new data file to `package-data`, to `STATIC` in `proxy_workbench/delivery/portable_verify.py` and, for JSON, to `.dockerignore`. If the program reads one of its own modules as text, as it does to install the IPv6 prefix proxy on a server, add that module to `SCRIPTS` in `packaging/package_files.py`. `python -m unittest tests.project.test_package_files tests.delivery.test_publisher_build162` names whatever is missing.
 
 ```sh
 python -m pip wheel --no-deps --wheel-dir dist .

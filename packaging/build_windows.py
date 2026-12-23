@@ -38,7 +38,8 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import desktop, vpn_distribution
+from proxy_workbench.desktop import host as desktop
+from proxy_workbench.vpn import distribution as vpn_distribution
 import build_portable
 from package_managers import CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, pe_info
 from release_manifest import ProvenanceError, build_manifest, write_manifest
@@ -374,7 +375,7 @@ def main(argv=None):
         parser.error('--portable-kit needs the final programs and their launch check')
     dist = Path(args.dist).resolve()
 
-    from proxy_workbench.branding import PRODUCT_VERSION
+    from proxy_workbench.base.branding import PRODUCT_VERSION
     kit_name, _ = build_portable.kit_names(PRODUCT_VERSION)
     if args.portable_kit and any(os.path.lexists(dist / name) for name in (kit_name, kit_name + '.sha256')):
         print(f'refusing to replace {kit_name}: choose a new output folder', file=sys.stderr)

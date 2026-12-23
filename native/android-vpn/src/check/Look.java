@@ -1,0 +1,406 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.check;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.DnsResolver;
+import android.net.LinkProperties;
+import android.net.LocalSocket;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.CancellationSignal;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.telephony.TelephonyManager;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.BiPredicate;
+import java.util.function.LongConsumer;
+import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.search.PublicLists;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.ProxyFinder;
+import org.proxyworkbench.vpn.session.CoreProcess;
+import org.proxyworkbench.vpn.session.CoreSession;
+import org.proxyworkbench.vpn.state.Json;
+import org.proxyworkbench.vpn.update.Updates;
+
+/**
+ * One question to the core about the network under the VPN, engine/look.go. Every socket is bound to
+ * the network that Android names now, so an answer never describes the tunnel of this app.
+ */
+public final class Look {
+    /** Runs on the main thread, and never after cancel(). */
+    public interface Answer<T> {
+        void done(T result);
+        /** no_network, vpn_is_on, network_changed, invalid_... or failed. */
+        void failed(String code);
+    }
+
+    interface Reader<T> { T read(Map<String, Object> answer); }
+
+    private static final int MAX_ANSWER = 1 << 20;
+    private static final long REST_MS = 5_000; // for the other lists after the first one. The person waits for a server
+    private final Context context;
+    private final ConnectivityManager networks;
+    private final Map<String, Object> request;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final CancellationSignal questions = new CancellationSignal();
+    private final CoreProcess core;
+    private OutputStream target;            // of a download
+    private LongConsumer progress;
+    private BiPredicate<Integer, byte[]> taken; // of several lists
+    private boolean every;                  // and all of them are wanted
+    private java.util.function.Consumer<Map<String, Object>> news; // of a search for proxies
+    private volatile boolean cancelled;
+    private Network network;
+    private long deadline;
+
+    private Look(Context context, String kind) {
+        this.context = context.getApplicationContext();
+        networks = context.getSystemService(ConnectivityManager.class);
+        core = new CoreProcess(context);
+        request = new LinkedHashMap<>();
+        request.put("Kind", kind);
+    }
+
+    public void cancel() {
+        cancelled = true;
+        questions.cancel();
+        core.kill();
+    }
+
+    // ---- The questions ----
+
+    /** Why a site does not open. `hasKeys` changes only the advice. */
+    public static Look site(Context context, String host, boolean hasKeys, Answer<SiteCheck> answer) {
+        Look look = new Look(context, "site");
+        look.request.put("Host", host);
+        look.request.put("Port", 443L);
+        look.request.put("Country", country(context));
+        look.request.put("HasNode", hasKeys);
+        return look.start(90_000, SiteCheck::new, answer);
+    }
+
+    /** What AI services say through `node`, or without one to this phone itself: codes by the names of the services. */
+    public static Look services(Context context, Map<String, Object> question, OpenNodes.Node node, Answer<Map<String, Object>> answer) {
+        Look look = new Look(context, "services");
+        look.request.putAll(question);
+        if (node != null) look.request.put("Nodes", java.util.Collections.singletonList(node.outbound()));
+        return look.start(90_000, codes -> codes, answer);
+    }
+
+    public static Look allowed(Context context, Answer<SiteCheck.Allowed> answer) {
+        Look look = new Look(context, "allowed");
+        look.request.put("Country", country(context));
+        return look.start(60_000, SiteCheck.Allowed::new, answer);
+    }
+
+    /** The answer is a link for the desktop. Its author asked about the network, so every VPN must be off. */
+    public static Look entry(Context context, EntryTask task, Answer<String> answer) {
+        Look look = new Look(context, "entry");
+        look.request.put("Task", task.request());
+        if (TunnelService.active >= 0 || TunnelService.starting()) {
+            look.main.post(() -> { if (!look.cancelled) answer.failed("vpn_is_on"); });
+            return look;
+        }
+        String link = link(context);
+        return look.start(4 * 60_000, seen -> task.answer(seen, link), answer);
+    }
+
+    /**
+     * Free proxies, ProxyFinder.search() or again(). `news` hears on the main thread what has come until now. With `carrier`
+     * everything goes through that server, or nothing at all.
+     */
+    public static Look proxies(Context context, Map<String, Object> task, OpenNodes state, OpenNodes.Node carrier,
+                        java.util.function.Consumer<Map<String, Object>> news, Answer<Map<String, Object>> answer) {
+        Look look = new Look(context, "proxies");
+        look.request.put("Proxies", task);
+        List<Object> nodes = new ArrayList<>();
+        if (carrier != null) nodes.add(carrier.outbound());
+        else for (OpenNodes.Node node : state.nodes) if (!state.strangers.contains(node.key)) nodes.add(node.outbound());
+        look.request.put("Nodes", nodes);
+        look.news = news;
+        return look.start((ProxyFinder.WAIT_S + 20) * 1000L, found -> found, answer);
+    }
+
+    /** Two letters of the mobile network, or an empty text. No permission is needed, and the core only picks a list by it. */
+    public static String country(Context context) {
+        TelephonyManager phone = context.getSystemService(TelephonyManager.class);
+        String code = phone == null ? "" : phone.getNetworkCountryIso();
+        return code != null && code.matches("[a-zA-Z]{2}") ? code.toUpperCase(Locale.ROOT) : "";
+    }
+
+    /**
+     * The country for the order of lists, in small letters. Without a mobile network the clock of the phone tells it. After
+     * a journey it may be wrong, so nothing else depends on it.
+     */
+    public static String region(Context context) {
+        String code = country(context);
+        if (code.isEmpty()) {
+            try { code = android.icu.util.TimeZone.getRegion(java.util.TimeZone.getDefault().getID()); }
+            catch (IllegalArgumentException unknown) { return ""; }
+        }
+        return code.matches("[A-Z]{2}") ? code.toLowerCase(Locale.ROOT) : "";
+    }
+
+    /** The network wants a sign-in on a page of its own first, as in hotels and trains. Android has found that out. */
+    public static boolean portal(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+            && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    /** What the phone uses now: mobile, wifi or other. Null without a network, "vpn" when a VPN of another app is on. */
+    public static String link(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return null;
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return "vpn";
+        return TunnelService.cellular(caps) ? "mobile" : caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "wifi" : "other";
+    }
+
+    /**
+     * Downloads through the core, which goes around a block by itself and then tries the given keys. The app
+     * is outside its own VPN, so its ordinary connections would stop at the same block. Blocks the thread.
+     */
+    public static final class Download implements Updates.Source, PublicLists.Network {
+        private final Context context;
+        private final OpenNodes keys;
+        private final LongConsumer progress;
+        private final long limitMs;
+        private volatile Look running;
+        private volatile boolean cancelled;
+        private OpenNodes.Node carrier;
+        private boolean only, every;
+
+        /** `progress` receives the bytes so far on the main thread, or is null. */
+        public Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
+            this.context = context;
+            this.keys = keys;
+            this.limitMs = limitMs;
+            this.progress = progress;
+        }
+
+        /**
+         * The server that carries the session now. It is asked first, so the other side sees its address and not the one of
+         * this phone. `alone`: when it fails, nothing else is tried, for a person whose address must stay hidden.
+         */
+        public Download through(OpenNodes.Node server, boolean alone) {
+            carrier = server;
+            only = alone;
+            return this;
+        }
+
+        /** All lists are wanted, so the first one does not end the wait for the others. */
+        public Download every() {
+            every = true;
+            return this;
+        }
+
+        public void cancel() {
+            cancelled = true;
+            Look look = running;
+            if (look != null) look.cancel();
+        }
+
+        private Map<String, Object> fetch(String address, long limit, boolean follow, OutputStream target) throws IOException {
+            Look look = new Look(context, "fetch");
+            Map<String, Object> task = new LinkedHashMap<>();
+            task.put("URL", address);
+            task.put("Limit", limit);
+            task.put("Follow", follow);
+            look.request.put("Fetch", task);
+            List<Object> nodes = new ArrayList<>();
+            if (carrier != null) {
+                task.put("Through", true);
+                if (only) task.put("Only", true);
+                nodes.add(carrier.outbound());
+            } else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key)) nodes.add(node.outbound());
+            look.request.put("Nodes", nodes);
+            look.target = target;
+            look.progress = progress;
+            running = look;
+            if (cancelled) throw new IOException();
+            // no_network and vpn_is_on keep their codes: another address would not help, and the person can do something.
+            try { return look.ask(limitMs); }
+            finally { running = null; }
+        }
+
+        @Override public String redirect(String address) throws IOException {
+            Object location = fetch(address, 1 << 20, false, null).get("location");
+            return location instanceof String && !((String) location).isEmpty() ? (String) location : null;
+        }
+
+        @Override public void download(String address, long limit, OutputStream target) throws IOException {
+            Map<String, Object> result = fetch(address, limit, true, target);
+            if ("too_large".equals(result.get("code"))) throw new OpenNodes.Failure("too_large");
+            if (!"".equals(result.get("code"))) throw new IOException();
+            if (!Long.valueOf(200).equals(result.get("status"))) throw new OpenNodes.Failure("subscription_refused");
+        }
+
+        /** The server of a stranger that carries the traffic now may bring lists of others, but nothing of the person. */
+        @Override public void gather(List<List<String>> lists, int limit, BiPredicate<Integer, byte[]> taken) throws IOException {
+            Look look = new Look(context, "lists");
+            Map<String, Object> task = new LinkedHashMap<>();
+            task.put("Lists", new ArrayList<Object>(lists));
+            task.put("Limit", (long) limit);
+            task.put("Wait", Math.max(1, limitMs / 1000 - 1)); // what has come by then is still told
+            task.put("Only", only);
+            look.request.put("Lists", task);
+            List<Object> nodes = new ArrayList<>();
+            if (carrier != null) nodes.add(carrier.outbound());
+            else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
+            look.request.put("Nodes", nodes);
+            look.taken = taken;
+            look.every = every;
+            running = look;
+            if (cancelled) throw new IOException();
+            try { look.ask(limitMs); }
+            finally { running = null; }
+        }
+
+        /** IPv4 addresses of names, from the encrypted resolvers first. Without an answer the name is missing. */
+        public Map<String, String> addresses(java.util.Collection<String> names) {
+            Look look = new Look(context, "names");
+            look.request.put("Names", new ArrayList<Object>(names));
+            Map<String, String> result = new LinkedHashMap<>();
+            running = look;
+            try {
+                if (!cancelled && !names.isEmpty())
+                    for (Map.Entry<String, Object> row : look.ask(45_000).entrySet()) result.put(row.getKey(), (String) row.getValue());
+            } catch (IOException | RuntimeException unavailable) { /* the names stay */ }
+            finally { running = null; }
+            return result;
+        }
+    }
+
+    // ---- The exchange ----
+
+    private <T> Look start(long limitMs, Reader<T> reader, Answer<T> answer) {
+        new Thread(() -> {
+            T result = null;
+            String code = "failed";
+            try { result = reader.read(ask(limitMs)); }
+            catch (OpenNodes.Failure failure) { code = failure.code; }
+            catch (IOException | RuntimeException broken) { /* No text of an exception reaches the log. */ }
+            T found = result;
+            String problem = code;
+            main.post(() -> {
+                if (cancelled) return;
+                if (found != null) answer.done(found);
+                else answer.failed(problem);
+            });
+        }, "look").start();
+        return this;
+    }
+
+    private boolean expired() { return cancelled || SystemClock.elapsedRealtime() >= deadline; }
+
+    private Map<String, Object> ask(long limitMs) throws IOException {
+        deadline = SystemClock.elapsedRealtime() + limitMs;
+        String link = link(context);
+        if (link == null || link.equals("vpn")) throw new OpenNodes.Failure(link == null ? "no_network" : "vpn_is_on");
+        network = networks.getActiveNetwork();
+        if (!CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("no_network");
+        List<Object> resolvers = new ArrayList<>();
+        LinkProperties properties = networks.getLinkProperties(network);
+        if (properties != null) for (InetAddress server : properties.getDnsServers())
+            if (!server.isLinkLocalAddress() && !server.isLoopbackAddress() && !server.isAnyLocalAddress()) resolvers.add(server.getHostAddress());
+        request.put("Resolvers", resolvers);
+        try (LocalSocket channel = core.launch()) {
+            channel.getOutputStream().write(frame((byte) 5, request));
+            DataInputStream input = new DataInputStream(channel.getInputStream());
+            long received = 0;
+            int at = 0;
+            ByteBuffer list = null;
+            while (!expired()) {
+                channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
+                int tag = input.read();
+                if (tag == 'B') {
+                    CoreProcess.bind(channel, networks, network, false, this::expired);
+                    continue;
+                }
+                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
+                int size = input.readInt();
+                if (size < 0 || size > MAX_ANSWER) break;
+                byte[] body = new byte[size];
+                input.readFully(body);
+                if (tag == 'R') return Json.read(new String(body, StandardCharsets.UTF_8));
+                if (tag == 'P') {
+                    Map<String, Object> told = Json.read(new String(body, StandardCharsets.UTF_8));
+                    main.post(() -> { if (!cancelled) news.accept(told); });
+                } else if (tag == 'D') {
+                    resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
+                } else if (tag == 'L') {
+                    Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
+                    at = (int) Json.number(head, "at");
+                    list = ByteBuffer.allocate((int) Math.min(8 << 20, Json.number(head, "size")));
+                } else if (taken != null) {
+                    if (list == null || list.remaining() < size) break;
+                    if (list.put(body).hasRemaining()) continue;
+                    if (cancelled || !taken.test(at, list.array())) return new LinkedHashMap<>();
+                    list = null;
+                    if (!every) deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
+                } else if (target != null) {
+                    target.write(body);
+                    long total = received += size;
+                    if (progress != null) main.post(() -> { if (!cancelled) progress.accept(total); });
+                }
+            }
+        } catch (IOException ended) {
+            if (taken != null && !cancelled) return new LinkedHashMap<>(); // the lists that have come are enough
+            // Lost in the middle of a search for proxies. A download goes on at its next address instead.
+            if (news != null && !cancelled && !CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
+            throw ended;
+        } catch (Exception unavailable) {
+            throw new IOException();
+        } finally {
+            questions.cancel();
+            core.end();
+        }
+        if (!CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
+        if (taken != null && !cancelled) return new LinkedHashMap<>();
+        throw new IOException();
+    }
+
+    private static byte[] frame(byte tag, Map<String, Object> value) {
+        byte[] body = Json.text(value).getBytes(StandardCharsets.US_ASCII);
+        return ByteBuffer.allocate(5 + body.length).put(tag).putInt(body.length).put(body).array();
+    }
+
+    /** Android answers as it answers any app: with the resolver of this network and Private DNS. */
+    private void resolve(LocalSocket channel, Map<String, Object> question) {
+        long id = Json.number(question, "id");
+        DnsResolver.getInstance().query(network, Json.string(question, "name"), DnsResolver.FLAG_EMPTY, Runnable::run, questions,
+            new DnsResolver.Callback<List<InetAddress>>() {
+                @Override public void onAnswer(List<InetAddress> found, int code) {
+                    List<Object> addresses = new ArrayList<>();
+                    for (InetAddress address : found) addresses.add(address.getHostAddress().replaceFirst("%.*$", ""));
+                    reply(channel, id, code == 3 ? "not_found" : code != 0 ? "dns_error" : addresses.isEmpty() ? "no_data" : "ok", addresses);
+                }
+                @Override public void onError(DnsResolver.DnsException error) { reply(channel, id, "dns_error", new ArrayList<>()); }
+            });
+    }
+
+    private void reply(LocalSocket channel, long id, String outcome, List<Object> addresses) {
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("id", id);
+        answer.put("outcome", outcome);
+        answer.put("addresses", addresses);
+        byte[] message = frame((byte) 'D', answer);
+        try { synchronized (channel) { if (!cancelled) channel.getOutputStream().write(message); } }
+        catch (IOException ended) { /* The core has its answer or is gone. */ }
+    }
+}

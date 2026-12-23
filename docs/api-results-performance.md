@@ -84,7 +84,7 @@ checksums matched for all 60 pairs, including the initial reads. Only
 the first input reused repeated measurements. Host load varied widely,
 so the small differences on the other two inputs are inconclusive.
 
-Run `python -B -m unittest tests.test_publication_replace177 tests.test_ranked_chunks170 tests.test_snapshot_stream164`
+Run `python -B -m unittest tests.proxies.export.test_publication_replace177 tests.web.api.test_ranked_chunks170 tests.proxies.export.test_snapshot_stream164`
 for four simultaneous clients, a complete replacement, sparse changes,
 expiry, malformed attempts, a damaged companion file and its repair.
 
@@ -140,7 +140,7 @@ to `ws.measurement` for zero-based row `i`. Add
 For the sparse input, change the prefix only at multiples of 1,000.
 Save both pointers and alternate them by atomic replacement.
 
-Run `python -B -m unittest tests.test_publication_projection179 tests.test_ranked_chunks170 tests.test_snapshot_reload160 tests.test_api_expiry_windows`
+Run `python -B -m unittest tests.web.api.test_publication_projection179 tests.web.api.test_ranked_chunks170 tests.proxies.export.test_snapshot_reload160 tests.web.api.test_api_expiry_windows`
 for both GET routes, field order, source ownership, malformed history,
 scope, expiration and clock rollback.
 
@@ -178,7 +178,7 @@ not represent a speedup for every publication.
 To reproduce the inputs, use the [two sets described below](#memory-and-time-compared-with-c37a9e2d).
 For the identical case write the second set twice without changing the address
 prefix. Keep the two original pointers and alternate them for each version.
-Run `python -B -m unittest tests.test_republication165` for expiry, metadata,
+Run `python -B -m unittest tests.proxies.export.test_republication165` for expiry, metadata,
 file corruption and reissue checks.
 
 ### When only some measurements change
@@ -220,7 +220,7 @@ same 16 KiB block size without the counters. All paired responses agreed
 by checksum, including the first load. Whole replacements can take
 longer and used up to about 3 MiB more peak process memory in this
 comparison. Reordering many rows can also limit reuse. Run
-`python -B -m unittest tests.test_ranked_chunks170 tests.test_republication165`
+`python -B -m unittest tests.web.api.test_ranked_chunks170 tests.proxies.export.test_republication165`
 to check sparse updates, hidden access metadata, expiry and repair.
 
 ### Memory and time compared with `c37a9e2d`
@@ -280,7 +280,7 @@ The servers took turns going first. Median wall time for the first
 `GET /proxies?country=DE&limit=16` was 675.4 ms before and 393.3 ms after.
 The responses matched apart from the elapsed age of each measurement.
 
-Run `python -B -m unittest tests.test_snapshot_stream164 tests.test_snapshot_reload160 tests.test_api_soak tests.test_publication_cost tests.test_api_expiry_windows tests.test_api_snapshot_projection`
+Run `python -B -m unittest tests.proxies.export.test_snapshot_stream164 tests.proxies.export.test_snapshot_reload160 tests.proxies.export.test_api_soak tests.proxies.export.test_publication_cost tests.web.api.test_api_expiry_windows tests.proxies.export.test_api_snapshot_projection`
 to check publication changes, corruption, expiry and concurrent readers.
 
 ## Resuming a saved job over HTTP
@@ -330,7 +330,7 @@ Dense pages with small inputs have little work to reuse. Timings depend on
 local load and the SQLite build.
 
 Run the loopback regression checks with
-`python -B -m unittest tests.test_saved_job_pages157 tests.test_job_stream169 tests.test_reads244 tests.test_api_pages196`.
+`python -B -m unittest tests.proxies.jobs.test_saved_job_pages157 tests.proxies.jobs.test_job_stream169 tests.proxies.jobs.test_reads244 tests.proxies.jobs.test_api_pages196`.
 They exercise changes between batches, concurrent writers, membership
 restoration, redaction, permissions and cursor reuse after a restart.
 
@@ -352,7 +352,7 @@ their order matched the original implementation.
 
 This comparison covers simultaneous reads of one unchanged snapshot.
 Different grants, changed data or expiration can prevent reuse. The
-[concurrency tests](../tests/test_parallel_batch155.py) cover those cases.
+[concurrency tests](../tests/proxies/own/search/test_parallel_batch155.py) cover those cases.
 
 ## Polling for addresses shared by private jobs
 
@@ -400,10 +400,10 @@ Host load varied. The first 200 without `stable_only` was similar in both
 versions. A queue with more finished items can spend more time ranking
 the results.
 
-Run `python -B -c "from tests.test_interpoll190 import benchmark; benchmark()"`
+Run `python -B -c "from tests.proxies.jobs.test_interpoll190 import benchmark; benchmark()"`
 for one run. Use `benchmark(dense=True)` for the last two rows. Copy the
-[same test module](../tests/test_interpoll190.py) to the baseline checkout
-for comparison. Run `python -B -m unittest tests.test_interpoll190 tests.test_servicecommon186`
+[same test module](../tests/proxies/jobs/test_interpoll190.py) to the baseline checkout
+for comparison. Run `python -B -m unittest tests.proxies.jobs.test_interpoll190 tests.proxies.own.search.test_servicecommon186`
 for changed inputs, concurrent writes, access changes, filters and expiry.
 
 ### First intersection after a write
@@ -441,7 +441,7 @@ claimed its next item and recorded a synthetic `unreachable` outcome.
 Every response showed the increased finished count and the same shared
 address. Results depend on local load and the queue layout.
 
-Run `python -B -m unittest tests.test_dsreload190 tests.test_interpoll190 tests.test_servicecommon186`
+Run `python -B -m unittest tests.web.api.test_dsreload190 tests.proxies.jobs.test_interpoll190 tests.proxies.own.search.test_servicecommon186`
 for progress writes, reordered pending items, distinct item IDs, missing
 access fields, deadlines, expiry and concurrent changes.
 
@@ -477,7 +477,7 @@ matched byte for byte. Timings depend on system load and queue contents.
 | 4 | 50 × 500 | 0 | 50 | 113.2 | 73.2 |
 | 1 | 50 × 500 | 50 | 0 | 153.4 | 135.7 |
 
-Run `python -B -m unittest tests.test_recovery_snapshot167 tests.test_watch_recovery166`
+Run `python -B -m unittest tests.proxies.jobs.test_recovery_snapshot167 tests.proxies.jobs.test_watch_recovery166`
 to check the number of reads, response equality, scope, changed rules, time
 boundaries and key revocation over loopback HTTP.
 
@@ -509,7 +509,7 @@ same transaction classifies those records without fetching them again by ID.
 A larger job uses the original streaming reader. The temporary records do
 not enter the per-key cache. No client option is required.
 
-[The loopback test](../tests/test_api_digest_batch174.py) uses two jobs
+[The loopback test](../tests/proxies/health/test_api_digest_batch174.py) uses two jobs
 with six entries each. It counted zero extra verdict reads on the first
 request and after changing a single record. Forcing the streaming path
 required twelve extra reads. The response and ETag matched in both modes.
@@ -566,7 +566,7 @@ for tree in "$before" . . "$before" "$before" .; do
 done
 ```
 
-Run `python -B -m unittest tests.test_api_digest_batch174 tests.test_api_digest170 tests.test_watch_jobs_digest171`
+Run `python -B -m unittest tests.proxies.health.test_api_digest_batch174 tests.proxies.health.test_api_digest170 tests.proxies.jobs.test_watch_jobs_digest171`
 for a second process writing the database, changed grants during a read,
 20 paused queues, cancellation, time boundaries and history updates.
 
@@ -587,7 +587,7 @@ Run this snippet with `python -B` from each checkout. It supplies the
 publication and the history membership in memory. HTTP, authentication,
 SQLite reads, publication parsing and JSON encoding are outside this timing.
 For the loopback tests with actual saved observations, run
-`python -B -m unittest tests.test_resultpages321 tests.test_stable245 tests.test_pools246`.
+`python -B -m unittest tests.web.api.test_resultpages321 tests.web.api.test_stable245 tests.web.api.test_pools246`.
 
 ```python
 from statistics import median

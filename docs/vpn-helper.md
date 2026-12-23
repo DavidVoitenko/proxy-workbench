@@ -285,7 +285,7 @@ both version fields and certificate checks. Both programs must have
 the approved Team ID. The service revalidates the files before each
 core invocation. The Desktop executable is never run by the helper.
 
-The [ordinary CLI](../proxy_workbench/vpn_macos_control.py) checks for
+The [ordinary CLI](../proxy_workbench/vpn/macos/control.py) checks for
 the protected file by metadata only. The administrator's `status`, `start`
 and `pf-arm` commands must match the pairing mode and, for a paired
 installation, the current launcher hash. The administrator controls the
@@ -697,10 +697,10 @@ stop retry and cleanup on drop. SHA-256 checks include standard single-block,
 padding-boundary and million-byte vectors. These checks are local and do
 not establish the security of an operator-supplied runtime.
 
-Run `python3 -m unittest tests.test_vpn_helper tests.test_helper_smoke tests.test_helper_confirm tests.test_helper_pair`
+Run `python3 -m unittest tests.native.test_vpn_helper tests.integrations.test_helper_smoke tests.project.test_helper_confirm tests.project.test_helper_pair`
 from the repository root. The first module runs `cargo test` and
 `cargo clippy -D warnings` for the workspace under
-`tests.offline_guard.offline_network()`. Cargo runs with `--offline --locked`,
+`tests.support.offline_guard.offline_network()`. Cargo runs with `--offline --locked`,
 an empty temporary `CARGO_HOME` and a temporary target directory. The test
 skips if Unix or Cargo is unavailable. It also checks that `Cargo.lock` lists
 only the two local packages and that `unsafe` appears only in the seam.
@@ -713,14 +713,14 @@ with the owner of a freshly created file. The suite also covers simulated peer
 identities, every truncation and a mutation of every byte, unauthorized
 operations, repeated attempts, expiry and missing EOF.
 
-The focused `tests.test_helper_confirm` module runs the Rust confirmation
+The focused `tests.project.test_helper_confirm` module runs the Rust confirmation
 tests with the same offline Cargo wrapper. Socket pairs exercise issued
 tokens, an altered revision, replay after a gate restart with the same ID
 and a different configured UID. Private test inputs simulate temporary
 source failure, short reads and zero bytes. A test moves the pending deadline
 to the present to exercise expiry without waiting 30 seconds.
 
-`tests.test_helper_pair` checks both sides of the protocol on real Unix
+`tests.project.test_helper_pair` checks both sides of the protocol on real Unix
 socket pairs in one process. It covers wrong identities, policy refusals,
 altered commands and revisions, malformed challenges, cancellation,
 disconnect, replay and missing EOF. These tests exercise the descriptor
@@ -792,7 +792,7 @@ privileged Python process, PF daemon, shell, elevation request or listener.
   administrative ownership is essential. PF readback and load are separate
   calls and cannot prevent a competing writer.
 
-On a Mac, run `python3 -m unittest tests.test_macpf204 tests.test_macguard155`
+On a Mac, run `python3 -m unittest tests.vpn.macos.test_macpf204 tests.vpn.macos.test_macguard155`
 with Cargo installed. These tests use the ordinary CLI, temporary files
 and a Rust test double for
 every system command and interface observation. This does not exercise a

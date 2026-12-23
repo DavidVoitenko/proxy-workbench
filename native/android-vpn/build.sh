@@ -43,12 +43,12 @@ export GOTOOLCHAIN=local CGO_ENABLED=0
 )
 # Classes without Android run on the JVM. The first import of an Android class takes a file off this list.
 plain=
-for file in src/*.java; do
+for file in $(find src -name '*.java' | sort); do
   if ! grep -Eq '^import android|android\.os\.|Context context|extends Screen' "$file"; then plain="$plain $file"; fi
 done
 # shellcheck disable=SC2086  # The names have no spaces.
-javac -encoding UTF-8 -d "$out/jvm" $plain tests/Texts.java tests/*Test.java
-for name in TextsTest OfferTest PoolTest RecoveryTest VpnRequestTest UsbProxyTest OpenNodesTest HealthTest AutoWayTest MomentTest ProxyLinesTest ReserveTest QueueTest AtlasTest CheckTest PhoneTest QrTest TraceTest ServicesTest ProxyFinderTest; do
+javac -encoding UTF-8 -d "$out/jvm" $plain $(find tests/unit -name '*.java')
+for name in state.TextsTest state.OfferTest servers.PoolTest session.RecoveryTest session.VpnRequestTest usb.UsbProxyTest servers.OpenNodesTest session.HealthTest search.AutoWayTest state.MomentTest servers.ProxyLinesTest search.ReserveTest search.QueueTest search.AtlasTest check.CheckTest state.PhoneTest qr.QrTest state.TraceTest check.ServicesTest servers.ProxyFinderTest; do
   PWB_SEEDS="$seeds" PWB_PROXY_LISTS="$out/proxy_lists.json" java -cp "$out/jvm" "org.proxyworkbench.vpn.$name"
 done
 
@@ -112,7 +112,7 @@ if sys.argv[3] == "test":
     tree.write(build/"AndroidManifest.xml", encoding="utf-8", xml_declaration=True)
 PY
 
-javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$out/android.jar" -d "$out/classes" src/*.java
+javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$out/android.jar" -d "$out/classes" $(find src -name '*.java')
 jar cf "$out/classes.jar" -C "$out/classes" .
 java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$out/android.jar" \
   --output "$out" "$out/classes.jar"

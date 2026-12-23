@@ -76,7 +76,7 @@ with requests_session() as session:
 
 A 403 is an access refusal; a 429 requests a pause. Stop the whole run on either, or on an unexpected challenge page even if it returns HTTP 200. Don't switch upstreams or turn on automatic retries.
 
-Connection reuse is normal: one Session can reuse a TCP connection. Neither a persistent connection nor a fresh one guarantees a particular IP. The goal here is one correctly routed request, not a new identity. In a trusted checkout with the optional clients and Chrome installed, `python -m tests.local_clients` sets up the local fixture and exercises all four clients.
+Connection reuse is normal: one Session can reuse a TCP connection. Neither a persistent connection nor a fresh one guarantees a particular IP. The goal here is one correctly routed request, not a new identity. In a trusted checkout with the optional clients and Chrome installed, `python -m tests.support.local_clients` sets up the local fixture and exercises all four clients.
 
 ## What address does my app connect to?
 

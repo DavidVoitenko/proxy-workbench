@@ -189,7 +189,7 @@ def crash(choice, data, before, victim):
 
 
 def hold(resolver, protocol, data):
-    from proxy_workbench import system_dns as dns, system_dns_apply as apply
+    from proxy_workbench.network.dns import system as dns, system_apply as apply
     switch, choice, helpers = apply.Switch(), dns.Choice.of(dns.load().resolvers[resolver], protocol), []
     start = switch._start_guard
 
@@ -202,7 +202,8 @@ def hold(resolver, protocol, data):
 
 
 def check():
-    from proxy_workbench import system_dns as dns, system_dns_apply as apply, vpn_distribution
+    from proxy_workbench.network.dns import system as dns, system_apply as apply
+    from proxy_workbench.vpn import distribution as vpn_distribution
     results, before = [], snapshot()
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder).resolve()

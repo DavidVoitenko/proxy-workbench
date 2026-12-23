@@ -1,6 +1,6 @@
 # Device grants for a private subscription
 
-`proxy_workbench.vpn_grants` issues, renews and revokes a token for each of
+`proxy_workbench.vpn.sharing.grants` issues, renews and revokes a token for each of
 the owner's devices. Each token is bound to selected personal accesses and
 their exact revisions. The module serves no requests and opens no sockets.
 The application's HTTP adapter calls it for every subscription request.

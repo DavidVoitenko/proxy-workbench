@@ -7,7 +7,7 @@
   'use strict';
   const PROJECT = 'https://github.com/DavidVoitenko/proxy-workbench', SHORT = PROJECT.replace('https://', '');
   // The QR code of PROJECT without its quiet zone, a row of modules in each number (33 of them, the first is the highest bit).
-  // tests/test_result_card.py compares it with unblock/share.py, which draws all other codes.
+  // tests/unblock/sharing/test_result_card.py compares it with unblock/share.py, which draws all other codes.
   const CODE = ('1fc39ba7f 1046f9c41 1751bcc5d 175b7155d 175da4a5d 1055f9141 1fd55557f 1624b00 17c5e807c 73a1726f 8f1245d6 ' +
     'd977199f 1c5247bb 1b33792e7 15ef064c6 1d80d3bfc c575a7b9 5901da6d dd7791b4 18142fcff cc39359b 1187a4a45 ' +
     '13ce711a2 15b464ffc 1253e05f0 19d2315 1fc635b56 105051b1f 1752469f9 175ef139b 17574a468 104897edc 1fdd4a7ea').split(' ').map(row => parseInt(row, 16));

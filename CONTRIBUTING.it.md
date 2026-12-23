@@ -15,7 +15,7 @@ Grazie per il tuo aiuto. Sono benvenute segnalazioni di bug, nuove fonti pubblic
 
 1. Scegli una issue con l’etichetta [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) e lascia un commento, così nessun altro inizierà lo stesso lavoro. Ogni issue indica i file interessati e come verificare il risultato.
 2. Crea un fork del repository e segui la guida [Configurare l’ambiente di sviluppo](#configurare-lambiente-di-sviluppo).
-3. Apporta la modifica ed esegui i test indicati nella issue, per esempio `python -m unittest tests.test_feature_map`. Prima di aprire la pull request, se puoi, esegui tutta la suite con `python packaging/run_tests.py`.
+3. Apporta la modifica ed esegui i test indicati nella issue, per esempio `python -m unittest tests.project.test_feature_map`. Prima di aprire la pull request, se puoi, esegui tutta la suite con `python packaging/run_tests.py`.
 4. Apri una pull request spiegando cosa vede l’utente prima e dopo la modifica e indicando il numero della issue (`Fixes #123`).
 
 Puoi fare domande nella issue o nelle [Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions). Va bene scrivere in russo o in inglese.
@@ -65,9 +65,9 @@ node --check proxy_workbench/ui/app.js
 
 Durante la ricerca e l’esecuzione dei test, il runner limita a loopback le chiamate Python a socket e DNS. Un tentativo esterno fa fallire l’esecuzione anche se l’applicazione intercetta l’eccezione. I processi Python figli che ereditano l’ambiente del runner e caricano `sitecustomize` usano lo stesso controllo. Gli altri eseguibili, compreso Node, hanno bisogno dei propri file di test locali. Per verificare offline l’intero albero dei processi, usa l’isolamento di rete del sistema operativo.
 
-I normali test del gateway usano un’interfaccia simulata e verificano l’indirizzo di bind richiesto mentre il listener serve loopback. Per provare una vera interfaccia LAN privata su una rete fidata, esegui separatamente `python -m unittest tests.live_lan.LiveLanRecipeTests`. Il test apre brevemente un listener autenticato sull’interfaccia scelta e segnala che viene saltato se non è disponibile un’interfaccia privata.
+I normali test del gateway usano un’interfaccia simulata e verificano l’indirizzo di bind richiesto mentre il listener serve loopback. Per provare una vera interfaccia LAN privata su una rete fidata, esegui separatamente `python -m unittest tests.support.live_lan.LiveLanRecipeTests`. Il test apre brevemente un listener autenticato sull’interfaccia scelta e segnala che viene saltato se non è disponibile un’interfaccia privata.
 
-Per le modifiche all’API di controllo, aggiorna insieme le route corrispondenti e il [documento OpenAPI incluso nel pacchetto](proxy_workbench/openapi.json). Verifica l’API con `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. Il test API facoltativo e prolungato si esegue su macOS e Linux con `python -m tests.soak_api --seconds 900`.
+Per le modifiche all’API di controllo, aggiorna insieme le route corrispondenti e il [documento OpenAPI incluso nel pacchetto](proxy_workbench/openapi.json). Verifica l’API con `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. Il test API facoltativo e prolungato si esegue su macOS e Linux con `python -m tests.support.soak_api --seconds 900`.
 
 ## Pull request
 

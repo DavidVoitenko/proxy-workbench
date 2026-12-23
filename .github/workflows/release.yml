@@ -79,7 +79,7 @@ jobs:
           python-version: '3.12'
       - name: Check tag matches product version
         run: |
-          version=$(python -c 'from proxy_workbench import branding; print(branding.PRODUCT_VERSION)')
+          version=$(python -c 'from proxy_workbench.base import branding; print(branding.PRODUCT_VERSION)')
           if [ "$TAG" != "v$version" ]; then
             echo "Tag $TAG does not match PRODUCT_VERSION $version" >&2
             exit 1
@@ -104,7 +104,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -eu
-          android=$(python -c 'import os; from proxy_workbench import release_provenance as rp; print("true" if rp.includes_android(os.environ["TAG"]) else "false")')
+          android=$(python -c 'import os; from proxy_workbench.delivery import release_provenance as rp; print("true" if rp.includes_android(os.environ["TAG"]) else "false")')
           if [ "$android" = "true" ]; then
             if [ "$TRUSTED" != "true" ] || [ "$REF" != "refs/tags/$TAG" ] || [ "$REF_NAME" != "$TAG" ]; then
               echo "Android release $TAG requires an owner-pushed tag on a github-hosted runner with the same triggering_actor and matching ref/version; manual workflow_dispatch cannot publish an incomplete release" >&2
@@ -121,7 +121,7 @@ jobs:
       - name: Select the packages of this version
         id: packages
         run: |
-          python -c 'import os; from proxy_workbench import release_provenance as rp; print("portable=" + str(rp.includes_portable(os.environ["TAG"])).lower())' >> "$GITHUB_OUTPUT"
+          python -c 'import os; from proxy_workbench.delivery import release_provenance as rp; print("portable=" + str(rp.includes_portable(os.environ["TAG"])).lower())' >> "$GITHUB_OUTPUT"
       # Four repository variables turn the public update keys on for every
       # official build. They hold no secret: the fingerprints catch a signing
       # seed pasted by mistake, because a seed looks exactly like a public key.
@@ -905,7 +905,7 @@ jobs:
       - name: Check Android tag matches product version
         run: |
           set -eu
-          version=$(python3 -c 'from proxy_workbench import branding; print(branding.PRODUCT_VERSION)')
+          version=$(python3 -c 'from proxy_workbench.base import branding; print(branding.PRODUCT_VERSION)')
           if [ "$TAG" != "v$version" ]; then
             echo "Tag $TAG does not match PRODUCT_VERSION $version" >&2
             exit 1

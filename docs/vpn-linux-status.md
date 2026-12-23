@@ -105,7 +105,7 @@ On failure, `ready` is false. Check `wait.reason` and the final observations.
 
 These are local observations only. They cannot establish uninterrupted
 protection, working DNS or access to the exit. `leak_evidence` stays
-`unknown`. The [offline wait tests](../tests/test_linux226.py) simulate
+`unknown`. The [offline wait tests](../tests/vpn/linux/test_linux226.py) simulate
 service changes, Wi-Fi loss and receipt timing without a live network.
 
 In an isolated Linux ARM64 guest with systemd, NetworkManager, Mihomo
@@ -187,7 +187,7 @@ records a supervisor check of the rules during recovery. A present-day
 administrator snapshot has its own fields below. Neither observes traffic
 throughout the interval. `leak_evidence` stays `unknown` because this command
 does no traffic capture. Use [independent observations](vpn-leaks.md) to
-investigate leaks. The [offline timeline tests](../tests/test_linux225.py)
+investigate leaks. The [offline timeline tests](../tests/vpn/linux/test_linux225.py)
 exercise the generated supervisor and CLI with simulated local replies.
 
 ## Verify a recent firewall snapshot
@@ -196,7 +196,7 @@ The optional check uses the administrator's reviewed installation as its
 trust anchor. During [installation](vpn-linux-tun.md#administrator-installation),
 compare the hashes of both rules files and `guard.sha256` with the original
 review. Keep all three root-owned, mode 0600. The administrator also reviews and
-installs the standalone [snapshot script](../proxy_workbench/vpn_linux_firewall.py)
+installs the standalone [snapshot script](../proxy_workbench/vpn/linux/firewall.py)
 in `/etc/proxy-workbench/vpn_linux_firewall.py`, root-owned, mode 0600.
 Use the same release as the status command. Do not execute code from an
 operator-writable checkout as root.
@@ -264,7 +264,7 @@ the core UID. Keep that UID dedicated to the service.
 
 In a disposable Debian ARM64 guest without an external network adapter, the
 administrator script and operator check matched the installed table. An extra
-drop rule produced `mismatch` and `ready: false`. The [offline tests](../tests/test_linux_firewall194.py)
+drop rule produced `mismatch` and `ready: false`. The [offline tests](../tests/vpn/linux/test_linux_firewall194.py)
 also cover extra permissions, changed endpoints and stale receipts.
 
 ## Exit codes and troubleshooting

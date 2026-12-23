@@ -106,7 +106,7 @@ listener. Stopping the session restored the original six values and
 removed the recovery journal. Only the earlier account check was seeded.
 This exercise did not change the Mac host or use the public internet.
 
-Run `python -m unittest tests.test_system_proxy_linux177` for the desktop
+Run `python -m unittest tests.network.test_system_proxy_linux177` for the desktop
 workflow with a simulated Gio tree, session bus identity and recovery pipe.
 The tests cover grouped writes, permission and mode failures, partial writes,
 conflicting edits, recovery after relaunch and watcher recovery.
@@ -120,7 +120,7 @@ abruptly, the watcher also restored those values, including the inherited
 shared-proxy setting, and cleared the journal. This did not exercise a
 graphical desktop or application traffic.
 
-For the other adapters, run `python -m unittest tests.test_system_proxy_gnome136`. The diagnostic
+For the other adapters, run `python -m unittest tests.network.test_system_proxy_gnome136`. The diagnostic
 test injects command results. The integration checks use temporary schemas
 compiled with `glib-compile-schemas` and native `gsettings` on a temporary
 keyfile. Without the tools, those cases are skipped. The tests cover an

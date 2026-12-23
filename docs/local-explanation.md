@@ -151,7 +151,7 @@ in Ollama's native model directory layout. Run from the checkout root.
 
 ```sh
 PWB_OLLAMA_LAB=1 OLLAMA_MODELS=/opt/models \
-python -m unittest -v tests.test_ollama_live153
+python -m unittest -v tests.reports.test_ollama_live153
 ```
 
 The test verifies the model manifest and each layer by SHA-256, starts a
@@ -174,7 +174,7 @@ The test requires `/usr/bin/sandbox-exec`. From the checkout root, run
 
 ```sh
 PWB_OLLAMA_MAC_LAB=1 OLLAMA_MODELS=/path/to/lab/models \
-python -m unittest -v tests.test_ollama_live153
+python -m unittest -v tests.reports.test_ollama_live153
 ```
 
 This runs the same digest, residency and English and Russian CLI checks
@@ -193,7 +193,7 @@ not install, start or load the model.
 
 ```sh
 PROXY_WORKBENCH_TEST_CHROME=1 PWB_OLLAMA_UI=1 \
-python -m unittest -v tests.test_ollama_explanation_ui
+python -m unittest -v tests.reports.test_ollama_explanation_ui
 ```
 
 The test saves a synthetic HTTP 503 in a temporary workspace. In English and
@@ -217,7 +217,7 @@ FoundationModels. The test can invoke the on-device model if it is ready.
 ```sh
 PROXY_WORKBENCH_TEST_LOCAL_APP="$PWD/dist/Proxy Workbench.app" \
 PROXY_WORKBENCH_TEST_CHROME=1 \
-python -m unittest -v tests.test_local_helper151
+python -m unittest -v tests.reports.test_local_helper151
 ```
 
 The test saves a synthetic HTTP 503 in a temporary profile, reads the bundled

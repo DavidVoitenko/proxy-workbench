@@ -499,16 +499,16 @@ loss of one or both routes with a live core, adapter index reuse, a core
 exit during sampling, interrupted recovery and exhaustion of retries.
 For both architectures the IPv6 TCP tests passed the reviewed profile
 digest and cross-compiled service to the offline kit tool with a synthetic
-core. The [preflight tests](../tests/test_wintun220.py) used simulated
+core. The [preflight tests](../tests/native/test_wintun220.py) used simulated
 Windows APIs and synthetic inputs for both modes and architectures.
 Earlier checks verified kits with pinned Mihomo ZIPs, inspected both pinned
 embedded DLLs as data on macOS and exercised the PowerShell refusal on
 a non-Windows host.
 Python tests exercised [the CLI and Chrome
-controls](../tests/test_service203.py) with simulated service APIs.
-[Desktop recovery tests](../tests/test_windows246.py) exercised cancellation,
+controls](../tests/vpn/test_service203.py) with simulated service APIs.
+[Desktop recovery tests](../tests/vpn/test_windows246.py) exercised cancellation,
 confirmation after error 1067, service identity and connectivity changes
-with a simulated Service Control Manager. [Desktop retry tests](../tests/test_windows_tun_reconnect.py)
+with a simulated Service Control Manager. [Desktop retry tests](../tests/vpn/test_windows_tun_reconnect.py)
 covered the allowed codes after error 1066. Chrome exercised cancellation
 and confirmation after code 6, a missing IPv6 route, recovery with two
 matching checks, unknown routes, timeout and closing a pending watch using

@@ -108,7 +108,7 @@ partial read. HTTP 412 or 416 allows one fresh request after discarding
 progress. The full list still has to pass the count, duplicate, public
 address and size checks. Every change still needs your approval.
 
-The [Desktop and API tests](../tests/test_oxy246.py) and
-[recovery test](../tests/test_oxy_desktop157.py) use synthetic accounts
+The [Desktop and API tests](../tests/proxies/own/test_oxy246.py) and
+[recovery test](../tests/project/test_oxy_desktop157.py) use synthetic accounts
 and a local HTTPS server. Live account access, range support and proxy
 authentication remain unverified.

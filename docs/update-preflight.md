@@ -85,7 +85,7 @@ shortcut. The unsigned 3.1.0 downloads cannot complete this update.
    and restart still require confirmation. Check the running version
    before discarding earlier copies.
 
-[The end-to-end fixture](../tests/test_updateflow212.py) used a real
+[The end-to-end fixture](../tests/desktop/updates/test_updateflow212.py) used a real
 browser, a locally signed catalog, simulated GitHub and platform tools,
 and a disposable SQLite collection. It compared all database tables and
 preferences with the encrypted backup. Mac bundle exchange used the
@@ -271,7 +271,7 @@ marker and retain the [existing check](#check-the-running-app-after-an-update).
 The local record contains a random filename suffix, file identity and
 checksums. Keep it private. It grants no installation or restore permission.
 
-The [first-launch tests](../tests/test_desktopupdate322.py) use disposable
+The [first-launch tests](../tests/desktop/test_desktopupdate322.py) use disposable
 workspaces and simulated Windows and macOS tools. They cover a lost setup
 reply, a failed GUI start, a confirmed return to the previous version and a
 successful transition. They do not install a public release.

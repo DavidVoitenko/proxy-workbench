@@ -4,7 +4,7 @@
     python native/android-vpn/tests/desktop/golden.py       # from the repository root, writes the examples again
 
 `phone.json` holds files, codes and reports for the Java tests. `diagnose.json` holds networks that answer from a script, with the report and the advice
-of the desktop. The Go test replays them. tests/test_android_desktop_parity.py checks
+of the desktop. The Go test replays them. tests/android/test_android_desktop_parity.py checks
 that the desktop still gives the same answers, so a change there cannot pass unnoticed.
 """
 from __future__ import annotations
@@ -28,10 +28,13 @@ import zlib
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench.unblock import (   # noqa: E402
-    cdn, diagnose, diagnose_net as net, entry_wizard, field_report, handoff, links, portmap, share, whitelist,
-    whitelist_relay)
-from proxy_workbench.unblock.model import UnblockError   # noqa: E402
+# noqa: E402
+from proxy_workbench.unblock.ways import cdn, whitelist, whitelist_relay
+from proxy_workbench.unblock.diagnosis import diagnose, diagnose_net as net, field_report
+from proxy_workbench.unblock.servers import entry_wizard, portmap
+from proxy_workbench.unblock.sharing import handoff, share
+from proxy_workbench.unblock.nodes import links
+from proxy_workbench.unblock.nodes.model import UnblockError   # noqa: E402
 
 ENGINE = ROOT / 'native/android-vpn/engine/testdata'
 PHONE = Path(__file__).with_name('phone.json')

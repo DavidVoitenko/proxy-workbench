@@ -33,7 +33,7 @@ A separate ten-minute run on macOS ARM64 used `b4ac073e`, including the
 [writer change](outage-retry.md#confirm-once-and-follow-the-result).
 This run used the actual HTTP listener, key manager, audit log and
 background worker on one temporary database. The test service and the
-two private addresses used [synthetic replies](../tests/test_api_outage_retry.py).
+two private addresses used [synthetic replies](../tests/proxies/jobs/test_api_outage_retry.py).
 The offline guard recorded no external attempts. Other work was running
 on the same computer.
 

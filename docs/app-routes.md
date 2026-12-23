@@ -153,7 +153,7 @@ python3 -m proxy_workbench app-routes check-mac --data ./data
 или перехват трафика других приложений. После смены ядра или обновления
 macOS запустите её снова.
 
-[На проверенном Mac](../tests/test_routes247.py) с Darwin 27.2.0 arm64 и
+[На проверенном Mac](../tests/vpn/clients/test_routes247.py) с Darwin 27.2.0 arm64 и
 Mihomo v1.19.35 команда вернула код 1. В `native` все четыре запроса
 получили 502 по `MATCH`. В `run_mac` оба разрешённых запроса получили
 200, оба запрета сработали. Прямых соединений не было.
@@ -266,7 +266,7 @@ HTTP-порт, пароль и журнал диагностики, отключ
 
 [Код поиска в v1.19.35](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/component/process/process_darwin.go)
 ищет IP и порт клиента в таблице TCP, затем по PID определяет путь
-программы. В [контрольном тесте](../tests/test_approute215.py)
+программы. В [контрольном тесте](../tests/native/test_approute215.py)
 `lsof` подтвердил клиентский сокет запущенного `nc` до и после чтения
 таблицы. Процесс стенда видел свою сторону этого соединения по смещениям,
 которые использует ядро, а запись `nc` с другой стороны отсутствовала.
@@ -327,7 +327,7 @@ TLS. Для nc Workbench передаёт записи TLS через станд
 права на запуск клиента. Прямого подключения при ошибке нет.
 Это разовый запуск, остальные процессы и системные маршруты не затрагиваются.
 
-[Проверка через Desktop и CLI](../tests/test_appmac219.py) на Darwin 27.2.0
+[Проверка через Desktop и CLI](../tests/vpn/test_appmac219.py) на Darwin 27.2.0
 и Mihomo v1.19.35 подтвердила, что оба разрешённых клиента получили
 по HTTPS статус 200 и контрольный ответ. Явно запрещённое и отсутствующее
 в списке приложения получили `app_blocked`. При недоверенном сертификате
@@ -401,7 +401,7 @@ python3 -m proxy_workbench app-routes run-mac-plan \
 `plan_mismatch`, `profile_mismatch` или `ca_mismatch` заново проверьте
 соответствующий файл перед повторным подтверждением.
 
-[Тест Desktop и CLI](../tests/test_appmac219.py) на Darwin 27.2.0 arm64
+[Тест Desktop и CLI](../tests/vpn/test_appmac219.py) на Darwin 27.2.0 arm64
 с Mihomo v1.19.35 подтвердил ответы 200 и 201 для двух разных портов
 назначения. Локальный тестовый выход сам отвечал по HTTPS. Ответ 302
 на втором шаге остановил запуск до третьего. Прямых подключений не было.
@@ -464,7 +464,7 @@ python3 packaging/verify_app_routes.py --archive "$mac_archive" --macos-export
 получил HTTP 200 и контрольную метку через выход, а явно заблокированный
 `nc` получил `app_blocked`. Во втором запуске `nc` получил 200, а
 не включённый в списки `curl` получил `app_blocked`. Поле
-`macos_export.direct_requests` равно 0. Отдельный [тест Desktop](../tests/test_darwin216.py)
+`macos_export.direct_requests` равно 0. Отдельный [тест Desktop](../tests/vpn/test_darwin216.py)
 проверяет тот же путь от действия `app-export` до ответа клиенту.
 При совместном запуске с `--macos-native` отказ нативного поиска
 `PROCESS-NAME` по-прежнему даёт общий код завершения 1.
@@ -512,10 +512,10 @@ with ThreadPoolExecutor(max_workers=2) as pool:
 выхода остаётся разрешён только порт прокси. Запасного прямого пути нет.
 Правила не подключают установленную игру или чат к интернету автоматически.
 
-Повторите [проверку на локальном архиве](../tests/test_apps323.py) из корня проекта.
+Повторите [проверку на локальном архиве](../tests/vpn/test_apps323.py) из корня проекта.
 
 ```sh
-PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.test_apps323
+PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.vpn.test_apps323
 ```
 
 На Darwin 27.2.0 arm64 с Mihomo v1.19.35 проверены экспорт Desktop и
@@ -647,7 +647,7 @@ HTTP-аутентификации. Временная копия профиля 
 выполните из корня проекта следующую команду.
 
 ```powershell
-python -m unittest -v tests.test_app_accept198.IdentifyClient.test_windows_native_owned_python
+python -m unittest -v tests.vpn.clients.test_app_accept198.IdentifyClient.test_windows_native_owned_python
 ```
 
 Тест использует один дочерний Python и локальный сокет. Он проверяет
@@ -748,7 +748,7 @@ Workbench, а для соединения с ядром используется
 проверку с локальным архивом можно из корня проекта.
 
 ```sh
-PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.test_appbinding205
+PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.vpn.macos.test_appbinding205
 ```
 
 ### Запуск системного curl на Mac
@@ -788,7 +788,7 @@ PID дочернего процесса, полный путь программ�
 путь к локальному архиву ядра.
 
 ```sh
-PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.test_app_routes183
+PROXY_WORKBENCH_TEST_MIHOMO_ARCHIVE="$mac_archive" python3 -m unittest -v tests.vpn.test_app_routes183
 ```
 
 ### Проверка в Linux

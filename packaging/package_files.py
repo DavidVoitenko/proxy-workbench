@@ -2,9 +2,9 @@
 
 The wheel check, the PyInstaller specs, the OpenWrt package and the builds with publisher
 keys all use it. A new module needs nothing. A new data file is declared once, in
-[tool.setuptools.package-data]. proxy_workbench/portable_verify.py also runs alone, far from
+[tool.setuptools.package-data]. proxy_workbench/delivery/portable_verify.py also runs alone, far from
 a checkout, so it has a list of its own, and .dockerignore cannot read this one. The tests in
-tests/test_package_files.py compare both with it.
+tests/project/test_package_files.py compare both with it.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ THIRD_PARTY = ('socksio', 'h11', 'keyring', 'tzdata')
 #: the user's own environment. A frozen program keeps its modules compiled inside the executable,
 #: so these also travel as files.
 SCRIPTS = tuple(f'proxy_workbench/{name}.py' for name in (
-    'change_monitor_snapshot', 'ipv6_prefix_server', 'mcp_browser_use_client'))
+    'integrations/monitor/snapshot', 'network/ipv6_prefix_server', 'integrations/mcp/browser_use_client'))
 
 
 def files(root=ROOT):
@@ -41,7 +41,8 @@ def data_files(root=ROOT):
 def modules(root=ROOT):
     """Import names of every module below a source folder, which may lack pyproject.toml."""
     names = (path.relative_to(root).with_suffix('') for path in (root / 'proxy_workbench').rglob('*.py'))
-    return sorted('.'.join(name.parts).removesuffix('.__init__') for name in names)
+    # A set: desktop.py is also a launcher beside the folder of that name.
+    return sorted({'.'.join(name.parts).removesuffix('.__init__') for name in names})
 
 
 def frozen_files(root=ROOT):

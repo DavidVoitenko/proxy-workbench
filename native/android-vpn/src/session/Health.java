@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.session;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.state.Lang;
+
+/**
+ * What the screen may say about an open session. A started service is never called a connection:
+ * CONNECTED and BYPASS need a page that came through this session, see engine/health.go.
+ */
+public final class Health {
+    public enum State {
+        OFF,
+        STARTING,       // the service is up, nothing has answered yet
+        CONNECTED,      // a page came through a key
+        BYPASS,         // a blocked site opened without a server
+        BYPASS_FAILS,   // the bypass runs, the internet works, but no blocked site opened
+        SEARCHING,      // the key that worked does not answer, another one is being chosen
+        NO_NETWORK,     // the phone has no network
+        NO_INTERNET,    // there is a network, but nothing answers in it
+        ALLOWED_ONLY,   // the network opens only approved sites
+        NO_KEY,         // the internet works, but no key answers
+        CLOCK,          // the date of the phone is wrong, so no certificate counts
+        UNCLEAR,        // something answers, and it proves nothing
+        STOPPED         // Android or a changed app ended the session
+    }
+
+    /** Ask for the state again after this time, when no network has come yet. */
+    public static final long FIRST_MS = 1_500;
+    /** The order of siteURLs in engine/policy.go. */
+    public static final String[] SITES = {"YouTube", "Discord", "Instagram"};
+    public static final Health OFF = new Health(State.OFF, null, false, 0, false, true, Collections.emptyList(), 0, false);
+
+    public final State state;
+    public final String server;        // the name of the key in use, or null
+    public final boolean stranger;     // that key comes from a public list: no passwords or card details through it
+    public final int ms;               // of the last page that came the whole way
+    public final boolean cut;          // the network stops long downloads, so some sites may not open
+    public final boolean ordinary;     // sites that need no key open now. False means that all traffic is closed
+    final List<String> sites;   // test sites that opened without a server
+    public final long since;           // SystemClock.elapsedRealtime() of the last change of state
+    public final boolean worked;       // this session has opened a page, now or before
+
+    private Health(State state, String server, boolean stranger, int ms, boolean cut, boolean ordinary, List<String> sites, long since,
+                   boolean worked) {
+        this.state = state;
+        this.server = server;
+        this.stranger = stranger;
+        this.ms = ms;
+        this.cut = cut;
+        this.ordinary = ordinary;
+        this.sites = sites;
+        this.since = since;
+        this.worked = worked;
+    }
+
+    /** Whether blocked sites are expected to open. */
+    public boolean good() { return state == State.CONNECTED || state == State.BYPASS; }
+
+    /** The app is still working on it, so the screen shows progress and not an error. */
+    public boolean busy() { return state == State.STARTING || state == State.SEARCHING; }
+
+    public static Health stopped(long now) { return new Health(State.STOPPED, null, false, 0, false, true, Collections.emptyList(), now, false); }
+
+    /** The state after an event. `report` belongs to the current attempt or is null. */
+    public static Health of(OpenNodes nodes, Recovery.Phase phase, OpenNodes.Report report, Health before, long now) {
+        boolean alone = nodes.mode == OpenNodes.Mode.ALONE, works = phase == Recovery.Phase.WORKS;
+        State state;
+        String server = null;
+        boolean stranger = false;
+        List<String> sites = new ArrayList<>();
+        // Android names the network a moment after the start, so the first words are not "no network".
+        if (phase == Recovery.Phase.WAITING) state = before.state == State.OFF || before.state == State.STOPPED
+            || before.state == State.STARTING && now - before.since < FIRST_MS ? State.STARTING : State.NO_NETWORK;
+        else if (phase == Recovery.Phase.HELD || phase == Recovery.Phase.HALTED) state = State.STOPPED;
+        else if (phase == Recovery.Phase.SETTLING || phase == Recovery.Phase.CHECKING)
+            state = !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
+        else if (report == null) state = works ? State.STARTING : State.UNCLEAR;
+        else if (!report.why.isEmpty()) state = reason(report.why);
+        else if (works && report.real > 0 && (alone || report.now >= 0 && report.now < nodes.nodes.size()))
+            state = alone ? State.BYPASS : State.CONNECTED;
+        else state = !works ? State.UNCLEAR
+            : !alone && (before.good() || before.state == State.SEARCHING) ? State.SEARCHING : State.STARTING;
+        if (state == State.CONNECTED) {
+            server = nodes.nodes.get(report.now).name;
+            stranger = nodes.strangers.contains(nodes.nodes.get(report.now).key);
+        }
+        if (state == State.BYPASS) for (Map.Entry<Integer, Integer> row : report.sites.entrySet())
+            if (row.getValue() > 0 && row.getKey() < SITES.length) sites.add(SITES[row.getKey()]);
+        boolean proven = state == State.CONNECTED || state == State.BYPASS;
+        return new Health(state, server, stranger, proven ? report.real : 0, proven && report.cut, works && (alone || !nodes.everything),
+            Collections.unmodifiableList(sites), state == before.state ? before.since : now, proven || before.worked);
+    }
+
+    private static State reason(String why) {
+        switch (why) {
+            case "offline": return State.NO_INTERNET;
+            case "allowed_only": return State.ALLOWED_ONLY;
+            case "keys": return State.NO_KEY;
+            case "blocked": return State.BYPASS_FAILS;
+            case "clock": return State.CLOCK;
+            default: return State.UNCLEAR;
+        }
+    }
+
+    /** One short line for the main screen. */
+    String title() { return Lang.t("health_" + state.name().toLowerCase(java.util.Locale.ROOT)); }
+
+    /** For the notification, where the title alone does not tell what to do. Empty where it does. */
+    private String detail() {
+        switch (state) {
+            case CONNECTED: return Lang.join(stranger ? Lang.t("health_stranger") + "." : "", cut ? Lang.t("health_cut") : "");
+            case BYPASS: return cut ? Lang.t("health_cut") : "";
+            case NO_KEY: return Lang.join(Lang.t("health_no_key_more"), Lang.t(ordinary ? "health_ordinary_open" : "health_all_closed"));
+            case ALLOWED_ONLY: return Lang.t("health_allowed_only_more");
+            case BYPASS_FAILS: return Lang.t("health_bypass_fails_more");
+            default: return "";
+        }
+    }
+
+    /** The line for the notification. */
+    public String line() {
+        String text = title();
+        if (state == State.CONNECTED) text += " · " + Lang.quoted(server) + " · " + Lang.t("ms", ms);
+        else if (state == State.BYPASS) text += " · " + String.join(", ", sites);
+        String detail = detail();
+        return detail.isEmpty() ? text : text + ". " + detail;
+    }
+}

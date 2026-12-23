@@ -62,12 +62,12 @@ From a source checkout with project dependencies installed, run the following
 on an isolated Windows runner with Python 3.13 or newer.
 
 ```powershell
-py -3.13 -m unittest -v tests.test_port_windows184 tests.test_port_windows_native195
+py -3.13 -m unittest -v tests.vpn.windows.test_port_windows184 tests.vpn.windows.test_port_windows_native195
 ```
 
-The [CLI tests](../tests/test_port_windows184.py) exercise the normal command
+The [CLI tests](../tests/vpn/windows/test_port_windows184.py) exercise the normal command
 with real loopback sockets, simulated WinAPI tables and a simulated child.
-The [Windows tests](../tests/test_port_windows_native195.py) substitute a
+The [Windows tests](../tests/vpn/windows/test_port_windows_native195.py) substitute a
 [temporary Python server](../tests/fixtures/port_windows195.py) at process
 launch and use actual Winsock connections, IP Helper tables and the retained
 process handle. They check successful authentication and shutdown, a listener

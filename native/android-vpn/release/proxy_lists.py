@@ -4,7 +4,7 @@
     python3 -I -B release/proxy_lists.py <target>
 
 The order and the choice stay in proxy_workbench/source-catalog.json, where the reason is written beside the set "quick" in
-source_catalog.py. The phone gets only the addresses and what a line without a word about its kind is.
+proxies/sources/catalog.py. The phone gets only the addresses and what a line without a word about its kind is.
 """
 import json
 from pathlib import Path

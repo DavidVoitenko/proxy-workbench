@@ -15,7 +15,7 @@ Obrigado por ajudar. São bem-vindos relatos de erros, novas fontes públicas de
 
 1. Escolha uma issue com o rótulo [`good first issue`](https://github.com/DavidVoitenko/proxy-workbench/labels/good%20first%20issue) e deixe um comentário para evitar que outra pessoa comece a mesma tarefa. Cada issue informa quais arquivos estão envolvidos e como conferir o resultado.
 2. Faça um fork do repositório e siga as instruções de [Configuração do ambiente de desenvolvimento](#configuração-do-ambiente-de-desenvolvimento).
-3. Faça a alteração e execute os testes indicados na issue, por exemplo, `python -m unittest tests.test_feature_map`. Antes de abrir o pull request, execute a suíte completa com `python packaging/run_tests.py`, se puder.
+3. Faça a alteração e execute os testes indicados na issue, por exemplo, `python -m unittest tests.project.test_feature_map`. Antes de abrir o pull request, execute a suíte completa com `python packaging/run_tests.py`, se puder.
 4. Abra um pull request que explique o que a pessoa usuária vê antes e depois, e mencione o número da issue (`Fixes #123`).
 
 Você pode fazer perguntas na própria issue ou nas [Discussões](https://github.com/DavidVoitenko/proxy-workbench/discussions). Pode escrever em russo ou inglês.
@@ -68,9 +68,9 @@ node --check proxy_workbench/ui/app.js
 
 Durante a descoberta e a execução dos testes, o executor limita as chamadas de socket e DNS do Python ao loopback. Uma tentativa externa faz o processo falhar, mesmo que o aplicativo capture a exceção. Processos Python filhos que herdam o ambiente do executor e carregam `sitecustomize` usam a mesma proteção. Outros executáveis, como o Node, precisam dos próprios dados de teste locais. Para verificar toda a árvore de processos sem rede, use o isolamento de rede do sistema operacional.
 
-Os testes comuns do gateway fornecem uma interface simulada e verificam o endereço solicitado enquanto o servidor atende no loopback. Para testar uma interface privada real da rede local confiável, execute separadamente `python -m unittest tests.live_lan.LiveLanRecipeTests`. O teste abre por pouco tempo um servidor autenticado na interface escolhida e informa que foi ignorado se não houver uma interface privada disponível.
+Os testes comuns do gateway fornecem uma interface simulada e verificam o endereço solicitado enquanto o servidor atende no loopback. Para testar uma interface privada real da rede local confiável, execute separadamente `python -m unittest tests.support.live_lan.LiveLanRecipeTests`. O teste abre por pouco tempo um servidor autenticado na interface escolhida e informa que foi ignorado se não houver uma interface privada disponível.
 
-Se alterar a API de controle, atualize as rotas correspondentes e o [documento OpenAPI incluído no pacote](proxy_workbench/openapi.json). Verifique a API com `python -m unittest tests.test_apiv1_service tests.test_api_combined_run`. O teste prolongado opcional da API roda no macOS e no Linux com `python -m tests.soak_api --seconds 900`.
+Se alterar a API de controle, atualize as rotas correspondentes e o [documento OpenAPI incluído no pacote](proxy_workbench/openapi.json). Verifique a API com `python -m unittest tests.web.api.test_apiv1_service tests.proxies.checks.test_api_combined_run`. O teste prolongado opcional da API roda no macOS e no Linux com `python -m tests.support.soak_api --seconds 900`.
 
 ## Pull requests
 

@@ -19,7 +19,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from proxy_workbench import vpn_distribution      # noqa: E402
+from proxy_workbench.vpn import distribution as vpn_distribution      # noqa: E402
 
 LICENSE = ROOT / 'native' / 'android-vpn' / 'LICENSE'       # The text of the GPL-3.0, as the phone app carries it.
 SOURCE = '''Mihomo {version} (https://github.com/MetaCubeX/mihomo) is a separate program under the GNU General Public License,

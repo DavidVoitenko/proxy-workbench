@@ -20,9 +20,8 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --requirement requirements.txt
 
-COPY proxy_workbench/*.py proxy_workbench/*.json ./proxy_workbench/
-COPY proxy_workbench/data/*.json ./proxy_workbench/data/
-COPY proxy_workbench/unblock/*.py proxy_workbench/unblock/*.json ./proxy_workbench/unblock/
+# .dockerignore admits only the modules and the public JSON of this folder.
+COPY proxy_workbench/ ./proxy_workbench/
 COPY examples/gallery/*.json ./proxy_workbench/gallery/
 COPY proxytool.py service.example.json ./
 RUN groupadd --gid 10001 workbench \

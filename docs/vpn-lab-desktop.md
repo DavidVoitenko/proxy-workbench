@@ -140,7 +140,7 @@ Use `{"action":"disarm","revision":"<current revision>"}` while
 The outcome is `used`, `failed` or `cancelled`. A missing or null
 `automatic` object offers no action.
 
-Run `python3 -m unittest tests.test_vpn_recover182` for the synthetic
+Run `python3 -m unittest tests.vpn.test_vpn_recover182` for the synthetic
 owner-route, panel and lifecycle tests. They use local pipes in place
 of a VM and need no guest files.
 
@@ -157,7 +157,7 @@ PROXY_WORKBENCH_TEST_CHROME=1 \
 PROXY_WORKBENCH_TEST_VM=1 \
 PROXY_WORKBENCH_VPN_LAB_DIR="${GUEST_DIR:?}" \
 PROXY_WORKBENCH_VPN_LAB_SHA256="${GUEST_SHA256:?}" \
-  python3 -m unittest -v tests.test_vpn_lab_browser139
+  python3 -m unittest -v tests.vpn.test_vpn_lab_browser139
 ```
 
 Check for both `OK` and `DESKTOP_GUEST_RECEIPT`. Omitting either test flag
@@ -168,9 +168,9 @@ The launcher must exit with code zero.
 
 ## Verification scope
 
-The opt-in [lost guest test](../tests/test_vpn_lab_browser178.py) uses the
+The opt-in [lost guest test](../tests/project/test_vpn_lab_browser178.py) uses the
 same environment as the browser test above. Run
-`python -m unittest tests.test_vpn_lab_browser178` with that environment.
+`python -m unittest tests.project.test_vpn_lab_browser178` with that environment.
 On Apple Silicon, Chrome selected A and then B in an isolated Linux guest.
 After the launcher exited abruptly, Desktop removed the verified state.
 Cancelling recovery did not boot a guest. After confirmation a new guest

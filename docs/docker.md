@@ -114,7 +114,7 @@ The named volume `workbench-data` still mounts at `/app/data`. This is the image
 From a source checkout with the Python dependencies installed on macOS or Linux, run
 
 ```sh
-python -m unittest -v tests.test_docker_acceptance150
+python -m unittest -v tests.gateway.test_docker_acceptance150
 ```
 
 The test uses temporary storage, synthetic credentials and a local export. It
@@ -142,7 +142,7 @@ the guest's local `python:3.12-slim` tag. Do not publish this test build.
 Run the following command from the checkout inside the guest.
 
 ```sh
-PWB_DISPOSABLE_DOCKER=1 python3 tests/test_container_linux152.py
+PWB_DISPOSABLE_DOCKER=1 python3 tests/project/test_container_linux152.py
 ```
 
 The test builds the checkout Dockerfile with networking disabled, runs
@@ -164,7 +164,7 @@ adapter**. Allow Docker to create a project bridge in the guest and keep
 its default bridge disabled. Run inside the guest, for example
 
 ```sh
-PWB_DISPOSABLE_DOCKER=1 PWB_TEST_PLATFORM=linux/amd64 PWB_TEST_LOOPBACK=1 python3 tests/test_container_linux152.py
+PWB_DISPOSABLE_DOCKER=1 PWB_TEST_PLATFORM=linux/amd64 PWB_TEST_LOOPBACK=1 python3 tests/project/test_container_linux152.py
 ```
 
 This mode keeps the Compose bindings for the API and gateway on the VM's

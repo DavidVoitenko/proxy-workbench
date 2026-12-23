@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn.session;
+
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.LocalSocket;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import java.io.DataInputStream;
+import java.io.FileDescriptor;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import org.json.JSONObject;
+import org.proxyworkbench.vpn.TunnelService;
+import org.proxyworkbench.vpn.check.Look;
+import org.proxyworkbench.vpn.servers.OpenNodes;
+import org.proxyworkbench.vpn.servers.Pool;
+import org.proxyworkbench.vpn.servers.Vault;
+
+/** One same-UID core process. A null descriptor requests exactly one check without a TUN. */
+public final class CoreSession implements Runnable {
+    private static final long BEAT_MS = 16 * 60_000L; // a working core sends '+' at least every 15 minutes
+    private final ConnectivityManager networks;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Pool.Node node;
+    private final String dns;
+    private final OpenNodes open; // the open mode replaces the single node
+    private final Consumer<OpenNodes.Report> reported;
+    private final FileDescriptor descriptor;
+    private final Network network;
+    private final boolean cellularOnly;
+    private final Runnable ready;
+    private final Consumer<Pool.Check> finished;
+    private final long checkDeadline, silenceMs;
+    private final Context context;
+    private final CoreProcess core;
+    private String prefer; // key of the node that worked last
+    private boolean silentDns, whole;
+    private static final long SLOW_MS = 10 * 60_000L;
+    private static volatile Network slow; // where a check has needed more time for every answer
+    private static volatile long slowAt;
+    private final Map<String, Object> wanted = new java.util.LinkedHashMap<>(); // more of a check, see needs() and places()
+    private volatile boolean cancelled;
+    private OutputStream control; // set while a tunnel works, guarded by this
+    private volatile Consumer<String> examined; // gets the answers of the page that checks the connection
+
+    public CoreSession(Context context, Vault account, int index, FileDescriptor descriptor, Network network,
+                boolean cellularOnly, Runnable ready, Consumer<Pool.Check> finished) {
+        this(context, account.pool.nodes.get(index), account.dns, null, null, descriptor, network, cellularOnly,
+            ready, finished, Long.MAX_VALUE);
+        if (descriptor == null) throw new IllegalArgumentException();
+    }
+
+    public CoreSession(Context context, Vault account, int index, Network network, boolean cellularOnly,
+                long deadline, Consumer<Pool.Check> finished) {
+        this(context, account.pool.nodes.get(index), account.dns, null, null, null, network, cellularOnly,
+            null, finished, deadline);
+    }
+
+    /** The open mode. Reports arrive on main before the result and while the tunnel works. */
+    public CoreSession(Context context, OpenNodes open, FileDescriptor descriptor, Network network, long deadline,
+                Consumer<OpenNodes.Report> reported, Runnable ready, Consumer<Pool.Check> finished) {
+        this(context, null, null, open, reported, descriptor, network, false, ready, finished, deadline);
+    }
+
+    private CoreSession(Context context, Pool.Node node, String dns, OpenNodes open, Consumer<OpenNodes.Report> reported,
+                        FileDescriptor descriptor, Network network, boolean cellularOnly, Runnable ready,
+                        Consumer<Pool.Check> finished, long deadline) {
+        checkDeadline = deadline;
+        // The core reports every step of a start. In a silent network one test site takes every form in turn.
+        silenceMs = open != null && descriptor == null ? 45_000 : 30_000;
+        this.context = context.getApplicationContext();
+        core = new CoreProcess(context);
+        networks = context.getSystemService(ConnectivityManager.class);
+        this.node = node;
+        this.dns = dns;
+        this.open = open;
+        this.reported = reported;
+        this.descriptor = descriptor;
+        this.network = network;
+        this.cellularOnly = cellularOnly;
+        this.ready = ready;
+        this.finished = finished;
+    }
+
+    /** What the last session learned: the node that worked, and that this network closes the encrypted resolvers. */
+    public CoreSession remember(String key, boolean silent) {
+        prefer = key;
+        silentDns = silent;
+        return this;
+    }
+
+    /** A check names only those servers as passed with which these services work, see Services.question(). */
+    public CoreSession needs(Map<String, Object> question) {
+        wanted.putAll(question);
+        return this;
+    }
+
+    /** A check that also finds servers whose connections stop after the first kilobytes. */
+    public CoreSession whole() {
+        whole = true;
+        return this;
+    }
+
+    /** A check that also asks through every server that answers which country sites see there. */
+    public CoreSession places() {
+        wanted.put("Places", true);
+        return this;
+    }
+
+    public void cancel() {
+        cancelled = true;
+        core.kill();
+    }
+
+    /** Asks the core to make a request now. The answer is a report. */
+    public synchronized void look() {
+        try { if (control != null && !cancelled) control.write('C'); }
+        catch (IOException ended) { control = null; }
+    }
+
+    /** Asks about the present connection, engine/speed.go and clean.go. Answers come on main. False when nothing works. */
+    public synchronized boolean examine(int id, String kind, Consumer<String> answer) {
+        if (control == null || cancelled) return false;
+        byte[] body = ("{\"ID\":" + id + ",\"Kind\":\"" + kind + "\"}").getBytes(StandardCharsets.UTF_8);
+        byte[] whole = java.nio.ByteBuffer.allocate(5 + body.length).put((byte) 'Q').putInt(body.length).put(body).array();
+        examined = answer;
+        try { control.write(whole); }
+        catch (IOException ended) { control = null; }
+        return control != null;
+    }
+
+    private synchronized void control(OutputStream output) { control = output; }
+
+    public static boolean eligible(NetworkCapabilities caps, boolean cellularOnly) {
+        return TunnelService.usable(caps) && (!cellularOnly ||
+            (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) && TunnelService.cellular(caps)));
+    }
+
+    public static boolean current(ConnectivityManager networks, Network network, boolean cellularOnly) {
+        return network != null && network.equals(networks.getActiveNetwork())
+            && eligible(networks.getNetworkCapabilities(network), cellularOnly);
+    }
+
+    private boolean expired() {
+        return cancelled || descriptor == null && SystemClock.elapsedRealtime() >= checkDeadline;
+    }
+
+    /** Time without a message that the core still has. Its clock stands still while the phone sleeps, and so does this one. */
+    private long patience(long heard, long limitMs) {
+        long left = heard + limitMs - SystemClock.uptimeMillis();
+        return descriptor == null ? Math.min(left, checkDeadline - SystemClock.elapsedRealtime()) : left;
+    }
+
+    /** The core has no access to the system resolver. It asks these servers only after its encrypted ones fail. */
+    private List<String> resolvers() {
+        List<String> result = new ArrayList<>();
+        LinkProperties link = networks.getLinkProperties(network);
+        if (link != null) for (InetAddress server : link.getDnsServers())
+            if (!server.isLinkLocalAddress() && !server.isLoopbackAddress() && !server.isAnyLocalAddress())
+                result.add(server.getHostAddress());
+        return result;
+    }
+
+    /** A session on such a line has to wait as long as the check that has found its server. */
+    private boolean patient() { return network.equals(slow) && SystemClock.elapsedRealtime() - slowAt < SLOW_MS; }
+
+    private byte[] request() throws Exception {
+        if (open != null) return open.request(descriptor == null, resolvers(), prefer, Look.country(context), silentDns, whole, patient(), wanted);
+        return new JSONObject().put("Server", node.ip).put("Port", node.port)
+            .put("SNI", node.sni).put("Password", node.password).put("DNS", dns)
+            .put("CellularOnly", cellularOnly).toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    // The frame was written at once, so the rest of it is already on the way.
+    private static String frame(LocalSocket channel) throws IOException {
+        DataInputStream input = new DataInputStream(channel.getInputStream());
+        byte[] body = new byte[input.readUnsignedShort()];
+        input.readFully(body);
+        return new String(body, StandardCharsets.UTF_8);
+    }
+
+    @Override public void run() {
+        if (expired()) return;
+        Pool.Check result = Pool.Check.ERROR;
+        try (LocalSocket channel = core.launch()) {
+            if (expired() || !current(networks, network, cellularOnly)) throw new IOException();
+            OutputStream output = channel.getOutputStream();
+            int kind = open == null ? 1 : 3;
+            if (descriptor == null) {
+                output.write(kind + 1);
+            } else {
+                channel.setFileDescriptorsForSend(new FileDescriptor[]{descriptor});
+                output.write(kind);
+                channel.setFileDescriptorsForSend(null);
+            }
+            output.write(request());
+            long heard = SystemClock.uptimeMillis(), limitMs = silenceMs;
+            byte[] signal = new byte[1];
+            while (!cancelled) {
+                long remaining = patience(heard, limitMs);
+                if (remaining <= 0) break;
+                channel.setSoTimeout((int) remaining);
+                if (channel.getInputStream().read(signal) != 1) break;
+                int tag = signal[0];
+                if (tag == 'B') {
+                    if (descriptor != null && !cellularOnly) throw new IOException();
+                    CoreProcess.bind(channel, networks, network, cellularOnly, this::expired);
+                    continue;
+                }
+                if (tag == 'S' && open != null) {
+                    OpenNodes.Report report = new OpenNodes.Report(frame(channel));
+                    if (report.slow && !patient()) {
+                        slowAt = SystemClock.elapsedRealtime();
+                        slow = network;
+                    }
+                    main.post(() -> { if (!cancelled) reported.accept(report); });
+                    heard = SystemClock.uptimeMillis(); // a long list keeps reporting while it is tested
+                    continue;
+                }
+                if (tag == 'Q' && open != null) {
+                    String answer = frame(channel);
+                    main.post(() -> { if (!cancelled && examined != null) examined.accept(answer); });
+                    continue;
+                }
+                if (tag == '!') {
+                    result = Pool.Check.FAILED;
+                    break;
+                }
+                if (tag != '+') break;
+                if (descriptor == null) {
+                    result = Pool.Check.PASSED;
+                    break;
+                }
+                if (open != null) control(output);
+                main.post(() -> { if (!cancelled && core.alive()) ready.run(); });
+                heard = SystemClock.uptimeMillis();
+                limitMs = BEAT_MS;
+            }
+        } catch (Exception ignored) {
+            // No config, exceptions containing URIs, or native output in logcat.
+        } finally {
+            control(null);
+            if (!core.end()) cancelled = true;
+        }
+        if (cancelled) return;
+        Pool.Check outcome = result;
+        main.post(() -> { if (!cancelled) finished.accept(outcome); });
+    }
+}

@@ -170,7 +170,7 @@ python -m proxy_workbench.vpn_app_routes_windows --data "C:\Test\data" --profile
 
 ```powershell
 $env:PROXY_WORKBENCH_TEST_WINDOWS_CORE_DATA = "C:\Test\data"
-python -m unittest -v tests.test_winapp210.NativeWindowsRoute tests.test_winroute157.NativeWindowsLaunch
+python -m unittest -v tests.vpn.test_winapp210.NativeWindowsRoute tests.vpn.windows.test_winroute157.NativeWindowsLaunch
 ```
 
 В разработке обмен проверен на macOS с Mihomo v1.19.35 в песочнице.
@@ -178,7 +178,7 @@ python -m unittest -v tests.test_winapp210.NativeWindowsRoute tests.test_winrout
 проверены на модели. Нативное распознавание процесса в Windows остаётся
 неподтверждённым.
 
-Для `run-windows` на macOS [проверены](../tests/test_winroute157.py) реальный
+Для `run-windows` на macOS [проверены](../tests/vpn/windows/test_winroute157.py) реальный
 дочерний Python, HTTPS через тестовый выход на loopback и отсутствие
 подключения к контрольному прямому порту. WinAPI и ядро в этом тесте
 имитировались. Запуск на самой Windows пока не подтверждён.

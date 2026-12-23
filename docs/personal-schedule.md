@@ -1,6 +1,6 @@
 # Repeating private checks
 
-`proxy_workbench.personal_schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. The timer runs inside Desktop and ends when the application closes. A plan requires an explicit, confirmed request. File schedules keep their selections, unfinished entries and service delay across restarts.
+`proxy_workbench.proxies.own.schedule.Schedule` repeats one saved check profile on a fixed list of your own accesses. The timer runs inside Desktop and ends when the application closes. A plan requires an explicit, confirmed request. File schedules keep their selections, unfinished entries and service delay across restarts.
 
 The schedule never contacts a proxy or a site itself. Each run calls the desk's ordinary `check` action, so the desk applies the denylist, the profile cooldown, quarantine and its own service backoff.
 

@@ -10,7 +10,7 @@ from pathlib import Path
 import package_managers as pm
 import package_managers_catalog as catalog
 
-from proxy_workbench import update_preflight as local
+from proxy_workbench.delivery import update_preflight as local
 
 
 def plan(win):

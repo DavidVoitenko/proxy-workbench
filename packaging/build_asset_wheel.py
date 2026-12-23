@@ -21,8 +21,8 @@ try:
 finally:
     sys.path.pop(0)
 
-MODULE = 'proxy_workbench/asset_catalog.py'
-DESKTOP_MODULE = 'proxy_workbench/update_preflight.py'
+MODULE = 'proxy_workbench/delivery/catalog/releases.py'
+DESKTOP_MODULE = 'proxy_workbench/delivery/update_preflight.py'
 MARKER = b'\n_BUILTIN_PUBLISHER = None\n'
 DESKTOP_FILES = {
     'README.md', 'pyproject.toml', 'native/local-explanation/main.swift',
@@ -41,8 +41,8 @@ DESKTOP_FILES = {
 def read_publisher(path, fingerprint):
     # A raw signing seed and a public key have the same length and syntax.
     # The independently authenticated publisher fingerprint is mandatory.
-    from proxy_workbench import delivery_signature, offline_delivery
-    from proxy_workbench.vpn_exits import VpnError
+    from proxy_workbench.delivery import delivery_signature, offline_delivery
+    from proxy_workbench.vpn.exits import VpnError
 
     if path.suffix != '.pub':
         raise ValueError('expected a public .pub file')
@@ -95,7 +95,7 @@ def stage(folder, public, *, desktop=None):
 
 def _desktop_files(folder):
     """Freeze a single local commit, without untracked files or working-tree edits."""
-    from proxy_workbench.portable_verify import SOURCE, STATIC
+    from proxy_workbench.delivery.portable_verify import SOURCE, STATIC
 
     def git(*args):
         return subprocess.run(['git', *args], cwd=ROOT, check=True, stdout=subprocess.PIPE,
@@ -125,7 +125,7 @@ def _desktop_files(folder):
 
 def stage_desktop(target, public, desktop):
     """Publish a complete PyInstaller source tree without replacing an earlier one."""
-    from proxy_workbench import corporate_bundle as files
+    from proxy_workbench.base import local_files as files
 
     if desktop is None:
         raise ValueError('Desktop builds require both publisher keys')

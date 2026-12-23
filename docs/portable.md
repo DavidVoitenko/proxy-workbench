@@ -635,11 +635,11 @@ Keep the build receipt separately. Replace `ZIP_HASH` with its `zip_sha256`.
 The receipt also lists the archive size in `bytes`, the number of application
 `files` excluding the manifest and the `manifest_sha256` for the unpacked
 folder. On another machine, take a separately trusted copy of
-[`portable_verify.py`](../proxy_workbench/portable_verify.py) and the independently
+[`delivery/portable_verify.py`](../proxy_workbench/delivery/portable_verify.py) and the independently
 obtained ZIP digest. This one-file verifier requires only Python 3.11+.
 
 ```sh
-python3 -I -B portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
+python3 -I -B delivery/portable_verify.py --verify-zip "Proxy Workbench.zip" --sha256 ZIP_HASH
 ```
 
 The standalone verifier requires the digest and reads no Git checkout. It
@@ -1076,15 +1076,15 @@ The kit records the executables' signature state from the build manifest. It doe
 
 ## N32 status
 
-Run `python -B -m unittest tests.test_portable_acceptance150` as a regular
+Run `python -B -m unittest tests.desktop.updates.test_portable_acceptance150` as a regular
 POSIX user with the project dependencies installed. This offline test uses
 synthetic Windows executables and a simulated AppImage mount. It runs the
 packaged Python launchers and CLI, copies a saved profile between private
 folders and checks the no-argument launch up to desktop host creation.
-The [gallery destination tests](../tests/test_portable323.py) leave both
+The [gallery destination tests](../tests/desktop/updates/test_portable323.py) leave both
 copies writable, reject the old database and verify that the new CLI
 and desktop launcher select the same profile.
-The [Windows interruption tests](../tests/test_portable321.py) terminate
+The [Windows interruption tests](../tests/desktop/updates/test_portable321.py) terminate
 the Python installer between EXE replacements and check both launcher
 routes, relocation and recovery from a clean kit. Windows ACLs and
 signature checks are simulated on POSIX. No physical drive is involved.
@@ -1121,7 +1121,7 @@ including refusal on a read-only database and data directory. These tests
 used emulation on an Apple Silicon host, no physical USB drive or browser
 rendering. The local image was unsigned.
 
-The [USB probe](../tests/test_portable215.py) ran the 3.2.0b6 arm64
+The [USB probe](../tests/project/test_portable215.py) ran the 3.2.0b6 arm64
 AppImage in two fresh, loopback-only Ubuntu Base 24.04.5 VMs. The same
 256 MiB ext4 virtual USB mass storage device moved from
 `/media/Первый USB` to `/run/media/traveller/USB B` after a clean unmount
@@ -1147,7 +1147,7 @@ working directory with an empty login home run
 `python3 -I -B /lab/test_portable215.py -v` in each guest. Unmount
 the drive cleanly after each pass. The probe skips outside this setup.
 
-The [FAT32 probe](../tests/test_portable216.py) repeated the two-guest
+The [FAT32 probe](../tests/desktop/test_portable216.py) repeated the two-guest
 move with an unsigned local arm64 build containing the portable fixes.
 A Linux USB mass storage gadget and virtual host controller exposed a
 256 MiB removable disk (`removable=1`). The guest formatted it as FAT32.
@@ -1166,7 +1166,7 @@ set `PWB_TEST_FAT_REFUSAL` to the mask pair and repeat the probe. It
 expects exit 2 with unchanged saved files. Unset the variable and restore
 both private masks before moving to B. Never use real data for these tests.
 
-The [gallery transfer probe](../tests/test_portable323_usb.py) also ran
+The [gallery transfer probe](../tests/project/test_portable323_usb.py) also ran
 on this removable FAT32 setup using a local unsigned arm64 AppImage.
 Desktop reused the CLI profile ID on both guests. On B, an install aimed
 at a separate writable copy failed without changing that database.
@@ -1185,7 +1185,7 @@ files unchanged and reopened the same profile with the original image.
 The upgrade utility ran from source with Python available. FUSE and desktop
 launch during this upgrade need separate checks.
 
-The offline test `tests.test_portablelinux211` exercises backup, upgrade,
+The offline test `tests.base.storage.test_portablelinux211` exercises backup, upgrade,
 a first launch refused on a read-only database and recovery after moving
 the original out of reach. It checks the saved profile through the Python
 launcher using synthetic type-2 images and a simulated mount. It also
@@ -1244,10 +1244,10 @@ released after `--quit`.
 The desktop checks used a program that recorded the browser URL. Rendering
 in a desktop browser, physical media and other Linux architectures need
 separate checks. The simulated Windows fixture does not verify native
-Windows startup. `tests.test_winportable209` runs the Windows kit upgrade
+Windows startup. `tests.desktop.updates.test_winportable209` runs the Windows kit upgrade
 command with synthetic PE files and simulated Windows platform, ACL handles
 and signature tools. The packaged Python CLI reopens the same saved profile
-from each folder. `tests.test_upgrade226` uses the same simulation to back
+from each folder. `tests.desktop.updates.test_upgrade226` uses the same simulation to back
 up a stopped kit, upgrade it and recover from a relocated backup with the
 original folder and ZIP unavailable. It checks refusal on tampering,
 signature failure, disk exhaustion and a competing destination. Native
@@ -1256,7 +1256,7 @@ still need a Windows test.
 
 | Part | State |
 | --- | --- |
-| Portable marker, `--portable`, `PROXY_WORKBENCH_PORTABLE=1`, data next to the program | existing (`proxy_workbench/desktop.py`) |
+| Portable marker, `--portable`, `PROXY_WORKBENCH_PORTABLE=1`, data next to the program | existing (`proxy_workbench/desktop/host.py`) |
 | Scoop ZIP with portable mode off by default | existing (`packaging/build_windows.py`) |
 | Windows portable kit with the marker, verified contents, reproducible checksum | this tool |
 | Checked install and in-place update from the kit or the older zip, data kept | this tool (`install`) |

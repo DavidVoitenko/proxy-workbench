@@ -41,7 +41,8 @@ sys.path.insert(0, str(ROOT))
 # by path rather than as a package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from proxy_workbench import branding, desktop
+from proxy_workbench.base import branding
+from proxy_workbench.desktop import host as desktop
 import verify_release
 from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PE_SUBSYSTEMS, PORTABLE_README,
                                 PRODUCT, SHA256_RE, VERSION_RE, pe_info)

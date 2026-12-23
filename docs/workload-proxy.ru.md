@@ -161,10 +161,10 @@ docker compose -f examples/workload-proxy/compose.workloads.yaml \
 
 ```sh
 PROXY_WORKBENCH_TEST_KYVERNO=/path/to/kyverno \
-  python -m unittest -v tests.test_kyverno_live152
+  python -m unittest -v tests.integrations.test_kyverno_live152
 ```
 
-[Тест](../tests/test_kyverno_live152.py) генерирует политики через `workload-proxy k8s`, передаёт метки Namespace через локальный файл Values и дважды запускает `kyverno apply` на примерах Pod. Он сверяет полные объекты с прогнозом `evaluate`, затем проверяет побайтное совпадение результатов первого и второго применения. Без указанного пути тест пропускается. Тест не загружает CLI, не использует kubeconfig и не обращается к реестру образов. На macOS он блокирует сеть через `sandbox-exec`. На других системах запускайте его в окружении с отключённой сетью. Проверка не охватывает установку ClusterPolicy и работу вебхука в кластере.
+[Тест](../tests/integrations/test_kyverno_live152.py) генерирует политики через `workload-proxy k8s`, передаёт метки Namespace через локальный файл Values и дважды запускает `kyverno apply` на примерах Pod. Он сверяет полные объекты с прогнозом `evaluate`, затем проверяет побайтное совпадение результатов первого и второго применения. Без указанного пути тест пропускается. Тест не загружает CLI, не использует kubeconfig и не обращается к реестру образов. На macOS он блокирует сеть через `sandbox-exec`. На других системах запускайте его в окружении с отключённой сетью. Проверка не охватывает установку ClusterPolicy и работу вебхука в кластере.
 
 ## Проверка при создании Pod в Kubernetes
 
