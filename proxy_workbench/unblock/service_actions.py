@@ -190,7 +190,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None), avoid_countries=(list, None))
+                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), answer_ports=(list, None),
@@ -247,7 +247,7 @@ def save_options(service, **changes):
     service.save_options(given(changes))
     now, auto = service.options(), service.auto
     # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
-    names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
+    names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
     if now['avoid_countries'] != before['avoid_countries']:
@@ -374,7 +374,7 @@ async def desync_find(service, job, host):
     host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
-        service.private.set(desync=result.strategy.to_dict())
+        service.keep_strategy(result.strategy)
     from .field_report import desync_method
     for trial in result.trials:
         # A failure counts for a report only if it looks like the network, not like the site or this computer.
@@ -404,7 +404,7 @@ def desync_start(service, strategy):
         _telegram_way(service)
         return port
     port = service.loop.run(run())
-    service.private.set(desync=chosen.to_dict())
+    service.keep_strategy(chosen)
     return dict(port=port, strategy=chosen.name)
 
 

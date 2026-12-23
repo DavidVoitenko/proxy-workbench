@@ -1445,8 +1445,8 @@ class ToolTests(Case):
         from proxy_workbench.unblock import tor
         from proxy_workbench.unblock.model import Node
         gate, client = threading.Event(), mock.Mock()
-        client.wait_ready.side_effect = lambda: gate.wait(5)
-        client.state.return_value = dict(status='bootstrapping', progress=45, reason=None, warnings=[], version='0.4')
+        client.state.side_effect = lambda: dict(status='ready' if gate.is_set() else 'bootstrapping', progress=45,
+                                                reason=None, warnings=[], version='0.4')
         client.to_node.return_value = Node.build(dict(type='socks5', server='127.0.0.1', port=9), 'Tor')
         with mock.patch.object(tor, 'find', return_value=[]):
             self.assertEqual(self.act('tor.start')['code'], 'tor_missing')

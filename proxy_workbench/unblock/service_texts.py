@@ -84,8 +84,11 @@ TEXT = {
                             'The proxy settings of the computer did not change. Set the address in your programs.'),
     'system_proxy_changed': ('Кто-то изменил настройки прокси компьютера. Они оставлены как есть.',
                              'Somebody changed the proxy settings of the computer. They are left as they are.'),
-    'tor_missing': ('Tor не найден. Установите Tor Browser с torproject.org.',
-                    'Tor was not found. Install Tor Browser from torproject.org.'),
+    'tor_not_allowed': ('Нужно ваше согласие: up --auto --tor', 'It needs your yes: up --auto --tor'),
+    'warp_not_allowed': ('Нужно ваше согласие: up --auto --accept-warp-terms', 'It needs your yes: up --auto --accept-warp-terms'),
+    'warp_no_endpoint': ('Ни один адрес WARP не ответил.', 'No address of WARP has answered.'),
+    'tor_missing': ('Tor не найден. Скачать: unblock tor --install',
+                    'Tor was not found. Download it: unblock tor --install'),
     'tor_failed': ('Tor не запустился.', 'Tor did not start.'),
     'terms_required': ('Прочитайте условия Cloudflare и повторите с --accept-terms:\n'
                        'https://www.cloudflare.com/application/terms/',

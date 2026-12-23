@@ -29,6 +29,7 @@ Native clients, optional dependencies and system services have separate installa
 | Первый запуск · First check | [Русский](manual.ru.md#check) · [English](manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](personal.ru.md) · [My proxies](personal.md) · [Много своих прокси](own-proxies.ru.md) · [Many own proxies](own-proxies.md) |
 | Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](speed-and-cleanliness.ru.md) · [Check a connection and proxies](speed-and-cleanliness.md) |
+| Быстрые способы закрыты · Quick ways are closed | [Tor и WARP](tor-and-warp.ru.md) · [Tor and WARP](tor-and-warp.md) |
 | Шлюз · Gateway | [Настройка](manual.ru.md#gateway) · [Смена выхода](exit-rotation.ru.md) · [Change the exit](exit-rotation.md) · [Group ports](group-ports.md) |
 | Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn-countries.ru.md) · [Choose a country](vpn-countries.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |

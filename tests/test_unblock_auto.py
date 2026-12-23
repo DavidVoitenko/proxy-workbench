@@ -123,7 +123,8 @@ class LadderTests(Case):
                          dict(asked=True, running=False, code=None))
         self.assertEqual((state['options']['auto'], state['options']['allow_public']), (True, True))
         self.assertEqual({way: found for way, (found, _) in self.steps().items()}, dict(
-            own='chosen', without_server='skipped', public='skipped', proxies='skipped', reserve='skipped', tor='skipped'))
+            own='chosen', without_server='skipped', public='skipped', warp='skipped', proxies='skipped', reserve='skipped',
+            tor='skipped'))
         self.assertNotIn(('search', ('telegram.org',)), self.asked)
 
     def test_without_a_server_when_the_bypass_opens_everything(self):

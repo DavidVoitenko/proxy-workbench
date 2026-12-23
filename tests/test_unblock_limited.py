@@ -22,7 +22,7 @@ from unittest import mock
 
 from proxy_workbench import system_proxy
 from proxy_workbench.unblock import (desync, diagnose, entry_wizard, runtime, server, service, service_auto,
-                                     service_programs, service_reserve, service_sites, service_steps, whitelist,
+                                     service_programs, service_reserve, service_sites, service_ways, whitelist,
                                      whitelist_relay)
 from proxy_workbench.unblock.diagnose_net import DNS
 from proxy_workbench.unblock.model import Node, UnblockError
@@ -286,7 +286,7 @@ class Flapping(Case):
             found.loop.run(found.hold('tor', Tool(lambda: dict(progress=5), close)))
         with mock.patch.object(self.service, 'tor_available', return_value=True), \
                 mock.patch.object(service_programs, 'tor_start', tor_start), \
-                mock.patch.object(service_steps, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
+                mock.patch.object(service_ways, 'LIMITED', .2), mock.patch.dict(service_auto.BUDGET, tor=1.0):
             for bridges in (None, ['bridge']):
                 self.service.private.set(bridges=bridges)
                 begun = time.monotonic()

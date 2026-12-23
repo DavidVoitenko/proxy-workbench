@@ -3,7 +3,8 @@
 The ladder goes from what a person owns to the servers of strangers. A step counts only when every needed site
 opens through it, tested before anything is switched on; while one step is tested the next one gets ready.
 Strangers' servers take one literal consent. Whoever has given it expects a server, so for him the way without one
-comes after them. What worked is remembered per network, as a salted hash.
+comes after them. WARP and Tor come after the quick ways, each with a yes of its own, see `service_ways`. What worked
+is remembered per network, as a salted hash, and so are the kinds of servers that pass there, see `passing`.
 
 A network that lets only approved sites through can hardly download anything. The reserve is for that day: live
 public servers, collected while the network is still open. Whether one gets through is only known in that network.
@@ -19,11 +20,8 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
-import hashlib
-import hmac
 import ipaddress
 import re
-import secrets
 import threading
 import time
 from types import SimpleNamespace
@@ -36,11 +34,16 @@ from .service_jobs import Reported, blocking, code_of, job, report
 from .service_rules import allowed, avoided, left_out
 from .service_steps import BUDGET, Steps, _Limited, _Skip, _surely
 from .service_tools import agreed, given
+from .service_ways import FarWays
 
 
-WAYS = ('own', 'without_server', 'public', 'proxies', 'reserve', 'tor')
+WAYS = ('own', 'without_server', 'public', 'warp', 'proxies', 'reserve', 'tor')
 #: The same after the yes to servers of strangers.
-WITH_SERVERS = ('own', 'public', 'without_server', 'proxies', 'reserve', 'tor')
+WITH_SERVERS = ('own', 'public', 'without_server', 'warp', 'proxies', 'reserve', 'tor')
+#: These take their time. Whatever is quicker has its turn before them, also when it comes late.
+_LONG = ('warp', 'proxies', 'tor')
+#: Seconds for the servers that worked here before. A slow computer needs half of that to start its test.
+KNOWN = 9.0
 PATIENCE, PAUSE = 10.0, (60.0, 180.0, 600.0)
 #: How long a look at the network may serve a search: the limits begin from one minute to the next.
 LOOK_FRESH = 60.0
@@ -89,7 +92,7 @@ async def exit_address(proxy=None):
 _ONE = ('address_visible', 'other_country')
 
 
-class Auto(Steps):
+class Auto(Steps, FarWays):
     """The ladder of one service, and the watch over the way that it has chosen."""
 
     def __init__(self, service):
@@ -113,6 +116,7 @@ class Auto(Steps):
         self._before = None                     # The connection that stays until another country is proven.
         self._anew = False                      # The fastest one is wanted, and the saved servers are those of one country.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
+        self._warp, self._tor_bytes = None, (0, 0)      # The search for WARP, and the download of Tor.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
         self._until = None                      # The end of the half hour in which another network is worth a search.
 
@@ -120,14 +124,27 @@ class Auto(Steps):
 
     def view(self):
         steps = [dict(row) for row in self.steps]
-        if self.running and self._service.sites.busy:
-            for row in steps:
-                if row['state'] == 'trying':    # An honest count: how many servers have been looked at.
-                    row.update(done=self._service.sites.done, total=self._service.sites.total)
+        for row in steps if self.running else ():
+            if row['state'] != 'trying':
+                continue
+            if self._service.sites.busy:        # An honest count: how many servers have been looked at.
+                row.update(done=self._service.sites.done, total=self._service.sites.total)
+            elif (stage := self.about(row['way'])) is not None:
+                row.update(stage)
         return dict(asked=bool(self._service.private.get('auto_asked')), running=self.running, steps=steps,
+                    more=not self._service.private.get('more_asked'),      # Nobody has asked about Tor and WARP yet.
                     code=self.code, network=self.network, installing=self.running and self._downloading,
                     address_open=self.exposed and self.way == 'without_server', country=self.looked,
                     keeps=self.running and self._before is not None)
+
+    @property
+    def home(self):
+        """The country in which Cloudflare has seen this computer without a server, in the present network."""
+        return self._direct[1].country if self._direct and self._direct[0] == self._service.network() else None
+
+    def wishes(self, name):
+        """A setting as the present search has it, else the saved one."""
+        return (self._settings if self.running and self._settings else self._service.options())[name]
 
     @property
     def _downloading(self):
@@ -410,7 +427,7 @@ class Auto(Steps):
                 break
             first = None
         self.running = False
-        self._detour, self._peek = code is None and self._limits, time.monotonic() + LOOK_AGAIN
+        self._detour, self._peek = code is None and self.limits, time.monotonic() + LOOK_AGAIN
         if code is None:
             self._failures, self._until = 0, None
             return
@@ -459,21 +476,24 @@ class Auto(Steps):
         fresh = not own or self._promising(own)
         if remembered in left and not (own and fresh):
             left.remove(remembered)             # It worked here last time, and nothing of the person's own is new.
-            left.insert(0, remembered)
+            # Tor is slow: where it was the only way, the quick ones still get their short turn before it.
+            quick = [left.index(way) + 1 for way in ('own', 'public') if way in left] if remembered == 'tor' else ()
+            left.insert(max(quick, default=0), remembered)
         if first in left:
             left.remove(first)
             left.insert(0, first)
         self._prepare(left)
         late = True
         while left or late:
-            if not left:                        # A slow line may have brought the lists after their turn.
-                late = False
-                left = self._late()
-                continue
+            if late and (not left or left[0] in _LONG):     # A slow line may have brought the lists after their turn.
+                again = self._late()
+                late, left = bool(left) and not again, [*again, *left]
+                if not left:
+                    break
             # The reserve is for some states of the network only, so it always waits for the look.
             if self.network is None and (look.done() or left[0] == 'reserve' or left[0] not in ('own', remembered)):
                 self.network = await look
-                if self._limits:
+                if self.limits:
                     left = self._under_limits(left)
                 if self.network == 'limited':
                     if (bypass := self._ready.pop('without_server', None)) is not None:
@@ -546,7 +566,7 @@ class Auto(Steps):
         return (*(way for way in order if way != 'without_server'), 'without_server') if self._hid else order
 
     @property
-    def _limits(self):
+    def limits(self):
         """Whether only approved sites seem to open here. Where they are not known, nothing seems to."""
         return self.network in ('limited', 'offline')
 
@@ -554,7 +574,7 @@ class Auto(Steps):
     def _shut(self):
         """Whether nothing can be downloaded here. Some networks with an approved list have GitHub on it."""
         found = self._service.recent()
-        return self._limits and 'github.com' not in getattr(getattr(found, 'whitelist', found), 'opened', ())
+        return self.limits and 'github.com' not in getattr(getattr(found, 'whitelist', found), 'opened', ())
 
     @property
     def _hides(self):
@@ -637,8 +657,16 @@ class Auto(Steps):
         if broken_promise(self._settings) is None:
             jobs['without_server'] = self._bypass       # Its look needs no server and takes a while.
         # A search for proxies is work for others too, so it begins only when it is the very next step.
-        for way in ways[:1] + [way for way in ways[1:2] if way == 'public']:
-            if way in jobs and self._consent and way not in self._ready and not self._shut:
+        soon = ways[:1] + [way for way in ways[1:2] if way == 'public']
+        may = dict.fromkeys(('public', 'proxies', 'without_server'), self._consent)
+        if self._settings['use_warp'] and not self._settings['hide_address']:
+            may['warp'], jobs['warp'] = True, self._seek_warp
+        if self._settings['use_tor'] and not any(
+                row['way'] == 'public' and row['state'] in ('waiting', 'trying') for row in self.steps):
+            # The download is long, so it begins as soon as the quickest way of all has failed.
+            may['tor'], jobs['tor'], soon = True, self._bring_tor, [*soon, *(way for way in ways[1:] if way == 'tor')]
+        for way in dict.fromkeys(soon):
+            if way in jobs and may[way] and way not in self._ready and not self._shut:
                 self._ready[way] = asyncio.ensure_future(jobs[way]())
                 self._ready[way].add_done_callback(lambda task: task.cancelled() or task.exception())
 
@@ -712,7 +740,7 @@ class Auto(Steps):
         if head and len(nodes) > len(head):
             with suppress(UnblockError):
                 await blocking(service.sites.choose, head, settings, options, stopped, first=first,
-                               budget=budget / 3, want=2)
+                               budget=max(min(KNOWN, budget), budget / 3), want=2)
                 return dict(only=only, allow_public=allow_public)
         await blocking(service.sites.choose, nodes, settings, options, stopped, first=first,
                        budget=max(5.0, end - time.monotonic()), want=3)
@@ -820,15 +848,8 @@ class Auto(Steps):
     # Memory of networks
 
     def _hash(self):
-        salt = self._service.private.get('auto_salt')
-        if not salt:
-            salt = secrets.token_hex(16)
-            self._service.private.set(auto_salt=salt)
         # Without a server is a fine way only while the address may be seen, so each wish has its own memory.
-        wish = ' hidden' if self._settings and self._settings['hide_address'] else ''
-        # What opens under limits is a detour without them, and what opens without them is closed then.
-        wish += ' limited' if self._limits else ''
-        return hmac.new(salt.encode(), (self._service.network() + wish).encode(), hashlib.sha256).hexdigest()[:32]
+        return self._service.place(' hidden' if self._settings and self._settings['hide_address'] else '')
 
     def _memory(self):
         return self._service.private.get('auto_ways', {}).get(self._hash(), {})
@@ -1087,9 +1108,11 @@ def reached(service, wish, answer_ports, listen):
 
 @job('auto.start', key='auto', allow_public=(bool, None), remember=(bool, True), must_open=(list, None),
      system_proxy=(bool, None), device=(bool, None), kill_switch=(bool, None), hide_address=(bool, None),
-     country=(str, None), answer_ports=(list, None), listen=(dict, None))
+     country=(str, None), use_tor=(bool, None), use_warp=(bool, None), answer_ports=(list, None), listen=(dict, None))
 async def auto_start(service, job, remember, answer_ports, listen, **changes):
     """Connect without a key. `allow_public` is the yes to servers and proxies of strangers, and is saved as such.
+    `use_tor` lets the search download and use Tor when everything faster has failed, and `use_warp` is the acceptance
+    of Cloudflare's terms (`warp.TERMS_URL`) by the person.
 
     The component is installed when it is missing: the button says its size. With `hide_address` only a way
     counts that shows the sites another address, also where nothing is blocked.
@@ -1106,7 +1129,8 @@ async def auto_start(service, job, remember, answer_ports, listen, **changes):
             service.private.forget('selected')
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
-        service.private.set(auto_asked=True)
+        service.private.set(auto_asked=True, more_asked=service.private.get('more_asked') or (
+            True if changes.keys() & {'use_tor', 'use_warp'} else None))
     return await service.auto.work(job, {**service.options(), **changes, **others, 'saved': remember})
 
 

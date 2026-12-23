@@ -1803,7 +1803,7 @@ class Desktop(unittest.TestCase):
         expect(button).to_have_text('Disconnect')
         expect(self.page.locator('#ob-public-mark')).to_be_visible()
         expect(self.page.locator('#ob-progress')).to_be_hidden()
-        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True))
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, use_tor=True, use_warp=False))
         # The answer is remembered: the next time the button works at once. The settings row changes it.
         button.click()
         expect(state).to_have_text('Not connected')
@@ -1819,6 +1819,51 @@ class Desktop(unittest.TestCase):
         routes.get_by_role('button', name='Save').click()
         expect(routes.locator('#ob-routes-message')).to_contain_text('Saved')
         self.assertIs(self.last('save_options')['allow_public'], False)
+
+    def test_tor_and_warp_have_a_question_of_their_own_and_a_percent(self):
+        from playwright.sync_api import expect
+        self.needs('auto.start', 'use_tor', 'use_warp')
+        self.looking(('public', 'failed', 'timeout'), ('warp', 'skipped', 'warp_not_allowed'), ('tor', 'skipped', 'tor_not_allowed'),
+                     code='nothing_worked', allowed=True)
+        self.stub.state['auto']['more'] = True
+        self.stub.state['options'] = dict(self.stub.state.get('options') or {}, allow_public=True)
+        self.stub.state['tools']['tor'] = dict(running=False, progress=0, available=False, download_bytes=20_000_000)
+        self.open()
+        sheet, more = self.page.locator('#ob-find'), self.page.locator('#ob-help-more')
+        self.page.locator('#ob-connect').click()                # Free servers are allowed already, so nothing is asked.
+        expect(more).to_be_visible(timeout=20000)
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True))
+        expect(more).to_contain_text('may work where the quick ways are closed')
+        self.page.locator('#ob-again').click()
+        expect(sheet).to_be_visible()
+        expect(self.page.locator('#ob-find-hint')).to_have_text('There are two more ways')
+        expect(self.page.locator('#ob-find-tor')).to_contain_text('your network can notice it')
+        expect(self.page.locator('#ob-find-tor')).to_contain_text(re.compile('downloads (19|20)'))
+        expect(self.page.locator('#ob-find-risk')).to_be_hidden()
+        expect(self.page.locator('#ob-find-private')).to_be_hidden()
+        warp = self.page.locator('#ob-find-warp')
+        expect(warp).not_to_be_checked()                        # Terms are accepted by a person or not at all.
+        self.assertEqual(sheet.locator('a').get_attribute('href'), 'https://www.cloudflare.com/application/terms/')
+        auto = self.stub.state['auto']
+
+        def start(body):
+            auto.update(running=True, code=None, more=False, network='open', steps=[
+                dict(way='public', state='failed', code='timeout'), dict(way='warp', state='failed', code='warp_no_endpoint'),
+                dict(way='tor', state='trying', code=None, stage='download', done=5_000_000, total=20_000_000)])
+            self.stub.state['session'].update(running=True, phase='checking', code=None, current=None)
+            self.stub.steps = 500
+            return self.stub.job('auto.start', lambda: None, dict(way='tor'))
+        self.stub.replies['auto.start'] = start
+        warp.check()
+        sheet.get_by_role('button', name='Try them').click()
+        progress = self.page.locator('#ob-progress')
+        expect(progress).to_contain_text('Downloading Tor')
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, use_tor=True, use_warp=True))
+        auto['steps'][2].update(stage='connect', done=45, total=100)
+        expect(progress).to_contain_text('Connecting to the Tor network')
+        expect(progress).to_contain_text('45%')
+        self.assertIn('connecting: 45%', self.page.locator('#ob-find-steps').text_content())
+        self.assertIn('no answer', self.page.locator('#ob-find-steps').text_content())
 
     def test_a_person_learns_that_the_address_is_the_old_one(self):
         from playwright.sync_api import expect
@@ -1854,7 +1899,7 @@ class Desktop(unittest.TestCase):
         session['address_hidden'] = True
         sheet.locator('#ob-find-agree').click()
         expect(self.page.locator('#ob-public-mark')).to_be_visible(timeout=20000)
-        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True))
+        self.assertEqual(self.last('auto.start'), dict(action='auto.start', allow_public=True, hide_address=True, use_tor=True, use_warp=False))
         expect(shield).to_have_text('Your address is hidden')
         expect(button).to_be_hidden()
         self.page.locator('#ob-home-ways').click()
@@ -2700,7 +2745,7 @@ class Desktop(unittest.TestCase):
         area = self.section('tor')
         expect(area.locator('#ob-tor-missing')).to_contain_text('gettor@torproject.org')
         links = area.locator('#ob-tor-missing a').evaluate_all('rows => rows.map(row => [row.href, row.rel, row.target])')
-        self.assertEqual([row[0] for row in links], ['https://github.com/torproject/torbrowser-releases/releases', 'https://archive.org/details/@gettor', 'https://tor.eff.org/'])
+        self.assertEqual([row[0] for row in links], ['https://archive.org/details/@gettor', 'https://tor.eff.org/'])
         self.assertEqual({(rel, target) for _, rel, target in links}, {('noopener noreferrer', '_blank')})
         self.assertIn('After you start the app again', self.section('telegram').inner_text())
         # Another part of the application holds the proxy settings of the computer.
