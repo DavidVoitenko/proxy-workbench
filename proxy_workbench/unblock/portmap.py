@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
+import errno
 import http.client
 import ipaddress
 import json
@@ -315,13 +316,23 @@ def own_networks(outside=None):
 
 
 def is_free(protocol, number):
-    """Whether nobody listens on this port."""
-    with socket.socket(type=socket.SOCK_STREAM if protocol == 'tcp' else socket.SOCK_DGRAM) as probe, suppress(OSError):
-        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        probe.bind(('0.0.0.0', number))
-        return True
-    return False
+    """Whether nobody listens on this port, for IPv4 or for IPv6.
+
+    The core has one socket for both. Windows lets another one for IPv4 alone stand beside it, so that is no proof.
+    """
+    kind = socket.SOCK_STREAM if protocol == 'tcp' else socket.SOCK_DGRAM
+    for family, address in ((socket.AF_INET, '0.0.0.0'), (socket.AF_INET6, '::')):
+        try:
+            with socket.socket(family, kind) as probe:
+                if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                    probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                if family == socket.AF_INET6:
+                    probe.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+                probe.bind((address, number))
+        except OSError as exc:                  # A system without IPv6 cannot have a listener there.
+            if family == socket.AF_INET or exc.errno in (errno.EADDRINUSE, errno.EACCES, 10013, 10048):
+                return False
+    return True
 
 
 def free_port(protocol, preferred=()):

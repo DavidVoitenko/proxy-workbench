@@ -602,6 +602,24 @@ class Ports(Case):
         self.assertEqual(portmap._windows_ipv6(table), ['2606:4700::1', 'fe80::1'])
 
 
+class FreePorts(unittest.TestCase):
+    def test_a_listener_for_ipv6_takes_the_port_too(self):
+        """The core has one socket for both. Windows let us have the same port for IPv4, and sharing never started there."""
+        for protocol, kind in (('tcp', socket.SOCK_STREAM), ('udp', socket.SOCK_DGRAM)):
+            for family, address in ((socket.AF_INET, LOCAL), (socket.AF_INET6, '::1')):
+                with self.subTest(protocol, address=address), socket.socket(family, kind) as listener:
+                    try:
+                        listener.bind((address, 0))
+                    except OSError:
+                        self.skipTest('no IPv6 here')
+                    if protocol == 'tcp':
+                        listener.listen()
+                    number = listener.getsockname()[1]
+                    self.assertFalse(portmap.is_free(protocol, number))
+                    listener.close()
+                    self.assertTrue(portmap.is_free(protocol, number))
+
+
 class Policy(Case):
     def test_home_and_special_addresses_are_closed(self):
         own = (ipaddress.ip_network('9.9.9.7/32'), ipaddress.ip_network('2a02:a317:1200::/56'))
