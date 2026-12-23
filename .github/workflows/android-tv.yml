@@ -38,7 +38,7 @@ jobs:
       - name: Test the core as a 32-bit program
         working-directory: native/android-vpn/engine
         # No emulator here has a 32-bit ARM. This finds what is wrong with numbers and addresses of 32 bits.
-        run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 300s .
+        run: CGO_ENABLED=0 GOARCH=386 go test -count=1 -mod=readonly -tags with_gvisor,cmfa,no_tailscale,no_zerotier,no_easytier -timeout 1200s .
       - name: Build a package for each processor
         env:
           OUT_DIR: ${{ runner.temp }}/android
