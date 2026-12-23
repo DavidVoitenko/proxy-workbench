@@ -153,6 +153,10 @@ class Words(Sign):
         self.assertEqual(apiv1.openapi_document()['info']['contact'], dict(name='Proxy Workbench', url=url))
         self.assertIn(f'repo_url: "{url}"', text('docs/_config.yml'))
 
+    def test_the_package_for_crawlee_can_be_installed_next_to_this_version(self):
+        limit = re.search(r'"proxy-workbench>=[^",]+,<(\d+)"', text('integrations/crawlee/pyproject.toml'))
+        self.assertLess(int(branding.PRODUCT_VERSION.split('.')[0]), int(limit[1]))
+
     def test_the_installer_offers_the_page_and_never_opens_it_alone(self):
         line = next(line for line in text('packaging/windows-installer.iss').splitlines() if line.startswith('Filename: "{#AppUrl}"'))
         for flag in ('postinstall', 'skipifsilent', 'unchecked'):
@@ -212,6 +216,8 @@ class Pages(Sign):
                 self.assertNotIn(b'github.com/DavidVoitenko', body)
             self.assertIn(b'if (data.sign)' if module is not share_home else b'data.sign ?',
                           b''.join(body for _, body in module._ASSETS.values()))
+        for module in (share_page, share_home):                     # The answer to the code brings it.
+            self.assertIn('sign=project_sign.card()', Path(module.__file__).read_text(encoding='utf-8'))
 
     def test_reports_name_the_address_without_a_link(self):
         line = project_sign.footer('ru', link=False)

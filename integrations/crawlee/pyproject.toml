@@ -11,7 +11,7 @@ license = { text = "MIT" }
 keywords = ["crawlee", "proxy", "free proxy", "free vpn", "proxy-checker", "proxy-workbench"]
 dependencies = [
   "crawlee==1.11.7",
-  "proxy-workbench>=3.2.0b6,<4",
+  "proxy-workbench>=3.2.0b6,<5",
   "httpx>=0.28,<1",
 ]
 
