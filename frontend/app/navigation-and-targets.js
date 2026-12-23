@@ -500,18 +500,18 @@ function addTarget(target={}) {
     cleanUrl = cleanUrl.replace(/^http:\/\//i, '');
   }
 
-  const sName = (target.name || '').toLowerCase();
-  let sIconName = 'globe';
-  if (sName.includes('youtube')) sIconName = 'play';
-  else if (sName.includes('telegram')) sIconName = 'send';
-  else if (sName.includes('google')) sIconName = 'search';
-  else if (sName.includes('discord')) sIconName = 'chat';
-  else if (sName.includes('github')) sIconName = 'gitBranch';
-  else if (sName.includes('cloudflare')) sIconName = 'cloud';
-  else if (sName.includes('instagram')) sIconName = 'camera';
-  else if (sName.includes('wiki')) sIconName = 'book';
-  else if (sName.includes('openai')) sIconName = 'cpu';
-  const sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  let sIcon = '';
+  if (typeof pwbServiceSign === 'object' && (pwbServiceSign.id(target.url) || pwbServiceSign.id(target.name))) {
+    sIcon = pwbServiceSign.html(target.url || target.name, target.name, 'sm');
+  } else {
+    const sName = (target.name || '').toLowerCase();
+    let sIconName = 'globe';
+    if (sName.includes('google')) sIconName = 'search';
+    else if (sName.includes('github')) sIconName = 'gitBranch';
+    else if (sName.includes('cloudflare')) sIconName = 'cloud';
+    else if (sName.includes('wiki')) sIconName = 'book';
+    sIcon = typeof pwIcon === 'function' ? pwIcon(sIconName, 16) : '';
+  }
 
   node.innerHTML = `
     <div class="target-main-row">

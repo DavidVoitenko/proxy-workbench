@@ -122,6 +122,8 @@ def collect(app):
         files[f'i18n/{path.name}'] = slim(path.read_text(encoding='utf-8'), words, groups)
     for path in sorted((ui / 'art').glob('*.webp')):
         files[f'art/{path.name}'] = path.read_bytes()
+    for path in sorted((ui / 'art').glob('*.svg')):
+        files[f'art/{path.name}'] = path.read_bytes()
     return {name: text if isinstance(text, bytes) else text.encode() for name, text in files.items()}
 
 

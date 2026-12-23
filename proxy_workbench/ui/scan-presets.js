@@ -103,8 +103,10 @@ function fillTargetPresetChips(chipsContainer) {
     btn.dataset.presetName = preset.name;
     const iconName = TARGET_ICONS[preset.name] || 'globe';
     const plusSvg = typeof pwIcon === 'function' ? pwIcon('plus', 12) : '+';
-    const svcSvg = typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '';
-    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSvg}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
+    const svcSign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.url) || pwbServiceSign.id(preset.name))
+      ? pwbServiceSign.html(preset.url || preset.name, preset.name, 'xs')
+      : (typeof pwIcon === 'function' ? pwIcon(iconName, 13) : '');
+    btn.innerHTML = `<span class="service-chip-icon">${plusSvg}</span> <span class="service-chip-emoji">${svcSign}</span> <span class="service-chip-name">${esc(preset.name)}</span>`;
     btn.onclick = (e) => {
       e.preventDefault();
       togglePresetTarget(preset);

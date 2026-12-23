@@ -59,7 +59,7 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg><span data-i18n="workspace.unblock.flow.down">Download</span></span><span class="ob-flow-value"><b id="ob-flow-down">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-down" aria-hidden="true"></canvas></div>
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
-            <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
+            <p class="ob-shield" id="ob-shield" data-ob-open="guard" role="button" tabindex="0" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
             <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
             <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
@@ -220,7 +220,7 @@
               <span data-i18n="workspace.unblock.ways.w.free">Free ways: without a server, Telegram</span>
             </button>
             <button type="button" data-ob-open="ai">
-              <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
+              <span class="ob-chip ob-violet ob-chip-svc"><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-chatgpt"></use></svg></span><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-claude"></use></svg></span><span class="pw-svc-mark pw-svc-mini" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-gemini"></use></svg></span></span>
               <span data-i18n="workspace.unblock.ai.tile">For AI services: ChatGPT, Claude, Gemini</span>
             </button>
             <button type="button" data-ob-open="ip">
@@ -314,6 +314,7 @@
         <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk ob-find-tor"><span id="ob-find-yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
         <button type="button" class="ob-link" id="ob-find-safe" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
+        <button type="button" class="ob-link ob-find-guard" id="ob-find-guard" data-ob-open="guard" data-i18n="seal.discover" hidden>Sealed protection: hide sites from the server</button>
       </dialog>
 
       <details class="card ob-group" id="ob-countries" hidden>
@@ -386,6 +387,7 @@
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
         <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
+        <button type="button" class="ob-quiet ob-check-guard" id="ob-check-guard" data-ob-open="guard" data-i18n="seal.checkHint" hidden>Hide which sites you open from this server: turn on Sealed protection</button>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
@@ -407,7 +409,7 @@
         <div class="ob-route" id="ob-guard-route" aria-hidden="true"></div>
         <div class="ob-levels" id="ob-guard-levels" role="radiogroup" aria-label="Protection" data-i18n-aria-label="workspace.unblock.shield.title">
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-one" data-level="one" aria-checked="true"><b data-i18n="workspace.unblock.shield.one.title">Usual</b><span data-i18n="workspace.unblock.shield.one.text">Sites see the server and not you. The owner of the server sees the addresses of the sites you open.</span></button>
-          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-sealed" data-level="sealed" aria-checked="false"><b data-i18n="workspace.unblock.seal.title">Sealed</b><span data-i18n="workspace.unblock.seal.text">A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.</span></button>
+          <button type="button" role="radio" class="ob-levelcard" id="ob-guard-sealed" data-level="sealed" aria-checked="false"><b class="ob-level-head"><span data-i18n="workspace.unblock.seal.title">Sealed</span><em class="ob-level-tag" data-i18n="seal.new">New</em></b><span data-i18n="workspace.unblock.seal.text">A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-two" data-tool-for="chain" data-level="two" aria-checked="false"><b data-i18n="workspace.unblock.shield.two.title">Double</b><span data-i18n="workspace.unblock.shield.two.text">The first server knows you but not the sites. The second one is the other way round. It is slower.</span></button>
           <button type="button" role="radio" class="ob-levelcard" id="ob-guard-tor" data-level="tor" aria-checked="false"><b data-i18n="workspace.unblock.shield.tor.title">Through Tor</b><span id="ob-guard-tor-text"></span></button>
         </div>
@@ -608,7 +610,7 @@
           <div class="ob-actions"><button type="button" class="button light" id="ob-desync-copy" hidden data-i18n="workspace.unblock.copyAddress">Copy address</button><button type="button" class="button light" id="ob-desync-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
         </details>
         <details class="ob-section" id="ob-telegram">
-          <summary><span data-i18n="workspace.unblock.tg.title">Telegram</span></summary>
+          <summary><span class="ob-summary-svc"><span class="pw-svc-mark pw-svc-sm" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="/art/services.svg#svc-telegram"></use></svg></span><span data-i18n="workspace.unblock.tg.title">Telegram</span></span></summary>
           <p class="hint" data-i18n="workspace.unblock.tg.hint">Brings Telegram back without a server while this app is running.</p>
           <div class="ob-actions">
             <button type="button" class="button light" id="ob-tg-open" data-i18n="workspace.unblock.tg.start">Turn on for Telegram</button>

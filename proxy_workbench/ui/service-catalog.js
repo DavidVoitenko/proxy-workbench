@@ -47,8 +47,13 @@ function serviceVerificationBadge(preset) {
 function serviceRowHtml(preset) {
   const on = serviceCatalogState.selected.includes(preset.id);
   const probes = (preset.probes || []).length;
+  const firstUrl = preset.probes && preset.probes[0] ? preset.probes[0].url : '';
+  const sign = typeof pwbServiceSign === 'object' && (pwbServiceSign.id(preset.id) || pwbServiceSign.id(firstUrl) || pwbServiceSign.id(preset.title_en || preset.title_ru))
+    ? pwbServiceSign.html(preset.id || firstUrl, preset.title_en || preset.title_ru, 'sm')
+    : '';
   return `<label class="svc-row${on ? ' selected' : ''}">
     <input type="checkbox" class="svc-check" data-svc-check="${esc(preset.id)}" ${on ? 'checked' : ''}>
+    ${sign}
     <span class="svc-row-main">
       <strong>${esc(serviceText(preset, 'title'))}</strong>
       <span class="catalog-id">${esc(preset.id)} v${fmt(preset.version)}</span>
