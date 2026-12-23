@@ -1,0 +1,664 @@
+"""Build the pre-checked public server list published every few hours on the `servers` branch.
+
+    python packaging/fresh_servers.py --engine BINARY --out-dir DIR
+
+The workflow "Fresh public servers" runs this on a GitHub runner with the engine built from
+`native/android-vpn/engine` (`--placed` flag). Every server is asked at most once per run; only
+servers that open a page and show a real exit country (without WARP hiding it) are kept.
+
+Every decision (country names, titles, ordering, per-country limits, rare-country protection,
+link rendering and summary JSON) lives in plain functions with no network calls.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from collections import defaultdict
+from dataclasses import dataclass
+import datetime
+import ipaddress
+from itertools import zip_longest
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from proxy_workbench.unblock.nodes import links, public_nodes   # noqa: E402
+from proxy_workbench.unblock.nodes.model import Node, UnblockError   # noqa: E402
+from proxy_workbench.unblock.service import countries           # noqa: E402
+
+PER_COUNTRY = 40
+MAX_TOTAL = 1500
+PER_SUBNET = 3
+MAX_CANDIDATES = 10_000
+BATCH_SIZE = 1000
+BUDGET_SECONDS = 1500
+LEAST_SERVERS = 100
+KINDS = frozenset({'vless', 'vmess', 'trojan', 'ss', 'hysteria2', 'tuic', 'wireguard', 'anytls'})
+
+#: ISO 3166-1 alpha-2 country and territory codes mapped to neutral, short English names.
+#: Non-country codes (XX, T1, AP, EU, UN, ZZ) are intentionally omitted.
+COUNTRY_NAMES: dict[str, str] = {
+    'AD': 'Andorra',
+    'AE': 'United Arab Emirates',
+    'AF': 'Afghanistan',
+    'AG': 'Antigua and Barbuda',
+    'AI': 'Anguilla',
+    'AL': 'Albania',
+    'AM': 'Armenia',
+    'AO': 'Angola',
+    'AQ': 'Antarctica',
+    'AR': 'Argentina',
+    'AS': 'American Samoa',
+    'AT': 'Austria',
+    'AU': 'Australia',
+    'AW': 'Aruba',
+    'AX': 'Aland Islands',
+    'AZ': 'Azerbaijan',
+    'BA': 'Bosnia and Herzegovina',
+    'BB': 'Barbados',
+    'BD': 'Bangladesh',
+    'BE': 'Belgium',
+    'BF': 'Burkina Faso',
+    'BG': 'Bulgaria',
+    'BH': 'Bahrain',
+    'BI': 'Burundi',
+    'BJ': 'Benin',
+    'BL': 'Saint Barthelemy',
+    'BM': 'Bermuda',
+    'BN': 'Brunei',
+    'BO': 'Bolivia',
+    'BQ': 'Caribbean Netherlands',
+    'BR': 'Brazil',
+    'BS': 'Bahamas',
+    'BT': 'Bhutan',
+    'BV': 'Bouvet Island',
+    'BW': 'Botswana',
+    'BY': 'Belarus',
+    'BZ': 'Belize',
+    'CA': 'Canada',
+    'CC': 'Cocos Islands',
+    'CD': 'DR Congo',
+    'CF': 'Central African Republic',
+    'CG': 'Congo',
+    'CH': 'Switzerland',
+    'CI': 'Cote d\'Ivoire',
+    'CK': 'Cook Islands',
+    'CL': 'Chile',
+    'CM': 'Cameroon',
+    'CN': 'China',
+    'CO': 'Colombia',
+    'CR': 'Costa Rica',
+    'CU': 'Cuba',
+    'CV': 'Cabo Verde',
+    'CW': 'Curacao',
+    'CX': 'Christmas Island',
+    'CY': 'Cyprus',
+    'CZ': 'Czechia',
+    'DE': 'Germany',
+    'DJ': 'Djibouti',
+    'DK': 'Denmark',
+    'DM': 'Dominica',
+    'DO': 'Dominican Republic',
+    'DZ': 'Algeria',
+    'EC': 'Ecuador',
+    'EE': 'Estonia',
+    'EG': 'Egypt',
+    'EH': 'Western Sahara',
+    'ER': 'Eritrea',
+    'ES': 'Spain',
+    'ET': 'Ethiopia',
+    'FI': 'Finland',
+    'FJ': 'Fiji',
+    'FK': 'Falkland Islands',
+    'FM': 'Micronesia',
+    'FO': 'Faroe Islands',
+    'FR': 'France',
+    'GA': 'Gabon',
+    'GB': 'United Kingdom',
+    'GD': 'Grenada',
+    'GE': 'Georgia',
+    'GF': 'French Guiana',
+    'GG': 'Guernsey',
+    'GH': 'Ghana',
+    'GI': 'Gibraltar',
+    'GL': 'Greenland',
+    'GM': 'Gambia',
+    'GN': 'Guinea',
+    'GP': 'Guadeloupe',
+    'GQ': 'Equatorial Guinea',
+    'GR': 'Greece',
+    'GS': 'South Georgia',
+    'GT': 'Guatemala',
+    'GU': 'Guam',
+    'GW': 'Guinea-Bissau',
+    'GY': 'Guyana',
+    'HK': 'Hong Kong',
+    'HM': 'Heard and McDonald Islands',
+    'HN': 'Honduras',
+    'HR': 'Croatia',
+    'HT': 'Haiti',
+    'HU': 'Hungary',
+    'ID': 'Indonesia',
+    'IE': 'Ireland',
+    'IL': 'Israel',
+    'IM': 'Isle of Man',
+    'IN': 'India',
+    'IO': 'British Indian Ocean Territory',
+    'IQ': 'Iraq',
+    'IR': 'Iran',
+    'IS': 'Iceland',
+    'IT': 'Italy',
+    'JE': 'Jersey',
+    'JM': 'Jamaica',
+    'JO': 'Jordan',
+    'JP': 'Japan',
+    'KE': 'Kenya',
+    'KG': 'Kyrgyzstan',
+    'KH': 'Cambodia',
+    'KI': 'Kiribati',
+    'KM': 'Comoros',
+    'KN': 'Saint Kitts and Nevis',
+    'KP': 'North Korea',
+    'KR': 'South Korea',
+    'KW': 'Kuwait',
+    'KY': 'Cayman Islands',
+    'KZ': 'Kazakhstan',
+    'LA': 'Laos',
+    'LB': 'Lebanon',
+    'LC': 'Saint Lucia',
+    'LI': 'Liechtenstein',
+    'LK': 'Sri Lanka',
+    'LR': 'Liberia',
+    'LS': 'Lesotho',
+    'LT': 'Lithuania',
+    'LU': 'Luxembourg',
+    'LV': 'Latvia',
+    'LY': 'Libya',
+    'MA': 'Morocco',
+    'MC': 'Monaco',
+    'MD': 'Moldova',
+    'ME': 'Montenegro',
+    'MF': 'Saint Martin',
+    'MG': 'Madagascar',
+    'MH': 'Marshall Islands',
+    'MK': 'North Macedonia',
+    'ML': 'Mali',
+    'MM': 'Myanmar',
+    'MN': 'Mongolia',
+    'MO': 'Macao',
+    'MP': 'Northern Mariana Islands',
+    'MQ': 'Martinique',
+    'MR': 'Mauritania',
+    'MS': 'Montserrat',
+    'MT': 'Malta',
+    'MU': 'Mauritius',
+    'MV': 'Maldives',
+    'MW': 'Malawi',
+    'MX': 'Mexico',
+    'MY': 'Malaysia',
+    'MZ': 'Mozambique',
+    'NA': 'Namibia',
+    'NC': 'New Caledonia',
+    'NE': 'Niger',
+    'NF': 'Norfolk Island',
+    'NG': 'Nigeria',
+    'NI': 'Nicaragua',
+    'NL': 'Netherlands',
+    'NO': 'Norway',
+    'NP': 'Nepal',
+    'NR': 'Nauru',
+    'NU': 'Niue',
+    'NZ': 'New Zealand',
+    'OM': 'Oman',
+    'PA': 'Panama',
+    'PE': 'Peru',
+    'PF': 'French Polynesia',
+    'PG': 'Papua New Guinea',
+    'PH': 'Philippines',
+    'PK': 'Pakistan',
+    'PL': 'Poland',
+    'PM': 'Saint Pierre and Miquelon',
+    'PN': 'Pitcairn Islands',
+    'PR': 'Puerto Rico',
+    'PS': 'Palestine',
+    'PT': 'Portugal',
+    'PW': 'Palau',
+    'PY': 'Paraguay',
+    'QA': 'Qatar',
+    'RE': 'Reunion',
+    'RO': 'Romania',
+    'RS': 'Serbia',
+    'RU': 'Russia',
+    'RW': 'Rwanda',
+    'SA': 'Saudi Arabia',
+    'SB': 'Solomon Islands',
+    'SC': 'Seychelles',
+    'SD': 'Sudan',
+    'SE': 'Sweden',
+    'SG': 'Singapore',
+    'SH': 'Saint Helena',
+    'SI': 'Slovenia',
+    'SJ': 'Svalbard and Jan Mayen',
+    'SK': 'Slovakia',
+    'SL': 'Sierra Leone',
+    'SM': 'San Marino',
+    'SN': 'Senegal',
+    'SO': 'Somalia',
+    'SR': 'Suriname',
+    'SS': 'South Sudan',
+    'ST': 'Sao Tome and Principe',
+    'SV': 'El Salvador',
+    'SX': 'Sint Maarten',
+    'SY': 'Syria',
+    'SZ': 'Eswatini',
+    'TC': 'Turks and Caicos Islands',
+    'TD': 'Chad',
+    'TF': 'French Southern Territories',
+    'TG': 'Togo',
+    'TH': 'Thailand',
+    'TJ': 'Tajikistan',
+    'TK': 'Tokelau',
+    'TL': 'Timor-Leste',
+    'TM': 'Turkmenistan',
+    'TN': 'Tunisia',
+    'TO': 'Tonga',
+    'TR': 'Turkey',
+    'TT': 'Trinidad and Tobago',
+    'TV': 'Tuvalu',
+    'TW': 'Taiwan',
+    'TZ': 'Tanzania',
+    'UA': 'Ukraine',
+    'UG': 'Uganda',
+    'UM': 'U.S. Outlying Islands',
+    'US': 'United States',
+    'UY': 'Uruguay',
+    'UZ': 'Uzbekistan',
+    'VA': 'Vatican City',
+    'VC': 'Saint Vincent and the Grenadines',
+    'VE': 'Venezuela',
+    'VG': 'British Virgin Islands',
+    'VI': 'U.S. Virgin Islands',
+    'VN': 'Vietnam',
+    'VU': 'Vanuatu',
+    'WF': 'Wallis and Futuna',
+    'WS': 'Samoa',
+    'YE': 'Yemen',
+    'YT': 'Mayotte',
+    'ZA': 'South Africa',
+    'ZM': 'Zambia',
+    'ZW': 'Zimbabwe',
+}
+
+
+@dataclass(frozen=True)
+class Measured:
+    """One server that opened a page and showed a country behind it."""
+
+    node: Node
+    country: str
+    delay: int
+
+
+def valid_country(code: str | None) -> str | None:
+    """Normalized ISO 3166-1 alpha-2 code if known, else None."""
+    if not isinstance(code, str):
+        return None
+    normalized = code.strip().upper()
+    return normalized if normalized in COUNTRY_NAMES else None
+
+
+def flag(code: str) -> str:
+    """Regional-indicator flag emoji for a valid ISO 3166-1 alpha-2 code."""
+    normalized = valid_country(code)
+    if normalized is None:
+        raise ValueError(f'Unknown country code: {code!r}')
+    return ''.join(chr(0x1F1E6 + ord(letter) - ord('A')) for letter in normalized)
+
+
+def country_name(code: str) -> str:
+    """Short neutral English name for a valid ISO 3166-1 alpha-2 code."""
+    normalized = valid_country(code)
+    if normalized is None:
+        raise ValueError(f'Unknown country code: {code!r}')
+    return COUNTRY_NAMES[normalized]
+
+
+def format_title(code: str, delay_ms: int) -> str:
+    """Title format: flag, English country name, delay in ms (e.g. '🇩🇪 Germany 140 ms')."""
+    delay = max(1, int(round(delay_ms)))
+    return f'{flag(code)} {country_name(code)} {delay} ms'
+
+
+def subnet(server: str) -> str:
+    """The neighbourhood of an address: IPv4 /24, IPv6 /48, or last two domain labels."""
+    try:
+        address = ipaddress.ip_address(server)
+    except ValueError:
+        return '.'.join(server.lower().split('.')[-2:])
+    return str(ipaddress.ip_network((address, 24 if address.version == 4 else 48), strict=False))
+
+
+def upstream_sources(catalog=None) -> tuple:
+    """All catalog sources except our own published fresh list."""
+    items = public_nodes.catalog() if catalog is None else catalog
+    return tuple(source for source in items if source.id != public_nodes.FRESH.id)
+
+
+def exportable(node: Node) -> bool:
+    """True if the node kind is supported and serializes cleanly as a share link."""
+    if node.kind not in KINDS:
+        return False
+    try:
+        links.to_link(node)
+    except UnblockError:
+        return False
+    return True
+
+
+def order_candidates(nodes, limit: int = MAX_CANDIDATES) -> list[Node]:
+    """Deduplicate, keep exportable nodes, and test rare claimed countries first."""
+    groups: dict[str, list[Node]] = defaultdict(list)
+    unnamed: list[Node] = []
+    seen: set[str] = set()
+    for node in nodes:
+        if node.key in seen or not exportable(node):
+            continue
+        seen.add(node.key)
+        code = valid_country(countries.from_title(node.name))
+        if code is not None:
+            groups[code].append(node)
+        else:
+            unnamed.append(node)
+    ordered_codes = sorted(groups, key=lambda code: (len(groups[code]), code))
+    result: list[Node] = []
+    for turn in zip_longest(*(groups[code] for code in ordered_codes)):
+        for node in turn:
+            if node is not None:
+                result.append(node)
+                if len(result) >= limit:
+                    return result
+    if unnamed and len(result) < limit:
+        result.extend(unnamed[:limit - len(result)])
+    return result
+
+
+def choose_for_country(rows: list[Measured], *, limit: int = PER_COUNTRY, per_subnet: int = PER_SUBNET) -> list[Measured]:
+    """Fastest servers for one country, preferring subnet diversity without dropping rare servers."""
+    best: dict[str, Measured] = {}
+    for row in rows:
+        if row.delay <= 0:
+            continue
+        previous = best.get(row.node.key)
+        if previous is None or row.delay < previous.delay:
+            best[row.node.key] = row
+    candidates = sorted(best.values(), key=lambda row: (row.delay, row.node.port != 443, row.node.key))
+    seen_subnet: dict[str, int] = defaultdict(int)
+    diverse: list[Measured] = []
+    overflow: list[Measured] = []
+    for row in candidates:
+        near = subnet(row.node.server)
+        if seen_subnet[near] < per_subnet:
+            seen_subnet[near] += 1
+            diverse.append(row)
+        else:
+            overflow.append(row)
+    chosen = (diverse + overflow)[:max(0, limit)]
+    chosen.sort(key=lambda row: (row.delay, row.node.key))
+    return chosen
+
+
+def allocate_limits(by_country: dict[str, list[Measured]], *, total: int = MAX_TOTAL) -> dict[str, int]:
+    """Water-filling quota so rare countries are never cut in favour of large ones."""
+    available = {code: rows for code, rows in by_country.items() if rows}
+    quota = dict.fromkeys(available, 0)
+    remaining = max(0, int(total))
+    while remaining > 0:
+        need = [code for code, count in quota.items() if count < len(available[code])]
+        if not need:
+            break
+        if remaining >= len(need):
+            for code in need:
+                quota[code] += 1
+            remaining -= len(need)
+        else:
+            need.sort(key=lambda code: (len(available[code]), available[code][quota[code]].delay, code))
+            for code in need[:remaining]:
+                quota[code] += 1
+            break
+    return quota
+
+
+def select_servers(
+    measured: list[Measured],
+    *,
+    per_country: int = PER_COUNTRY,
+    total: int = MAX_TOTAL,
+    per_subnet: int = PER_SUBNET,
+) -> tuple[list[Measured], dict[str, int]]:
+    """Choose up to `per_country` per country and `total` overall, interleaved across countries."""
+    grouped: dict[str, list[Measured]] = defaultdict(list)
+    for row in measured:
+        code = valid_country(row.country)
+        if code is None or row.delay <= 0:
+            continue
+        grouped[code].append(Measured(row.node, code, int(row.delay)))
+    by_country = {
+        code: choose_for_country(rows, limit=per_country, per_subnet=per_subnet)
+        for code, rows in grouped.items()
+    }
+    quota = allocate_limits(by_country, total=total)
+    trimmed = {code: by_country[code][:count] for code, count in quota.items() if count > 0}
+    counts = {code: len(trimmed[code]) for code in sorted(trimmed)}
+    ordered_codes = sorted(trimmed, key=lambda code: (trimmed[code][0].delay, code))
+    chosen: list[Measured] = []
+    for turn in zip_longest(*(trimmed[code] for code in ordered_codes)):
+        for row in turn:
+            if row is not None:
+                chosen.append(row)
+    return chosen, counts
+
+
+def render_links(chosen: list[Measured]) -> str:
+    """Render one share link per line with title 'flag English name delay ms'."""
+    if not chosen:
+        return ''
+    rendered = []
+    for row in chosen:
+        titled = Node(format_title(row.country, row.delay), row.node.options, 'public')
+        rendered.append(links.to_link(titled))
+    return '\n'.join(rendered) + '\n'
+
+
+def build_summary(
+    chosen: list[Measured],
+    *,
+    asked: int,
+    opened: int,
+    answered: int,
+    checked_at: str | None = None,
+) -> dict:
+    """Small JSON summary next to fresh.txt: timestamp, counts, and per-country breakdown."""
+    counts: dict[str, int] = defaultdict(int)
+    for row in chosen:
+        code = valid_country(row.country)
+        if code is not None:
+            counts[code] += 1
+    stamp = checked_at or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return {
+        'schema': 1,
+        'checked_at': stamp,
+        'asked': int(asked),
+        'opened': int(opened),
+        'answered': int(answered),
+        'published': len(chosen),
+        'countries': {code: counts[code] for code in sorted(counts)},
+    }
+
+
+def _parse_engine_rows(raw_output: str, batch: list[Node]) -> tuple[list[Measured], int]:
+    """Parse JSON stdout from `engine --placed` into (measured_with_country, opened_count)."""
+    parsed = json.loads(raw_output)
+    if not isinstance(parsed, list):
+        raise ValueError('Engine output must be a JSON list')
+    measured: list[Measured] = []
+    opened = 0
+    for item in parsed:
+        if isinstance(item, dict):
+            at, delay, country = item.get('at'), item.get('delay'), item.get('country', '')
+        elif isinstance(item, list) and len(item) >= 2:
+            at, delay = item[0], item[1]
+            country = item[2] if len(item) >= 3 else ''
+        else:
+            continue
+        if type(at) is not int or not 0 <= at < len(batch):
+            continue
+        if type(delay) is not int or delay <= 0:
+            continue
+        opened += 1
+        code = valid_country(country)
+        if code is not None:
+            measured.append(Measured(batch[at], code, delay))
+    return measured, opened
+
+
+def run_engine(
+    engine: Path,
+    nodes: list[Node],
+    *,
+    batch_size: int = BATCH_SIZE,
+    budget: float = BUDGET_SECONDS,
+    runner=subprocess.run,
+    clock=time.monotonic,
+) -> tuple[list[Measured], int, int]:
+    """Ask each candidate once in batches using `engine --placed` within the wall-clock budget."""
+    measured: list[Measured] = []
+    asked = 0
+    opened = 0
+    deadline = clock() + budget
+    for start in range(0, len(nodes), max(1, batch_size)):
+        remaining = deadline - clock()
+        if remaining < 30 and asked > 0:
+            break
+        batch = nodes[start:start + batch_size]
+        payload = json.dumps([node.outbound() for node in batch])
+        timeout = max(30, min(900, remaining))
+        try:
+            answer = runner(
+                [str(engine), '--placed'],
+                input=payload,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=True,
+            )
+        except subprocess.SubprocessError:
+            if not measured:
+                raise
+            break  # What the batches before it have found is still a good list.
+        batch_measured, batch_opened = _parse_engine_rows(answer.stdout, batch)
+        asked += len(batch)
+        opened += batch_opened
+        measured.extend(batch_measured)
+    return measured, asked, opened
+
+
+async def collect_upstream(fetch=None, timeout: float = 120.0):
+    """Collect nodes from all upstream catalog lists, excluding our own fresh list."""
+    return await public_nodes.collect(
+        fetch,
+        consent=True,
+        sources=upstream_sources(),
+        limit=public_nodes.MAX_LISTED,
+        timeout=timeout,
+    )
+
+
+def _atomic_write(path: Path, text: str) -> None:
+    fd, tmp_name = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as handle:
+            handle.write(text)
+        os.replace(tmp_name, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def main(
+    argv=None,
+    *,
+    fetch=None,
+    runner=subprocess.run,
+    clock=time.monotonic,
+    now: str | None = None,
+) -> int:
+    """Entry point. Returns 0 on publish, 2 when too few servers answered, 1 on hard failure."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--engine', type=Path, required=True, help='path to engine binary supporting --placed')
+    parser.add_argument('--out-dir', type=Path, required=True, help='directory for fresh.txt and fresh.json')
+    parser.add_argument('--least', type=int, default=LEAST_SERVERS, help='keep previous list if fewer answer')
+    parser.add_argument('--per-country', type=int, default=PER_COUNTRY, help='max servers per country')
+    parser.add_argument('--total', type=int, default=MAX_TOTAL, help='max servers overall')
+    parser.add_argument('--max-candidates', type=int, default=MAX_CANDIDATES, help='max upstream servers to probe')
+    parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='servers per engine invocation')
+    parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
+    args = parser.parse_args(argv)
+
+    try:
+        collected = asyncio.run(collect_upstream(fetch=fetch))
+    except UnblockError as exc:
+        print(f'Upstream lists unavailable ({exc.code}): keeping the previous list.', file=sys.stderr)
+        return 2
+
+    candidates = order_candidates(collected.nodes, limit=args.max_candidates)
+    if not candidates:
+        print('No exportable upstream servers found: keeping the previous list.', file=sys.stderr)
+        return 2
+
+    try:
+        measured, asked, opened = run_engine(
+            args.engine,
+            candidates,
+            batch_size=args.batch,
+            budget=args.budget,
+            runner=runner,
+            clock=clock,
+        )
+    except (subprocess.SubprocessError, OSError, ValueError) as exc:
+        print(f'Probe failed ({type(exc).__name__}).', file=sys.stderr)
+        return 1
+
+    chosen, counts = select_servers(measured, per_country=args.per_country, total=args.total)
+    answered = len(measured)
+    if len(chosen) < args.least:
+        print(
+            f'Only {len(chosen)} servers answered with a country (need at least {args.least}): '
+            'keeping the previous list.',
+            file=sys.stderr,
+        )
+        return 2
+
+    text = render_links(chosen)
+    summary = build_summary(chosen, asked=asked, opened=opened, answered=answered, checked_at=now)
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    _atomic_write(args.out_dir / 'fresh.txt', text)
+    _atomic_write(args.out_dir / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    print(
+        f'asked={asked} opened={opened} answered={answered} '
+        f'published={len(chosen)} countries={len(counts)}'
+    )
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

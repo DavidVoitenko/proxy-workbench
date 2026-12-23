@@ -363,13 +363,32 @@ class Source:
                     region=self.region, purpose=self.purpose, nodes=self.nodes)
 
 
+FRESH_URL = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt'
+#: Pre-checked list published every 3 hours by GitHub Actions; still a stranger's list with the same rules.
+FRESH = Source(
+    id='proxy-workbench-fresh',
+    url=FRESH_URL,
+    format='links',
+    homepage='https://github.com/DavidVoitenko/proxy-workbench',
+    checked='2026-12-23',
+    mirrors=(
+        'https://raw.githack.com/DavidVoitenko/proxy-workbench/servers/fresh.txt',
+        'https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/fresh.txt',
+    ),
+    region='any',
+    purpose='blocked',
+    nodes=1500,
+    late=False,
+)
+
+
 @functools.lru_cache(maxsize=1)
 def catalog():
     """The bundled list, in the order it is offered."""
     data = json.loads(CATALOG.read_text(encoding='utf-8'))
     # The lists by country have a key of their own: a reader that does not know them must not ask for `{CC}`.
-    result = tuple(Source(**{**row, **{name: tuple(row.get(name, ())) for name in ('mirrors', 'places')}})
-                   for row in (*data['sources'], *data['countries']))
+    result = (FRESH, *(Source(**{**row, **{name: tuple(row.get(name, ())) for name in ('mirrors', 'places')}})
+                       for row in (*data['sources'], *data['countries'])))
     if len({item.id for item in result}) != len(result):
         raise UnblockError('invalid_source')
     return result
