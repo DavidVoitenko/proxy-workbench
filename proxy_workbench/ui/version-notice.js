@@ -241,6 +241,17 @@
     return phase === 'current' ? uiLabel('notice.youHaveTheLatestVersion') : '';
   }
 
+  // Whether the update has worked is said once, wherever the person is: the page opens again on its own.
+  function tellOnce({code, failed, updated, current}) {
+    const back = code === 'does_not_start' && failed, news = back ? 'back ' + failed : updated ? 'new ' + current : '';
+    if (!news || typeof toast !== 'function') return;
+    try {
+      if (localStorage.getItem('proxy-workbench-update-told-v1') === news) return;
+      localStorage.setItem('proxy-workbench-update-told-v1', news);
+    } catch { return; }
+    toast(back ? own('failed') : own('done', {version: current}), Boolean(back));
+  }
+
   // The old program ends, so its last answer may never come. A new instance on the same address is the end of it.
   async function instance() {
     const reply = await fetch('/', {method: 'HEAD', cache: 'no-store', credentials: 'omit'});
@@ -399,7 +410,7 @@
       if (dialog.open && result.version !== data?.version) dialog.close();
       if (!payload && data?.checked_at !== result.checked_at) message = '';
       data = result;
-      if (data.own) message = '';
+      if (data.own) { message = ''; tellOnce(data.own); }
       if (restarting && data.own?.phase === 'installing') return waitForNewVersion();
       if (payload?.action === 'refresh') {
         message = result.error ? uiLabel('notice.checkFailedTryAgainLater') :

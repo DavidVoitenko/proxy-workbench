@@ -70,6 +70,9 @@ _COUNTRY_NAMES = {'RU': ('ru', 'su', 'xn--p1ai'), 'BY': ('by', 'xn--90ais'), 'KZ
 _TAIL, _WILDCARD = re.compile(r'(?::\d+)?(?:/.*)?$'), re.compile(r'^(?:\*\.|\+\.|\.)')
 #: Go refuses such an address, and the core would then not start or call every node dead.
 BAD_ESCAPE = re.compile('%(?![0-9A-Fa-f]{2})')
+#: One name a line, alone or with all names below it.
+_PATTERN = r'(?:\+?\.)?[a-z0-9_](?:[a-z0-9_.-]{0,251}[a-z0-9_])?'
+_PATTERNS = re.compile(f'{_PATTERN}(?:\n{_PATTERN})*')
 _UDP_OPTION = frozenset({'vless', 'vmess', 'trojan', 'ss', 'ssr', 'snell', 'mieru', 'anytls', 'wireguard'})
 
 
@@ -79,9 +82,9 @@ class Options:
 
     `domains`, `apps` go through the VPN and `direct_*` stay outside it. In
     'blocked' mode the direct lists are the exceptions, in 'except' mode the
-    tunnel lists are. 'all' ignores them, so the mode can be switched without
-    losing the lists. A domain covers its subdomains; addresses and networks
-    are accepted next to names.
+    tunnel lists are. 'all' knows only `direct_apps`, so the mode can be switched
+    without losing the lists of sites. A domain covers its subdomains; addresses
+    and networks are accepted next to names.
     """
 
     strategy: str = 'auto'
@@ -111,9 +114,12 @@ class Options:
     direct_apps: tuple = ()
     local_apps: tuple = ()              # our own helpers, whose connections must not re-enter a TUN
     bypass_addresses: tuple = ()        # servers of those helpers; the TUN does not take them at all
+    answer_ports: tuple = ()            # TCP ports of this computer that answer the internet past a kill switch (Linux)
     direct_countries: tuple = ()        # ISO codes
     geoip: bool = False                 # the core folder holds a GeoIP database
     fragment: str | None = None         # hide the TLS handshake with the nodes themselves
+    refused_domains: tuple = ()         # patterns of the core: ads and trackers, answered by nobody
+    needed_domains: tuple = ()          # open although a pattern refuses them
 
     def __post_init__(self):
         for item in fields(self):
@@ -149,9 +155,16 @@ class Options:
         targets(self.domains), targets(self.direct_domains), country_names(self.direct_countries)
         if targets(self.bypass_addresses)[0]:
             raise UnblockError('invalid_address')
+        if len(self.answer_ports) > 16 or any(
+                not (re.fullmatch('[1-9][0-9]{0,4}', value) and int(value) < 65536) for value in self.answer_ports):
+            raise UnblockError('invalid_port')
         for value in (*self.apps, *self.direct_apps, *self.local_apps):
             if not value.strip() or ',' in value or not value.isprintable():
                 raise UnblockError('invalid_app')
+        # A long list becomes a part of the document as it is, also in the process of the administrator.
+        _patterns(self.refused_domains)
+        if targets(self.needed_domains)[1]:
+            raise UnblockError('invalid_domain')
 
 
 def _is_url(value):
@@ -215,6 +228,15 @@ def resolver(value, plain=False):
     if found.path not in ('', '/') or (found.scheme in ('udp', 'tcp') and not found.literal):
         raise UnblockError('invalid_dns')
     return found._replace(path='')
+
+
+@lru_cache(maxsize=2)
+def _patterns(values):
+    if len(values) > MAX_TARGETS:
+        raise UnblockError('too_many_domains')
+    text = '\n'.join(values)
+    if values and (text.count('\n') >= len(values) or not _PATTERNS.fullmatch(text)):
+        raise UnblockError('invalid_domain')
 
 
 def _network(text):
@@ -476,6 +498,14 @@ def _groups(route, options):
     return [{'name': OPEN, 'type': 'select', 'proxies': exits or [DESYNC], 'empty-fallback': 'REJECT'}, *groups]
 
 
+def _program(item):
+    """The rule for one program. An application of macOS is a folder with several programs."""
+    item = item.strip()
+    if re.search(r'/[^/]+\.app/?$', item):
+        return f"PROCESS-PATH-REGEX,^{re.escape(item.rstrip('/'))}/"
+    return ('PROCESS-PATH,' if re.search(r'[\\/]', item) else 'PROCESS-NAME,') + item
+
+
 class _Rules:
     """Rules with their inline rule sets. A set keeps a long list to one lookup."""
 
@@ -486,11 +516,16 @@ class _Rules:
         for kind, behavior, payload in (
                 ('domains', 'domain', ['+.' + item for item in names]),
                 ('networks', 'ipcidr', list(networks)),
-                ('apps', 'classical', [('PROCESS-PATH,' if re.search(r'[\\/]', item) else 'PROCESS-NAME,')
-                                       + item.strip() for item in apps])):
+                ('apps', 'classical', list(map(_program, apps)))):
             if payload:
                 self.sets[f'{name}-{kind}'] = dict(type='inline', behavior=behavior, payload=payload)
                 yield f'RULE-SET,{name}-{kind}', ',no-resolve' if kind == 'networks' else ''
+
+    def refuse(self, patterns, needed):
+        """Nobody answers these names, unless they belong to a site that the person needs."""
+        self.sets['refused'] = dict(type='inline', behavior='domain', payload=list(patterns))
+        keep = ''.join(f'(NOT,(({rule}))),' for rule, _ in self._conditions('needed', names=needed))
+        self.lines.append(f'AND,({keep}(RULE-SET,refused)),REJECT' if keep else 'RULE-SET,refused,REJECT')
 
     def direct(self, name, udp=True, **match):
         for rule, tail in self._conditions(name, **match):
@@ -540,6 +575,8 @@ def _rules(route, options):
         add('NETWORK,UDP,REJECT')
     elif options.block_quic:
         add('AND,((NETWORK,UDP),(DST-PORT,443)),REJECT')
+    if options.refused_domains:
+        rules.refuse(options.refused_domains, targets(options.needed_domains)[0])
     if options.lan and options.mode != 'all':
         # Other names go to the node, whatever the lists say, and are resolved behind it.
         rules.through(f'AND,((NOT,((IP-CIDR,0.0.0.0/0,no-resolve))),(NOT,((IP-CIDR6,::/0,no-resolve))){outside})')
@@ -560,6 +597,8 @@ def _rules(route, options):
         if options.geoip:
             # Resolves unknown names, but through the VPN resolver.
             rules.lines += [f'GEOIP,{code.upper()},DIRECT' for code in options.direct_countries]
+    else:
+        rules.direct('direct', apps=options.direct_apps)
     rules.tunnel()
     return rules
 
@@ -675,8 +714,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         'geo-auto-update': False, 'profile': {'store-selected': False, 'store-fake-ip': False},
         'hosts': {'+.localhost': LOOPBACK},
         # Finds the site name when a program connects to an address it resolved itself.
-        'sniffer': {'enable': options.mode != 'all', 'parse-pure-ip': True, 'force-dns-mapping': False,
-                    'override-destination': False,
+        'sniffer': {'enable': options.mode != 'all' or bool(options.refused_domains), 'parse-pure-ip': True,
+                    'force-dns-mapping': False, 'override-destination': False,
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},
         'dns': _dns(options), 'tun': _tun(options),

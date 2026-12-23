@@ -168,10 +168,14 @@ class NetworkLookTests(Case):
             await asyncio.sleep(.02)
             return diagnose_net.DNS('ok', ('192.0.2.1',))
         real = self.real_whitelist
+
+        async def quic(network, *_, **options):
+            return 'silent'
         with mock.patch.object(diagnose, 'whitelist', lambda network: real(network)), \
-                mock.patch.object(diagnose, 'BUSY', .05), mock.patch.object(diagnose, '_public', lambda ip: True), \
-                mock.patch.dict(service_auto.BUDGET, network=.3), \
+                mock.patch.object(diagnose, 'BUSY', .1), mock.patch.object(diagnose, '_public', lambda ip: True), \
+                mock.patch.dict(service_auto.BUDGET, network=1.0), \
                 mock.patch.object(diagnose_net.Network, 'system_dns', system_dns), \
+                mock.patch.object(diagnose_net.Network, 'quic', quic), \
                 mock.patch.object(diagnose_net, '_routed', lambda ip: ':' not in ip), \
                 mock.patch.object(diagnose_net.Network, 'visit', visit):
             self.service.finding = None
@@ -183,13 +187,13 @@ class NetworkLookTests(Case):
         async def silent(network, ip, port, name, **options):
             sent.append(name)
             answer = 'refused' if len(sent) % 2 else 'timeout'
-            await asyncio.sleep(.15)
+            await asyncio.sleep(.5)                             # One look fits into the time, two do not.
             return diagnose_net.Visit(answer)
         self.assertEqual(self.look(silent), 'offline')
         self.assertGreater(len(sent), len(set(sent)))           # It was in the second look when the time ran out.
 
         async def partly(network, ip, port, name, **options):
-            await asyncio.sleep(.15)
+            await asyncio.sleep(.5)
             allowed = name in diagnose.ALLOWED[:1]
             return diagnose_net.Visit('ok', 'ok') if allowed else diagnose_net.Visit('refused')
         self.assertEqual(self.look(partly), 'unknown')
@@ -299,6 +303,27 @@ class CancelTests(Case):
                     self.assertLess(time.monotonic() - begun, 5, note)
                     self.quiet(note)
         self.assertGreater(rounds, 40)
+
+    def test_just_before_a_step_begins(self):
+        """The step still had its first turn after the search was over, and its download of lists ran on alone."""
+        self.assertEqual(self.job('auto.start')['result'], dict(way='public'))
+        self.ok('stop')                                         # It is remembered, so it does not wait for the look.
+        self.quiet('before')
+        self.service.finding, self.slow, real, moment = None, .5, service_auto.Auto._step, {}
+
+        async def look(network=None):
+            await asyncio.sleep(5)
+
+        async def step(auto, way):
+            moment[way] = auto.network
+            self.press('cancel', auto._last.id)
+            return await real(auto, way)
+        with mock.patch.object(service_auto.Auto, '_step', step), mock.patch.object(diagnose, 'whitelist', look):
+            self.assertEqual(self.job('auto.start')['state'], 'cancelled')
+        self.assertEqual(moment, dict(public=None))
+        begun = time.monotonic()
+        self.quiet('after the cancellation')
+        self.assertLess(time.monotonic() - begun, .4, 'the download was ended and not waited for')
 
     def test_at_random_moments_beside_other_load(self):
         dice = random.Random(7)

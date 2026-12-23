@@ -90,6 +90,7 @@ class Connection:
     """One live connection. No host or address, only what the runtime needs."""
     id: str
     chain: tuple                    # Exit first, outer groups after it.
+    rule: str = ''                  # The name of our own rule set that has sent it there.
 
 
 @dataclass(frozen=True)
@@ -258,7 +259,8 @@ class Controller:
 
     def connections(self):
         rows = self._object('/connections').get('connections') or []
-        return [Connection(row['id'], tuple(row.get('chains') or ())) for row in rows
+        return [Connection(row['id'], tuple(row.get('chains') or ()),
+                           str(row.get('rulePayload') or '') if row.get('rule') == 'RuleSet' else '') for row in rows
                 if type(row) is dict and type(row.get('id')) is str and _ID.fullmatch(row['id'])]
 
     def routes(self):
@@ -285,6 +287,10 @@ class Controller:
         for row in rows:
             self._done('DELETE', '/connections/' + row.id)
         return len(rows)
+
+    def close_rule(self, name):
+        """Close what a rule set has sent past everything else."""
+        self.close_rows([row.id for row in self.connections() if row.rule == name])
 
     def others(self, group, keep):
         """What goes through `group` and not through `keep` now, for `close_rows`."""
@@ -714,10 +720,11 @@ def measure(names, work, *, parallel, stopped, found):
     """Run `work(name)` for every name, at most `parallel` at once, and report in this thread."""
     pool = ThreadPoolExecutor(max(1, min(parallel, len(names))), thread_name_prefix='unblock-test')
     try:
-        waiting = {pool.submit(work, name) for name in names}
+        places = {pool.submit(work, name): place for place, name in enumerate(names)}
+        waiting = set(places)
         while waiting and not stopped():
             done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
-            for future in done:
+            for future in sorted(done, key=places.get):     # Of those that are ready the first of the list count.
                 try:
                     result = future.result()
                 except InterruptedError:        # It still waited for its turn when the others had found enough.

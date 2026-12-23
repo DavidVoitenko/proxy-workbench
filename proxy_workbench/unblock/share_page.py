@@ -52,8 +52,15 @@ _POLICY = ("default-src 'none'; script-src 'self'; style-src 'self'; connect-src
            "form-action 'none'; frame-ancestors 'none'")
 
 
+#: Networks of containers and virtual machines. No phone in the room is in one of them.
+_VIRTUAL = re.compile(r'docker|br-|virbr|veth|vmnet|vnic|vboxnet|bridge\d{3}|lxc|lxd|podman|cni|utun|tun|tap|wg|zt|tailscale')
+
+
 def addresses() -> list:
-    """Home network addresses of this computer, the one with the default route first."""
+    """Home network addresses of this computer, the one with the default route first.
+
+    While a VPN takes the whole computer, the default route is the tunnel, and only the names tell which one is home.
+    """
     from ..gateway_lan import interfaces
     from ..local_network import route_addresses
 
@@ -67,7 +74,7 @@ def addresses() -> list:
             for host, item in found.items() if _is_home(host)]
     for row in rows:
         row['network'] = str(ipaddress.ip_network(row['network'], strict=False))
-    return sorted(rows, key=lambda row: (row['host'] not in main, row['host']))
+    return sorted(rows, key=lambda row: (row['host'] not in main, bool(_VIRTUAL.match(row['name'])), row['host']))
 
 
 def _is_home(value):

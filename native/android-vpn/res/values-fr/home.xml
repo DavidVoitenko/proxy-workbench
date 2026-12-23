@@ -20,7 +20,7 @@
     <string name="face_way_own">Sans serveurs tiers</string>
     <string name="face_download">Réception</string>
     <string name="face_upload">Envoi</string>
-    <string name="face_exit">Les sites voient %1$s au lieu de votre adresse</string>
+    <string name="face_exit">Pour les sites, vous êtes en %1$s</string>
     <string name="face_home_weak">Signal faible, reconnexion</string>
     <string name="face_home_stopped">Échec de la connexion</string>
     <string name="face_home_own">Mes serveurs</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Tous les sites passent par le serveur.</string>
     <string name="face_route_blocked">Seuls les sites bloqués passent par le serveur.</string>
     <string name="face_unknown">Adresse de sortie non vérifiée</string>
+    <string name="face_try">Serveurs : %1$s</string>
+    <string name="face_unchecked">Pas encore vérifiés</string>
+    <string name="face_untested">Pas encore vérifié</string>
+    <string name="face_unchecked_hint">Touchez un pays pour que l’application y cherche un serveur qui fonctionne.</string>
+    <string name="face_none_there">%1$s : aucun serveur pour le moment</string>
+    <string name="face_reading">Lecture des listes de serveurs</string>
+    <string name="face_checking">Vérification des serveurs : %1$s sur %2$s</string>
+    <string name="face_keeps">Votre connexion actuelle reste active jusqu’à ce qu’un nouveau serveur soit trouvé.</string>
+    <string name="face_kept">Votre connexion précédente est toujours active.</string>
+    <string name="face_other">Autre serveur</string>
+    <string name="face_no_other">Aucun autre serveur ici ne répond pour le moment.</string>
+    <string name="face_seek">Trouver un serveur</string>
+    <string name="face_seek_more">Continuer la recherche</string>
+    <string name="face_silent">Serveurs vérifiés : %1$s. Aucun ne fonctionne pour le moment.</string>
+    <string name="face_near">A répondu récemment</string>
+    <string name="face_server">Serveur %1$s</string>
+    <string name="face_star">Essayer celui-ci en premier</string>
+    <string name="face_unstar">Ne plus essayer en premier</string>
 </resources>

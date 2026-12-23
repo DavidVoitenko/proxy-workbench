@@ -26,7 +26,12 @@ const (
 var (
 	busyTime = 1500 * time.Millisecond // until a router that refuses everything has room for new connections
 	// Services that stay open in the "allowed sites only" mode of a country.
-	approvedSites = map[string][]string{"RU": {"ya.ru", "vk.com", "max.ru"}}
+	approvedSites = map[string][]string{"RU": {"ya.ru", "vk.com", "max.ru"}, "IR": {"aparat.com", "bale.ai", "digikala.com"},
+		"MM": {"kbzbank.com", "ayabank.com", "www.kbzpay.com"}}
+	// Large services that networks with approved sites were seen to leave open. Alone they prove no open network.
+	perhapsApproved = []string{"github.com", "8.8.8.8", "2001:4860:4860::8888"}
+	// Services of different owners and networks. Nobody has a reason to approve them.
+	quietSites = []string{"www.iana.org", "www.debian.org", "www.openstreetmap.org", "9.9.9.9"}
 	// Independent foreign services, by name and by address.
 	controlSites = []string{neutralName, "github.com", "www.wikipedia.org", "1.1.1.1", "8.8.8.8"}
 	// Nothing at all came back from the other side.
@@ -433,6 +438,37 @@ func (q *inquiry) allowedOnly(country string) allowedReport {
 		report, _ = q.allowedOnce(allowed, control)
 	}
 	report.Evidence = q.evidence()
+	return q.askOthers(report, control)
+}
+
+// askOthers decides when only services have opened that a list of approved sites may contain.
+func (q *inquiry) askOthers(report allowedReport, control []string) allowedReport {
+	perhaps := func(name string) bool { return slices.Contains(perhapsApproved, name) }
+	opened := []string{}
+	for _, item := range report.Evidence {
+		if item.Probe == "control" && item.Outcome == "ok" && item.Stage == "tls" {
+			opened = append(opened, item.Detail)
+		}
+	}
+	if len(opened) == 0 || !all(opened, perhaps) || all(control, perhaps) || len(quietSites) == 0 {
+		return report
+	}
+	others := newInquiry(q.net)
+	others.serial = q.serial
+	found := others.reachAll("other", quietSites)
+	report.Evidence = append(report.Evidence, others.evidence()...)
+	if slices.ContainsFunc(found, func(item reached) bool { return item.outcome == "ok" }) {
+		return report
+	}
+	report.Active, report.Confidence = nil, "low"
+	if slices.ContainsFunc(found, func(item reached) bool { return !is(silentWords, item.outcome) }) {
+		return report
+	}
+	yes := true
+	report.Active, report.Confidence = &yes, sure(len(report.Names) > 0, "medium", "low")
+	for _, item := range found {
+		report.Blocked = append(report.Blocked, item.name)
+	}
 	return report
 }
 

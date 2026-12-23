@@ -806,6 +806,8 @@ class Server:
             past = options.desync_port is not None and (options.mode == 'blocked' or options.fragment)
             closed = self._closed = message.get('kill_switch') is True and not past
             outside = (*profile.ROUTE_PROBES, *profile.targets(options.bypass_addresses)[1])
+            if PLATFORM == 'linux':
+                wall.answers = tuple(map(int, options.answer_ports))
             if closed:
                 wall.build(outside, options.direct_private, self._host.folder)
             else:

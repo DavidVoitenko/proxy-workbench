@@ -221,6 +221,13 @@ class Session:
         self._first.wait()
         return self.state()
 
+    def change(self, **options):
+        """Other options for the nodes that run. Nothing is searched or tested again, and the way stays."""
+        with self._op:
+            self._running()
+            self._apply(self._pool, self._live, self._accept(replace(self._options, **options)))
+        return self.state()
+
     def decline(self):
         """Take back the question of the system, if one is open. Whatever waits for it fails with 'interrupted'."""
         self._declined.set()
@@ -635,7 +642,7 @@ class Session:
             self._return(core)
             raise
         with self._lock:
-            before = self._node(self._current)
+            before, past = self._node(self._current), {*getattr(self._options, 'direct_apps', ())}
             keep = self._current if before is not None and named.get(self._current) == before else None
             keep = keep if keep in groups[OPEN].members else None       # Now it may be only a link of a chain.
             self._pool, self._live, self._options = pool, live, options
@@ -647,6 +654,8 @@ class Session:
                 self._chosen = None
         if keep or self.kill_switch:
             core.controller.select(OPEN, keep or REJECT)
+        if past - {*getattr(options, 'direct_apps', ())}:
+            core.controller.close_rule('direct-apps')   # Or a program would go on past the connection for hours.
         # Who has left the list may have left it because nobody may use him any more.
         welcome = before is not None and (finish or before.key in {node.key for node in pool})
         self._leave(core, keep, welcome and self._state == 'on' and not self._failed)

@@ -336,7 +336,8 @@ class Scans(Case):
             return 'passed'
         await whitelist.scan_sni(probe, LISTED, [f'n{n}.ru' for n in range(6)], control=(), rate=50, parallel=2)
         self.assertEqual(most, 2)
-        self.assertGreaterEqual(starts[-1] - starts[0], 5 / 50 * 0.95)
+        # A timer rings up to one step of the clock early, and the clock of Windows goes on in steps of 16 ms.
+        self.assertGreaterEqual(starts[-1] - starts[0], 5 / 50 * 0.95 - time.get_clock_info('monotonic').resolution)
 
     async def test_an_error_in_a_probe_stops_the_others(self):
         cancelled = []

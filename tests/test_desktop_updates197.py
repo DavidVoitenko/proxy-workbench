@@ -122,11 +122,11 @@ class MacDownload(unittest.TestCase):
         self.https.side_effect = self.package_request
         action = dict(common.SignedUpdates.confirmation(state), action='catalog-download-macos',
                       confirm_signature=True)
-        self.fail = 4
+        self.failing = 4
         self.post(action)
         self.result(service, code='macos_ticket_failed')
         self.assertFalse(self.package.exists())
-        self.fail = None
+        self.failing = None
         self.post(action)
         state = self.result(service, code='macos_image_ready')
         self.assertTrue(state['downloaded'] and state['macos_verified'] and state['install_token'])

@@ -23,6 +23,13 @@ TEXTS = dict(
     ready=('готов: {count} прокси', 'ready: {count} proxies'),
     idle=('готов, проверок ещё не было', 'ready, no check has run yet'),
     internetOn=('Интернет: подключено', 'Internet: connected'),
+    internetOnIn=('Подключено: {country}', 'Connected: {country}'),
+    internetOnUnknown=('Подключено, страна не проверена', 'Connected, country not checked yet'),
+    internetOther=('Другой сервер', 'Another server'),
+    internetMoving=('Ищем другой сервер…', 'Finding another server…'),
+    tipOn=('Подключено', 'Connected'),
+    tipOff=('Отключено', 'Off'),
+    tipLost=('Связь пропала', 'Connection lost'),
     internetStarting=('Интернет: подключение…', 'Internet: connecting…'),
     internetSearching=('Интернет: ищем сервер…', 'Internet: looking for a server…'),
     internetLost=('Интернет: связь пропала, восстанавливаем…', 'Internet: connection lost, restoring…'),
@@ -30,6 +37,12 @@ TEXTS = dict(
     internetFailed=('Не удалось подключиться. Причина указана в приложении.', 'Could not connect. The app tells why.'),
     internetConnect=('Интернет: подключить', 'Internet: connect'),
     internetDisconnect=('Интернет: отключить', 'Internet: disconnect'),
+    noticeClosed=('Подключение пропало. Интернет закрыт, ищем другой сервер.',
+                  'Connection lost. The internet is closed while we look for another server.'),
+    noticeOpen=('Подключение пропало. Сайты видят ваш адрес.', 'Connection lost. Sites can see your address.'),
+    noticeLost=('Подключение пропало. Ищем другой сервер.', 'Connection lost. Looking for another server.'),
+    noticeSeen=('Сайты видят ваш адрес. Откройте приложение.', 'Sites can see your address. Open the app.'),
+    noticeBack=('Снова подключено.', 'Connected again.'),
     systemProxyPersonal=('Системный прокси включён · личный шлюз', 'System proxy is on · personal gateway'),
     systemProxyShared=('Системный прокси включён · общий шлюз', 'System proxy is on · shared gateway'),
     port=('порт {port}', 'port {port}'),
@@ -57,6 +70,8 @@ TEXTS = dict(
     gatewayError=('Ошибка шлюза. Откройте интерфейс.', 'Gateway error. Open the interface.'),
     gatewayOn=('Шлюз работает', 'Gateway running'),
     proxy=('Прокси', 'Proxy'),
+    proxiesFew=('Работают {count} из {total} ваших прокси. Откройте приложение.', '{count} of your {total} proxies work. Open the app.'),
+    proxiesBack=('Ваши прокси снова работают: {count} из {total}.', 'Your proxies work again: {count} of {total}.'),
 )
 
 
@@ -77,4 +92,5 @@ def words(language):
             return text.format(**values)
         except (KeyError, IndexError, ValueError):      # A translation with another placeholder.
             return english.format(**values)
+    say.language = language
     return say

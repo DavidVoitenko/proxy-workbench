@@ -36,6 +36,8 @@ const messages = {
 
 // @include navigation-and-targets.js
 
+// @include all-tools.js
+
 // @include scan-control.js
 
 // @include live-progress.js
