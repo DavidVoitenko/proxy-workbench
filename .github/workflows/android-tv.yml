@@ -110,13 +110,23 @@ jobs:
       - name: Start it and wait
         run: |
           set -eu
-          nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
-          timeout 120 adb -s "$SERIAL" wait-for-device
-          for _ in $(seq 120); do
-            if [ "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
-            sleep 3
+          # The machine takes the key of adb at its first start. Without one there it would refuse every command for ever.
+          mkdir -p "$HOME/.android"
+          test -s "$HOME/.android/adbkey" || adb keygen "$HOME/.android/adbkey"
+          adb start-server
+          ready() { [ "$(timeout 20 adb -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
+          for attempt in 1 2 3; do
+            nohup emulator -avd walk -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -wipe-data -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+            for _ in $(seq 80); do
+              if ready; then break 2; fi
+              sleep 3
+            done
+            echo "Start $attempt did not come to its end"
+            tail -3 emulator.log || true
+            pkill -f 'avd walk' || true
+            sleep 5
           done
-          test "$(adb -s "$SERIAL" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          ready
           adb -s "$SERIAL" shell settings put global window_animation_scale 0
           adb -s "$SERIAL" shell settings put global transition_animation_scale 0
           adb -s "$SERIAL" shell settings put global animator_duration_scale 0
