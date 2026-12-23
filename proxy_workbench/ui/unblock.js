@@ -3557,7 +3557,7 @@
     const network = first && !chosen ? 'active' : 'done', serving = network === 'done' && !chosen ? 'active' : chosen ? 'done' : 'waiting';
     const counted = serving === 'active' && trying?.total > 0 ? {done: Math.min(trying.done || 0, trying.total), total: trying.total} : null;
     // One number at a time: nothing can be tried before the missing part of the application is here.
-    const loading = auto().installing || (auto().running && !view.core?.installed);
+    const loading = !packedCore() && (auto().installing || (auto().running && !view.core?.installed));
     const items = [{id: 'network', status: network, label: label('step.network')},
       {id: 'servers', status: loading && serving === 'active' ? 'waiting' : serving, label: label('step.servers'), statusText: counted && !loading ? label('progress', counted) : '', progress: counted && !loading ? counted.done / counted.total : null},
       {id: 'open', status: chosen ? 'active' : 'waiting', label: label('step.open')}];
@@ -4148,6 +4148,8 @@
   function allSites() {
     return work('main', () => apply({mode: 'all'}));
   }
+  /** The package brought the component along. Putting it in its place takes a moment and is no download. */
+  const packedCore = () => view?.core?.download_bytes === 0;
   const downloadSize = () => view && !view.core?.installed && !running() && view.core?.download_bytes ? size(view.core.download_bytes) : '';
   /** The size of a download stands on the very button that starts it. */
   const withSize = key => () => {
@@ -4160,7 +4162,7 @@
   // A list in which everything is as promised says nothing that "You are connected" does not say.
   const keepsNews = () => notices.get('main')?.key === 'addedPart' || Boolean(notices.get('main')?.lines) && !notices.get('main').plain;
   async function connect(changes = {}, sizeShown = false) {
-    if (view && !view.core?.installed && !sizeShown) {
+    if (view && !view.core?.installed && !sizeShown && !packedCore()) {
       // Pressed on a button that did not mention the download, so this is only a question.
       notice('main', {key: 'needCore', values: () => ({size: downloadSize() || '—'}), buttons: [connectButton(changes)]});
       if (homeReady) goTo('connection');
@@ -4421,7 +4423,7 @@
     // The service knows what a site in the browser meets right now: our connection, a direct way or nothing.
     const now = live.sites || (live.system_proxy === true ? on ? 'connection' : 'closed' : live.system_proxy === false ? 'direct' : '');
     const appsOnly = on && now === 'direct' && address, direct = now === 'direct' && saved.system_proxy;
-    const loading = auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running');
+    const loading = !packedCore() && (auto().running && !view.core?.installed || flow && jobs().some(job => job.action === 'core.install' && job.state === 'running'));
     const looking = auto().running && !on;
     const title = loading ? 'download' : looking ? 'auto' : on ? bare ? 'bypass' : some ? 'limited' : appsOnly ? 'apps' : 'connected' : phase === 'blocked' && direct ? 'reconnecting' : phase;
     el('hero').dataset.phase = title === 'reconnecting' ? title : looking ? 'checking' : phase;
