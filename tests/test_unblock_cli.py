@@ -44,7 +44,8 @@ class Case(unittest.TestCase):
                 return self.sessions[-1]
             found.session = session
         for target, name, value in ((service.Service, '__init__', init), (i18n, 'LANG', 'en'), (service_terminal, 'POLL', .02),
-                                    # These two would ask sites.
+                                    # These would ask sites, or the system for its way out.
+                                    (service_truth, '_other_vpn', lambda: False),
                                     (service_truth, 'clock_wrong', mock.AsyncMock(return_value=False)),
                                     (service_auto, 'exit_address', mock.AsyncMock(return_value=None))):
             patch = mock.patch.object(target, name, value)
