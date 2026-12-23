@@ -9519,7 +9519,7 @@
     'workspace.unblock.bare.hide': "Без сервера сайти бачили б вашу адресу, а ви вибрали завжди її приховувати.",
     'workspace.unblock.routes.exceptWait': "Поки вашу адресу приховано, винятки не діють.",
     'workspace.unblock.programs.chain': "Поки ввімкнено подвійний захист, список недоступний.",
-    'workspace.unblock.shield.way': "Захист: звичайний, запечатаний, подвійний або через Tor",
+    'workspace.unblock.shield.way': "Захист: звичайний, запечатаний або подвійний",
     'workspace.own.why.shield': "За запечатаного й подвійного захисту та через Tor адреса не змінюється за розкладом.",
     'workspace.unblock.chain.title': "Подвійний захист через два вибрані вами сервери",
     'workspace.unblock.guard.all': "Що ще вас захищає",

@@ -13,7 +13,7 @@ With one server its owner knows two things at once: your address and the sites t
 
 ## Switch it on
 
-1. Open **Internet**, press **All ways and settings** and choose **Protection: usual, double or through Tor**.
+1. Open **Internet**, press **All ways and settings** and choose **Protection: usual, sealed or double**.
 2. Choose **Double**. The choice stays until you change it.
 3. Press **Connect**. If you are connected already, the application finds the pair first and then changes over.
 

@@ -473,7 +473,7 @@ func TestSealedMTUCalculationAndLargePage(t *testing.T) {
 func TestSealedSearchAndSessionProof(t *testing.T) {
 	w := newWorld(t)
 	swap(t, &warpNets, nil)
-	swap(t, &warpPause, 10*time.Millisecond)
+	swap(t, &warpPause, 40*time.Millisecond) // a WireGuard server ignores a peer that greets twice within 20
 	swap(t, &warpWait, 400*time.Millisecond)
 	swap(t, &pairTime, 3*time.Second)
 	swap(t, &settling, 1500*time.Millisecond)

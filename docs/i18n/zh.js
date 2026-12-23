@@ -3525,7 +3525,7 @@
     'workspace.unblock.bare.hide': "没有服务器时，网站会看到您的地址；而您选择了始终隐藏地址。",
     'workspace.unblock.routes.exceptWait': "隐藏地址期间，例外规则不会生效。",
     'workspace.unblock.programs.chain': "双重保护已开启，列表暂不生效。",
-    'workspace.unblock.shield.way': "保护方式：普通、封闭、双重或 Tor",
+    'workspace.unblock.shield.way': "保护方式：普通、封闭或双重",
     'workspace.own.why.shield': "使用封闭保护、双重保护或 Tor 时，地址不会随时间变化。",
     'workspace.unblock.chain.title': "用您选择的两台服务器进行双重保护",
     'workspace.unblock.guard.all': "还有哪些保护措施",

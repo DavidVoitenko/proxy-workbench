@@ -2546,7 +2546,7 @@ class Desktop(unittest.TestCase):
         self.page.goto('about:blank')
         self.home()
         self.page.locator('#ob-tile-country').click()
-        self.page.locator('#ob-countries').get_by_role('button', name='How this works').click()
+        self.page.locator('#ob-countries').get_by_role('button', name='So funktioniert es').click()
         text = self.page.locator('#page-unblock').inner_text()
         self.assertNotIn('workspace.unblock.places.', text)
 

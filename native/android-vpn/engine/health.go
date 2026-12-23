@@ -10,6 +10,7 @@ import (
 	"context"
 	"crypto/x509"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/netip"
@@ -358,6 +359,10 @@ func (p *pilot) use(at int) {
 		p.asked, p.exit = -1, nil
 	}
 	p.group.set("n" + strconv.Itoa(at))
+	if p.chosen != at && p.request.isSealed() {
+		time.Sleep(warpPause)
+		wake(context.Background(), p.members[at])
+	}
 	if p.chosen >= 0 && p.chosen != at {
 		old := "n" + strconv.Itoa(p.chosen)
 		statistic.DefaultManager.Range(func(c statistic.Tracker) bool {
@@ -422,10 +427,44 @@ func (p *pilot) check() bool {
 			return false
 		}
 	}
+	if p.request.isSealed() {
+		return p.relieve()
+	}
 	p.rows = surveyed(context.Background(), surveyPace(p.request.Slow, p.request.Light, nodeTimeout), p.members, func(int) string { return testURL }, 0, func([]tested) {})
 	for _, at := range p.ranked() {
 		p.use(at)
 		if real := p.test(false); real > 0 {
+			p.report(real)
+			return true
+		}
+		p.search()
+	}
+	p.chosen = -1
+	p.syncCarrier()
+	return false
+}
+
+// relieve tries the other sealed ways one after the other, see oneByOne, and the silent one again at the end.
+func (p *pilot) relieve() bool {
+	silent, queue := p.chosen, slices.Sorted(maps.Keys(p.members))
+	slices.SortStableFunc(queue, func(a, b int) int {
+		rank := func(at int) int {
+			switch {
+			case at == silent:
+				return 2
+			case at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at]):
+				return 1
+			}
+			return 0
+		}
+		return rank(a) - rank(b)
+	})
+	p.rows = nil
+	for _, at := range queue {
+		p.use(at)
+		real := p.test(false)
+		p.rows = append(p.rows, tested{at: at, delay: real})
+		if real > 0 {
 			p.report(real)
 			return true
 		}
@@ -764,6 +803,13 @@ func (p *pilot) lost(names *ordered) {
 // answers tells whether any node of the list works again.
 func (r openRequest) answers() bool {
 	_, proxies, _ := r.prepare(r.Pick)
+	if r.isSealed() {
+		rows := oneByOne(context.Background(), nodeTimeout, proxies, r.Prefer-1, false)
+		for _, proxy := range proxies {
+			proxy.Close()
+		}
+		return slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 })
+	}
 	rows := surveyed(context.Background(), surveyPace(r.Slow, r.Light, nodeTimeout), proxies, func(int) string { return testURL }, 1, func([]tested) {})
 	for _, proxy := range proxies {
 		proxy.Close()

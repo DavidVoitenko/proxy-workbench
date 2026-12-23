@@ -9519,7 +9519,7 @@
     'workspace.unblock.bare.hide': "サーバーなしではサイトにアドレスが表示されます。常に隠す設定が選ばれています。",
     'workspace.unblock.routes.exceptWait': "アドレスを隠している間、例外は適用されません。",
     'workspace.unblock.programs.chain': "二重保護が有効なため、リストは適用されません。",
-    'workspace.unblock.shield.way': "保護方法：通常、秘匿、二重、またはTor経由",
+    'workspace.unblock.shield.way': "保護方法：通常、秘匿、または二重",
     'workspace.own.why.shield': "秘匿保護、二重保護、またはTor経由では、時間がたってもアドレスは変わりません。",
     'workspace.unblock.chain.title': "選んだ2台のサーバーで二重保護",
     'workspace.unblock.guard.all': "ほかの保護機能",

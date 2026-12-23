@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -204,6 +205,27 @@ func measure(ctx context.Context, limit time.Duration, node C.Proxy, address str
 	result, err := node.URLTest(attempt, address, nil)
 	if err == nil {
 		delay = int(result)
+	}
+	return
+}
+
+// oneByOne tests sealed ways. All of them carry the same key of Cloudflare, whose server answers only the one that has
+// greeted it last: two at a time would take the answers from each other. It ends at the first that works, unless all are
+// asked, and a way that was tested is closed before the next one greets.
+func oneByOne(ctx context.Context, limit time.Duration, proxies map[int]C.Proxy, first int, all bool) (rows []tested) {
+	queue := slices.Sorted(maps.Keys(proxies))
+	if place := slices.Index(queue, first); place > 0 {
+		queue = slices.Insert(slices.Delete(queue, place, place+1), 0, first)
+	}
+	for _, at := range queue {
+		delay, err := measure(ctx, limit, proxies[at], testURL)
+		rows = append(rows, tested{at, delay, denied(err)})
+		proxies[at].Close()
+		delete(proxies, at)
+		time.Sleep(warpPause)
+		if delay > 0 && !all {
+			break
+		}
 	}
 	return
 }
@@ -416,6 +438,10 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	}
 	for _, list := range []map[int]C.Proxy{proxies, spare} {
 		if !slices.ContainsFunc(rows, func(row tested) bool { return row.delay > 0 }) {
+			if r.isSealed() {
+				rows = append(rows, oneByOne(context.Background(), nodeTimeout, list, r.Prefer-1, fd == checkOnly)...)
+				continue
+			}
 			earlier := rows
 			rows = append(rows, test(list, want, func(rows []tested) { view(-1, append(slices.Clone(earlier), rows...)).send(conn) })...)
 		}
@@ -557,7 +583,9 @@ func (r openRequest) begin(cfg *config.Config, names, sites resolver.Resolver) b
 	}
 	var starting sync.WaitGroup
 	for _, node := range cfg.Proxies {
-		if node.Type() == C.WireGuard {
+		// A sealed way greets only when its turn comes, see oneByOne: a spare that has greeted together with the first one
+		// would wait 15 seconds for answers that go to somebody else.
+		if node.Type() == C.WireGuard && !r.isSealed() {
 			starting.Go(func() { wake(context.Background(), node) })
 		}
 	}

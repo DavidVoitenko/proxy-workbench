@@ -1774,5 +1774,41 @@
   "where": "Все страницы приложения",
   "guide": "docs/start/phone-android.md",
   "guide_ok": true
+ },
+ {
+  "id": "android-closed-by-cloudflare",
+  "group": "Защита",
+  "level": "simple",
+  "ru": "Скрыть сайты от владельца сервера через Cloudflare",
+  "en": "Hide sites from the owner of a server through Cloudflare",
+  "what_ru": "Трафик идёт через сервер, а за ним через Cloudflare: владелец сервера не видит сайты, а Cloudflare не видит ваш адрес.",
+  "what_en": "Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.",
+  "where": "Ещё → Для опытных → Двойная защита → Закрытая",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-checked-identity",
+  "group": "Защита",
+  "level": "expert",
+  "ru": "Выбирать только серверы с проверенной подлинностью",
+  "en": "Use only servers with a checked identity",
+  "what_ru": "Пропускает серверы, вместо которых мог бы ответить кто-то по дороге.",
+  "what_en": "Skips servers in whose place somebody on the way could answer.",
+  "where": "Ещё → Для опытных → Что защищено сейчас → Только с проверкой сервера",
+  "guide": "docs/vpn/double-protection.ru.md",
+  "guide_ok": true
+ },
+ {
+  "id": "android-self-check",
+  "group": "Проверки подключения",
+  "level": "simple",
+  "ru": "Проверить, всё ли в порядке",
+  "en": "Check whether everything is all right",
+  "what_ru": "Одна кнопка проверяет телефон, сеть и приложение и говорит, что исправить первым.",
+  "what_en": "One button checks the phone, the network and the app and says what to repair first.",
+  "where": "Ещё → Помощь → Всё ли в порядке → Проверить",
+  "guide": "docs/start/it-does-not-work.ru.md",
+  "guide_ok": true
  }
 ]

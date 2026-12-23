@@ -9519,7 +9519,7 @@
     'workspace.unblock.bare.hide': "Senza un server i siti vedrebbero il tuo indirizzo, e hai scelto di nasconderlo sempre.",
     'workspace.unblock.routes.exceptWait': "Finché il tuo indirizzo è nascosto, le eccezioni non si applicano.",
     'workspace.unblock.programs.chain': "L'elenco è in pausa: è attiva la doppia protezione.",
-    'workspace.unblock.shield.way': "Protezione: normale, sigillata, doppia o tramite Tor",
+    'workspace.unblock.shield.way': "Protezione: normale, sigillata o doppia",
     'workspace.own.why.shield': "Con la protezione sigillata, doppia o tramite Tor, l'indirizzo non cambia con il passare del tempo.",
     'workspace.unblock.chain.title': "Doppia protezione con due server a tua scelta",
     'workspace.unblock.guard.all': "Cos’altro ti protegge",

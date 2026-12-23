@@ -4,7 +4,7 @@
 
 [Русский](functions.ru.md)
 
-1204 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
+1209 functions of version 4.1.0, taken from its code. First those for everybody, then those for experienced people.
 
 - For everybody: [The VPN on the computer](#simple-vpn) · [Proxies](#simple-proxies) · [The gateway and the API](#simple-gateway) · [The Android app](#simple-phone) · [The program itself](#simple-system)
 - For experienced people: [The VPN on the computer](#expert-vpn) · [Proxies](#expert-proxies) · [The gateway and the API](#expert-gateway) · [The Android app](#expert-phone) · [The program itself](#expert-system)
@@ -22,6 +22,7 @@
 - [Switch to another server pair](../vpn/double-protection.md). The app takes a tested backup pair or searches for a new one.
 - [Maintain double protection after a failure](../vpn/double-protection.md). If a pair fails, the app seeks a replacement without dropping to a single server on its own.
 - [Require Tor for the connection](../vpn/double-protection.md). If Tor stops, the connection stays closed until Tor returns.
+- [Hide sites from the owner of a server through Cloudflare](../vpn/double-protection.md). Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.
 
 **Devices at home**
 
@@ -576,6 +577,7 @@
 **Protection**
 
 - [Read who sees traffic and what is safe](../start/is-it-safe.md). Explains what each server owner can see and what the app cannot promise.
+- [Hide sites from the owner of a server through Cloudflare](../vpn/double-protection.md). Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.
 
 **Giving and receiving**
 
@@ -631,6 +633,7 @@
 - [Share a connection check result card](../phone/personal-vpn-android.md). Draws a card on your phone with speed, address cleanliness, and optional country without personal data.
 - [Send a refusing site directly past VPN](../phone/phone-extras.md). Adds a site that refuses VPN to the direct-access list straight from its check screen.
 - [Check what opens through the current server](../start/phone-android.md). Checks YouTube, Telegram, Instagram, ChatGPT and others through the server and offers to find another server for blocked ones.
+- [Check whether everything is all right](../start/it-does-not-work.md). One button checks the phone, the network and the app and says what to repair first.
 
 **Your own servers and subscriptions**
 
@@ -850,6 +853,7 @@
 **Double protection**
 
 - [Choose where your own server sits in the pair](../vpn/double-protection.md). Use your own server as the first hop or the exit.
+- [Use only servers with a checked identity](../vpn/double-protection.md). Skips servers in whose place somebody on the way could answer.
 
 **Diagnosis of the VPN**
 
@@ -1576,6 +1580,7 @@
 - [Block unencrypted pages and mail on public servers](../phone/personal-vpn-android.md). Blocks unencrypted pages and mail on public servers and lets you allow them until disconnect.
 - [Leave a public server that forges sites](../phone/personal-vpn-android.md). Periodically checks the authenticity of six sites on a public server and leaves if forgery appears.
 - [View what is verified in this connection](../phone/personal-vpn-android.md). Shows timed checks for your visible address, site authenticity, unencrypted-page blocking, and Android settings.
+- [Use only servers with a checked identity](../vpn/double-protection.md). Skips servers in whose place somebody on the way could answer.
 
 **The reserve and difficult networks**
 
