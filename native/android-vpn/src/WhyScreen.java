@@ -200,8 +200,9 @@ final class WhyScreen extends Screen {
             instead(p, card, served);
             p.quiet(page, t("home_change"), () -> app.home(t("site_change"), Ui.IDLE));
         }
-        p.note(page, t("why_cast"));
-        p.row(p.details(page, false), "direct", Parts.AZURE, t("site_direct"), t("address_visible"), "", () -> direct(() -> measure(served)));
+        LinearLayout more = p.details(page, false);
+        p.row(more, "direct", Parts.AZURE, t("site_direct"), t("address_visible"), "", () -> direct(() -> measure(served)));
+        p.note(more, t("why_cast"));
     }
 
     /** Banks and shops refuse servers as such. Then no other one helps, and the site has to see this phone. */
@@ -241,7 +242,6 @@ final class WhyScreen extends Screen {
                 t(refused ? "site_refuses_more" : few ? "site_few_more" : "site_blocked_more"));
             p.main(card, t("site_through"), () -> through(connected));
         }
-        p.note(page, t("why_cast"));
         reason(p, steps, connected && state.mode == OpenNodes.Mode.ALONE);
     }
 
@@ -261,6 +261,7 @@ final class WhyScreen extends Screen {
             site = null;
             network();
         });
+        p.note(more, t("why_cast"));
     }
 
     private void visit(String host) { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + host + "/")), -1, "error_generic"); }
