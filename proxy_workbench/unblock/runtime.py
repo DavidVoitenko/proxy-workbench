@@ -21,6 +21,7 @@ from .controller import (LOOPBACK, TEST_URL, Barrier, Closer, Core, Cores, Resul
                          measure, rank, refused)
 from .model import UnblockError, port as _port, unique
 from .profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, sealed as _sealed
+from .runtime_guests import Guests
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
 
 
@@ -81,7 +82,7 @@ def _pool(nodes):
                         for node in nodes))
 
 
-class Session:
+class Session(Guests):
     """One local port that leads through the best working node.
 
     `port` 0 or a busy port selects a free one. Without `password` the port is

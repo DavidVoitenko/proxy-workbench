@@ -36,7 +36,7 @@ _PHASES = dict(off='stopped', on='connected', restarting='reconnecting', offline
 # Why our switch cannot return the settings when somebody else has changed them, or another network is in use.
 _FOREIGN = ('settings_changed', 'scope_changed', 'unsupported_settings', 'pac_in_use')
 #: The person's own nodes are of no use now, so the servers of strangers may help.
-_NEXT = ('no_working_node', 'sites_not_open', 'invalid_node')
+_NEXT = ('no_working_node', 'sites_not_open', 'invalid_node', 'address_visible', 'address_unknown')
 
 
 def _warp(node):
@@ -451,11 +451,19 @@ class Connection:
             others = [row.node for row in controller.rank(rows) if row.ok] or others
         return [*own, *others][:_LIVE]
 
+    async def _proven(self, nodes, options):
+        """The one gate to a session: with a promise to hide the address nobody passes who has not shown his exit."""
+        generation = self.generation
+        return await self._service.exits.proven(nodes, self.settings, options, lambda: (
+            self.stopping or generation != self.generation))
+
     async def _open(self, nodes, options):
+        nodes = await self._proven(nodes, options)
         self.session, self.extras = self._service.session(self.settings), _extras(options)
         return await blocking(self.session.start, nodes, options)
 
     async def _reload(self, nodes, options):
+        nodes = await self._proven(nodes, options)
         system, public = self._system, any(node.source != 'personal' for node in nodes)
         if system is not None and system.personal and public:
             await blocking(system.disable)      # It was turned on for the owner's nodes only.
@@ -524,7 +532,12 @@ class Connection:
                     await blocking(self._service.sites.choose, [node], settings, options, lambda: self.stopping, first=False)
                 except UnblockError:
                     return await self._unavailable(node.name)     # It does not open the sites the person needs.
-            await self._reload(nodes, options)
+            try:
+                await self._reload(nodes, options)
+            except UnblockError as exc:
+                if exc.code not in ('address_visible', 'address_unknown'):
+                    raise
+                return await self._unavailable(node.name)
             row = next((row for row in session.state()['nodes'] if row['id'] == chosen), None)
         # The first answer of any node opens the way. The chosen one has to give its own before "connected" is said.
         constant = settings['strategy'] == 'manual'

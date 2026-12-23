@@ -31,7 +31,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench import pace, system_proxy
-from proxy_workbench.unblock import controller, runtime, seed, server, service, service_jobs
+from proxy_workbench.unblock import controller, runtime, seed, server, service, service_exit, service_jobs
 from proxy_workbench.unblock.model import UnblockError
 
 
@@ -168,6 +168,18 @@ class Case(unittest.TestCase):
         self.sessions = []
         self.packed = []                        # The public servers that came inside the package.
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
+        self.exits, self.proved = {}, []        # What sites see behind a node; whose exit was looked at before it was used.
+
+        def prove(ways):
+            for way in ways:
+                self.proved.append(way[-1].name)
+                self.service.exits.keep(way, self.exits.get(way[-1].name, f'of {way[-1].name}'))
+
+        async def own(exits):
+            return self.exits.get(None, 'my own')
+        for name, stand_in in (('_apart', lambda exits, ways, *_: prove(ways)), ('own', own),
+                               ('_beside', lambda exits, session, ways: prove(ways))):
+            self.enterContext(mock.patch.object(service_exit.Exits, name, stand_in))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
         self.addCleanup(self.service.close)

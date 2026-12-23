@@ -86,7 +86,7 @@ async def exit_address(proxy=None):
 
 
 #: Faults of one server that opens every site: it shows the person's own address, or is in another country.
-_ONE = ('address_visible', 'other_country')
+_ONE = ('address_visible', 'address_unknown', 'other_country')
 
 
 class Auto(Steps):
@@ -765,10 +765,14 @@ class Auto(Steps):
             found = await exit_address()
             self._direct = (place, found) if found else None
 
+    def known_address(self):
+        """The address of this computer, if somebody has asked for it in this network."""
+        return self._direct[1] if self._direct is not None and self._direct[0] == self._service.network() else None
+
     async def own_address(self):
         """The address of this computer for a check that the person asks for, or None when it is not known."""
         await self._ask_direct()
-        return self._direct[1] if self._direct is not None and self._direct[0] == self._service.network() else None
+        return self.known_address()
 
     async def _measure(self):
         """Whether the present node shows another address: True, False, or None when nobody can tell."""
@@ -890,6 +894,7 @@ class Auto(Steps):
             return
         if self._place != (place := self._service.network()):
             self._place = place                 # Another network: what opened there may be closed here.
+            self._exit, self._country = (None, None), None      # And a server that hid the address may stand in it.
             self._service.sites.clear()
             self._service.sites.soon(3)
         dead = state in ('off', 'no_node') or connection.code in ('sites_not_open', 'no_working_node', 'auth')
@@ -1051,7 +1056,7 @@ class Auto(Steps):
 def _tuned(settings):
     """To hide the address everything has to go through the server, not only the listed sites."""
     hidden = settings['hide_address'] or bool(settings['country'])      # Another country is another address.
-    return {**settings, 'hide_address': hidden, 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
+    return {**settings, 'hide_address': hidden, 'country_only': hidden and not settings['hide_address'], 'mode': 'all' if hidden and settings['mode'] == 'blocked' else settings['mode']}
 
 
 def _rows(order=WAYS):

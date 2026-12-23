@@ -31,6 +31,7 @@ from .. import i18n, pace
 from .model import UnblockError
 from .portmap import load_private, save_private
 from .service_connection import OPTIONS, Connection, broken_promise
+from .service_exit import Exits
 from .service_jobs import ACTIONS, Confirmations, Jobs, Loop, blocking, code_of, failure, report
 from .service_many import Many
 from .service_notices import Notices
@@ -120,7 +121,7 @@ class Service:
         self.private, self.marks = Private(self.folder / 'service.json'), Private(self.folder / 'running.json')
         self.loop, self.confirm = Loop(), Confirmations()
         self.jobs = Jobs(self.loop)
-        self.connection = Connection(self)
+        self.connection, self.exits = Connection(self), Exits(self)
         self.tools, self.edges, self.finding = {}, {}, None
         self.picked, self.rotator, self.wizard, self.dns_switch = None, None, None, None
         self._tries, self._uploads, self.dns_recovery = deque(maxlen=500), None, False
@@ -738,6 +739,7 @@ class Service:
                 self._yield()
                 self.sites.tick()
                 self.auto.tick()
+                self.exits.tick()
                 await self.notices.tick()
                 await service_rules.follow(self)
                 await self.proxies.tick()

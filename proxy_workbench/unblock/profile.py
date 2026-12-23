@@ -119,6 +119,7 @@ class Options:
     fragment: str | None = None         # hide the TLS handshake with the nodes themselves
     refused_domains: tuple = ()         # patterns of the core: ads and trackers, answered by nobody
     needed_domains: tuple = ()          # open although a pattern refuses them
+    guests: tuple = ()                  # 'login>key>key': candidates beside the route, entry first, see `guests`
 
     def __post_init__(self):
         for item in fields(self):
@@ -374,7 +375,8 @@ def plan(nodes, options):
         raise UnblockError('invalid_option')
     if not options.allow_public and any(node.source == 'public' for node in nodes):
         raise UnblockError('public_nodes_need_consent')
-    pool = named(nodes)
+    away = visitors(options)
+    pool = named([node for node in nodes if node.key not in away] if away else nodes)
     if not options.chain:
         return Plan(tuple(Link(node.name, node, None) for node in pool), tuple(node.name for node in pool),
                     any(_readable((node,)) for node in pool))
@@ -415,6 +417,34 @@ def with_own_dns(proxy, dns=DEFAULT_DNS):
 def _numeric(resolvers):
     """Those that need no other resolver to be found."""
     return [item.url for item in resolvers if item.literal] or list(DEFAULT_DNS)
+
+
+def visitors(options):
+    """Keys of the nodes that are in the configuration as guests only. A node of the route is never one of them."""
+    return frozenset(item[1:] for row in options.guests for item in row.split('>')[1:] if item.startswith('!'))
+
+
+def guests(nodes, options):
+    """(outbounds, rules) of candidates that are measured beside the route.
+
+    None of them is in a group, so no program can reach one. The only way to a guest is the login of the measurement,
+    which is random and of one use.
+    """
+    known, rows, rules = {node.key: node for node in nodes}, [], []
+    for number, row in enumerate(options.guests):
+        login, *keys = row.split('>')
+        way = [known.get(key.lstrip('!')) for key in keys]
+        if not re.fullmatch('[a-z0-9-]{8,64}', login) or not way or None in way:
+            raise UnblockError('invalid_option', 'guests')
+        if options.tun and is_local(way[0].server):
+            raise UnblockError('local_helper_needs_bypass')
+        via = None
+        for place, node in enumerate(way):
+            name = f'Guest-{number}-{place}'
+            rows.append(with_own_dns(node.outbound(name, via), _numeric(map(resolver, options.dns))))
+            via = name
+        rules.append(f'IN-USER,{login},{via}')
+    return rows, rules
 
 
 def _outbounds(route, options):
@@ -666,7 +696,9 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
         # `desync_port` binds its connections to the network card itself, see `elevated.outside`.
         raise UnblockError('local_helper_needs_bypass')
     config = _listeners(route, options, mixed_port, control_port, secret, password)
-    rules = _rules(route, options)
+    rules, (more, first) = _rules(route, options), guests(nodes, options)
+    if more and password is not None:
+        config['authentication'] += [f'{login}:{login}' for login in (row.partition('>')[0] for row in options.guests)]
     config.update({
         'mode': 'rule', 'log-level': 'silent', 'tcp-concurrent': True,
         # On even when the person turned IPv6 off: a node may only have an IPv6 address, and the
@@ -681,8 +713,8 @@ def build(nodes, options, *, mixed_port, control_port=None, secret=None, passwor
                     'sniff': {'TLS': {'ports': [443, 8443]}, 'HTTP': {'ports': [80, 8080]},
                               'QUIC': {'ports': [443]}}},
         'dns': _dns(options), 'tun': _tun(options),
-        'proxies': _outbounds(route, options), 'proxy-groups': _groups(route, options),
-        'rule-providers': rules.sets, 'rules': rules.lines,
+        'proxies': [*_outbounds(route, options), *more], 'proxy-groups': _groups(route, options),
+        'rule-providers': rules.sets, 'rules': [*first, *rules.lines],
     })
     return config
 

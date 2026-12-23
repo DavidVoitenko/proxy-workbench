@@ -108,6 +108,8 @@ TEXT = {
     'countries_avoided': ('Вне стран, которые вы исключили, рабочий сервер не нашёлся. Измените список этих стран.',
                           'No working server was found outside the countries you chose to avoid. Change that list.'),
     'nothing_worked': ('Ни один способ не сработал.', 'No way worked.'),
+    'address_unknown': ('Непонятно, где выходит этот сервер, поэтому он не используется.',
+                        'It is unclear where this server comes out, so it is not used.'),
     'address_visible': ('сайты видели бы ваш адрес', 'sites would see your address'),
     'already_open': ('сайты открываются и так', 'the sites open as they are'), 'not_needed': ('здесь не нужно', 'not needed here'),
     'reserve_empty': ('резерв пуст', 'the reserve is empty'),

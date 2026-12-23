@@ -826,10 +826,13 @@ class _Scan:
             'ipv6': True, 'find-process-mode': 'off', 'geo-auto-update': False, 'tun': {'enable': False},
             'profile': {'store-selected': False}, 'dns': self.dns or {'enable': False},
             'authentication': [f'{user}:{password}' for user in users],
-            'proxies': [with_own_dns(node.outbound(user)) for user, node in zip(users, nodes)],
+            'proxies': self._proxies(users, nodes),
             'rules': [*(f'IN-USER,{user},{user}' for user in users), 'MATCH,REJECT'],
         }
         return dict(zip(users, nodes)), vpn_core._encode(config).to_bytes()
+
+    def _proxies(self, users, nodes):
+        return [with_own_dns(node.outbound(user)) for user, node in zip(users, nodes)]
 
     def _load(self, core, nodes, password):
         while nodes:
