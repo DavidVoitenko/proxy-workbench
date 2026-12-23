@@ -229,7 +229,8 @@ async def warp_forget(service, job):
     if not accounts:
         raise UnblockError('not_found')
     proxy = service_ways._server_proxy(service)
-    if service.promise.hidden_wish() and proxy is None:
+    # Cloudflare has never seen the address of an account that was made through a server. It must not see it at the end.
+    if proxy is None and (service.promise.hidden_wish() or any(account.via_server for _, account in accounts)):
         raise UnblockError('shows_address')
     fetch = partial(warp.http_fetch, proxy=proxy, timeout=10.0) if proxy else None
     for _, account in accounts:

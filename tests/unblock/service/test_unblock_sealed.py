@@ -12,6 +12,7 @@ import hashlib
 import hmac
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 import socket
 import sys
@@ -1227,12 +1228,26 @@ class SecondAccountAndConsentTests(auto_base.Case):
         async def fake_remove(acct, fetch=None):
             removed.append(acct.device_id)
 
-        with mock.patch.object(warp, 'remove', fake_remove):
+        with mock.patch.object(warp, 'remove', fake_remove), mock.patch.object(service_ways, '_server_proxy', lambda service: 'http://127.0.0.1:9'):
             row = self.job('warp.forget')
         self.assertEqual(row['state'], 'done', row)
         self.assertEqual(sorted(removed), ['dev-1', 'dev-2'])
         self.assertFalse(p1.exists())
         self.assertFalse(p2.exists())
+
+    def test_an_account_made_through_a_server_never_goes_back_directly(self):
+        p1, _ = warp.account_paths(self.service.folder)
+        warp.save(replace(self.account1, via_server=True), p1)
+        asked = []
+
+        async def fake_remove(acct, fetch=None):
+            asked.append(fetch)
+
+        with mock.patch.object(warp, 'remove', fake_remove):
+            row = self.job('warp.forget')
+        self.assertEqual((row['state'], row['code']), ('failed', 'shows_address'), row)
+        self.assertEqual(asked, [])
+        self.assertTrue(p1.exists())
 
     def test_an_account_file_that_windows_holds_for_a_moment_is_deleted_too(self):
         paths = warp.account_paths(self.service.folder)

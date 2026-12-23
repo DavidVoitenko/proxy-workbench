@@ -102,6 +102,7 @@ public final class AppLock {
     }
 
     public void onStop() {
+        if (unlocked) backgroundedAt = SystemClock.elapsedRealtime(); // also while Android asks for the PIN: the person may leave from there
         if (awaitingResult) return;
         if (signal != null) {
             signal.cancel();
@@ -109,7 +110,6 @@ public final class AppLock {
         }
         prompting = false;
         dismissed = false;
-        if (unlocked) backgroundedAt = SystemClock.elapsedRealtime();
     }
 
     public void deferIfLocked(Intent intent) {
@@ -215,28 +215,33 @@ public final class AppLock {
         }
     }
 
-    public boolean onActivityResult(int request, int result) {
+    public boolean onActivityResult(MainActivity app, ViewGroup root, Ui ui, int request, int result) {
         if (request != REQ_LOCK && request != REQ_VERIFY) return false;
         awaitingResult = false;
         Consumer<Boolean> cb = pendingCallback;
         pendingCallback = null;
-        if (cb != null) cb.accept(result == Activity.RESULT_OK);
+        boolean known = result == Activity.RESULT_OK;
+        if (known) markUnlocked();
+        if (cb != null) cb.accept(known);
+        // Nobody has proved anything, and the start of the window did not look because it waited for this answer.
+        if (!known && request == REQ_VERIFY && DiscreetStore.lockEnabled(app) && Discreet.shouldLock(true, isDeviceSecure(app), unlocked,
+                backgroundedAt, SystemClock.elapsedRealtime(), DiscreetStore.lockDelay(app))) {
+            unlocked = false;
+            showCover(app, root, ui);
+        }
         return true;
     }
 
     private void showCover(MainActivity app, ViewGroup root, Ui ui) {
         app.closeWindows();
         if (cover != null) {
-            root.bringChildToFront(cover);
+            cover.bringToFront();
             return;
         }
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            if (child instanceof ViewGroup) {
-                ((ViewGroup) child).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-            }
-        }
+        // Not inside the root: every page that is drawn anew empties it, and the cover would go with the old page.
+        ViewGroup above = root.getParent() instanceof ViewGroup ? (ViewGroup) root.getParent() : root;
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        root.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         FrameLayout frame = new FrameLayout(app);
         frame.setBackgroundColor(ui.dark ? 0xFF080C12 : 0xFFF4F7F8);
         frame.setClickable(true);
@@ -287,22 +292,17 @@ public final class AppLock {
 
         FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         frame.addView(col, cp);
-        root.addView(frame, new FrameLayout.LayoutParams(-1, -1));
+        above.addView(frame, new FrameLayout.LayoutParams(-1, -1));
         cover = frame;
         button.requestFocus();
     }
 
     private void hideCover(ViewGroup root, Runnable afterUnlock) {
         if (cover == null) return;
-        root.removeView(cover);
+        if (cover.getParent() instanceof ViewGroup) ((ViewGroup) cover.getParent()).removeView(cover);
         cover = null;
-        for (int i = 0; i < root.getChildCount(); i++) {
-            View child = root.getChildAt(i);
-            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-            if (child instanceof ViewGroup) {
-                ((ViewGroup) child).setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-            }
-        }
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        root.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
         if (afterUnlock != null) afterUnlock.run();
     }
 }

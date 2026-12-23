@@ -166,6 +166,7 @@ class Lists:
     def __init__(self, service):
         self._service, self.path = service, service.folder / 'lists.json'
         self.nodes, self.at = (), None
+        self._counted = None, 0.0, {}           # The nodes that were counted last, when, and the numbers.
         self._gate, self._vain, self._saved = asyncio.Lock(), {}, None
         self._named, self._few = {}, False      # {node key: when a list has named it}. Whether most lists were silent.
         self.turn = {}                          # When "another server" has left a server: {id: time}.
@@ -281,14 +282,21 @@ class Lists:
             save_private(self.path, self._saved)
 
     def _count(self):
-        """{country: number of servers}. Several keys of one server count once."""
+        """{country: number of servers}. Several keys of one server count once.
+
+        The page asks every two seconds during a search, and there can be twenty thousand servers. So the numbers stay for a while.
+        """
+        nodes, at, counts = self._counted
+        if nodes is self.nodes and time.monotonic() - at < 30:
+            return dict(counts)
         counts, known = {}, set()
         for node in self.nodes:
             if (place := (node.server, node.port)) not in known:
                 known.add(place)
                 code = of(self._service, node) or ''
                 counts[code] = counts.get(code, 0) + 1
-        return counts
+        self._counted = self.nodes, time.monotonic(), counts
+        return dict(counts)
 
     def summary(self):
         """(time of the last reading or None, {country: servers}). Under "" are those that name no country."""
@@ -448,8 +456,9 @@ async def servers(service, job, country):
                                (row['last'] or {}).get('latency_ms') or 1e9))
     known, left = await blocking(service.lists.left, country)
     away = await blocking(_banned_keys, service)
-    rows = [row for row in rows if row['source'] == 'personal' or not any(
-        entry.node.key in away and public['id'] == row['id'] for entry, public in service.entries())]
+    if away:
+        gone = {public['id'] for entry, public in await blocking(service.entries) if entry.node.key in away}
+        rows = [row for row in rows if row['source'] == 'personal' or row['id'] not in gone]
     seen_ids = {row['id'] for row in rows}
     stars = service.private.get('stars', {})
     listed = [dict(

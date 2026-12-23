@@ -384,13 +384,14 @@ public final class Look {
             List<OpenNodes.Node> nodes = new ArrayList<>();
             if (throughOnly) {
                 for (OpenNodes.Node node : helpers.nodes) {
-                    if (Pairs.pair(node) || nodes.size() >= 24) continue;
-                    if (!helpers.strangers.contains(node.key)) nodes.add(node);
+                    if (nodes.size() >= 24) break;
+                    if (!helpers.strangers.contains(node.key)) nodes.add(Pairs.pair(node) ? Pairs.halves(node).get(0) : node);
                 }
                 if (AutoRun.strangers(context)) {
                     for (OpenNodes.Node node : helpers.nodes) {
-                        if (Pairs.pair(node) || nodes.size() >= 24) continue;
-                        if (helpers.strangers.contains(node.key) && !Safety.bad(context, node)) nodes.add(node);
+                        if (nodes.size() >= 24) break;
+                        // After the sealed protection only a pair may be there. Its first server helps.
+                        if (helpers.strangers.contains(node.key) && !Safety.bad(context, node)) nodes.add(Pairs.pair(node) ? Pairs.halves(node).get(0) : node);
                     }
                 }
             } else {

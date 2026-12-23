@@ -40,7 +40,7 @@ from urllib.parse import urlsplit
 
 from proxy_workbench.network import pace
 from ..ways import cdn, warp
-from ..connection import controller
+from ..connection import controller, pins
 from . import countries as service_countries, rules as service_rules, sites as service_sites
 from ..nodes.model import SECRETS, UnblockError
 from ..nodes.profile import carries_udp, encrypted, is_local, needs_udp, proven
@@ -441,7 +441,9 @@ def register_through_servers(service, cores, first_nodes, dns, stopped, *, remov
 
     Never connects directly to Cloudflare.
     """
-    candidates = list(first_nodes)[:4]
+    # Every name of a server is looked up here first. A core of its own would follow it into the home network as well.
+    known = {node.key for node in pins.look(list(first_nodes)[:24])}
+    candidates = [node for node in first_nodes if node.key in known][:4]
     if not candidates:
         raise UnblockError('no_first_server')
     core = controller.Core(cores)
@@ -457,7 +459,7 @@ def register_through_servers(service, cores, first_nodes, dns, stopped, *, remov
         rules = [f'IN-USER,{user},{user}' for user, _ in users] + ['MATCH,REJECT']
         config = dict(
             controller._idle(core.controller.port, core.secret),
-            **{'mixed-port': 0, 'proxies': rows, 'authentication': auth, 'rules': rules},
+            **{'mixed-port': 0, 'proxies': rows, 'authentication': auth, 'rules': rules, 'hosts': pins.table(candidates)},
         )
         if dns:
             config['dns'] = dns
@@ -504,7 +506,7 @@ async def register_through_any(service, stopped, *, remove_old=None):
         raise UnblockError('core_missing')
     def work():
         with controller.Cores(service.data) as cores:
-            return register_through_servers(service, cores, pool[:4], None, stopped, remove_old=remove_old)
+            return register_through_servers(service, cores, pool, None, stopped, remove_old=remove_old)
     return await blocking(work)
 
 

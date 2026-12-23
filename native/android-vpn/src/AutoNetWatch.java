@@ -112,7 +112,8 @@ public final class AutoNetWatch {
         int mutable = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
         Intent intent = new Intent(context, AutoNetReceiver.class)
             .setAction(ACTION_NET)
-            .setPackage(context.getPackageName());
+            .setPackage(context.getPackageName())
+            .setIdentifier("autonet:" + requestCode); // Android keeps one request for all intents that look the same, whatever their code
         return PendingIntent.getBroadcast(context, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
     }
 

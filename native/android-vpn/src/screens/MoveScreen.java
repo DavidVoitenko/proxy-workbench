@@ -52,6 +52,7 @@ public final class MoveScreen extends Screen {
     private List<String> codes;
     private Uri file;
     private int number;
+    private boolean ended; // the page for the other phone was closed when the person left
     private LocalPage server;
     private TextView served;
     private Runnable ticker;
@@ -253,6 +254,7 @@ public final class MoveScreen extends Screen {
     }
 
     private void oldServing(Parts p) {
+        if (server == null) return;
         p.code(page, server.url(), t("give_page_code"), server.url().replaceFirst("^https?://", ""), false);
         p.note(page, t("move_wifi_note"));
         phraseCard(p);
@@ -404,6 +406,10 @@ public final class MoveScreen extends Screen {
     @Override public void picked(Uri document) { app.openFile(document); }
 
     @Override public void resumed() {
+        if (ended) {
+            ended = false;
+            redrawHere();
+        }
         if (stage == Stage.OLD_ALONE && sealed != null && !LocalPage.places().isEmpty()) serve();
     }
 
@@ -462,7 +468,12 @@ public final class MoveScreen extends Screen {
     @Override public void leave() {
         stopTicker();
         super.leave();
-        if (server != null) clearOutgoing();
+        if (server == null) return;
+        clearOutgoing();
+        if (stage == Stage.OLD_PAGE) { // its code leads nowhere from now on
+            stage = Stage.OLD_CHOOSE;
+            ended = true;
+        }
     }
 
     @Override public void closed() { clearAll(); }

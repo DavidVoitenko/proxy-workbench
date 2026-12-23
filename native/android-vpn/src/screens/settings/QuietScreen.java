@@ -103,8 +103,10 @@ public final class QuietScreen extends Screen {
 
     private void selectAppearance(Discreet.Appearance next) {
         if (next == DiscreetStore.appearance(app)) return;
-        if (DiscreetStore.setAppearance(app, next)) redrawHere();
-        else app.say(t("discreet_switch_failed"), Ui.BAD);
+        if (DiscreetStore.setAppearance(app, next)) {
+            DiscreetStore.nameTask(app);
+            redrawHere();
+        } else app.say(t("discreet_switch_failed"), Ui.BAD);
     }
 
     private void previewIcon(Parts p, LinearLayout row, Discreet.Appearance item) {
@@ -113,8 +115,7 @@ public final class QuietScreen extends Screen {
         ImageView view = new ImageView(app);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         view.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        String mipmapName = item.disguised() ? "discreet_" + item.id : "workbench";
-        int id = app.getResources().getIdentifier(mipmapName, "mipmap", app.getPackageName());
+        int id = app.getResources().getIdentifier(item.iconName(), "mipmap", app.getPackageName());
         Drawable drawable = id != 0 ? app.getDrawable(id) : null;
         if (drawable != null) view.setImageDrawable(drawable);
         final float radius = p.dp(Ui.RADIUS_TILE);

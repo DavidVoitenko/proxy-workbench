@@ -661,8 +661,8 @@ def _ours(url, raw):
     sure = signed_list.proved(path, raw)
     if sure is None:
         raise UnblockError('source_invalid')
-    if getattr(raw, 'cut', False):
-        sure = type(raw)(sure)
+    if getattr(raw, 'cut', False) or not signed_list.whole(raw, sure):
+        sure = Fetched(sure)
         sure.cut = True
     return sure
 

@@ -579,8 +579,10 @@ public final class Parts {
     public LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
         tile(row, icon, tint, large() ? 36 : TILE);
-        LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : hint.isEmpty() ? value : hint + " · " + value);
-        if (!value.isEmpty() && !large()) {
+        // With larger letters the value would leave the words of the hint too little room, and a long one would break in its middle.
+        boolean below = large() || scale > 1.15f && !hint.isEmpty();
+        LinearLayout text = text(row, title, value.isEmpty() || !below ? hint : hint.isEmpty() ? value : hint + " · " + value);
+        if (!value.isEmpty() && !below) {
             TextView now = words(row, value, 16, 400, ui.muted());
             now.setSingleLine(true);
             now.setEllipsize(android.text.TextUtils.TruncateAt.END);

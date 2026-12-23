@@ -6,6 +6,9 @@
 //
 // Each hash belongs to the next 50 lines, so the beginning of a list that a network has cut can be proved as well. The same
 // rule is in proxy_workbench/unblock/nodes/signed_list.py.
+//
+// A mirror can also hand out a true list of last month, or only its beginning. Such a list is not whole: another address is
+// asked, and it is used only when nobody has a better one.
 
 package main
 
@@ -18,7 +21,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
+
+// GitHub makes a new list every three hours. After three days without one a mirror has forgotten us, or wants to.
+const signedFresh = 3 * 24 * time.Hour
+
+var signedNow = time.Now // a variable for the tests
 
 // listKeys may sign. The second lies apart, for the day when the first is lost.
 var listKeys = []string{
@@ -28,7 +37,7 @@ var listKeys = []string{
 
 var (
 	ourList    = regexp.MustCompile(`^https://[^/]+/(?:gh/)?DavidVoitenko/proxy-workbench[@/]servers/((?:fresh|servers/[A-Z]{2})\.txt)$`)
-	signedHead = regexp.MustCompile(`^(# signed 1 (\S+) \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ (\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)$`)
+	signedHead = regexp.MustCompile(`^(# signed 1 (\S+) (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) (\d{1,4}) ([0-9a-f,]*)) ([A-Za-z0-9+/]{86}==)$`)
 )
 
 // signedPath tells which list of ours this address of a mirror means. Empty: nothing has to be proved.
@@ -49,15 +58,15 @@ func proved(path string, raw []byte) ([]byte, bool) {
 	if found == nil || string(found[2]) != path {
 		return nil, false
 	}
-	lines, err := strconv.Atoi(string(found[3]))
+	lines, err := strconv.Atoi(string(found[4]))
 	if err != nil || lines < 1 {
 		return nil, false
 	}
-	signature, err := base64.StdEncoding.DecodeString(string(found[5]))
+	signature, err := base64.StdEncoding.DecodeString(string(found[6]))
 	if err != nil || !signedByUs(found[1], signature) {
 		return nil, false
 	}
-	sure, hashes := 0, strings.Split(string(found[4]), ",")
+	sure, hashes := 0, strings.Split(string(found[5]), ",")
 	for at := 0; sure < len(body); at++ {
 		end := sure
 		for range lines {
@@ -89,4 +98,23 @@ func signedByUs(message, signature []byte) bool {
 		}
 	}
 	return false
+}
+
+// signedWhole tells whether sure, the proved part of raw, is all of a list that is still fresh.
+func signedWhole(raw, sure []byte) bool {
+	first, _, _ := bytes.Cut(raw, []byte("\n"))
+	found := signedHead.FindSubmatch(first)
+	if found == nil {
+		return false
+	}
+	made, err := time.Parse(time.RFC3339, string(found[3]))
+	lines, bad := strconv.Atoi(string(found[4]))
+	if err != nil || bad != nil || lines < 1 || signedNow().Sub(made) >= signedFresh {
+		return false
+	}
+	rows := bytes.Count(sure, []byte("\n"))
+	if len(sure) > 0 && sure[len(sure)-1] != '\n' {
+		rows++
+	}
+	return (rows+lines-1)/lines == bytes.Count(found[5], []byte(","))+1
 }

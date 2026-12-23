@@ -114,6 +114,7 @@ public final class MainActivity extends Activity {
         Crash.watch(this);
         Locales.load(this);
         DiscreetStore.reconcile(this);
+        DiscreetStore.nameTask(this);
         // Keys, server names and passwords stay out of screenshots, recordings and the list of recent apps.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ui = new Ui(this);
@@ -767,7 +768,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (appLock.onActivityResult(request, result)) return;
+        if (appLock.onActivityResult(this, root, ui, request, result)) return;
         if (request == PREPARE) {
             if (result == RESULT_OK) {
                 begin();

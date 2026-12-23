@@ -5415,6 +5415,12 @@
     if (sheet === 'country') write(el('panel-title'), name);
     const summary = list(places?.countries).find(item => item.country === activeCountry);
     const data = countryServers?.country === activeCountry ? countryServers : null;
+    // The page is asked for again every two seconds. It is built anew only when something in it has changed, or the button under a finger would go.
+    const now = [lang, activeCountry, summary, data, session().phase, session().current, moreJobId, moreCountry, morePending, [...working],
+      jobs().find(item => item.action === 'countries.more' && item.state === 'running')?.id, Math.floor(Date.now() / 60000)];
+    const signature = JSON.stringify(now), place = el('country-servers');
+    if (place.dataset.signature === signature) return;
+    place.dataset.signature = signature;
     const head = el('country-head'), flag = node('span', 'ob-flag'), text = node('div', 'ob-country-head-text');
     putFlag(flag, activeCountry);
     const sub = summary ? countrySubtitle(summary) : data?.known ? label('places.listed', {count: amount(data.known)}) : label('countries.search');

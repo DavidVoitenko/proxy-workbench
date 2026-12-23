@@ -23,6 +23,24 @@ func TestSignedList(t *testing.T) {
 	if sure, ours := proved("fresh.txt", signedSample[:len(signedSample)*2/3]); !ours || !bytes.HasPrefix(body, sure) || bytes.Count(sure, []byte("\n"))%50 != 0 || len(sure) == 0 {
 		t.Fatal("a list that was cut", ours, len(sure))
 	}
+	made := time.Date(2026, 12, 23, 18, 0, 0, 0, time.UTC)
+	part, _ := proved("fresh.txt", signedSample[:len(signedSample)*2/3])
+	for name, c := range map[string]struct {
+		sure  []byte
+		after time.Duration
+		whole bool
+	}{
+		"new":             {body, time.Hour, true},
+		"a clock behind":  {body, -48 * time.Hour, true},
+		"last month":      {body, 30 * 24 * time.Hour, false},
+		"only its begin":  {part, time.Hour, false},
+		"nothing of this": {nil, time.Hour, false},
+	} {
+		swap(t, &signedNow, func() time.Time { return made.Add(c.after) })
+		if signedWhole(signedSample, c.sure) != c.whole {
+			t.Error(name)
+		}
+	}
 	for name, raw := range map[string][]byte{
 		"no signature":              body,
 		"nothing":                   nil,

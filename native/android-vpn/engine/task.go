@@ -335,7 +335,11 @@ func (p *pilot) fitted(fit map[int]int) {
 	p.fit = fit
 	order := p.rankForTask(p.ranked())
 	if before := p.chosen; p.running && before >= 0 && len(order) > 0 && fit[before] == 0 && fit[order[0]] > 0 && !p.busy {
-		if p.use(order[0]); p.test(false) == 0 {
+		// The other server is told like after every change: with its country, and hidden again before an app may use it.
+		p.use(order[0])
+		if real := p.test(false); real > 0 {
+			p.report(real)
+		} else {
 			p.use(before)
 		}
 	}
