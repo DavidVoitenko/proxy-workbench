@@ -827,7 +827,8 @@ public final class OpenNodesTest {
         String key = one.nodes.get(0).key;
         expect(one.exposed(one.remove(key)) && one.exposed(one.withoutNodes()) && one.exposed(OpenNodes.EMPTY));
         // Whoever hides the address does not want the way without a server either, not even for a moment.
-        expect(all.exposed(all.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(all.exposed(one.choose(OpenNodes.Mode.ALONE, null)) && !one.exposed(one.choose(OpenNodes.Mode.ALONE, null)));
+        expect(all.choose(OpenNodes.Mode.ALONE, null).mode == OpenNodes.Mode.AUTO && !all.exposed(all.choose(OpenNodes.Mode.ALONE, null)));
         expect(!one.exposed(all) && !all.exposed(one) && !one.exposed(one.choose(OpenNodes.Mode.PICKED, key)));
         // Nothing was hidden before, so nothing is lost.
         expect(!OpenNodes.EMPTY.exposed(OpenNodes.EMPTY.hide(true)) && !one.choose(OpenNodes.Mode.ALONE, null).exposed(OpenNodes.EMPTY));
@@ -867,7 +868,29 @@ public final class OpenNodesTest {
         expect(new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"tor\":43,\"by\":\"webtunnel\"}").tor == 43 && new OpenNodes.Report("{\"now\":-1,\"rows\":[],\"form\":2}").form == 2);
     }
 
+    /** "Always hide my address" and a way that shows it never stand in one saved choice, whatever puts them together. */
+    private static void alwaysHidden() throws Exception {
+        OpenNodes mine = OpenNodes.EMPTY.add(OpenNodes.parse("trojan://x@a.example:443#mine")), hidden = mine.hide(true);
+        OpenNodes.Node warp = OpenNodes.Node.build(warp(), "WARP");
+        expect(hidden.choose(OpenNodes.Mode.ALONE, null).mode == OpenNodes.Mode.AUTO && hidden.through(warp).mode == OpenNodes.Mode.AUTO && !hidden.through(warp).warp());
+        expect(hidden.through(OpenNodes.TOR).tor() && !hidden.through(OpenNodes.TOR).broken() && !hidden.broken());
+        // What AutoRun.adopted() and restore() do when the setting is turned on during a search that has begun without a server.
+        OpenNodes origin = mine.choose(OpenNodes.Mode.ALONE, null), next = origin.choose(OpenNodes.Mode.AUTO, null).hide(true);
+        OpenNodes back = OpenNodes.restore(next.choose(origin.mode, null).save());
+        expect(back.hide && back.mode == OpenNodes.Mode.AUTO && !back.broken());
+        // An earlier build could save the two together.
+        for (OpenNodes open : new OpenNodes[]{mine.choose(OpenNodes.Mode.ALONE, null), mine.through(warp)}) {
+            String saved = open.save(), bad = saved.replace("\"hide\":false", "\"hide\":true").replace("\"everything\":false", "\"everything\":true");
+            expect(!saved.equals(bad) && !OpenNodes.restore(open.save()).broken());
+            OpenNodes read = OpenNodes.restore(bad);
+            expect(read.hide && !read.broken() && read.mode == OpenNodes.Mode.AUTO);
+        }
+        // Without any server there is nothing to choose, and then no core starts.
+        expect(OpenNodes.EMPTY.hide(true).broken() && OpenNodes.EMPTY.hide(true).choose(OpenNodes.Mode.ALONE, null).broken() && !OpenNodes.EMPTY.broken());
+    }
+
     public static void main(String[] args) throws Exception {
+        alwaysHidden();
         services();
         keyLost();
         proxies();

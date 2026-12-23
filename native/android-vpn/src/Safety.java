@@ -142,14 +142,15 @@ final class Safety {
         stopped = report.stopped;
         pages = report.pages;
         raised = report.raised;
-        if (report.now >= 0 && report.now < nodes.nodes.size()) {
-            about(nodes.nodes.get(report.now).key);
+        List<OpenNodes.Node> used = nodes.used(); // Tor stands in no list
+        if (report.now >= 0 && report.now < used.size()) {
+            about(used.get(report.now).key);
             Boolean hidden = report.exit == null ? null : report.exit.hidden;
             if (hidden != null && (address == null || !address.value.equals(hidden))) address = new Fact<>(hidden);
         }
         Proof proof = report.proof;
-        if (proof == null || proof.at < 0 || proof.at >= nodes.nodes.size()) return;
-        OpenNodes.Node node = nodes.nodes.get(proof.at);
+        if (proof == null || proof.at < 0 || proof.at >= used.size()) return;
+        OpenNodes.Node node = used.get(proof.at);
         memory(context).edit().putString("proven", proof.proven(memory(context).getString("proven", ""), day())).apply();
         if (!proof.over()) {
             if (!node.key.equals(server)) return;
@@ -160,7 +161,9 @@ final class Safety {
             return;
         }
         left = new Fact<>(proof);
-        if (proof.forged()) {
+        // The next connection through Tor ends at another station, so there is nobody to keep in mind.
+        if (node == OpenNodes.TOR) tell(context, LEFT, Lang.t("safe_left"), Lang.t("safe_left_more"));
+        else if (proof.forged()) {
             condemn(context, node.place());
             tell(context, LEFT, Lang.t("safe_left"), Lang.t("safe_left_more"));
         } else doubtful.add(node.place());

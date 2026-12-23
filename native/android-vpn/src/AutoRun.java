@@ -1091,7 +1091,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     @Override public Way back() {
         MainActivity app = activity();
         if (!ownsSession || !TunnelService.openSession() || origin == null || asking(app)
-            || origin.hide && origin.mode == OpenNodes.Mode.ALONE) return null;
+            || origin.broken()) return null;
         cancelDownload();
         cancelCheck();
         worn.clear();

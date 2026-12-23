@@ -10,6 +10,26 @@ NS = '{http://schemas.android.com/apk/res/android}'
 
 
 class Service(unittest.TestCase):
+    def test_always_hide_and_a_way_that_shows_the_address_never_meet(self):
+        run = (PHONE / 'src/CoreSession.java').read_text('utf-8')
+        request = run[run.index('private byte[] request()'):run.index('@Override public void run()')]
+        self.assertIn('if (descriptor != null && open.broken()) throw new IOException();', request)
+        self.assertLess(request.index('open.broken()'), request.index('open.request('))
+        back = (PHONE / 'src/AutoRun.java').read_text('utf-8')
+        self.assertIn('|| origin.broken()) return null;', back)
+        for name in ('WhyScreen', 'TestScreen'):
+            page = (PHONE / f'src/{name}.java').read_text('utf-8')
+            for start in re.finditer(r'app\.save\(app\.state\(\)\.choose\(OpenNodes\.Mode\.ALONE', page):
+                self.assertIn('if (Shield.unseen(app) || !', page[start.start() - 40:start.start()], name)
+        # A search for proxies tells no server that may be the second of two who is here.
+        look = (PHONE / 'src/Look.java').read_text('utf-8')
+        proxies = look[look.index('static Look proxies('):]
+        self.assertIn('Shield.direct(context, node)', proxies[:proxies.index('look.servers(state, nodes);')])
+        heard = (PHONE / 'src/Safety.java').read_text('utf-8')
+        heard = heard[heard.index('static void heard('):heard.index('private static void tell(')]
+        self.assertNotIn('nodes.nodes', heard)
+        self.assertLess(heard.index('node == OpenNodes.TOR'), heard.index('condemn('))
+
     def test_nobody_is_asked_for_a_star_where_it_could_harm(self):
         """The terminal, the page of the computer and the phone leave out the same places."""
         computer = PHONE.parents[1] / 'proxy_workbench/project_sign.py'
@@ -234,7 +254,7 @@ class Service(unittest.TestCase):
             self.assertEqual(len(re.findall(rf'direct\((?:\(\) -> |this::){name}\b', why)), len(started), name)
         desk = (PHONE / 'src/ServiceDesk.java').read_text(encoding='utf-8')
         self.assertIn('if (shows(app)) app.confirm(', desk)
-        self.assertIn('return Shield.unseen(app) && server(app) == null;', desk)
+        self.assertIn('return server(app) == null && (Shield.unseen(app) || TunnelService.openSession() && !TunnelService.alone());', desk)
         # Lists and strangers with a proxy see the server in use, or the person was told that they see the phone.
         page = (PHONE / 'src/ProxiesScreen.java').read_text(encoding='utf-8')
         self.assertIn('private OpenNodes.Node carrier() { return ServiceDesk.server(app); }', page)

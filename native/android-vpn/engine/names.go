@@ -195,7 +195,7 @@ var homeRanges = prefixes(private + " 0.0.0.0/8 192.0.0.0/24 240.0.0.0/4 ::/127"
 var nat64 = netip.MustParsePrefix("64:ff9b::/96")
 
 func (r openRequest) afar(names resolver.Resolver) resolver.Resolver {
-	if len(r.Strangers) == 0 {
+	if len(r.Strangers) == 0 && (r.Double == nil || len(r.Double.Open) == 0) {
 		return names
 	}
 	own, public := map[string]bool{}, map[string]bool{}
@@ -204,6 +204,14 @@ func (r openRequest) afar(names resolver.Resolver) resolver.Resolver {
 			mentioned(node, public)
 		} else {
 			mentioned(node, own)
+		}
+		// Only the first of two servers is looked up here, and it may belong to a stranger although the second one does not.
+		if first, chained := node[before].(map[string]any); chained {
+			if slices.Contains(r.Strangers, at) || r.Double != nil && slices.Contains(r.Double.Open, at) {
+				mentioned(first, public)
+			} else {
+				mentioned(first, own)
+			}
 		}
 	}
 	for name := range public {

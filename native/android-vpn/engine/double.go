@@ -58,6 +58,7 @@ var (
 type quest struct {
 	Entries, Exits []int  // positions that may come first and second, in the order to try them
 	Own            []int  // servers of the person, whose passwords are in no public list. Of a session: pairs with such a second one
+	Open           []int  // of a session: pairs whose first server is one of a stranger
 	From, To       string // the wanted countries, or empty
 }
 

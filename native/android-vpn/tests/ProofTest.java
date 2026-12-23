@@ -25,6 +25,8 @@ public final class ProofTest {
 
     private static Proof proof(String text) { return new OpenNodes.Report("{\"now\":0,\"rows\":null,\"proof\":{\"at\":0," + text + "}}").proof; }
 
+    private static String text(byte[] frame) { return new String(frame, 4, frame.length - 4, StandardCharsets.US_ASCII); }
+
     private static List<Object> list(Long... values) { return Arrays.asList((Object[]) values); }
 
     public static void main(String[] args) throws Exception {
@@ -72,6 +74,19 @@ public final class ProofTest {
         // Every good certificate is remembered, and a site that has changed is not held against the next server.
         expect(proof("\"word\":\"unclear\",\"sites\":[4,0]").proven("0:19990 2:19000", 20_000).equals("0:20000 4:20000") && proof("\"word\":\"silent\"").proven("", 1).isEmpty());
         expect(proof("\"word\":\"doubt\",\"sites\":[1],\"lost\":[3]").proven("1:19999 3:19999", 20_000).equals("1:20000"));
+
+        // Through Tor the core has one server, whatever the saved list holds, and it is a stranger's. WARP is none of a list.
+        for (OpenNodes saved : new OpenNodes[]{own, both, OpenNodes.EMPTY}) {
+            byte[] frame = saved.through(OpenNodes.TOR).request(false, Collections.emptyList());
+            Map<String, Object> tor = Json.read(text(Proof.guarded(frame, saved.through(OpenNodes.TOR), new HashSet<>(Arrays.asList(both.nodes.get(1).place(), both.nodes.get(2).place())), false, "", 1, false, "a", "b")));
+            expect(tor.get("Strangers").equals(list(0L)) && !tor.containsKey("Bad") && !tor.containsKey("Aliases") && tor.containsKey("Notice"));
+            OpenNodes warp = saved.through(OpenNodes.Node.build(OpenNodesTest.warp(), "WARP"));
+            byte[] same = warp.request(false, Collections.emptyList());
+            expect(Proof.guarded(same, warp, Collections.emptySet(), false, "", 1, false, "a", "b") == same);
+        }
+        // A server that was refused carries nothing, also one of the person.
+        byte[] frame = own.request(false, Collections.emptyList());
+        expect(Json.read(text(Proof.guarded(frame, own, Collections.emptySet(), Collections.singleton(own.nodes.get(0).key), false, "", 1, false, "a", "b"))).get("Bad").equals(list(0L)));
 
         OpenNodes.Report report = new OpenNodes.Report("{\"now\":1,\"rows\":null,\"real\":9,\"proof\":{\"at\":1,\"word\":\"genuine\",\"sites\":[2],\"opened\":[0,1],\"first\":true,\"closed\":true},\"plain\":[3,1,2]}");
         expect(report.proof.at == 1 && !report.proof.over() && report.proof.sites.equals(Arrays.asList(2)) && report.proof.opened.size() == 2 && report.proof.first

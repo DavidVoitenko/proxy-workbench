@@ -258,7 +258,7 @@ final class WhyScreen extends Screen {
         p.note(more, Lang.join(site.title(), site.detail()));
         if (site.viaTunnel) p.note(more, t("why_via_vpn"));
         if (Boolean.TRUE.equals(site.bypass)) p.note(more, t("bypass_worked"));
-        if (steps.contains(SiteCheck.Step.TURN_ON_BYPASS) && !bare) p.row(more, "direct", Parts.AZURE, t("bypass_on"), t("address_visible"), "", this::bare);
+        if (steps.contains(SiteCheck.Step.TURN_ON_BYPASS) && !bare && !Shield.unseen(app)) p.row(more, "direct", Parts.AZURE, t("bypass_on"), t("address_visible"), "", this::bare);
         if (!site.opens() && steps.contains(SiteCheck.Step.OWN_SERVER)) {
             // The last three need a program that this phone does not have.
             for (String action : site.actions) if (!action.matches("encrypted_dns|desync|use_node|change_exit_ip|wait_retry_after|chain|dns_tunnel|turn_relay"))
@@ -307,7 +307,7 @@ final class WhyScreen extends Screen {
 
     /** Only the form of the first bytes changes. Sites see the address of this phone. */
     private void bare() {
-        if (!app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
+        if (Shield.unseen(app) || !app.save(app.state().choose(OpenNodes.Mode.ALONE, null))) return;
         app.bare(true);
         app.home("", Ui.IDLE);
         Shield.connect(app);

@@ -127,6 +127,18 @@ public final class PairsTest {
         OpenNodes pair = Pairs.choice(OpenNodes.EMPTY, quest, Collections.singletonList(new Pairs.Found(0, quest.list.nodes.size() - 1, 1, "PL", "JP")), true);
         expect(Pairs.contacts(pair, null).equals(Collections.singletonList(quest.list.nodes.get(0).key)), "nor in a session");
 
+        // The core has to know which names come from a list: they must not lead into the home of the person.
+        Map<String, Object> asked = Json.read(text(Pairs.mark(quest.list.request(true, Collections.emptyList()), quest, null, true)));
+        expect(Json.list(asked, "Strangers").size() == quest.list.nodes.size(), "every server of a list is a stranger's");
+        Pairs.Quest half = Pairs.quest(Collections.singletonList(server), strangers, true, null, null, node -> null, node -> false, NEW);
+        List<?> marked = Json.list(Json.read(text(Pairs.mark(half.list.request(true, Collections.emptyList()), half, null, true))), "Strangers");
+        expect(marked.size() == half.list.nodes.size() - 1 && !marked.contains(half.seconds().get(0)), "all but the one of the person");
+        OpenNodes ending = Pairs.choice(OpenNodes.EMPTY.add(OpenNodes.own(Collections.singletonList(server))), half,
+            Collections.singletonList(new Pairs.Found(((Long) half.firsts().get(0)).intValue(), ((Long) half.seconds().get(0)).intValue(), 1, "PL", "JP")), true);
+        Map<String, Object> session = Json.object(Json.read(text(Pairs.mark(ending.request(false, Collections.emptyList()), null, ending, true))).get("Double"));
+        long at = ending.index();
+        expect(Json.list(session, "Own").contains(at) && Json.list(session, "Open").contains(at), "a free first server in front of an own one");
+
         // The country of the second server may be chosen later, and then a first one of the last search could take that place.
         Set<String> memory = Pairs.signs(Pairs.remember(Pairs.remember("", told, 4000), Collections.singletonList(strangers.get(0).key), 4000));
         List<OpenNodes.Node> japan = new ArrayList<>();

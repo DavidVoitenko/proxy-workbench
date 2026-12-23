@@ -136,7 +136,8 @@ final class Look {
         look.request.put("Proxies", task);
         List<OpenNodes.Node> nodes = new ArrayList<>();
         if (carrier != null) nodes.add(carrier);
-        else for (OpenNodes.Node node : state.nodes) if (!state.strangers.contains(node.key)) nodes.add(node);
+        else for (OpenNodes.Node node : state.nodes)
+            if (!Pairs.pair(node) && !state.strangers.contains(node.key) && Shield.direct(context, node)) nodes.add(node);
         look.servers(state, nodes);
         look.news = news;
         return look.start((ProxyFinder.WAIT_S + 20) * 1000L, found -> found, answer);

@@ -21,6 +21,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -28,9 +30,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/component/ca"
 	"github.com/metacubex/mihomo/component/resolver"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/listener"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -774,5 +778,131 @@ func TestClosingPlainConnectionsEndsThem(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	if seen := robbers[0].seen(); !strings.Contains(seen, "a1 hello") || strings.Contains(seen, "SECRET") {
 		t.Fatalf("the stranger has read %q", seen)
+	}
+}
+
+// station is a socket like that of tor. It writes down the first words of what leaves its last station.
+func station(t *testing.T) (path string, seen chan string) {
+	folder, err := os.MkdirTemp("/tmp", "st") // the path of a socket has to be short
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(folder) })
+	path, seen = filepath.Join(folder, "s"), make(chan string, 20)
+	l, err := net.Listen("unix", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer conn.Close()
+				b := make([]byte, 512)
+				io.ReadFull(conn, b[:2])
+				io.ReadFull(conn, b[:b[1]])
+				conn.Write([]byte{5, 0})
+				io.ReadFull(conn, b[:5])
+				host := make([]byte, b[4])
+				io.ReadFull(conn, host)
+				io.ReadFull(conn, b[:2])
+				port := binary.BigEndian.Uint16(b)
+				conn.Write([]byte{5, 0, 0, 1, 0, 0, 0, 0, 0, 0})
+				n, _ := conn.Read(b)
+				seen <- fmt.Sprintf("%s:%d %q", host, port, b[:n])
+				io.WriteString(conn, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+			}()
+		}
+	}()
+	return
+}
+
+// The last station of Tor belongs to a stranger too. The app marks it as position 0, see Proof.guarded().
+func TestPlainPagesNeverLeaveTor(t *testing.T) {
+	path, seen := station(t)
+	r := openRequest{Nodes: []map[string]any{{"type": kindTor}}, Pick: 0, Everything: true, Tor: &torTask{}, Strangers: []int{0}, Notice: []string{"Stopped", "Because"}}
+	r.gate = &gateway{passage{outbound.NewDirectWithOption(outbound.DirectOption{Name: gateOut}), path}}
+	nodes, _, refused := r.prepare(-1)
+	if len(nodes) != 1 {
+		t.Fatal(refused)
+	}
+	t.Chdir(t.TempDir())
+	C.SetHomeDir(".")
+	t.Cleanup(func() {
+		quiet, _ := openRequest{}.config(checkOnly, nil)
+		executor.ApplyConfig(quiet, true)
+	})
+	cfg, err := r.config(checkOnly, []map[string]any{nodes[0]})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.begin(cfg, fixed{}, fixed{})
+	if !ward.Load().strange(0) {
+		t.Fatal("nobody watches Tor")
+	}
+	for _, port := range []int{80, 21, 8000} {
+		if conn, err := throughCore(autoGroup)(t.Context(), "old.example", port); err == nil {
+			fmt.Fprintf(conn, "GET /login HTTP/1.1\r\nHost: old.example\r\n%s\r\n\r\n", password)
+			conn.SetReadDeadline(time.Now().Add(300 * time.Millisecond))
+			io.Copy(io.Discard, conn)
+			conn.Close()
+		}
+	}
+	for {
+		select {
+		case what := <-seen:
+			if strings.Contains(what, "12345") {
+				t.Fatal("the last station has read", what)
+			}
+		case <-time.After(200 * time.Millisecond):
+			return
+		}
+	}
+}
+
+// A public list may hold a name that leads to a device at home. Neither the search for two servers nor a pair goes there.
+func TestNoPairLeadsHome(t *testing.T) {
+	for _, session := range []bool{false, true} {
+		w := newWorld(t)
+		router, _ := net.Listen("tcp", "127.0.0.1:0")
+		var visits atomic.Int32
+		go func() {
+			for {
+				conn, err := router.Accept()
+				if err != nil {
+					return
+				}
+				visits.Add(1)
+				conn.Close()
+			}
+		}()
+		pinnedNames = &ordered{Resolver: fixed{"router.example": "127.0.0.1"}, gate: new(gate)}
+		_, second, road := w.server("203.0.113.7", "JP")
+		first := map[string]any{"type": "vless", "server": "router.example", "port": float64(router.Addr().(*net.TCPAddr).Port), "uuid": testUUID,
+			"network": "ws", "ws-opts": map[string]any{"path": "/apply.cgi?reboot=1"}}
+		// What Pairs.mark() writes: strangers of a search, and in a session a first server of a list before one of the person.
+		r := openRequest{Nodes: []map[string]any{first, far(second, "second.example", road)}, Pick: -1, Strangers: []int{0, 1}, Double: &quest{Entries: []int{0}, Exits: []int{1}}}
+		fd := checkOnly
+		if session {
+			r = openRequest{Nodes: []map[string]any{couples(far(second, "second.example", road), first, "one")}, Pick: 0, Everything: true, Double: &quest{Own: []int{0}, Open: []int{0}}}
+		}
+		if session {
+			s := start(t, r.paired())
+			s.until("no way", func(event any) bool { r, ok := event.(report); return ok && r.Now < 0 })
+			s.stop()
+		} else {
+			near, away := net.Pipe()
+			go io.Copy(io.Discard, near)
+			r.serve(away, fd)
+			near.Close()
+		}
+		router.Close()
+		if visits.Load() != 0 {
+			t.Fatal("a server of a list has led to a device at home", session, visits.Load())
+		}
 	}
 }

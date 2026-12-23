@@ -753,7 +753,7 @@
     <string name="guard_own_only_first">A server of this kind can only be the first one. It knows you, as before, but no longer the sites.</string>
     <string name="guard_limits">What it does not do</string>
     <string name="guard_one_limits">A site still knows you when you sign in. Your provider sees that you use a VPN, but not which sites you open.</string>
-    <string name="guard_two_limits">Sites can recognise you when you sign in. Your provider can see that you use a VPN. During the search, Cloudflare (1.1.1.1) sees the addresses and countries of both servers. We check that they differ. If the same person or company runs both servers, they can see your address and the sites you visit.</string>
+    <string name="guard_two_limits">Sites can recognise you when you sign in. Your provider can see that you use a VPN. During the search, Cloudflare (1.1.1.1) sees the addresses and countries of both servers. We check that they differ. If the same person or company runs both servers, they can see your address and the sites you visit. A second server that this phone once tested directly may still know your address.</string>
     <string name="guard_need_others">Free servers belong to other people. The first server sees your address, but not the sites. The second one sees the sites, but does not know who you are.</string>
     <string name="trouble_no_pair">No two servers work together right now. Connect through one server?</string>
     <string name="trouble_no_pair_closed">No two servers work together right now. You have chosen to always hide your address, so we take no weaker way.</string>

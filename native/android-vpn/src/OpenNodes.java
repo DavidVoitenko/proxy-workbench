@@ -695,8 +695,9 @@ final class OpenNodes {
     /** The servers that the core gets, in the order of its reports. */
     List<Node> used() { return mode == Mode.SERVICE ? Collections.singletonList(service) : nodes; }
 
-    /** With the Tor network or WARP, and everything else as it is. */
+    /** With the Tor network or WARP, and everything else as it is. WARP does not go together with hide(). */
     OpenNodes through(Node other) {
+        if (hide && other != TOR) return choose(Mode.AUTO, null);
         return new OpenNodes(nodes, own, subscription, Mode.SERVICE, null, everything, hide, quic, sites, direct, ads, outside, inside, only, strangers, other);
     }
 
@@ -770,7 +771,9 @@ final class OpenNodes {
         return new OpenNodes(merged, keys, address, next, picked, everything, hide, quic, sites, direct, ads, outside, inside, only, marks, null);
     }
 
+    /** Without a server sites see this phone, so with hide() that choice is another one: any server, or none as long as there is none. */
     OpenNodes choose(Mode next, String key) {
+        if (hide && next == Mode.ALONE && !nodes.isEmpty()) next = Mode.AUTO;
         return new OpenNodes(nodes, own, subscription, next, key, everything, hide, quic, sites, direct, ads, outside, inside, only, strangers, null);
     }
 
@@ -786,6 +789,9 @@ final class OpenNodes {
         Mode next = on && (mode == Mode.ALONE || warp()) ? nodes.isEmpty() ? Mode.ALONE : Mode.AUTO : mode;
         return new OpenNodes(nodes, own, subscription, next, picked, on || everything, on, quic, sites, direct, ads, outside, inside, only, strangers, service);
     }
+
+    /** Whether this choice would show sites the address of the phone, although it promises that none sees it. No core may start with it. */
+    boolean broken() { return hide && (mode == Mode.ALONE || warp() || used().isEmpty()); }
 
     String packages() { return only ? inside : outside; }
 
@@ -922,7 +928,8 @@ final class OpenNodes {
             (String) document.getOrDefault("inside", ""), (Boolean) document.getOrDefault("only", false),
             new HashSet<>(Json.strings(document, "strangers")), service(document.get("service")));
         // An earlier version took servers of strangers that the network can read along.
-        return saved.strangers.isEmpty() ? saved : saved.only(node -> !saved.strangers.contains(node.key) || node.closed());
+        OpenNodes safe = saved.strangers.isEmpty() ? saved : saved.only(node -> !saved.strangers.contains(node.key) || node.closed());
+        return safe.broken() ? safe.hide(true) : safe; // and one could save "always hide" beside "without a server"
     }
 
     private static Node service(Object saved) {

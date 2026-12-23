@@ -193,6 +193,7 @@ final class CoreSession implements Runnable {
 
     private byte[] request() throws Exception {
         if (open != null) {
+            if (descriptor != null && open.broken()) throw new IOException(); // without a core nothing leaves the phone
             boolean allowed = AutoRun.strangers(context);
             // In a quest the owner is recorded by position, separately from the list of candidates.
             if (quest != null && !allowed)

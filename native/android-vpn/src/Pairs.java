@@ -296,15 +296,23 @@ final class Pairs {
      */
     static byte[] mark(byte[] framed, Quest quest, OpenNodes session, boolean only) {
         Map<String, Object> pairs;
-        if (quest != null) pairs = quest.request;
-        else if (session != null && (only || chosen(session))) {
-            List<Object> own = new ArrayList<>();
-            for (int i = 0; i < session.nodes.size(); i++)
-                if (pair(session.nodes.get(i)) && ownLater(session, session.nodes.get(i))) own.add((long) i);
-            pairs = Collections.singletonMap("Own", own);
+        List<Object> strangers = new ArrayList<>();
+        if (quest != null) {
+            pairs = quest.request;
+            // The name of a server from a list must not lead into the home of the person, and only the core sees where it leads.
+            for (int i = 0; i < quest.list.nodes.size(); i++) if (!quest.mine(i)) strangers.add((long) i);
+        } else if (session != null && (only || chosen(session))) {
+            List<Object> own = new ArrayList<>(), open = new ArrayList<>();
+            for (int i = 0; i < session.nodes.size(); i++) if (pair(session.nodes.get(i))) {
+                if (ownLater(session, session.nodes.get(i))) own.add((long) i);
+                if (!own(session, halves(session.nodes.get(i)).get(0).key)) open.add((long) i);
+            }
+            pairs = new LinkedHashMap<>();
+            pairs.put("Own", own);
+            pairs.put("Open", open);
         } else return framed;
         String body = new String(framed, 4, framed.length - 4, StandardCharsets.US_ASCII);
-        byte[] marked = (body.substring(0, body.lastIndexOf('}')) + ",\"Double\":" + Json.text(pairs) + "}").getBytes(StandardCharsets.US_ASCII);
+        byte[] marked = (body.substring(0, body.lastIndexOf('}')) + ",\"Double\":" + Json.text(pairs) + (strangers.isEmpty() ? "" : ",\"Strangers\":" + Json.text(strangers)) + "}").getBytes(StandardCharsets.US_ASCII);
         return ByteBuffer.allocate(4 + marked.length).putInt(marked.length).put(marked).array();
     }
 }
