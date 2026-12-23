@@ -84,7 +84,9 @@ final class ProxiesScreen extends Screen {
         boolean runs = searching;
         ended = "";
         opened = null;
-        app.open(new ProxyPlaces(FINDER));
+        Map<String, String> here = new java.util.LinkedHashMap<>(); // countries where a proxy works now
+        FINDER.places().forEach((code, count) -> here.put(code, t("proxies_working", count)));
+        app.open(new PlacesScreen(t("proxies_country"), t("proxies_any"), here, FINDER.others(here.keySet()), FINDER.country, code -> FINDER.country = code));
         goes = runs;
     }
 
