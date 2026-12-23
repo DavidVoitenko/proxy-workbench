@@ -119,6 +119,21 @@ class PromiseTests(unittest.TestCase):
                             "rows => rows.filter(row => /^(Disconnect|Cancel)/.test(row.textContent.trim()) && row.checkVisibility({opacityProperty: true, visibilityProperty: true})).map(row => row.id || row.textContent.trim())")
                         self.assertEqual(found, ['ob-open-anyway'])
 
+    def test_a_network_with_a_sign_in_page_says_how_to_get_there(self):
+        """While the internet is closed no page of the network opens either. The person has to disconnect first."""
+        from playwright.sync_api import expect
+        self.home()
+        self.stub.state['truth'] = dict(sealed=True, goes_on=False, address=None, calls=None, other_vpn=False, partly=False)
+        self.stub.state['auto'].update(running=False, code='nothing_worked')
+        for sites, phase, words, other in (('closed', 'blocked', 'Press “Disconnect”, sign in', 'goes on by itself'), ('direct', 'stopped', 'goes on by itself', 'Press “Disconnect”')):
+            with self.subTest(sites=sites):
+                self.stub.state['session'].update(running=sites == 'closed', phase=phase, sites=sites, current=None, code='nothing_worked', reason='sign_in_first', way=None)
+                self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                note = self.page.locator('#ob-note')
+                expect(note).to_contain_text(words)
+                expect(note).not_to_contain_text(other)
+                expect(self.page.locator('#ob-open-anyway')).to_be_visible(visible=sites == 'closed')
+
     def test_exceptions_say_when_they_do_not_count(self):
         from playwright.sync_api import expect
         self.stub.state['saved'] = dict(rules=dict(programs=[], waits=None, names=0, sites_wait='hide'))

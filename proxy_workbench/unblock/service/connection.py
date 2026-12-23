@@ -436,12 +436,13 @@ class Connection:
             if not self.stopping and self.closes():
                 # Before the first press of this run nobody has asked for anything but the saved choices.
                 # Without a start of this run nobody waits for a server here: a press or the return after a restart does.
-                await self._obey(wanted or self._wanted or {**self._service.options(), 'ladder': True})
+                await self._obey(wanted or self._wanted or self._service.options(), waits=not (wanted or self._wanted))
 
-    async def _obey(self, settings):
+    async def _obey(self, settings, waits=False):
         if self.session is None or self.session.state()['state'] == 'off':
             if self._leads(settings):
                 await self._stay(settings)
+                self._asked = {} if waits else self._asked
         elif self.settings.get('without_server') and not self.holding:
             # Its only way was the direct one. From here on a server is wanted.
             saved = {**self._service.options(), **self._service.promise.options()}
@@ -517,6 +518,10 @@ class Connection:
 
     async def give_up(self):
         """The search has found nothing, or was given up. What the person has not ended himself stays closed."""
+        if not self.closes():
+            return await self.stop()            # At once, also in the middle of a start or of a question of the system.
+        if self.session is not None:
+            self.session.decline()
         async with self._turn:
             self.generation += 1
             self.starting = False

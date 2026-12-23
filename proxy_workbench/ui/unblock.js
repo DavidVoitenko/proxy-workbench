@@ -229,7 +229,7 @@
     failed: 'node_failed node_rejected', network: 'network_changed online woke', restarted: 'core_restarted reloaded port_changed',
     restored: 'system_proxy_restored', offline: 'offline', siteStopped: 'site_stopped_opening', fewProxies: 'proxies_running_low', searching: 'looking_for_another_way',
     recovered: 'keys_recovered', helper: 'local_helper_needs_bypass', deviceLost: 'device_lost', addressOpen: 'address_open',
-    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser'
+    serverForged: 'server_forged', ownForges: 'own_server_forges', ownSilent: 'own_silent', wayIn: 'way_in_open', onlyBrowser: 'only_browser', pastStopped: 'past_stopped'
   }).flatMap(([key, codes]) => codes.split(' ').map(code => [code, 'ev.' + key])));
   const codeText = value => typeof value === 'string' && /^[\w.:-]{1,64}$/.test(value) ? value : '';
 
@@ -3697,7 +3697,7 @@
   /** The network itself is in the way, and what to do about it is known. */
   /** Servers were not even tried, because the person leaves out their countries. */
   const leftOut = () => auto().code === 'nothing_worked' && session().reason === 'countries_avoided';
-  const networkWants = () => session().reason === 'clock_wrong' ? 'home.clock' : auto().code === 'nothing_worked' && {sign_in_first: 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
+  const networkWants = () => session().reason === 'clock_wrong' ? 'home.clock' : auto().code === 'nothing_worked' && {sign_in_first: session().sites === 'closed' ? 'home.signInClosed' : 'home.signIn', names_only: 'home.namesOnly'}[session().reason] || '';
   // What somebody has measured or found out. An older service tells nothing, and then nothing is said.
   const truth = () => view?.truth || {};
   const clockNow = () => ({now: new Intl.DateTimeFormat(lang, {dateStyle: 'long', timeStyle: 'short'}).format(new Date())});
