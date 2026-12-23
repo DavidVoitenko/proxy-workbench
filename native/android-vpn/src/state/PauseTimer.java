@@ -41,19 +41,19 @@ public final class PauseTimer {
     }
 
     public boolean active(long nowMs) {
-        return kind != Kind.NONE && untilMs > nowMs;
+        return kind != Kind.NONE && untilMs > nowMs && untilMs - nowMs <= MAX_SPAN_MS;
     }
 
     public boolean expired(long nowMs) {
-        return kind != Kind.NONE && untilMs <= nowMs;
+        return kind != Kind.NONE && (untilMs <= nowMs || kind == Kind.PAUSE && untilMs - nowMs > MAX_SPAN_MS);
     }
 
     public boolean paused(long nowMs) {
-        return kind == Kind.PAUSE && untilMs > nowMs;
+        return kind == Kind.PAUSE && active(nowMs);
     }
 
     public boolean autoOff(long nowMs) {
-        return kind == Kind.AUTO_OFF && untilMs > nowMs;
+        return kind == Kind.AUTO_OFF && active(nowMs);
     }
 
     public long remainingMs(long nowMs) {

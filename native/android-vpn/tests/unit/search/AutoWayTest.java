@@ -1122,6 +1122,23 @@ public final class AutoWayTest {
         expect(p.run.detour());
     }
 
+    private static void vpnTakenOver() {
+        Phone p = new Phone(true, true);
+        p.run.health(OWN_OK);
+        p.run.health(NO_KEY);
+        expect(p.run.recovering());
+        p.run.finish("vpn_is_on");
+        expect(p.run.failed() && p.run.reason().equals("vpn_is_on") && p.stops == 1 && !p.run.resting() && !p.run.running());
+
+        p = new Phone(false, true);
+        p.run.collected(1);
+        p.run.health(PUBLIC_OK);
+        p.before = PUBLIC;
+        p.run.move();
+        p.run.finish("vpn_is_on");
+        expect(p.run.failed() && p.run.reason().equals("vpn_is_on") && p.backs == 0 && p.stops == 1);
+    }
+
     public static void main(String[] args) {
         origins();
         choices();
@@ -1151,6 +1168,7 @@ public final class AutoWayTest {
         clock();
         afterRestart();
         warpAndTor();
+        vpnTakenOver();
         System.out.println("Automatic ways OK");
     }
 }

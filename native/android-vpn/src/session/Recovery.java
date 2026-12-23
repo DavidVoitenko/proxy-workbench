@@ -218,9 +218,15 @@ public abstract class Recovery<N> {
         if (cellularOnly) usable = usable && cellular && isValidated;
         // A private server may work even if Android's own validation cannot.
         // Revalidation signals a possible recovery on an unchanged network.
-        if (wasOnline && usable && isValidated && !validated && (validationLost || pending != null) && !revalidated()) {
-            pause();
-            wasOnline = false;
+        if (wasOnline && usable && isValidated && !validated) {
+            if (validationLost || pending != null) {
+                if (!revalidated()) {
+                    pause();
+                    wasOnline = false;
+                }
+            } else if (phase == Phase.WORKS) {
+                revalidated();
+            }
         }
         validationLost = usable && !isValidated && (validationLost || validated);
         validated = isValidated;

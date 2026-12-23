@@ -64,6 +64,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     private Object sorting;         // of the test whose servers are being put in order
     private int done, total;
     private boolean refreshing, ownsSession, stopOnGrant;
+    private boolean disconnectOnStop = true;
     private long paused, waited;
     private OpenNodes origin;       // the choice before a search that has found nothing yet
     private final Set<String> tried = new HashSet<>(); // strangers' servers of this search, so that a dead one is not taken again
@@ -674,9 +675,15 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
     }
 
     /** The button of the quick settings switches off: whatever was being looked for, nothing goes on. */
-    public static void halt() {
+    public static void halt() { halt(true); }
+
+    /** Stops any active search or watch. Pass false when the caller stops the service with STOP_PAUSED. */
+    public static void halt(boolean disconnect) {
         if (!RUN.active()) return;
-        RUN.search.cancel();
+        boolean before = RUN.disconnectOnStop;
+        RUN.disconnectOnStop = disconnect;
+        try { RUN.search.cancel(); }
+        finally { RUN.disconnectOnStop = before; }
         RUN.missed = null;
         RUN.kept = false;
         RUN.refresh();
@@ -943,7 +950,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             if (TunnelService.health.state == Health.State.STOPPED || app != null && !app.failure.isEmpty())
                 search.finish("stopped");
             else search.cancel(); // Disconnect from the notification must not start another VPN.
-        } else if (search.running() && !search.recovering() && !search.moving() && portal()) {
+        } else if (search.running() && !search.moving() && portal()) {
             search.finish("sign_in"); // Android finds such a page some seconds after the network
         } else if (!quiet || !returned()) {
             if (applied == null && !denied && !quiet && !search.hopping() && search.recovering() && TunnelService.health.state == Health.State.CONNECTED) {
@@ -1344,7 +1351,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         gamesEnd = 0;
         remember(null);
         stopOnGrant = ownsSession && asking(activity());
-        if (ownsSession && !stopOnGrant) disconnect();
+        if (ownsSession && !stopOnGrant && disconnectOnStop) disconnect();
         ownsSession = false;
         saved = null;
     }
@@ -1697,13 +1704,26 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         refresh();
     }
 
+    /** Handles a core exit after the active network changed or another VPN took over. True when handled. */
+    private boolean lostNetwork(Network before, java.util.function.Consumer<Network> retry) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        if (CoreSession.current(networks, before, false)) return false;
+        Network next = networks.getActiveNetwork();
+        if (next != null && !next.equals(before) && CoreSession.current(networks, next, false)) retry.accept(next);
+        else search.finish("vpn".equals(Look.link(context)) ? "vpn_is_on" : "no_network");
+        refresh();
+        return true;
+    }
+
     /** Whether a blocked site opens without a server at all. Until then the traffic stays closed rather than show the address. */
     private void trial(OpenNodes choice) {
         AutoWay run = search;
-        checking = new CoreSession(context, choice, null, context.getSystemService(ConnectivityManager.class).getActiveNetwork(),
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
+        checking = new CoreSession(context, choice, null, network,
             SystemClock.elapsedRealtime() + 35_000, report -> { }, null, result -> {
                 checking = null;
                 if (run != search || run.current() != Way.WITHOUT_SERVER) return;
+                if (result != Pool.Check.PASSED && lostNetwork(network, next -> trial(choice))) return;
                 if (result != Pool.Check.PASSED || hide()) run.fail("bypass_fails"); // the person may have left the page meanwhile
                 else if (denied || TunnelService.health.state != Health.State.CONNECTED) apply(choice); // else a server has come back
                 changed();
@@ -1746,8 +1766,9 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         AutoWay run = search;
         String[] why = {""};
         CoreSession[] mine = {null};
+        Network network = context.getSystemService(ConnectivityManager.class).getActiveNetwork();
         total = 100;
-        checking = mine[0] = new CoreSession(context, choice, null, context.getSystemService(ConnectivityManager.class).getActiveNetwork(),
+        checking = mine[0] = new CoreSession(context, choice, null, network,
             SystemClock.elapsedRealtime() + 265_000, report -> {
                 if (checking != mine[0]) return;
                 if (report.tor > done) {
@@ -1761,6 +1782,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
                 if (checking != mine[0]) return;
                 checking = null;
                 if (run != search || run.current() != Way.TOR) return;
+                if (result != Pool.Check.PASSED && lostNetwork(network, next -> tor(choice))) return;
                 run.moves(); // the session opens the same way again, and faster
                 if (result == Pool.Check.PASSED) apply(choice);
                 else run.fail(Trouble.code(why[0]));
@@ -1881,11 +1903,8 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
             checking = null;
             if (search.current() != way) return;
             ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
-            if (!CoreSession.current(networks, network, false)) {
-                Network next = networks.getActiveNetwork();
-                if (CoreSession.current(networks, next, false)) seek(quest, way, next, more);
-                else search.finish("no_network");
-            } else if (result == Pool.Check.PASSED && !found.isEmpty()) {
+            if (!CoreSession.current(networks, network, false) && lostNetwork(network, next -> seek(quest, way, next, more))) return;
+            if (result == Pool.Check.PASSED && !found.isEmpty()) {
                 try {
                     OpenNodes choice = Pairs.choice(saved.state, quest, found, AutoWay.strange(way), worn);
                     if (choice == null) none("no_pair");
@@ -2039,6 +2058,7 @@ public final class AutoRun implements AutoWay.Phone, Application.ActivityLifecyc
         }, null, result -> {
             if (checking != mine[0]) return;
             checking = null;
+            if (search.current() == way && lostNetwork(network, next -> check(list, way, next, more))) return;
             if (forGames) {
                 settleGames.run();
                 return;

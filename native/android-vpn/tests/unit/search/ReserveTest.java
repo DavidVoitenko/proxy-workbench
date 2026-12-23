@@ -138,6 +138,43 @@ public final class ReserveTest {
         same(names(PublicLists.read(more), "bb"), "[b-day]");
         same(names(PublicLists.read(more), "cc"), "[]");
         same(names(PublicLists.read(more), ""), "[a-day, a-small, b-day]");
+
+        // 1300 servers in a first list: some() caps the parse work, Atlas indexes all of them.
+        StringBuilder hugeList = new StringBuilder();
+        for (int i = 0; i < 1300; i++) {
+            hugeList.append("trojan://pw").append(i).append("@198.51.100.").append(i % 250 + 1)
+                .append(':').append(1000 + i).append("#S").append(i).append('\n');
+        }
+        String sampled = PublicLists.some(hugeList.toString());
+        expect(sampled.trim().split("[\r\n]+").length == PublicLists.LINES);
+        OpenNodes.Import sampledImport = OpenNodes.parse(sampled).ofStrangers();
+        expect(sampledImport.nodes.size() == PublicLists.LINES);
+        expect(Queue.order(sampledImport.nodes, key -> false, Queue.Sight.NOTHING).size() == PublicLists.LINES);
+        Atlas.Maker maker = new Atlas.Maker();
+        maker.add(hugeList.toString());
+        expect(maker.size() == 1300);
+
+        // 100 valid nodes whose combined JSON exceeds OpenNodes.MAX_BYTES must not fail Reserve.merge().
+        char[] padA = new char[8000];
+        java.util.Arrays.fill(padA, 'a');
+        char[] padB = new char[3000];
+        java.util.Arrays.fill(padB, 'b');
+        String longPassword = new String(padA);
+        String longPath = "/" + new String(padB);
+        List<OpenNodes.Node> large = new ArrayList<>();
+        for (int i = 0; i < Reserve.SIZE; i++) {
+            Map<String, Object> raw = new java.util.LinkedHashMap<>();
+            raw.put("type", "trojan");
+            raw.put("server", "1.0.2." + (i + 1));
+            raw.put("port", 443L);
+            raw.put("password", longPassword);
+            raw.put("network", "ws");
+            Map<String, Object> ws = new java.util.LinkedHashMap<>();
+            ws.put("path", longPath);
+            raw.put("ws-opts", ws);
+            large.add(OpenNodes.Node.build(raw, "L" + i));
+        }
+        expect(Reserve.EMPTY.merge(large, open, 1).list.nodes.size() == Reserve.SIZE);
         System.out.println("Reserve OK");
     }
 }

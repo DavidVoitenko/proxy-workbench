@@ -53,7 +53,7 @@ public final class PauseAlarm extends BroadcastReceiver {
         PauseTimer timer = PauseTimer.start(PauseTimer.Kind.PAUSE, System.currentTimeMillis(), durationMs);
         QuickStore.timer(context, timer);
         arm(context, RESUME, 10, timer.untilMs);
-        AutoRun.halt();
+        AutoRun.halt(false);
         stopService(context, TunnelService.STOP_PAUSED);
         if (TunnelService.changed != null) TunnelService.changed.run();
         Widget.changed(context);
@@ -94,7 +94,11 @@ public final class PauseAlarm extends BroadcastReceiver {
             }
             return PauseTimer.NONE;
         }
-        return timer.active(now) ? timer : PauseTimer.NONE;
+        if (!timer.active(now)) {
+            cancel(context);
+            return PauseTimer.NONE;
+        }
+        return timer;
     }
 
     public static void resumeNow(Context context) {

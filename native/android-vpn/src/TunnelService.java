@@ -228,9 +228,9 @@ public final class TunnelService extends VpnService {
     }
 
     private static void resetBeside() {
-        if (beside.snapshot().phase == Beside.Phase.OFF && beside.snapshot().error.isEmpty()) return;
+        boolean notify = beside.snapshot().phase != Beside.Phase.OFF || !beside.snapshot().error.isEmpty();
         beside.reset("");
-        notifyBesideChanged();
+        if (notify) notifyBesideChanged();
     }
 
     private static void onBesideEvent(String raw) {
@@ -812,8 +812,14 @@ public final class TunnelService extends VpnService {
                     Known.measured(lastKey = current.key, health.ms);
                 }
             }
-            if (nodes != null && !Beside.canShare(true, health, alone()) && beside.snapshot().phase != Beside.Phase.OFF) {
+            if (nodes != null && !Beside.keepSharing(true, health, alone()) && beside.snapshot().phase != Beside.Phase.OFF) {
                 stopBeside();
+            } else if (nodes != null && Beside.canShare(true, health, alone()) && session != null) {
+                String resume = beside.resumeCommand(Beside.localAddresses());
+                if (resume != null) {
+                    if (!session.beside(resume, TunnelService::onBesideEvent)) beside.reset(Beside.CODE_NO_CARRIER);
+                    notifyBesideChanged();
+                }
             }
             Safety.state(TunnelService.this, health, isLockdownEnabled());
             publish(index, words);
@@ -834,6 +840,10 @@ public final class TunnelService extends VpnService {
             worked = false;
             exit = null;
             health = Health.OFF; // the next words are about the new choice, not about a lost connection
+            if (next.mode != OpenNodes.Mode.ALONE && !next.nodes.isEmpty()) {
+                beside.suspendForSwitch();
+                notifyBesideChanged();
+            }
             renew();
             return true;
         }
@@ -851,7 +861,7 @@ public final class TunnelService extends VpnService {
         }
 
         @Override public void cancelWorker() {
-            resetBeside();
+            if (beside.snapshot().phase != Beside.Phase.OFF) resetBeside();
             if (session != null) session.cancel();
             session = null;
         }

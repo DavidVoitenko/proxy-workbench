@@ -258,3 +258,16 @@ func TestSecureDNSClient(t *testing.T) {
 		t.Fatal("the network's resolver is not available")
 	}
 }
+
+func TestOrderedRecoversAfterBackwardClockJump(t *testing.T) {
+	first, second := fixed{"a.example": "192.0.2.1"}, fixed{"a.example": "192.0.2.2"}
+	o := &ordered{Resolver: first, second: second, gate: new(gate)}
+	o.down.Store(true)
+	o.again.Store(time.Now().Add(time.Hour).UnixNano())
+	for end := time.Now().Add(500 * time.Millisecond); o.down.Load() && time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+		_, _ = o.LookupIPv4(context.Background(), "a.example")
+	}
+	if o.down.Load() {
+		t.Fatal("encrypted DNS stayed down after backward clock jump")
+	}
+}

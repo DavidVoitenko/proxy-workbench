@@ -67,6 +67,9 @@ public final class Beside {
     private final Set<String> allowed = new LinkedHashSet<>();
     private final Set<String> asking = new LinkedHashSet<>();
     private String error = "";
+    private String resumeHost = "";
+    private int resumePort;
+    private final Set<String> resumeAllowed = new LinkedHashSet<>();
 
     public synchronized Snapshot snapshot() {
         return new Snapshot(phase, host, port, new ArrayList<>(allowed), new ArrayList<>(asking), error);
@@ -75,6 +78,11 @@ public final class Beside {
     /** True only when an open session with a carrying server is connected. */
     public static boolean canShare(boolean openSession, Health health, boolean alone) {
         return openSession && !alone && health != null && health.state == Health.State.CONNECTED;
+    }
+
+    /** True while an open session with servers is connected or switching between servers. */
+    public static boolean keepSharing(boolean openSession, Health health, boolean alone) {
+        return openSession && !alone && health != null && (health.state == Health.State.CONNECTED || health.busy());
     }
 
     /** True strictly for RFC 1918 private IPv4 literals. */
@@ -154,6 +162,7 @@ public final class Beside {
         error = "";
         allowed.clear();
         asking.clear();
+        clearResumeLocked();
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_START);
         cmd.put("host", host);
@@ -168,6 +177,7 @@ public final class Beside {
         allowed.clear();
         asking.clear();
         error = "";
+        clearResumeLocked();
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
         cmd.put("action", ACTION_STOP);
         return Json.text(cmd);
@@ -206,7 +216,55 @@ public final class Beside {
         port = 0;
         allowed.clear();
         asking.clear();
+        clearResumeLocked();
         error = reason == null ? "" : reason;
+    }
+
+    private void clearResumeLocked() {
+        resumeHost = "";
+        resumePort = 0;
+        resumeAllowed.clear();
+    }
+
+    /** Saves the current listener so it can be restored after a server switch restarts the core. */
+    public synchronized void suspendForSwitch() {
+        if (phase != Phase.OFF && isPrivateIpv4(host)) {
+            resumeHost = host;
+            resumePort = port > 0 ? port : DEFAULT_PORT;
+            resumeAllowed.clear();
+            resumeAllowed.addAll(allowed);
+        }
+        phase = Phase.OFF;
+        host = "";
+        port = 0;
+        allowed.clear();
+        asking.clear();
+        error = "";
+    }
+
+    /** Returns a start command to restore suspended sharing if the host address is still available. */
+    public synchronized String resumeCommand(List<String> currentAddresses) {
+        if (phase != Phase.OFF || resumeHost.isEmpty()) return null;
+        if (!stillAvailable(resumeHost, currentAddresses)) {
+            clearResumeLocked();
+            return null;
+        }
+        String savedHost = resumeHost;
+        int savedPort = resumePort > 0 ? resumePort : DEFAULT_PORT;
+        List<String> savedAllowed = new ArrayList<>(resumeAllowed);
+        clearResumeLocked();
+        phase = Phase.STARTING;
+        host = savedHost;
+        port = 0;
+        error = "";
+        allowed.clear();
+        asking.clear();
+        Map<String, Object> cmd = new java.util.LinkedHashMap<>();
+        cmd.put("action", ACTION_START);
+        cmd.put("host", savedHost);
+        cmd.put("port", (long) savedPort);
+        if (!savedAllowed.isEmpty()) cmd.put("allowed", savedAllowed);
+        return Json.text(cmd);
     }
 
     /** Applies one JSON event framed by the core with tag 'L'. Returns true if state changed. */
