@@ -29,4 +29,5 @@
     <string name="review_over">تتسع القائمة لما يصل إلى %1$s من الخوادم. لم تتم الإضافة: %2$s.</string>
     <string name="review_add_alive">إضافة الخوادم التي تعمل: %1$s</string>
     <string name="review_add_all">إضافة الكل: %1$s</string>
+    <string name="home_unproven">لم يتم تأكيد البلد</string>
 </resources>

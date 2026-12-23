@@ -29,4 +29,5 @@
     <string name="review_over">リストにはサーバーを最大 %1$s 個追加できます。追加できなかった数：%2$s。</string>
     <string name="review_add_alive">使えるものを追加：%1$s</string>
     <string name="review_add_all">すべて追加：%1$s</string>
+    <string name="home_unproven">国を確認できません</string>
 </resources>

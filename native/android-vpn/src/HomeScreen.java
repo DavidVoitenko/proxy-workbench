@@ -178,7 +178,7 @@ final class HomeScreen extends Screen {
         String code = on ? now.country : Model.country(app);
         String key = (pool ? TunnelService.status() : "") + now.state + ":" + code + ":" + now.step + ":" + now.reason + ":" + now.help + ":" +
             (now.exit == null ? null : now.exit.hidden) + ":" + Model.apart(app) + ":" + Model.past(app) + ":" + TunnelService.apart() + ":" + now.hidden + ":" + now.server + ":" + now.serverless + ":" + now.others + ":" + now.cut + ":" +
-            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service;
+            Countries.Speed.of(now.ms) + ":" + Calls.text(now.calls,AutoRun.callsMissed()) + ":" + Must.text(Model.mustOpen(app),ServiceDesk.answers(app)) + ":" + pool + ":" + (app.store == null) + ":" + now.on + ":" + shut() + ":" + services(now.services) + ":" + offer() + ":" + now.service + ":" + unproven();
         if (!key.equals(content)) {
             content = key;
             if (mark != null) mark.active(false);
@@ -239,7 +239,7 @@ final class HomeScreen extends Screen {
 
     private void connected(String code,boolean weak) {
         String name = now.service == AutoWay.Way.TOR ? t("help_tor") : code != null ? Countries.name(code) : now.serverless ? t("without_server") :
-            now.server != null ? Lang.quoted(Flag.plain(now.server)) : Face.word("country");
+            now.server != null ? Lang.quoted(Flag.plain(now.server)) : unproven() ? t("home_unproven") : Face.word("country");
         country(code,name,weak ? t("home_weak_more") : Countries.Speed.of(now.ms).word());
         if (weak) {
             steps();
@@ -260,6 +260,11 @@ final class HomeScreen extends Screen {
             for (Trouble.Help help : now.help)
                 ui.button(foot,help.text(),Ui.SECONDARY,() -> Model.take(app,help));
         }
+    }
+
+    /** A stranger's server has had time to show where it stands, and has not. */
+    private boolean unproven() {
+        return now.others && now.country == null && now.since > 0 && android.os.SystemClock.elapsedRealtime() - now.since > 8_000;
     }
 
     /** Directly below the country, because nobody scrolls to a warning. */

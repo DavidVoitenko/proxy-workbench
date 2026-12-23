@@ -65,7 +65,7 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
     // The network that has been asked whether only approved sites open in it.
     private static final long JUDGED_MS = 30 * 60_000L, FRESH_MS = 60_000; // for ReserveKeeper, and for a search
     private static final long CUT_MS = 10_000; // for a server with whole connections, when only others have answered
-    private static final int WAVE = 256; // servers of one test. More would only wait in it
+    private static final int WAVE = 256, SMALL = 64; // servers of one test. More would only wait in it, and with a data limit fewer go first
     // While a detour around such limits carries the traffic: looks whether they have ended, the second one that has to
     // agree, the pause after a return in vain, and how long the screen may be off before nobody looks any more.
     private static final long PEEK_MS = 120_000, TWICE_MS = 15_000, NO_RETURN_MS = 900_000, ASLEEP_MS = 600_000;
@@ -1452,7 +1452,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         OpenNodes list = all;
         new Thread(() -> {
             OpenNodes some = Known.ordered(context, list, now, known);
-            OpenNodes wave = some.nodes.size() <= WAVE ? some : OpenNodes.strangers(some.nodes.subList(0, WAVE));
+            int most = ReserveKeeper.metered(context) ? SMALL : WAVE;
+            OpenNodes wave = some.nodes.size() <= most ? some : OpenNodes.strangers(some.nodes.subList(0, most));
             main.post(() -> { if (run == search && run.current() == way && sorting == mine) check(wave, way, network, more); });
         }, "test-keys").start();
     }

@@ -100,6 +100,12 @@ final class ReserveKeeper {
         if (empty(context)) merge(context, Known.seeds(context).limited(Look.region(context)));
     }
 
+    static boolean roaming(Context context) {
+        ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
+        NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());
+        return caps != null && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING);
+    }
+
     static boolean metered(Context context) {
         ConnectivityManager networks = context.getSystemService(ConnectivityManager.class);
         NetworkCapabilities caps = networks.getNetworkCapabilities(networks.getActiveNetwork());

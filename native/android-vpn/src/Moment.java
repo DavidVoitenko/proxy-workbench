@@ -62,7 +62,8 @@ class Moment {
             fraction = seeking ? facts.progress.fraction() : 0;
             since = on ? health.since : 0;
             exit = on ? facts.exit : null;
-            country = !server ? null : exit != null && exit.country != null ? exit.country : Flag.code(health.server);
+            country = !server ? null : exit != null && exit.country != null ? exit.country
+                : health.stranger ? null : Flag.code(health.server); // the title of a stranger's server is only a claim
             this.server = server && !health.stranger ? Flag.plain(health.server) : null;
             service = server && health.service ? health.stranger ? AutoWay.Way.TOR : AutoWay.Way.WARP : null;
             ms = on ? health.ms : 0;

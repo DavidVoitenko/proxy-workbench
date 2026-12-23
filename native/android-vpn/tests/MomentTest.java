@@ -77,7 +77,7 @@ public final class MomentTest {
         expect(!now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.exit = new Exit("DE", "192.0.2.1", false); }).hidden, "A server at home");
         expect(!now(f -> { f.on = true; f.health = own; f.nodes = MINE.rules(false, false); f.exit = new Exit("US", "192.0.2.1", true); }).hidden, "Only blocked sites see the server");
         now = now(f -> { f.on = true; f.health = stranger; f.nodes = OTHERS; });
-        expect(now.others && now.cut && now.server == null && now.country.equals("NL"), "A stranger's server has no name here");
+        expect(now.others && now.cut && now.server == null && now.country == null, "A stranger's server has no name here, and its title proves no country");
         now = now(f -> { f.on = true; f.health = bare; f.exit = new Exit("NL", "192.0.2.1", true); });
         expect(now.state == State.CONNECTED && now.serverless && !now.hidden && now.country == null && now.server == null, "Without a server nothing is hidden");
         now = now(f -> { f.on = true; f.health = own; f.nodes = MINE; f.unmet = Reason.SERVICES_SILENT; });

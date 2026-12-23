@@ -29,4 +29,5 @@
     <string name="review_over">У списку вміщується до %1$s серверів. Не додано: %2$s.</string>
     <string name="review_add_alive">Додати робочі: %1$s</string>
     <string name="review_add_all">Додати всі: %1$s</string>
+    <string name="home_unproven">Країну не підтверджено</string>
 </resources>
