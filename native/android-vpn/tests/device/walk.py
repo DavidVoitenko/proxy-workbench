@@ -27,7 +27,7 @@ def texts():
     for folder in folders:
         for file in sorted((RES / folder).glob('*.xml')):
             for item in ET.parse(file).getroot().iter('string'):
-                if folder not in folders[:2] and item.get('name') not in ('language', 'face_countries'):
+                if folder not in folders[:2] and not re.fullmatch(r'language|face_countries|\w+_title|(menu|help)_\w+|more_apps|own_all|safe_now|bypass_test', item.get('name')):
                     continue
                 raw = ''.join(item.itertext()).strip().strip('"')
                 raw = raw.replace("\\'", "'").replace('\\"', '"').replace('\\n', '\n').replace('\\@', '@')
@@ -308,7 +308,7 @@ class Walk:
         self.sh(f'pm grant {APP} android.permission.POST_NOTIFICATIONS')
 
     #: The rows of the page "More", and those of the two pages behind it that have rows of their own.
-    MORE = ('share_title', 'check_title', 'site_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
+    MORE = ('share_title', 'check_title', 'opens_title', 'site_title', 'games_title', 'beside_title', 'proxies_title', 'ai_title', 'more_apps', 'help_own_server', 'closed_title', 'auto_title', 'look_title', 'support_title',
             'project_title', 'expert_title')
     INSIDE = [('expert_title', name) for name in ('guard_two_title', 'help_warp', 'help_tor', 'menu_sites', 'must_title', 'own_all', 'help_ask_friend', 'pool_title',
                                                  'safe_now', 'bypass_test', 'menu_report', 'menu_update')] \
@@ -481,15 +481,25 @@ class Walk:
             if self.press(name, nodes=nodes, scroll=False):
                 nodes = self.step('order ' + name)
         self.press('face_order_speed', nodes=nodes, scroll=False)
-        for turn, place in enumerate(('Германия', 'Нидерланды', 'США', 'Украина')):
+        for code, place in (('de', 'Германия'), ('ua', 'Украина'), ('us', 'Соединённые Штаты'), ('jp', 'Япония')):
             self.tab(1)
             time.sleep(.8)
-            if not self.press(place):
-                self.step('no row ' + place)
-                self.fresh()
+            field = next((n for n in self.dump() or [] if n.kind == 'EditText'), None)
+            if field:
+                self.tap(*field.middle)
+                time.sleep(.6)
+                self.sh(f"input keyevent --longpress 67; input keyevent 67 67 67 67; input text '{code}'")
+                time.sleep(1.5)
+                if 'mInputShown=true' in self.sh('dumpsys input_method | grep mInputShown'):
+                    self.back()
+                    time.sleep(.6)
+            nodes = self.step(f'search {code}')
+            row = next((n for n in nodes or [] if n.click and n.name.startswith(place)), None)
+            if not row:
                 continue
-            for later in range(5):
-                nodes = self.step(f'{place} {later}', wait=2 if later == 0 else 7)
+            self.tap(*row.middle)
+            for later in range(4):
+                nodes = self.step(f'{place} {later}', wait=1.5 if later == 0 else 6)
             about = next((n for n in nodes or [] if n.click and n.desc.startswith('Подробнее')), None)
             if about:
                 self.tap(*about.middle)
@@ -498,24 +508,126 @@ class Walk:
                 time.sleep(.6)
             self.swipe()
             self.step(f'{place}, lower')
-            self.fresh()
-        self.tab(1)
-        time.sleep(.8)
-        if self.press('face_how_title'):
-            self.step('how it works')
-            self.swipe()
-            self.step('how it works, lower')
-        self.page('check_title', 'opens_title')
+            self.back()
+            time.sleep(.6)
+        self.tab(0)
+        self.step('home after the countries, connected', wait=2)
+        self.swipe()
+        self.step('home after the countries, lower')
         self.tab(2)
         time.sleep(.6)
-        if self.press('check_title') and not time.sleep(.8) and self.press('opens_title') and not time.sleep(.8) and self.press('opens_start'):
+        self.step('more while connected')
+        self.swipe()
+        self.step('more while connected, lower')
+        self.tab(2)
+        if self.press('opens_title') and not time.sleep(.8) and self.press('opens_start'):
             self.step('what opens, asking')
             self.step('what opens, answers', wait=20)
             self.swipe()
             self.step('what opens, lower')
+            self.back()
+        for name in ('games_title', 'beside_title', 'closed_title', 'check_title'):
+            self.tab(2)
+            time.sleep(.6)
+            if self.press(name):
+                self.step(name + ', connected', wait=1.5)
+                self.swipe()
+                self.step(name + ', connected, lower')
+                self.back()
+                time.sleep(.6)
         self.fresh()
         self.tab(0)
         self.step('home after the countries', wait=6)
+
+    def begin(self):
+        """Past the first page, to the tabs."""
+        self.start()
+        self.press('face_start', nodes=self.step('welcome'))
+        self.learn(self.step('home'))
+
+    #: Screens on which every page has to look right: size, density, size of the letters, language.
+    SCREENS = ((720, 1280, 320, 1.0, 'Русский'), (720, 1280, 320, 1.3, 'Русский'), (1080, 2400, 420, 1.0, 'Русский'),
+               (1080, 2400, 420, 1.15, 'Deutsch'), (720, 1280, 320, 1.0, 'العربية'))
+
+    def layout(self):
+        """Every page on several screens: nothing lies on something else, sticks out, or is too small for a finger."""
+        self.faults = []
+        for wide, high, dense, letters, language in self.SCREENS[self.only:self.only + 1] if self.only >= 0 else self.SCREENS:
+            self.sh(f'wm size {wide}x{high}; wm density {dense}; settings put system font_scale {letters}')
+            time.sleep(2)
+            self.screen = None
+            self.fresh()
+            self.speak(language)
+            name = f'{wide}x{high} {letters} {language}'
+            for index in range(3):
+                self.fresh() if index == 0 else None
+                self.tab(index if language != 'العربية' else 2 - index)
+                self.judge(f'{name}, tab {index}')
+            for path in [(row,) for row in self.MORE] + self.INSIDE:
+                self.tab(2 if language != 'العربية' else 0)
+                time.sleep(.5)
+                if all(self.press(row) and not time.sleep(.7) for row in path):
+                    self.judge(f'{name}, {path[-1]}')
+                    self.swipe()
+                    self.judge(f'{name}, {path[-1]}, lower')
+                else:
+                    self.step(f'{name}, {path[-1]} has no row')
+                for _ in path:
+                    self.back()
+                    time.sleep(.35)
+                if not self.find(self.dump(), 'face_countries'):
+                    self.fresh()
+        self.sh('wm size reset; wm density reset; settings put system font_scale 1.0')
+        self.screen = None
+        self.fresh()
+        self.speak('Русский')
+        (self.out / 'layout.json').write_text(json.dumps(self.faults, ensure_ascii=False, indent=1), encoding='utf-8')
+        print(f'\n==== LAYOUT: {len(self.faults)} faults', flush=True)
+        for fault in self.faults:
+            print('LAYOUT', fault, flush=True)
+
+    def speak(self, language):
+        self.learn(self.dump())
+        for index in (2, 0):  # the tabs of Arabic run the other way
+            self.tab(index)
+            time.sleep(.7)
+            if self.press('look_title') and not time.sleep(.8) and self.press(language):
+                time.sleep(1.5)
+                self.back()
+                time.sleep(.8)
+                self.learn(self.dump())
+                return
+            self.fresh()
+
+    def judge(self, name):
+        nodes = self.step(name, wait=1)
+        wide, high = self.size()
+        dense = int(re.findall(r'(\d+)', self.sh('wm density'))[-1]) / 160
+        mine = [n for n in nodes or [] if n.package == APP and n.box[2] > n.box[0] and n.box[3] > n.box[1]]
+        texts = [n for n in mine if n.text and not n.children]
+        found = []
+        for n in texts:
+            if n.box[0] < 0 or n.box[2] > wide:
+                found.append(f'sticks out: {n.text[:40]!r} {n.box}')
+        for i, a in enumerate(texts):
+            for b in texts[i + 1:]:
+                w = min(a.box[2], b.box[2]) - max(a.box[0], b.box[0])
+                h = min(a.box[3], b.box[3]) - max(a.box[1], b.box[1])
+                if w > 4 * dense and h > 4 * dense:
+                    found.append(f'lie on each other: {a.text[:30]!r} {a.box} and {b.text[:30]!r} {b.box}')
+        bottom = high - self.bar - 40 * dense if self.find(nodes, 'face_countries') else high - 50 * dense
+        for n in mine:
+            tall, broad = (n.box[3] - n.box[1]) / dense, (n.box[2] - n.box[0]) / dense
+            cut = n.box[3] >= bottom or n.box[1] <= 60 * dense  # the edge of the page cuts it, not the layout
+            if n.click and not cut and (tall < 44 or broad < 44):
+                found.append(f'small for a finger: {n.name[:40]!r} {broad:.0f}x{tall:.0f} dp')
+        edges = {}
+        for n in mine:
+            if n.click and not n.children and (n.box[2] - n.box[0]) > .8 * wide or n.click and (n.box[2] - n.box[0]) > .8 * wide:
+                edges.setdefault(round(n.box[0] / dense), []).append(n.name[:24])
+        if len(edges) > 2:
+            found.append(f'left edges: {edges}')
+        self.faults += [f'{name}: {fault}' for fault in dict.fromkeys(found)]
 
     def proxies(self):
         for name, line in (('dead', '203.0.113.7:8000:user:pass'), ('nonsense', 'hello:::world//%%'),
@@ -691,11 +803,13 @@ def main():
     parser.add_argument('--api', default='')
     parser.add_argument('--crawl', type=int, default=600, help='seconds for pressing everything')
     parser.add_argument('--events', type=int, default=2500, help='random events for every seed')
+    parser.add_argument('--screen', type=int, default=-1, help='only this one of SCREENS for the scene "layout"')
     parser.add_argument('--scenes', default='', help='only these, with commas between them')
     args = parser.parse_args()
     walk = Walk(args.apk, args.out.resolve(), args.adb, args.api, args.eyes)
+    walk.only = args.screen
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
-              'looks': (walk.looks,),
+              'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
               'outside': (walk.outside,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
