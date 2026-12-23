@@ -723,6 +723,7 @@ class SSHSession(unittest.TestCase):
 
         replies = [(0, dict(state='preview')), (2, dict(code='private_identity_required'))]
         with patch.dict(os.environ, USERPROFILE=str(self.home)), patch.object(shell, 'grant', grant), \
+                patch.object(shell, 'remove') as remove, \
                 patch.object(shell.Session, 'once', side_effect=replies), \
                 patch.object(shell, 'exercise', return_value=dict(https=200)) as exercise:
             failure(self, 'shared_key_accepted', shell.as_user, request)
@@ -733,6 +734,7 @@ class SSHSession(unittest.TestCase):
         self.assertEqual(entries, [
             ('identity', ('*S-1:F',), True), ('known_hosts', ('*S-1:F',), True),
             ('identity', ('*S-1-1-0:R',), False), ('identity', ('*S-1:F',), True)])
+        self.assertEqual({call.args[1:] for call in remove.call_args_list}, {(shell._SYSTEM, shell._ADMINS)})
 
     def test_server_configuration_and_pinned_key_formats(self):
         (private, public), text = shell.key_pair(), shell.sshd_config(self.home, 'pwbuser')

@@ -355,6 +355,9 @@ class FakeWindows:
     def network(self):
         return ('up', 'adapter', 'adapter') if self.state.name == 'active' else ('missing', 'other', 'no_route')
 
+    def attached(self):
+        return self.state.name == 'active' or self.fault == 'adapter stays' and 'crash' in self.calls
+
     def core_pids(self):
         return {5000} if self.state.name == 'active' or self.fault == 'orphan' and 'crash' in self.calls else set()
 
@@ -419,6 +422,7 @@ class WindowsScenario(unittest.TestCase):
                 'loopback': 'start: loopback works',
                 'core blocked': 'start: the core reaches the exit',
                 'orphan': 'crash: core and adapter are gone',
+                'adapter stays': 'crash: core and adapter are gone',
                 'volatile': 'crash: only the guard outlives the process',
                 'leak after crash': 'crash: direct traffic stays refused',
                 'replaced': 'resume: the registration is unchanged',
@@ -513,6 +517,11 @@ class WindowsMachine(unittest.TestCase):
             self.assertEqual(win.rescue(self.machine.folder, run=lambda *a, **k: (_ for _ in ()).throw(error),
                                         remove=lambda: removed.append(1) or {}), 0)
             self.assertEqual((removed, self.machine.rescue_log()[-1]['kill']), ([1], type(error).__name__))
+
+    def test_the_adapter_is_looked_for_in_both_families(self):
+        for text, found in ((b' 19   0  9000  connected  PWBTUN0\r\n', True), (b' 14  10  1500  connected  Ethernet\r\n', False)):
+            self.answers['netsh.exe'] = (0, text)
+            self.assertIs(self.machine.attached(), found)
 
     def test_core_processes_are_read_from_the_task_list(self):
         self.answers['tasklist.exe'] = (0, b'"mihomo.exe","4120","Services","0","60,120 K"\r\n')

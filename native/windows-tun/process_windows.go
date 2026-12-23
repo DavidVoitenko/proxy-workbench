@@ -65,8 +65,11 @@ func launch(root, work string, check bool) (*child, error) {
 		return nil, refused
 	}
 	// No user search paths, command shells, inherited proxies or TLS key logs.
+	// Without SKIP_SYSTEM_IPV6_CHECK Mihomo drops the IPv6 side of the adapter on a
+	// computer that has no public IPv6 address, and the service, which needs
+	// both routes, never finishes its start there.
 	env := []uint16{}
-	for _, v := range []string{"HOME=" + work, "PATH=" + filepath.Join(system, "System32"), "SystemRoot=" + system, "TEMP=" + work, "TMP=" + work, "USERPROFILE=" + work, "WINDIR=" + system} {
+	for _, v := range []string{"HOME=" + work, "PATH=" + filepath.Join(system, "System32"), "SKIP_SYSTEM_IPV6_CHECK=1", "SystemRoot=" + system, "TEMP=" + work, "TMP=" + work, "USERPROFILE=" + work, "WINDIR=" + system} {
 		val, err := windows.UTF16FromString(v)
 		if err != nil {
 			return nil, refused
