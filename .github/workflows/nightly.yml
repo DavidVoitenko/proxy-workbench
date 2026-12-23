@@ -21,6 +21,10 @@ on:
         description: A commit whose whole suite has passed on a Mac of the owner. Only for this commit the macOS rows are left out.
         type: string
         default: ''
+      skip-arm64:
+        description: Leave out the arm64 .app build when the caller builds macOS desktop artifacts itself.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -115,7 +119,7 @@ jobs:
   # no macOS arm64 capacity. release.yml still builds macos-desktop itself.
   macos-arm64-artifact:
     name: macOS .app / arm64
-    if: ${{ github.event_name != 'workflow_call' }}
+    if: ${{ !inputs.skip-arm64 }}
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -205,6 +209,7 @@ jobs:
         env:
           CHECKS: ${{ toJSON(needs) }}
           MACOS_TESTED: ${{ inputs.macos-tested == github.sha && github.sha || '' }}
+          SKIP_ARM64: ${{ inputs.skip-arm64 && '1' || '' }}
         shell: python
         run: |
           import json, os
@@ -221,7 +226,7 @@ jobs:
               if name == "macos-tests" and result == "skipped" and os.environ["MACOS_TESTED"]:
                   print(f"::notice::The macOS tests of {os.environ['MACOS_TESTED']} have passed on a Mac of the owner")
                   continue
-              if name == "macos-arm64-artifact" and result == "skipped" and os.environ.get("GITHUB_EVENT_NAME") == "workflow_call":
+              if name == "macos-arm64-artifact" and result == "skipped" and os.environ["SKIP_ARM64"]:
                   print("::notice::release.yml builds macos-desktop itself")
                   continue
               if failed:  # the last such row, there may be more

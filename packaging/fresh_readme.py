@@ -228,23 +228,23 @@ def _summary_counts(
     countries: dict[str, int] = {}
     if isinstance(fresh_summary, dict):
         raw_pub = fresh_summary.get('published')
-        if isinstance(raw_pub, int) and raw_pub >= 0:
+        if type(raw_pub) is int and raw_pub >= 0:
             server_count = raw_pub
         raw_countries = fresh_summary.get('countries')
         if isinstance(raw_countries, dict):
             for key, val in raw_countries.items():
                 code = fresh_servers.valid_country(key)
-                if code is not None and isinstance(val, int) and val > 0:
+                if code is not None and type(val) is int and val > 0:
                     countries[code] = val
         if not server_count and countries:
             server_count = sum(countries.values())
     proxy_count = 0
     if isinstance(proxies_summary, dict):
         raw_pub = proxies_summary.get('published')
-        if isinstance(raw_pub, int) and raw_pub >= 0:
+        if type(raw_pub) is int and raw_pub >= 0:
             proxy_count = raw_pub
         elif isinstance(proxies_summary.get('countries'), dict):
-            proxy_count = sum(v for v in proxies_summary['countries'].values() if isinstance(v, int) and v > 0)
+            proxy_count = sum(v for v in proxies_summary['countries'].values() if type(v) is int and v > 0)
     return server_count, len(countries), proxy_count, countries
 
 
@@ -291,13 +291,13 @@ def render_readme(
     if not best_lookup and isinstance(fresh_summary, dict) and isinstance(fresh_summary.get('best_ms'), dict):
         best_lookup = {
             k: v for k, v in fresh_summary['best_ms'].items()
-            if isinstance(k, str) and isinstance(v, int) and v > 0
+            if isinstance(k, str) and type(v) is int and v > 0
         }
     kinds = dict(proxy_kinds or {})
     if not kinds and isinstance(proxies_summary, dict) and isinstance(proxies_summary.get('kinds'), dict):
         kinds = {
             k: int(v) for k, v in proxies_summary['kinds'].items()
-            if k in ('http', 'socks5') and isinstance(v, int) and v >= 0
+            if k in ('http', 'socks5') and type(v) is int and v >= 0
         }
     raw_base = f'https://raw.githubusercontent.com/{repo}/{branch}'
     cdn_base = f'https://cdn.jsdelivr.net/gh/{repo}@{branch}'

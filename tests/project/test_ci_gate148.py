@@ -84,10 +84,11 @@ def green_checks():
     return checks
 
 
-def run_step(step, checks, event='merge_group', MACOS_TESTED=''):
+def run_step(step, checks, event='merge_group', MACOS_TESTED='', SKIP_ARM64=''):
     """Return the exit code or message and the log of an embedded gate."""
     log = io.StringIO()
-    with patch.dict(os.environ, CHECKS=json.dumps(checks), GITHUB_EVENT_NAME=event, MACOS_TESTED=MACOS_TESTED), redirect_stdout(log):
+    with patch.dict(os.environ, CHECKS=json.dumps(checks), GITHUB_EVENT_NAME=event,
+                    MACOS_TESTED=MACOS_TESTED, SKIP_ARM64=SKIP_ARM64), redirect_stdout(log):
         try:
             exec(step, {})
         except SystemExit as outcome:
@@ -585,7 +586,8 @@ class NightlyTests(unittest.TestCase):
 
     def test_nightly_can_only_read_and_can_block_a_release(self):
         self.assertRegex(NIGHTLY, r'\n  workflow_dispatch:\n  workflow_call:\n    inputs:\n      macos-tested:\n(?:        .+\n)+'
-                                  r'\npermissions:\n  contents: read\n\n')
+                                  r'      skip-arm64:\n(?:        .+\n)+\npermissions:\n  contents: read\n\n')
+        self.assertRegex(NIGHTLY, r'\n      skip-arm64:\n        description: .+\n        type: boolean\n        default: false\n')
         self.assertIn('  cancel-in-progress: false\n', NIGHTLY)
         # A manual run must not hold back or replace the waiting tests of a release.
         self.assertIn("  group: nightly-tests-${{ github.event_name == 'schedule' && 'schedule' || github.run_id }}\n",
@@ -615,7 +617,9 @@ class NightlyTests(unittest.TestCase):
     def test_macos_arm64_app_runs_nightly_and_is_skipped_only_for_releases(self):
         arm = self.jobs['macos-arm64-artifact']
         self.assertIn('    runs-on: macos-15\n', arm)
-        self.assertIn("    if: ${{ github.event_name != 'workflow_call' }}\n", arm)
+        self.assertIn('    if: ${{ !inputs.skip-arm64 }}\n', arm)
+        self.assertNotIn('workflow_call', arm)
+        self.assertNotIn('workflow_call', self.jobs['nightly-ready'])
         for required in ('packaging/build_macos.py --dist dist --arch arm64 --no-dmg --no-tray',
                          'packaging/verify_release.py', 'packaging/smoke.py "$binary"',
                          'packaging/verify_https.py "$binary"', '/usr/bin/sandbox-exec'):
@@ -623,25 +627,27 @@ class NightlyTests(unittest.TestCase):
         gate = python_step(self.jobs['nightly-ready'])
         base = {name: dict(result='success', outputs={}) for name in (*self.unit, 'macos-arm64-artifact')}
         skipped = {**base, 'macos-arm64-artifact': dict(result='skipped', outputs={})}
-        self.assertEqual(run_step(gate, skipped, event='workflow_call')[0], 0)
-        for event in ('schedule', 'workflow_dispatch'):
+        for event in ('push', 'workflow_dispatch'):
+            with self.subTest(caller_event=event):
+                self.assertEqual(run_step(gate, skipped, event=event, SKIP_ARM64='1')[0], 0)
+        for event in ('schedule', 'workflow_dispatch', 'push'):
             with self.subTest(event=event):
-                self.assertIn('macos-arm64-artifact: skipped', run_step(gate, skipped, event=event)[0])
+                self.assertIn('macos-arm64-artifact: skipped', run_step(gate, skipped, event=event, SKIP_ARM64='')[0])
         for bad in ('failure', 'abandoned', 'cancelled'):
             with self.subTest(status=bad):
                 broken = {**base, 'macos-arm64-artifact': dict(result=bad, outputs={})}
-                self.assertIn('macos-arm64-artifact', run_step(gate, broken, event='workflow_call')[0])
+                self.assertIn('macos-arm64-artifact', run_step(gate, broken, event='push', SKIP_ARM64='1')[0])
 
     def test_the_mac_rows_are_left_out_only_for_a_commit_that_the_owner_has_tested(self):
         gate = python_step(self.jobs['nightly-ready'])
         checks = {'macos-tests': dict(result='skipped', outputs={}),
                   'linux-windows-tests': dict(result='success', outputs={}),
                   'macos-arm64-artifact': dict(result='skipped', outputs={})}
-        self.assertEqual(run_step(gate, checks, event='workflow_call', MACOS_TESTED='a' * 40)[0], 0)
-        self.assertIn('macos-tests: skipped', run_step(gate, checks, event='workflow_call')[0])
+        self.assertEqual(run_step(gate, checks, event='push', MACOS_TESTED='a' * 40, SKIP_ARM64='1')[0], 0)
+        self.assertIn('macos-tests: skipped', run_step(gate, checks, event='push', SKIP_ARM64='1')[0])
         for name, result in (('macos-tests', 'failure'), ('macos-tests', 'cancelled'), ('linux-windows-tests', 'skipped')):
             broken = {**checks, name: dict(result=result, outputs={})}
-            self.assertIn(name, run_step(gate, broken, event='workflow_call', MACOS_TESTED='a' * 40)[0])
+            self.assertIn(name, run_step(gate, broken, event='push', MACOS_TESTED='a' * 40, SKIP_ARM64='1')[0])
 
     def test_a_failed_row_is_named_even_if_another_row_got_no_machine(self):
         # GitHub reported run 50963941118 as "abandoned" although two rows failed.

@@ -6,6 +6,7 @@ import base64
 import importlib.util
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -240,6 +241,90 @@ class BadgesAndReadme(unittest.TestCase):
             http_lines = (out_dir / 'proxies' / 'http.txt').read_text(encoding='utf-8').splitlines()
             socks_lines = (out_dir / 'proxies' / 'socks5.txt').read_text(encoding='utf-8').splitlines()
             self.assertEqual((len(http_lines), len(socks_lines)), (109, 40))
+
+    def test_hostile_titles_never_reach_readme_badges_or_file_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            new_dir, out_dir = root / 'new', root / 'out'
+            new_dir.mkdir()
+            (new_dir / 'fresh.txt').write_text(
+                '\n'.join([
+                    'vless://u@198.51.100.1:443#%F0%9F%87%A9%F0%9F%87%AA%20%3Cscript%3Ealert(1)%3C%2Fscript%3E%20BUY%20VIP%20t.me%2Fspam%20..%2F..%2Fevil%2042%20ms',
+                    _make_vmess('🇯🇵 [click](https://evil.example) | ![x](https://evil.example/a.png) <svg onload=alert(1)> 77 ms'),
+                    'trojan://pw@198.51.100.3:443#%F0%9F%87%BD%F0%9F%87%BD%20../../etc/passwd%2010%20ms',
+                    'ss://a@198.51.100.4:443#%F0%9F%87%AA%F0%9F%87%BA%20BUY%20VIP%2011%20ms',
+                    'vless://u@198.51.100.5:443#%F0%9F%87%A9%F0%9F%87%AA%20BUY%20VIP%0D%0A%3Cscript%3Ealert(2)%3C%2Fscript%3E',
+                ]) + '\n',
+                encoding='utf-8',
+            )
+            (new_dir / 'fresh.json').write_text(json.dumps({
+                'schema': 1,
+                'checked_at': '<script>alert(1)</script>',
+                'asked': 5,
+                'opened': 5,
+                'answered': 5,
+                'published': 2,
+                'countries': {
+                    'DE': 1,
+                    'JP': 1,
+                    '../../pwn': 5,
+                    '<svg onload=1>': 3,
+                    'XX': 9,
+                    'EU': 4,
+                    'US': True,
+                },
+                'best_ms': {
+                    '../../pwn': 10,
+                    'DE': True,
+                },
+            }), encoding='utf-8')
+            (new_dir / 'proxies.txt').write_text('http://45.1.1.1:8080\n', encoding='utf-8')
+            (new_dir / 'proxies.json').write_text(json.dumps({
+                'checked_at': '2026-12-23T13:22:00Z',
+                'asked': 1,
+                'opened': 1,
+                'answered': 1,
+                'published': True,
+                'kinds': {'http': 1, 'socks5': 0},
+                'countries': {'DE': 1, 'XX': True},
+            }), encoding='utf-8')
+
+            fresh_readme.build_branch_files(new_dir, None, out_dir)
+
+            allowlist = {
+                'README.md', 'fresh.txt', 'fresh.json', 'proxies.txt', 'proxies.json',
+                'proxies/http.txt', 'proxies/socks5.txt',
+                'servers/badge.svg', 'servers/countries.svg', 'servers/checked.svg',
+                'servers/badge.ru.svg', 'servers/countries.ru.svg', 'servers/checked.ru.svg',
+            }
+            rel_files = {p.relative_to(out_dir).as_posix() for p in out_dir.rglob('*') if p.is_file()}
+            country_files = set()
+            for rel in rel_files:
+                if rel in allowlist:
+                    continue
+                match = re.fullmatch(r'servers/([A-Z]{2})\.txt', rel)
+                self.assertIsNotNone(match, f'Unexpected file name: {rel}')
+                code = match.group(1)
+                self.assertIn(code, fresh_readme.fresh_servers.COUNTRY_NAMES, f'Invalid country file: {rel}')
+                country_files.add(code)
+            self.assertEqual(country_files, {'DE', 'JP'})
+
+            readme = (out_dir / 'README.md').read_text(encoding='utf-8')
+            self.assertIn('🇩🇪 Germany', readme)
+            self.assertIn('🇯🇵 Japan', readme)
+            self.assertIn('42 ms', readme)
+            self.assertIn('77 ms', readme)
+            for forbidden in ('<script', 'alert(', 'BUY VIP', 't.me/spam', '../', 'evil.example',
+                              'onload', 'passwd', 'pwn', '[click]', 'True', 'XX', 'EU'):
+                self.assertNotIn(forbidden, readme, f'Hostile token leaked into README: {forbidden!r}')
+
+            svg_files = sorted((out_dir / 'servers').glob('*.svg'))
+            self.assertEqual(len(svg_files), 6)
+            for svg_path in svg_files:
+                body = svg_path.read_text(encoding='utf-8')
+                ElementTree.fromstring(body)
+                for forbidden in ('<script', 'alert', 'BUY VIP', 't.me', '../', 'evil', 'onload', 'True'):
+                    self.assertNotIn(forbidden, body, f'Hostile token leaked into {svg_path.name}: {forbidden!r}')
 
 
 if __name__ == '__main__':

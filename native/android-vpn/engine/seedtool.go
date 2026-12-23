@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/log"
 )
 
@@ -51,6 +52,56 @@ func init() {
 	os.Exit(0)
 }
 
+func badSeedIP(value any) bool {
+	raw, ok := value.(string)
+	if !ok {
+		return false
+	}
+	host := strings.Trim(strings.TrimSpace(raw), "[]")
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return false
+	}
+	ip = ip.Unmap().WithZone("")
+	if nat64.Contains(ip) {
+		b := ip.As16()
+		ip = netip.AddrFrom4([4]byte(b[12:]))
+	}
+	return !ip.IsValid() || covered(homeRanges, ip) || covered(fakeRanges, ip)
+}
+
+func badSeedNode(raw map[string]any) bool {
+	if raw == nil {
+		return false
+	}
+	kind, _ := raw["type"].(string)
+	if kind == "hysteria2" && raw["realm-opts"] != nil {
+		return true
+	}
+	xhttp, _ := raw["xhttp-opts"].(map[string]any)
+	down, _ := xhttp["download-settings"].(map[string]any)
+	if badSeedIP(raw["server"]) || badSeedIP(down["server"]) {
+		return true
+	}
+	if kind == "tuic" && badSeedIP(raw["ip"]) {
+		return true
+	}
+	if front, chained := raw[before].(map[string]any); chained {
+		return badSeedNode(front)
+	}
+	return false
+}
+
+func markSeedStrangers(r *openRequest) {
+	r.Strangers = make([]int, len(r.Nodes))
+	for at, raw := range r.Nodes {
+		r.Strangers[at] = at
+		if badSeedNode(raw) {
+			r.Bad = append(r.Bad, at)
+		}
+	}
+}
+
 // aliveNodes reads a list of nodes and writes the positions and milliseconds of those that have opened a page.
 func aliveNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 	var r openRequest
@@ -58,6 +109,7 @@ func aliveNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 		return err
 	}
 	r.Pick = -1
+	markSeedStrangers(&r)
 	r.install()
 	_, proxies, _ := r.prepare(-1)
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
@@ -85,6 +137,7 @@ func placedNodes(from io.Reader, to io.Writer, limit time.Duration) error {
 		return err
 	}
 	r.Pick = -1
+	markSeedStrangers(&r)
 	r.install()
 	_, proxies, _ := r.prepare(-1)
 	country := places(proxies)
@@ -198,7 +251,9 @@ func checkProxies(from io.Reader, to io.Writer, limit time.Duration, dial dialin
 	if dial == nil {
 		var r openRequest
 		r.Pick = -1
-		r.install()
+		names, _ := r.install()
+		safe := &afar{Resolver: names}
+		resolver.ProxyServerHostResolver, resolver.DirectHostResolver = safe, safe
 		dial = via(outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}))
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
