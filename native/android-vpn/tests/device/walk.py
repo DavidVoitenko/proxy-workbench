@@ -788,6 +788,7 @@ class Walk:
         self.online()
         time.sleep(6)
         self.step('english, home connected')
+        self.step('english, home connected again', wait=1.4)  # the digits of the clock roll in one of them
         self.tab(1)
         self.step('english, countries', wait=2)
         for name in ('help_own_server', 'seal_page', 'discreet_title', 'beside_title', 'move_title'):
