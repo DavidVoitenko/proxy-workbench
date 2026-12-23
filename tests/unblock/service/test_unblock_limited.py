@@ -340,6 +340,7 @@ class Hiding(Case):
                 self.service.auto._own = frozenset(node.key for node in self.service.usable(False))     # Known already.
                 self.opens.add('Mine')
                 self.assertEqual(self.after(), 'Mine')
+                until(lambda: 'whitelist_off' in self.codes())      # The word about it follows the change.
                 self.assertIn('whitelist_off', self.codes())
                 self.stop()
                 self.ok('remove', ids=[self.ident('Mine')])
