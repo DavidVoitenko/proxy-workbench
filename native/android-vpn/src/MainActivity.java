@@ -41,6 +41,7 @@ import org.proxyworkbench.vpn.screens.EntryScreen;
 import org.proxyworkbench.vpn.screens.FirstScreen;
 import org.proxyworkbench.vpn.screens.HomeScreen;
 import org.proxyworkbench.vpn.screens.MoreScreen;
+import org.proxyworkbench.vpn.screens.MoveScreen;
 import org.proxyworkbench.vpn.screens.PauseSheet;
 import org.proxyworkbench.vpn.screens.RiskScreen;
 import org.proxyworkbench.vpn.screens.Screen;
@@ -871,7 +872,7 @@ public final class MainActivity extends Activity {
         top().run(() -> read(uri), null, new Look.Answer<Object>() {
             @Override public void done(Object found) {
                 if (found instanceof String) take((String) found, false);
-                else if (found instanceof Handoff) open(new ReceiveScreen((Handoff) found));
+                else if (found instanceof Handoff) open(((Handoff) found).hasPhoneMove() ? new MoveScreen((Handoff) found) : new ReceiveScreen((Handoff) found));
                 else if (((PoolFile) found).open != null) take(((PoolFile) found).open, false);
                 else open(new PasswordScreen((PoolFile) found));
             }

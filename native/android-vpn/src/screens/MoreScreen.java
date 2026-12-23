@@ -71,6 +71,7 @@ public final class MoreScreen extends Screen {
         p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen()));
 
         LinearLayout phone = group(p, "more_phone");
+        p.row(phone, "phone", Parts.AZURE, t("move_title"), () -> app.open(new MoveScreen()));
         p.row(phone, "power", Parts.GREEN, t("auto_title"), () -> app.open(new AutoScreen()));
         p.row(phone, "language", Parts.PINK, t("look_title"), () -> app.open(new LanguageScreen()));
         if (AutoUpdate.known(app) != null) p.row(phone, "update", Parts.AMBER, t("menu_update"), "", t("update_badge"), () -> app.open(new UpdateScreen()));
@@ -126,6 +127,7 @@ public final class MoreScreen extends Screen {
         switch (name) {
             case "FirstScreen": return new FirstScreen();
             case "MoreScreen": return new MoreScreen();
+            case "MoveScreen": return new MoveScreen();
             case "AddScreen": return new AddScreen();
             case "NoKeyScreen": return new NoKeyScreen();
             case "KeysScreen": return new KeysScreen();
