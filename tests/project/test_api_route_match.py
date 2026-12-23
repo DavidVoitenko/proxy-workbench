@@ -7,7 +7,7 @@ that every route in the table can be found by its own method and path.
 import re
 import unittest
 
-from proxy_workbench.apiv1 import ROUTES, allowed_methods, match_route
+from proxy_workbench.web.api.v1 import ROUTES, allowed_methods, match_route
 
 
 class ApiRouteMatch(unittest.TestCase):

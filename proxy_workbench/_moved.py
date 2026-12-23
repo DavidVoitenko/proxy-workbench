@@ -5,6 +5,7 @@ MOVED: dict[str, str] = {
     'api': 'web/api/server',
     'api_stability': 'web/api/stability',
     'audit_compare': 'proxies/providers/audit_compare',
+    'branding': 'base/branding',
     'browser_check': 'sites/browser_check',
     'check_bundle': 'proxies/results/check_bundle',
     'check_evidence': 'reports/check_evidence',

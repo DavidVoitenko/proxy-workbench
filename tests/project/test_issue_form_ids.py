@@ -9,7 +9,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-TEMPLATE_DIR = Path(__file__).resolve().parents[1] / ".github" / "ISSUE_TEMPLATE"
+TEMPLATE_DIR = Path(__file__).resolve().parents[2] / ".github" / "ISSUE_TEMPLATE"
 FORMS = ("bug_report.yml", "question.yml", "feature_request.yml")
 ID_LINE = re.compile(r"^\s+id:\s*(\S+)\s*$", re.MULTILINE)
 
