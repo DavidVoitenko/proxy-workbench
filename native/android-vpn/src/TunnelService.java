@@ -638,7 +638,7 @@ public final class TunnelService extends VpnService {
         try {
             OpenStore saved = OpenStore.load(this);
             // The consent to WARP or to Tor may be gone since the last session.
-            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this)) {
+            if (saved.state.tor() && !Tor.on(this) || saved.state.warp() && !Warp.accepted(this) || Shield.sealed(this) && !Warp.accepted(this)) {
                 stopped = new String[]{"note_not_started", "home_no_keys"};
                 return null;
             }

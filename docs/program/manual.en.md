@@ -1350,9 +1350,11 @@ On the **Internet** page choose **All ways and settings → Protection: usual, s
 
 Under **What is protected now** and on the connection details page, the app shows whether the way to the server is encrypted and its identity is checked, or encrypted without a checked identity. Automatic choice prefers checked servers even when an unchecked one is up to 300 ms faster. Turn on **Only with a checked identity** in protection settings to skip unchecked servers (fewer servers may be available).
 
+The Android app has the same choices: **Sealed** and **Double** under **More → For experienced people**, and **Only with a checked identity** beside them.
+
 ### How do I suggest a source?
 
-A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
+A new installation reads all 113 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 

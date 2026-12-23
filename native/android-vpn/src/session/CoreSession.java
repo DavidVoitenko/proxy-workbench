@@ -231,7 +231,9 @@ public final class CoreSession implements Runnable {
     private Map<String, Object> more() {
         Map<String, Object> base = new java.util.LinkedHashMap<>(open.tor() ? Tor.task(context) : wanted);
         if (AutoRun.strangers(context)) base.put("Seed", Known.seed(context));
+        if (Safety.checkedOnly(context)) base.put("CheckedOnly", true);
         if (descriptor == null) return base;
+        if (Shield.sealed(context)) base.put("Sealed", true);
         int form = open.mode == OpenNodes.Mode.ALONE ? Where.learned(context, false, false).form : 0;
         if (form > 0) base.put("Form", (long) form);
         if (open.hide && !open.tor()) sure(base);

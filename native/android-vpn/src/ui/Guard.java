@@ -6,6 +6,7 @@ import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.check.Safety;
 import org.proxyworkbench.vpn.screens.Screen;
+import org.proxyworkbench.vpn.search.Shield;
 import org.proxyworkbench.vpn.session.Health;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
@@ -52,6 +53,16 @@ public final class Guard {
         p.tile(watch, "guard", Parts.AZURE, Parts.TILE);
         int gone = Safety.condemned(app);
         p.text(watch, Lang.t("safe_watch"), Lang.join(Lang.t("safe_watch_hint"), gone > 0 ? Lang.t("safe_watch_gone", gone) : ""));
+
+        LinearLayout checked = p.tall(p.bare(page, null));
+        p.tile(checked, "shield", Safety.checkedOnly(app) ? Parts.GREEN : Parts.AZURE, Parts.TILE);
+        p.text(checked, Lang.t("seal_checked_only"), Lang.t("seal_checked_only_hint"));
+        p.toggle(checked, Safety.checkedOnly(app), on -> {
+            Safety.checkedOnly(app, on);
+            if (on && Boolean.FALSE.equals(Safety.serverChecked())) Shield.renew(app);
+            again(app, screen);
+            return true;
+        });
 
         if (Model.ownServers(app) > 0 && Model.others(app)) {
             LinearLayout ask = p.tall(p.bare(page, null));

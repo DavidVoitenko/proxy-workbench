@@ -138,15 +138,18 @@ type exit struct {
 	// call the address hidden because of it. Only the search for somebody who always hides decides by it.
 	Apart   bool `json:"apart,omitempty"`
 	Settled bool `json:"settled,omitempty"` // nothing more will be known about this server
+	Warp    bool `json:"warp,omitempty"`    // trace reported warp=on or warp=plus
 	hint    bool // of the phone itself: told by STUN, which nothing protects on the way
 	weak    bool // and by one server only
 }
 
 // seen asks for the address that a request comes from. Behind WARP the answer proves nothing: the
 // service knows the real address there.
-func seen(dial dialing) *exit { return seenAt(dial, traceURL) }
+func seen(dial dialing) *exit { return seenTrace(dial, traceURL, false) }
 
-func seenAt(dial dialing, address string) *exit {
+func seenAt(dial dialing, address string) *exit { return seenTrace(dial, address, false) }
+
+func seenTrace(dial dialing, address string, allowWarp bool) *exit {
 	stream, m, target := reach(dial, address, nodeTimeout)
 	if stream == nil {
 		return nil
@@ -167,11 +170,12 @@ func seenAt(dial dialing, address string) *exit {
 		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
 		rows[name] = value
 	}
+	isWarp := rows["warp"] == "on" || rows["warp"] == "plus"
 	ip, err := netip.ParseAddr(rows["ip"])
-	if err != nil || rows["warp"] != "off" {
+	if err != nil || !allowWarp && rows["warp"] != "off" {
 		return nil
 	}
-	found := &exit{Address: ip.Unmap().WithZone("").String()}
+	found := &exit{Address: ip.Unmap().WithZone("").String(), Warp: isWarp}
 	if place := rows["loc"]; len(place) == 2 && place == strings.ToUpper(place) {
 		found.Country = place
 	}
@@ -367,12 +371,32 @@ func (p *pilot) use(at int) {
 	p.syncCarrier()
 }
 
-// ranked lists the nodes that answered, those with whole connections first and then by delay.
+// ranked lists the nodes that answered, those with whole connections first and then by delay (preferring verified servers within 300 ms).
 func (p *pilot) ranked() (list []int) {
 	rows := slices.DeleteFunc(slices.Clone(p.rows), func(row tested) bool { return row.delay == 0 || p.members[row.at] == nil })
+	unverified := func(at int) bool {
+		return at >= 0 && at < len(p.request.Nodes) && nodeUnverified(p.request.Nodes[at])
+	}
 	slices.SortStableFunc(rows, func(a, b tested) int {
 		if p.cut[a.at] != p.cut[b.at] {
 			return map[bool]int{true: 1, false: -1}[p.cut[a.at]]
+		}
+		ua, ub := unverified(a.at), unverified(b.at)
+		da, db := a.delay, b.delay
+		if ua {
+			da += 300
+		}
+		if ub {
+			db += 300
+		}
+		if da != db {
+			return da - db
+		}
+		if ua != ub {
+			if ua {
+				return 1
+			}
+			return -1
 		}
 		return a.delay - b.delay
 	})
@@ -446,6 +470,23 @@ func (p *pilot) locate() {
 	p.asked, p.exit = p.chosen, nil
 	p.round++
 	at, round, request := p.chosen, p.round, p.request
+	if request.isSealed() {
+		go func() {
+			dial := throughCore("n" + strconv.Itoa(at))
+			found := seenTrace(dial, traceURL, true)
+			if found == nil {
+				found = seenTrace(dial, traceTwin, true)
+			}
+			if found == nil || !found.Warp || request.sameAsFirst(at, found.Address) {
+				p.exits <- located{at, round, nil}
+				return
+			}
+			own := false
+			view := exit{Address: found.Address, Country: found.Country, Own: &own, Apart: true, Settled: true, Warp: true}
+			p.exits <- located{at, round, &view}
+		}()
+		return
+	}
 	// A direct question would tell one service both ends. Only compare a pair with a personal exit.
 	silent := p.request.Double != nil && !slices.Contains(p.request.Double.Own, at)
 	go func() {

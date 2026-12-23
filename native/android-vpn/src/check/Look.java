@@ -303,6 +303,7 @@ public final class Look {
                 carrier = null;
                 for (OpenNodes.Node candidate : keys.nodes) if (candidate.key.equals(key)) carrier = candidate;
                 if (carrier == null || Shield.doubled(context) && !Pairs.pair(carrier)) throw new IOException();
+                if (Shield.doubled(context) && Pairs.warp(carrier) != Shield.sealed(context)) throw new IOException();
                 only = true;
             }
             if (carrier != null && keys.strangers.contains(carrier.key) && !AutoRun.strangers(context)) throw new IOException();
@@ -379,8 +380,22 @@ public final class Look {
         public Map<String, Object> warp(Map<String, Object> task, OpenNodes helpers, Tried tried) throws IOException {
             Look look = new Look(context, "warp");
             look.request.put("Warp", task);
+            boolean throughOnly = Boolean.TRUE.equals(task.get("ThroughOnly"));
             List<OpenNodes.Node> nodes = new ArrayList<>();
-            for (OpenNodes.Node node : helpers.nodes) if (!helpers.strangers.contains(node.key) || node.key.equals(helpers.picked) && node.key.equals(TunnelService.lastKey())) nodes.add(node);
+            if (throughOnly) {
+                for (OpenNodes.Node node : helpers.nodes) {
+                    if (Pairs.pair(node) || nodes.size() >= 24) continue;
+                    if (!helpers.strangers.contains(node.key)) nodes.add(node);
+                }
+                if (AutoRun.strangers(context)) {
+                    for (OpenNodes.Node node : helpers.nodes) {
+                        if (Pairs.pair(node) || nodes.size() >= 24) continue;
+                        if (helpers.strangers.contains(node.key) && !Safety.bad(context, node)) nodes.add(node);
+                    }
+                }
+            } else {
+                for (OpenNodes.Node node : helpers.nodes) if (!helpers.strangers.contains(node.key) || node.key.equals(helpers.picked) && node.key.equals(TunnelService.lastKey())) nodes.add(node);
+            }
             look.servers(helpers, nodes);
             look.tried = tried;
             running = look;

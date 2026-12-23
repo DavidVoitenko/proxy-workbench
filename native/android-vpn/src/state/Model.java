@@ -340,6 +340,10 @@ public final class Model extends Moment {
 
     /** Why the search has ended, with the names of the sites when it was only about them. */
     public static String why(MainActivity app, Trouble.Reason reason) {
+        if (Shield.sealed(app)) {
+            if (reason == Trouble.Reason.NO_PAIR) return Lang.t("seal_no_pair");
+            if (reason == Trouble.Reason.NO_PAIR_CLOSED) return Lang.t("seal_no_pair_closed");
+        }
         List<String> sites = mustOpen(app);
         return reason == Trouble.Reason.SERVICES_SILENT && !sites.isEmpty() && ServiceDesk.ticked(app).isEmpty() ? Must.none(sites) : reason.text();
     }
@@ -395,6 +399,10 @@ public final class Model extends Moment {
     public static boolean everything(MainActivity app, boolean all) {
         if (!all && Shield.level(app) == Shield.Level.TWO) {
             app.say(Lang.t("guard_all_sites"), Ui.WAIT);
+            return false;
+        }
+        if (!all && Shield.level(app) == Shield.Level.SEALED) {
+            app.say(Lang.t("seal_all_sites"), Ui.WAIT);
             return false;
         }
         return app.save(app.state().rules(all, app.state().quic));

@@ -32,16 +32,18 @@ import (
 
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
+	C "github.com/metacubex/mihomo/constant"
 	"golang.org/x/crypto/blake2s"
 	"golang.org/x/crypto/chacha20poly1305"
 )
 
 // warpTask registers this phone, removes the registration, or finds an address that works.
 type warpTask struct {
-	Action   string // register, forget or find
-	Accepted bool   // the person has accepted the terms of the service
-	Account  *warpAccount
-	Good     []string // addresses that have worked here, host:port
+	Action      string // register, forget or find
+	Accepted    bool   // the person has accepted the terms of the service
+	ThroughOnly bool   // never contact Cloudflare directly; use a server from r.Nodes only
+	Account     *warpAccount
+	Good        []string // addresses that have worked here, host:port
 }
 
 // warpAccount is one registered device. The app keeps it sealed: whoever has it can use and delete the registration.
@@ -104,7 +106,7 @@ func (t *warpTask) run(r openRequest, conn io.Writer) warpAnswer {
 		if t.Account == nil {
 			return warpAnswer{Code: "warp_invalid"}
 		}
-		_, code := warpCall(r, http.MethodDelete, "/reg/"+t.Account.Device, t.Account.Token, nil)
+		_, code := t.call(r, http.MethodDelete, "/reg/"+t.Account.Device, t.Account.Token, nil)
 		if code == "warp_gone" {
 			code = ""
 		}
@@ -163,11 +165,22 @@ func newMask() warpMask {
 	return warpMask{Jc: dice(3, 8), Jmin: low, Jmax: low + dice(40, 400), Hello: hex.EncodeToString(packet)}
 }
 
-// warpCall sends one request, past a block by itself and then through a server of the request that works.
-func warpCall(r openRequest, method, path, token string, body any) (reply map[string]any, code string) {
+// call sends one request. When ThroughOnly is set, Cloudflare is never contacted directly.
+func (t *warpTask) call(r openRequest, method, path, token string, body any) (reply map[string]any, code string) {
 	var content []byte
 	if body != nil {
 		content, _ = json.Marshal(body)
+	}
+	if t.ThroughOnly {
+		ways, closeAll := r.liveNodes(3)
+		defer closeAll()
+		code = "warp_unreachable"
+		for _, dial := range ways {
+			if reply, code = warpAsk(dial, method, path, token, content); code != "warp_unreachable" {
+				break
+			}
+		}
+		return
 	}
 	bypass := &open{Direct: outbound.NewDirectWithOption(outbound.DirectOption{Name: openDirect}), steps: append([]step{{}}, serverless[:3]...)}
 	for _, way := range []func() dialing{func() dialing { return via(bypass) }, r.liveNode} {
@@ -236,7 +249,7 @@ func (t *warpTask) register(r openRequest) warpAnswer {
 		return warpAnswer{Code: "warp_invalid"}
 	}
 	accepted := time.Now().UTC().Format("2006-01-02T15:04:05.000000Z")
-	reply, code := warpCall(r, http.MethodPost, "/reg", "", map[string]any{"fcm_token": "", "install_id": "",
+	reply, code := t.call(r, http.MethodPost, "/reg", "", map[string]any{"fcm_token": "", "install_id": "",
 		"key": base64.StdEncoding.EncodeToString(private.PublicKey().Bytes()), "locale": "en_US", "model": "PC", "tos": accepted, "serial_number": "",
 		"os_version": "16.0.0", "key_type": "curve25519", "tunnel_type": "wireguard"})
 	if code != "" {
@@ -248,7 +261,7 @@ func (t *warpTask) register(r openRequest) warpAnswer {
 		return warpAnswer{Code: "warp_answer"}
 	}
 	if reply["config"] == nil {
-		reply, code = warpCall(r, http.MethodGet, "/reg/"+device, token, nil)
+		reply, code = t.call(r, http.MethodGet, "/reg/"+device, token, nil)
 	}
 	account := readAccount(reply)
 	if account != nil {
@@ -257,7 +270,7 @@ func (t *warpTask) register(r openRequest) warpAnswer {
 	}
 	if code != "" || account == nil || !account.valid() {
 		// The person never gets this registration, so nobody could delete it later.
-		_, _ = warpCall(r, http.MethodDelete, "/reg/"+device, token, nil)
+		_, _ = t.call(r, http.MethodDelete, "/reg/"+device, token, nil)
 		return warpAnswer{Code: "warp_answer"}
 	}
 	return warpAnswer{Account: account}
@@ -616,4 +629,127 @@ func (h *handshake1) accepts(data []byte) bool {
 	aead, _ := chacha20poly1305.New(keys[2])
 	_, err = aead.Open(nil, make([]byte, 12), data[44:60], blake(blake(h.digest, data[12:44]), keys[1]))
 	return err == nil
+}
+
+// ---- Sealed mode helpers (inner WireGuard behind an outer server) ----
+
+// sealedMTU computes a safe inner WireGuard MTU that fits inside the outer server's framing.
+func sealedMTU(first map[string]any) int {
+	kind, _ := first["type"].(string)
+	intVal := func(key string) int {
+		switch v := first[key].(type) {
+		case int64:
+			return int(v)
+		case float64:
+			return int(v)
+		case int:
+			return v
+		}
+		return 0
+	}
+	switch kind {
+	case "hysteria2":
+		return 1120
+	case "tuic":
+		if size := intVal("max-udp-relay-packet-size"); size > 0 && size < 1200 {
+			return max(1024, min(1120, size-80))
+		}
+		return 1120
+	case "wireguard":
+		outer := intVal("mtu")
+		if outer <= 0 {
+			outer = 1280
+		}
+		return max(1024, min(1280, outer-80))
+	case "ss":
+		if uot, _ := first["udp-over-tcp"].(bool); uot {
+			return 1280
+		}
+		return 1200
+	default:
+		return 1280
+	}
+}
+
+// sealedNode builds an undisguised WireGuard node for use inside an outer encrypted server.
+// IPv6 is omitted when MTU < 1280 because mipstack requires >= 1280 for IPv6 output.
+func (a *warpAccount) sealedNode(place netip.AddrPort, mtu int) map[string]any {
+	node := map[string]any{
+		"type": "wireguard", "server": place.Addr().String(), "port": place.Port(), "udp": true,
+		"ip": a.V4, "private-key": a.Private, "public-key": a.Peer, "mtu": mtu,
+		"remote-dns-resolve": true, "dns": []string{"1.1.1.1", "1.0.0.1"},
+	}
+	if a.V6 != "" && mtu >= 1280 {
+		node["ipv6"] = a.V6
+	}
+	if slices.ContainsFunc(a.Reserved, func(b int) bool { return b != 0 }) {
+		node["reserved"] = slices.Clone(a.Reserved)
+	}
+	return node
+}
+
+// sealedPlaces returns candidate IPv4 WARP endpoints: saved good ones, assigned ones, then fallback pool.
+func (a *warpAccount) sealedPlaces(good []string, limit int) (list []netip.AddrPort) {
+	add := func(place netip.AddrPort) {
+		if place.IsValid() && place.Port() != 0 && !slices.Contains(list, place) && len(list) < limit {
+			list = append(list, place)
+		}
+	}
+	for _, text := range good[:min(len(good), 4)] {
+		place, _ := netip.ParseAddrPort(text)
+		add(place)
+	}
+	ports := a.Ports
+	if len(ports) == 0 {
+		ports = warpPorts
+	}
+	for _, port := range ports[:min(len(ports), len(warpPorts))] {
+		for _, server := range a.Servers {
+			if ip, err := netip.ParseAddr(server); err == nil && ip.Unmap().Is4() {
+				add(netip.AddrPortFrom(ip.Unmap(), uint16(port)))
+			}
+		}
+	}
+	for turn := 0; len(list) < limit && turn < 20*limit && len(warpNets) > 0; turn++ {
+		base := netip.MustParseAddr(warpNets[turn%len(warpNets)]).As4()
+		base[3] = byte(dice(1, 254))
+		add(netip.AddrPortFrom(netip.AddrFrom4(base), uint16(warpPorts[turn%len(warpPorts)])))
+	}
+	return
+}
+
+// shakeVia verifies that the outer server carries UDP and receives a genuine WireGuard handshake reply from WARP.
+func (a *warpAccount) shakeVia(ctx context.Context, first C.Proxy, place netip.AddrPort) bool {
+	if first == nil || !first.SupportUDP() {
+		return false
+	}
+	reserved := make([]byte, 3)
+	for i, b := range a.Reserved {
+		reserved[i] = byte(b)
+	}
+	h := newHandshake(key32(a.Private), key32(a.Peer), reserved)
+	if h == nil {
+		return false
+	}
+	shakeCtx, cancel := context.WithTimeout(ctx, warpWait)
+	defer cancel()
+	m := &C.Metadata{NetWork: C.UDP, DstIP: place.Addr(), DstPort: place.Port()}
+	pc, err := first.ListenPacketContext(shakeCtx, m)
+	if err != nil {
+		return false
+	}
+	defer pc.Close()
+	if _, err := pc.WriteTo(h.packet, m.UDPAddr()); err != nil {
+		return false
+	}
+	_ = pc.SetReadDeadline(time.Now().Add(warpWait))
+	for buffer := make([]byte, 2048); ; {
+		n, _, err := pc.ReadFrom(buffer)
+		if err != nil {
+			return false
+		}
+		if h.accepts(buffer[:n]) {
+			return true
+		}
+	}
 }

@@ -259,7 +259,7 @@ public final class GamesScreen extends Screen {
     private void findServer() {
         if (!app.readable()) return;
         if (Shield.doubled(app)) {
-            app.say(t("games_two_servers"), Ui.WAIT);
+            app.say(t(Shield.sealed(app) ? "seal_games" : "games_two_servers"), Ui.WAIT);
             return;
         }
         if (!Model.others(app) && Model.ownServers(app) <= 1) {
