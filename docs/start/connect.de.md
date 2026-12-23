@@ -35,7 +35,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 - **Nichts hilft.** Versuchen Sie es später oder in einem anderen Netz noch einmal: Kostenlose Server kommen und gehen. Haben Sie einen Proxy gekauft, [verbinden Sie sich darüber](own-proxy.de.md).
 - **Eine Website lässt sich weiterhin nicht öffnen.** Drücken Sie **Alle Wege und Einstellungen** und dann **Herausfinden, warum sich eine Seite nicht öffnet**. [Geben Sie die Adresse ein](site-does-not-open.de.md).
 - **Ein Programm nutzt das VPN nicht.** Schalten Sie [**Ganzer Computer**](whole-computer.de.md) ein.
-- **Die Bank funktioniert nicht.** Drücken Sie währenddessen **Trennen** oder [lassen Sie die Bank am VPN vorbeigehen](whole-computer.de.md#nur-bestimmte-webseiten).
+- **Die Bank funktioniert nicht.** Drücken Sie währenddessen **Trennen** oder [lassen Sie die Bank am VPN vorbeigehen](whole-computer.de.md#nur-bestimmte-websites).
 - **Nach einem Absturz ist das Internet weg.** Starten Sie die App neu. [Mehr dazu](it-does-not-work.de.md#das-internet-ist-ganz-weg)
 
 ## Was Sie noch tun können

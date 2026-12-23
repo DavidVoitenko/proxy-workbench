@@ -27,7 +27,7 @@ Sie brauchen Proxy Workbench nicht mehr? Geben Sie zuerst die eigenen Einstellun
    - **Mac:** Ziehen Sie **Proxy Workbench** unter **Programme** in den Papierkorb.
    - **Linux:** Löschen Sie die AppImage-Datei.
 
-Hat die App einen Server für Sie eingerichtet? Klicken Sie vor Schritt 1 wie [hier beschrieben](own-server.de.md#if-it-did-not-work) auf **Vom Server entfernen**. Beenden Sie danach die Miete beim Hosting-Anbieter, sonst zahlen Sie weiter.
+Hat die App einen Server für Sie eingerichtet? Klicken Sie vor Schritt 1 wie [hier beschrieben](own-server.de.md#wenn-es-nicht-geklappt-hat) auf **Vom Server entfernen**. Beenden Sie danach die Miete beim Hosting-Anbieter, sonst zahlen Sie weiter.
 
 ## Auf einem Handy
 

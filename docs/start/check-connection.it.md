@@ -36,7 +36,7 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 - **Perdite.** I siti riescono a vedere il tuo indirizzo oltre la VPN? **C’è una perdita**: connettiti di nuovo. Se continua, scegli un altro server.
 - **Impossibile verificare, risultato incerto, non controllato.** Non significa che il server sia guasto: un servizio non ha risposto oppure due servizi non sono d’accordo. Riprova più tardi.
 
-**Da sapere.** Un indirizzo pulito non rende onesto uno sconosciuto: non usare server gratuiti per password o banca. L’app chiede a servizi esterni informazioni sull’indirizzo del server. La pagina [Privacy](../privacy.it.md) spiega quali.
+**Da sapere.** Un indirizzo pulito non rende onesto uno sconosciuto: non usare server gratuiti per password o banca. L’app chiede a servizi esterni informazioni sull’indirizzo del server. La pagina [Privacy](../privacy.md) spiega quali.
 
 ## Se non ha funzionato
 
