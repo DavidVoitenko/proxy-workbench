@@ -1303,7 +1303,9 @@ public final class Auto {
         step(() -> AutoRun.total() == 2);
         found(window, WORLD, 2);
         String first = OpenStore.load(app()).state.picked;
-        hear(closed(OpenStore.load(app()).state, "visible"));
+        // Task by task: without a core in this stand the next test of a server ends as soon as it has begun.
+        TunnelService.health = closed(OpenStore.load(app()).state, "visible");
+        AutoRun.changed();
         step(() -> AutoRun.total() == 1);
         assertTrue("the search goes on", AutoRun.view().running());
         found(window, WORLD, 3);
