@@ -16,7 +16,7 @@ Proxys: Die App kennt 112 öffentliche Listen und behält nur Proxys, die jetzt 
 
 Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Computer.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=Version&amp;color=0f9d6b" alt="Version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=Downloads&amp;color=0f9d6b" alt="Downloads" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=Lizenz&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="Lizenz" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=Version&amp;color=0f9d6b" alt="Version" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=Downloads&amp;color=0f9d6b" alt="Downloads" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=Lizenz&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="Lizenz" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.de.webp"><img src="../assets/screenshots/readme/connected-light.de.webp" alt="Die Seite Internet: verbunden, mit Land und großem rundem Knopf" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.de.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.de.webp"><img src="../assets/screenshots/readme/quick-start-found-light.de.webp" alt="Die App hat funktionierende Proxys gefunden und zeigt die Schaltfläche Kopieren" width="410"></picture></a>
 
@@ -491,4 +491,4 @@ Python 3.11 und neuer, eine lokale Weboberfläche und eine native Android-App. [
 
 ## Lizenz
 
-Programmcode: [MIT](../../LICENSE). Die Android-App insgesamt: [GPL-3.0](../../native/android-vpn/LICENSE), mit der Engine Mihomo. [Alle Bestandteile und ihre Lizenzen](../../THIRD_PARTY_NOTICES.md)
+Programmcode: [AGPL-3.0](../../LICENSE). Die Android-App insgesamt: [GPL-3.0](../../native/android-vpn/LICENSE), mit der Engine Mihomo. [Alle Bestandteile und ihre Lizenzen](../../THIRD_PARTY_NOTICES.md)

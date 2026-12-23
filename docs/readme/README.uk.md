@@ -16,7 +16,7 @@ VPN: одна кнопка шукає доступний сервер і під�
 
 Windows, macOS, Linux і Android. iPhone підключається через комп’ютер.
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&amp;color=0f9d6b" alt="версія" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&amp;color=0f9d6b" alt="завантажень" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ліцензія" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&amp;color=0f9d6b" alt="версія" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B5%D0%BD%D1%8C&amp;color=0f9d6b" alt="завантажень" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ліцензія" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.uk.webp"><img src="../assets/screenshots/readme/connected-light.uk.webp" alt="Сторінка «Інтернет»: підключення активне, показано країну та велику круглу кнопку" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.uk.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.uk.webp"><img src="../assets/screenshots/readme/quick-start-found-light.uk.webp" alt="Застосунок знайшов робочі проксі й показує кнопку «Скопіювати»" width="410"></picture></a>
 
@@ -491,4 +491,4 @@ Python 3.11 або новіший, локальний вебінтерфейс �
 
 ## Ліцензія
 
-Код програми: [MIT](../../LICENSE). Застосунок Android загалом: [GPL-3.0](../../native/android-vpn/LICENSE), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](../../THIRD_PARTY_NOTICES.md)
+Код програми: [AGPL-3.0](../../LICENSE). Застосунок Android загалом: [GPL-3.0](../../native/android-vpn/LICENSE), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](../../THIRD_PARTY_NOTICES.md)

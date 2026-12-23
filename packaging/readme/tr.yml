@@ -337,4 +337,4 @@ folders.integrations: "n8n, Home Assistant, Grafana, tarayıcılar ve diğerleri
 folders.examples: "Kopyalayıp değiştirebileceğiniz dosyalar"
 folders.tests: "Her sürümden önce çalışanlar"
 license.title: "Lisans"
-license.text: "Program kodu: [MIT](@license). Android uygulamasının tamamı: içinde Mihomo motoru bulunan [GPL-3.0](@license_android). [Tüm parçalar ve lisansları](@notices)"
+license.text: "Program kodu: [AGPL-3.0](@license). Android uygulamasının tamamı: içinde Mihomo motoru bulunan [GPL-3.0](@license_android). [Tüm parçalar ve lisansları](@notices)"

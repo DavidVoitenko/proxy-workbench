@@ -16,7 +16,7 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.zh-CN.webp"><img src="../assets/screenshots/readme/connected-light.zh-CN.webp" alt="“互联网”页面显示已连接、所在国家和醒目的圆形按钮" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.zh-CN.webp"><img src="../assets/screenshots/readme/quick-start-found-light.zh-CN.webp" alt="应用找到可用代理，并显示“复制”按钮" width="410"></picture></a>
 
@@ -491,4 +491,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-程序代码：[MIT](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md)
+程序代码：[AGPL-3.0](../../LICENSE)。完整的 Android 应用：[GPL-3.0](../../native/android-vpn/LICENSE)，内含 Mihomo 引擎。[所有组件及其许可证](../../THIRD_PARTY_NOTICES.md)

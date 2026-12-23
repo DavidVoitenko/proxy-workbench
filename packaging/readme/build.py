@@ -324,7 +324,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     badges = ' '.join([
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
         badge('downloads', f'github/downloads/{project}/total?label={label["downloads"]}&color=0f9d6b', '#download'),
-        badge('license', f'static/v1?label={label["license"]}&message={quote("MIT · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
+        badge('license', f'static/v1?label={label["license"]}&message={quote("AGPL-3.0 · GPL-3.0")}&color=0f9d6b', '#license')]).replace('&', '&amp;')
     sample = f'<sub>{t("top.sample")}</sub>'
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Supervised process runtime for a cooperating, trusted, unprivileged executable.
 #![forbid(unsafe_code)]
 

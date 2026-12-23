@@ -309,7 +309,7 @@ folders.packaging: "Création des fichiers à télécharger, de la démo et de c
 folders.integrations: "n8n, Home Assistant, Grafana, navigateurs et autres"
 folders.examples: "Fichiers à copier et modifier"
 folders.tests: "Ce qui est exécuté avant chaque version"
-license.text: "Code du programme : [MIT](@license). Application Android entière : [GPL-3.0](@license_android), avec le moteur Mihomo. [Toutes les parties et leurs licences](@notices)"
+license.text: "Code du programme : [AGPL-3.0](@license). Application Android entière : [GPL-3.0](@license_android), avec le moteur Mihomo. [Toutes les parties et leurs licences](@notices)"
 
 export.title: "Exporter"
 export.files: "**[Fichiers](@export).** TXT, CSV, JSON, une liste pour proxychains, un fichier PAC ou votre propre format."

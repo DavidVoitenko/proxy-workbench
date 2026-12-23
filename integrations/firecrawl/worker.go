@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // Convert a single verified HTML document on stdin. Only the digest leaves the worker.
 package main
 

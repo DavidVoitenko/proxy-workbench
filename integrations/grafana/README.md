@@ -13,3 +13,5 @@ A row stays empty if you do not collect that metric source, and panels display `
 ## Full guide
 
 See [Group metrics — Grafana dashboard](../../docs/gateway/group-metrics.md#grafana-dashboard) for Prometheus scrape configuration, textfile collector output, and metric definitions.
+
+License: MIT. You may copy and use this dashboard freely.

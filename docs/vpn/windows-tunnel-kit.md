@@ -100,7 +100,7 @@ copy only these five ordinary files into the protected service directory.
 | `profile.sha256` | Exact external approval |
 | `guard.approval` | ASCII `pwb-wfp-v1`, one space, then all bytes of `profile.sha256` including LF |
 
-Keep `SHA256SUMS`, `LICENSE` (Workbench MIT), `LICENSE-x-sys`, `LICENSE-wf`,
+Keep `SHA256SUMS`, `LICENSE` (Workbench AGPL-3.0-only), `LICENSE-x-sys`, `LICENSE-wf`,
 `LICENSE-netipx` (Go dependencies) and `NOTICE.txt` with the private review records. The notice links to the
 Mihomo GPL v3 license and matching source tag. This personal kit is unsuitable
 for public redistribution. Review source, license and driver requirements

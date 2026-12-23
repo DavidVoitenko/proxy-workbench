@@ -30,7 +30,7 @@ from proxy_workbench.unblock.nodes import public_nodes, seed            # noqa: 
 from proxy_workbench.unblock.nodes.model import MAX_NODES, Node         # noqa: E402
 from proxy_workbench.unblock.service.countries import from_title  # noqa: E402
 
-#: Lists under the MIT licence, with the copyright line of each. MIT is also the licence of this project.
+#: Lists under the MIT licence, with the copyright line of each. MIT is compatible with the licence of this project.
 LISTS = {
     'myappvpn-mobile': 'Copyright (c) 2026 indelingDanil',
     'myappvpn-ru': 'Copyright (c) 2026 indelingDanil',

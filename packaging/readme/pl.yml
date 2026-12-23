@@ -370,4 +370,4 @@ folders.examples: "Pliki do skopiowania i zmiany"
 folders.tests: "Testy uruchamiane przed każdą wersją"
 
 license.title: "Licencja"
-license.text: "Kod programu: [MIT](@license). Cała aplikacja na Androida: [GPL-3.0](@license_android), z silnikiem Mihomo. [Wszystkie części i ich licencje](@notices)"
+license.text: "Kod programu: [AGPL-3.0](@license). Cała aplikacja na Androida: [GPL-3.0](@license_android), z silnikiem Mihomo. [Wszystkie części i ich licencje](@notices)"

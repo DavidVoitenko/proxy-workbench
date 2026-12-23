@@ -368,4 +368,4 @@ folders.examples: "Файли, які можна скопіювати й змі�
 folders.tests: "Що запускається перед кожною версією"
 
 license.title: "Ліцензія"
-license.text: "Код програми: [MIT](@license). Застосунок Android загалом: [GPL-3.0](@license_android), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](@notices)"
+license.text: "Код програми: [AGPL-3.0](@license). Застосунок Android загалом: [GPL-3.0](@license_android), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](@notices)"

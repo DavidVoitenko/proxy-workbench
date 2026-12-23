@@ -2,7 +2,7 @@
 
 [Русский](licences.ru.md) · [Parts of other authors](../../THIRD_PARTY_NOTICES.md)
 
-**The program is under the MIT License. The Android app as a whole is under the GPL-3.0, because the engine Mihomo is built into it.**
+**The program is under the AGPL-3.0-only license. The Android app as a whole is under the GPL-3.0, because the engine Mihomo is built into it. Versions up to 4.0.0 stay under MIT ([COPYRIGHT.md](../../COPYRIGHT.md)). `integrations/n8n`, `integrations/home-assistant`, `examples/` and integration recipes in `integrations/` stay under MIT.**
 
 This page explains what that means in practice. It is not legal advice.
 
@@ -10,12 +10,13 @@ This page explains what that means in practice. It is not legal advice.
 
 | | Program for Windows, macOS and Linux, Python package, container | Android app |
 | --- | --- | --- |
-| License | [MIT](../../LICENSE) | [GPL-3.0](../../native/android-vpn/LICENSE) |
+| License | [AGPL-3.0-only](../../LICENSE) | [GPL-3.0](../../native/android-vpn/LICENSE) |
 | Use it free of charge, at work too | Yes | Yes |
-| Give a copy to somebody | Yes. Pass on the whole download: the license of Mihomo and the address of its source are in it | Yes. Say where the source code is |
+| Give a copy to somebody | Yes. Keep the license text and pass on the whole download: the license of Mihomo and the address of its source are in it | Yes. Say where the source code is |
 | Change it and keep the changes to yourself | Yes | Yes |
-| Pass on a changed version | Yes. Keep the text of the MIT License | Yes, under the GPL-3.0, with a note that you changed it and with the changed source code |
-| Build the code into a closed product | Yes. Keep the text of the MIT License | No |
+| Pass on a changed version | Yes, under AGPL-3.0-only, with a note that you changed it and with the changed source code | Yes, under GPL-3.0, with a note that you changed it and with the changed source code |
+| Let others use a changed version over a network | Yes, if you give those users the changed source code under AGPL-3.0-only | Runs on a phone; if you pass on a changed APK, give its source under GPL-3.0 |
+| Build the code into a closed product | No. Ask the author for separate permission ([COPYRIGHT.md](../../COPYRIGHT.md)) | No |
 | Warranty | None | None |
 
 The names **Proxy Workbench** and **Workbench VPN** and the logo do not come with the license: a changed version needs a name and an icon of its own. [What you may and may not do](../../TRADEMARKS.md)
@@ -89,16 +90,17 @@ libfuse is in the runtime of the AppImage. [The project of the runtime](https://
 
 ## For contributors
 
-**What you send is under the license of the folder that you change.** You keep your copyright and sign nothing.
+**What you send is under the license of the folder that you change.** By sending a contribution, you also allow the project author to publish it under other terms as well. You keep your copyright and the right to use your own code anywhere. You sign nothing.
 
 | Folder | License |
 | --- | --- |
 | `native/android-vpn` | GPL-3.0-only |
-| Everything else | MIT |
+| `integrations/n8n`, `integrations/home-assistant`, `examples/` and recipes in `integrations/` | MIT |
+| Everything else | AGPL-3.0-only |
 
 - Do not copy code from `native/android-vpn` into other folders. The other direction is fine.
 - Code of somebody else needs a license that fits, its author and its address in the pull request.
 - A new library needs no list by hand. `packaging/notices.py` finds it in the finished package and takes its license from it. Without a known license, or with one that does not fit, the build stops and names the library. Read its license first, then add it at the head of that file.
-- GPL and AGPL libraries do not fit into the program for a computer. The Android app can take GPL-3.0, never licenses that forbid commercial use.
+- GPL-2.0-only and incompatible copyleft libraries do not fit into the program for a computer. Plain GPL-3.0 is not linked into it (Mihomo runs as a separate process). The Android app can take GPL-3.0, never licenses that forbid commercial use.
 
 After a new version of Mihomo, run `python packaging/notices.py core` with its archives. It writes `packaging/licences/mihomo.txt`, and the builds refuse a list of another version.

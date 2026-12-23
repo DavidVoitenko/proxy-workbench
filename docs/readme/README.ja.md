@@ -16,7 +16,7 @@ VPN：ボタンを押すと使えるサーバーを探し、サイトを開く�
 
 Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。
 
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=MIT%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a>
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a>
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.ja.webp"><img src="../assets/screenshots/readme/connected-light.ja.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.ja.webp"><img src="../assets/screenshots/readme/quick-start-found-light.ja.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="410"></picture></a>
 
@@ -491,4 +491,4 @@ Python 3.11 以降、ローカルのウェブ画面、Android ネイティブア
 
 ## ライセンス
 
-プログラムのコード：[MIT](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md)
+プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md)

@@ -71,7 +71,7 @@ def _notices(pin):
         'Private ProxyWorkbenchTunnel administrator kit. Contains a sensitive profile.\n'
         'The persistent network guard may leave this machine offline even after a reboot.\n'
         'Keep offline. Never run these files from this folder. See docs/vpn/windows-tunnel-kit.md.\n'
-        'Proxy Workbench service (MIT), golang.org/x/sys, github.com/tailscale/wf and go4.org/netipx.\n'
+        'Proxy Workbench service (AGPL-3.0-only), golang.org/x/sys, github.com/tailscale/wf and go4.org/netipx.\n'
         f'Mihomo {pin.version} ({pin.target}), GNU General Public License v3\n'
         f'{project}/blob/{pin.version}/LICENSE\n{project}/tree/{pin.version}\n'
         f'Release archive name: {pin.archive}\nArchive SHA-256: {pin.archive_sha256}\n'

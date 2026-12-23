@@ -617,7 +617,7 @@ class Whole(Case):
         self.assertEqual(unpacked[-1], path.name)                       # The program in it was checked as well.
         self.assertIn('GNU GENERAL PUBLIC LICENSE', (folder / 'mihomo-LICENSE.txt').read_text('utf-8'))
         source, pin = (folder / 'mihomo-SOURCE.txt').read_text('utf-8'), next(iter(vpn_distribution._pins('windows-amd64').values()))
-        for words in ('/mihomo/tree/' + pin.version, pin.archive_sha256, pack_core.COMMITS[pin.version], 'MIT'):
+        for words in ('/mihomo/tree/' + pin.version, pin.archive_sha256, pack_core.COMMITS[pin.version], 'AGPL-3.0-only'):
             self.assertIn(words, source)
         self.assertEqual({item.name for item in pack_core.packed_files(folder)}, {path.name, *pack_core.NOTICES})
         path.unlink()
