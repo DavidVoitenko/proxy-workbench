@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"io"
@@ -53,6 +54,16 @@ type pace struct {
 
 // patient suits a line on which one greeting takes seconds. Many at once would choke it.
 func patient() pace { return pace{4, 4, 12 * nodeTimeout / 5} }
+
+func surveyPace(slow, light bool, limit time.Duration) pace {
+	if slow {
+		return pace{patient().lanes, patient().most, limit}
+	}
+	if light {
+		return pace{8, 12, limit}
+	}
+	return pace{parallel, 2 * parallel, limit}
+}
 
 func surveyed(ctx context.Context, speed pace, proxies map[int]C.Proxy, urls func(int) string, want int, progress func([]tested), first ...int) []tested {
 	ctx, cancel := context.WithCancel(ctx)
@@ -224,6 +235,10 @@ func (r openRequest) prepare(only int) (nodes map[int]map[string]any, proxies ma
 			item = torNode("n" + strconv.Itoa(at))
 			proxies[at], err = adapter.ParseProxy(item, adapter.WithDialerForAPI(*r.gate))
 		} else if item, err = r.outer(raw, at); err == nil {
+			if r.CheckedOnly && nodeUnverified(item) {
+				refused = append(refused, [2]int{at, -1})
+				continue
+			}
 			proxies[at], err = outboundOf(item)
 		}
 		if err == nil && proxies[at].Type() == C.WireGuard {
@@ -307,10 +322,7 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}()
 	}
 	nodes, proxies, refused := r.prepare(only)
-	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, pace{parallel, 2 * parallel, nodeTimeout}
-	if r.Slow {
-		speed.lanes, speed.most = patient().lanes, patient().most
-	}
+	cuts, crawling, speed := map[int]*atomic.Bool{}, r.Slow, surveyPace(r.Slow, r.Light, nodeTimeout)
 	if fd == checkOnly && r.Whole {
 		for at, proxy := range proxies {
 			cuts[at] = new(atomic.Bool)
@@ -412,7 +424,16 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 		}
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
-	slices.SortStableFunc(best, func(a, b tested) int { return a.delay - b.delay })
+	// Somebody on the way could stand in for a server that proves nothing. It has to be faster by 300 ms.
+	worth := func(row tested) int {
+		if nodeUnverified(nodes[row.at]) {
+			return row.delay + 300
+		}
+		return row.delay
+	}
+	slices.SortStableFunc(best, func(a, b tested) int {
+		return cmp.Or(worth(a)-worth(b), b.delay-a.delay) // of two that are worth the same, the slower one proves itself
+	})
 	if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 && len(best) > 1 {
 		keyOf := func(at int) string {
 			if at >= 0 && at < len(r.Nodes) {
@@ -428,7 +449,15 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 				own = append(own, row)
 			}
 		}
-		best = append(own, orderGood(strange, r.Seed, keyOf)...)
+		real := map[int]int{}
+		for i, row := range strange {
+			real[row.at], strange[i].delay = row.delay, worth(row)
+		}
+		strange = orderGood(strange, r.Seed, keyOf)
+		for i, row := range strange {
+			strange[i].delay = real[row.at]
+		}
+		best = append(own, strange...)
 	}
 	// The key that worked a minute ago keeps the address that sites have already seen.
 	if at := slices.IndexFunc(best, func(row tested) bool { return row.at == r.Prefer-1 }); at > 0 {

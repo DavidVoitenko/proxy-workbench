@@ -526,6 +526,11 @@ type bufferedConn struct {
 
 func (c *bufferedConn) Read(p []byte) (int, error) { return c.r.Read(p) }
 func (c *bufferedConn) Upstream() any              { return c.Conn }
+func (c *bufferedConn) WriterReplaceable() bool    { return true }
+func (c *bufferedConn) ReaderReplaceable() bool {
+	br, ok := c.r.(*bufio.Reader)
+	return ok && br.Buffered() == 0
+}
 
 func (h *besideHub) serveConn(conn net.Conn, peerIP netip.Addr, peerPort uint16) {
 	peer := peerIP.String()

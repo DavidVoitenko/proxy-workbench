@@ -26,6 +26,7 @@ public final class PlacesScreen extends Screen {
     private Parts p;
     private LinearLayout rows;
     private Runnable next = () -> { };
+    private final Runnable filterTick = this::list;
     private String query = "";
 
     /** `first` are the countries that somebody knows something about, with these words, and `others` the rest. A null country is `any`. */
@@ -48,14 +49,20 @@ public final class PlacesScreen extends Screen {
         search.edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         search.search();
         search.edit.setText(query);
-        if (rows != null) rows.removeCallbacks(next);
+        if (rows != null) {
+            rows.removeCallbacks(next);
+            rows.removeCallbacks(filterTick);
+        }
         rows = p.column(page);
         search.edit.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable text) {
                 query = text.toString();
-                list();
+                if (rows != null) {
+                    rows.removeCallbacks(filterTick);
+                    rows.postDelayed(filterTick, 120);
+                }
             }
         });
         list();
@@ -63,6 +70,7 @@ public final class PlacesScreen extends Screen {
 
     private void list() {
         rows.removeCallbacks(next);
+        rows.removeCallbacks(filterTick);
         rows.removeAllViews();
         List<String> known = new ArrayList<>(), rest = new ArrayList<>();
         for (String code : first.keySet()) if (Countries.matches(code, query)) known.add(code);
@@ -99,13 +107,19 @@ public final class PlacesScreen extends Screen {
     }
 
     @Override public void paused() {
-        if (rows != null) rows.removeCallbacks(next);
+        if (rows != null) {
+            rows.removeCallbacks(next);
+            rows.removeCallbacks(filterTick);
+        }
         next = () -> { };
         super.paused();
     }
 
     @Override public void leave() {
-        if (rows != null) rows.removeCallbacks(next);
+        if (rows != null) {
+            rows.removeCallbacks(next);
+            rows.removeCallbacks(filterTick);
+        }
         next = () -> { };
         super.leave();
     }

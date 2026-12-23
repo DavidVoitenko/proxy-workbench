@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Одна кнопка для підключення браузера через перевірені безкоштовні проксі, власний проксі або локальний шлюз Proxy Workbench."
+  },
+  "connect": {
+    "message": "Підключити"
+  },
+  "disconnect": {
+    "message": "Відключити"
+  },
+  "searching_short": {
+    "message": "Пошук"
+  },
+  "status_off": {
+    "message": "Не підключено"
+  },
+  "status_connected": {
+    "message": "Підключено"
+  },
+  "status_searching": {
+    "message": "Перевірка проксі $1 із $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Читання списку проксі..."
+  },
+  "status_failover": {
+    "message": "Проксі не відповідає, перевірка наступного ($1 із $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Робочий проксі не знайдено. Проксі вимкнено."
+  },
+  "err_list_unavailable": {
+    "message": "Не вдалося завантажити список проксі з GitHub або його дзеркал. Проксі вимкнено."
+  },
+  "err_no_candidates": {
+    "message": "Список проксі порожній. Спробуйте пізніше."
+  },
+  "err_no_country_candidates": {
+    "message": "Для цієї країни зараз немає проксі. Виберіть «Найшвидша»."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Укажіть правильні адресу й порт проксі."
+  },
+  "err_invalid_gateway": {
+    "message": "Укажіть правильні адресу й порт локального шлюзу."
+  },
+  "err_proxy_stopped": {
+    "message": "Проксі перестав відповідати й був вимкнений."
+  },
+  "err_consent_required": {
+    "message": "Прочитайте й підтвердьте попередження перед використанням безкоштовних проксі."
+  },
+  "warning_stranger": {
+    "message": "Проксі незнайомої людини: через нього проходить лише HTTPS. Не вводьте паролі й не відкривайте банківські сайти."
+  },
+  "country_label": {
+    "message": "Країна"
+  },
+  "country_auto": {
+    "message": "Найшвидша"
+  },
+  "country_unverified_note": {
+    "message": "У текстовому списку немає позначки країни в кожному рядку. Перевіряємо найшвидші записи."
+  },
+  "source_label": {
+    "message": "Джерело проксі"
+  },
+  "source_free": {
+    "message": "Перевірені безкоштовні"
+  },
+  "source_own": {
+    "message": "Власний проксі"
+  },
+  "source_gateway": {
+    "message": "Локальний шлюз"
+  },
+  "mode_label": {
+    "message": "Які сайти проходитимуть через проксі"
+  },
+  "mode_all": {
+    "message": "Усі сайти"
+  },
+  "mode_sites": {
+    "message": "Лише сайти зі списку"
+  },
+  "sites_presets_label": {
+    "message": "Швидкі кнопки"
+  },
+  "sites_custom_label": {
+    "message": "Власні сайти (по одному домену в рядку)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Оминати проксі"
+  },
+  "bypass_hint": {
+    "message": "Банки й локальні адреси відкриваються напряму. localhost і приватні діапазони завжди відкриваються напряму."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Вставте рядок проксі (необов’язково)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Протокол"
+  },
+  "own_host": {
+    "message": "Адреса"
+  },
+  "own_port": {
+    "message": "Порт"
+  },
+  "own_user": {
+    "message": "Ім’я користувача (необов’язково)"
+  },
+  "own_pass": {
+    "message": "Пароль (необов’язково)"
+  },
+  "own_auth_perm": {
+    "message": "Дозволити вхід на проксі"
+  },
+  "own_auth_granted": {
+    "message": "Дозвіл на вхід на проксі надано."
+  },
+  "gateway_hint": {
+    "message": "Використовує Proxy Workbench на цьому комп’ютері (типова адреса 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Зберегти"
+  },
+  "saved": {
+    "message": "Збережено"
+  },
+  "refresh_list": {
+    "message": "Оновити список"
+  },
+  "list_meta": {
+    "message": "У списку: $1 проксі",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Перед використанням безкоштовних проксі"
+  },
+  "consent_body": {
+    "message": "Цими серверами керують незнайомі люди. Власник бачить, які сайти ви відкриваєте, і може читати незахищені сторінки. Не вводьте через них паролі й не відкривайте банківські сайти."
+  },
+  "consent_https_note": {
+    "message": "Через безкоштовний проксі розширення передає лише HTTPS. Звичайні сторінки http:// блокуються, а не передаються у відкритому вигляді."
+  },
+  "consent_accept": {
+    "message": "Зрозуміло, підключити"
+  },
+  "consent_cancel": {
+    "message": "Скасувати"
+  },
+  "honest_browser_only": {
+    "message": "Змінює адресу проксі лише для цього браузера, не для всього комп’ютера. Це не системний VPN."
+  },
+  "honest_webrtc_on": {
+    "message": "Під час підключення UDP через WebRTC без проксі обмежено."
+  },
+  "honest_webrtc_off": {
+    "message": "WebRTC усе ще може показати вашу справжню адресу, якщо браузер блокує це налаштування."
+  },
+  "honest_nothing_sent": {
+    "message": "Дані не збираються й нікуди не надсилаються."
+  },
+  "theme_toggle_label": {
+    "message": "Тема"
+  },
+  "theme_auto": {
+    "message": "Авто"
+  },
+  "theme_dark": {
+    "message": "Темна"
+  },
+  "theme_light": {
+    "message": "Світла"
+  },
+  "lang_toggle_label": {
+    "message": "Мова"
+  },
+  "latency_ms": {
+    "message": "$1 мс",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Налаштування"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

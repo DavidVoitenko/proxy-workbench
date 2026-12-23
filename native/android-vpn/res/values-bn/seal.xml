@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">সুরক্ষিত</string>
+    <string name="seal_hint">বিনামূল্যের একটি সার্ভার, যার পেছনে Cloudflare-এর নেটওয়ার্ক রয়েছে। সার্ভারের মালিক আপনি কোন সাইট খোলেন তা দেখেন না, আর Cloudflare আপনার ঠিকানা দেখে না।</string>
+    <string name="seal_kind">সুরক্ষিত</string>
+    <string name="seal_finding">সুরক্ষিত পথ খোঁজা হচ্ছে</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">সুরক্ষিত পথ কাজ করছে। যে দেশ দিয়ে সংযোগ বের হচ্ছে, তা এখনও নিশ্চিত নয়।</string>
+    <string name="seal_other">অন্য প্রথম সার্ভার</string>
+    <string name="seal_who_title">কে কী দেখে</string>
+    <string name="seal_who_one">সার্ভার আপনার ঠিকানা ও খোলা সাইটগুলো দেখে। সাইটগুলো সার্ভারকে দেখে।</string>
+    <string name="seal_who_sealed">প্রথম সার্ভার আপনার ঠিকানা দেখে, সাইটগুলো নয়। Cloudflare সাইটগুলো ও প্রথম সার্ভারকে দেখে, আপনার ঠিকানা নয়। সাইটগুলো Cloudflare-কে দেখে।</string>
+    <string name="seal_who_two">প্রথম সার্ভার আপনার ঠিকানা দেখে, সাইটগুলো নয়। দ্বিতীয় সার্ভার সাইটগুলো ও প্রথম সার্ভারকে দেখে, আপনার ঠিকানা নয়। সাইটগুলো দ্বিতীয় সার্ভারকে দেখে।</string>
+    <string name="seal_limits">একটি সার্ভারের চেয়ে ধীর, কারণ তথ্য দুই সার্ভার দিয়ে যায়। Cloudflare একটি প্রতিষ্ঠান, যারা আপনি কোন সাইট খোলেন তা দেখে। কিছু সাইট WARP-এর ঠিকানা গ্রহণ করে না বা বেশি যাচাই চায়। আপনার ইন্টারনেট সেবাদাতা এখনও দেখে যে VPN ব্যবহার হচ্ছে। কোনো হিসাবে প্রবেশ করলে সাইটটি আপনাকে চিনতে পারে।</string>
+    <string name="seal_exit_note">Cloudflare প্রথম সার্ভারের কাছাকাছি সংযোগের শেষ স্থান বেছে নেয়। মূল পাতায় যে দেশ দেখানো হয়, সাইটগুলো সেই দেশই দেখে।</string>
+    <string name="seal_need_others">বিনামূল্যের সার্ভার অন্যেরা চালান। সুরক্ষিত অবস্থায় প্রথম সার্ভার আপনার ঠিকানা দেখে, আর তার পেছনের Cloudflare সাইটগুলো দেখে।</string>
+    <string name="seal_warp_consent">সুরক্ষিত সুরক্ষা চালু করতে আগে Cloudflare-এর শর্ত মেনে নিন। Cloudflare যেন আপনার ঠিকানা না দেখে, তাই সার্ভারের মাধ্যমে আপনার যন্ত্র নিবন্ধিত হবে।</string>
+    <string name="seal_direct_reg">আগে আপনার WARP নিবন্ধন সরাসরি করা হয়েছিল, তাই Cloudflare সেটি আপনার ঠিকানাসহ দেখেছে। নিবন্ধনটি মুছে সার্ভারের মাধ্যমে আবার নিবন্ধন করুন।</string>
+    <string name="seal_reregister">সার্ভারের মাধ্যমে আবার নিবন্ধন করুন</string>
+    <string name="seal_reregistered">সার্ভারের মাধ্যমে নতুন নিবন্ধন করা হয়েছে।</string>
+    <string name="seal_reregister_fail">এখন সার্ভারের মাধ্যমে নিবন্ধন করা যায়নি। পরে আবার চেষ্টা করুন।</string>
+    <string name="seal_all_sites">সুরক্ষিত সুরক্ষায় সব সাইট VPN দিয়ে যায়। শুধু আটকানো সাইটগুলোকে এই পথে পাঠাতে আগে সাধারণ সুরক্ষা বেছে নিন।</string>
+    <string name="seal_only_sealed">সুরক্ষিত সুরক্ষায় শুধু পেছনে Cloudflare থাকা সার্ভার ব্যবহার করা যায়। আগে সাধারণ সুরক্ষা বেছে নিন।</string>
+    <string name="seal_games">সুরক্ষিত সুরক্ষা চালু থাকলে এটি পাওয়া যায় না।</string>
+    <string name="seal_no_pair">এখন কোনো সুরক্ষিত পথ পাওয়া যায়নি। একটি সার্ভারের মাধ্যমে সংযোগ করবেন?</string>
+    <string name="seal_no_pair_closed">এখন কোনো সুরক্ষিত পথ পাওয়া যায়নি। আপনি সব সময় ঠিকানা আড়াল করার সিদ্ধান্ত নিয়েছেন, তাই কম সুরক্ষার পথ ব্যবহার করা হবে না।</string>
+    <string name="seal_id_checked">সার্ভার পর্যন্ত পথ এনক্রিপ্ট করা এবং সার্ভারের পরিচয় যাচাই করা হয়েছে</string>
+    <string name="seal_id_checked_hint">রিয়েলিটি, যাচাইকৃত টিএলএস, ওয়্যারগার্ড অথবা আধুনিক সংকেতলিপিসহ শ্যাডোসকস।</string>
+    <string name="seal_id_unchecked">এনক্রিপ্ট করা, তবে সার্ভারের পরিচয় যাচাই করা হয়নি</string>
+    <string name="seal_id_unchecked_hint">পথের মধ্যে কেউ অন্য সনদ দেখাতে পারে। অ্যাপ নিজে থেকেই যাচাইকৃত সার্ভার বেছে নেয়।</string>
+    <string name="seal_guard_line">প্রথম সার্ভার আপনার দেখা সাইটগুলো দেখে না</string>
+    <string name="seal_guard_line_hint">তথ্য Cloudflare WARP দিয়ে যায়, তাই প্রথম সার্ভার পৃষ্ঠা পড়তে বা বদলাতে পারে না।</string>
+    <string name="seal_checked_only">শুধু যাচাইকৃত পরিচয়সহ</string>
+    <string name="seal_checked_only_hint">সার্ভারের সংখ্যা কম</string>
+</resources>

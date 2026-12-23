@@ -40,6 +40,11 @@ public final class Rotate {
         return (int) ((remainingMs + MINUTE_MS - 1L) / MINUTE_MS);
     }
 
+    /** Sleep the full interval when no screen displays minutes left; tick every minute while visible. */
+    public static long nextTickDelayMs(long remainingMs, boolean uiVisible) {
+        return Math.max(250L, uiVisible ? Math.min(remainingMs, MINUTE_MS) : remainingMs);
+    }
+
     public static String summary(int minutes) {
         int n = normalize(minutes);
         return n == OFF ? Lang.t("rotate_off") : Lang.t("rotate_every", n);

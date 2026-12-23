@@ -101,7 +101,7 @@ public final class ReserveKeeper {
             notifyChanged();
             return null;
         }
-        if (Shield.doubled(context)) return "closed_two_servers";
+        if (Shield.doubled(context) && !Shield.sealed(context)) return "closed_two_servers";
         if (AutoRun.view().running()) return "error_busy";
         if (!AutoRun.strangers(context)) return "error_generic";
         String link = Look.link(context);
@@ -201,7 +201,7 @@ public final class ReserveKeeper {
     /** Called often on the main thread, for example with every message of the core. */
     public static void consider(Context context) {
         long now = SystemClock.elapsedRealtime();
-        if (now < next || turn != null || Shield.doubled(context)) return; // the test would tell second servers who is here
+        if (now < next || turn != null || Shield.doubled(context) && !Shield.sealed(context)) return; // the test would tell second servers who is here
         PowerManager power = context.getSystemService(PowerManager.class);
         if (power != null && !power.isInteractive()) return;
         next = now + 60_000;

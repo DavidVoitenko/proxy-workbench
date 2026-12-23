@@ -24,6 +24,6 @@ final class SupportScreen extends Screen {
         android.widget.TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
         about.setGravity(Gravity.START);
         about.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
-        about.setPadding(0, p.dp(16), 0, 0);
+        about.setPadding(0, p.dp(4), 0, 0);
     }
 }

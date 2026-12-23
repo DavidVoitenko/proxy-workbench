@@ -23,7 +23,7 @@ from proxy_workbench.network import pace
 from ..diagnosis import blocked_sites, diagnose_net
 from ..connection import controller
 from ..nodes.model import Node, UnblockError, host
-from ..nodes.profile import encrypted
+from ..nodes.profile import encrypted, proven
 from .jobs import Reported, blocking, job
 
 
@@ -555,18 +555,42 @@ class Sites:
         better = [node for node in good if self._behind.get(node.key) is not False or node.key[:16] in stars]
         # The core takes the fastest of those it gets, so the lesser ones go along only when there is no choice.
         found = better if len(better) >= min(FEW, want) else good
+        if settings.get('checked_only'):
+            local_tools = {tool.node.key for tool in list(self._service.tools.values()) if tool.node is not None}
+            checked = [node for node in found if proven(node) or node.key in local_tools]
+            if not checked:
+                raise Reported('sites_not_open', None)
+            found = checked
+        checked = [node for node in found if proven(node)]
+        unchecked = [node for node in found if not proven(node)]
+        if checked and unchecked:
+            checks = {entry.node.key: entry.check for entry, _ in self._service.entries()}
+            def delay_of(node):
+                row = checks.get(node.key)
+                return row['delay'] if row and row.get('ok') and type(row.get('delay')) is int else None
+            c_delays = [d for d in (delay_of(n) for n in checked) if d is not None]
+            u_delays = [d for d in (delay_of(n) for n in unchecked) if d is not None]
+            if not (c_delays and u_delays and min(u_delays) + controller.UNVERIFIED_PENALTY_MS < min(c_delays)):
+                found = checked
+            else:
+                found = sorted(found, key=lambda node: ((delay_of(node) or 0) + (0 if proven(node) else controller.UNVERIFIED_PENALTY_MS),
+                                                        not proven(node), order[node.key]))
         # Spread public nodes of similar speed using this device's seed while keeping stars, pinned and own exact.
         if self._delays:
             from ..nodes import spread
             seed = self._service.spread_seed()
+
+            def worth(node):
+                return self._delays[node.key] + (0 if proven(node) else controller.UNVERIFIED_PENALTY_MS)
+
             fixed = [node for node in found if node.source == 'personal' or node.key[:16] in stars or node.key[:16] == chosen]
             public_front = [node for node in found if node not in fixed and self._behind.get(node.key) is not False and node.key in self._delays]
             public_back = [node for node in found if node not in fixed and self._behind.get(node.key) is False and node.key in self._delays]
             public_rest = [node for node in found if node not in fixed and node.key not in self._delays]
             found = [
                 *fixed,
-                *spread.order_by_speed(public_front, lambda node: self._delays[node.key], lambda node: node.key, seed),
-                *spread.order_by_speed(public_back, lambda node: self._delays[node.key], lambda node: node.key, seed),
+                *spread.order_by_speed(public_front, worth, lambda node: node.key, seed),
+                *spread.order_by_speed(public_back, worth, lambda node: node.key, seed),
                 *public_rest,
             ]
         # A stranger's server without a proof of its own could be anybody on the way. It is for want of another one.

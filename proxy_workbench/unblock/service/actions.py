@@ -211,7 +211,7 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
                  direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None),
-                 shield=(str, None), entry_country=(str, None), own_place=(str, None))
+                 shield=(str, None), entry_country=(str, None), own_place=(str, None), checked_only=(bool, None))
 
 
 @action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
@@ -289,14 +289,14 @@ def tell(service, before):
     """A search looks for something else now. What may be open does not depend on this, see `service_promise`."""
     now, auto = service.options(), service.auto
     # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
-    names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
+    names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp', 'checked_only') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
     if before['allow_public'] and not now['allow_public']:
         service.jobs.cancel_all('countries_more')
         if service._lists is not None:
             service._lists._found.clear()
-    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public')):
+    if any(now[name] != before[name] for name in ('avoid_countries', 'allow_public', 'checked_only')):
         service.connection.look_again()         # Away from there, or back when nothing else has worked.
 
 

@@ -7,6 +7,7 @@ import ipaddress
 import re
 import socket
 from urllib.parse import urljoin, urlsplit
+import zlib
 
 import httpx
 
@@ -162,6 +163,8 @@ async def _source_stream(client, url, allow_private=False, headers=None):
     # the conditional headers travel with the very first request of a source
     # whose validators were stored by the previous fetch.
     request_headers = dict(headers or {})
+    if not any(key.lower() == 'accept-encoding' for key in request_headers):
+        request_headers['Accept-Encoding'] = 'gzip, deflate'
     if address is None:
         async with client.stream('GET', url, headers=request_headers) as response:
             yield response
@@ -221,6 +224,72 @@ def _collection_body_budget(budget, size, *, declared=False):
         budget['bytes'] += size
 
 
+async def _iter_decoded_chunks(response, max_bytes, *, keep_prefix=False):
+    """Yield decoded response chunks without letting compressed bodies inflate unbounded."""
+    if not hasattr(response, 'aiter_raw'):
+        async for chunk in response.aiter_bytes():
+            yield chunk
+        return
+    if hasattr(response, '_content'):
+        content = response._content
+        if content:
+            limit_total = max(0, max_bytes) + 1
+            for offset in range(0, min(len(content), limit_total), 65536):
+                yield content[offset:min(offset + 65536, limit_total)]
+        return
+    encoding = (response.headers.get('content-encoding') or '').strip().lower()
+    tokens = [token.strip() for token in encoding.split(',')
+              if token.strip() and token.strip() != 'identity']
+    if not tokens:
+        async for raw_chunk in response.aiter_raw():
+            if raw_chunk:
+                yield raw_chunk
+        return
+    if len(tokens) != 1 or tokens[0] not in ('gzip', 'x-gzip', 'deflate'):
+        raise SourceFetchError('SOURCE_UNSUPPORTED_ENCODING')
+    token = tokens[0]
+    wbits = (zlib.MAX_WBITS | 16) if token in ('gzip', 'x-gzip') else zlib.MAX_WBITS
+    decoder = zlib.decompressobj(wbits)
+    tried_raw_deflate = token != 'deflate'
+    first_chunk = True
+    emitted = 0
+    limit_total = max(0, max_bytes) + 1
+    try:
+        async for raw_chunk in response.aiter_raw():
+            if not raw_chunk:
+                continue
+            data = raw_chunk
+            while data:
+                step = max(1, min(65536, limit_total - emitted))
+                try:
+                    out = decoder.decompress(data, step)
+                except zlib.error:
+                    if first_chunk and not tried_raw_deflate:
+                        tried_raw_deflate = True
+                        decoder = zlib.decompressobj(-zlib.MAX_WBITS)
+                        out = decoder.decompress(data, step)
+                    else:
+                        raise
+                first_chunk = False
+                if out:
+                    emitted += len(out)
+                    yield out
+                    if emitted >= limit_total:
+                        return
+                data = decoder.unconsumed_tail
+        while emitted < limit_total:
+            step = max(1, min(65536, limit_total - emitted))
+            out = decoder.flush(step)
+            if not out:
+                break
+            emitted += len(out)
+            yield out
+    except zlib.error as exc:
+        if not keep_prefix:
+            raise SourceFetchError('SOURCE_BAD_ENCODING') from exc
+        raise httpx.DecodingError(str(exc), request=getattr(response, 'request', None)) from exc
+
+
 async def _read_bounded_body(response, budget, max_bytes, *, keep_prefix=False, collection_budget=None):
     """Read a body within budget.
 
@@ -247,7 +316,7 @@ async def _read_bounded_body(response, budget, max_bytes, *, keep_prefix=False, 
         full = True
     body = bytearray()
     try:
-        async for chunk in response.aiter_bytes():
+        async for chunk in _iter_decoded_chunks(response, remaining, keep_prefix=keep_prefix):
             _collection_body_budget(collection_budget, len(chunk))
             if len(chunk) > remaining:
                 if not keep_prefix:
@@ -291,7 +360,7 @@ async def _read_bounded_lines(response, budget, max_bytes, max_line_bytes, on_li
         truncated = True
         full = True
     pending = bytearray()
-    chunks = response.aiter_bytes()
+    chunks = _iter_decoded_chunks(response, remaining, keep_prefix=keep_prefix)
     try:
         async for chunk in chunks:
             _collection_body_budget(collection_budget, len(chunk))

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Yopiq</string>
+    <string name="seal_hint">Bepul server va uning ortidagi Cloudflare tarmog‘i. Server egasi qaysi saytlarni ochishingizni ko‘rmaydi, Cloudflare esa manzilingizni ko‘rmaydi.</string>
+    <string name="seal_kind">Yopiq</string>
+    <string name="seal_finding">Yopiq yo‘l qidirilmoqda</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Yopiq yo‘l ishlayapti. Chiqish mamlakati hali tasdiqlanmadi.</string>
+    <string name="seal_other">Boshqa birinchi server</string>
+    <string name="seal_who_title">Kim nimani ko‘radi</string>
+    <string name="seal_who_one">Server manzilingiz va ochgan saytlaringizni ko‘radi. Saytlar serverni ko‘radi.</string>
+    <string name="seal_who_sealed">Birinchi server manzilingizni ko‘radi, saytlarni emas. Cloudflare saytlar va birinchi serverni ko‘radi, manzilingizni emas. Saytlar Cloudflare’ni ko‘radi.</string>
+    <string name="seal_who_two">Birinchi server manzilingizni ko‘radi, saytlarni emas. Ikkinchi server saytlar va birinchi serverni ko‘radi, manzilingizni emas. Saytlar ikkinchi serverni ko‘radi.</string>
+    <string name="seal_limits">Bitta serverdan sekinroq, chunki ma’lumotlar ikkala serverdan o‘tadi. Cloudflare ochgan saytlaringizni ko‘radigan kompaniya. Ayrim saytlar WARP manzillarini qabul qilmaydi yoki ko‘proq tekshiruv so‘raydi. Internet provayderingiz VPN ishlatayotganingizni baribir ko‘radi. Hisobingizga kirsangiz, sayt sizni taniydi.</string>
+    <string name="seal_exit_note">Cloudflare chiqish nuqtasini birinchi server yaqinidan tanlaydi. Bosh sahifada ko‘rsatilgan mamlakatni saytlar ko‘radi.</string>
+    <string name="seal_need_others">Bepul serverlarni boshqa odamlar yuritadi. Yopiq himoyada birinchi server manzilingizni, uning ortidagi Cloudflare esa saytlarni ko‘radi.</string>
+    <string name="seal_warp_consent">Yopiq himoyani yoqish uchun avval Cloudflare shartlarini qabul qiling. Cloudflare manzilingizni ko‘rmasligi uchun qurilmangiz server orqali ro‘yxatdan o‘tkaziladi.</string>
+    <string name="seal_direct_reg">WARP ro‘yxatdan o‘tishingiz avval bevosita yaratilgan, shuning uchun Cloudflare uni manzilingiz bilan birga ko‘rgan. Uni o‘chirib, server orqali qayta ro‘yxatdan o‘ting.</string>
+    <string name="seal_reregister">Server orqali qayta ro‘yxatdan o‘tish</string>
+    <string name="seal_reregistered">Server orqali yangi ro‘yxatdan o‘tish yaratildi.</string>
+    <string name="seal_reregister_fail">Hozir server orqali ro‘yxatdan o‘tib bo‘lmadi. Keyinroq urinib ko‘ring.</string>
+    <string name="seal_all_sites">Yopiq himoyada barcha saytlar VPN orqali ochiladi. Faqat bloklangan saytlarni yo‘naltirish uchun avval Oddiy himoyani tanlang.</string>
+    <string name="seal_only_sealed">Yopiq himoya faqat ortida Cloudflare bo‘lgan server orqali ishlaydi. Avval Oddiy himoyani tanlang.</string>
+    <string name="seal_games">Yopiq himoya yoqilganida ishlamaydi.</string>
+    <string name="seal_no_pair">Hozir yopiq yo‘l topilmadi. Bitta server orqali ulanasizmi?</string>
+    <string name="seal_no_pair_closed">Hozir yopiq yo‘l topilmadi. Manzilingizni doim yashirishni tanlagansiz, shu bois kuchsizroq yo‘l ishlatilmaydi.</string>
+    <string name="seal_id_checked">Serverga yo‘l shifrlangan, serverning haqiqiyligi tekshirilgan</string>
+    <string name="seal_id_checked_hint">Reality, tekshirilgan TLS, WireGuard yoki zamonaviy shifrli Shadowsocks.</string>
+    <string name="seal_id_unchecked">Shifrlangan, ammo serverning haqiqiyligi tekshirilmagan</string>
+    <string name="seal_id_unchecked_hint">Yo‘lda kimdir boshqa sertifikat ko‘rsatishi mumkin. Ilova tekshirilgan serverlarni avtomatik tanlaydi.</string>
+    <string name="seal_guard_line">Birinchi server saytlaringizni ko‘rmaydi</string>
+    <string name="seal_guard_line_hint">Ma’lumotlar Cloudflare WARP orqali o‘tadi, shu bois birinchi server sahifalarni o‘qiy yoki o‘zgartira olmaydi.</string>
+    <string name="seal_checked_only">Faqat haqiqiyligi tekshirilgan server bilan</string>
+    <string name="seal_checked_only_hint">Serverlar soni kamroq</string>
+</resources>

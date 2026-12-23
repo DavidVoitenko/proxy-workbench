@@ -66,9 +66,12 @@ import org.proxyworkbench.vpn.session.VpnRequest;
 import org.proxyworkbench.vpn.state.Crash;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Locales;
+import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Problem;
+import org.proxyworkbench.vpn.ui.Haptics;
 import org.proxyworkbench.vpn.ui.Navigation;
 import org.proxyworkbench.vpn.ui.Parts;
+import org.proxyworkbench.vpn.ui.QuietScene;
 import org.proxyworkbench.vpn.ui.Remote;
 import org.proxyworkbench.vpn.ui.Sheet;
 import org.proxyworkbench.vpn.ui.Theme;
@@ -132,6 +135,7 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         else root.setSystemUiVisibility(root.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         setContentView(root);
+        getWindow().setBackgroundDrawable(null); // root paints the opaque backdrop; avoid a full-screen overdraw layer
         load();
         stack.add(new HomeScreen());
         ArrayList<String> pages = state == null ? null : state.getStringArrayList("pages");
@@ -213,6 +217,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         TunnelService.changed = onChanged;
+        TunnelService.syncRotate();
         TunnelService.look();
         ReserveKeeper.consider(this);
         Known.preload(this);
@@ -297,7 +302,7 @@ public final class MainActivity extends Activity {
             ((android.view.ViewGroup) root.getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
             View behind = root.getChildAt(0);
             if (Ui.motion()) behind.animate().scaleX(.964f).scaleY(.964f).translationY(ui.dp(6))
-                .setInterpolator(Ui.EASE).setDuration(220).start();
+                .setInterpolator(Ui.EASE).setDuration(200).start();
             sheet = new Sheet(this, ui, page);
             root.addView(sheet);
             cover();
@@ -338,13 +343,14 @@ public final class MainActivity extends Activity {
             place.leftMargin = place.rightMargin = ui.dp(16);
         }
         screen.build();
+        if (!overlay && destination < 0) addQuietScene(screen, page);
         if (typing) Parts.pictures(page, false);
         if (animate && overlay) sheet.present();
         if (animate && !overlay && !closing) {
             if (destination >= 0 && previous >= 0 && Ui.motion()) {
                 page.setAlpha(.2f);
                 page.setTranslationX(ui.dp(32) * ((previous > destination) == ui.rtl() ? 1 : -1));
-                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(220).start();
+                page.animate().translationX(0).alpha(1).setInterpolator(Ui.EASE).setDuration(200).start();
             } else ui.enter(page,0,true);
         }
         page.setAccessibilityPaneTitle(screen.title());
@@ -362,6 +368,20 @@ public final class MainActivity extends Activity {
         whole.setMargins(-root.getPaddingLeft(), -root.getPaddingTop(), -root.getPaddingRight(), -root.getPaddingBottom());
         sheet.setLayoutParams(whole);
         sheet.foot(root.getPaddingBottom());
+    }
+
+    /** Adds a faded static scene at the bottom of short sub-pages when no spacer already claims the height. */
+    private void addQuietScene(Screen screen, LinearLayout page) {
+        String art = Polish.quietArt(screen.getClass().getSimpleName());
+        if (art == null) return;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            View child = page.getChildAt(i);
+            if (child instanceof QuietScene) return;
+            android.view.ViewGroup.LayoutParams lp = child.getLayoutParams();
+            if (lp instanceof LinearLayout.LayoutParams && ((LinearLayout.LayoutParams) lp).weight > 0f) return;
+        }
+        QuietScene scene = new QuietScene(ui, art);
+        page.addView(scene, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     /** The main page has a sky of its own, or takes it away again. */
@@ -403,6 +423,7 @@ public final class MainActivity extends Activity {
         message = text;
         tone = color;
         ui.tell(banner, text, color);
+        if (color == Ui.BAD && !text.isEmpty()) Haptics.error(banner);
         if (!text.isEmpty()) {
             if (Ui.motion()) scroll.smoothScrollTo(0, 0);
             else scroll.scrollTo(0, 0);

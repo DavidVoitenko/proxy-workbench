@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Жабық</string>
+    <string name="seal_hint">Тегін сервер және оның артындағы Cloudflare желісі. Сервер иесі қай сайттарды ашатыныңызды көрмейді, ал Cloudflare мекенжайыңызды көрмейді.</string>
+    <string name="seal_kind">Жабық</string>
+    <string name="seal_finding">Жабық жол ізделуде</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Жабық жол жұмыс істеп тұр. Шығу елі әлі расталмады.</string>
+    <string name="seal_other">Басқа бірінші сервер</string>
+    <string name="seal_who_title">Кім нені көреді</string>
+    <string name="seal_who_one">Сервер мекенжайыңыз бен ашқан сайттарыңызды көреді. Сайттар серверді көреді.</string>
+    <string name="seal_who_sealed">Бірінші сервер мекенжайыңызды көреді, сайттарды көрмейді. Cloudflare сайттар мен бірінші серверді көреді, мекенжайыңызды көрмейді. Сайттар Cloudflare-ды көреді.</string>
+    <string name="seal_who_two">Бірінші сервер мекенжайыңызды көреді, сайттарды көрмейді. Екінші сервер сайттар мен бірінші серверді көреді, мекенжайыңызды көрмейді. Сайттар екінші серверді көреді.</string>
+    <string name="seal_limits">Бір серверден баяуырақ, себебі трафик екі сервер арқылы өтеді. Cloudflare — ашқан сайттарыңызды көретін бір компания. Кей сайттар WARP мекенжайларын қабылдамайды немесе қосымша тексеруді сұрайды. Провайдеріңіз VPN қолданып отырғаныңызды бәрібір көреді. Аккаунтқа кірсеңіз, сайт сізді таниды.</string>
+    <string name="seal_exit_note">Cloudflare шығу нүктесін бірінші серверге жақын жерден таңдайды. Басты бетте сайттар көретін ел көрсетілген.</string>
+    <string name="seal_need_others">Тегін серверлерді басқа адамдар басқарады. Жабық қорғаныста бірінші сервер мекенжайыңызды, ал оның артындағы Cloudflare сайттарды көреді.</string>
+    <string name="seal_warp_consent">Жабық қорғанысты қосу үшін алдымен Cloudflare шарттарын қабылдаңыз. Cloudflare мекенжайыңызды көрмеуі үшін құрылғы сервер арқылы тіркеледі.</string>
+    <string name="seal_direct_reg">WARP тіркеуіңіз бұрын тікелей жасалғандықтан, Cloudflare оны мекенжайыңызбен бірге көрді. Тіркеуді өшіріп, сервер арқылы қайта тіркеліңіз.</string>
+    <string name="seal_reregister">Сервер арқылы қайта тіркелу</string>
+    <string name="seal_reregistered">Сервер арқылы жаңа тіркеу жасалды.</string>
+    <string name="seal_reregister_fail">Қазір сервер арқылы тіркелу мүмкін болмады. Кейінірек қайталап көріңіз.</string>
+    <string name="seal_all_sites">Жабық қорғаныста барлық сайт VPN арқылы өтеді. Тек бұғатталған сайттарды бағыттау үшін алдымен қалыпты қорғанысты таңдаңыз.</string>
+    <string name="seal_only_sealed">Жабық қорғаныс тек артында Cloudflare бар серверді қолданады. Алдымен қалыпты қорғанысты таңдаңыз.</string>
+    <string name="seal_games">Жабық қорғаныс қосулы кезде қолжетімсіз.</string>
+    <string name="seal_no_pair">Қазір жабық жол табылмады. Бір сервер арқылы қосыласыз ба?</string>
+    <string name="seal_no_pair_closed">Қазір жабық жол табылмады. Мекенжайды үнемі жасыруды таңдадыңыз, сондықтан әлсіздеу жол қолданылмайды.</string>
+    <string name="seal_id_checked">Серверге дейінгі жол шифрланған, сервердің түпнұсқалығы тексерілген</string>
+    <string name="seal_id_checked_hint">Reality, тексерілген TLS, WireGuard немесе заманауи шифры бар Shadowsocks.</string>
+    <string name="seal_id_unchecked">Шифрланған, бірақ сервердің түпнұсқалығы тексерілмеген</string>
+    <string name="seal_id_unchecked_hint">Жолдағы біреу басқа сертификат көрсете алады. Қолданба тексерілген серверлерді автоматты түрде таңдайды.</string>
+    <string name="seal_guard_line">Бірінші сервер сайттарыңызды көрмейді</string>
+    <string name="seal_guard_line_hint">Трафик Cloudflare WARP арқылы өтеді, сондықтан бірінші сервер беттерді оқи да, өзгерте де алмайды.</string>
+    <string name="seal_checked_only">Тек тексерілген сервер</string>
+    <string name="seal_checked_only_hint">Сервер саны азаяды</string>
+</resources>

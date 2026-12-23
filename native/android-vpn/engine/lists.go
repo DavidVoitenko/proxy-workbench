@@ -406,19 +406,57 @@ func (t *gatherTask) load(ctx context.Context, hosts *hosts, dial dialing, addre
 
 // liveNode finds the fastest server of the request that answers. Nil when none does.
 func (r openRequest) liveNode() dialing {
-	_, proxies, _ := r.prepare(-1)
-	if len(proxies) == 0 {
+	ways, _ := r.liveNodes(1)
+	if len(ways) == 0 {
 		return nil
 	}
-	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, 1, func([]tested) {})
-	best := -1
-	for i, row := range rows {
-		if row.delay > 0 && (best < 0 || row.delay < rows[best].delay) {
-			best = i
+	return ways[0]
+}
+
+// liveNodes returns up to limit working servers from r.Nodes, preferring verified servers within a 300 ms margin.
+func (r openRequest) liveNodes(limit int) ([]dialing, func()) {
+	nodes, proxies, _ := r.prepare(-1)
+	if len(proxies) == 0 {
+		return nil, func() {}
+	}
+	rows := survey(context.Background(), nodeTimeout, proxies, func(int) string { return testURL }, max(1, limit), func([]tested) {})
+	good := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay <= 0 })
+	slices.SortStableFunc(good, func(a, b tested) int {
+		ua, ub := nodeUnverified(nodes[a.at]), nodeUnverified(nodes[b.at])
+		da, db := a.delay, b.delay
+		if ua {
+			da += 300
+		}
+		if ub {
+			db += 300
+		}
+		if da != db {
+			return da - db
+		}
+		if ua != ub {
+			if ua {
+				return 1
+			}
+			return -1
+		}
+		return a.delay - b.delay
+	})
+	selected := map[int]bool{}
+	ways := make([]dialing, 0, min(limit, len(good)))
+	for _, row := range good[:min(limit, len(good))] {
+		selected[row.at] = true
+		ways = append(ways, via(C.ProxyAdapter(proxies[row.at])))
+	}
+	for at, proxy := range proxies {
+		if !selected[at] {
+			proxy.Close()
 		}
 	}
-	if best < 0 {
-		return nil
+	return ways, func() {
+		for at := range selected {
+			if proxy := proxies[at]; proxy != nil {
+				proxy.Close()
+			}
+		}
 	}
-	return via(C.ProxyAdapter(proxies[rows[best].at]))
 }

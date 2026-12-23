@@ -14,9 +14,9 @@ Copyright (c) 2026 Davyd Voitenko and Proxy Workbench contributors.
 - The Android app in [native/android-vpn](native/android-vpn) stays under `GPL-3.0-only` ([native/android-vpn/LICENSE](native/android-vpn/LICENSE)), because Mihomo is built into it.
 - [integrations/n8n](integrations/n8n), [integrations/home-assistant](integrations/home-assistant), and code examples and integration recipes in [examples](examples) and [integrations](integrations) stay under the MIT License so anyone can copy and use them.
 
-## Closed or paid products
+## Selling
 
-If you want to use the code in a closed or paid product, ask the author, Davyd Voitenko ([DavidVoitenko](https://github.com/DavidVoitenko)), for separate written permission through GitHub ([Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)).
+You may sell the program and your own version of it without asking anybody, as long as everybody who gets your version, or uses it over a network, can also get its complete source under the same license.
 
 ## Name, logo and earlier contributions
 
@@ -39,9 +39,9 @@ If you want to use the code in a closed or paid product, ask the author, Davyd V
 - Приложение для Android в [native/android-vpn](native/android-vpn) остаётся под `GPL-3.0-only` ([native/android-vpn/LICENSE](native/android-vpn/LICENSE)), потому что внутри него движок Mihomo.
 - [integrations/n8n](integrations/n8n), [integrations/home-assistant](integrations/home-assistant), а также примеры кода и рецепты интеграций в [examples](examples) и [integrations](integrations) остаются под лицензией MIT, чтобы их мог копировать и использовать каждый.
 
-## Закрытые или платные продукты
+## Продажа
 
-Если вы хотите использовать код в закрытом или платном продукте, попросите у автора, Davyd Voitenko ([DavidVoitenko](https://github.com/DavidVoitenko)), отдельное письменное разрешение через GitHub ([Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)).
+Программу и свою версию на её основе можно продавать без разрешения, если каждый, кто получил вашу версию или пользуется ею по сети, может получить и весь её исходный код под той же лицензией.
 
 ## Название, логотип и прошлые правки
 

@@ -69,6 +69,39 @@
     }),
   ]);
 
+  const SUPPORTED_LANGS = Object.freeze([
+    'en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it',
+    'tr', 'ja', 'zh_CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko',
+  ]);
+
+  const RTL_LANGS = Object.freeze(['fa', 'ar']);
+
+  const LANG_OPTIONS = Object.freeze([
+    Object.freeze({ code: 'en', label: 'English', shortLabel: 'EN' }),
+    Object.freeze({ code: 'ru', label: 'Русский', shortLabel: 'RU' }),
+    Object.freeze({ code: 'uk', label: 'Українська', shortLabel: 'UK' }),
+    Object.freeze({ code: 'pl', label: 'Polski', shortLabel: 'PL' }),
+    Object.freeze({ code: 'de', label: 'Deutsch', shortLabel: 'DE' }),
+    Object.freeze({ code: 'fr', label: 'Français', shortLabel: 'FR' }),
+    Object.freeze({ code: 'es', label: 'Español', shortLabel: 'ES' }),
+    Object.freeze({ code: 'pt_BR', label: 'Português (Brasil)', shortLabel: 'PT-BR' }),
+    Object.freeze({ code: 'it', label: 'Italiano', shortLabel: 'IT' }),
+    Object.freeze({ code: 'tr', label: 'Türkçe', shortLabel: 'TR' }),
+    Object.freeze({ code: 'ja', label: '日本語', shortLabel: 'JA' }),
+    Object.freeze({ code: 'zh_CN', label: '简体中文', shortLabel: 'ZH-CN' }),
+    Object.freeze({ code: 'fa', label: 'فارسی', shortLabel: 'FA' }),
+    Object.freeze({ code: 'ar', label: 'العربية', shortLabel: 'AR' }),
+    Object.freeze({ code: 'hi', label: 'हिन्दी', shortLabel: 'HI' }),
+    Object.freeze({ code: 'id', label: 'Bahasa Indonesia', shortLabel: 'ID' }),
+    Object.freeze({ code: 'vi', label: 'Tiếng Việt', shortLabel: 'VI' }),
+    Object.freeze({ code: 'ko', label: '한국어', shortLabel: 'KO' }),
+  ]);
+
+  const SUPPORTED_LANG_SET = new Set(SUPPORTED_LANGS);
+  const LANG_OPTION_MAP = Object.freeze(
+    Object.fromEntries(LANG_OPTIONS.map((opt) => [opt.code, opt]))
+  );
+
   const DEFAULT_SETTINGS = Object.freeze({
     source: 'free',
     country: 'auto',
@@ -146,21 +179,81 @@
     };
   }
 
+  function normalizeLangPref(value) {
+    if (typeof value !== 'string') return 'auto';
+    const trimmed = value.trim();
+    if (!trimmed) return 'auto';
+    if (trimmed.toLowerCase() === 'auto') return 'auto';
+    return SUPPORTED_LANG_SET.has(trimmed) ? trimmed : 'auto';
+  }
+
+  function matchBrowserLang(rawTag) {
+    if (typeof rawTag !== 'string') return 'en';
+    const tag = rawTag.trim().replace(/_/g, '-').toLowerCase();
+    if (!tag) return 'en';
+    const parts = tag.split('-');
+    const primary = parts[0];
+    if (primary === 'pt') return 'pt_BR';
+    if (primary === 'zh') {
+      if (parts.length === 1 || parts.includes('hans') || parts.includes('cn') || parts.includes('sg')) {
+        return 'zh_CN';
+      }
+      return 'en';
+    }
+    if (primary === 'in' || primary === 'id') return 'id';
+    if (SUPPORTED_LANG_SET.has(primary)) return primary;
+    return 'en';
+  }
+
+  function resolveLang(pref, browserLang) {
+    const norm = normalizeLangPref(pref);
+    if (norm !== 'auto') return norm;
+    return matchBrowserLang(browserLang);
+  }
+
+  function toBcp47Lang(code) {
+    const norm = normalizeLangPref(code);
+    if (norm === 'auto') return 'en';
+    return norm.replace(/_/g, '-');
+  }
+
+  function isRtlLang(code) {
+    return RTL_LANGS.includes(normalizeLangPref(code));
+  }
+
+  function getLangOption(code) {
+    return LANG_OPTION_MAP[normalizeLangPref(code)] || LANG_OPTION_MAP.en;
+  }
+
   function getCountryName(code, lang) {
     const cc = String(code || '').toUpperCase();
     if (!/^[A-Z]{2}$/.test(cc)) return cc;
-    const normLang = String(lang || 'en').toLowerCase().startsWith('ru') ? 'ru' : 'en';
+    const bcp47 = lang ? toBcp47Lang(matchBrowserLang(lang)) : 'en';
     try {
       if (typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function') {
-        const display = new Intl.DisplayNames([normLang], { type: 'region' });
+        const display = new Intl.DisplayNames([bcp47], { type: 'region' });
         const name = display.of(cc);
         if (name && name !== cc) return name;
       }
     } catch (_) {
       // Fall back to static map below.
     }
-    const table = normLang === 'ru' ? COUNTRY_NAMES_RU : COUNTRY_NAMES_EN;
+    const table = bcp47.startsWith('ru') ? COUNTRY_NAMES_RU : COUNTRY_NAMES_EN;
     return table[cc] || cc;
+  }
+
+  function formatNumber(value, lang) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return String(value);
+    const bcp47 = lang ? toBcp47Lang(matchBrowserLang(lang)) : 'en';
+    try {
+      if (typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function') {
+        return new Intl.NumberFormat(bcp47).format(num);
+      }
+    } catch (_) {
+      // Fall back to plain string below.
+    }
+    return String(num);
   }
 
   function expandSiteDomains(presets, customSites) {
@@ -195,9 +288,19 @@
     DEFAULT_SETTINGS,
     COUNTRY_NAMES_EN,
     COUNTRY_NAMES_RU,
+    SUPPORTED_LANGS,
+    RTL_LANGS,
+    LANG_OPTIONS,
     STORAGE_KEYS,
     cloneDefaultSettings,
+    normalizeLangPref,
+    matchBrowserLang,
+    resolveLang,
+    toBcp47Lang,
+    isRtlLang,
+    getLangOption,
     getCountryName,
+    formatNumber,
     expandSiteDomains,
   };
 });

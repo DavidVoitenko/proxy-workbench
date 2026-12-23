@@ -7,13 +7,16 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
 import org.proxyworkbench.vpn.screens.keys.KeyScreen;
 import org.proxyworkbench.vpn.screens.keys.KeysScreen;
@@ -24,6 +27,7 @@ import org.proxyworkbench.vpn.servers.Flag;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.state.Lang;
 import org.proxyworkbench.vpn.state.Model;
+import org.proxyworkbench.vpn.state.Polish;
 import org.proxyworkbench.vpn.state.Trouble;
 import org.proxyworkbench.vpn.ui.Face;
 import org.proxyworkbench.vpn.ui.Flags;
@@ -39,9 +43,11 @@ public final class CountriesScreen extends Screen {
     private LinearLayout rows, sorts;
     private TextView status;
     private Runnable rest = () -> { };
+    private final Runnable filterTick = this::refresh;
     private EditText search;
     private String query = "", snapshot;
-    private boolean opened, appeared;
+    private boolean opened, appeared, touching, pendingRefresh;
+    private final Set<String> seenCodes = new HashSet<>();
     private String told;        // what decides the rows besides the news of a check
     private int kept;           // where the person was before a country was opened
 
@@ -51,13 +57,19 @@ public final class CountriesScreen extends Screen {
     @Override public void resumed() { kept = 0; }
 
     @Override public void paused() {
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rest = () -> { };
         super.paused();
     }
 
     @Override public void leave() {
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rest = () -> { };
         super.leave();
         kept = app.place();
@@ -90,17 +102,40 @@ public final class CountriesScreen extends Screen {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         sorts = ui.column(page);
         sorts();
-        if (rows != null) rows.removeCallbacks(rest);
+        if (rows != null) {
+            rows.removeCallbacks(rest);
+            rows.removeCallbacks(filterTick);
+        }
         rows = ui.column(page);
         rows.setClipChildren(false);
         snapshot = null;
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value,int a,int b,int c) { }
             @Override public void onTextChanged(CharSequence value,int a,int b,int c) { }
-            @Override public void afterTextChanged(Editable text) { query = text.toString(); refresh(); }
+            @Override public void afterTextChanged(Editable text) {
+                query = text.toString();
+                if (rows != null) {
+                    rows.removeCallbacks(filterTick);
+                    rows.postDelayed(filterTick, 120);
+                }
+            }
         });
-        // News that waited while the person was reading further down.
-        ((View) page.getParent()).setOnScrollChangeListener((view,x,y,oldX,oldY) -> { if (y==0 && oldY!=0) refresh(); });
+        // News that waited while the person was reading further down or touching the list.
+        View scroller = (View) page.getParent();
+        scroller.setOnScrollChangeListener((view,x,y,oldX,oldY) -> { if (y==0 && oldY!=0) refresh(); });
+        scroller.setOnTouchListener((view, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                touching = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                touching = false;
+                if (pendingRefresh) {
+                    pendingRefresh = false;
+                    page.post(this::refresh);
+                }
+            }
+            return false;
+        });
         if (!opened) {
             opened = true;
             Model.openCountries(app);
@@ -118,20 +153,28 @@ public final class CountriesScreen extends Screen {
         if (rows == null) return;
         List<Countries.Country> list = Model.countries(app);
         news(list);
+        Model.Now now = Model.now(app);
+        boolean connectedNow = now.state == Model.State.CONNECTED && now.country != null;
         String selected = Model.country(app);
+        String inUse = connectedNow ? now.country : selected;
         OpenNodes saved = app.state();
         int own = Model.ownServers(app);
-        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + Model.loading() + Model.others(app) + Model.order(app);
+        String asked = query + ':' + own + ':' + saved.picked + ':' + selected + ':' + (connectedNow ? now.country : "") + ':' + Model.loading() + Model.others(app) + Model.order(app);
         StringBuilder version = new StringBuilder(asked);
         for (Countries.Country item : list) version.append(':').append(item.code).append(item.own).append(detail(item)).append(item.speed());
         if (version.toString().equals(snapshot)) return;
         int prevY = app.place();
         boolean reading = snapshot!=null && prevY>0;
         // A check tells something new every second. Nobody wants the rows to move under a finger.
-        if (reading && asked.equals(told)) return;
+        if ((reading || touching) && asked.equals(told)) {
+            pendingRefresh = true;
+            return;
+        }
+        pendingRefresh = false;
         snapshot = version.toString();
         told = asked;
         rows.removeCallbacks(rest);
+        rows.removeCallbacks(filterTick);
         rows.removeAllViews();
         boolean empty = list.isEmpty() && own==0;
         search.setVisibility(empty ? View.GONE : View.VISIBLE);
@@ -139,9 +182,18 @@ public final class CountriesScreen extends Screen {
         sorts.setVisibility(empty ? View.GONE : View.VISIBLE);
         if (empty) {
             if (Model.loading()) {
-                ui.note(rows,Face.word("reading")).setGravity(Gravity.CENTER);
+                ui.space(rows, 24, 1f);
+                Parts.Ring ring = new Parts.Ring(p);
+                LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(p.dp(64), p.dp(64));
+                rp.gravity = Gravity.CENTER_HORIZONTAL;
+                rows.addView(ring, rp);
+                TextView readingText = ui.note(rows, Face.word("reading"));
+                readingText.setGravity(Gravity.CENTER);
+                readingText.setPadding(0, ui.dp(12), 0, 0);
+                ui.space(rows, 24, 2f);
                 return;
             }
+            ui.space(rows, 12, 1f);
             android.widget.ImageView picture = Parts.picture(ui,"empty");
             rows.addView(picture,new LinearLayout.LayoutParams(-1,ui.dp(ui.compact() || ui.low() ? 160 : 216)));
             Parts.fit(page,picture,ui.dp(96)); // the button below it must be in sight
@@ -157,9 +209,10 @@ public final class CountriesScreen extends Screen {
                 } else app.open(new AddScreen());
             });
             if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
+            ui.space(rows, 16, 2f);
             return;
         }
-        option(null,Face.word("fastest"),null,"",selected==null);
+        option(null,Face.word("fastest"),null,"",selected==null,false);
         String filter = query.trim().toLowerCase(Locale.ROOT);
         for (OpenNodes.Node node : saved.nodes) {
             if (saved.strangers.contains(node.key)) continue;
@@ -176,17 +229,24 @@ public final class CountriesScreen extends Screen {
             LinearLayout words = Face.words(ui,row);
             ui.type(words,label,18,600);
             String place = code == null ? Face.word("home_own") : Countries.name(code), pace = speed.word();
-            String detail = pace.isEmpty() ? place : place + " · " + pace;
+            String detail = !ui.large() || pace.isEmpty() ? place : place + " · " + pace;
             ui.type(words,detail,15,400).setTextColor(ui.muted());
+            if (!ui.large() && speed != Countries.Speed.UNKNOWN) {
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+                sp.setMarginStart(ui.dp(10));
+                row.addView(signalWithWord(ui, speed, false), sp);
+            }
             ui.arrow(row);
-            row.setContentDescription(Lang.join(label,detail));
+            row.setContentDescription(Lang.join(label, pace.isEmpty() ? place : place + " · " + pace));
         }
-        List<Countries.Country> found = Countries.filter(list,query);
+        List<Countries.Country> found = Polish.orderCountries(Countries.filter(list,query), inUse);
         if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==1) {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);
         }
-        add(found,0,reading || kept>0 ? found.size() : AT_ONCE); // a short page would lose its place
+        int target = Math.max(prevY, kept);
+        int initial = target > 0 ? Math.min(found.size(), Math.max(AT_ONCE, target / Math.max(1, ui.dp(Parts.ROW_MIN)) + AT_ONCE)) : AT_ONCE;
+        add(found,0,initial,connectedNow ? now.country : null); // restore scroll without building 200 rows in one frame
         if (kept>0) app.place(kept);
         else if (prevY>0) app.place(prevY);
         kept = 0;
@@ -242,25 +302,29 @@ public final class CountriesScreen extends Screen {
     }
 
     /** These rows now and the others with the next frames. */
-    private void add(List<Countries.Country> list,int from,int count) {
+    private void add(List<Countries.Country> list,int from,int count,String connectedCode) {
         int end = Math.min(list.size(),from+count);
         for (int i=from;i<end;i++) {
             Countries.Country item = list.get(i);
+            boolean isConnected = connectedCode != null && connectedCode.equals(item.code);
+            boolean pinnedFirst = i == 0 && (isConnected || item.chosen);
             Countries.Order order = Model.order(app);
-            if (order==Countries.Order.REGION && (i==0 || Countries.Region.of(list.get(i-1).code)!=Countries.Region.of(item.code) || list.get(i-1).own && !item.own)) {
+            if (!pinnedFirst && order==Countries.Order.REGION && (i==0 || (i==1 && (list.get(0).chosen || (connectedCode != null && connectedCode.equals(list.get(0).code))))
+                    || Countries.Region.of(list.get(i-1).code)!=Countries.Region.of(item.code) || list.get(i-1).own && !item.own)) {
                 TextView part = ui.type(rows,Face.word("region_" + Countries.Region.of(item.code).name().toLowerCase(Locale.ROOT)),17,700);
                 part.setPadding(0,ui.dp(24),0,ui.dp(8));
                 part.setAccessibilityHeading(true);
             }
-            if (order==Countries.Order.SPEED && !item.checked() && (i==0 || list.get(i-1).checked())) {
+            if (!pinnedFirst && order==Countries.Order.SPEED && !item.checked() && (i==0 || list.get(i-1).checked()
+                    || (i==1 && (list.get(0).chosen || (connectedCode != null && connectedCode.equals(list.get(0).code)))))) {
                 TextView part = ui.type(rows,Face.word("unchecked"),17,700);
                 part.setPadding(0,ui.dp(24),0,ui.dp(8));
                 part.setAccessibilityHeading(true);
                 ui.note(rows,Face.word("unchecked_hint")).setPadding(0,0,0,ui.dp(8));
             }
-            option(item);
+            option(item, isConnected);
         }
-        if (end<list.size()) rows.postOnAnimation(rest = () -> add(list,end,LATER));
+        if (end<list.size()) rows.postOnAnimation(rest = () -> add(list,end,LATER,connectedCode));
         else {
             if (Model.asked(app) && !Model.others(app)) ui.button(rows,Trouble.Help.ALLOW_OTHERS.text(),Ui.SECONDARY,this::allow);
             LinearLayout foot = p.column(rows);
@@ -283,11 +347,12 @@ public final class CountriesScreen extends Screen {
         });
     }
 
-    private void option(Countries.Country item) {
-        option(item.code,item.name(),item.checked() ? item.speed() : null,detail(item),item.chosen);
+    private void option(Countries.Country item, boolean connected) {
+        String sub = connected ? Lang.t("health_connected") : detail(item);
+        option(item.code,item.name(),item.checked() ? item.speed() : null,sub,item.chosen || connected,connected);
     }
 
-    private void option(String code,String name,Countries.Speed speed,String detail,boolean selected) {
+    private void option(String code,String name,Countries.Speed speed,String detail,boolean selected,boolean connected) {
         boolean auto = code == null;
         boolean small = ui.compact();
         LinearLayout row = ui.pane(rows,12,Parts.ROW_MIN,() -> {
@@ -298,7 +363,13 @@ public final class CountriesScreen extends Screen {
             Model.choose(app,null);
             if (app.top()==this) app.home("",Ui.IDLE);
         });
+        boolean newlyFound = code != null && appeared && !seenCodes.contains(code);
+        if (code != null) seenCodes.add(code);
         if (!appeared && rows.getChildCount()<=8) ui.enter(row,(rows.getChildCount()-1)*25,false);
+        else if (newlyFound && Ui.motion()) {
+            row.setAlpha(0f);
+            row.animate().alpha(1f).setDuration(180).setInterpolator(Ui.EASE).start();
+        }
         if (selected) Glass.apply(ui,row,Glass.SELECTED,Ui.RADIUS_CARD);
         row.setSelected(selected);
         int size = ui.dp(ui.large() ? 36 : Parts.TILE);
@@ -306,21 +377,46 @@ public final class CountriesScreen extends Screen {
         else Flags.add(row,ui,code,ui.large() ? 36 : Parts.TILE);
         LinearLayout text = Face.words(ui,row);
         ui.type(text,name,auto && !small ? 20 : 18,auto ? 700 : 600);
-        if (!detail.isEmpty()) ui.type(text,detail,15,400).setTextColor(selected ? ui.text() : ui.muted());
-        row.setContentDescription(auto ? Lang.join(name,detail) : speed != null ? Lang.join(name + ".",speed.word() + ".",detail) : Lang.join(name + ".",detail + ".",Face.word("unchecked")));
+        String line = ui.large() && speed != null && speed != Countries.Speed.UNKNOWN
+            ? (detail.isEmpty() ? speed.word() : detail + " · " + speed.word()) : detail;
+        if (!line.isEmpty()) ui.type(text,line,15,400).setTextColor(selected ? ui.text() : ui.muted());
+        row.setContentDescription(auto ? Lang.join(name,detail)
+            : speed != null ? Lang.join(name + ".",connected ? Lang.t("health_connected") + "." : "",speed.word() + ".",detail)
+            : Lang.join(name + ".",detail + ".",Face.word("unchecked")));
+        if (speed != null && speed != Countries.Speed.UNKNOWN && !ui.large()) {
+            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2,-2);
+            sp.setMarginStart(ui.dp(10));
+            row.addView(signalWithWord(ui,speed,selected),sp);
+        }
         if (selected) {
             View check = ui.image("complete",20,ui.dark ? 0xFF006442 : ui.good());
             check.setBackground(ui.box(0xFFFFFFFF,0,Parts.MARK / 2));
             int pad = ui.dp(4);
             check.setPadding(pad,pad,pad,pad);
             LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ui.dp(Parts.MARK),ui.dp(Parts.MARK));
-            cp.setMarginStart(ui.dp(12));
+            cp.setMarginStart(ui.dp(10));
             row.addView(check,cp);
-        } else if (speed != null) {
-            LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(32),ui.dp(24));
-            sp.setMarginStart(ui.dp(12));
-            row.addView(new Signal(ui,speed),sp);
-        } else if (!auto) ui.arrow(row);
+        } else if (!auto && (speed == null || speed == Countries.Speed.UNKNOWN)) ui.arrow(row);
+    }
+
+    static LinearLayout signalWithWord(Ui ui, Countries.Speed speed, boolean onSelected) {
+        LinearLayout col = new LinearLayout(ui.activity);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        col.addView(new Signal(ui, speed, onSelected), new LinearLayout.LayoutParams(ui.dp(32), ui.dp(20)));
+        String word = speed.word();
+        if (!word.isEmpty()) {
+            TextView label = new TextView(ui.activity);
+            label.setText(word);
+            label.setTextSize(12);
+            label.setSingleLine(true);
+            label.setIncludeFontPadding(false);
+            label.setPadding(0, ui.dp(2), 0, 0);
+            label.setTextColor(onSelected ? ui.text() : ui.muted());
+            col.addView(label, new LinearLayout.LayoutParams(-2, -2));
+        }
+        return col;
     }
 
     static final class Signal extends View {
@@ -334,24 +430,26 @@ public final class CountriesScreen extends Screen {
             this.ui = ui;
             this.onSelected = onSelected;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            bars = speed == Countries.Speed.FAST ? 4 : speed == Countries.Speed.NORMAL ? 2 :
-                speed == Countries.Speed.SLOW ? 1 : 0;
+            bars = Polish.signalBars(speed);
         }
         @Override protected void onDraw(Canvas c) {
             int active = onSelected ? (ui.dark ? 0xFFFFFFFF : 0xFF04694A) : ui.emerald();
             int inactive = onSelected ? active : (ui.dark ? 0xFF5D767A : 0xFF6F8F87);
             float stroke = Math.max(1f,ui.dp(1));
+            float h = getHeight();
+            float step = h / 4f;
+            float r = ui.dp(2);
             for (int i=0;i<4;i++) {
-                float left = ui.dp(i*9), top = ui.dp(18-6*i), right = ui.dp(i*9+5), bottom = getHeight();
+                float left = ui.dp(i*9), top = Math.max(0f, h - step * (i + 1)), right = ui.dp(i*9+5), bottom = h;
                 if (onSelected && i>=bars) {
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(stroke);
                     paint.setColor(inactive);
-                    c.drawRoundRect(left+stroke*.5f,top+stroke*.5f,right-stroke*.5f,bottom-stroke*.5f,ui.dp(2),ui.dp(2),paint);
+                    c.drawRoundRect(left+stroke*.5f,top+stroke*.5f,right-stroke*.5f,bottom-stroke*.5f,r,r,paint);
                 } else {
                     paint.setStyle(Paint.Style.FILL);
                     paint.setColor(i<bars ? active : inactive);
-                    c.drawRoundRect(left,top,right,bottom,ui.dp(2),ui.dp(2),paint);
+                    c.drawRoundRect(left,top,right,bottom,r,r,paint);
                 }
             }
         }

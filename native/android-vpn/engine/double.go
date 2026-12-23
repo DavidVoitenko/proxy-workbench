@@ -10,6 +10,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"maps"
@@ -56,20 +57,25 @@ var (
 
 // quest is a search for pairs. An empty one marks a session that may use nothing but pairs.
 type quest struct {
-	Entries, Exits []int  // positions that may come first and second, in the order to try them
-	Own            []int  // servers of the person, whose passwords are in no public list. Of a session: pairs with such a second one
-	Open           []int  // of a session: pairs whose first server is one of a stranger
-	From, To       string // the wanted countries, or empty
+	Entries, Exits []int        // positions that may come first and second, in the order to try them
+	Own            []int        // servers of the person, whose passwords are in no public list. Of a session: pairs with such a second one
+	Open           []int        // of a session: pairs whose first server is one of a stranger
+	From, To       string       // the wanted countries, or empty
+	Sealed         bool         // phone -> first server -> Cloudflare WARP -> site
+	Warp           *warpAccount // WARP registration for a sealed search
+	Good           []string     // previously working WARP endpoints, host:port
 }
 
 // couple is a pair that has carried a page. The countries are those that sites have seen behind each half.
 type couple struct {
-	First  int           `json:"first"`
-	Second int           `json:"second"`
-	MS     int           `json:"ms"`
-	From   string        `json:"from"`
-	To     string        `json:"to"`
-	whole  time.Duration // for a page and the 40 KB after it
+	First      int            `json:"first"`
+	Second     int            `json:"second"`
+	MS         int            `json:"ms"`
+	From       string         `json:"from"`
+	To         string         `json:"to"`
+	Node       map[string]any `json:"node,omitempty"` // inner WARP node when Sealed
+	whole      time.Duration  // for a page and the 40 KB after it
+	unverified bool
 }
 
 // half is one server that may take part.
@@ -324,6 +330,13 @@ func stayApart() {
 
 // paired makes a session of nothing but pairs, and closes the direct way to their second servers.
 func (r openRequest) paired() openRequest {
+	if r.Sealed {
+		if r.Double == nil {
+			r.Double = &quest{Sealed: true}
+		} else {
+			r.Double.Sealed = true
+		}
+	}
 	if r.Double == nil {
 		return r
 	}
@@ -347,7 +360,7 @@ func (r openRequest) outer(raw map[string]any, at int) (map[string]any, error) {
 	name := strconv.Itoa(at)
 	front, chained := raw[before].(map[string]any)
 	if !chained {
-		if r.Double != nil || raw[before] != nil {
+		if r.Double != nil || r.Sealed || raw[before] != nil {
 			return nil, errNode // a single server never takes the place of two
 		}
 		return clean(raw, "n"+name)
@@ -359,8 +372,21 @@ func (r openRequest) outer(raw map[string]any, at int) (map[string]any, error) {
 		return nil, err
 	}
 	first, err := clean(front, "v"+name)
+	if err != nil || !apart(halfOf(0, first, ""), halfOf(1, item, "")) {
+		return nil, errNode
+	}
+	if r.isSealed() {
+		dnsList, _ := item["dns"].([]any)
+		remoteDNS, _ := item["remote-dns-resolve"].(bool)
+		if item["type"] != "wireguard" || !remoteDNS || len(dnsList) == 0 {
+			return nil, errNode
+		}
+		item = strict(item)
+		item[before] = first
+		return item, nil
+	}
 	// The search has seen more than this, but a pair may also come from a file or from an earlier version.
-	if err != nil || !sealed(item, r.Double != nil && slices.Contains(r.Double.Own, at)) || !apart(halfOf(0, first, ""), halfOf(1, item, "")) {
+	if !sealed(item, r.Double != nil && slices.Contains(r.Double.Own, at)) {
 		return nil, errNode
 	}
 	item = strict(item)
@@ -400,10 +426,17 @@ func outboundOf(item map[string]any) (C.Proxy, error) {
 	if first.Type() == C.WireGuard {
 		first = woken{first}
 	}
+	if item["type"] == "wireguard" && !first.SupportUDP() {
+		first.Close()
+		return nil, errNode
+	}
 	second, err := linked(first, item)
 	if err != nil {
 		first.Close()
 		return nil, err
+	}
+	if second.Type() == C.WireGuard {
+		second = woken{second}
 	}
 	return pairedProxy{second, first}, nil
 }
@@ -506,11 +539,19 @@ func (s *search) place(h *half, dial dialing) bool {
 	return true
 }
 
+func doubleConcurrency(light bool) (firsts, per int) {
+	if light {
+		return 2, 4
+	}
+	return maxFirst, perFirst
+}
+
 // carry tests second servers through one first server until there are enough pairs or this one leads nowhere.
 func (s *search) carry(first *half) {
 	var lanes sync.WaitGroup
 	var vain atomic.Int32
-	for range perFirst {
+	_, per := doubleConcurrency(s.Light)
+	for range per {
 		lanes.Go(func() {
 			for s.ctx.Err() == nil && vain.Load() < fruitless {
 				second := s.next(first)
@@ -709,6 +750,10 @@ func (r openRequest) halves() (first, second []*half, refused [][2]int) {
 
 // seek answers a check with a quest. It tests first servers directly and second ones only through them.
 func (r openRequest) seek(conn io.Writer) {
+	if r.Double.Warp != nil {
+		r.seekSealed(conn)
+		return
+	}
 	first, second, refused := r.halves()
 	items := make([]map[string]any, len(second))
 	for i, h := range second {
@@ -774,9 +819,10 @@ func (r openRequest) seek(conn io.Writer) {
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
 	var enough <-chan time.Time
-	idle, running, waiting := make(chan struct{}, maxFirst+1), 0, []*half{}
+	firsts, _ := doubleConcurrency(r.Light)
+	idle, running, waiting := make(chan struct{}, firsts+1), 0, []*half{}
 	begin := func() {
-		for running < maxFirst && len(waiting) > 0 {
+		for running < firsts && len(waiting) > 0 {
 			h := waiting[0]
 			waiting = waiting[1:]
 			running++
@@ -849,7 +895,28 @@ func inOrder(ctx context.Context, speed pace, proxies map[int]C.Proxy, order []i
 // along only one pair. An answer says little about the speed, so the time of a longer download comes first.
 func chosenPairs(found []couple) []couple {
 	rest := slices.Clone(found)
-	slices.SortStableFunc(rest, func(a, b couple) int { return cmp.Or(cmp.Compare(a.whole, b.whole), cmp.Compare(a.MS, b.MS)) })
+	slices.SortStableFunc(rest, func(a, b couple) int {
+		if c := cmp.Compare(a.whole, b.whole); c != 0 {
+			return c
+		}
+		da, db := a.MS, b.MS
+		if a.unverified {
+			da += 300
+		}
+		if b.unverified {
+			db += 300
+		}
+		if c := cmp.Compare(da, db); c != 0 {
+			return c
+		}
+		if a.unverified != b.unverified {
+			if a.unverified {
+				return 1
+			}
+			return -1
+		}
+		return cmp.Compare(a.MS, b.MS)
+	})
 	var list, later []couple
 	for _, pair := range rest {
 		if slices.ContainsFunc(list, func(other couple) bool { return other.First == pair.First }) {
@@ -860,4 +927,291 @@ func chosenPairs(found []couple) []couple {
 	}
 	list = append(list, later...)
 	return list[:min(maxPairs, len(list))]
+}
+
+// seekSealed finds UDP-capable first servers that reach Cloudflare WARP cleanly and pass a warp=on trace proof.
+func (r openRequest) seekSealed(conn io.Writer) {
+	acct := r.Double.Warp
+	if acct == nil || !acct.valid() {
+		_, _ = conn.Write([]byte{'!'})
+		return
+	}
+	var first []*half
+	var refused [][2]int
+	used := map[int]bool{}
+	for _, at := range r.Double.Entries {
+		if used[at] || at < 0 || at >= len(r.Nodes) || r.Nodes[at][before] != nil {
+			continue
+		}
+		used[at] = true
+		item, err := clean(r.Nodes[at], "n"+strconv.Itoa(at))
+		if err != nil || r.CheckedOnly && nodeUnverified(item) {
+			refused = append(refused, [2]int{at, -1})
+			continue
+		}
+		label, _ := r.Nodes[at]["name"].(string)
+		h := halfOf(at, item, label)
+		h.own = slices.Contains(r.Double.Own, at)
+		h.proxy, err = adapter.ParseProxy(item)
+		if err != nil || !h.proxy.SupportUDP() {
+			if h.proxy != nil {
+				h.proxy.Close()
+			}
+			refused = append(refused, [2]int{at, -1})
+			continue
+		}
+		if h.proxy.Type() == C.WireGuard {
+			h.proxy = woken{h.proxy}
+		}
+		first = append(first, h)
+	}
+	places := acct.sealedPlaces(r.Double.Good, 8)
+	enclosedItems := make([]map[string]any, len(places))
+	for i, place := range places {
+		enclosedItems[i] = map[string]any{"server": place.Addr().String()}
+	}
+	enclose(enclosedItems)
+	if len(first) == 0 || len(places) == 0 {
+		view := report{Now: -1, Rows: slices.Clone(refused), Slow: r.Slow}
+		if view.send(conn) == nil {
+			_, _ = conn.Write([]byte{'!'})
+		}
+		return
+	}
+	ctx, stop := context.WithTimeout(context.Background(), questEnd)
+	defer stop()
+	s := &search{
+		openRequest: r,
+		ctx:         ctx,
+		tried:       map[[2]int]bool{},
+		tries:       map[int]int{},
+		taken:       map[int]bool{},
+		here:        make(chan *exit, 1),
+		found:       make(chan couple),
+	}
+	s.here <- nil // never contact Cloudflare directly during a sealed search
+	isCloudflare := func(ips []netip.Addr) bool {
+		return slices.ContainsFunc(ips, func(ip netip.Addr) bool {
+			ip = ip.Unmap()
+			return slices.ContainsFunc(frontRanges[0], func(p netip.Prefix) bool { return p.Contains(ip) })
+		})
+	}
+	proxies, ready, asking := map[int]C.Proxy{}, make(chan *half, len(first)+1), new(atomic.Int32)
+	order := make([]int, 0, len(first))
+	for _, h := range first {
+		order = append(order, h.at)
+		proxies[h.at] = answering{h.proxy, asking, func() {
+			if h.stands(ctx) && !isCloudflare(h.places) && s.place(h, via(h.proxy)) && !isCloudflare(h.places) && (r.Double.From == "" || r.Double.From == h.country) {
+				ready <- h
+			}
+		}}
+		defer h.proxy.Close()
+	}
+	speed := pace{parallel, 2 * parallel, nodeTimeout}
+	if r.Slow {
+		speed.lanes, speed.most = patient().lanes, patient().most
+	}
+	surveyed := make(chan struct{})
+	go func() {
+		defer close(surveyed)
+		told := map[int]bool{}
+		tell := func(rows []tested) {
+			for _, row := range rows {
+				if !told[row.at] {
+					told[row.at] = true
+					s.note(row.at, row.delay)
+				}
+			}
+		}
+		tell(inOrder(ctx, speed, proxies, order, tell))
+	}()
+	trySealed := func(h *half) *couple {
+		var chosenPlace netip.AddrPort
+		for i, place := range places {
+			if ctx.Err() != nil {
+				return nil
+			}
+			if i > 0 {
+				time.Sleep(warpPause)
+			}
+			if acct.shakeVia(ctx, h.proxy, place) {
+				chosenPlace = place
+				break
+			}
+		}
+		if !chosenPlace.IsValid() {
+			return nil
+		}
+		// Keep a 25 ms gap after any WireGuard handshake (both after shakeVia and after proxy use)
+		// because WireGuard rate-limits handshakes per peer (20 ms) and our probe rounds TAI64N down (~16.8 ms).
+		cool := func() bool {
+			select {
+			case <-time.After(25 * time.Millisecond):
+				return true
+			case <-ctx.Done():
+				return false
+			}
+		}
+		defer cool()
+		if !cool() {
+			return nil
+		}
+		mtu := sealedMTU(h.item)
+		buildInner := func(m int) (map[string]any, C.Proxy) {
+			raw := acct.sealedNode(chosenPlace, m)
+			encoded, err := json.Marshal(raw)
+			if err != nil {
+				return nil, nil
+			}
+			var decoded map[string]any
+			if json.Unmarshal(encoded, &decoded) != nil {
+				return nil, nil
+			}
+			item, err := clean(decoded, "n0")
+			if err != nil {
+				return nil, nil
+			}
+			if !apart(h, &half{at: -1, item: item, places: []netip.Addr{chosenPlace.Addr()}}) {
+				return nil, nil
+			}
+			p, err := linked(h.proxy, item)
+			if err != nil {
+				return nil, nil
+			}
+			return decoded, woken{p}
+		}
+		warpRaw, proxy := buildInner(mtu)
+		if proxy == nil {
+			return nil
+		}
+		delay, _ := measure(ctx, pairTime, proxy, testURL)
+		if delay == 0 {
+			proxy.Close()
+			return nil
+		}
+		found := seenTrace(via(proxy), traceURL, true)
+		if found == nil {
+			found = seenTrace(via(proxy), traceTwin, true)
+		}
+		if found == nil || !found.Warp || found.Country == "" || found.Country == "XX" || found.Country == "T1" {
+			proxy.Close()
+			return nil
+		}
+		exitIP, err := netip.ParseAddr(found.Address)
+		if err != nil || slices.ContainsFunc(h.places, func(p netip.Addr) bool { return p.Unmap() == exitIP.Unmap() }) {
+			proxy.Close()
+			return nil
+		}
+		if r.Double.To != "" && r.Double.To != found.Country {
+			proxy.Close()
+			return nil
+		}
+		measureWhole := func(p C.Proxy) time.Duration {
+			times := make([]time.Duration, len(siteURLs))
+			var wg sync.WaitGroup
+			for i, addr := range siteURLs {
+				wg.Go(func() { times[i] = carried(via(p), addr, pairTime) })
+			}
+			wg.Wait()
+			var best time.Duration
+			for _, elapsed := range times {
+				if elapsed > 0 && (best == 0 || elapsed < best) {
+					best = elapsed
+				}
+			}
+			return best
+		}
+		whole := measureWhole(proxy)
+		if whole == 0 && mtu > 1120 {
+			proxy.Close()
+			warpRaw, proxy = buildInner(1120)
+			if proxy == nil {
+				return nil
+			}
+			whole = measureWhole(proxy)
+		}
+		if whole == 0 {
+			proxy.Close()
+			return nil
+		}
+		if (len(s.Services) > 0 || s.Proof) && !s.serves(consult(via(proxy))) {
+			proxy.Close()
+			return nil
+		}
+		proxy.Close()
+		return &couple{
+			First:      h.at,
+			Second:     -1,
+			MS:         delay,
+			From:       h.country,
+			To:         found.Country,
+			Node:       warpRaw,
+			whole:      whole,
+			unverified: nodeUnverified(h.item),
+		}
+	}
+	var pairs []couple
+	send := func() error {
+		s.mu.Lock()
+		view := report{Now: -1, Rows: slices.Clone(refused), Slow: r.Slow}
+		for _, row := range s.rows {
+			view.Rows = append(view.Rows, [2]int{row.at, row.delay})
+		}
+		s.mu.Unlock()
+		view.Pairs = chosenPairs(pairs)
+		return view.send(conn)
+	}
+	tick := time.NewTicker(500 * time.Millisecond)
+	defer tick.Stop()
+	var enough <-chan time.Time
+	idle, running, waiting := make(chan struct{}, maxFirst+1), 0, []*half{}
+	begin := func() {
+		// One at a time: a WireGuard server answers only the last endpoint seen for a given device key.
+		for running < 1 && len(waiting) > 0 {
+			h := waiting[0]
+			waiting = waiting[1:]
+			running++
+			go func() {
+				defer func() { idle <- struct{}{} }()
+				if pair := trySealed(h); pair != nil {
+					select {
+					case s.found <- *pair:
+					case <-ctx.Done():
+					}
+				}
+			}()
+		}
+	}
+	over := false
+	for !over {
+		select {
+		case h := <-ready:
+			waiting = append(waiting, h)
+			begin()
+		case <-idle:
+			running--
+			begin()
+		case pair := <-s.found:
+			pairs = append(pairs, pair)
+			if len(pairs) == 1 {
+				enough = time.After(settling)
+			}
+			over = send() != nil || len(pairs) >= 2*maxPairs
+		case <-enough:
+			over = true
+		case <-tick.C:
+			over = send() != nil
+			select {
+			case <-surveyed:
+				over = over || asking.Load() == 0 && len(ready) == 0 && len(waiting) == 0 && running == 0
+			default:
+			}
+		case <-ctx.Done():
+			over = true
+		}
+	}
+	stop()
+	if send() == nil {
+		_, _ = conn.Write([]byte{map[bool]byte{true: '+', false: '!'}[len(pairs) > 0]})
+	}
 }

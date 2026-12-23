@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">جارٍ التحقق</string>
+    <string name="polish_opens_summary">مفتوح: %1$s من %2$s</string>
+    <string name="polish_was_place_vol">%1$s: %2$s، %3$s</string>
+    <string name="polish_was_place">%1$s: %2$s</string>
+    <string name="polish_was_vol">مدة الاتصال: %1$s، %2$s</string>
+    <string name="polish_was">مدة الاتصال: %1$s</string>
+    <string name="polish_under_min">أقل من دقيقة</string>
+    <string name="polish_min_one">%1$s دقيقة</string>
+    <string name="polish_min_few">%1$s دقائق</string>
+    <string name="polish_min_many">%1$s دقيقة</string>
+    <string name="polish_hour_one">%1$s ساعة</string>
+    <string name="polish_hour_few">%1$s ساعات</string>
+    <string name="polish_hour_many">%1$s ساعة</string>
+    <string name="polish_connect_again">اتصل مجددًا</string>
+    <string name="polish_connect_there">اتصل هناك مجددًا</string>
+</resources>

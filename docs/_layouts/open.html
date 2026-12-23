@@ -7,7 +7,7 @@ layout: base
   <section class="opening site-wrap">
     <h1>{{ p.heading }}</h1>
     <p class="lead">{% include text.html s=p.lead %}</p>
-    {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ f["open.link"] }}</a></p>
+    {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ f["open.link"] }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
   </section>
 
   <section class="site-wrap block" id="no-key" aria-labelledby="steps-title">
@@ -22,7 +22,7 @@ layout: base
       <figure>{% assign text = f["phone.alt_on"] %}{% include shot.html name="open/android-on" alt=text width="1080" height="2400" %}</figure>
     </div>
     <ul class="plain">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
-    {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a></p>
+    {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
   </section>
 
   <section class="site-wrap block" aria-labelledby="ways-title">
@@ -34,8 +34,8 @@ layout: base
         <div>
           <p>{% include text.html s=item.text %}</p>
           <p class="more">
-          {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}</a>{% endunless -%}
-          {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone</a>{% endunless %}{% endif -%}
+          {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+          {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}{% endif -%}
           </p>
         </div>
       </section>
@@ -53,8 +53,8 @@ layout: base
         <div>
           <p>{% include text.html s=item.text %}</p>
           <p class="more">
-          {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}</a>{% endunless -%}
-          {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone</a>{% endunless %}{% endif -%}
+          {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
+          {%- if item.also %}{% include link.html path=item.also %}{% unless url == "" %} <a href="{{ url }}">{{ t.common.guide }}: iPhone{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless %}{% endif -%}
           </p>
         </div>
       </section>
@@ -73,7 +73,7 @@ layout: base
         {%- endfor %}
       </tbody>
     </table>
-    {% include link.html path=p.why.path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.why.more }}</a></p>{% endunless %}
+    {% include link.html path=p.why.path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.why.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>{% endunless %}
   </section>
 
   <section class="site-wrap block" id="who" aria-labelledby="who-title">
@@ -97,7 +97,7 @@ layout: base
 
   {% include link.html path=p.stuck.path %}{% unless url == "" %}
   <section class="site-wrap block">
-    <div class="card"><h2>{{ p.stuck.heading }}</h2><p>{{ p.stuck.text }}</p><p><a class="button quiet" href="{{ url }}">{{ p.stuck.more }}</a></p></div>
+    <div class="card"><h2>{{ p.stuck.heading }}</h2><p>{{ p.stuck.text }}</p><p><a class="button quiet" href="{{ url }}">{{ p.stuck.more }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p></div>
   </section>
   {% endunless %}
 </main>

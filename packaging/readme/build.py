@@ -29,7 +29,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'packaging' / 'community')]
 from proxy_workbench.base.branding import PRODUCT_VERSION
 from proxy_workbench.delivery.release_provenance import asset_names
 from proxy_workbench.vpn.controller import PINNED_VERSION
-from proxy_workbench.workspace.yaml import loads_yaml
+from proxy_workbench.workspace.yaml import loads_own_texts
 from report_form import countries
 
 
@@ -64,7 +64,7 @@ BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@s
            'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
 BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone')
 #: GitHub does not close ** between a sign and a letter of these languages, so their bold words are written as HTML.
-NO_SPACES = ('ja', 'zh-CN')
+NO_SPACES = ('ja', 'zh-CN', 'fa', 'ar', 'hi', 'ko')
 SCRIPT = """```sh
 # {one}
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
@@ -100,7 +100,7 @@ def load(name, folder=HERE):
         pairs.extend(sorted({key for key in keys if keys.count(key) > 1}))
         return dict(items)
 
-    data = loads_yaml((folder / name).read_bytes(), object_pairs_hook=unique)
+    data = loads_own_texts((folder / name).read_bytes(), object_pairs_hook=unique)
     if pairs:
         raise ValueError(f'{name}: repeated {", ".join(pairs)}')
     return data
@@ -166,7 +166,7 @@ def on_the_website(path):
     return path
 
 
-def reader(code, own, english, common, version=PRODUCT_VERSION):
+def reader(code, own, english, common, version=PRODUCT_VERSION, mark_prefix='docs/'):
     """For one language: the address of a link, a finished string, and the same with a mark after links to English pages."""
     values = dict(version=version, **facts())
 
@@ -176,7 +176,8 @@ def reader(code, own, english, common, version=PRODUCT_VERSION):
 
     def foreign(name):
         choice = common['links'][name]
-        return code != 'en' and code not in choice and choice['default'].startswith('docs/') and translated(choice['default'], code) == choice['default']
+        return (code != 'en' and code not in choice and choice['default'].startswith(mark_prefix)
+                and translated(choice['default'], code) == choice['default'])
 
     def t(key, mark=''):
         text = LINK.sub(lambda match: f']({link(match[1])}){mark if foreign(match[1]) else ""}', own.get(key, english[key]))
@@ -215,8 +216,8 @@ def front(common, texts, version=PRODUCT_VERSION):
     keys = [key for key in english if key.partition('.')[0] not in README_ONLY]
     pages = {}
     for code, own in texts.items():
-        _, t = reader(code, own, english, common, version)
-        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key))
+        _, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
+        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>'))
                        for key in keys}
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
@@ -230,6 +231,13 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     assets = asset_names('v' + version) if assets is None else assets
     download = f'{REPOSITORY}/releases/download/v{version}/'
     link, plain = reader(code, own, english, common, version)
+    is_rtl = next(item for item in common['languages'] if item['code'] == code).get('dir') == 'rtl'
+
+    def ltr(text):
+        return f'<div dir="ltr">\n\n{text}\n\n</div>' if is_rtl else text
+
+    def bold(text):
+        return f'<b>{text}</b>' if code in NO_SPACES else f'**{text}**'
 
     def t(key):
         """A string of the README: a link to a page only in English is marked, and bold words are safe on GitHub."""
@@ -348,7 +356,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         # The first screen: what it is, in three equal parts, the app itself and the files.
-        f'<div align="center">\n\n<sub>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
+        f'<div align="center">\n\n<sub{" dir=\"ltr\"" if is_rtl else ""}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
         *(t(f'intro.{name}') for name in ('vpn', 'proxies', 'check')), badges,
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
@@ -365,8 +373,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         # Everything about safety in one place: a small table, the one surprise, the rest closed.
         '<a id="know"></a>', f'## {t("limits.title")}',
         table([t('choice.what'), t('choice.row.sees'), t('choice.row.good')],
-              [[f'**{t(f"choice.{name}")}**<br><sub>{t(f"choice.{name}.price")}</sub>', t(f'choice.{name}.sees'),
-                f'{t(f"choice.{name}.good")}<br>**{t("choice.row.never")}:** {t(f"choice.{name}.never")}'] for name in CHOICES]),
+              [[f'{bold(t(f"choice.{name}"))}<br><sub>{t(f"choice.{name}.price")}</sub>', t(f'choice.{name}.sees'),
+                f'{t(f"choice.{name}.good")}<br>{bold(t("choice.row.never") + ":")} {t(f"choice.{name}.never")}'] for name in CHOICES]),
         t('limits.owner'), closed(t('more.limits'), '\n'.join(f'- {t(name)}' for name in lines('limits', english) if name != 'limits.owner'),
                                   f'{t("privacy.local")} {t("privacy.others")}'),
         closed(t('verify.title'), '\n'.join(f'- {t(name)}' for name in lines('verify', english)), t('download.component')),
@@ -375,10 +383,10 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         # The way to check a file stands before the table of the files.
         f'<a id="check-the-file"></a>\n\n<details>\n<summary>{t("unsigned.title")}</summary>',
         ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
-        t('unsigned.file'), HASH_COMMANDS, f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
+        t('unsigned.file'), ltr(HASH_COMMANDS), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
         '</details>',
-        table([t('table.system'), t('table.download')],
-              [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']]),
+        ltr(table([t('table.system'), t('table.download')],
+                  [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']])),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
         # Asked once, after everything a beginner needs.
@@ -390,9 +398,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
         '<a id="experts"></a>', f'## {t("expert.title")}', t('expert.text'), *map(fold, EXPERT),
         closed(t('better.title'), f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>', t('better.text'),
-               table(['', t('better.list'), t('better.app')], [[f'**{t(f"better.{row}")}**', t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
-               t('better.last'), f'**{t("measure.title")}**', '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced'))),
-        closed(t('script.title'), SCRIPT.format(one=t('script.one'), five=t('script.five')), t('script.more')),
+               table(['', t('better.list'), t('better.app')], [[bold(t(f'better.{row}')), t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
+               t('better.last'), bold(t('measure.title')), '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced'))),
+        closed(t('script.title'), ltr(SCRIPT.format(one=t('script.one'), five=t('script.five'))), t('script.more')),
         t('more.all'),
 
         '<a id="guides"></a>', f'## {t("guides.title")}', t('guides.text'),
@@ -403,12 +411,14 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         '<a id="help"></a>', f'## {t("help.title")}', '\n'.join(f'- {t(name)}' for name in lines('help', english)),
         t('contributing.text'), t('contributing.thanks'), faces(),
 
-        f'## {t("developers.title")}', t('developers.how'), DRAWING, t('developers.text'), MCP_BADGE,
+        f'## {t("developers.title")}', t('developers.how'), ltr(DRAWING), t('developers.text'), MCP_BADGE,
         f'## {t("folders.title")}', '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english)),
         '<a id="license"></a>', f'## {t("license.title")}', t('license.text') + ' · ' + t('license.more'),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):
         blocks.insert(blocks.index('<a id="guides"></a>') + 3, t('guides.english'))
+    if is_rtl:
+        blocks = [blocks[0], '<div dir="rtl">', *blocks[1:], '</div>']
     if code == 'en':
         blocks.append(MCP_NAME)
     return near('\n\n'.join(blocks) + '\n', code)

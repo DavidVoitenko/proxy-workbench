@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">Kontrol ediliyor</string>
+    <string name="polish_opens_summary">%2$s öğeden %1$s tanesi açık</string>
+    <string name="polish_was_place_vol">Bulunduğunuz yer: %1$s, süre: %2$s, veri: %3$s</string>
+    <string name="polish_was_place">Bulunduğunuz yer: %1$s, süre: %2$s</string>
+    <string name="polish_was_vol">Bağlantı süresi: %1$s, veri: %2$s</string>
+    <string name="polish_was">Bağlantı süresi: %1$s</string>
+    <string name="polish_under_min">bir dakikadan az</string>
+    <string name="polish_min_one">%1$s dakika</string>
+    <string name="polish_min_few">%1$s dakika</string>
+    <string name="polish_min_many">%1$s dakika</string>
+    <string name="polish_hour_one">%1$s saat</string>
+    <string name="polish_hour_few">%1$s saat</string>
+    <string name="polish_hour_many">%1$s saat</string>
+    <string name="polish_connect_again">Yeniden bağlan</string>
+    <string name="polish_connect_there">Oraya yeniden bağlan</string>
+</resources>

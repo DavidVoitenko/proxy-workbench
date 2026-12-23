@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Kín</string>
+    <string name="seal_hint">Máy chủ miễn phí kết nối với mạng Cloudflare. Chủ máy chủ không biết bạn mở trang nào, còn Cloudflare không biết địa chỉ của bạn.</string>
+    <string name="seal_kind">Kín</string>
+    <string name="seal_finding">Đang tìm đường kết nối kín</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Đường kết nối kín đang hoạt động. Chưa xác nhận được quốc gia kết nối.</string>
+    <string name="seal_other">Máy chủ đầu tiên khác</string>
+    <string name="seal_who_title">Ai thấy gì</string>
+    <string name="seal_who_one">Máy chủ thấy địa chỉ và các trang bạn mở. Các trang web thấy máy chủ.</string>
+    <string name="seal_who_sealed">Máy chủ đầu tiên thấy địa chỉ của bạn, không thấy các trang web. Cloudflare thấy các trang web và máy chủ đầu tiên, không thấy địa chỉ của bạn. Các trang web thấy Cloudflare.</string>
+    <string name="seal_who_two">Máy chủ thứ nhất thấy địa chỉ của bạn, không thấy các trang web. Máy chủ thứ hai thấy các trang web và máy chủ thứ nhất, không thấy địa chỉ của bạn. Các trang web thấy máy chủ thứ hai.</string>
+    <string name="seal_limits">Chậm hơn khi dùng một máy chủ vì lưu lượng đi qua cả hai. Cloudflare là một công ty thấy các trang bạn mở. Một số trang web chặn địa chỉ WARP hoặc yêu cầu xác minh nhiều hơn. Nhà mạng vẫn biết bạn dùng VPN. Khi đăng nhập tài khoản, trang web biết bạn là ai.</string>
+    <string name="seal_exit_note">Cloudflare chọn điểm kết nối gần máy chủ đầu tiên. Quốc gia hiện trên trang chính là nơi các trang web thấy bạn kết nối.</string>
+    <string name="seal_need_others">Máy chủ miễn phí do người khác vận hành. Khi bật bảo vệ kín, máy chủ đầu tiên thấy địa chỉ của bạn, còn mạng Cloudflare phía sau thấy các trang web.</string>
+    <string name="seal_warp_consent">Trước tiên, hãy chấp nhận điều khoản của Cloudflare để dùng bảo vệ kín. Thiết bị sẽ được đăng ký qua máy chủ để Cloudflare không thấy địa chỉ của bạn.</string>
+    <string name="seal_direct_reg">Bạn đã đăng ký WARP trực tiếp trước đây nên Cloudflare thấy thông tin đăng ký cùng địa chỉ của bạn. Hãy xóa đăng ký rồi đăng ký lại qua máy chủ.</string>
+    <string name="seal_reregister">Đăng ký lại qua máy chủ</string>
+    <string name="seal_reregistered">Đã đăng ký mới qua máy chủ.</string>
+    <string name="seal_reregister_fail">Hiện chưa thể đăng ký qua máy chủ. Hãy thử lại sau.</string>
+    <string name="seal_all_sites">Khi bật bảo vệ kín, mọi trang web đều đi qua VPN. Để chỉ chuyển hướng các trang bị chặn, trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>
+    <string name="seal_only_sealed">Bảo vệ kín chỉ dùng máy chủ kết nối với Cloudflare. Trước tiên hãy chọn bảo vệ Tiêu chuẩn.</string>
+    <string name="seal_games">Không dùng được khi bật bảo vệ kín.</string>
+    <string name="seal_no_pair">Hiện không tìm thấy đường kết nối kín. Kết nối qua một máy chủ không?</string>
+    <string name="seal_no_pair_closed">Hiện không tìm thấy đường kết nối kín. Bạn đã chọn luôn ẩn địa chỉ nên không dùng cách bảo vệ yếu hơn.</string>
+    <string name="seal_id_checked">Đường truyền đến máy chủ được mã hóa và danh tính máy chủ đã được xác minh</string>
+    <string name="seal_id_checked_hint">Reality, TLS đã xác minh, WireGuard hoặc Shadowsocks dùng mã hóa hiện đại.</string>
+    <string name="seal_id_unchecked">Đã mã hóa nhưng chưa xác minh danh tính máy chủ</string>
+    <string name="seal_id_unchecked_hint">Kẻ khác trên đường truyền có thể đưa ra chứng chỉ khác. Ứng dụng tự ưu tiên máy chủ đã xác minh.</string>
+    <string name="seal_guard_line">Máy chủ đầu tiên không thấy các trang bạn mở</string>
+    <string name="seal_guard_line_hint">Lưu lượng đi qua Cloudflare WARP nên máy chủ đầu tiên không thể đọc hoặc sửa nội dung trang.</string>
+    <string name="seal_checked_only">Chỉ dùng máy chủ đã xác minh</string>
+    <string name="seal_checked_only_hint">Ít máy chủ hơn</string>
+</resources>

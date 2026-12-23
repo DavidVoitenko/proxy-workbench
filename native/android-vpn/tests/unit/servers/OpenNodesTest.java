@@ -908,8 +908,25 @@ public final class OpenNodesTest {
         expect(OpenNodes.EMPTY.hide(true).broken() && OpenNodes.EMPTY.hide(true).choose(OpenNodes.Mode.ALONE, null).broken() && !OpenNodes.EMPTY.broken());
     }
 
+    private static void delayIndex() {
+        List<OpenNodes.Node> nodes = new ArrayList<>();
+        Map<Integer, Integer> delays = new HashMap<>();
+        for (int i = 0; i < 64; i++) {
+            nodes.add(one("trojan://x@s" + i + ".example:443#S" + i));
+            delays.put(i, i == 0 ? 0 : i * 5);
+        }
+        delays.put(-1, 99);
+        delays.put(999, 99);
+        Map<String, Integer> index = OpenNodes.delayIndex(nodes, delays);
+        same(index.size(), 64);
+        same(index.get(nodes.get(0).key), 0);
+        same(index.get(nodes.get(17).key), 85);
+        expect(index.get("missing") == null);
+    }
+
     public static void main(String[] args) throws Exception {
         alwaysHidden();
+        delayIndex();
         services();
         keyLost();
         proxies();

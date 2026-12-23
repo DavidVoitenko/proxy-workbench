@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="polish_checking">जाँच हो रही है</string>
+    <string name="polish_opens_summary">%2$s में से %1$s खुले</string>
+    <string name="polish_was_place_vol">%1$s: %2$s तक जुड़े थे, %3$s</string>
+    <string name="polish_was_place">आप %1$s में %2$s तक थे</string>
+    <string name="polish_was_vol">%1$s तक जुड़े थे, %2$s</string>
+    <string name="polish_was">%1$s तक जुड़े थे</string>
+    <string name="polish_under_min">एक मिनट से कम</string>
+    <string name="polish_min_one">%1$s मिनट</string>
+    <string name="polish_min_few">%1$s मिनट</string>
+    <string name="polish_min_many">%1$s मिनट</string>
+    <string name="polish_hour_one">%1$s घंटा</string>
+    <string name="polish_hour_few">%1$s घंटे</string>
+    <string name="polish_hour_many">%1$s घंटे</string>
+    <string name="polish_connect_again">फिर जुड़ें</string>
+    <string name="polish_connect_there">वहाँ फिर जुड़ें</string>
+</resources>

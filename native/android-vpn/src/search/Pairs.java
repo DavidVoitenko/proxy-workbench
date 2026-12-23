@@ -37,13 +37,19 @@ public final class Pairs {
     public static final class Found {
         final int first, second, ms;
         final String from, to;
+        final Map<String, Object> warp; // inner WireGuard node for a sealed chain, or null
 
         Found(int first, int second, int ms, String from, String to) {
+            this(first, second, ms, from, to, null);
+        }
+
+        Found(int first, int second, int ms, String from, String to, Map<String, Object> warp) {
             this.first = first;
             this.second = second;
             this.ms = ms;
             this.from = from;
             this.to = to;
+            this.warp = warp;
         }
     }
 
@@ -52,16 +58,32 @@ public final class Pairs {
         for (Object row : rows) {
             Map<String, Object> pair = Json.object(row);
             String from = Json.string(pair, "from"), to = Json.string(pair, "to");
+            Map<String, Object> node = pair.get("node") instanceof Map ? Json.object(pair.get("node")) : null;
             if (Flag.country(from) && Flag.country(to))
-                list.add(new Found((int) Json.number(pair, "first"), (int) Json.number(pair, "second"), (int) Json.number(pair, "ms"), from, to));
+                list.add(new Found((int) Json.number(pair, "first"), (int) Json.number(pair, "second"), (int) Json.number(pair, "ms"), from, to, node));
         }
         return Collections.unmodifiableList(list);
     }
 
     public static boolean pair(OpenNodes.Node node) { return node.options.containsKey(BEFORE); }
 
+    /** A sealed chain: first server -> Cloudflare WARP (inner WireGuard) -> site. */
+    public static boolean warp(OpenNodes.Node node) { return pair(node) && "wireguard".equals(node.kind()); }
+
     /** The saved choice is a pair. */
     public static boolean chosen(OpenNodes state) { return state.mode == OpenNodes.Mode.PICKED && pair(state.nodes.get(state.index())); }
+
+    /** The saved choice is a sealed chain (server -> WARP). */
+    public static boolean chosenWarp(OpenNodes state) { return chosen(state) && warp(state.nodes.get(state.index())); }
+
+    /** Whether a server can carry UDP to Cloudflare WARP as the outer hop of a sealed chain. */
+    public static boolean canCarryWarp(OpenNodes.Node node) {
+        if (node == null || pair(node)) return false;
+        String kind = node.kind();
+        if ("http".equals(kind)) return false;
+        if ("socks5".equals(kind) && !Boolean.TRUE.equals(node.options.get("udp"))) return false;
+        return !Boolean.FALSE.equals(node.options.get("udp"));
+    }
 
     /** The first and the second server of a pair, each as it stands in a list. */
     public static List<OpenNodes.Node> halves(OpenNodes.Node pair) {
@@ -91,6 +113,12 @@ public final class Pairs {
     /** A saved flag is only the result of an earlier search. Confirm the second country on this connection. */
     static String[] route(String[] codes, Exit exit) {
         if (codes == null || exit == null || exit.country == null || Boolean.FALSE.equals(exit.hidden) || codes[0].equals(exit.country)) return null;
+        return new String[]{codes[0], exit.country};
+    }
+
+    /** For a sealed route Cloudflare chooses the exit near the first server, so the same country is allowed when warp=on. */
+    static String[] sealedRoute(String[] codes, Exit exit) {
+        if (codes == null || exit == null || !exit.warp || exit.country == null || Boolean.FALSE.equals(exit.hidden)) return null;
         return new String[]{codes[0], exit.country};
     }
 
@@ -177,11 +205,43 @@ public final class Pairs {
 
     static String sign(String key) { return key.substring(0, 8); }
 
+    /** Quest for a sealed route: UDP-capable first servers -> Cloudflare WARP. */
+    static Quest sealedQuest(List<OpenNodes.Node> own, List<OpenNodes.Node> others, Map<String, Object> warpAccount,
+                             List<String> goodWarp, String from, String to,
+                             Function<OpenNodes.Node, String> place, Predicate<OpenNodes.Node> skip) {
+        List<OpenNodes.Node> mine = new ArrayList<>(), matched = new ArrayList<>(), unknown = new ArrayList<>(), rest = new ArrayList<>();
+        for (OpenNodes.Node node : own) {
+            if (!canCarryWarp(node) || skip.test(node)) continue;
+            String here = place.apply(node);
+            if (from == null || here == null || from.equals(here)) mine.add(node);
+        }
+        for (OpenNodes.Node node : others) {
+            if (!canCarryWarp(node) || skip.test(node)) continue;
+            String here = place.apply(node);
+            if (from != null && from.equals(here) || from == null && to != null && to.equals(here)) matched.add(node);
+            else if (here == null) unknown.add(node);
+            else if (from == null) rest.add(node);
+        }
+        List<OpenNodes.Node> firsts = new ArrayList<>(mine);
+        List<OpenNodes.Node> candidates = new ArrayList<>(matched);
+        candidates.addAll(unknown);
+        candidates.addAll(rest);
+        if (firsts.size() < FIRSTS) {
+            firsts.addAll(candidates.subList(0, Math.min(FIRSTS - firsts.size(), candidates.size())));
+        }
+        Quest quest = new Quest(firsts, Collections.emptyList(), mine, from, to);
+        quest.request.put("Sealed", true);
+        if (warpAccount != null) quest.request.put("Warp", warpAccount);
+        if (goodWarp != null && !goodWarp.isEmpty()) quest.request.put("Good", new ArrayList<Object>(goodWarp));
+        quest.possible = !firsts.isEmpty() && warpAccount != null;
+        return quest;
+    }
+
     /** What the engine needs to look for a pair. */
     public static final class Quest {
         final OpenNodes list;
         final Map<String, Object> request = new LinkedHashMap<>();
-        final boolean possible;
+        boolean possible;
 
         private Quest(List<OpenNodes.Node> firsts, List<OpenNodes.Node> seconds, List<OpenNodes.Node> own, String from, String to) {
             List<OpenNodes.Node> all = new ArrayList<>(firsts);
@@ -274,15 +334,26 @@ public final class Pairs {
     /** Null when the only working pair is the one the person wants to replace. */
     static OpenNodes choice(OpenNodes state, Quest quest, List<Found> found, boolean strangers, Set<String> worn) {
         List<OpenNodes.Node> pairs = new ArrayList<>();
+        Set<String> strangerKeys = new LinkedHashSet<>();
         for (Found pair : found) {
-            Map<String, Object> options = new LinkedHashMap<>(quest.list.nodes.get(pair.second).options);
+            if (pair.first < 0 || pair.first >= quest.list.nodes.size()) continue;
+            Map<String, Object> secondOpts = pair.warp != null ? pair.warp : quest.list.nodes.get(pair.second).options;
+            Map<String, Object> options = new LinkedHashMap<>(secondOpts);
             options.put(BEFORE, quest.list.nodes.get(pair.first).options);
             OpenNodes.Node node = OpenNodes.Node.build(options, name(pair.from, pair.to));
-            if (!worn.contains(node.key)) pairs.add(node);
+            if (!worn.contains(node.key)) {
+                pairs.add(node);
+                if (strangers && (pair.warp == null || !quest.mine(pair.first))) strangerKeys.add(node.key);
+            }
         }
         if (pairs.isEmpty()) return null;
         OpenNodes.Import list = OpenNodes.own(pairs);
-        return without(state).add(strangers ? list.ofStrangers() : list).choose(OpenNodes.Mode.PICKED, pairs.get(0).key);
+        OpenNodes next = without(state);
+        for (OpenNodes.Node pair : pairs) {
+            OpenNodes.Import one = OpenNodes.own(Collections.singletonList(pair));
+            next = next.add(strangerKeys.contains(pair.key) ? one.ofStrangers() : one);
+        }
+        return next.choose(OpenNodes.Mode.PICKED, pairs.get(0).key);
     }
 
     /** The second half of this pair is a server of the person. */
@@ -314,6 +385,7 @@ public final class Pairs {
             pairs = new LinkedHashMap<>();
             pairs.put("Own", own);
             pairs.put("Open", open);
+            if (chosenWarp(session)) pairs.put("Sealed", true);
         } else return framed;
         String body = new String(framed, 4, framed.length - 4, StandardCharsets.US_ASCII);
         byte[] marked = (body.substring(0, body.lastIndexOf('}')) + ",\"Double\":" + Json.text(pairs) + (strangers.isEmpty() ? "" : ",\"Strangers\":" + Json.text(strangers)) + "}").getBytes(StandardCharsets.US_ASCII);

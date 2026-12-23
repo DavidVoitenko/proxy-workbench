@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Qapalı</string>
+    <string name="seal_hint">Pulsuz server və onun arxasında Cloudflare şəbəkəsi. Serverin sahibi hansı saytları açdığınızı görmür, Cloudflare isə ünvanınızı görmür.</string>
+    <string name="seal_kind">Qapalı</string>
+    <string name="seal_finding">Qapalı marşrut axtarılır</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Qapalı marşrut işləyir. Çıxış ölkəsi hələ təsdiqlənməyib.</string>
+    <string name="seal_other">Başqa birinci server</string>
+    <string name="seal_who_title">Kim nəyi görür</string>
+    <string name="seal_who_one">Server ünvanınızı və açdığınız saytları görür. Saytlar serveri görür.</string>
+    <string name="seal_who_sealed">Birinci server ünvanınızı görür, saytları yox. Cloudflare saytları və birinci serveri görür, ünvanınızı yox. Saytlar Cloudflare-ı görür.</string>
+    <string name="seal_who_two">Birinci server ünvanınızı görür, saytları yox. İkinci server saytları və birinci serveri görür, ünvanınızı yox. Saytlar ikinci serveri görür.</string>
+    <string name="seal_limits">Bir serverdən yavaşdır, çünki trafik hər ikisindən keçir. Cloudflare açdığınız saytları görən şirkətdir. Bəzi saytlar WARP ünvanlarını qəbul etmir və ya əlavə yoxlama istəyir. Provayderiniz VPN istifadə etdiyinizi yenə də görür. Hesaba daxil olsanız, sayt sizi tanıyır.</string>
+    <string name="seal_exit_note">Cloudflare çıxış serverini birinci serverin yaxınlığında seçir. Əsas səhifədə saytların gördüyü ölkə göstərilir.</string>
+    <string name="seal_need_others">Pulsuz serverləri başqa insanlar işlədir. Qapalı rejimdə birinci server ünvanınızı, onun arxasındakı Cloudflare isə saytları görür.</string>
+    <string name="seal_warp_consent">Qapalı qorunmanı işlətmək üçün əvvəl Cloudflare şərtlərini qəbul edin. Cloudflare ünvanınızı görməsin deyə cihazınız server vasitəsilə qeydiyyatdan keçiriləcək.</string>
+    <string name="seal_direct_reg">WARP qeydiyyatınız əvvəllər birbaşa yaradılıb, buna görə Cloudflare onu ünvanınızla birlikdə görüb. Onu silin və server vasitəsilə yenidən qeydiyyatdan keçin.</string>
+    <string name="seal_reregister">Server vasitəsilə yenidən qeydiyyatdan keç</string>
+    <string name="seal_reregistered">Server vasitəsilə yeni qeydiyyat yaradıldı.</string>
+    <string name="seal_reregister_fail">Hazırda server vasitəsilə qeydiyyatdan keçmək mümkün olmadı. Sonra yenidən cəhd edin.</string>
+    <string name="seal_all_sites">Qapalı qorunmada bütün saytlar VPN-dən keçir. Yalnız bloklanmış saytları yönləndirmək üçün əvvəl Standart qorunmanı seçin.</string>
+    <string name="seal_only_sealed">Qapalı qorunma yalnız arxasında Cloudflare olan serverdən istifadə edir. Əvvəl Standart qorunmanı seçin.</string>
+    <string name="seal_games">Qapalı qorunma aktiv olduqda əlçatan deyil.</string>
+    <string name="seal_no_pair">Hazırda möhürlü marşrut tapılmadı. Bir server vasitəsilə qoşulaq?</string>
+    <string name="seal_no_pair_closed">Hazırda möhürlü marşrut tapılmadı. Ünvanınızı həmişə gizlətməyi seçmisiniz, ona görə daha zəif üsuldan istifadə edilmir.</string>
+    <string name="seal_id_checked">Serverə gedən yol şifrələnir, serverin kimliyi yoxlanılır</string>
+    <string name="seal_id_checked_hint">Müasir şifrələmə ilə Reality, yoxlanmış TLS, WireGuard və ya Shadowsocks.</string>
+    <string name="seal_id_unchecked">Şifrələnib, amma serverin kimliyi yoxlanılmır</string>
+    <string name="seal_id_unchecked_hint">Yoldakı biri başqa sertifikat göstərə bilər. Tətbiq yoxlanmış serverlərə üstünlük verir.</string>
+    <string name="seal_guard_line">Birinci server saytlarınızı görmür</string>
+    <string name="seal_guard_line_hint">Trafik Cloudflare WARP-dən keçir, buna görə birinci server səhifələri oxuya və ya dəyişə bilmir.</string>
+    <string name="seal_checked_only">Yalnız kimliyi yoxlanmış serverlə</string>
+    <string name="seal_checked_only_hint">Serverlərin sayı azdır</string>
+</resources>

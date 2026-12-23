@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Sealed</string>
+    <string name="seal_hint">A free server and the network of Cloudflare behind it. The owner of the server does not see which sites you open, and Cloudflare does not see your address.</string>
+    <string name="seal_kind">Sealed</string>
+    <string name="seal_finding">Finding a sealed route</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Sealed route works. Exit country is not confirmed yet.</string>
+    <string name="seal_other">Another first server</string>
+    <string name="seal_who_title">Who sees what</string>
+    <string name="seal_who_one">The server sees your address and the sites you open. Sites see the server.</string>
+    <string name="seal_who_sealed">The first server sees your address, not the sites. Cloudflare sees the sites and the first server, not your address. Sites see Cloudflare.</string>
+    <string name="seal_who_two">The first server sees your address, not the sites. The second server sees the sites and the first server, not your address. Sites see the second server.</string>
+    <string name="seal_limits">Slower than one server, because traffic goes through both. Cloudflare is one company that sees the sites you open. Some sites refuse addresses of WARP or ask more questions. Your provider still sees that a VPN is used. If you sign in to an account, the site knows you.</string>
+    <string name="seal_exit_note">Cloudflare chooses the exit near the first server. The country shown on the main page is the one sites see.</string>
+    <string name="seal_need_others">Free servers are run by other people. In sealed mode the first server sees your address, and Cloudflare behind it sees the sites.</string>
+    <string name="seal_warp_consent">Accept the terms of Cloudflare first to use sealed protection. Your device will be registered through a server so Cloudflare does not see your address.</string>
+    <string name="seal_direct_reg">Your WARP registration was created directly earlier, so Cloudflare saw it together with your address. Delete it and register again through a server.</string>
+    <string name="seal_reregister">Register again through a server</string>
+    <string name="seal_reregistered">New registration created through a server.</string>
+    <string name="seal_reregister_fail">Could not register through a server right now. Try again later.</string>
+    <string name="seal_all_sites">With sealed protection all sites go through the VPN. To route only blocked sites, choose usual protection first.</string>
+    <string name="seal_only_sealed">Sealed protection only uses a server with Cloudflare behind it. Choose usual protection first.</string>
+    <string name="seal_games">Not available while sealed protection is turned on.</string>
+    <string name="seal_no_pair">No sealed route was found right now. Connect through one server?</string>
+    <string name="seal_no_pair_closed">No sealed route was found right now. You chose to always hide your address, so no weaker way is used.</string>
+    <string name="seal_id_checked">Way to the server is encrypted and its identity is checked</string>
+    <string name="seal_id_checked_hint">Reality, checked TLS, WireGuard or Shadowsocks with a modern cipher.</string>
+    <string name="seal_id_unchecked">Encrypted, but the identity of the server is not checked</string>
+    <string name="seal_id_unchecked_hint">Someone on the way could present another certificate. The app prefers checked servers automatically.</string>
+    <string name="seal_guard_line">First server does not see your sites</string>
+    <string name="seal_guard_line_hint">Traffic goes through Cloudflare WARP, so the first server cannot read or change pages.</string>
+    <string name="seal_checked_only">Only with a checked identity</string>
+    <string name="seal_checked_only_hint">Fewer servers</string>
+</resources>

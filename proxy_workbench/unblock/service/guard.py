@@ -32,7 +32,7 @@ import time
 from proxy_workbench.proxies.checks import ai_services
 from ..nodes.model import UnblockError
 from ..connection.plain_gate import Gate
-from ..nodes.profile import country_names, plan, proven, targets
+from ..nodes.profile import country_names, plan, proven, targets, transport_quality
 from .jobs import action, blocking
 
 
@@ -128,7 +128,8 @@ class Guard:
 
     def own(self, node):
         """Whether the person himself answers for this server."""
-        return node.source == 'personal' and node.key not in self.strangers()
+        from .connection import is_warp
+        return node.source == 'personal' and node.key not in self.strangers() and not is_warp(node)
 
     @staticmethod
     def completed(chosen):
@@ -160,10 +161,13 @@ class Guard:
 
     # What was measured
 
-    def note(self, name, ok, ident=None, sites=()):
+    def note(self, name, ok, ident=None, sites=(), **extra):
         """`ident` is the server it was measured for. An answer about another one says nothing about this one."""
         if ident is None or ident == self._ident or self._ident is None:
-            self.seen[name] = dict(ok=ok, at=int(time.time()), id=ident or self._ident, sites=list(sites))
+            row = dict(ok=ok, at=int(time.time()), id=ident or self._ident, sites=list(sites))
+            if extra.get('quality') is not None:
+                row['quality'] = extra['quality']
+            self.seen[name] = row
 
     def tick(self):
         """Once a second."""
@@ -221,8 +225,10 @@ class Guard:
         connection, (again, self._fresh) = self._service.connection, (self._fresh, False)
         with suppress(UnblockError, OSError):
             node = self._service.find(ident)
-            if all(tool.node != node for tool in list(self._service.tools.values())):
-                self.note('server', proven(node), ident)        # A helper on this computer is not on the way.
+            pair = self._service.shield.current() if connection.settings.get('pairs') else None
+            target = pair.first.node if pair is not None else node
+            if pair is not None or all(tool.node != node for tool in list(self._service.tools.values())):
+                self.note('server', proven(target), ident, quality=transport_quality(target))
             if self._guards():
                 self.note('plain', await self._stops(connection.session), ident)
             await self._address(ident, again)
@@ -486,13 +492,20 @@ class Guard:
 
     # For the page
 
+    def _server_quality(self):
+        connection = self._service.connection
+        view = connection.view()
+        if view['phase'] != 'connected' or view['way'] in (None, 'without_server') or not view['current']:
+            return None
+        return view['current'].get('identity')
+
     def view(self):
         connection, gate = self._service.connection, self.gate
         session = connection.session
-        rows = {name: {key: row[key] for key in ('ok', 'at', 'sites')} for name, row in list(self.seen.items())
-                } if session else {}
+        rows = {name: {key: row[key] for key in ('ok', 'at', 'sites', 'quality') if key in row}
+                for name, row in list(self.seen.items())} if session else {}
         return dict(
-            seen=rows, guards=session is not None and self._guards(),
+            seen=rows, server_quality=self._server_quality(), guards=session is not None and self._guards(),
             stopped=dict(total=gate.total, pages=[dict(site=site, at=at) for site, at in reversed(gate.pages.items())][:3],
                          kinds={kind: count for kind, (count, _) in gate.kinds.items()}) if session else None,
             opened=list(self.sites), silent=None if self.silent is None or session is None else dict(

@@ -29,7 +29,7 @@
             {%- else -%}{%- capture target -%}/{{ page.elsewhere | default: "index" }}{{ ending }}{%- endcapture -%}{%- assign offer = nil -%}
             {%- endif -%}
             {%- if target == "/index.html" -%}{%- assign target = "/" -%}{%- endif %}
-        <li><a href="{{ target | relative_url }}" lang="{{ item.code }}" hreflang="{{ item.code }}"{% if item.code == lang %} aria-current="true"{% endif %}{% if offer %} data-offer="{{ offer }}"{% endif %}>{{ item.name }}</a></li>
+        <li><a href="{{ target | relative_url }}" lang="{{ item.code }}" hreflang="{{ item.code }}"{% if item.dir %} dir="{{ item.dir }}"{% endif %}{% if item.code == lang %} aria-current="true"{% endif %}{% if offer %} data-offer="{{ offer }}"{% endif %}>{{ item.name }}</a></li>
           {%- endif -%}
         {%- endfor %}
       </ul>

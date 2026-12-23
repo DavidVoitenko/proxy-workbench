@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Запечатаний</string>
+    <string name="seal_hint">Безкоштовний сервер і мережа Cloudflare за ним. Власник сервера не бачить, які сайти ви відкриваєте, а Cloudflare не бачить вашої адреси.</string>
+    <string name="seal_kind">Запечатаний</string>
+    <string name="seal_finding">Шукаємо запечатаний маршрут</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Запечатаний маршрут працює. Країну виходу ще не підтверджено.</string>
+    <string name="seal_other">Інший перший сервер</string>
+    <string name="seal_who_title">Хто що бачить</string>
+    <string name="seal_who_one">Сервер бачить вашу адресу й сайти, які ви відкриваєте. Сайти бачать сервер.</string>
+    <string name="seal_who_sealed">Перший сервер бачить вашу адресу, але не сайти. Cloudflare бачить сайти й перший сервер, але не вашу адресу. Сайти бачать Cloudflare.</string>
+    <string name="seal_who_two">Перший сервер бачить вашу адресу, але не сайти. Другий сервер бачить сайти й перший сервер, але не вашу адресу. Сайти бачать другий сервер.</string>
+    <string name="seal_limits">Працює повільніше, ніж через один сервер, бо дані проходять через обидва. Cloudflare є однією компанією, яка бачить сайти, що ви відкриваєте. Деякі сайти блокують адреси WARP або частіше вимагають додаткових перевірок. Ваш інтернет-провайдер усе одно бачить, що ви користуєтеся VPN. Якщо ви ввійшли в обліковий запис, сайт знає, хто ви.</string>
+    <string name="seal_exit_note">Cloudflare вибирає сервер виходу поруч із першим сервером. На головному екрані показано країну, яку бачать сайти.</string>
+    <string name="seal_need_others">Безкоштовними серверами керують інші люди. У запечатаному режимі перший сервер бачить вашу адресу, а Cloudflare за ним бачить сайти.</string>
+    <string name="seal_warp_consent">Щоб увімкнути запечатаний захист, спершу прийміть умови Cloudflare. Пристрій буде зареєстровано через сервер, щоб Cloudflare не бачив вашої адреси.</string>
+    <string name="seal_direct_reg">Раніше ви зареєстрували WARP безпосередньо, тому Cloudflare бачив його разом із вашою адресою. Видаліть цю реєстрацію й зареєструйтеся знову через сервер.</string>
+    <string name="seal_reregister">Зареєструватися знову через сервер</string>
+    <string name="seal_reregistered">Нову реєстрацію створено через сервер.</string>
+    <string name="seal_reregister_fail">Зараз не вдалося зареєструватися через сервер. Спробуйте пізніше.</string>
+    <string name="seal_all_sites">За запечатаного захисту всі сайти проходять через VPN. Щоб спрямовувати через нього лише заблоковані сайти, спершу виберіть звичайний захист.</string>
+    <string name="seal_only_sealed">Запечатаний захист працює лише через сервер із Cloudflare за ним. Спершу виберіть звичайний захист.</string>
+    <string name="seal_games">Недоступно, поки ввімкнено запечатаний захист.</string>
+    <string name="seal_no_pair">Зараз не знайшли запечатаного маршруту. Підключитися через один сервер?</string>
+    <string name="seal_no_pair_closed">Зараз не знайшли запечатаного маршруту. Ви вибрали завжди приховувати адресу, тому слабший спосіб не використовується.</string>
+    <string name="seal_id_checked">Шлях до сервера зашифровано, справжність сервера перевірено</string>
+    <string name="seal_id_checked_hint">Reality, перевірений TLS, WireGuard або Shadowsocks із сучасним шифром.</string>
+    <string name="seal_id_unchecked">Зашифровано, але справжність сервера не перевірено</string>
+    <string name="seal_id_unchecked_hint">Хтось на шляху міг би підмінити сертифікат. Застосунок автоматично вибирає сервери з перевіреною справжністю.</string>
+    <string name="seal_guard_line">Перший сервер не бачить ваших сайтів</string>
+    <string name="seal_guard_line_hint">Дані проходять через Cloudflare WARP, тому перший сервер не може читати чи змінювати сторінки.</string>
+    <string name="seal_checked_only">Лише з перевіркою сервера</string>
+    <string name="seal_checked_only_hint">Серверів буде менше</string>
+</resources>

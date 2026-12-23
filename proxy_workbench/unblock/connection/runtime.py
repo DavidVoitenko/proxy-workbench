@@ -17,11 +17,11 @@ import threading
 import time
 
 from proxy_workbench.base import local_network
-from .controller import (LOOPBACK, TEST_URL, Barrier, Closer, Core, Cores, Result, Traffic, check, expected_status,
-                         measure, rank, refused)
+from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Closer, Core, Cores, Result, Traffic,
+                         check, expected_status, measure, rank, refused)
 from . import pins
 from ..nodes.model import UnblockError, port as _port, unique
-from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, sealed as _sealed
+from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed
 from .runtime_guests import Guests
 from ..service.promise import CLOSED
 from .system_switch import SystemProxy, _Manager        # noqa: F401  (`_Manager` is a part of this module for its users)
@@ -1148,7 +1148,11 @@ class Session(Guests, Ruled):
             if not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):
                 self._core.controller.release(AUTO)
                 inner = self._core.controller.current(AUTO)
-                if inner is None or inner in working:
+                # Keep a checked server when the core's raw-delay group picked an unchecked one within 300 ms.
+                raw_better = (getattr(self._options, 'strategy', 'auto') == 'auto' and inner in working
+                              and proven(working[target].node) and not proven(working[inner].node)
+                              and (working[target].delay or 0) <= (working[inner].delay or 0) + UNVERIFIED_PENALTY_MS)
+                if not raw_better and (inner is None or inner in working):
                     target = AUTO
             self._route_to(target, broken=self._named.keys() - working.keys())
             self._failed, self._scans, self._mute, self._seek = 0, 0, 0, False

@@ -17,6 +17,10 @@ the list of page paths and the address of this page in other languages.
   {%- assign lang = "en" -%}
   {%- if site.russian_pages contains page.path -%}{%- assign lang = "ru" -%}{%- endif -%}
 {%- endunless -%}
+{%- assign lang_dir = "ltr" -%}
+{%- for item in site.languages -%}
+  {%- if item.code == lang and item.dir -%}{%- assign lang_dir = item.dir -%}{%- endif -%}
+{%- endfor -%}
 {%- assign t = site.data.site[lang] -%}
 {%- unless t -%}{%- assign t = site.data.site.en -%}{%- endunless -%}
 {%- assign front = site.data.front -%}

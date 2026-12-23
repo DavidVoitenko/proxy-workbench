@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "確認済み無料プロキシ、自分のプロキシ、またはローカルゲートウェイ経由で、このブラウザーをワンクリックで接続します。"
+  },
+  "connect": {
+    "message": "接続"
+  },
+  "disconnect": {
+    "message": "切断"
+  },
+  "searching_short": {
+    "message": "検索中"
+  },
+  "status_off": {
+    "message": "未接続"
+  },
+  "status_connected": {
+    "message": "接続中"
+  },
+  "status_searching": {
+    "message": "プロキシを確認中 $1 / $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "プロキシリストを読み込み中"
+  },
+  "status_failover": {
+    "message": "プロキシ停止、次を確認中 ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "使えるプロキシが見つかりません。プロキシをオフにしました。"
+  },
+  "err_list_unavailable": {
+    "message": "GitHubまたはミラーからプロキシリストを読み込めません。プロキシをオフにしました。"
+  },
+  "err_no_candidates": {
+    "message": "プロキシリストは空です。時間をおいて再度お試しください。"
+  },
+  "err_no_country_candidates": {
+    "message": "この国のプロキシはありません。最速をお試しください。"
+  },
+  "err_invalid_own_proxy": {
+    "message": "有効なプロキシのホストとポートを入力してください。"
+  },
+  "err_invalid_gateway": {
+    "message": "有効なローカルゲートウェイのホストとポートを入力してください。"
+  },
+  "err_proxy_stopped": {
+    "message": "プロキシが停止したため、オフにしました。"
+  },
+  "err_consent_required": {
+    "message": "無料プロキシを使う前に、警告を読んで同意してください。"
+  },
+  "warning_stranger": {
+    "message": "見知らぬ人のプロキシです。通過するのはHTTPSのみです。パスワードを入力したり、銀行サイトを開いたりしないでください。"
+  },
+  "country_label": {
+    "message": "国"
+  },
+  "country_auto": {
+    "message": "最速"
+  },
+  "country_unverified_note": {
+    "message": "テキストリストには各行の国情報がありません。確認済みの候補から最速のものを確認します。"
+  },
+  "source_label": {
+    "message": "プロキシの接続元"
+  },
+  "source_free": {
+    "message": "確認済み無料プロキシ"
+  },
+  "source_own": {
+    "message": "自分のプロキシ"
+  },
+  "source_gateway": {
+    "message": "ローカルゲートウェイ"
+  },
+  "mode_label": {
+    "message": "プロキシを通すサイト"
+  },
+  "mode_all": {
+    "message": "すべてのサイト"
+  },
+  "mode_sites": {
+    "message": "リストにあるサイトのみ"
+  },
+  "sites_presets_label": {
+    "message": "クイックボタン"
+  },
+  "sites_custom_label": {
+    "message": "自分のサイト（1行に1ドメイン）"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "プロキシを使わないサイト"
+  },
+  "bypass_hint": {
+    "message": "銀行やローカルアドレスには直接接続します。localhostとプライベートIPアドレス範囲には常に直接接続します。"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "プロキシの設定を貼り付け（任意）"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "プロトコル"
+  },
+  "own_host": {
+    "message": "ホスト"
+  },
+  "own_port": {
+    "message": "ポート"
+  },
+  "own_user": {
+    "message": "ユーザー名（任意）"
+  },
+  "own_pass": {
+    "message": "パスワード（任意）"
+  },
+  "own_auth_perm": {
+    "message": "プロキシ認証を許可"
+  },
+  "own_auth_granted": {
+    "message": "プロキシ認証を許可しました。"
+  },
+  "gateway_hint": {
+    "message": "このパソコンで実行中のProxy Workbenchを使います（既定は127.0.0.1:8899）。"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "saved": {
+    "message": "保存しました"
+  },
+  "refresh_list": {
+    "message": "リストを更新"
+  },
+  "list_meta": {
+    "message": "リスト内のプロキシ数：$1",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "無料プロキシを使う前に"
+  },
+  "consent_body": {
+    "message": "サーバーは他人が運営しています。運営者には、開いたサイトがわかり、保護されていないページを読まれることがあります。パスワードを入力したり、銀行サイトを開いたりしないでください。"
+  },
+  "consent_https_note": {
+    "message": "無料プロキシを通るのはHTTPSのみです。http://のページは暗号化せずに送信せず、遮断します。"
+  },
+  "consent_accept": {
+    "message": "同意して接続"
+  },
+  "consent_cancel": {
+    "message": "キャンセル"
+  },
+  "honest_browser_only": {
+    "message": "このブラウザーだけに適用されます。パソコン全体には適用されず、システムVPNでもありません。"
+  },
+  "honest_webrtc_on": {
+    "message": "接続中は、プロキシを通らないWebRTCのUDP通信を制限します。"
+  },
+  "honest_webrtc_off": {
+    "message": "ブラウザーがこの設定をブロックすると、WebRTCから実際のアドレスが見えることがあります。"
+  },
+  "honest_nothing_sent": {
+    "message": "情報は収集せず、どこにも送信しません。"
+  },
+  "theme_toggle_label": {
+    "message": "テーマ"
+  },
+  "theme_auto": {
+    "message": "自動"
+  },
+  "theme_dark": {
+    "message": "ダーク"
+  },
+  "theme_light": {
+    "message": "ライト"
+  },
+  "lang_toggle_label": {
+    "message": "言語"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "設定"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

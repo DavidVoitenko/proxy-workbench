@@ -20,6 +20,7 @@ import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.search.AutoRun;
 import org.proxyworkbench.vpn.search.AutoWay;
+import org.proxyworkbench.vpn.search.Verify;
 import org.proxyworkbench.vpn.servers.OpenNodes;
 import org.proxyworkbench.vpn.session.Exit;
 import org.proxyworkbench.vpn.session.Health;
@@ -31,7 +32,7 @@ import org.proxyworkbench.vpn.state.Lang;
  */
 public final class Safety {
     private static final int KEPT = 400; // servers with false certificates
-    private static final String FILE = "safety", BAD = "bad", ASK = "ask_own", RESUME = "resume";
+    private static final String FILE = "safety", BAD = "bad", ASK = "ask_own", RESUME = "resume", CHECKED_ONLY = "checked_only";
     private static final int LEFT = 6, SILENT = 7; // notifications. TunnelService has 1 to 3, AutoUpdate 4
 
     // ---- What was measured in this connection. Main thread, never written to a file ----
@@ -60,6 +61,7 @@ public final class Safety {
     private static boolean told;              // that the own server is silent
     private static volatile Set<String> bad;  // for good, as Node.place()
     private static volatile String provenCache;
+    private static volatile Boolean serverChecked;
     private static final ExecutorService FILES = Executors.newSingleThreadExecutor(work -> new Thread(work, "safety-store"));
     private static final Set<String> doubtful = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>()); // until the app ends
 
@@ -130,6 +132,7 @@ public final class Safety {
         certificates = null;
         opened = null;
         address = plainClosed = null;
+        serverChecked = null;
     }
 
     public static void state(Context context, Health health, boolean locked) {
@@ -164,6 +167,7 @@ public final class Safety {
         List<OpenNodes.Node> used = nodes.used(); // Tor stands in no list
         if (report.now >= 0 && report.now < used.size()) {
             about(used.get(report.now).key);
+            serverChecked = Verify.checked(used.get(report.now));
             Boolean hidden = report.exit == null ? null : report.exit.hidden;
             if (hidden != null && (address == null || !address.value.equals(hidden))) address = new Fact<>(hidden);
         }
@@ -229,6 +233,14 @@ public final class Safety {
     public static boolean asking(Context context) { return memory(context).getBoolean(ASK, true); }
 
     public static void asking(Context context, boolean on) { memory(context).edit().putBoolean(ASK, on).apply(); }
+
+    /** Off by default: only connect to servers whose identity is checked (fewer servers). */
+    public static boolean checkedOnly(Context context) { return memory(context).getBoolean(CHECKED_ONLY, false); }
+
+    public static void checkedOnly(Context context, boolean on) { memory(context).edit().putBoolean(CHECKED_ONLY, on).apply(); }
+
+    /** Whether the outer server of the current connection has a checked identity, or null if unknown. */
+    public static Boolean serverChecked() { return serverChecked; }
 
     /** For this connection. */
     public static void agree() { agreed = true; }
@@ -327,6 +339,14 @@ public final class Safety {
             String more = Lang.join(everything ? "" : Lang.t("safe_address_some_more"), exceptions);
             lines.add(new Line(Line.GOOD, Lang.t(everything ? "safe_address" : "safe_address_some"), at(context, more, address.at)));
         }
+        if (serverChecked != null) {
+            lines.add(serverChecked
+                ? new Line(Line.GOOD, Lang.t("seal_id_checked"), Lang.t("seal_id_checked_hint"))
+                : new Line(Line.BAD, Lang.t("seal_id_unchecked"), Lang.t("seal_id_unchecked_hint")));
+        }
+        if (health.sealed) {
+            lines.add(new Line(Line.GOOD, Lang.t("seal_guard_line"), Lang.t("seal_guard_line_hint")));
+        }
         if (!health.stranger) return lines; // the rest is about servers of strangers
         if (certificates == null) lines.add(new Line(Line.WAIT, Lang.t("safe_certificates_wait"), ""));
         else if (certificates.value.genuine()) lines.add(new Line(Line.GOOD, Lang.t("safe_certificates"), at(context, names(certificates.value.sites, Proof.WATCHED) + ".", certificates.at)));
@@ -346,6 +366,7 @@ public final class Safety {
     public static String version(Context context) {
         StringBuilder text = new StringBuilder();
         for (Line line : lines(context, true)) text.append(line.kind).append(line.title).append(line.hint);
-        return text.append(stopped()).append(':').append(raised()).append(open).append(lockdown).append(condemned(context)).append(TunnelService.health.state).toString();
+        return text.append(stopped()).append(':').append(raised()).append(open).append(lockdown).append(condemned(context))
+            .append(serverChecked).append(checkedOnly(context)).append(TunnelService.health.state).toString();
     }
 }

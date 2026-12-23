@@ -196,6 +196,27 @@ def _url(value, name, *, allow_unsafe=False):
     return value
 
 
+def _optional_web_url(value, name):
+    if value in (None, ""):
+        return ""
+    text = _text(value, name, maximum=4096, allow_empty=True).strip()
+    if not text:
+        return ""
+    try:
+        parsed = urlsplit(text)
+        port = parsed.port
+        hostname = parsed.hostname
+    except (TypeError, ValueError) as exc:
+        raise CatalogError(f"{name}: некорректный URL") from exc
+    if (parsed.scheme not in ("http", "https") or not hostname
+            or '\\' in text
+            or any(char.isspace() or ord(char) < 0x20 or ord(char) == 0x7f for char in text)):
+        raise CatalogError(f"{name}: нужен http(s) URL")
+    if port is not None and not 1 <= port <= 65535:
+        raise CatalogError(f"{name}: некорректный порт")
+    return text
+
+
 def _slug(value, fallback):
     value = re.sub(r"[^a-z0-9._-]+", "-", str(value).lower()).strip("-._")
     return value or fallback
@@ -458,6 +479,10 @@ def normalize_source(raw):
     }
     rights = deepcopy(rights)
     rights.setdefault("terms_url", raw.get("terms_url", ""))
+    rights["terms_url"] = _optional_web_url(rights.get("terms_url"), f"{source_id}.rights.terms_url")
+    homepage = _optional_web_url(raw.get("homepage", ""), f"{source_id}.homepage")
+    documentation_url = _optional_web_url(raw.get("documentation_url", ""), f"{source_id}.documentation_url")
+    terms_link = _optional_web_url(raw.get("terms_url", ""), f"{source_id}.terms_url")
     rights.setdefault("data_license", "unknown")
     rights.setdefault("checked_at", raw.get("checked_at"))
     rights.setdefault("code_license", "unknown")
@@ -486,8 +511,8 @@ def normalize_source(raw):
         "id": source_id, "name": name, "publisher": publisher,
         "family_id": family, "dataset_group": dataset_group,
         "category": raw.get("category", "unknown"),
-        "homepage": raw.get("homepage", ""), "documentation_url": raw.get("documentation_url", ""),
-        "terms_url": raw.get("terms_url", ""), "data_urls": [item["url"] for item in endpoints[:len(urls)]],
+        "homepage": homepage, "documentation_url": documentation_url,
+        "terms_url": terms_link, "data_urls": [item["url"] for item in endpoints[:len(urls)]],
         "fallback_urls": [item["url"] for item in endpoints[len(urls):]],
         "endpoints": endpoints, "protocols": list(dict.fromkeys(protocols)),
         "protocol_hints": list(dict.fromkeys(protocols)), "formats": list(dict.fromkeys(formats)),

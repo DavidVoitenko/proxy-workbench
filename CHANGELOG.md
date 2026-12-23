@@ -2,7 +2,7 @@
 
 The format follows Keep a Changelog and semantic versioning.
 
-## [Unreleased]
+## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
 
@@ -34,7 +34,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Проверенный список.** GitHub каждые три часа проверяет открытые списки и выкладывает серверы и бесплатные прокси, которые ответили, с их настоящей страной. Приложение и программа читают его первым и всё равно проверяют каждый сервер у вас.
 - **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
 - **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы.
-- **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Условия для бизнеса: [COMMERCIAL.md](COMMERCIAL.md).
+- **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
 
 
 **You see what is going on: which countries and servers there are, what is being checked and what opens.**
@@ -67,7 +67,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **A checked list.** Every three hours GitHub checks the open lists and publishes the servers and free proxies that answered, with their real country. The phone and the computer read it first and still check each server on your side.
 - **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed.
-- **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. Terms for business: [COMMERCIAL.md](COMMERCIAL.md).
+- **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
 
 ## [4.0.0] — 2026-12-23
 

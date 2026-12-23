@@ -327,6 +327,8 @@ async def calls_server(service, job):
     connection, truth = service.connection, service.truth
     if connection.session is None or connection.settings['chain'] or connection.settings.get('without_server'):
         raise UnblockError('not_running')
+    if connection.settings.get('pairs') or service.options()['shield'] != 'one':
+        raise UnblockError('shield_on')
     state, network, nodes = connection.session.state(), service.network(), []
     first = state['current'] and state['current']['id']
     for row in sorted((row for row in state['nodes'] if row['code'] is None and row['id'] != first),

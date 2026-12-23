@@ -16,7 +16,7 @@ This page explains what that means in practice. It is not legal advice.
 | Change it and keep the changes to yourself | Yes | Yes |
 | Pass on a changed version | Yes, under AGPL-3.0-only, with a note that you changed it and with the changed source code | Yes, under GPL-3.0, with a note that you changed it and with the changed source code |
 | Let others use a changed version over a network | Yes, if you give those users the changed source code under AGPL-3.0-only | Runs on a phone; if you pass on a changed APK, give its source under GPL-3.0 |
-| Build the code into a closed product | No. Ask the author for separate permission ([COPYRIGHT.md](../../COPYRIGHT.md)) | No |
+| Build the code into a closed product | No | No |
 | Warranty | None | None |
 
 The names **Proxy Workbench** and **Workbench VPN** and the logo do not come with the license: a changed version needs a name and an icon of its own. [What you may and may not do](../../TRADEMARKS.md)

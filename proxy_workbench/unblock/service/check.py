@@ -125,7 +125,8 @@ async def _leaks(look, way):
     if behind:
         six_state = 'unknown' if lost else 'ok' if six is None else 'unknown' if own_number is None else (
             'leak' if await number(six) == own_number != exit_number else 'ok')
-        states = dict(address='unknown' if own is None or exit_ip.warp else 'leak' if own == exit_ip else 'ok',
+        sealed = service.connection.settings.get('only') == 'sealed'
+        states = dict(address='unknown' if own is None or (exit_ip.warp and not sealed) else 'leak' if own == exit_ip else 'ok',
                       dns=line_check.dns_state(rows, own_number, exit_number), ipv6=six_state,
                       webrtc=line_check.browser_state(look.browser, own, own_number, numbers, exit_ip))
         found = set(states.values())

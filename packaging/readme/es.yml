@@ -379,4 +379,4 @@ folders.tests: "Lo que se ejecuta antes de cada versión"
 
 license.title: "Licencia"
 license.text: "Código del programa: [AGPL-3.0](@license). La aplicación Android completa: [GPL-3.0](@license_android), con el motor Mihomo integrado. [Todos los componentes y sus licencias](@notices)"
-license.more: "[Nombre y logotipo](@trademarks) · [Productos cerrados y de pago](@commercial)"
+license.more: "[Nombre y logotipo](@trademarks)"

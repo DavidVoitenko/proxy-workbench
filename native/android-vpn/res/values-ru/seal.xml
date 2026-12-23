@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">Закрытая</string>
+    <string name="seal_hint">Бесплатный сервер и за ним сеть Cloudflare. Владелец сервера не видит, какие сайты вы открываете, а Cloudflare не видит ваш адрес.</string>
+    <string name="seal_kind">Закрытая</string>
+    <string name="seal_finding">Ищем закрытый путь</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">Закрытый путь работает. Страна выхода ещё не подтверждена.</string>
+    <string name="seal_other">Другой первый сервер</string>
+    <string name="seal_who_title">Кто что видит</string>
+    <string name="seal_who_one">Сервер видит ваш адрес и сайты, которые вы открываете. Сайты видят сервер.</string>
+    <string name="seal_who_sealed">Первый сервер видит ваш адрес, но не сайты. Cloudflare видит сайты и первый сервер, но не ваш адрес. Сайты видят Cloudflare.</string>
+    <string name="seal_who_two">Первый сервер видит ваш адрес, но не сайты. Второй видит сайты и первый сервер, но не ваш адрес. Сайты видят второй сервер.</string>
+    <string name="seal_limits">Медленнее одного сервера, потому что трафик идёт в два шага. Cloudflare это одна компания, и она видит сайты, которые вы открываете. Часть сайтов не пускает адреса WARP или чаще просит проверку. Провайдер всё равно видит, что вы пользуетесь VPN. При входе в аккаунт сайт узнает вас.</string>
+    <string name="seal_exit_note">Cloudflare выбирает выход рядом с первым сервером. На главной странице показана страна, которую видят сайты.</string>
+    <string name="seal_need_others">Бесплатные серверы держат другие люди. При закрытой защите первый сервер видит ваш адрес, а сайты видит сеть Cloudflare за ним.</string>
+    <string name="seal_warp_consent">Чтобы включить закрытую защиту, сначала примите условия Cloudflare. Регистрация устройства пройдёт через сервер, чтобы Cloudflare не увидел ваш адрес.</string>
+    <string name="seal_direct_reg">Прежняя регистрация WARP была сделана напрямую, поэтому Cloudflare видел её вместе с вашим адресом. Удалите её и зарегистрируйтесь заново через сервер.</string>
+    <string name="seal_reregister">Зарегистрироваться заново через сервер</string>
+    <string name="seal_reregistered">Новая регистрация создана через сервер.</string>
+    <string name="seal_reregister_fail">Сейчас не удалось зарегистрироваться через сервер. Попробуйте позже.</string>
+    <string name="seal_all_sites">При закрытой защите все сайты идут через VPN. Чтобы пускать только заблокированные, сначала выберите обычную защиту.</string>
+    <string name="seal_only_sealed">Закрытая защита работает только через сервер и сеть Cloudflare. Сначала выберите обычную защиту.</string>
+    <string name="seal_games">Недоступно, пока включена закрытая защита.</string>
+    <string name="seal_no_pair">Закрытый путь сейчас не нашёлся. Подключиться через один сервер?</string>
+    <string name="seal_no_pair_closed">Закрытый путь сейчас не нашёлся. Вы выбрали всегда скрывать адрес, поэтому более слабый способ мы не берём.</string>
+    <string name="seal_id_checked">Путь до сервера зашифрован, подлинность сервера проверена</string>
+    <string name="seal_id_checked_hint">Reality, проверенный TLS, WireGuard или Shadowsocks с современным шифром.</string>
+    <string name="seal_id_unchecked">Зашифровано, но подлинность сервера не проверена</string>
+    <string name="seal_id_unchecked_hint">Кто-то на пути мог бы подставить другой сертификат. Приложение само предпочитает проверенные серверы.</string>
+    <string name="seal_guard_line">Первый сервер не видит ваши сайты</string>
+    <string name="seal_guard_line_hint">Трафик идёт через Cloudflare WARP, поэтому первый сервер не может читать или менять страницы.</string>
+    <string name="seal_checked_only">Только с проверкой сервера</string>
+    <string name="seal_checked_only_hint">Меньше серверов</string>
+</resources>

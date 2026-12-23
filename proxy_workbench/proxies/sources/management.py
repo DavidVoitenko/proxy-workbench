@@ -139,9 +139,31 @@ def _host(url):
         return ''
 
 
+def _safe_web_url(value):
+    from urllib.parse import urlsplit
+    if not isinstance(value, str):
+        return ''
+    text = value.strip()
+    if (not text or '\\' in text
+            or any(char.isspace() or ord(char) < 0x20 or ord(char) == 0x7f for char in text)):
+        return ''
+    try:
+        parsed = urlsplit(text)
+        _ = parsed.port
+    except ValueError:
+        return ''
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+        return ''
+    return text
+
+
 def terms_url(source):
     rights = source.get("rights") or {}
-    return source.get("terms_url") or rights.get("terms_url") or source.get("documentation_url") or ''
+    for candidate in (source.get("terms_url"), rights.get("terms_url"), source.get("documentation_url")):
+        safe = _safe_web_url(candidate)
+        if safe:
+            return safe
+    return ''
 
 
 def runtime_snapshot(db, now=None, source_ids=None):

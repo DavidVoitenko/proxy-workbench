@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seal_name">محكمة</string>
+    <string name="seal_hint">خادم مجاني وشبكة Cloudflare من خلفه. لا يرى مالك الخادم المواقع التي تفتحها، ولا ترى Cloudflare عنوانك.</string>
+    <string name="seal_kind">محكمة</string>
+    <string name="seal_finding">جارٍ البحث عن مسار محكم</string>
+    <string name="seal_route">%1$s → Cloudflare (%2$s)</string>
+    <string name="seal_route_unknown">المسار المحكم يعمل. لم يتأكد بلد الخروج بعد.</string>
+    <string name="seal_other">خادم أول آخر</string>
+    <string name="seal_who_title">من يرى ماذا</string>
+    <string name="seal_who_one">يرى الخادم عنوانك والمواقع التي تفتحها. وترى المواقع الخادم.</string>
+    <string name="seal_who_sealed">يرى الخادم الأول عنوانك لا المواقع. وترى Cloudflare المواقع والخادم الأول لا عنوانك. وترى المواقع Cloudflare.</string>
+    <string name="seal_who_two">يرى الخادم الأول عنوانك لا المواقع. ويرى الخادم الثاني المواقع والخادم الأول لا عنوانك. وترى المواقع الخادم الثاني.</string>
+    <string name="seal_limits">الاتصال أبطأ من استخدام خادم واحد، لأن البيانات تمر عبر خادمين. Cloudflare شركة واحدة ترى المواقع التي تفتحها. ترفض بعض المواقع عناوين WARP أو تطلب تحققًا إضافيًا. يظل مزود الخدمة يرى أنك تستخدم VPN. وإذا سجلت الدخول إلى حساب، فسيعرفك الموقع.</string>
+    <string name="seal_exit_note">تختار Cloudflare نقطة الخروج قرب الخادم الأول. البلد المعروض في الصفحة الرئيسية هو البلد الذي تراه المواقع.</string>
+    <string name="seal_need_others">يدير أشخاص آخرون الخوادم المجانية. في وضع الحماية المحكمة يرى الخادم الأول عنوانك، وترى Cloudflare خلفه المواقع.</string>
+    <string name="seal_warp_consent">اقبل شروط Cloudflare أولًا لاستخدام الحماية المحكمة. سيُسجّل جهازك عبر خادم كيلا ترى Cloudflare عنوانك.</string>
+    <string name="seal_direct_reg">أُنشئ تسجيل WARP السابق مباشرةً، لذا رأته Cloudflare مع عنوانك. احذفه وسجّل من جديد عبر خادم.</string>
+    <string name="seal_reregister">إعادة التسجيل عبر خادم</string>
+    <string name="seal_reregistered">أُنشئ تسجيل جديد عبر خادم.</string>
+    <string name="seal_reregister_fail">تعذّر التسجيل عبر خادم الآن. حاول لاحقًا.</string>
+    <string name="seal_all_sites">تمر كل المواقع عبر VPN مع الحماية المحكمة. لتمرير المواقع المحجوبة وحدها، اختر الحماية القياسية أولًا.</string>
+    <string name="seal_only_sealed">لا تستخدم الحماية المحكمة إلا خادمًا تتبعه شبكة Cloudflare. اختر الحماية القياسية أولًا.</string>
+    <string name="seal_games">غير متاح عند تشغيل الحماية المحكمة.</string>
+    <string name="seal_no_pair">لم يُعثر على مسار محكم الآن. هل تريد الاتصال عبر خادم واحد؟</string>
+    <string name="seal_no_pair_closed">لم يُعثر على مسار محكم الآن. اخترت إخفاء عنوانك دائمًا، لذلك لن نستخدم طريقة أضعف.</string>
+    <string name="seal_id_checked">المسار إلى الخادم مشفّر وقد تم التحقق من هويته</string>
+    <string name="seal_id_checked_hint">رياليتي أو تي إل إس موثّق أو وايرغارد أو شادو سوكس بتشفير حديث.</string>
+    <string name="seal_id_unchecked">الاتصال مشفّر، لكن لم يتم التحقق من هوية الخادم</string>
+    <string name="seal_id_unchecked_hint">قد يقدّم أحدهم شهادة أخرى في الطريق. يختار التطبيق الخوادم الموثّقة تلقائيًا.</string>
+    <string name="seal_guard_line">الخادم الأول لا يرى مواقعك</string>
+    <string name="seal_guard_line_hint">تمر البيانات عبر Cloudflare WARP، لذلك لا يستطيع الخادم الأول قراءة الصفحات أو تغييرها.</string>
+    <string name="seal_checked_only">مع خادم موثّق فقط</string>
+    <string name="seal_checked_only_hint">خوادم أقل</string>
+</resources>

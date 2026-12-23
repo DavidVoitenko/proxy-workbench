@@ -181,6 +181,14 @@ public final class RotateTest {
         Texts.use("fa");
         if (!Rotate.homeLabel(12).contains("۱۲")) throw new AssertionError(Rotate.homeLabel(12)); // the digits of the language, whatever the words are
 
+        // Tick delay backs off to full remaining interval when no UI displays minutes left.
+        same(Rotate.nextTickDelayMs(3_600_000L, true), 60_000L);
+        same(Rotate.nextTickDelayMs(3_600_000L, false), 3_600_000L);
+        same(Rotate.nextTickDelayMs(10_000L, true), 10_000L);
+        same(Rotate.nextTickDelayMs(10_000L, false), 10_000L);
+        same(Rotate.nextTickDelayMs(50L, true), 250L);
+        same(Rotate.nextTickDelayMs(50L, false), 250L);
+
         System.out.println("Rotate OK");
     }
 }

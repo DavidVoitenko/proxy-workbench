@@ -379,4 +379,4 @@ folders.tests: "Що запускається перед кожною версі
 
 license.title: "Ліцензія"
 license.text: "Код програми: [AGPL-3.0](@license). Застосунок Android загалом: [GPL-3.0](@license_android), усередині рушій Mihomo. [Усі компоненти та їхні ліцензії](@notices)"
-license.more: "[Назва й логотип](@trademarks) · [Закриті та платні продукти](@commercial)"
+license.more: "[Назва й логотип](@trademarks)"

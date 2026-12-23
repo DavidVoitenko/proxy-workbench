@@ -18,7 +18,7 @@
 {%- unless title contains site.title -%}{%- capture title -%}{{ title }} · {{ site.title }}{%- endcapture -%}{%- endunless -%}
 {%- assign address = page.url | absolute_url | replace: "/index.html", "/" -%}
 <!doctype html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" dir="{{ lang_dir }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

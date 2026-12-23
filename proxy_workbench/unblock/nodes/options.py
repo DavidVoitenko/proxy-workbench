@@ -12,8 +12,9 @@ import hashlib
 import ipaddress
 import re
 import ssl
+from urllib.parse import urlsplit
 
-from .model import FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, port
+from .model import FIELDS, MAX_ITEMS, MAX_TEXT, Node, UnblockError, host as check_host, port
 
 
 #: What broken input raises inside the parsers. Callers replace it with a code.
@@ -587,6 +588,47 @@ def _check_hysteria(o):
         raise UnblockError('invalid_field', 'hop-interval')
 
 
+def _check_realm_url(value):
+    if (type(value) is not str or not value or '\\' in value
+            or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7f for ch in value)):
+        raise UnblockError('invalid_field', 'realm-opts')
+    try:
+        parsed = urlsplit(value)
+        parsed_port = parsed.port
+    except ValueError:
+        raise UnblockError('invalid_field', 'realm-opts') from None
+    if (parsed.scheme not in ('http', 'https') or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment):
+        raise UnblockError('invalid_field', 'realm-opts')
+    try:
+        check_host(parsed.hostname)
+        if parsed_port is not None:
+            port(parsed_port)
+    except UnblockError:
+        raise UnblockError('invalid_field', 'realm-opts') from None
+
+
+def _check_stun_server(value):
+    if (type(value) is not str or not value
+            or any(ch in value for ch in '/?#@\\')
+            or any(ch.isspace() or ord(ch) < 0x20 or ord(ch) == 0x7f for ch in value)):
+        raise UnblockError('invalid_field', 'realm-opts')
+    try:
+        parsed = urlsplit(f'//{value}')
+        parsed_port = parsed.port
+    except ValueError:
+        raise UnblockError('invalid_field', 'realm-opts') from None
+    if not parsed.hostname:
+        raise UnblockError('invalid_field', 'realm-opts')
+    try:
+        check_host(parsed.hostname)
+        if parsed_port is not None:
+            port(parsed_port)
+    except UnblockError:
+        raise UnblockError('invalid_field', 'realm-opts') from None
+
+
 def _check_hysteria2(o):
     if o.get('obfs') == 'none':
         del o['obfs']
@@ -604,10 +646,14 @@ def _check_hysteria2(o):
     realm = o.pop('realm-opts', {})
     if realm.get('enable'):             # The server is found through another one, so no port of its own is known.
         o.pop('ports', None)
-        if ('realm-id' not in realm
-                or not re.fullmatch(r'https?://[^\s/?#@]+(?:/[^\s?#]*)?', realm.get('server-url', ''))):
+        if 'realm-id' not in realm:
             raise UnblockError('invalid_field', 'realm-opts')
+        _check_realm_url(realm.get('server-url', ''))
         realm.setdefault('stun-servers', list(_STUN))
+        if type(realm['stun-servers']) is not list:
+            raise UnblockError('invalid_field', 'realm-opts')
+        for server in realm['stun-servers']:
+            _check_stun_server(server)
         _check_tls(realm, _REALM)
         o['realm-opts'] = realm
     _check_hops(o)

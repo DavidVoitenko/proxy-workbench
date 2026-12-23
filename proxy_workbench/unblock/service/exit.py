@@ -221,7 +221,7 @@ class Exits:
         must never hear from this computer.
         """
         return bool(settings.get('hide_address') or self._service.promise.hidden()) and not (
-            settings.get('without_server') or settings.get('only') == 'double' or settings.get('pairs'))
+            settings.get('without_server') or settings.get('only') in ('double', 'sealed') or settings.get('pairs'))
 
     def verdict(self, settings, own):
         only = bool(settings.get('country_only')) and not self._service.promise.hidden()

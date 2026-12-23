@@ -25,8 +25,10 @@ class LocalHTTPServer(ThreadingHTTPServer):
 class BoundedLocalHTTPServer(LocalHTTPServer):
     """Cap accepted clients, including connections stalled before the first request."""
 
+    max_connections = 16
+
     def __init__(self, *args, **kwargs):
-        self._capacity = threading.BoundedSemaphore(16)
+        self._capacity = threading.BoundedSemaphore(self.max_connections)
         super().__init__(*args, **kwargs)
 
     def process_request(self, request, client_address):
