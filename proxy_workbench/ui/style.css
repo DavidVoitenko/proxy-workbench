@@ -24903,7 +24903,8 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   position: absolute; z-index: -1; inset: var(--ob-top, -24px) 0 -72px; overflow: hidden; background: #04100f;
   mask-image: linear-gradient(#000 calc(100% - 190px), transparent);
 }
-[data-theme="light"] .ob-scene { inset: var(--ob-top, -24px) 0 0; background: #0c4a44; mask-image: none; }
+/* On a light page the picture ends with a clear edge: a fade from dark green to white looks like dirt. */
+[data-theme="light"] .ob-scene { inset: var(--ob-top, -24px) 0 0; border-radius: 0 0 28px 28px; background: #0c4a44; mask-image: none; }
 .ob-scene img {
   position: absolute; inset: -2%; width: 104%; height: 104%; object-fit: cover; object-position: 50% 62%;
   opacity: 0; transition: opacity 220ms var(--pw-ease); will-change: opacity;
@@ -24918,7 +24919,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
   mask-image: linear-gradient(#000 calc(100% - 260px), transparent calc(100% - 70px));
 }
 [data-theme="light"] .ob-scene::after {
-  background: linear-gradient(90deg, rgb(3 16 17 / 4%), rgb(3 16 17 / 54%) 62%, rgb(3 16 17 / 58%)), linear-gradient(rgb(3 16 17 / 40%), transparent 30%), linear-gradient(to bottom, transparent calc(100% - 76px), var(--bg-app, #f8fafc) 100%);
+  background: linear-gradient(90deg, rgb(3 16 17 / 4%), rgb(3 16 17 / 54%) 62%, rgb(3 16 17 / 58%)), linear-gradient(rgb(3 16 17 / 40%), transparent 30%);
   mask-image: none;
 }
 .ob-stage { position: relative; display: grid; place-items: center; min-width: 0; }
@@ -25621,7 +25622,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 .ob-chip-svc { display: inline-flex; align-items: center; justify-content: center; gap: 0; }
 .ob-chip-svc .pw-svc-mini + .pw-svc-mini { margin-inline-start: -5px; }
 .ob-summary-svc { display: inline-flex; align-items: center; gap: 8px; }
-.ob-find-guard { align-self: center; font-size: 15px !important; min-height: 40px !important; padding: 4px 8px !important; color: var(--pw-accent) !important; }
+.ob-find-guard { align-self: center; text-align: center !important; text-wrap: balance; font-size: 15px !important; min-height: 40px !important; padding: 4px 8px !important; color: var(--pw-accent) !important; }
 .ob-check-guard { width: 100%; margin-top: 8px; font-size: 15.5px !important; color: var(--pw-accent) !important; border-color: color-mix(in srgb, var(--pw-accent) 45%, var(--pw-border)) !important; }
 .matrix-target-head { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 .row-tg-btn { display: inline-flex; align-items: center; justify-content: center; padding-inline: 6px !important; }
@@ -25720,7 +25721,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #ob-guard-seal { display: flex; flex-direction: column; gap: 12px; margin: 12px 0 8px; }
 .ob-route-line i { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #d8fff0; box-shadow: 0 0 14px 4px rgb(94 240 184 / 75%); opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .ob-route-line i { animation: ob-travel 80ms steps(18, end) 3; }
+  .ob-route-line i { animation: ob-travel 1100ms steps(24, end) 1; }
 }
 [data-reduced-motion="true"] .ob-route-line i { animation: none; }
 #page-unblock[data-ob-paused] .ob-route-line i { animation-play-state: paused; }
@@ -25741,6 +25742,7 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 }
 [data-theme="light"] .ob-level-tag { color: #047857; background: rgb(4 120 87 / 10%); border-color: rgb(4 120 87 / 32%); }
 .ob-levelcard span { font-size: 17px; line-height: 1.45; color: var(--pw-muted); }
+.ob-levelcard .ob-level-head span { font: inherit; color: inherit; }
 #page-unblock .ob-levelcard:hover:not(:disabled), #page-unblock .ob-levelcard[aria-checked="true"] { border-color: var(--pw-accent); }
 #page-unblock .ob-levelcard[aria-checked="true"] { background: linear-gradient(155deg, color-mix(in srgb, var(--pw-accent) 12%, transparent), transparent 72%), var(--ob-tile); }
 #page-unblock .ob-levelcard:disabled { cursor: default; opacity: .72; }
@@ -29144,7 +29146,7 @@ main:has(#first-run:not([hidden])) :is(.page, #start-guide, #start-tab-field, fo
   [data-theme="light"] #page-unblock .ob-scene::after {
     background: linear-gradient(90deg, rgb(3 30 28 / 6%), rgb(3 30 28 / 56%) 58%, rgb(3 30 28 / 60%)), linear-gradient(transparent 52%, rgb(4 42 38 / 78%) 84%) !important;
   }
-  [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; mask-image: linear-gradient(#000 calc(100% - 84px), transparent) !important; }
+  [data-theme="light"] #page-unblock .ob-scene { -webkit-mask-image: none !important; mask-image: none !important; border-radius: 0 0 28px 28px; }
   @media (width < 768px) {
     #page-unblock .ob-scene::after, [data-theme="light"] #page-unblock .ob-scene::after {
       background: linear-gradient(rgb(3 16 17 / 30%), rgb(3 16 17 / 10%) 36%, rgb(3 24 23 / 66%) 66%, rgb(3 24 23 / 82%) 84%) !important;

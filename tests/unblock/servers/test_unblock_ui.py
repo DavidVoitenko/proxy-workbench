@@ -2538,7 +2538,7 @@ class Desktop(unittest.TestCase):
         self.assertIn('steps(20, end) 1', css)
         self.assertIn('steps(8, end) infinite', css)
         shield_css = (web_support.ROOT / 'frontend' / 'style' / 'shield.css').read_text(encoding='utf-8')
-        self.assertIn('steps(18, end) 3', shield_css)
+        self.assertIn('steps(24, end) 1;', shield_css)  # the light runs once
 
     def test_places_fallback_language_has_no_raw_keys(self):
         self.page.goto(self.url + '#unblock')
