@@ -797,7 +797,7 @@ class Desktop(unittest.TestCase):
         expect(result).to_contain_text('maple-river-stone')
         self.assertRegex(self.last('handoff.download')['name'], r'^proxy-workbench-[0-9.]+-windows-x64-setup\.exe$')
         self.assertEqual(self.last('handoff.create')['ids'], ['n1', 'n2'])
-        self.assertEqual(self.last('handoff.create')['components'], ['windows-amd64'])
+        self.assertNotIn('components', self.last('handoff.create'))     # The installer has it inside.
         result.get_by_role('button', name='Show in folder').click()
         expect(result.get_by_role('button', name='Show in folder')).to_be_enabled()
         self.page.wait_for_timeout(300)
