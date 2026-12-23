@@ -83,7 +83,10 @@ jobs:
           FILTER: ${{ matrix.profile }}
         run: |
           set --
-          if [ "$APP" = computer ]; then set -- --run "kinds:$FILTER:all" --run "computer-with-core:$FILTER:closed"; fi
+          if [ "$APP" = computer ]; then
+            set -- --run "kinds:$FILTER:all" --run "computer:$FILTER:all" --run "computer:$FILTER:closed"
+            APP=computer-with-core
+          fi
           for servers in all packed closed own none; do set -- "$@" --run "$APP:$FILTER:$servers"; done
           sudo --preserve-env=PYTHONDONTWRITEBYTECODE,PYTHONUTF8,PATH,LD_LIBRARY_PATH "$(which python)" packaging/closed_networks/lab.py \
             --work /tmp/closed-networks --core "$RUNNER_TEMP/tools/mihomo" --archives "$RUNNER_TEMP/tools/archives" \

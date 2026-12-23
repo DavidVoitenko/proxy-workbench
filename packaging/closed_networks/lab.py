@@ -413,19 +413,24 @@ class Lab:
         if not first:
             return
         own = {self._at(server): server.label for server in self.servers}
-        used, openly = {}, {}
+        used, openly, tests = {}, {}, 0
+        dead = places.SILENT, places.REFUSING       # Spare servers are looked for beside the connection.
         for row in decisions:
             if not first <= row['t'] <= last or row['event'] not in ('open', 'dns'):
+                continue
+            if row.get('to', '').startswith(dead):
+                tests += row['event'] == 'open'
                 continue
             if label := own.get(row['to']):
                 used[label] = used.get(label, 0) + 1
             else:
                 what = f'dns {row["name"]}' if row['event'] == 'dns' else f'{row["proto"]} {row["to"]}:{row["port"]}'
                 openly[what] = openly.get(what, 0) + 1
-        result['servers_used'] = used
+        result['servers_used'], result['dead_tested_meanwhile'] = used, tests
         result['openly'] = dict(sorted(openly.items(), key=lambda item: -item[1])[:40])
         result['sites_saw_person'] = sorted({f'{row["host"]}{row["path"]}'[:80] for row in seen
-                                             if first <= row['t'] <= last and row['from'] == places.PERSON})[:40]
+                                             if first <= row['t'] <= last and row['from'] == places.PERSON
+                                             and not row.get('to', '').startswith(dead)})[:40]
 
     def close(self):
         for name in list(self.processes):

@@ -72,6 +72,13 @@ class ClosedNetworksTests(unittest.TestCase):
                 text = ''.join(path.read_text('utf-8') for path in Path(folder, 'lists').iterdir() if path.stem != 'x')
                 self.assertFalse(any(name in text for name in living), scenario)
 
+    def test_the_phone_gets_every_file_of_its_package(self):
+        with patch.object(sys, 'path', [str(LAB), *sys.path]):
+            import press_phone
+        files = press_phone.package_files()
+        self.assertIn('unblock/public_sources.json', files)
+        self.assertTrue(all((self.places.ROOT / 'proxy_workbench' / name).is_file() for name in files))
+
     def test_the_lists_have_their_hosts(self):
         names = self.places.names()
         for source in self.places.catalog():

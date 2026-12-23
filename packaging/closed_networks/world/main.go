@@ -157,7 +157,11 @@ func (w *world) stream(connection net.Conn) {
 
 func (w *world) note(kind string, r *http.Request) {
 	from, _, _ := net.SplitHostPort(r.RemoteAddr)
-	line, _ := json.Marshal(map[string]any{"t": float64(time.Now().UnixMilli()) / 1000, "kind": kind, "from": from,
+	to := ""
+	if at, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+		to, _, _ = net.SplitHostPort(at.String())
+	}
+	line, _ := json.Marshal(map[string]any{"t": float64(time.Now().UnixMilli()) / 1000, "kind": kind, "from": from, "to": to,
 		"host": r.Host, "path": r.URL.Path})
 	select {
 	case w.log <- append(line, '\n'):

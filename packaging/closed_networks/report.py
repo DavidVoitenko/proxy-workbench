@@ -8,7 +8,7 @@ import sys
 
 from lab import PROFILES, SCENARIOS
 
-APPS = {'computer': 'computer', 'computer-with-core': 'computer, component inside', 'phone': 'phone'}
+APPS = {'computer-with-core': 'computer', 'computer': 'computer, component not in the package', 'phone': 'phone'}
 
 
 def cell(row):

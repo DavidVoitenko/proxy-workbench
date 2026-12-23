@@ -1,14 +1,23 @@
 """Press the button of the phone's app. Its real classes run in Robolectric, its real core runs as a process beside it."""
 from __future__ import annotations
 
+import ast
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 
 import places
+
+
+def package_files():
+    """The files of the computer that build.sh puts into the package of the app. A new one there is a new one here."""
+    script = (places.ROOT / 'native/android-vpn/build.sh').read_text('utf-8')
+    found = re.search(r'for name in (\([^)]*\)):\n\s+z\.write\("\.\./\.\./proxy_workbench/" \+ name', script)
+    return ast.literal_eval(found[1])
 
 
 def main():
@@ -18,8 +27,9 @@ def main():
     home, assets = seat / 'phone', seat / 'assets'
     for folder in (home / 'com/android/tools', assets, seat / 'tmp'):
         folder.mkdir(parents=True)
-    for name in ('public_sources.json', 'whitelist_data.json'):
-        shutil.copyfile(places.UNBLOCK / name, assets / name)
+    for name in package_files():
+        (assets / name.partition('/')[2]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(places.ROOT / 'proxy_workbench' / name, assets / name.partition('/')[2])
     shutil.copyfile(seat / 'seed_servers.json', assets / 'seed_servers.json')
     apk, manifest = seat / 'resources.apk', built / 'AndroidManifest.xml'
     subprocess.run([built / 'aapt2', 'link', '-I', built / 'android.jar', '--manifest', manifest, '-o', apk, '-A', assets, built / 'res.zip'], check=True)

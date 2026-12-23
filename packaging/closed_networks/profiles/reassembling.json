@@ -41,7 +41,9 @@
       "hcaptcha.com",
       "www.google.com",
       "github.com",
-      "raw.githubusercontent.com"
+      "raw.githubusercontent.com",
+      "www.iana.org",
+      "sourceforge.net"
     ],
     "reassembly": "records",
     "name_action": "reset",
@@ -76,7 +78,7 @@
     "udp_share": "FOCI 2026-0016, https://www.petsymposium.org/foci/2026/foci-2026-0016.pdf: all QUIC closed, 89 to 96% of other datagrams without an answer.",
     "quic": "FOCI 2026-0016: 100% of the first packets dropped.",
     "cdn_packets": "https://github.com/net4people/bbs/issues/626 (2026-06-04): towards Cloudflare any other name was cut after about 6 packets. One user, likely.",
-    "approved_names": "#626 for hcaptcha.com, arXiv 2603.28753 for GitHub and Google.",
+    "approved_names": "#626 for hcaptcha.com, arXiv 2603.28753 for GitHub and Google. www.iana.org and sourceforge.net stand at the same delivery network and answered at 8 of 8 and 4 of 4 probes in December 2026 (Globalping, check-host).",
     "foreign_name_resets": "net4people/bbs #628: resets within seconds after the REALITY handshake. The rule behind it is not known. Here a name whose site is at other addresses counts, which is a guess.",
     "blocked_nets": "DNS: 8.8.4.4 blocked and 8.8.8.8 reachable, https://labs.ripe.net/author/bassosimone/measuring-encrypted-dns-censorship-using-ooni-probe/ (2021).",
     "urgent": "A guess, the harder case: #628 says that no division helped, and does not name the urgent byte."

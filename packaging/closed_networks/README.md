@@ -22,8 +22,8 @@ loads a page of 1 MB and one that takes twelve seconds, asks a site for the addr
 
 | Application | What runs |
 | --- | --- |
-| `computer` | the desktop application without a window, through the HTTP interface of its own page |
-| `computer-with-core` | the same with the component inside the package, as `packaging/pack_core.py` puts it there |
+| `computer-with-core` | the desktop application without a window, through the HTTP interface of its own page. The component is inside the package, as `packaging/pack_core.py` puts it there |
+| `computer` | the same without the component, as a source archive or a package of pip has it |
 | `phone` | all Java classes of the Android app in Robolectric, and its real Go core with a real TUN device. `CoreProcess.java` is replaced, because a computer has no local sockets of Android |
 | `kinds` | no application: the bare core with one server at a time, to see what the filter lets through |
 
