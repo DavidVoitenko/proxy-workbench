@@ -127,13 +127,11 @@ android.share: "**[Przekaż aplikację bliskiej osobie](@start_offline).** Możn
 phone.alt_on: "Workbench VPN na telefonie: połączenie, kraj i szybkość"
 phone.alt_countries: "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi"
 phone.alt_proxy: "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz"
-android.note: "Aplikację na Androida przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami."
 
 iphone.title: "iPhone — trzy sposoby"
 iphone.free: "**[Bez własnego serwera](@start_iphone).** Komputer znajduje darmowe serwery i przekazuje telefonowi samoodświeżającą się listę."
 iphone.wifi: "**[Bez żadnej aplikacji](@start_iphone).** iPhone łączy się z internetem przez komputer w tej samej sieci Wi-Fi."
 iphone.own: "**[Z własnym proxy](@start_iphone).** Po zeskanowaniu kodu z komputera telefon działa już bez niego."
-iphone.note: "Te sposoby sprawdzono bez prawdziwego iPhone’a."
 
 ai.title: "Usługi AI"
 ai.check: "**[Rzeczywiste sprawdzenie](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney i Mistral: sprawdź, czy każda z nich akceptuje Twój adres i kraj."
@@ -196,8 +194,6 @@ ways.own: "**[Podłącz własny serwer](@start_key).** Linki i subskrypcje: VLES
 ways.setup: "**[Nowy serwer w jednym kroku](@start_server).** Wynajmij serwer z Debianem lub Ubuntu. Aplikacja pokaże każdą zmianę i go skonfiguruje."
 ways.share: "**[Udostępnij swój internet](@start_relatives).** Bliska osoba połączy się przez Twój komputer. Ustawisz dzienny limit."
 ways.entry: "**[Własny serwer wejściowy](@start_entry).** Siedem kroków; zanim zapłacisz za więcej, adres zostanie sprawdzony."
-ways.tor: "**[Tor](@start_connect).** Potrzebny jest Tor Browser na komputerze. Program ma mosty na sieci, które blokują Tora."
-ways.warp: "**[Cloudflare WARP](@start_connect).** Po zaakceptowaniu warunków Cloudflare aplikacja pobierze dla Ciebie darmowy link."
 ways.psiphon: "**[Psiphon](@manual_open).** Działa z konsolową wersją Psiphona i jej plikiem ustawień, które musisz mieć."
 ways.last: "**[Gdy nic innego nie działa](@manual_open).** Tunel przez DNS lub serwer do rozmów (TURN)."
 ways.volunteer: "**[Pomóż nieznajomym korzystać z Tora](@manual_open).** Twój komputer przekazuje dalej zaszyfrowany ruch w wybranych przez Ciebie godzinach."
@@ -208,13 +204,11 @@ guides.title: "Instrukcje według potrzeb"
 guides.text: "Nie wiesz, od czego zacząć? [Odpowiedz na cztery pytania, a trafisz na właściwą stronę](@start_choose)."
 guides.proxies: "**Proxy:** [znajdź darmowe](@start_find) · [połącz się przez nie](@start_freevpn) · [sprawdź listę](@start_list) · [jeden adres dla programu](@start_address) · [skrypty, agenci AI, n8n](@start_scripts)"
 guides.people: "**Przekaż komuś aplikację:** [bez internetu](@start_offline)"
-guides.expert: "**Dla zaawansowanych:** [własny serwer](@start_key) · [nowy serwer](@start_server) · [własny serwer wejściowy](@start_entry) · [udostępnij internet](@start_relatives)"
 guides.line: "[Podręcznik użytkownika](@manual) · [Wszystkie dokumenty](@guides) · [Strona internetowa](@site)"
 
 limits.title: "Co warto wiedzieć przed użyciem"
 limits.networks: "Żaden sposób nie działa w każdej sieci. Aplikacja próbuje kilku, ale czasem żaden nie pomaga."
 limits.laws: "Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju. Sprawdź, jakie obowiązują tam, gdzie mieszkasz."
-limits.phone: "Aplikację na Androida przetestowano w emulatorze z Androidem 10 i 14; udało się też połączyć na jednym prawdziwym telefonie. Nie sprawdzono jej jeszcze w sieci z rzeczywistymi blokadami."
 
 privacy.title: "Prywatność"
 privacy.local: "Bez konta, statystyk użycia i automatycznych raportów o awariach. Twoje linki i wyniki zostają na komputerze."
@@ -227,4 +221,3 @@ contributing.text: "Napisz, co działa u Ciebie, a co nie: [Dyskusje](@discussio
 contributing.thanks: "Dziękujemy wszystkim, którzy pomogli:"
 
 license.title: "Licencja"
-license.text: "[MIT](@license). Aplikacja na Androida ma własną licencję, [GPL-3.0](@license_android)."

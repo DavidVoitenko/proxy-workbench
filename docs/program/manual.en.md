@@ -287,12 +287,13 @@ The VPN was tested with a real core, a real Ubuntu server and the real Tor netwo
 
 From 4.0.0 on, the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
 
-- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](../privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](../vpn/vpn-countries.md).
+- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. Where everything quick is closed, it can also use [Tor and Cloudflare WARP](../vpn/tor-and-warp.md), each after your yes. [Who sees your address meanwhile](../privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](../vpn/vpn-countries.md).
 - **Check** has a field for the site and a country, both optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
-- **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](../vpn/speed-and-cleanliness.md).
+- **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](../vpn/speed-and-cleanliness.md). A good result can be shown to others as a picture: [what it tells](../vpn/speed-and-cleanliness.md#share-the-result).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
+- **Internet** shows only the button, the country, **Speed and cleanliness** and **I have my own proxy**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 ![The page Proxies: each address with how fast it answers, its kind and its country](../assets/screenshots/open/proxies.webp)
@@ -1313,6 +1314,10 @@ Under **Results**, open **Regional redirect review (HAR)** and select [**Compare
 
 ## Frequently asked questions
 
+### How safe are free servers and proxies?
+
+Strangers run them. The owner sees which sites you open, and can read and change pages without HTTPS. Sites and videos are fine, but open your bank, work, documents and anything with a password without a stranger's server. [How safe is it?](../start/is-it-safe.md) compares a free server, a free and a paid proxy, your own server and the way without a server. It also says what to do if you have already typed a password. In versions newer than 4.0.0 the same page is in the app: **Internet → All ways and settings**.
+
 ### How do I filter by country offline?
 
 Choose a local DB-IP Country Lite CSV or its gzip file in the country database settings, or pass `--geoip-db` in the CLI. This format contains a first address, last address and country code. An unknown address cannot satisfy a country filter. The address you connect to and the IP seen by your service may be in different countries. [Issue 5](https://github.com/DavidVoitenko/proxy-workbench/issues/5)
@@ -1327,6 +1332,14 @@ For a Linux server that you reach over SSH, see [a server without a screen](../v
 
 Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](../phone/other-devices.md)
 
+### Where can I buy a server for a VPN of my own?
+
+You need the smallest server with Ubuntu or Debian and an IPv4 address of its own, about 2 to 7 dollars or euros a month. Open **Internet → All ways and settings → A safe VPN of your own**: there is the key for the order, the field for the address and the button **Set up**. [Sellers, prices, ways to pay and how it differs from free servers](../start/buy-own-vpn.md)
+
+### May I use the program at work, copy it or change it?
+
+Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
+
 ### How do I suggest a source?
 
 A new installation reads all 112 lists that the app can read. 32 of them had no working proxy of their own in a check, or take up to a minute to read. They are read last and do not delay the first results. [How the search orders addresses](guide.md#-faq).
@@ -1334,6 +1347,12 @@ A new installation reads all 112 lists that the app can read. 32 of them had no 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](../development/source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](../development/source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
+
+### How can I help the project?
+
+Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
+
+When something fails, **Report a problem** under the message shows a short text without addresses and keys and opens a filled-in form on GitHub.
 
 ### Which changes are available in my version?
 
@@ -1427,7 +1446,15 @@ A file was damaged, so the application put it aside and started a new one. Every
 
 ### The first download was interrupted
 
-The first connection downloads a missing part of the application, about 20 MB. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+The Windows installer and ZIP, the Mac app and the AppImage bring the network component along, so their first connection downloads nothing. A copy from pip, Docker or a source folder downloads it first, about 20 MB, and so does an app whose component is missing. If you cancel it, lose the internet or close the application, press the button again: the download goes on from the same place. When everything has arrived, the application compares the checksum. If it is wrong, the download begins once more by itself.
+
+### An antivirus removed the network component
+
+The component is the open-source program Mihomo. The app starts it to connect you. Some antivirus programs distrust every program of this kind and take it away. The application notices that and offers to install the component again. If it disappears once more, [restore it and check where it comes from](download-warnings.md#the-antivirus-removes-only-the-network-component). Do not turn the antivirus off.
+
+### There is not enough space for the component
+
+It needs about 60 MB in your data folder, even when it came with the app. If the disk is full, the application says so and changes nothing. Free some space and press the button again.
 
 ### A proxy I bought does not connect
 
@@ -1435,11 +1462,15 @@ Paste the lines of the seller as they are, then run `proxy-workbench unblock pro
 
 Mistyped the login? Paste the corrected line. It takes the place of the one that never worked, with its name and your choice. A proxy that has worked before always stays.
 
-With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
+With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If your own server disappears during a connection or does not answer after a restart, the app asks before a stranger’s one replaces it: [protection from strangers’ servers](../vpn/strangers-servers.md). If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
 ### Progress stalls when I measure speed
 
 Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](../proxies/speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+
+### What is the line with the GitHub address in my files?
+
+Pages for a phone, reports and files with comments can end with one line that says what made them. It tells nothing about you. To turn it off everywhere, open the **Internet** page, then **All ways and settings** → **Phone and other people**, or set `PROXY_WORKBENCH_SIGN=off`. Plain lists of proxies never have it. [Where it appears](../development/project-sign.md)
 
 ### How do I change the terminal language?
 

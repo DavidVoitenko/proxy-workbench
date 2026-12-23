@@ -18,7 +18,7 @@ import time
 import zipfile
 
 from .model import UnblockError, unique
-from .service_jobs import action, blocking, job
+from .service_jobs import Reported, action, blocking, code_of, job
 from .service_tools import Tool, agreed, local_path, stopper, through
 
 
@@ -581,14 +581,20 @@ async def core_install(service, job, confirm, archive, upload, password):
     if archive is not None and upload is not None:
         raise UnblockError('invalid_request')
     path = service.uploads.path(upload) if upload else local_path(archive) if archive is not None else None
-    version = await blocking(install_core, service, job, path)
+    try:
+        version = await blocking(install_core, service, job, path)
+    except UnblockError as exc:
+        code = code_of(exc, 'core.install')[0]
+        if path is None and 'download' in code and await service.truth.clock():
+            raise Reported(code, 'clock_wrong') from None
+        raise
     if upload:
         service.uploads.drop()
     return dict(version=version)
 
 
 @contextmanager
-def _detours(service):
+def _detours(service, forms=None):
     """Ways to a download where the network blocks its host by name: the bypass that opens sites without a server."""
     from . import desync
     started = []
@@ -603,7 +609,7 @@ def _detours(service):
             return started[0].port
         return port
     try:
-        yield [way(item) for item in dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2]))][:4]
+        yield [way(item) for item in forms or list(dict.fromkeys((service.strategy(), *desync.DEFAULTS[::2])))[:4]]
     finally:
         for proxy in started:
             with suppress(UnblockError):
@@ -656,7 +662,7 @@ def handoff_platforms(service):
 
 
 def _components(folder, platforms):
-    """The pinned core archives for other computers, downloaded once and checked at each use."""
+    """The pinned core archives: that of this package, others downloaded once. Each is checked at each use."""
     from .. import vpn_distribution
     result = []
     for name in dict.fromkeys(platforms):
@@ -664,17 +670,24 @@ def _components(folder, platforms):
             raise UnblockError('unsupported_platform')
         pin = next(iter(vpn_distribution._pins(name).values()))
         path = folder / pin.archive
-        with suppress(OSError):
-            if hashlib.sha256(path.read_bytes()).hexdigest() == pin.archive_sha256:
-                result.append(path)
-                continue
-        raw = vpn_distribution._download(pin).getvalue()
-        handle, temporary = tempfile.mkstemp(prefix='.core-', dir=folder)
-        with os.fdopen(handle, 'wb') as stream:
-            stream.write(raw)
-        os.replace(temporary, path)
-        result.append(path)
+        for ready in filter(None, (vpn_distribution.packed(pin.archive), path)):
+            with suppress(OSError):
+                if hashlib.sha256(ready.read_bytes()).hexdigest() == pin.archive_sha256:
+                    result.append(ready)
+                    break
+        else:
+            result.append(_fetched(pin, path))
     return result
+
+
+def _fetched(pin, path):
+    from .. import vpn_distribution
+    raw = vpn_distribution._download(pin).getvalue()
+    handle, temporary = tempfile.mkstemp(prefix='.core-', dir=path.parent)
+    with os.fdopen(handle, 'wb') as stream:
+        stream.write(raw)
+    os.replace(temporary, path)
+    return path
 
 
 @job('handoff.inspect', wait=True, key='handoff', files=list)
@@ -690,15 +703,18 @@ async def handoff_inspect(service, job, files):
 async def handoff_create(service, job, ids, files, components, days, reserve):
     """One file with the application, the core for other computers and the keys.
 
-    With `components` the receiver connects the first time without GitHub, and with `reserve` there are public
-    servers for a network that lets only approved sites through. The password is only in this reply.
+    With `components` a receiver whose application lacks the core connects without GitHub. An installer that has it
+    inside does not get it a second time. With `reserve` there are public servers for a network that lets only
+    approved sites through. The password is only in this reply.
     """
     from . import handoff
     nodes, skipped = _chosen(service, ids, _reserved(service, reserve))
     password = handoff.new_password() if nodes else None
 
     def make():
-        sources = [local_path(item) for item in files] + _components(_folder(service, 'components'), components)
+        inside = {handoff.brings(Path(item).name) for item in files}
+        sources = [local_path(item) for item in files] + _components(
+            _folder(service, 'components'), [name for name in components if name not in inside])
         data = handoff.bundle(nodes, sources, password=password,
                               expires=int(time.time()) + days * 86400 if days else None)
         path = _folder(service, 'handoff') / f'workbench-{secrets.token_hex(4)}{handoff.SUFFIX}'

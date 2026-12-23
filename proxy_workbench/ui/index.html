@@ -17,6 +17,7 @@
   <script src="/personal.js" defer></script>
   <script src="/personal-ca-panel.js" defer></script>
   <script src="/tray-settings.js" defer></script>
+  <script src="/project-sign.js" defer></script>
   <script src="/blocklist-panel.js" defer></script>
   <script src="/providers.js" defer></script>
   <script src="/profile-gallery.js" defer></script>
@@ -63,6 +64,7 @@
   <script src="/outage-retry.js" defer></script>
   <script src="/renewal-panel.js" defer></script>
   <script src="/purchase-claim.js" defer></script>
+  <script src="/result-card.js" defer></script>
   <script src="/line-check.js" defer></script>
   <script src="/leave.js" defer></script>
   <script src="/own-proxies.js" defer></script>
@@ -201,6 +203,10 @@
         <span data-i18n="sidebar.local">Runs on your device</span>
       </div>
       <p data-i18n-html="sidebar.data">Data and results are stored<br>in the local data folder.</p>
+      <button type="button" id="sidebar-about" aria-haspopup="dialog" aria-controls="gh-about" aria-label="About the project" data-i18n-aria-label="workspace.github.about">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z"/></svg>
+        <span data-i18n="workspace.github.about">About the project</span>
+      </button>
       <div class="sidebar-lang-box">
         <button type="button" class="sidebar-lang-btn" id="sidebar-lang-toggle" aria-haspopup="menu" aria-controls="lang-menu" aria-expanded="false" aria-labelledby="sidebar-lang-label">
           <span class="sidebar-lang-globe" aria-hidden="true"><svg class="pw-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19a14.5 14.5 0 0 1 0-19"/></svg></span>
@@ -242,6 +248,7 @@
     <div id="pw-toaster" class="pw-toaster" aria-live="polite" aria-atomic="false"></div>
     <div id="lang-menu" class="lang-menu hidden" role="menu" aria-label="Language"></div>
 
+    <p id="gh-updated" hidden></p>
     <!-- The way back from a place that a tile of the page with all tools has opened. -->
     <div id="tool-return" role="status" hidden>
       <button type="button" id="tool-return-back"><svg class="pw-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span data-i18n="alltools.back">All tools</span></button>
@@ -324,25 +331,26 @@
               <div class="ob-glass"><span class="ob-flow-name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg><span data-i18n="workspace.unblock.flow.up">Upload</span></span><span class="ob-flow-value"><b id="ob-flow-up">0</b> <span data-i18n="workspace.unblock.flow.unit">Mbit/s</span></span><canvas id="ob-graph-up" aria-hidden="true"></canvas></div>
             </div>
             <p class="ob-shield" id="ob-shield" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path id="ob-shield-mark" d="m8.4 11.8 2.6 2.6 4.8-5"/></svg><span id="ob-address-state" role="status"></span></p>
-            <div class="ob-device-row" id="ob-device-row" hidden>
-              <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
-              <span class="ob-device-text">
-                <b id="ob-device-label" data-i18n="workspace.unblock.home.deviceTitle">Entire computer</b>
-                <small id="ob-device-sub"></small>
-              </span>
-            </div>
             <button type="button" class="ob-check-open" id="ob-check-open" data-ob-open="check" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 18.5a9.5 9.5 0 1 1 14.8 0"/><path d="m12 13.5 4-4.6"/><circle cx="12" cy="13.6" r="1.4"/></svg><span class="ob-check-text"><span data-i18n="workspace.unblock.check.title">Speed and cleanliness</span><small id="ob-check-last"></small></span></button>
+            <div id="ob-thanks"></div>
             <button type="button" class="ob-go" id="ob-again" hidden data-i18n="workspace.unblock.home.again">Try again</button>
             <div class="ob-helps" id="ob-helps" hidden>
               <div class="ob-lines" id="ob-help-countries"></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-fastest"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.6z"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.fastest">Take the fastest country</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-avoid" data-ob-open="avoid" hidden><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.avoid.change">Change countries</b></span></button>
+              <button type="button" class="ob-glass ob-place" id="ob-help-more" hidden><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.more.help">Try Tor and WARP</b><small data-i18n="workspace.unblock.more.helpHow">They take longer to start, but may work where the quick ways are closed.</small></span></button>
               <div class="ob-glass ob-place" id="ob-help-network"><span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5a14 14 0 0 1 19 0M6 13a9 9 0 0 1 12 0m-8.6 3.4a4 4 0 0 1 5.2 0"/><circle cx="12" cy="19.6" r=".7"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.network">Switch to another network</b><small data-i18n="workspace.unblock.help.networkHow">Turn on the hotspot of your phone, choose it in the Wi‑Fi list of this computer and try again.</small></span></div>
               <button type="button" class="ob-glass ob-place" id="ob-help-few" data-ob-open="entry"><span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><path d="m16 17.4 1.8 1.8 3.4-3.6"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.help.list">Only a few sites open here</b></span></button>
               <button type="button" class="ob-glass ob-place" id="ob-help-own" data-ob-open="more-keys"><span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3.2-3.2a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.2 3.2a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg></span><span class="ob-place-text"><b data-i18n="workspace.unblock.own.link">I have my own proxy</b></span></button>
             </div>
+            <button type="button" class="ob-place ob-glass" id="ob-tile-country" data-ob-open="countries">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
+              <span class="ob-place-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
+            </button>
+            <button type="button" class="gh-problem-link" id="ob-problem" hidden data-i18n="workspace.issue.title">Report a problem</button>
             <div id="ob-next" hidden>
               <button type="button" id="ob-cancel" class="button light" data-i18n="workspace.unblock.home.cancelSearch" hidden>Cancel search</button>
+              <button type="button" id="ob-open-anyway" class="button light" data-i18n="workspace.unblock.home.openAnyway" hidden>Disconnect: sites will see your address</button>
               <button type="button" id="ob-review" class="button light" data-ob-open="connection" data-i18n="workspace.unblock.details" hidden>Details</button>
             </div>
           </div>
@@ -351,14 +359,14 @@
             <button type="button" class="ob-icon" id="ob-tip-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
           </div>
         </div>
-        <span class="badge warn" id="ob-public-mark" hidden data-i18n="workspace.unblock.home.freeServer">Free server</span>
+        <span class="badge warn" id="ob-public-mark" hidden></span>
         <ul id="ob-find-steps" class="ob-tried" hidden aria-live="polite"></ul>
         <ul id="ob-must-checks" class="ob-tried" hidden aria-live="polite"></ul>
         <p class="hint" id="ob-core-note" hidden></p>
         <div class="ob-job" data-ob-job="core.install subscribe auto.start" hidden></div>
         <div id="ob-main-message" role="alert"></div>
         <div class="ob-review" id="ob-core-file" hidden>
-          <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file. The archive of the component and a .pwopen file both fit.</p>
+          <p data-i18n="workspace.unblock.coreFile.hint">If the download is blocked, somebody with internet can send you the file: the archive of the component.</p>
           <p class="ob-address" id="ob-core-file-name" dir="ltr"></p>
           <p class="hint" id="ob-core-file-where" hidden><span data-i18n="workspace.unblock.coreFile.where">Only exactly this file fits, not a newer one. It lies here:</span> <a id="ob-core-file-link" target="_blank" rel="noopener noreferrer">github.com/MetaCubeX/mihomo</a></p>
           <form id="ob-core-file-form" autocomplete="off">
@@ -385,6 +393,7 @@
           <summary data-i18n="workspace.unblock.details" data-tool-exclude>Details</summary>
           <p class="hint" id="ob-traffic"></p>
           <dl class="ob-facts" id="ob-facts-list"></dl>
+          <p class="hint"><span data-i18n="workspace.vpn.use">Uses mihomo (GPL-3.0) as a separate process. Proxy Workbench is independent of its authors.</span> <a id="ob-core-source" target="_blank" rel="noopener noreferrer">github.com/MetaCubeX/mihomo</a></p>
         </details>
         <details id="ob-more-keys" hidden>
           <summary id="ob-more-keys-summary" data-i18n="workspace.unblock.addMore">Add another key</summary>
@@ -394,6 +403,7 @@
           <details id="ob-own-else" hidden>
             <summary data-i18n="workspace.unblock.own.else">What else fits</summary>
             <p class="hint" data-i18n="workspace.unblock.own.elseText">VLESS, Trojan and Shadowsocks links, and subscription links. Paste them into the same field.</p>
+            <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.nothing">Nothing to paste? Make a VPN of your own</button>
             <div class="ob-actions" id="ob-own-more"><button type="button" class="ob-quiet" id="ob-own-open" data-i18n="workspace.unblock.own.openFile">Open the file</button></div>
           </details>
         </details>
@@ -401,25 +411,12 @@
 
       <div id="ob-home" hidden>
         <div class="ob-tiles">
-          <button type="button" class="ob-glass" id="ob-tile-country" data-ob-open="countries">
-            <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
-            <span class="ob-tile-text"><b id="ob-country-title" data-i18n="workspace.unblock.home.country">Country</b><small id="ob-country-now">The fastest one</small></span>
-          </button>
-          <button type="button" class="ob-glass" id="ob-tile-ai" data-ob-open="ai" hidden>
-            <span class="ob-chip ob-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span>
-            <span class="ob-tile-text"><b data-i18n="workspace.unblock.ai.title">For AI services</b><small>ChatGPT, Claude, Gemini</small></span>
-          </button>
-          <button type="button" class="ob-glass" data-ob-open="phone">
+          <button type="button" class="ob-glass" id="ob-tile-asking" data-ob-open="phone" hidden>
             <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/><path d="M10.5 18.6h3"/></svg></span>
             <span class="ob-tile-text"><b data-i18n="workspace.unblock.devices.title">Other devices</b><small id="ob-home-devices" data-i18n="workspace.unblock.devices.sub">Phone, TV, console, router</small><small id="ob-home-asking" hidden data-i18n="workspace.unblock.devices.asking">A device asks for access</small></span>
           </button>
-          <button type="button" class="ob-glass" data-ob-open="why">
-            <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m15.6 15.6 5.4 5.4M8.6 8.9a2 2 0 1 1 2.9 1.8q-1 .6-1 1.6m0 1.9h.01"/></svg></span>
-            <span class="ob-tile-text"><b data-i18n="workspace.unblock.home.site">A site does not open?</b><small data-i18n="workspace.unblock.home.siteSub">Check it and open it</small></span>
-          </button>
         </div>
         <div class="ob-home-links">
-          <button type="button" class="ob-link" id="ob-home-ai" data-ob-open="ai" data-i18n="workspace.unblock.ai.tile" hidden>For AI services: ChatGPT, Claude, Gemini</button>
           <button type="button" class="ob-link" id="ob-home-own" data-ob-open="more-keys" data-i18n="workspace.unblock.own.link">I have my own proxy</button>
           <a class="ob-link" id="ob-home-ways" href="?ob=ways#unblock" data-ob-open="ways" data-i18n="workspace.unblock.home.ways">All ways and settings</a>
         </div>
@@ -428,10 +425,18 @@
       <section id="ob-ways" hidden aria-labelledby="ob-ways-title">
         <a class="ob-link" href="./#unblock" data-ob-open="" data-i18n="nav.unblock">Internet</a>
         <h2 tabindex="-1" id="ob-ways-title" data-i18n="workspace.unblock.home.ways">All ways and settings</h2>
-        <button type="button" class="ob-promo" data-ob-open="handoff"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.unblock.ways.shareHint">Give it even without internet</small></span></button>
+        <button type="button" class="ob-promo" data-gh-open="share" aria-haspopup="dialog"><img id="ob-share-art" alt=""><span><b data-i18n="workspace.unblock.ways.share">Share the app</b><small data-i18n="workspace.github.shareHint">A link to GitHub, a QR code or a file without internet</small></span></button>
         <div class="ob-ways-group">
           <h3 data-i18n="workspace.unblock.ways.g.main">Everyday</h3>
           <div class="ob-tiles ob-ways-list">
+            <div class="ob-device-row" id="ob-device-row" hidden>
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.4"/><path d="M8.5 20h7M12 16.5V20"/></svg></span>
+              <span class="ob-device-text">
+                <b id="ob-device-label" data-i18n="workspace.unblock.home.deviceTitle">Entire computer</b>
+                <small id="ob-device-sub"></small>
+              </span>
+              <button type="button" class="pw-switch" id="ob-device-switch" role="switch" aria-checked="false" aria-labelledby="ob-device-label" aria-describedby="ob-device-sub"><span class="pw-switch-thumb" aria-hidden="true"></span></button>
+            </div>
             <button type="button" data-ob-open="routes">
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h4m6 0h10M2 18h10m6 0h4"/><circle cx="9" cy="6" r="3"/><circle cx="15" cy="18" r="3"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.routes">Choose which sites go through the connection</span>
@@ -448,10 +453,22 @@
               <span class="ob-chip ob-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19.2h4"/></svg></span>
               <span data-i18n="workspace.unblock.devices.ways">Connect a phone, a TV, a console or a router</span>
             </button>
+            <button type="button" data-ob-open="safe">
+              <span class="ob-chip ob-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 3.9M12 17.2v.2"/></svg></span>
+              <span data-i18n="workspace.unblock.safe.title">How safe is it?</span>
+            </button>
+            <button type="button" data-ob-open="buy">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.6 12 2.4 2.4 4.4-4.8"/></svg></span>
+              <span data-i18n="workspace.unblock.buy.title">A safe VPN of your own</span>
+            </button>
             <button type="button" id="ob-ads" role="switch" aria-checked="false" aria-labelledby="ob-ads-label" aria-describedby="ob-ads-hint" hidden>
               <span class="ob-chip ob-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.8 5.8 18.2 18.2"/></svg></span>
               <span class="ob-ads-text"><b id="ob-ads-label" data-i18n="workspace.unblock.ads.title">Block ads and trackers</b><small id="ob-ads-hint" data-i18n="workspace.unblock.ads.hint">Works while you are connected. Ads inside videos may stay.</small></span>
               <i class="pw-switch" id="ob-ads-switch" aria-hidden="true"><span class="pw-switch-thumb"></span></i>
+            </button>
+            <button type="button" id="ob-ways-torrents" data-ob-open="torrents" hidden>
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span data-i18n="workspace.unblock.torrents.tile">For torrents: hide my address from the others</span>
             </button>
           </div>
           <div id="ob-ads-message" role="status"></div>
@@ -478,6 +495,10 @@
             <button type="button" data-ob-open="dns">
               <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
               <span data-i18n="workspace.unblock.ways.w.dns">Protect site addresses (encrypted DNS)</span>
+            </button>
+            <button type="button" data-ob-open="guard">
+              <span class="ob-chip ob-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m8.4 11.8 2.6 2.6 4.8-5"/></svg></span>
+              <span data-i18n="workspace.unblock.guard.title">Protection from strangers’ servers</span>
             </button>
           </div>
         </div>
@@ -553,8 +574,14 @@
         <img id="ob-gift" alt="">
         <h2 id="ob-find-hint" tabindex="-1" data-i18n="workspace.unblock.free.ask">Free servers</h2>
         <p id="ob-find-risk" data-i18n="workspace.unblock.free.askText">Other people opened them. Sites and videos are fine. Passwords and the bank are better without them.</p>
-        <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk"><span data-i18n="workspace.unblock.free.yes">Fine, connect</span><small id="ob-find-size"></small></button>
+        <div id="ob-find-more">
+          <p id="ob-find-tor"></p>
+          <label class="check-label"><input type="checkbox" id="ob-find-warp" autocomplete="off"><span data-i18n="workspace.unblock.more.warp">Also try WARP from Cloudflare. I accept its terms.</span></label>
+          <a href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a>
+        </div>
+        <button type="button" class="ob-go" id="ob-find-agree" aria-describedby="ob-find-risk ob-find-tor"><span id="ob-find-yes">Fine, connect</span><small id="ob-find-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-find-private" data-i18n="workspace.unblock.free.no">Only without other people’s servers</button>
+        <button type="button" class="ob-link" id="ob-find-safe" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
       </dialog>
 
       <details class="card ob-group" id="ob-countries" hidden>
@@ -603,14 +630,26 @@
             <button type="button" class="ob-check-act" data-i18n="workspace.unblock.check.next" hidden>Another server</button>
           </section>
         </div>
+        <p class="ob-calls" id="ob-calls" hidden><span id="ob-calls-state" role="status"></span> <button type="button" class="ob-link" id="ob-calls-other" hidden data-i18n="workspace.unblock.calls.other">Another server</button></p>
         <p class="ob-check-note" id="ob-check-note" role="status"></p>
         <button type="button" class="ob-quiet" id="ob-check-again"><span id="ob-check-again-word" data-i18n="workspace.unblock.check.again">Check again</span><small id="ob-check-again-size"></small></button>
         <button type="button" class="ob-quiet" id="ob-check-stop" data-i18n="monitor.stop" hidden>Stop</button>
+        <button type="button" class="ob-quiet pic-open" id="ob-check-share" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsVpn">The picture shows that you use a VPN</small></span></button>
         <p class="hint" id="ob-check-cost" data-i18n="workspace.unblock.check.cost">One check loads up to 25 MB.</p>
         <details class="ob-check-who" id="ob-check-who">
           <summary data-i18n="workspace.unblock.check.who">Who is asked</summary>
           <p class="hint" data-i18n="workspace.unblock.check.whoText">Cloudflare measures the speed.</p>
         </details>
+      </details>
+
+      <details class="card ob-group" id="ob-torrents" hidden>
+        <summary><span><b data-i18n="workspace.unblock.torrents.title">For torrents</b></span></summary>
+        <p class="ob-lead" data-i18n="workspace.unblock.torrents.lead">The app connects the entire computer through your own server. If the server stops answering, the internet closes.</p>
+        <p class="hint" data-i18n="workspace.unblock.torrents.free">Free servers of strangers do not fit: their owner answers for your download. If you rent your server, check the rules of the hosting company too.</p>
+        <p class="hint" data-i18n="workspace.unblock.torrents.after">Connect first, then open your torrent program. After a restart of the computer or of this app you are not protected: connect again.</p>
+        <p class="ob-message" id="ob-torrents-need" hidden data-i18n="workspace.unblock.torrents.need">You need a server or a VPN link of your own.</p>
+        <button type="button" class="ob-go" id="ob-torrents-run"><span data-i18n="workspace.unblock.torrents.run">Connect for torrents</span><small data-i18n="workspace.unblock.torrents.password">The system will ask for a password</small></button>
+        <button type="button" class="ob-go" id="ob-torrents-add" hidden data-ob-open="more-keys" data-i18n="workspace.unblock.torrents.add">Add my server</button>
       </details>
 
       <details class="card ob-group" id="ob-ai" hidden>
@@ -624,6 +663,11 @@
         <div id="ob-ai-message" role="status"></div>
         <ul id="ob-ai-result" class="ob-tried" role="status"></ul>
         <div id="ob-ai-notes"></div>
+      </details>
+
+      <details class="card ob-group" id="ob-safe" hidden>
+        <summary><span><b data-i18n="workspace.unblock.safe.title">How safe is it?</b></span></summary>
+        <div id="ob-safe-body"></div>
       </details>
 
       <details class="card ob-group" id="ob-move" hidden>
@@ -791,6 +835,7 @@
           <summary><span data-i18n="workspace.unblock.proxies.title">Free proxies found and checked by the app</span></summary>
           <p class="hint" data-i18n="workspace.unblock.proxies.hint">The app searches open lists, checks which proxies work and connects the computer through them. They are slow and stop working quickly. A key of your own is better.</p>
           <div class="ob-risk" id="ob-proxies-risk" data-i18n="workspace.unblock.pub.risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</div>
+          <button type="button" class="ob-link" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
           <form id="ob-proxies-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.proxies.site">Which site do you need? You can leave this empty</span><input id="ob-proxies-site" type="text" inputmode="url" maxlength="2000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="example.org"></label>
             <label class="check-label"><input type="checkbox" id="ob-proxies-agree" autocomplete="off" aria-describedby="ob-proxies-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
@@ -822,12 +867,16 @@
           <summary><span data-i18n="workspace.unblock.tor.title">Tor</span></summary>
           <p class="hint" data-i18n="workspace.unblock.tor.hint">Free and private, but slow. Some sites refuse visitors from Tor.</p>
           <div id="ob-tor-missing" hidden>
+            <p class="hint" data-i18n="workspace.unblock.tor.absent">Tor is not here yet. The app downloads it from the Tor Project and checks the file.</p>
+            <div class="ob-actions"><button type="button" class="button light" id="ob-tor-get" data-i18n="workspace.unblock.tor.get">Download Tor</button></div>
+            <div class="ob-job" data-ob-job="tor.install" hidden></div>
+            <details><summary data-i18n="workspace.unblock.tor.other">Or install Tor Browser</summary>
             <p class="hint" data-i18n="workspace.unblock.tor.missing">Tor is not installed. Install Tor Browser from torproject.org, then come back here.</p>
             <p class="hint" data-i18n="workspace.unblock.tor.mail">Is that site blocked? Send an email to gettor@torproject.org with one word: windows, osx (for a Mac) or linux. A robot answers with links.</p>
             <p class="hint"><span data-i18n="workspace.unblock.tor.mirrors">The Tor Project also keeps it here:</span>
-              <a href="https://github.com/torproject/torbrowser-releases/releases" target="_blank" rel="noopener noreferrer">github.com/torproject</a> ·
               <a href="https://archive.org/details/@gettor" target="_blank" rel="noopener noreferrer">archive.org/details/@gettor</a> ·
               <a href="https://tor.eff.org/" target="_blank" rel="noopener noreferrer">tor.eff.org</a></p>
+            </details>
           </div>
           <form id="ob-tor-form" autocomplete="off">
             <div class="ob-inline">
@@ -846,6 +895,7 @@
         <details class="ob-section" id="ob-public">
           <summary><span data-i18n="workspace.unblock.pub.title">Public servers</span></summary>
           <div class="ob-risk" id="ob-public-risk" data-i18n="workspace.unblock.pub.risk">Strangers run these servers. The owner sees which sites you open and can read unprotected pages. Do not enter passwords or open your bank through them.</div>
+          <button type="button" class="ob-link" data-ob-open="safe" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
           <label class="check-label"><input type="checkbox" id="ob-public-agree" autocomplete="off" aria-describedby="ob-public-risk"><span data-i18n="workspace.unblock.pub.agree">I understand the risk and will not enter passwords</span></label>
           <div class="ob-actions"><button type="button" class="button light" id="ob-public-run" disabled data-i18n="workspace.unblock.pub.find">Find public servers</button><button type="button" class="button light" id="ob-public-remove" hidden data-i18n="workspace.unblock.pub.removeAll">Delete all public servers</button></div>
           <div class="ob-job" data-ob-job="public.collect" hidden></div>
@@ -925,10 +975,12 @@
               <label><input type="radio" name="ob-reach" value="apps"><span><b data-i18n="workspace.unblock.reach.apps">Only programs that I set up myself</b><small data-i18n="workspace.unblock.reach.appsHint">The app shows the address to enter in them.</small></span></label>
             </fieldset>
             <div class="ob-choices">
-              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHint">So that sites never open without protection by accident.</small></span></label>
+              <label><input type="checkbox" id="ob-kill"><span><b data-i18n="workspace.unblock.routes.kill">Stay offline if the connection drops</b><small data-i18n="workspace.unblock.routes.killHintNow">Sites do not open without protection while the app is running. Right after the computer starts this does not work yet.</small></span></label>
               <label id="ob-tell-box" hidden><input type="checkbox" id="ob-tell"><span><b data-i18n="workspace.unblock.routes.tell">Tell me if the connection is lost</b><small data-i18n="workspace.unblock.routes.tellHint">A message on the screen, also when this page is closed.</small></span></label>
               <label><input type="checkbox" id="ob-strangers"><span><b data-i18n="workspace.unblock.auto.agree">Also use servers and proxies of strangers</b><small data-i18n="workspace.unblock.auto.riskShort">Their owners see which sites you open. Do not enter passwords or open your bank through them.</small></span></label>
-              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysHint">Slower and needs a server: the ways without one are not used.</small></span></label>
+              <label><input type="checkbox" id="ob-use-tor"><span><b data-i18n="workspace.unblock.tor.auto">Use Tor when everything faster is closed</b><small data-i18n="workspace.unblock.tor.autoHint">The app downloads it in advance. Your network can notice Tor.</small></span></label>
+              <label><input type="checkbox" id="ob-use-warp"><span><b data-i18n="workspace.unblock.warp.auto">Try Cloudflare WARP when connecting</b><small data-i18n="workspace.unblock.warp.autoHint">With this tick you accept the terms of Cloudflare. The company sees your real address.</small><small><a href="https://www.cloudflare.com/application/terms/" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.warp.terms">Read the terms</a></small></span></label>
+              <label id="ob-hide-box" hidden><input type="checkbox" id="ob-hide"><span><b data-i18n="workspace.unblock.auto.hideAlways">Always hide my address</b><small data-i18n="workspace.unblock.auto.hideAlwaysClosed">Without a working server no site opens. Calls in the browser and some programs are hidden only by “Entire computer”.</small></span></label>
             </div>
             <details id="ob-routes-more">
               <summary data-i18n="workspace.unblock.more">More settings</summary>
@@ -946,13 +998,14 @@
                 </label>
               </div>
               <fieldset class="ob-fields" id="ob-chain">
-                <legend data-i18n="workspace.unblock.chain.title">Two servers in a row</legend>
+                <legend data-i18n="workspace.unblock.chain.title">Double protection</legend>
                 <p class="hint" data-i18n="workspace.unblock.chain.hint">The first one hides you from the second. Slower.</p>
                 <label><span data-i18n="workspace.unblock.chain.first">First server</span><select id="ob-chain-first"></select></label>
                 <label><span data-i18n="workspace.unblock.chain.second">Second server (sites see it)</span><select id="ob-chain-second"></select></label>
               </fieldset>
             </details>
             <label class="check-label ob-autostart" id="ob-autostart-box" hidden><input type="checkbox" id="ob-autostart" autocomplete="off"><span data-i18n="workspace.unblock.autostart">Connect when the computer starts</span></label>
+            <p class="hint" id="ob-autostart-hint" hidden></p>
             <div class="ob-actions"><button type="submit" class="button primary" id="ob-routes-save" data-i18n="workspace.unblock.save">Save</button></div>
             <div id="ob-routes-message" role="status"></div>
           </form>
@@ -1110,6 +1163,7 @@
                 <p data-i18n="workspace.unblock.phone.a1Hint">Point the camera of the phone at the code. When the app is installed, go on.</p>
                 <div class="ob-qr-stage" id="ob-android-get"></div>
                 <a class="ob-link" id="ob-android-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.phone.page">Open the download page here</a>
+                <button type="button" class="ob-link" data-ob-open="handoff" data-i18n="workspace.github.closed">GitHub does not open?</button>
                 <div class="ob-actions"><button type="button" class="button primary" id="ob-android-next" data-i18n="workspace.unblock.phone.installed">The app is installed</button></div>
               </section>
               <section class="ob-step" id="ob-android-2">
@@ -1304,6 +1358,7 @@
         </details>
         <details class="ob-section" id="ob-handoff">
           <summary><span data-i18n="workspace.unblock.handoff.title">Give the app and keys without internet</span></summary>
+          <button type="button" class="ob-link" data-gh-open="share" data-i18n="workspace.github.linkFirst">Does GitHub open there? A link is better: it always leads to the newest version</button>
           <p class="hint" data-i18n="workspace.unblock.handoff.hint">For somebody who cannot open the download page. Give a file, share it over Wi-Fi or show codes from the screen.</p>
           <form id="ob-handoff-form" autocomplete="off">
             <label><span data-i18n="workspace.unblock.handoff.keys">Which keys to give</span><select id="ob-handoff-key"></select></label>
@@ -1314,9 +1369,9 @@
             </div>
             <fieldset class="ob-choices" id="ob-handoff-apps">
               <legend data-i18n="workspace.unblock.handoff.apps">Add the app for</legend>
-              <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe" data-component="windows-amd64"><span>Windows</span></label>
-              <label><input type="checkbox" value="proxy-workbench-{v}-macos-arm64.dmg" data-component="darwin-arm64"><span>Mac (Apple M)</span></label>
-              <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg" data-component="darwin-amd64"><span>Mac (Intel)</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-windows-x64-setup.exe"><span>Windows</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-arm64.dmg"><span>Mac (Apple M)</span></label>
+              <label><input type="checkbox" value="proxy-workbench-{v}-macos-x86_64.dmg"><span>Mac (Intel)</span></label>
               <label><input type="checkbox" value="workbench-vpn-{v}-android-arm64.apk"><span>Android</span></label>
             </fieldset>
             <label class="check-label" id="ob-handoff-reserve-box" hidden><input type="checkbox" id="ob-handoff-reserve" autocomplete="off"><span data-i18n="workspace.unblock.handoff.reserve">Add the reserve: servers for restricted networks</span></label>
@@ -1376,6 +1431,7 @@
         <details class="ob-section" id="ob-report">
           <summary><span data-i18n="workspace.unblock.report.title">Tell what works with my operator</span></summary>
           <p class="hint" data-i18n="workspace.unblock.report.hint">A short text without addresses, names or keys. It helps other people choose a way that works. Nothing is sent by itself: first read the text, then choose.</p>
+          <a class="ob-link" id="ob-report-short" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.short">Shorter: four answers on GitHub. They make the table “Where it works”</a>
           <form id="ob-report-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.report.country">Country</span><select id="ob-report-country" required></select></label>
@@ -1396,6 +1452,7 @@
             <ul id="ob-report-notes"></ul>
             <div class="ob-actions">
               <button type="button" class="button light" id="ob-report-save" data-i18n="workspace.unblock.phone.file">Save file</button>
+              <button type="button" class="button light" id="ob-report-copy" data-i18n="workspace.github.copyText">Copy the text</button>
               <button type="button" class="button light" id="ob-report-qr" data-i18n="workspace.unblock.phone.show">Show QR code</button>
             </div>
             <img id="ob-report-image" hidden alt="">
@@ -1403,13 +1460,83 @@
               <a class="button light" id="ob-report-github" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a></div>
           </div>
         </details>
+        <div class="ob-sign" id="ob-sign" hidden>
+          <label class="check-label"><input type="checkbox" id="ob-sign-on" autocomplete="off" aria-describedby="ob-sign-hint"><span data-i18n="projectSign.label">Show the address of the project on pages and in files for others</span></label>
+          <p class="hint" id="ob-sign-hint" data-i18n="projectSign.hint">One short line: what the app is and where it lives on GitHub. It says nothing about you. Turn it off if such a line could harm somebody.</p>
+          <p class="hint" id="ob-sign-note" role="status"></p>
+        </div>
+      </details>
+
+      <details class="card ob-group" id="ob-guard">
+        <summary><span><b data-i18n="workspace.unblock.guard.title">Protection from strangers’ servers</b><small data-i18n="workspace.unblock.guard.hint">What the owner of a server cannot do</small></span></summary>
+        <div id="ob-guard-rows"></div>
       </details>
 
       <details class="card ob-group" id="ob-more">
         <summary><span><b data-i18n="workspace.unblock.group.more">More</b><small data-i18n="workspace.unblock.group.moreHint">Your own server, a Cloudflare key, what happened</small></span></summary>
+        <details class="ob-section" id="ob-buy">
+          <summary><span data-i18n="workspace.unblock.buy.title">A safe VPN of your own</span></summary>
+          <p class="ob-lead" data-i18n="workspace.unblock.buy.ask">How would you like to do it?</p>
+          <!-- Two answers, and the steps of only one of them. -->
+          <details class="ob-buy-way" id="ob-buy-ready" name="ob-buy-way">
+            <summary><b data-i18n="workspace.unblock.buy.ready">Buy a proxy and paste it</b><small data-i18n="workspace.unblock.buy.ready.text">Simpler. The seller gives you one line and sees which sites you open.</small></summary>
+            <ol class="ob-buy-list">
+              <li data-i18n="workspace.unblock.buy.ready.one">Choose a seller in the list and pay. SOCKS5 or HTTP, both fit.</li>
+              <li data-i18n="workspace.unblock.buy.ready.two">Copy the line that the seller shows: address, port, name and password.</li>
+              <li data-i18n="workspace.unblock.buy.ready.three">Paste it here. The app checks it and connects.</li>
+            </ol>
+            <div class="ob-actions">
+              <button type="button" class="button primary" id="ob-buy-paste" data-ob-open="more-keys" data-i18n="workspace.unblock.buy.ready.paste">I have the line: paste it</button>
+              <a class="button light" id="ob-buy-sellers" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.buy.guide">Sellers, prices and how to pay</a>
+            </div>
+          </details>
+          <details class="ob-buy-way" id="ob-buy-own" name="ob-buy-way">
+            <summary><b data-i18n="workspace.unblock.buy.own">A server of your own, safer</b><small data-i18n="workspace.unblock.buy.own.text">Nobody else uses it. Three steps, about ten minutes.</small></summary>
+          <p class="hint" data-i18n="workspace.unblock.buy.hint">You rent a small server, and the app turns it into a VPN for you alone. The rent is about 2 to 7 dollars or euros a month. The app itself is free.</p>
+          <h3 data-i18n="workspace.unblock.buy.one">1. Buy a server</h3>
+          <ul class="ob-buy-list">
+            <li data-i18n="workspace.unblock.buy.size">The smallest VPS: 1 GB of memory is enough, 512 MB will do.</li>
+            <li data-i18n="workspace.unblock.buy.system">System: plain Ubuntu or Debian, without ready-made programs like WordPress.</li>
+            <li data-i18n="workspace.unblock.buy.address">One IPv4 address of its own. A plan with IPv6 only does not fit.</li>
+            <li data-i18n="workspace.unblock.buy.place">Country: close to you, and one where the sites you need open. To hide your country, choose another one.</li>
+            <li data-i18n="workspace.unblock.buy.pay">Pay by the hour or for one month, not for a year.</li>
+          </ul>
+          <div class="ob-actions">
+            <a class="button light" id="ob-buy-guide" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.buy.guide">Sellers, prices and how to pay</a>
+            <button type="button" class="button light" id="ob-buy-key" data-i18n="workspace.unblock.buy.key">Create a key for the server</button>
+          </div>
+          <p class="hint" data-i18n="workspace.unblock.buy.free">The list opens in the browser. We get no money for it and recommend nobody in particular.</p>
+          <div id="ob-buy-lines" class="ob-review" hidden>
+            <p data-i18n="workspace.unblock.own.keyOrder">Ordering a server? Paste this line into its “SSH key” field:</p>
+            <div class="ob-copy"><code id="ob-buy-line" dir="ltr"></code><button type="button" class="button light compact" id="ob-buy-copy" data-i18n="workspace.unblock.entry.copyKey">Copy the key</button></div>
+            <p data-i18n="workspace.unblock.own.keyConsole">The server is already there? Paste this command into its console in the hosting panel:</p>
+            <div class="ob-copy"><code id="ob-buy-command" dir="ltr"></code><button type="button" class="button light compact" id="ob-buy-command-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
+          </div>
+          <form id="ob-buy-form" autocomplete="off">
+            <h3 data-i18n="workspace.unblock.buy.two">2. Paste its address</h3>
+            <div class="ob-fields two">
+              <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-buy-host" type="text" required maxlength="253" placeholder="203.0.113.5" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+              <label><span data-i18n="workspace.unblock.own.user">User</span><input id="ob-buy-user" type="text" required maxlength="64" value="root" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-buy-user-hint"><small id="ob-buy-user-hint" data-i18n="workspace.unblock.buy.user">Usually root. Some sellers use ubuntu, debian or admin: their letter about the server says it.</small></label>
+            </div>
+            <h3 data-i18n="workspace.unblock.buy.three">3. Set it up and connect</h3>
+            <p class="hint" data-i18n="workspace.unblock.buy.then">First you see everything that will change on the server. After “Set up the server” press “Connect”. Then show the code to your phone.</p>
+            <div class="ob-actions"><button type="submit" class="button primary" id="ob-buy-run" data-i18n="workspace.unblock.buy.run">Set up</button></div>
+          </form>
+          <div id="ob-buy-message" role="status"></div>
+          </details>
+          <details id="ob-buy-compare">
+            <summary data-i18n="workspace.unblock.buy.compare">Compare: free, own, ready paid VPN</summary>
+            <p><b data-i18n="workspace.unblock.buy.c.free">Free servers.</b> <span data-i18n="workspace.unblock.buy.c.freeText">Nothing to pay or to set up. Strangers run them: the owner sees which sites you open, and a server can vanish any day. Good for reading, not for passwords and the bank.</span></p>
+            <p><b data-i18n="workspace.unblock.buy.c.own">Your own server.</b> <span data-i18n="workspace.unblock.buy.c.ownText">Only you and those you give a key use it. The hosting company knows who pays and can see which addresses the server connects to. There is one address, only yours: sites can recognize you by it, and it can be blocked.</span></p>
+            <p><b data-i18n="workspace.unblock.buy.c.paid">A ready paid VPN.</b> <span data-i18n="workspace.unblock.buy.c.paidText">Nothing to set up, many countries. You trust the word of the company about what it records. Many people share its addresses, so some sites recognize and refuse them.</span></p>
+          </details>
+          <p class="hint" data-i18n="workspace.unblock.buy.law">Laws and rules differ from country to country. Check what is allowed where you are and where the server stands.</p>
+          <button type="button" class="ob-link" id="ob-buy-few" data-ob-open="entry" data-i18n="workspace.unblock.buy.few">Do only some sites open?</button>
+        </details>
         <details class="ob-section" id="ob-own">
           <summary><span data-i18n="workspace.unblock.own.title">Your own server</span></summary>
           <p class="hint" data-i18n="workspace.unblock.own.hint">Rent a server abroad with Debian or Ubuntu, and the app will set it up.</p>
+          <button type="button" class="ob-link" data-ob-open="buy" data-i18n="workspace.unblock.buy.none">No server yet? What to buy and where</button>
           <form id="ob-own-form" autocomplete="off">
             <div class="ob-fields two">
               <label><span data-i18n="workspace.unblock.own.host">Server address</span><input id="ob-own-host" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
@@ -1417,7 +1544,7 @@
               <label><span data-i18n="workspace.unblock.own.port">SSH port</span><input id="ob-own-port" type="number" required min="1" max="65535" value="22" autocomplete="off"></label>
               <div class="ob-path"><label><span data-i18n="workspace.unblock.own.identity">SSH key file on this computer</span><input id="ob-own-identity" type="text" required maxlength="1024" placeholder="~/.ssh/id_ed25519" spellcheck="false" autocapitalize="off" autocomplete="off"><small data-i18n="workspace.unblock.own.keyWhy">No key yet? The app makes one. It never asks for the server password: whoever learns it owns the server.</small></label><button type="button" class="button light compact" id="ob-server-key" data-i18n="workspace.unblock.own.makeKey">Create a key</button></div>
               <label><span data-i18n="workspace.unblock.own.hostKey">Server key, if you know it (ssh-ed25519 …)</span><input id="ob-own-host-key" type="text" maxlength="2048" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-host-key-hint"><small id="ob-own-host-key-hint" data-i18n="workspace.unblock.own.hostKeyHint">You can leave this empty: the app will ask the server and show its fingerprint.</small></label>
-              <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" required maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small></label>
+              <label><span data-i18n="workspace.unblock.own.cover">Cover site</span><input id="ob-own-cover" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ob-own-cover-hint"><small id="ob-own-cover-hint" data-i18n="workspace.unblock.own.coverHint">A large foreign site that opens where you are. Outsiders will see it instead of your server.</small><small data-i18n="workspace.unblock.own.coverAuto">Nothing comes to mind? Leave it empty: the app chooses one.</small></label>
               <label><span data-i18n="workspace.unblock.own.domain">Your domain, if you have one</span><input id="ob-own-domain" type="text" maxlength="253" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
             </div>
             <div id="ob-server-key-lines" class="ob-review" hidden>
@@ -1437,6 +1564,8 @@
             <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
             <ul id="ob-own-changes"></ul>
             <div class="ob-risk" id="ob-own-compare"></div>
+            <p class="hint" data-i18n="workspace.unblock.own.compareHow">The panel does not show it? Run this in the console of the server:</p>
+            <div class="ob-copy"><code id="ob-own-compare-command" dir="ltr">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code><button type="button" class="button light compact" id="ob-own-compare-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
             <div class="ob-actions"><button type="button" class="button primary" id="ob-own-install" data-i18n="workspace.unblock.own.install">Set up the server</button></div>
           </div>
           <div class="ob-job" data-ob-job="server.install server.remove server.status server.preview server.host_key" hidden></div>
@@ -1519,6 +1648,7 @@
           </div>
         </div>
       </details>
+      <button type="button" class="pic-open" id="pic-found" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-4 4 4M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><span><span data-i18n="card.share">Share the result</span><small data-i18n="card.showsProxies">The picture shows that you use proxies</small></span></button>
 
       <!-- Scenarios Bar: Compact 1-line horizontal quick selector -->
       <section class="scenarios-container compact-scenarios-bar">
@@ -4047,6 +4177,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
             </summary>
             <div class="faq-answer">
               <p data-i18n="help.faq1A">A proxy acts as an intermediary between your device and the internet. Websites see the proxy's IP address instead of your real IP, allowing you to bypass regional restrictions, access blocked services, and protect your privacy.</p>
+              <button type="button" class="pw-safe-link" data-safe-open aria-haspopup="dialog" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
             </div>
           </details>
 
@@ -4066,7 +4197,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
               <span class="faq-chevron" aria-hidden="true">▾</span>
             </summary>
             <div class="faq-answer">
-              <p data-i18n="help.faq3A">Public proxies are hosted on servers worldwide and can be overloaded or restarted. Proxy Workbench includes an automatic Keep-Fresh (Watch) mode that continually re-checks working proxies every few minutes in the background, keeping your pool 100% active!</p>
+              <p data-i18n="help.faq3A">Strangers run them and can switch them off or overload them at any moment. If you turn on “Keep fresh”, the app checks the working proxies again and again, so that the list does not get old.</p>
             </div>
           </details>
 
@@ -4086,7 +4217,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
               <span class="faq-chevron" aria-hidden="true">▾</span>
             </summary>
             <div class="faq-answer">
-              <p data-i18n="help.faq5A">100% of your data, history, and settings are stored locally on your own computer in the data/ folder. The application is completely offline-first, has no tracking, no cloud telemetry, and sends no personal data anywhere.</p>
+              <p data-i18n="help.faq5A">Settings, history and your keys stay on this computer. There is no account, no statistics and no tracking. But others do see requests from you: the lists, servers and proxies that the app uses, the sites that you open or check, and GitHub when it looks for updates.</p>
             </div>
           </details>
         </div>
@@ -4382,6 +4513,14 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           <div class="maint-list" id="desk-journal"></div>
         </details>
       </section>
+
+      <section class="card" id="licences-card">
+        <div>
+          <h2 data-i18n="workspace.licences.title">Licenses</h2>
+          <p class="hint" data-i18n="workspace.licences.hint">What you may do with the app and whose work is inside</p>
+        </div>
+        <button type="button" class="button light" data-licences data-tool-destination aria-haspopup="dialog" data-i18n="workspace.licences.open">Show licenses</button>
+      </section>
     </section>
 
 <footer>
@@ -4396,6 +4535,29 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     </footer>
   </main>
 
+  <dialog id="licences" aria-labelledby="licences-title">
+    <div class="lic-bar">
+      <h2 id="licences-title" tabindex="-1" data-i18n="workspace.licences.title">Licenses</h2>
+      <button type="button" class="lic-close" id="licences-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <p class="lic-lead" data-i18n="workspace.licences.own">The app itself is under the MIT License. You may use, copy and change it free of charge, at work too. One condition: the text of the license stays with each copy.</p>
+    <p data-i18n="workspace.licences.warranty">There is no warranty: the app comes as it is, and its authors are not liable for damage.</p>
+    <p><span id="licences-core"></span> <a id="licences-core-source" target="_blank" rel="noopener noreferrer" data-i18n="workspace.licences.coreSource">Its source code</a></p>
+    <p data-i18n="workspace.licences.android">The Android app is under the GPL-3.0 as a whole, because Mihomo is built into it.</p>
+    <p id="licences-lists"></p>
+    <h3 data-i18n="workspace.licences.parts">Parts of other authors in this copy</h3>
+    <p id="licences-state" role="status"></p>
+    <div class="lic-table" id="licences-table" tabindex="0" role="region" aria-labelledby="licences-title" hidden>
+      <table>
+        <thead><tr><th scope="col" data-i18n="workspace.licences.name">Name</th><th scope="col" data-i18n="workspace.licences.version">Version</th><th scope="col" data-i18n="workspace.licences.licence">License</th></tr></thead>
+        <tbody id="licences-parts" dir="ltr"></tbody>
+      </table>
+    </div>
+    <div class="lic-row">
+      <a class="button primary" href="/licences.txt" target="_blank" rel="noopener" data-i18n="workspace.licences.all">All texts on one page</a>
+      <a class="button light" id="licences-source" target="_blank" rel="noopener noreferrer" data-i18n="workspace.licences.source">Source code of this version</a>
+    </div>
+  </dialog>
   <dialog class="shell-sheet" id="shell-menu" aria-labelledby="shell-menu-title">
     <div class="pw-sheet-handle" aria-hidden="true"></div>
     <div class="shell-sheet-head">
@@ -4499,6 +4661,7 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
           </span>
         </button>
       </div>
+      <button type="button" class="pw-safe-link" data-safe-open aria-haspopup="dialog" data-i18n="workspace.unblock.safe.title">How safe is it?</button>
       <details class="shell-fold" id="shell-results-more">
         <summary><span data-i18n="shell.moreSettings">More settings</span></summary>
         <div id="shell-results-fold-body"></div>
@@ -5295,6 +5458,118 @@ with httpx.Client(proxy="socks5://127.0.0.1:8899") as client:
     <h2 id="recent-errors-title" data-i18n="workspace.helpErrors.title">Error details</h2>
   </dialog>
   <!-- Definitions only. app.js binds the controls when deferred scripts run. -->
+  <!-- A result as a picture: ui/result-card.js draws it here and sends it nowhere. -->
+  <dialog id="pic-dialog" aria-labelledby="pic-title">
+    <div class="pic-head">
+      <h2 id="pic-title" data-i18n="card.share">Share the result</h2>
+      <button type="button" class="pic-close" id="pic-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="pic-body">
+      <div class="pic-show">
+        <div class="pic-stage" id="pic-stage"><canvas id="pic-picture" width="1080" height="1080" role="img" aria-labelledby="pic-title" aria-describedby="pic-text"></canvas></div>
+        <div class="pic-shape" role="group" aria-label="Shape of the picture" data-i18n-aria-label="card.shape">
+          <button type="button" data-shape="square" aria-pressed="true"><span data-i18n="card.square">Square</span> <small>1080 × 1080</small></button>
+          <button type="button" data-shape="wide" aria-pressed="false"><span data-i18n="card.wide">Wide</span> <small>1200 × 630</small></button>
+        </div>
+      </div>
+      <div class="pic-side">
+        <p class="pic-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span id="pic-safe"></span></p>
+        <label class="pic-country" id="pic-country-row" hidden><input type="checkbox" id="pic-country" checked><span data-i18n="card.country">Show the country of the server</span></label>
+        <button type="button" id="pic-copy" data-i18n="card.copy" disabled>Copy the picture</button>
+        <div class="pic-more">
+          <button type="button" id="pic-save" data-i18n="card.save" disabled>Save</button>
+          <button type="button" id="pic-send" data-i18n="card.send" disabled hidden>Send to…</button>
+        </div>
+        <label class="pic-words"><span data-i18n="card.words">Text for the message</span><textarea id="pic-text" rows="5" spellcheck="false"></textarea></label>
+        <button type="button" id="pic-copy-text" data-i18n="card.copyText">Copy the text</button>
+        <p class="pic-note" data-i18n="card.note">The picture was drawn on your computer and has not been sent anywhere. It does not show your address, provider or city.</p>
+      </div>
+    </div>
+    <div class="pw-toaster" id="pic-toaster" aria-live="polite"></div>
+  </dialog>
+
+  <dialog id="gh-about" class="gh-dialog" aria-labelledby="gh-about-title">
+    <div class="gh-bar">
+      <button type="button" class="gh-close" id="gh-about-back" aria-label="Back" data-i18n-aria-label="workspace.unblock.home.back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+      <h2 id="gh-about-title" tabindex="-1">About the project</h2>
+      <button type="button" class="gh-close" id="gh-about-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <div data-gh-view="home">
+      <div class="gh-intro">
+        <svg class="gh-sign" viewBox="0 0 512 512" aria-hidden="true"><circle cx="256" cy="256" r="253" fill="url(#sign-glass)"/><circle cx="256" cy="256" r="253" fill="url(#sign-floor)"/><circle cx="256" cy="256" r="253" fill="url(#sign-core)" opacity="0.85"/><path d="M57 205C40 196 58 134 106 87C148 46 205 28 250 31C286 33 304 46 297 58C290 70 262 72 236 77C186 86 142 114 114 154C96 180 82 212 57 205Z" fill="url(#sign-light)"/><path d="M192 184A108 108 0 1 0 320 184M256 134V231" fill="none" stroke="#fff" stroke-width="46" transform="translate(-30.72 -30.72) scale(1.12)" stroke-linecap="round"/></svg>
+        <div>
+          <p class="gh-lead" data-i18n="workspace.github.what">A free VPN with one button and free proxies in one app.</p>
+          <p id="gh-who"></p>
+          <p><span id="gh-version"></span> · <a id="gh-news-link" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.news">What is new</a></p>
+        </div>
+      </div>
+      <div class="gh-doors">
+        <a class="gh-door" id="gh-star" target="_blank" rel="noopener noreferrer"><span class="gh-tile gh-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.4-4.2 6-.9z"/></svg></span><span><b data-i18n="workspace.github.star">Give it a star</b><small data-i18n="workspace.github.starText">It helps others find the app.</small></span></a>
+        <button type="button" class="gh-door" id="gh-tell"><span class="gh-tile gh-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-9.5 9.5M21 3l-6.5 18-3.5-8-8-3.5z"/></svg></span><span><b data-i18n="workspace.github.tell">Tell a friend</b><small data-i18n="workspace.github.tellText">A link to GitHub, a QR code and a ready text.</small></span></button>
+        <button type="button" class="gh-door" id="gh-works"><span class="gh-tile gh-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5C4.5 16.5 7.7 20 12 21c4.3-1 7.5-4.5 7.5-9.5V6z"/><path d="m8.6 11.8 2.5 2.5 4.6-4.9"/></svg></span><span><b data-i18n="workspace.github.works">Say whether it works for you</b><small data-i18n="workspace.github.worksText">The app writes a short text without addresses and names, and you send it.</small></span></button>
+        <a class="gh-door" id="gh-ideas" target="_blank" rel="noopener noreferrer"><span class="gh-tile gh-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3.5z"/><path d="M12 13.4V8.6M9.8 10.6 12 8.4l2.2 2.2"/></svg></span><span><b data-i18n="workspace.github.ideas">Suggest or vote</b><small data-i18n="workspace.github.ideasText">Write an idea or support somebody else’s.</small></span></a>
+        <a class="gh-door" id="gh-words" target="_blank" rel="noopener noreferrer"><span class="gh-tile gh-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h10M8.5 3.5v2M11.5 5.5c-.6 4-3.400 7-7 8.500M5.500 8.500c1.200 2.500 3.200 4.300 6 5.200M11.500 20.500l4.500-10 4.500 10M13 17.500h6"/></svg></span><span><b data-i18n="workspace.github.words">Improve a translation</b><small data-i18n="workspace.github.wordsText">Fix a phrase or add your language.</small></span></a>
+        <button type="button" class="gh-door" id="gh-lists"><span class="gh-tile gh-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.500" rx="8" ry="2.800"/><path d="M4 5.500v13c0 1.500 3.600 2.800 8 2.800s8-1.300 8-2.800v-13M4 12c0 1.500 3.600 2.800 8 2.800s8-1.300 8-2.800"/></svg></span><span><b data-i18n="workspace.github.lists">Send a list</b><small data-i18n="workspace.github.listsText">Do you know an open list of proxies or servers?</small></span></button>
+      </div>
+      <p class="gh-note" data-i18n="workspace.github.account">A star, a message and a vote need a GitHub account. No account? Tell a friend.</p>
+      <p class="gh-note" data-i18n="workspace.github.public">Everything you post on GitHub is public and stands next to your account name. If that is dangerous where you live, post nothing: the app works in full without it.</p>
+      <section id="gh-people" hidden>
+        <h3 data-i18n="workspace.github.people">Thanks to everybody who helps</h3>
+        <ul id="gh-names"></ul>
+      </section>
+      <button type="button" class="gh-problem-link" id="gh-problem-open" data-i18n="workspace.issue.title">Report a problem</button>
+    </div>
+    <div data-gh-view="share" hidden>
+      <p class="gh-lead" data-i18n="workspace.github.shareLead">This is the page of the app on GitHub. Downloads for computers and Android are there.</p>
+      <div class="gh-share">
+        <img id="gh-qr" alt="" hidden>
+        <div>
+          <a id="gh-link" class="gh-address" target="_blank" rel="noopener noreferrer" dir="ltr"></a>
+          <button type="button" class="gh-main" id="gh-copy-link" data-i18n="workspace.unblock.copyLink">Copy link</button>
+          <p id="gh-message"></p>
+          <button type="button" class="gh-quiet" id="gh-copy-text" data-i18n="workspace.github.copyText">Copy the text</button>
+        </div>
+      </div>
+      <details id="gh-closed">
+        <summary data-i18n="workspace.github.closed">GitHub does not open?</summary>
+        <p data-i18n="workspace.github.closedText">Give the app itself: as a file on a USB stick or over Wi-Fi. No internet is needed to receive it.</p>
+        <button type="button" class="gh-quiet" id="gh-handoff" data-i18n="workspace.github.closedRun">Give it without internet</button>
+      </details>
+    </div>
+    <div data-gh-view="lists" hidden>
+      <p class="gh-lead" data-i18n="workspace.github.listsWarn">Send only what is already open to everybody. No keys of your own and no links with a password.</p>
+      <div class="gh-doors gh-single">
+        <button type="button" class="gh-door" id="gh-proxies"><span><b data-i18n="workspace.github.listsProxies">A list of proxies</b><small data-i18n="workspace.github.listsProxiesText">The app checks the address and prepares the form.</small></span></button>
+        <a class="gh-door" id="gh-servers" target="_blank" rel="noopener noreferrer"><span><b data-i18n="workspace.github.listsServers">A list of VPN servers</b><small data-i18n="workspace.github.listsServersText">Write its address into the form on GitHub.</small></span></a>
+      </div>
+      <p class="gh-note" data-i18n="workspace.github.public">Everything you post on GitHub is public and stands next to your account name. If that is dangerous where you live, post nothing: the app works in full without it.</p>
+    </div>
+  </dialog>
+
+  <dialog id="gh-problem" class="gh-dialog gh-small" aria-labelledby="gh-problem-title">
+    <div class="gh-bar">
+      <h2 id="gh-problem-title" data-i18n="workspace.issue.title">Report a problem</h2>
+      <button type="button" class="gh-close" id="gh-problem-close" aria-label="Close" data-i18n-aria-label="common.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </div>
+    <p data-i18n="workspace.github.problemLead">This is everything the app writes into the form on GitHub. There are no addresses, keys or sites in it.</p>
+    <pre id="gh-problem-text" tabindex="0" dir="ltr" role="status"></pre>
+    <p data-i18n="workspace.github.problemNext">The form opens in the browser, and GitHub receives this text at once. Add what you did, read it and send it yourself. Everybody will see it next to your account name.</p>
+    <div class="gh-row">
+      <a class="gh-main" id="gh-problem-form" target="_blank" rel="noopener noreferrer" data-i18n="workspace.unblock.report.open">Open the form on GitHub</a>
+      <button type="button" class="gh-quiet" id="gh-problem-copy" data-i18n="workspace.github.copyText">Copy the text</button>
+    </div>
+    <p class="gh-note" data-i18n="workspace.github.problemNone">No account, or GitHub does not open? Copy the text and give it to the person who helps you with the app.</p>
+  </dialog>
+
+  <!-- github.js puts it under the state that shows a success, once. -->
+  <section id="gh-invite" aria-labelledby="gh-invite-text" hidden>
+    <p id="gh-invite-text" data-i18n="workspace.github.invite">Did it help? Star it on GitHub: that is how others find it.</p>
+    <div class="gh-row">
+      <a class="gh-main" id="gh-invite-star" target="_blank" rel="noopener noreferrer" data-i18n="workspace.github.star">Give it a star</a>
+      <button type="button" class="gh-quiet" id="gh-invite-later" data-i18n="workspace.github.later">Not now</button>
+    </div>
+    <p class="gh-note"><span data-i18n="workspace.github.starsPublic">Everybody can see your star next to your GitHub name.</span> <button type="button" class="gh-inline" id="gh-invite-tell" data-i18n="workspace.github.inviteTell">No account? Tell a friend</button></p>
+  </section>
   <script src="/api-keys.js"></script>
   <script src="/country-combobox.js"></script>
   <script src="/desktop-status.js"></script>

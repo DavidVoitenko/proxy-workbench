@@ -856,5 +856,6 @@ def tray_menu(status):
              dict(label=say('login'), action='autostart',
                   checked=bool(autostart.get('enabled')), enabled=bool(autostart.get('supported'))),
              dict(separator=True),
+             dict(label=say('project'), action='project'),
              dict(label=say('quit'), action='quit')]
     return menu

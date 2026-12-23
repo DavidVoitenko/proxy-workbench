@@ -707,6 +707,58 @@ finish([], None)
         self.assertEqual((folder / 'data' / 'mine').read_text(), 'kept')
         self.assertEqual(len(list(folder.iterdir())), 4)
 
+    def test_the_network_component_goes_with_the_programs_of_windows(self):
+        folder, names = self.home / 'portable', (install.GUI, install.CLI, install.NOTE)
+        folder.mkdir()
+        texts = ('mihomo-LICENSE.txt', 'mihomo-SOURCE.txt')
+        old, new = 'mihomo-windows-amd64-v1.0.0.zip', 'mihomo-windows-amd64-v2.0.0.zip'
+        for name in (*names, *texts, old):
+            (folder / name).write_bytes(b'old')
+
+        def pack(*names):
+            path = self.home / 'new.zip'
+            with zipfile.ZipFile(path, 'w') as archive:
+                for name in names:
+                    archive.writestr(name, 'new')
+            return path
+
+        def held():
+            return {item.name: item.read_bytes() for item in folder.iterdir() if item.is_file()}
+
+        before, after = held(), dict.fromkeys((*names, *texts, new), b'new')
+        place = install.Installation('windows-portable', folder / install.GUI, 'windows-x64-portable.zip')
+        with patch.object(install, 'answers', return_value=True):
+            exchange = install.Exchange(place, NEW)
+            exchange.apply(pack(*names, *texts, new))
+            self.assertEqual(held(), after)
+            exchange.undo()
+            self.assertEqual(held(), before)
+            install.Exchange(place, NEW).apply(pack(*names, *texts, new))
+            with patch.object(install.sys, 'platform', 'win32'):        # The new version never came up.
+                self.assertTrue(install.Exchange(place, NEW).restore())
+            self.assertEqual({name: held()[name] for name in before}, before)
+            for wrong in ('mihomo.exe', 'core/' + new, 'mihomo-../x.zip'):
+                with self.assertRaises(release.Problem) as caught:
+                    install.Exchange(place, NEW).apply(pack(*names, *texts, wrong))
+                self.assertEqual(caught.exception.code, 'bad_release')
+
+    def test_a_failed_setup_gives_the_old_component_back(self):
+        folder = self.home / 'app'
+        folder.mkdir()
+        before = {install.GUI: b'old', install.CLI: b'old', 'mihomo-windows-amd64-v1.0.0.zip': b'old component'}
+        for name, content in before.items():
+            (folder / name).write_bytes(content)
+
+        def setup(command, **options):          # The installer deletes the old component before it copies the new one.
+            (folder / 'mihomo-windows-amd64-v1.0.0.zip').unlink()
+            (folder / install.GUI).write_bytes(b'new')
+            return SimpleNamespace(returncode=5, stdout=b'')
+
+        place = install.Installation('windows-setup', folder / install.GUI, 'windows-x64-setup.exe')
+        with patch.object(install, '_run', setup), self.assertRaises(release.Problem):
+            install.Exchange(place, NEW).apply(self.home / 'setup.exe')
+        self.assertEqual({item.name: item.read_bytes() for item in folder.iterdir()}, before)
+
     def test_the_installer_of_windows(self):
         folder = self.home / 'app'
         folder.mkdir()

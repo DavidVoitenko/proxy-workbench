@@ -33,3 +33,5 @@ One file with a password takes your servers, proxies, settings and lists of site
 - **The password is lost.** Make a new file on the old computer. It gets a new password.
 - **The old computer no longer starts.** You can still reach its disk? Then copy [the folder with the data](../program/storage.md#move-to-another-computer).
 - **You want to take the results of checks along too.** Copy the whole folder: [how to do it](../program/storage.md#move-to-another-computer).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

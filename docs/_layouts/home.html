@@ -114,7 +114,7 @@ layout: base
       {%- endfor %}
     </div>
     <div class="phones">
-      {%- for phone in phones %}{% capture title %}{{ phone }}.title{% endcapture %}{% capture note %}{{ phone }}.note{% endcapture %}
+      {%- for phone in phones %}{% capture title %}{{ phone }}.title{% endcapture %}
       <details class="card fold" open>
         <summary><h3>{{ f[title] }}</h3></summary>
         <ul class="plain">
@@ -122,7 +122,6 @@ layout: base
           <li>{% include line.html key=key %}</li>
           {%- endfor %}{% endif %}{% endfor %}
         </ul>
-        <p class="small">{% include line.html key=note %}</p>
       </details>
       {%- endfor %}
     </div>

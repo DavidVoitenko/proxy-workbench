@@ -275,6 +275,9 @@ final class HomeScreen extends Screen {
         words.setTextColor(ui.warn());
         words.setPaddingRelative(ui.dp(11),0,0,0);
         words.setLayoutParams(Ui.share());
+        if (!now.others) return;
+        ui.touch(row,() -> app.open(new RiskScreen()));
+        ui.arrow(row);
     }
 
     /** The AI services that the person has chosen: all of them work, or the first one that does not and why. */

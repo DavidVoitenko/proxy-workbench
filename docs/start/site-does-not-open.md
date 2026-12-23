@@ -42,3 +42,5 @@ Type the address. The app finds out what gets in the way and offers one button t
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
 - **An AI service refuses you.** See [ChatGPT and other AI services](ai-services.md).
 - **Something else.** Read [It does not work: what now](it-does-not-work.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

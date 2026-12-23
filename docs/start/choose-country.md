@@ -50,3 +50,5 @@ To go back, choose **The fastest one**, on an Android phone **Fastest**.
 - **No working server was found there.** Press **Search for more**, on an Android phone **Keep looking**. Or take one of the countries beside it that work now.
 - **The server is slow.** Press **Another server**: it takes the next one in the same country.
 - **You need one country every day.** Free servers come and go. [Your own proxy](own-proxy.md) in that country is steadier.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

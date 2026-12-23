@@ -13,8 +13,6 @@ order: 2
 
 The phone has its own free app, Workbench VPN. You need no computer and no account. It is made for phones with Android 10 or later.
 
-> **The app is new.** The Android app was tested in an emulator with Android 10 and 14 and connected on one real phone. Nobody has tried it yet in a network with real blocking. It may not work on yours. You can delete it at any time.
-
 **The button you need: Connect**
 
 ## What to do
@@ -57,9 +55,10 @@ The phone has its own free app, Workbench VPN. You need no computer and no accou
 - **One site does not open.** Tap **More**, then **Help** and **A site does not open?** Type its address.
 - **Another VPN is on.** Android allows only one. Turn the other one off.
 - **Only a few sites open, such as banks.** Read [Only approved sites open](allowed-sites-only.md).
-- **The app behaves strangely.** Please [tell us](it-does-not-work.md#ask-people). It helps to fix the app for others.
 
 ## For experienced people
 
 - **Your own server.** The field in **More → My own proxy** takes its links too, such as `vless://…`. [Your own server](i-have-a-key.md)
 - **Your servers from the computer.** On the computer, press **Connect a phone**, choose **Android** and point the camera at the code: it brings the app. Press **The app is installed**. Scan the next code, with your servers, in the app itself: **More → My own proxy → Scan a QR code**.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

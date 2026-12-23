@@ -242,7 +242,7 @@ def _take_side(service, side):
             with suppress(Exception):
                 if name.endswith('.json') and type(json.loads(text)) not in (dict, list):
                     continue
-                gui.core.atomic(path, text)
+                gui.core.atomic(path, text.replace('\r\n', '\n'))      # Written as text, so Windows adds its own.
                 if os.name == 'posix':
                     path.chmod(0o600)
                 taken = True

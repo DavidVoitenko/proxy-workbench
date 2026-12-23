@@ -45,3 +45,5 @@ On an Android phone, tap **More**, then **My own proxy**, and paste it there. On
 - **It worked and then stopped.** Did your computer or the app restart? Open the same place, press **See what will change**, tick the box and press **Start sharing** again. The old invitation usually stays valid. If that does not help, the internet address of your home has probably changed: press **Copy invitation** and send it again.
 - **It is slow.** Every page passes through your connection twice, in and out.
 - **You both live where sites are blocked.** Sharing will not help. If you have a server that works, [pass it on](without-internet.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

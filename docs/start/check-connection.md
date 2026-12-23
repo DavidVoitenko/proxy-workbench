@@ -43,3 +43,5 @@ You are connected and want to know whether the server is any good? One button an
 - **Everything is slow, whatever server you take.** Disconnect and check once more. The app then measures your ordinary internet.
 - **A site refuses you although the address is clean.** It may refuse every address of a data centre. [Your own proxy](own-proxy.md) with a home address helps more often.
 - **Calls in the browser.** The check on the phone cannot see leaks inside a browser. The check on the computer looks only at the browser in which you open it.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

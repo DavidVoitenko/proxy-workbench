@@ -48,3 +48,5 @@ This works on a computer and [on an Android phone](#on-an-android-phone).
 - **You want to know why a proxy failed.** Choose **Proxies** on the left, open **More settings** and choose **Failed**.
 - **The home internet is slow during the search.** Many connections at once load a small router. The app slows down when the router refuses them. Wait until the search ends.
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

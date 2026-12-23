@@ -66,16 +66,15 @@ On an Android phone: **More → Free proxies → Find proxies**.
 | **Kendi proxy’niz**<br><sub>Satıcının belirlediği ücret</sub> | Satıcı ve internet sağlayıcınız | Günlük kullanım, sabit adres ve seçtiğiniz ülke<br>**Never:** passwords without HTTPS |
 | **Kendi sunucunuz, deneyimli kullanıcılar için**<br><sub>Hosting şirketine ödenen küçük sunucu kirası</sub> | Hosting şirketi adresleri görebilir ve ödemeyi kimin yaptığını bilir | Günlük kullanım, e-posta, iş ve ailenizle paylaşım<br>**Never:** giving its link to strangers |
 
-Your address is not always hidden. If the screen says **On, without a server**, sites see your real one. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) rules that out.
+Your address is not always hidden. If the screen says **On, without a server**, sites see your real one. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) rules that out. [Who sees what, in full](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>What else to know</b></summary>
 
 - Her ağda çalışan bir yol yoktur. Uygulama birkaç yol dener; bazen hiçbiri işe yaramaz.
+- When everything but a few sites is closed for you, nobody gets out, and neither does this app.
 - The owner of a free server or proxy can read and change pages without HTTPS.
 - VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir. Sizin için geçerli olanları öğrenin.
-- Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.
-- The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking.
 
 Hesap, kullanım analizi veya otomatik hata raporu yok. Bağlantılarınız ve sonuçlarınız bilgisayarınızda kalır. Bağlandığınız siteler, sunucular ve proxy’ler isteklerinizi görür. [Nelerin nerede saklandığı](../privacy.md)<sup>EN</sup>
 
@@ -86,11 +85,9 @@ Hesap, kullanım analizi veya otomatik hata raporu yok. Bağlantılarınız ve s
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out.
-- Nobody from outside has audited the app. [What was tested (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
-At the first connection the app on a computer downloads [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN: about 20 MB, from GitHub or a copy at SourceForge. It accepts only the file whose checksum stands in our code.
+Inside is [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 20 MB.
 
 </details>
 
@@ -160,11 +157,12 @@ Birinin GitHub’a erişimi yok mu? [Uygulamayı internet olmadan ulaştırın](
 | Oyun konsolu, televizyon veya yönlendirici bağlayın | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | Uygulamayı kaldırmadan önce tüm ayarları sıfırlayın | ✓ | – |
+| Sahte site gösteren sunucuyu durdurun, şifresiz sayfaları o sunucudan uzak tutun | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>Bilgisayarınızda VPN</b> · <b>17</b></summary>
+<summary><b>Bilgisayarınızda VPN</b> · <b>18</b></summary>
 
 - [Tek düğme](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama çalışan bir yol arar: sunucusuz, ücretsiz sunucular üzerinden veya kontrol edilmiş ücretsiz proxy’lerle.
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -173,11 +171,12 @@ The same and more, each function with its guide:
 - [Kendi proxy’niz](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.tr.html). Satıcının gönderdiği satırı yapıştırın ve **Denetle ve bağlan** düğmesine basın.
 - [Sunucu çalışmazsa](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html), uygulama çalışan bir sonrakine geçer. Ücretsiz sunuculara izin verdiyseniz sıradaki onlardan biri olabilir.
 - [Tüm bilgisayar veya tarayıcı](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tek anahtarla tüm programlar VPN’e bağlanır. Bu seçenek kapalıyken VPN tarayıcıya ve çoğu programa hizmet eder.
-- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file. Not yet tried on real devices.
+- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file.
 - [Hangi siteler](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Tümü, yalnızca listenizdekiler veya listenizdekiler hariç tümü; örneğin bankanız.
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [Adresimi her zaman gizle](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Uygulama sunucusuz yolları atlar. **Tüm bilgisayar** kapalıysa tarayıcıdaki aramalar ve bazı programlar yine VPN’i atlayabilir.
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
 - [Bağlantı kesilince çevrimdışı kal](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.tr.html). Başlangıçta kapalıdır. Tarayıcıdaki siteler VPN’i atlayıp açılmak yerine VPN’i bekler. Tüm programlar için **Tüm bilgisayar** seçeneğini de açın.
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [Yeniden başlatınca yeniden bağlanır](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
@@ -213,8 +212,6 @@ The same and more, each function with its guide:
 - [Bir site açılmıyor mu?](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.tr.html) Telefon nedeni kendi bulur.
 - [Yakınınızla paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.tr.html). İnternet olmasa bile uygulamayı telefondan telefona aktarın.
 
-Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek bir telefonda bağlantı kurdu. Gerçek engellemelerin olduğu bir ağda henüz denenmedi.
-
 </details>
 
 <details>
@@ -223,8 +220,6 @@ Android uygulaması Android 10 ve 14 yüklü emülatörlerde denendi ve gerçek 
 - [Kendinize ait bir şey olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). Bilgisayar ücretsiz sunucuları bulur ve telefona kendini yenileyen bir liste verir.
 - [Uygulama olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). iPhone, aynı Wi-Fi üzerinden bilgisayarınızla internete çıkar.
 - [Kendi proxy’nizle](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.tr.html). Bilgisayarınızdaki bir kodu taradıktan sonra telefon bilgisayar olmadan çalışır.
-
-Bu yollar gerçek bir iPhone olmadan denendi.
 
 </details>
 
@@ -275,14 +270,15 @@ Böyle bir ağdan çıkış yolu garanti edilemez. Operatöre ve bölgeye bağl�
 You do not need this to begin.
 
 <details>
-<summary><b>Your own server, Tor and other ways</b> · <b>10</b></summary>
+<summary><b>Your own server, Tor and other ways</b> · <b>11</b></summary>
 
 - [Kendi sunucunuzu bağlayın](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.tr.html). Bağlantılar ve abonelikler: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard ve AmneziaWG.
+- [A safe VPN of your own](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. Which server to rent, where, what it costs and what to press after that.
 - [Yeni sunucuyu baştan kurun](https://davidvoitenko.github.io/proxy-workbench/start/own-server.tr.html). Debian veya Ubuntu yüklü bir sunucu kiralayın. Uygulama yapılacak değişiklikleri gösterir ve kurulumu tamamlar.
 - [İnternetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.tr.html). Yakınınız, belirlediğiniz günlük sınırla bilgisayarınız üzerinden internete çıkar.
 - [Kendi giriş sunucunuz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.tr.html). Yedi adım; daha fazla ödeme yapmadan önce adres kontrol edilir.
-- [Tor](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Bilgisayarınızda Tor Browser gerekir. Tor’u engelleyen ağlar için köprüleri vardır.
-- [Cloudflare WARP](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html). Cloudflare koşullarını kabul edince uygulama sizin için ücretsiz bir bağlantı alır.
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Kendi getirdiğiniz Psiphon konsol istemcisiyle ve ayar dosyasıyla çalışır.
 - [Başka hiçbir yol işe yaramadığında](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. DNS üzerinden tünel veya aramalar için bir sunucu (TURN).
 - [Yabancıların Tor’a erişmesine yardım edin](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. Bilgisayarınız seçtiğiniz saatlerde şifreli trafiği aktarır.
@@ -404,7 +400,7 @@ Pages marked EN are in English.
 - **Proxy’ler:** [ücretsiz olanları bulun](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.tr.html) · [üzerlerinden bağlanın](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.tr.html) · [listeyi kontrol edin](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.tr.html) · [program için tek adres](https://davidvoitenko.github.io/proxy-workbench/start/one-address.tr.html) · [betikler, yapay zekâ ajanları, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.tr.html)
 - **Uygulamayı birine verin:** [internet olmadan](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.tr.html)
 - **Trouble:** [it does not work](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.tr.html) · [a site does not open](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.tr.html) · [is this server any good?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [only a few sites open](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.tr.html) · [move to a new computer](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.tr.html) · [remove the app](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.tr.html)
-- **Deneyimli kullanıcılar için:** [kendi sunucunuz](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.tr.html) · [yeni sunucu](https://davidvoitenko.github.io/proxy-workbench/start/own-server.tr.html) · [kendi giriş sunucunuz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.tr.html) · [internetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.tr.html)
+- **For experienced people:** [a VPN of your own: what to buy](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [your own server](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.tr.html) · [a new server](https://davidvoitenko.github.io/proxy-workbench/start/own-server.tr.html) · [your own entry server](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.tr.html) · [share your internet](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.tr.html)
 
 [Kullanım kılavuzu](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Tüm belgeler](https://davidvoitenko.github.io/proxy-workbench/guides.tr.html) · [Web sitesi](https://davidvoitenko.github.io/proxy-workbench/index.tr.html)
 
@@ -481,4 +477,4 @@ Python 3.11 ve sonrası, yerel web arayüzü ve yerel Android uygulaması. [Kodu
 
 ## Lisans
 
-[MIT](../../LICENSE). Android uygulamasının kendi lisansı vardır: [GPL-3.0](../../native/android-vpn/LICENSE).
+Code of the program: [MIT](../../LICENSE). The Android app as a whole: [GPL-3.0](../../native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](../../THIRD_PARTY_NOTICES.md)

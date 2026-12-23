@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from proxy_workbench import branding, desktop
 import verify_release
 from windows_kit_format import (CLI_EXE, GUI_EXE, PE_MACHINE_AMD64, PE_SUBSYSTEMS, PORTABLE_README,
-                                PRODUCT, SHA256_RE, VERSION_RE, pe_info)
+                                PRODUCT, SHA256_RE, VERSION_RE, core_files, pe_info)
 
 APP_NAME = 'Proxy Workbench'
 APP_BUNDLE = 'Proxy Workbench.app'
@@ -63,6 +63,8 @@ WINDOWS_DEVICE_RE = re.compile(r'CON|PRN|AUX|NUL|(?:COM|LPT)[1-9]', re.I)
 GUID_RE = re.compile(r'\{[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\}')
 FILE_NAME_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,127}')
 URL_RE = re.compile(r'https://[A-Za-z0-9.-]+(?:/[A-Za-z0-9._~-]+)+')
+#: The words people type into `winget search`. At most 16, without spaces.
+TAGS = ('free-vpn', 'vpn', 'vpn-client', 'free-proxy', 'proxy', 'proxy-checker', 'proxy-list', 'socks5', 'open-source')
 # Plain prose for descriptions: no quotes, backslashes, '#', braces or controls,
 # so the text means the same thing in YAML, JSON and a Ruby string literal.
 TEXT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ,.;:()+/'-]{0,255}")
@@ -186,7 +188,7 @@ def load_verified(directory, manifest_name, *, version, platform, runner=None, f
 
 
 def inspect_portable_zip(path, expected):
-    """The portable zip holds exactly the verified GUI and CLI binaries and the note.
+    """The portable zip holds exactly the verified GUI and CLI binaries, the note and the network component.
 
     ``expected`` maps each executable name to the digest its standalone file
     verified with: a zip with a different binary inside is a different release.
@@ -196,9 +198,9 @@ def inspect_portable_zip(path, expected):
         with zipfile.ZipFile(path) as archive:
             items = archive.infolist()
             names = [item.filename for item in items]
-            if sorted(names) != sorted([GUI_EXE, CLI_EXE, PORTABLE_README]):
-                raise PackageManagerError(f'{Path(path).name} must contain exactly {GUI_EXE}, {CLI_EXE} '
-                                          f'and {PORTABLE_README} at its root, found {names}')
+            if sorted(names) != sorted([GUI_EXE, CLI_EXE, PORTABLE_README, *core_files(set(names))]):
+                raise PackageManagerError(f'{Path(path).name} must contain exactly {GUI_EXE}, {CLI_EXE}, '
+                                          f'{PORTABLE_README} and the network component at its root, found {names}')
             for item in items:
                 if item.flag_bits & 0x1 or item.is_dir() or stat.S_ISLNK(item.external_attr >> 16):
                     raise PackageManagerError(f'{item.filename} in the portable zip is not a plain file')
@@ -218,8 +220,8 @@ def inspect_portable_zip(path, expected):
                 if info != (PE_MACHINE_AMD64, wanted[item.filename]):
                     raise PackageManagerError(
                         f'{item.filename} inside the portable zip is not an x64 {wanted[item.filename]} program')
-    except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
-        raise PackageManagerError(f'{Path(path).name} cannot be read as a zip: {exc}') from None
+    except (OSError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+        raise PackageManagerError(f'{Path(path).name} cannot be used: {exc}') from None
 
 
 def windows_release(directory, version, *, runner=None, finder=None):
@@ -308,6 +310,9 @@ def _yaml(pairs):
         if isinstance(value, list):
             lines.append(f'{key}:')
             for item in value:
+                if isinstance(item, str):
+                    lines.append(f'- {json.dumps(item)}')
+                    continue
                 first = True
                 for inner_key, inner_value in item:
                     lines.append(f'{"- " if first else "  "}{inner_key}: {json.dumps(inner_value)}')
@@ -343,9 +348,10 @@ def render_winget(version, windows, project, installer, package_id=DEFAULT_PACKA
                          ('InstallerSha256', setup['sha256'].upper())]]),
         ('ManifestType', 'installer'), ('ManifestVersion', WINGET_MANIFEST_VERSION)])
     files[f'{package_id}.locale.{WINGET_LOCALE}.yaml'] = header.replace('{kind}', 'defaultlocale') + _yaml(common + [
-        ('PackageLocale', WINGET_LOCALE), ('Publisher', PUBLISHER), ('PackageName', APP_NAME),
+        ('PackageLocale', WINGET_LOCALE), ('Publisher', PUBLISHER), ('PublisherUrl', project['homepage']),
+        ('PublisherSupportUrl', project['homepage'] + '/issues'), ('PackageName', APP_NAME),
         ('PackageUrl', project['homepage']), ('License', project['license']),
-        ('ShortDescription', project['short']), ('Description', project['description']),
+        ('ShortDescription', project['short']), ('Description', project['description']), ('Tags', list(TAGS)),
         ('ManifestType', 'defaultLocale'), ('ManifestVersion', WINGET_MANIFEST_VERSION)])
     return {f'winget/{package_id}/{version}/{name}': text for name, text in files.items()}
 
@@ -360,7 +366,8 @@ def render_scoop(version, portable, project):
                                    'hash': portable['sha256']}},
         'bin': [[CLI_EXE, CLI_ALIAS]],
         'shortcuts': [[GUI_EXE, APP_NAME]],
-        'notes': 'Data is kept in %LOCALAPPDATA%\\proxy-workbench, not in the Scoop app folder.',
+        'notes': ['Data is kept in %LOCALAPPDATA%\\proxy-workbench, not in the Scoop app folder.',
+                  'Source code, news and help: ' + project['homepage']],
     }
     return {f'scoop/{PRODUCT}.json': json.dumps(manifest, indent=4) + '\n'}
 

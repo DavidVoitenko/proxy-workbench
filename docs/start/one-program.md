@@ -40,3 +40,5 @@ The browser and all other programs then go online as before.
 - **The program still goes through the VPN.** Close it and start it again. On Linux choose the program itself, usually in `/usr/lib` or `/opt`. Snap, Flatpak and AppImage do not work this way.
 - **The row says “not found”.** An update has moved the program. Remove the row and choose it again.
 - **The program has no field for a proxy.** Then [**Entire computer**](whole-computer.md) with a list of programs outside is the easier way.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

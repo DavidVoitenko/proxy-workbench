@@ -45,8 +45,8 @@ class FeatureMap(unittest.TestCase):
         cells = ['**Всего**', *(f'**{totals[status]}**' for status in STATES), f'**{len(items)}**']
         self.assertIn('| ' + ' | '.join(cells) + ' |', (DOCS / 'development/implementation.ru.md').read_text(encoding='utf-8'))
 
-    def test_map_is_linked_from_both_manuals_and_readmes(self):
-        for file in ('program/manual.ru.md', 'program/manual.en.md', '../README.md', 'readme/README.ru.md', 'development/next.md'):
+    def test_the_history_is_linked_from_both_manuals(self):
+        for file in ('program/manual.ru.md', 'program/manual.en.md', 'development/next.md'):
             self.assertIn('roadmap.html?list=tunnel', (DOCS / file).read_text(encoding='utf-8'))
         html = (DOCS / 'development/roadmap.html').read_text(encoding='utf-8')
         for file in ('roadmap.js', 'roadmap.css', 'roadmap-data.js'):

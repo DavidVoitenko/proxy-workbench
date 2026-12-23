@@ -35,3 +35,5 @@ You have a list of proxies and want to know which of them open the site you need
 - **There are addresses that are not yours.** The app remembers what it collected before.
 - **Not everything was checked in time.** This quick check stops after three minutes. For a long list, use the full form under **More settings** on the **Check** page. [The manual](../program/manual.en.md#check) explains it.
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

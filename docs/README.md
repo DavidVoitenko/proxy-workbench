@@ -28,13 +28,19 @@ Native clients, optional dependencies and system services have separate installa
 | Free proxy how-tos | [Python](automation/python-requests-rotating-proxy.md) · [Scrapy](automation/scrapy-rotating-proxies.md) · [Playwright](automation/playwright-rotating-proxy.md) · [n8n](automation/n8n-rotating-proxy.md) · [Android](phone/free-proxies-android-clash.md) · [All](pages/guides.md) |
 | Все инструменты · All tools | [Страница «Инструменты»](program/all-tools.ru.md) · [The Tools page](program/all-tools.md) |
 | Обновления · Updates | [Как это работает](program/auto-update.ru.md) · [Automatic updates](program/auto-update.md) |
+| О проекте · About the project | [Звезда, ссылка другу, сообщения](program/about-page.ru.md) · [Star, share, report](program/about-page.md) |
 | Другой компьютер, удаление · Another computer, removal | [Перенести или удалить](program/uninstall.ru.md) · [Move or remove](program/uninstall.md) |
+| Насколько это безопасно? · How safe is it? | [Кто что видит и чего не делать](start/is-it-safe.ru.md) · [Who sees what and what to avoid](start/is-it-safe.md) |
+| Лицензии · Licenses | [Что можно делать с программой и её кодом](program/licences.ru.md) · [What you may do with the program and its code](program/licences.md) |
 | Интернет на компьютере · Internet on a computer | [Настройки подключения](vpn/internet-connection.ru.md) · [Connection settings](vpn/internet-connection.md) |
 | Первый запуск · First check | [Русский](program/manual.ru.md#check) · [English](program/manual.en.md#check) |
 | Свои списки · Private lists | [Импорт](proxies/personal.ru.md) · [My proxies](proxies/personal.md) · [Много своих прокси](proxies/own-proxies.ru.md) · [Many own proxies](proxies/own-proxies.md) |
 | Скорость и чистота · Speed and cleanliness | [Проверить подключение и прокси](vpn/speed-and-cleanliness.ru.md) · [Check a connection and proxies](vpn/speed-and-cleanliness.md) |
+| Быстрые способы закрыты · Quick ways are closed | [Tor и WARP](vpn/tor-and-warp.ru.md) · [Tor and WARP](vpn/tor-and-warp.md) |
 | Шлюз · Gateway | [Настройка](program/manual.ru.md#gateway) · [Смена выхода](gateway/exit-rotation.ru.md) · [Change the exit](gateway/exit-rotation.md) · [Group ports](gateway/group-ports.md) |
+| Чужие серверы · Strangers’ servers | [Защита](vpn/strangers-servers.ru.md) · [Protection](vpn/strangers-servers.md) |
 | Страна для бесплатного VPN · A country for the free VPN | [Выбрать страну](vpn/vpn-countries.ru.md) · [Choose a country](vpn/vpn-countries.md) |
+| Свой VPN: что купить · A VPN of your own: what to buy | [Серверы, прокси, цены](start/buy-own-vpn.ru.md) · [Servers, proxies, prices](start/buy-own-vpn.md) |
 | Нейросети · AI services | [Открыть ChatGPT и другие](start/ai-services.ru.md) · [Open ChatGPT and others](start/ai-services.md) |
 | Телевизор, приставка, роутер · TV, console, router | [Другие устройства](phone/other-devices.ru.md) · [Other devices](phone/other-devices.md) |
 | VPN и устройства · VPN and devices | [Подключение](development/vpn-preview.ru.md) · [Device profiles](vpn/vpn-devices.md) · [Android Workbench VPN](phone/personal-vpn-android.md) |
@@ -42,6 +48,7 @@ Native clients, optional dependencies and system services have separate installa
 | Экспорт · Export | [Выгрузка](program/manual.ru.md#export) · [Антидетект-браузеры](gateway/antidetect.ru.md) · [Antidetect browsers](gateway/antidetect.md) · [Templates](proxies/export-templates.md) |
 | Автоматизация · Automation | [API](automation/api.md) · [GitHub Action](automation/github-action.md) · [GitHub Action, по-русски](automation/github-action.ru.md) · [Docker](automation/docker.ru.md) · [Docker in English](automation/docker.md) · [Сервер без экрана](vpn/linux-server.ru.md) · [Linux server](vpn/linux-server.md) · [Python](automation/clients.md) · [aiohttp](automation/clients-other-languages.md) |
 | Восстановление · Recovery | [База данных](program/storage.md) · [Backups](program/workspace-transfer.md) |
+| Строка с адресом проекта · The line with the address | [Где она бывает и как выключить](development/project-sign.ru.md) · [Where it appears and how to turn it off](development/project-sign.md) |
 
 <details markdown="1">
 <summary>Все технические инструкции · Full technical reference</summary>
@@ -336,6 +343,7 @@ Native clients, optional dependencies and system services have separate installa
 | Recover after an interruption | [System proxy](gateway/system-proxy.md#if-the-session-was-interrupted) · [Previous Windows app](development/update-preflight.md#recover-the-previous-windows-app-after-an-interrupted-installation) |
 | Import a private device profile | [Android invitation file](phone/device-invite.md#mihomo) · [Mihomo provider cache and revocation](vpn/vpn-subscription.md#schedule-exit-updates-in-mihomo) |
 | Maintain a shared configuration | [Approved gallery revision](proxies/profile-gallery.md#local-sync) · [Local Git reports](automation/export-events.md#publish-reports-to-a-local-git-reader) · [Mihomo refresh](vpn/vpn-subscription.md#schedule-exit-updates-in-mihomo) · [Local client and server](phone/device-bundle.md#test-a-local-server-and-client-together) |
+| Understand what the Internet page says | [Address, games and calls, a closed internet, another VPN, the clock](vpn/connection-truth.md) · [Русский](vpn/connection-truth.ru.md) |
 | Check a personal exit | [Desktop IPv4 and IPv6](proxies/personal-history.md#check-both-families-in-desktop) · [WebRTC file](vpn/vpn-leaks.md#use-an-updating-webrtc-file) · [Network changes](gateway/trusted-networks.md#choose-a-private-exit-for-each-trusted-network) |
 | Route traffic on your own devices | [Protected VPN port](vpn/vpn-devices.md#open-a-password-protected-personal-port) · [Home gateway on Linux](development/vpn-linux-tun.md#use-a-dedicated-home-gateway) · [Router compatibility](gateway/router-profile.md#offline-import-tests) |
 | Set limits for a client | [MCP private search](automation/mcp-status.md#let-an-agent-check-its-own-collection) · [Crawlee traffic accounting](automation/crawlee.md#verify-live-desktop-accounting-on-loopback) |

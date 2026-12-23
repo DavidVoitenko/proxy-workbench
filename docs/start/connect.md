@@ -19,7 +19,7 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 
 1. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Press **Connect**. The first time, the app asks about free servers: press **Got it, connect**, or **Only without other people’s servers** to go without them.
-3. Wait, usually less than a minute. The first time, the app also downloads Mihomo, the open-source program that carries the VPN, about 20 MB.
+3. Wait, usually less than a minute.
 4. When you see **You are connected** or **On, without a server**, open the site that did not open before.
 5. Finished? Press **Disconnect**.
 
@@ -33,7 +33,6 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **It did not help.** Leave the app open and connect to another Wi-Fi or to the hotspot of a phone. For half an hour the app then searches again by itself. Nothing happens? Press **Try again**.
 - **“This network wants a sign-in or a payment first.”** Open any site in the browser and do that. The search goes on by itself.
 - **Nothing helps.** Try again later or in another network: free servers come and go. If you have bought a proxy, [connect through it](own-proxy.md).
-- **The missing part does not download.** Press the button again: the download goes on from where it stopped.
 - **One site still does not open.** Press **A site does not open?** and [type its address](site-does-not-open.md).
 - **One program does not go through the VPN.** Turn on [**Entire computer**](whole-computer.md).
 - **The bank refuses to work.** Press **Disconnect** while you use it, or [let the bank go past the VPN](whole-computer.md#only-some-sites).
@@ -53,3 +52,5 @@ This is a free VPN for your computer. You press one button, and the app looks fo
 - **Tor.** Install Tor Browser from [torproject.org](https://www.torproject.org/). Press **All ways and settings**, then **For experienced people** and **Tor**. Press **Turn on**, go back to the first page and press **Connect**. Tor is slow, and your provider may see that you use it, but not which sites you open.
 - **Cloudflare WARP.** Press **All ways and settings**, then **For experienced people** and **Cloudflare WARP**. Tick **I accept the Cloudflare terms** and press **Get a key**.
 - **More.** [Connect your own server](i-have-a-key.md) or [share your internet](help-relatives.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

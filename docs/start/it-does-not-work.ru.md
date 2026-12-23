@@ -56,3 +56,5 @@ order: 30
 - **Система не даёт открыть программу.** Прочитайте, [как открыть её безопасно](../program/download-warnings.md).
 - **Слишком мало прокси.** Смотрите [Найти рабочие бесплатные прокси](find-free-proxies.ru.md).
 - **Не работает приложение на телефоне.** Смотрите [Android](phone-android.ru.md#если-не-получилось) или [iPhone](phone-iphone.ru.md#если-не-получилось).
+
+Не получилось? Спросите ИИ или [напишите в поддержку проекта](https://github.com/DavidVoitenko/proxy-workbench/discussions).

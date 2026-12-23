@@ -125,13 +125,11 @@ android.apps: "**[Qué aplicaciones usan la VPN](@start_android).** Deje fuera e
 android.own: "**[Su propio proxy](@start_android).** Pegue la línea del vendedor o escanee un código."
 android.site: "**[¿No se abre un sitio?](@start_android)** El teléfono encuentra el motivo por sí solo."
 android.share: "**[Compartir con alguien cercano](@start_offline).** La aplicación pasa de un teléfono a otro, incluso sin internet."
-android.note: "La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales."
 
 iphone.title: "iPhone, tres formas"
 iphone.free: "**[Sin nada propio](@start_iphone).** El ordenador encuentra servidores gratuitos y le da al teléfono una lista que se actualiza sola."
 iphone.wifi: "**[Sin ninguna aplicación](@start_iphone).** El iPhone se conecta a internet a través de su ordenador, por la misma red Wi-Fi."
 iphone.own: "**[Con su propio proxy](@start_iphone).** Tras escanear un código del ordenador, el teléfono funciona sin él."
-iphone.note: "Estas opciones se probaron sin un iPhone real."
 
 ai.title: "Servicios de IA"
 ai.check: "**[Una comprobación real](@start_ai).** ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney y Mistral: ¿cada servicio acepta su dirección y su país?"
@@ -194,8 +192,6 @@ ways.own: "**[Conectar su propio servidor](@start_key).** Enlaces y suscripcione
 ways.setup: "**[Configurar un servidor nuevo de una vez](@start_server).** Alquile uno con Debian o Ubuntu. La aplicación le muestra cada cambio y lo configura."
 ways.share: "**[Compartir su conexión a internet](@start_relatives).** Alguien cercano se conecta a través de su ordenador, con el límite diario que usted decida."
 ways.entry: "**[Su propio servidor de entrada](@start_entry).** Son siete pasos y la dirección se comprueba antes de que pague más."
-ways.tor: "**[Tor](@start_connect).** Necesita Tor Browser en el ordenador. Incluye puentes para redes que bloquean Tor."
-ways.warp: "**[Cloudflare WARP](@start_connect).** La aplicación consigue un enlace gratis cuando acepta las condiciones de Cloudflare."
 ways.psiphon: "**[Psiphon](@manual_open).** Funciona con el cliente de consola de Psiphon y su archivo de configuración, que debe aportar usted."
 ways.last: "**[Cuando nada más funciona](@manual_open).** Un túnel por DNS o un servidor para llamadas (TURN)."
 ways.volunteer: "**[Ayudar a otras personas a usar Tor](@manual_open).** Su ordenador retransmite tráfico cifrado durante las horas que elija."
@@ -206,13 +202,11 @@ guides.title: "Guías según lo que quiera hacer"
 guides.text: "¿No sabe por dónde empezar? [Cuatro preguntas le llevan a la página adecuada](@start_choose)."
 guides.proxies: "**Proxies:** [encontrar gratis](@start_find) · [conectarse a través de ellos](@start_freevpn) · [comprobar una lista](@start_list) · [una dirección para un programa](@start_address) · [scripts, agentes de IA y n8n](@start_scripts)"
 guides.people: "**Dar la aplicación a alguien:** [sin internet](@start_offline)"
-guides.expert: "**Para usuarios con experiencia:** [su propio servidor](@start_key) · [un servidor nuevo](@start_server) · [su propio servidor de entrada](@start_entry) · [compartir su internet](@start_relatives)"
 guides.line: "[Guía de usuario](@manual) · [Todos los documentos](@guides) · [Sitio web](@site)"
 
 limits.title: "Qué conviene saber antes de empezar"
 limits.networks: "Ninguna opción funciona en todas las redes. La aplicación prueba varias y, a veces, ninguna funciona."
 limits.laws: "Las leyes sobre VPN y sitios bloqueados varían según el país. Infórmese de las que se aplican donde vive."
-limits.phone: "La aplicación para Android se probó en un emulador con Android 10 y 14 y se conectó en un teléfono real. Todavía no se ha probado en una red con bloqueos reales."
 
 privacy.title: "Privacidad"
 privacy.local: "Sin cuenta, estadísticas de uso ni informes de fallos automáticos. Sus enlaces y resultados se quedan en su ordenador."
@@ -225,4 +219,3 @@ contributing.text: "Cuéntenos qué funciona en su país y qué no: [Debates](@d
 contributing.thanks: "Gracias a todas las personas que han ayudado:"
 
 license.title: "Licencia"
-license.text: "[MIT](@license). La aplicación de Android tiene su propia licencia, [GPL-3.0](@license_android)."

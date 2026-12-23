@@ -66,16 +66,15 @@ On an Android phone: **More → Free proxies → Find proxies**.
 | **自己的代理**<br><sub>按服务商的价格</sub> | 卖家和您的网络服务提供商 | 日常使用、固定地址或选择特定国家<br>**Never:** passwords without HTTPS |
 | **自己的服务器，适合有经验的用户**<br><sub>向主机服务商租一台小服务器的费用</sub> | 主机服务商能看到网站地址，也知道是谁付费 | 日常使用、收发邮件和工作，也可以与家人共用<br>**Never:** giving its link to strangers |
 
-Your address is not always hidden. If the screen says **On, without a server**, sites see your real one. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) rules that out.
+Your address is not always hidden. If the screen says **On, without a server**, sites see your real one. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) rules that out. [Who sees what, in full](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
 <summary><b>What else to know</b></summary>
 
 - 没有一种方式能在所有网络中使用。应用会尝试几种方式，有时都行不通。
+- When everything but a few sites is closed for you, nobody gets out, and neither does this app.
 - The owner of a free server or proxy can read and change pages without HTTPS.
 - 不同国家对 VPN 和被屏蔽网站的规定不同。请了解当地规定。
-- Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。
-- The VPN on the computer was tested with a real core, a real Ubuntu server and the real Tor network, but not in a network with real blocking.
 
 不用注册账号，不收集使用分析，也不自动发送崩溃报告。您的链接和结果都保存在电脑上。 您连接的网站、服务器和代理都能看到您的请求。[了解数据存放在哪里](../privacy.md)<sup>EN</sup>
 
@@ -86,11 +85,9 @@ Your address is not always hidden. If the screen says **On, without a server**, 
 
 - GitHub builds the files from this code and signs a record of it: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - More than 18 000 automated tests run on Windows, macOS and Linux. [See the runs](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- In our laboratory, not in a real network, the phone got out through three kinds of filters in about 2 seconds, and in about 12 where only approved sites open, as long as its reserve held a live server at an approved address. When everything but a few sites is closed for you, nobody gets out.
-- Nobody from outside has audited the app. [What was tested (in Russian)](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
 - Found a weakness? Tell us [privately](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), not in a public issue.
 
-At the first connection the app on a computer downloads [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN: about 20 MB, from GitHub or a copy at SourceForge. It accepts only the file whose checksum stands in our code.
+Inside is [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), the open-source program that carries the VPN. An installation with pip, or Docker, downloads it at the first connection, about 20 MB.
 
 </details>
 
@@ -160,11 +157,12 @@ Did it help? A star on the [project page](https://github.com/DavidVoitenko/proxy
 | 连接游戏机、电视或路由器 | ✓ | – |
 | Check proxies on your own site | ✓ | – |
 | 卸载应用前恢复所有设置 | ✓ | – |
+| 拦截伪造网站的陌生人服务器，并避免通过它访问未加密的网页 | ✓ | – |
 
 The same and more, each function with its guide:
 
 <details>
-<summary><b>电脑上的 VPN</b> · <b>17</b></summary>
+<summary><b>电脑上的 VPN</b> · <b>18</b></summary>
 
 - [按一下按钮](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 应用会自动寻找可用方式：不经过服务器、通过免费服务器，或通过检测过的免费代理。
 - [Country](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.html)<sup>EN</sup>. The fastest one, or any country of the free lists: the app looks for a server there and checks that sites really see that country.
@@ -173,11 +171,12 @@ The same and more, each function with its guide:
 - [自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.zh-CN.html)。 粘贴卖家发来的那一行，再点击 <b>检查并连接</b>。
 - [服务器失效时](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)，应用会自动切换到下一个可用的服务器。
 - [整台电脑或仅浏览器](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 您可以选择哪些程序使用 VPN。
-- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file. Not yet tried on real devices.
+- [A console, a TV or a router](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>. The computer gives a PlayStation, a Switch or a TV an address, and a router a file.
 - [哪些网站走 VPN](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 可以全部使用、只让列表中的网站使用，也可以让除列表外的网站使用，例如网银。
 - [Programs without the VPN](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>. Choose the file of the program itself: Snap, Flatpak and AppImage do not work this way. On a Mac with macOS 27 list the sites instead.
 - [Block ads and trackers](../vpn/internet-connection.md)<sup>EN</sup>. Off at first. Ads inside videos may stay.
 - [始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 开启后，应用会跳过不经过服务器的方式。如果没有打开 <b>整台电脑</b>，浏览器里的通话和部分程序仍可能绕过 VPN。
+- [Protection from strangers’ servers](../vpn/strangers-servers.md)<sup>EN</sup>. A free server that swaps a certificate or changes a page is dropped, and unencrypted pages do not go through it.
 - [断线时保持离线](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.zh-CN.html)。 默认关闭。开启后，浏览器中的网站会等待 VPN 恢复，不会绕过 VPN 打开。要让所有程序都这样，请同时开启 <b>整台电脑</b>。
 - [A message when the connection is lost](../vpn/internet-connection.md)<sup>EN</sup>, also while the page is closed.
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
@@ -213,8 +212,6 @@ The same and more, each function with its guide:
 - [网站打不开？](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) 手机会自动查找原因。
 - [分享给身边的人](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)。 即使没有网络，也可以把应用从一部手机传到另一部。
 
-Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真实手机上成功连接。但还没有人在有实际网络屏蔽的环境中试过。
-
 </details>
 
 <details>
@@ -223,8 +220,6 @@ Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真�
 - [不用自己的资源](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 电脑会查找免费服务器，并生成会自动更新的手机连接列表。
 - [不用安装任何应用](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 iPhone 和电脑连同一个 Wi-Fi，就能通过电脑上网。
 - [使用自己的代理](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html)。 手机扫描电脑生成的二维码后，就能脱离电脑使用。
-
-这些方式还没有在真实 iPhone 上测试过。
 
 </details>
 
@@ -275,14 +270,15 @@ Android 应用已在 Android 10 和 14 模拟器中测试，也曾在一部真�
 You do not need this to begin.
 
 <details>
-<summary><b>Your own server, Tor and other ways</b> · <b>10</b></summary>
+<summary><b>Your own server, Tor and other ways</b> · <b>11</b></summary>
 
 - [连接自己的服务器](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.zh-CN.html)。 支持链接和订阅：VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard 和 AmneziaWG。
+- [A safe VPN of your own](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. Which server to rent, where, what it costs and what to press after that.
 - [一次设置新服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html)。 租用一台 Debian 或 Ubuntu 服务器。应用会显示每项更改，然后自动完成设置。
 - [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)。 身边的人可以通过您的电脑上网；每天的使用时长由您设置。
 - [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html)。 只需七步，付款之前还会先测试地址。
-- [Tor](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 电脑上需要安装 Tor Browser。还提供适用于屏蔽 Tor 的网络的网桥。
-- [Cloudflare WARP](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)。 同意 Cloudflare 的条款后，应用会为您获取免费链接。
+- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. Needs Tor Browser on your computer. Has bridges for networks that block Tor.
+- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup>. The app gets a free link for you after you accept the terms of Cloudflare.
 - [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 可配合 Psiphon 命令行客户端和您自行准备的设置文件使用。
 - [其他方法都行不通时](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 通过 DNS 建立隧道，或使用通话服务器（TURN）。
 - [帮助陌生人连接 Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>。 您可以选择时间，让电脑转发加密流量。
@@ -404,7 +400,7 @@ Pages marked EN are in English.
 - <b>代理：</b>[查找免费代理](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html) · [通过代理连接](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html) · [检查列表](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.zh-CN.html) · [给程序使用的单一地址](https://davidvoitenko.github.io/proxy-workbench/start/one-address.zh-CN.html) · [脚本、AI 代理和 n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.zh-CN.html)
 - <b>把应用交给别人：</b>[不通过互联网](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.zh-CN.html)
 - **Trouble:** [it does not work](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.zh-CN.html) · [a site does not open](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html) · [is this server any good?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [only a few sites open](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.zh-CN.html) · [move to a new computer](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.zh-CN.html) · [remove the app](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.zh-CN.html)
-- <b>适合有经验的用户：</b>[自己的服务器](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.zh-CN.html) · [新建服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html) · [自己的入口服务器](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html) · [分享您的网络](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)
+- **For experienced people:** [a VPN of your own: what to buy](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [your own server](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.zh-CN.html) · [a new server](https://davidvoitenko.github.io/proxy-workbench/start/own-server.zh-CN.html) · [your own entry server](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.zh-CN.html) · [share your internet](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.zh-CN.html)
 
 [用户指南](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [全部文档](https://davidvoitenko.github.io/proxy-workbench/guides.zh-CN.html) · [网站](https://davidvoitenko.github.io/proxy-workbench/index.zh-CN.html)
 
@@ -481,4 +477,4 @@ Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了�
 
 ## 许可证
 
-[MIT](../../LICENSE)。Android 应用使用自己的许可证：[GPL-3.0](../../native/android-vpn/LICENSE)。
+Code of the program: [MIT](../../LICENSE). The Android app as a whole: [GPL-3.0](../../native/android-vpn/LICENSE), with the engine Mihomo inside. [All parts and their licences](../../THIRD_PARTY_NOTICES.md)

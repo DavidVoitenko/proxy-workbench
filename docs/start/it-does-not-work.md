@@ -56,3 +56,5 @@ Everyone can read it, so never post your links, passwords or server addresses.
 - **The system does not let you open the app.** See [how to open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 - **Too few proxies.** See [Find free proxies that work](find-free-proxies.md).
 - **The app on the phone does not work.** See [Android](phone-android.md#if-it-did-not-work) or [iPhone](phone-iphone.md#if-it-did-not-work).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

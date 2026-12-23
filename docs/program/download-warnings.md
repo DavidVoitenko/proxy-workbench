@@ -85,6 +85,17 @@
 - **Файла `SHA256SUMS` на странице нет.** У старых выпусков сумма лежит рядом с файлом: то же имя с окончанием `.sha256`, а для Mac `SHA256SUMS-macos-arm64` или `SHA256SUMS-macos-x86_64`. Нет и их? Возьмите более новый выпуск.
 - **Компьютер рабочий.** Спросите того, кто за него отвечает.
 
+### Антивирус удаляет только сетевой компонент
+
+В загрузках для Windows, Mac и Linux лежит отдельная программа других авторов: [Mihomo](../development/vpn-distribution.md#inside-the-desktop-downloads). Приложение запускает её, чтобы подключить вас. Такими программами пользуются и злоумышленники, поэтому некоторые антивирусы убирают любую из них. Само приложение при этом остаётся и предложит поставить компонент ещё раз.
+
+1. Откройте журнал антивируса и посмотрите имя файла. В Windows это **Безопасность Windows → Защита от вирусов и угроз → Журнал защиты**.
+2. Имя начинается с `mihomo-`, а файл лежит рядом с Proxy Workbench или в папке `vpn-core` внутри папки данных? Это он. Любое другое имя значит, что нужно [остановиться](#если-что-то-не-так).
+3. Нажмите в приложении кнопку подключения. Если компонента рядом с программой больше нет, она скачает его заново, около 20 МБ. Перед каждой установкой она сверяет SHA-256 с выпуском авторов, поэтому подменённый файл не запустится.
+4. Файл снова исчез? Верните его из карантина или разрешите в антивирусе только этот один файл, если доверяете Mihomo. Не выключайте антивирус и не добавляйте в исключения целые папки. Рядом с программой лежит `mihomo-SOURCE.txt`: там адрес авторов, точный исходный код и сумма.
+
+Не хотите его разрешать? Списки прокси, проверка и остальное работают и без него. Подключение по ключу и бесплатный VPN — нет.
+
 ### Для тех, кто проверяет подробнее
 
 Установщики 3.3.3, 3.3.2, 3.3.1, 3.3.0, 3.2.0 и 3.1.0 выпущены без подписи издателя. Для 3.2.0 есть [отдельный список из 12 файлов](../checksums-v3.2.0.txt), включая `SHA256SUMS`, и [команда проверки](../development/signing.md#release-320), которая работает без сети. Если у файла есть цифровая подпись, проверьте издателя. Если выпуск содержит подтверждение происхождения, сверьте его с ожидаемым репозиторием и коммитом по [инструкции](../development/signing.md#verify-the-build-origin).
@@ -212,6 +223,17 @@ The app opens as a page in your browser. The Mac does not ask again until the ne
 - **Somebody sent you the file or brought it on a USB stick.** Still take the checksum from the releases page, not from that person. GitHub does not open for you? Then take the file only from someone you know in person, and ask them to compare the checksum first.
 - **There is no `SHA256SUMS` on the page.** Older releases keep the checksum next to the file: the same name with `.sha256` at the end, and for a Mac `SHA256SUMS-macos-arm64` or `SHA256SUMS-macos-x86_64`. None of these either? Take a newer release.
 - **It is a work computer.** Ask the person who is responsible for it.
+
+### The antivirus removes only the network component
+
+The Windows, Mac and Linux downloads hold a separate program of other authors: [Mihomo](../development/vpn-distribution.md#inside-the-desktop-downloads). The app starts it to connect you. Attackers use programs of this kind too, so some antivirus products take every one of them away. The app itself stays and offers to install the component again.
+
+1. Open the log of your antivirus and look at the file name. On Windows it is **Windows Security → Virus & threat protection → Protection history**.
+2. The name begins with `mihomo-`, and the file lies beside Proxy Workbench or in the folder `vpn-core` of your data folder? Then this is it. Any other name means [stop](#if-something-is-wrong).
+3. Press the connect button in the app. If the component is no longer beside the program, the app downloads it again, about 20 MB. Before every installation it compares the SHA-256 with the release of the authors, so a replaced file never starts.
+4. The file is gone again? If you trust Mihomo, restore it from quarantine or allow this one file in your antivirus. Do not turn the antivirus off and do not exclude whole folders. `mihomo-SOURCE.txt` beside the program names the authors, the exact source code and the checksum.
+
+You would rather not allow it? Proxy lists, checks and the rest work without it. Connecting with a key and the free VPN do not.
 
 ### If you want to check more
 

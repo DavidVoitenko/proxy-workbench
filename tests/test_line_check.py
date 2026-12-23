@@ -309,6 +309,7 @@ class Jobs(unittest.TestCase):
         self.enterContext(mock.patch.object(line_check, 'lookups', mock.AsyncMock(return_value=None)))
         self.run_job(action='check.line', browser=[OWN])
         self.assertNotIn(OWN, json.dumps(self.service.act(dict(action='state'))))
+        self.service.close()                    # Windows lets nobody read the lock of a running service.
         for path in self.data.rglob('*'):
             if path.is_file():
                 self.assertNotIn(OWN.encode(), path.read_bytes(), path)

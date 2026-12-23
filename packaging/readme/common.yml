@@ -53,7 +53,7 @@ can:
   site: computer
   clean: computer
   double: later
-  guard: later
+  guard: computer
   mustopen: later
   calls: later
   television: later
@@ -103,8 +103,6 @@ links:
     zh-CN: "https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN"
   repo:
     default: "https://github.com/DavidVoitenko/proxy-workbench"
-  map_vpn:
-    default: "https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel"
   sums:
     default: "https://github.com/DavidVoitenko/proxy-workbench/releases/download/v{version}/SHA256SUMS"
   warnings:
@@ -180,6 +178,16 @@ links:
     default: docs/vpn/internet-connection.md
   linux:
     default: docs/vpn/linux-server.md
+  start_buy:
+    default: docs/start/buy-own-vpn.md
+  start_safe:
+    default: docs/start/is-it-safe.md
+  guard:
+    default: docs/vpn/strangers-servers.md
+  torwarp:
+    default: docs/vpn/tor-and-warp.md
+  notices:
+    default: THIRD_PARTY_NOTICES.md
   start_country:
     default: docs/start/choose-country.md
   start_check:

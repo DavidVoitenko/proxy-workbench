@@ -20,7 +20,7 @@ class FunctionsPage(unittest.TestCase):
 
     def test_simple_ones_come_first_and_a_weak_guide_is_no_link(self):
         def row(name, level, ok):
-            return dict(id=name, group='Телефоны', level=level, ru=name, en=name, what_ru='Да.', what_en='Yes.', where='', guide='docs/uninstall.ru.md', guide_ok=ok)
+            return dict(id=name, group='Телефоны', level=level, ru=name, en=name, what_ru='Да.', what_en='Yes.', where='', guide='docs/program/uninstall.ru.md', guide_ok=ok)
 
         areas = {area: [] for area in BUILD['AREAS']} | {'vpn': [row('hard', 'expert', True)], 'phone': [row('easy', 'simple', False)]}
         text = BUILD['render']('en', areas, GROUPS, '1.2.3')

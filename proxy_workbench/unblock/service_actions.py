@@ -16,12 +16,12 @@ import asyncio
 import re
 import threading
 
-from . import (service_auto, service_check, service_countries, service_devices, service_files, service_many,        # noqa: F401  (they register more)
-               service_moving, service_network, service_programs, service_proxies, service_servers,
-               service_sites, service_undo)
+from . import (service_auto, service_check, service_countries, service_devices, service_files, service_guard,        # noqa: F401  (they register more)
+               service_many, service_moving, service_network, service_programs, service_proxies,
+               service_servers, service_sites, service_truth, service_undo)
 from .model import MAX_NAME, UnblockError
 from .service_jobs import action, answer, blocking, job
-from .service_connection import KEPT, WITHOUT_SERVER
+from .service_connection import KEPT, WITHOUT_SERVER, everywhere
 from .service_rules import clean_programs
 from .service_tools import Tool, agreed, given, stopper
 
@@ -118,17 +118,28 @@ async def refresh(service, job, id):
                 removed=sum(row.removed for row in rows))
 
 
-@action('remove', ids=(list, None), subscription=(str, None))
-def remove(service, ids, subscription):
+@action('remove', ids=(list, None), subscription=(str, None), confirmed=(bool, False))
+def remove(service, ids, subscription, confirmed):
     if (ids is None) == (subscription is None):
         raise UnblockError('invalid_request')
-    count = service.store.remove(*([subscription] if ids is None else ids))
+    targets = [subscription] if ids is None else ids
+    chain = service.options()['chain']
+    if chain and not confirmed:
+        # The store accepts both full keys and public ids, and a subscription can take its servers with it.
+        chosen = {ident[:16] for ident in chain}
+        removing = set(targets)
+        if any(ident[:16] in chosen for ident in targets) or any(
+                row['id'] in chosen and not entry.manual and not entry.groups and entry.subscriptions
+                and removing.issuperset(entry.subscriptions) for entry, row in service.entries()):
+            raise UnblockError('server_in_chain')
+    count = service.store.remove(*targets)
     kept = {public['id'] for _, public in service.entries()}
     for name in ('names', 'promised', 'seen'):
         if values := service.private.get(name, {}):
             service.private.set(**{name: {ident: value for ident, value in values.items() if ident in kept}})
     if ids and service.private.get('selected') in ids:
         service.private.forget('selected')
+    service.guard.parted()
     service.connection.renew()
     return dict(removed=count)
 
@@ -136,6 +147,8 @@ def remove(service, ids, subscription):
 @action('enable', ids=list, enabled=bool)
 def enable(service, ids, enabled):
     service.store.enable(*ids, enabled=enabled)
+    if not enabled:
+        service.guard.parted()
     service.connection.renew()
 
 
@@ -190,12 +203,12 @@ _SETTINGS = dict(mode=(str, None), strategy=(str, None), domains=(list, None), d
                  chain=(list, None), system_proxy=(bool, None), kill_switch=(bool, None), allow_public=(bool, None),
                  use_desync=(bool, None), must_open=(list, None), device=(bool, None), auto=(bool, None),
                  hide_address=(bool, None), country=(str, None), tell_lost=(bool, None),
-                 direct_apps=(list, None), avoid_countries=(list, None))
+                 direct_apps=(list, None), avoid_countries=(list, None), use_tor=(bool, None), use_warp=(bool, None))
 
 
-@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), answer_ports=(list, None),
-        listen=(dict, None), **_SETTINGS)
-def start(service, remember, without_server, only, answer_ports, listen, **changes):
+@action('start', remember=(bool, True), without_server=(bool, False), only=(str, None), loyal=(bool, False),
+        answer_ports=(list, None), listen=(dict, None), **_SETTINGS)
+def start(service, remember, without_server, only, loyal, answer_ports, listen, **changes):
     """Connect, or replace the settings of a running connection.
 
     With `"without_server": true` the listed sites open through the DPI bypass and all others directly.
@@ -204,6 +217,9 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
 
     With `"remember": false` the values are for this time only, and the settings of the
     computer change only by an explicit `system_proxy` or by a choice saved earlier.
+
+    `loyal` is for the return after a restart, which nobody has pressed: when no server of the person answers, the
+    connection opens closed and asks before a stranger's server takes over.
 
     `answer_ports` are TCP ports of this computer that stay reachable from the internet behind the kill switch of
     Linux. `listen` is a port and a password for other devices of the network. Both last for this connection, also
@@ -222,22 +238,23 @@ def start(service, remember, without_server, only, answer_ports, listen, **chang
         raise UnblockError('invalid_request')
     if not remember and 'system_proxy' not in {**service.private.get('options', {}), **changes}:
         changes['system_proxy'] = False
-    service.loop.run(service.auto.leave())
-    asked = {**service.options(), **changes, **reached, 'once': not remember}
+    asked = {**service.options(changes), **reached, 'once': not remember, 'loyal': loyal}
+    service.loop.run(service.auto.leave(closed=asked['hide_address'] and not without_server))
     if asked['auto'] and not (without_server or only or asked['chain'] or service.usable(False, country=asked['country'])):
         if remember:
             service.save_options(changes)
         service.jobs.start('auto.start', lambda job: service.auto.work(job, asked), key='auto')
         return
-    if not without_server and changes.get('mode') == 'blocked' and changes.get('use_desync'):
+    if not without_server and not asked['chain'] and changes.get('mode') == 'blocked' and changes.get('use_desync'):
         without_server = not service.usable(True)       # The same wish in the words of the settings.
     if without_server:
         domains = changes.get('domains') or (service.private.get('without_server') or {}).get('domains', [])
-        service.connection.start({**service.options(), **changes, **WITHOUT_SERVER, 'domains': domains, **reached,
+        service.connection.start({**service.options(changes), **WITHOUT_SERVER, 'domains': domains, **reached,
                                   'once': not remember})
         return service.private.set(without_server=dict(domains=domains))
-    settings = {**service.options(), **changes, **reached}
-    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember},
+    settings = {**everywhere(service.options(changes)), **reached}
+    service.connection.start({**settings, **service.sites.steady(settings), 'only': only, 'once': not remember,
+                              'loyal': loyal},
                              changes if remember else None)
 
 
@@ -247,7 +264,7 @@ def save_options(service, **changes):
     service.save_options(given(changes))
     now, auto = service.options(), service.auto
     # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
-    names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
+    names = now if auto.hoping else (*KEPT, 'allow_public', 'use_tor', 'use_warp') if auto.running else KEPT
     if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
     if now['avoid_countries'] != before['avoid_countries']:
@@ -374,7 +391,7 @@ async def desync_find(service, job, host):
     host = typed(host)
     result = await desync.find(host)
     if result.strategy is not None:
-        service.private.set(desync=result.strategy.to_dict())
+        service.keep_strategy(result.strategy)
     from .field_report import desync_method
     for trial in result.trials:
         # A failure counts for a report only if it looks like the network, not like the site or this computer.
@@ -404,7 +421,7 @@ def desync_start(service, strategy):
         _telegram_way(service)
         return port
     port = service.loop.run(run())
-    service.private.set(desync=chosen.to_dict())
+    service.keep_strategy(chosen)
     return dict(port=port, strategy=chosen.name)
 
 

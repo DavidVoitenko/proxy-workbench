@@ -40,9 +40,9 @@ The store, video and downloads then go through the computer. Online play mostly 
 
 The router needs [a server of your own](i-have-a-key.md). Free servers stop often, and then the whole home would be offline. Under **Phone and other devices → Router** the app makes a file for a router with WireGuard or OpenClash and says what to do with it.
 
-**One thing to know.** We tested this with programs on a computer, not on real consoles, TVs and routers. Please [tell us](it-does-not-work.md#ask-people) how it works on yours.
-
 ## If it did not work
 
 - **The computer does not ask.** The console must be in the same home network. A guest network keeps devices apart. If the computer asks about incoming connections, allow them.
 - **It worked and stopped.** The router has given the computer another address. The page shows the new one: type it on the console.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

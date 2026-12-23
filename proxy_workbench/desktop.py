@@ -163,6 +163,7 @@ from .desktop_commands import (
     choose_gui_port as choose_gui_port,
     main,
 )
+from .branding import PROJECT_URL
 from .i18n import tr
 from .paths import PACKAGE
 from .tray_texts import LANGUAGES, words
@@ -842,6 +843,9 @@ class DesktopHost:
             if self.url and self.app is not None:
                 self.open_interface(self.url + '?notice=version#help')
             return self.status()
+        if action == 'project':
+            opened = self.open_interface(PROJECT_URL)
+            return dict(self.status(), ok=opened['opened'], **({} if opened['opened'] else {'error': opened['reason']}))
         if action == 'update':
             with contextlib.suppress(ValueError):       # The menu was out of date.
                 self.updater.install()

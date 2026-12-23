@@ -47,7 +47,9 @@ From an Android phone it is shorter: tap **More**, then **Share the app** and **
 ## If it did not work
 
 - **You cannot find the saved file.** Press **Copy** next to its path. On a Mac, press Cmd+Shift+G in Finder and paste. On Windows, paste into the address bar of a folder, delete the name of the file at the end and press Enter.
-- **The other computer says that a part of the app did not download.** This is Mihomo, the open-source program that carries the VPN: about 20 MB, from GitHub or a copy at SourceForge. Connect that computer to an open network once, or press **Take it from a file** and choose the `.pwopen` file, if you added the app for that system.
+- **The other computer says that a part of the app is missing.** An antivirus has probably removed it: [what to do](../program/download-warnings.md#the-antivirus-removes-only-the-network-component). Or press **Take it from a file** and choose the `.pwopen` file, if you put the app for this system into it.
 - **The password does not fit.** Compare it with the paper, group by group. It never has the letters I, L, O or U.
 - **The browser warns about the certificate of the page.** That is expected: the page is on your computer. Compare the number.
 - **The other person has an iPhone.** See [Connect an iPhone](phone-iphone.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -39,3 +39,5 @@ Did the app set up a server for you? Before step 1, press **Remove from the serv
 - **The internet is gone.** Install the app again, start it and let it [give the settings back](it-does-not-work.md#the-internet-is-gone-completely). Then delete it once more.
 - **You have already deleted the program.** Install it again, do steps 1 to 3 and delete it once more.
 - **Telegram does not connect.** Its proxy is still on: do step 5.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

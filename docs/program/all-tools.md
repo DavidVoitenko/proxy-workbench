@@ -7,7 +7,7 @@ This page shows what the app can do, sorted by what you want. It is there in the
 ## How to use it
 
 1. Choose **Tools** on the left.
-2. Type a simple word into **What do you want to do?**: TV, speed, Telegram. Or choose a tile in one of the groups: **Check**, **Connect**, **Find**, **For programs and scripts**, **Automatically**, **For experienced people**.
+2. Type a simple word into **What do you want to do?**: TV, speed, Telegram. Or choose a tile in one of the groups: **Check**, **Connect**, **Find**, **Protection**, **This computer**, **Automatically**. At the bottom a border of its own holds **For experienced people**: these need some knowledge of networks or programs, and everything else works without them.
 3. The tile opens the right place, unfolds it and puts the cursor on the right field or button. It starts nothing by itself.
 4. The bar at the top says what to press. **All tools** in that bar leads back. The Back button of the browser does the same; in a panel it closes the panel first.
 

@@ -22,7 +22,7 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 1. Copy the whole line, from the first letter to the last.
 2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **I have my own proxy** and paste the line. The field takes links of a server too, and the app says what it recognized.
-4. Press **Check and connect**. The first time, the app also downloads Mihomo, the open-source program that carries the VPN, about 20 MB.
+4. Press **Check and connect**.
 5. When you see **You are connected**, open the site that did not open before.
 
 <img src="../assets/screenshots/open/own-server-added.webp" alt="The field with a pasted link and the button Check and connect" width="440">
@@ -43,3 +43,5 @@ A server gives you a link that starts with `vless://`, `vmess://`, `ss://`, `tro
 - **No server answered.** The server is off or blocked here. Check it in the panel of the hosting company, or [set it up again](own-server.md).
 - **The server refused you.** The link is out of date. Take a new one from the server.
 - **You have a proxy with a login and password.** See [My own proxy](own-proxy.md).
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -260,6 +260,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     move($('stop'), $('shell-submit'));
     move($('quick-status'), $('shell-feedback'));
     move($('quick-output'), $('shell-feedback'));
+    move($('pic-found'), $('shell-feedback'));
     move($('quick-form'), options);
     options.querySelector('summary').after($('quick-form'));
     if (!goal.value) goal.value = 'site';
@@ -351,6 +352,7 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (updates) {
       rows.push({id: 'shell-row-update', icon: 'refresh', label: updates.label, val: updates.value, run: updates.toggle});
     }
+    rows.push({id: 'shell-row-about', icon: 'star', label: uiLabel('github.about'), val: PRODUCT_VERSION, run: () => aboutProject.open()});
     const focused = box.contains(document.activeElement) && document.activeElement.id;
     box.replaceChildren(...rows.map(item => {
       const btn = document.createElement('button');
@@ -976,11 +978,12 @@ if (window.matchMedia && document.querySelector('aside.sidebar nav')) {
     if (globalThis.pwbCheck?.narrowed()) {
       // Only the rows that passed the filters of the check, as they are shown.
       const lines = pwbCheck.arrange(resultData?.rows || []).map(row => row.proxy.includes('://') ? row.proxy : `${row.protocol || 'http'}://${row.proxy}`);
-      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); }, () => toast(t('toast.copyFailed'), true));
+      navigator.clipboard.writeText(lines.join('\n')).then(() => { showCopyFeedback(btn); toast(t('results.copied')); pwbSafeCopied(); }, () => toast(t('toast.copyFailed'), true));
       return;
     }
     bulkAction('copy', { scope: 'all_matching', button: btn }).then(copied => {
       if (copied) showCopyFeedback(btn);
+      if (copied) pwbSafeCopied();
       updateCopy();
     });
   };

@@ -43,3 +43,5 @@ Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download 
 - **You cannot check from this computer.** **Ask someone who is there** makes a link. That person opens it in their copy of the app and sends you the answer.
 - **It worked and then stopped.** Open the same section and check again. The app says which of the two servers does not answer.
 - **You give up.** Delete both servers on the hosting sites, or you will keep paying.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -45,3 +45,5 @@ For experienced people. You rent a small server in another country, and the app 
 - **“This cover site is not suitable.”** Type another large site.
 - **It worked and then stopped.** Press **Check the server**. If it works, its address may be blocked: ask the hosting company for another one.
 - **You no longer need it.** Press **Remove from the server**. Then delete the server on the hosting site, or you will keep paying.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

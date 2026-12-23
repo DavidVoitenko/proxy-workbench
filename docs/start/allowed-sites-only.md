@@ -15,7 +15,7 @@ Some networks open only sites from an approved list, for example banks, governme
 
 **Nobody can promise a way out of such a network, and neither can this app.** It depends on the operator and the region and can change within a day.
 
-In our laboratory, not in a real network, the phone got out of such a network in about 12 seconds, as long as its reserve held a living server at an approved address. When everything but a few sites is closed for you, nobody gets out.
+When everything but a few sites is closed for you, nobody gets out.
 
 **The button you need: Check whether only allowed sites open here**
 
@@ -70,3 +70,5 @@ You rent two servers, one abroad and one inside the country. It costs money, and
 - **The check gives no clear answer.** In most countries that is usual so far: test by hand as described above. Otherwise wait a few minutes and try again, the limits come and go.
 - **It worked yesterday.** The list changes. Try the other network once more.
 - **You only need to call or write.** Ordinary phone calls and SMS do not need the internet.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

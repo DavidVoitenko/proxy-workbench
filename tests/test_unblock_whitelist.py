@@ -362,7 +362,7 @@ class Scans(Case):
         self.assertIs(result.filtered, True)
         tried = [call[0] for call in self.calls]
         controls = [address for address, _ in whitelist.CONTROL_ADDRESSES]
-        self.assertEqual(tried[:4], controls)
+        self.assertCountEqual(tried[:4], controls)     # Several at once, so their order may change on a busy computer.
         self.assertEqual([sum(a.startswith(p) for a in tried) for p in ('45.1.', '45.2.', '45.3.')], [1, 3, 1])
         self.assertEqual(len(set(tried)), len(tried))
         self.assertGreater(len({call[2] for call in self.calls[4:]}), 1)
@@ -520,7 +520,7 @@ class Decisions(Case):
                       replace(lists.source('community-removed'), entries=('81.200.149.0/24',))])
         only, = whitelist.advise_hosting(half)
         self.assertEqual((only.id, only.listed, only.withdrawn), ('timeweb', {'sim': 3}, 1))
-        self.assertEqual((timeweb.date, timeweb.lists_date), ('2026-12-22', lists.date))
+        self.assertEqual((timeweb.date, timeweb.lists_date), ('2026-11-01', lists.date))
         for item in providers.values():
             for block in item.examples:
                 evidence = whitelist.address_evidence

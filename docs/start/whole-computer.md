@@ -50,3 +50,5 @@ In the same place, tick **Stay offline if the connection drops** and press **Sav
 - **Another VPN is on.** Turn the other one off first.
 - **Linux does not show the switch.** The desktop needs `pkexec`. Install the package `polkit` (on some systems `pkexec`) and start the app again.
 - **A site refuses to open.** Add it to **Everything except**.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

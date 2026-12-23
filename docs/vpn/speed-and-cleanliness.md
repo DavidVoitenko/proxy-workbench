@@ -34,6 +34,18 @@ A button in the card of a proxy checks that one. Results are kept for a day, bec
 
 To look for such proxies at once, tick “Only fast” or “Only clean” under **Find**. The app finds more proxies, measures each and keeps those that fit. This takes longer than an ordinary search, and fewer may fit than you asked for.
 
+## Share the result
+
+After a good check of the connection and after a search for proxies there is a button **Share the result**. It draws a picture: the speed and the country of the server, or how many proxies were found and how fast. The picture has the link to the project and a QR code.
+
+1. Press the button and look at the picture. Choose **Square** (1080 × 1080) or **Wide** (1200 × 630).
+2. Clear the tick if you do not want to show the country of the server.
+3. Press **Copy the picture**, **Save** or **Send to…**. Beside it is a ready text with the link, and you can change it.
+
+Everyone who sees the picture will know that you use a VPN or proxies. Show it only where that is safe for you.
+
+Your computer draws the picture and sends it nowhere. It has only measured numbers. Your address, provider, city and sites are not on it. The country is there only if the check saw that your address is hidden. With a leak, a slow line or no server there is no button. It stays for ten minutes after the check or the search, because the text says “right now”.
+
 ## What it does not promise
 
 - Being on no list does not make a stranger's proxy safe. Do not enter passwords through it.

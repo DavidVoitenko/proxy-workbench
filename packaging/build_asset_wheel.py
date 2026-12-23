@@ -25,16 +25,17 @@ MODULE = 'proxy_workbench/asset_catalog.py'
 DESKTOP_MODULE = 'proxy_workbench/update_preflight.py'
 MARKER = b'\n_BUILTIN_PUBLISHER = None\n'
 DESKTOP_FILES = {
-    'README.md', 'pyproject.toml', 'native/local-explanation/main.swift',
+    'README.md', 'pyproject.toml', 'native/local-explanation/main.swift', 'native/android-vpn/LICENSE',
     'proxy_workbench/__init__.py', 'proxy_workbench/__main__.py',
     'proxy_workbench/ui/index.html', 'proxy_workbench/ui/app.js', MODULE, DESKTOP_MODULE,
     *('packaging/' + name for name in (
-        'build_macos.py', 'build_windows.py', 'package_files.py', 'tray_helper.py',
+        'build_macos.py', 'build_windows.py', 'pack_core.py', 'package_files.py', 'tray_helper.py',
         'desktop_launcher.py', 'cli_launcher.py', 'build_portable.py', 'portable_windows_upgrade.py',
         'windows_kit_format.py', 'launcher.py', 'release_manifest.py', 'verify_delivery.py', 'verify_release.py', 'windows_signing.py',
         'signpath_windows.py', 'package_managers.py', 'windows-installer.iss', 'proxy-workbench.spec',
         'proxy-workbench-macos.spec', 'proxy-workbench-windows-gui.spec', 'proxy-workbench-windows-cli.spec',
-        'icon/workbench.ico', 'icon/workbench.icns', 'icon/wizard-small.bmp')),
+        'icon/workbench.ico', 'icon/workbench.icns', 'icon/wizard-small.bmp', 'notices.py')),
+    *('packaging/licences/' + path.name for path in (ROOT / 'packaging' / 'licences').glob('*.txt')),
 }
 
 

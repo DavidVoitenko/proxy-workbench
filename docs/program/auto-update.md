@@ -20,7 +20,7 @@ If the app starts together with the computer and an update is ready, it is insta
 | Installation | What the app does |
 | --- | --- |
 | Windows installer | Runs the new installer silently in the same folder, without administrator rights. |
-| Windows portable ZIP | Exchanges the two programs and the note. Your `data` folder stays. |
+| Windows portable ZIP | Exchanges the two programs, the note and the network component beside them. Your `data` folder stays. |
 | Linux AppImage | Exchanges the file under the same name, so its `.profile` folder and shortcuts keep working. The version in the file name can become outdated. |
 | macOS app | Exchanges the app if macOS accepts the new one. Otherwise the button is **Open the file**: quit the app and drag the new one to **Applications**. |
 | pip, pipx, Scoop, source folder | Shows the command to run. |
@@ -55,7 +55,7 @@ The checksum shows that the file is the one in the release on GitHub. It does no
 The app looks for these names in the release and in its `SHA256SUMS`:
 
 - `proxy-workbench-VERSION-windows-x64-setup.exe`
-- `proxy-workbench-VERSION-windows-x64-portable.zip` with exactly `proxy-workbench-gui.exe`, `proxy-workbench-cli.exe` and `portable-README.txt`
+- `proxy-workbench-VERSION-windows-x64-portable.zip` with exactly `proxy-workbench-gui.exe`, `proxy-workbench-cli.exe`, `portable-README.txt` and the three `mihomo-` files of the [network component](../development/vpn-distribution.md#inside-the-desktop-downloads)
 - `proxy-workbench-VERSION-macos-arm64.dmg` and `proxy-workbench-VERSION-macos-x86_64.dmg`
 - `proxy-workbench-VERSION-linux-x86_64.AppImage` and `proxy-workbench-VERSION-linux-arm64.AppImage`
 

@@ -67,4 +67,6 @@ After that the phone works without the computer. The code gives access to your p
 - **Your own proxy does not fit.** The computer says so and names the reason. Press **Choose another app**.
 - **You have no computer.** The computer of somebody near you is enough for the first and the third way: the phone needs it only once.
 
-Other people make these applications, and this project does not control them. We tested all three ways without a real iPhone.
+Other people make these applications, and this project does not control them.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

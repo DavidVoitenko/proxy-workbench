@@ -1,6 +1,27 @@
 # Install or restore a pinned mihomo core
 
-This optional installer belongs to the [personal exit tools](vpn-foundation.md). Workbench ships a [release manifest](../../proxy_workbench/vpn-cores.json) for [mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35). The external program is distributed separately under its [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE). Installing or restoring it never runs the binary, starts a service, opens a tunnel, or changes network settings.
+This installer belongs to the [personal exit tools](vpn-foundation.md). Workbench ships a [release manifest](../../proxy_workbench/vpn-cores.json) for [mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35). The external program keeps its [upstream license](https://github.com/MetaCubeX/mihomo/blob/v1.19.35/LICENSE). Installing or restoring it never runs the binary, starts a service, opens a tunnel, or changes network settings.
+
+## Inside the desktop downloads
+
+Since 4.0.0 these downloads bring the core for their own system and processor along, so the first connection needs no network: in a network where GitHub is closed the app could otherwise never start.
+
+| Download | Where the files lie |
+| --- | --- |
+| Windows installer, portable ZIP and portable kit | beside `proxy-workbench-gui.exe` |
+| macOS DMG and ZIP | `Contents/Resources/proxy_workbench/core` inside the app |
+| Linux AppImage | `usr/bin` inside the image |
+
+There are always three files: the unmodified release archive, such as `mihomo-windows-amd64-v1.19.35.zip`, `mihomo-LICENSE.txt` with the GNU GPL v3 and `mihomo-SOURCE.txt` with the address and commit of the exact source. The archive is never unpacked or repacked by the build. It is compared with the packaged manifest when it is packed and again by the app at the first connection, which then puts the program into your data folder as described below. That takes about 60 MB. A full disk gives `disk_full`.
+
+- A core that is already installed in your data folder stays in use. An update of the app brings the archive of its own version, and `--download` takes it from there.
+- If the archive is missing or damaged, for example because an antivirus removed it, the app downloads it as before. [What to do about the antivirus](../program/download-warnings.md#the-antivirus-removes-only-the-network-component).
+- An x64 app on Windows for Arm, and an Intel app on a Mac with Apple silicon, run the core of the real processor. They download that one. So does an old Intel or AMD computer that needs the [`compatible` build](#older-intel-or-amd-computers).
+- pip, pipx, the container image and a source folder have no core inside and download it. In a source folder `python packaging/pack_core.py` puts it into `proxy_workbench/core`.
+
+The bare `proxy-workbench-gui.exe` and `proxy-workbench-cli.exe` of a release have nothing inside either. Take the ZIP instead.
+
+Mihomo is a program of other authors under the GPL-3.0. Proxy Workbench starts it as a separate process and stays under the MIT License. [All notices](../../THIRD_PARTY_NOTICES.md).
 
 ## Choose a source
 
@@ -17,7 +38,7 @@ If you want Workbench to fetch the package instead, explicitly request the downl
 python -m proxy_workbench.vpn_distribution --data ./data --download
 ```
 
-Only `--download` contacts the network. By default the installer uses HTTPS to the pinned release asset under `github.com/MetaCubeX/mihomo/releases/download/` and allows one HTTPS redirect to a GitHub release asset host. No command accepts a custom URL, version override or caller-supplied digest.
+Only `--download` contacts the network, and in a desktop download that has the core inside not even that. By default the installer uses HTTPS to the pinned release asset under `github.com/MetaCubeX/mihomo/releases/download/` and allows one HTTPS redirect to a GitHub release asset host. No command accepts a custom URL, version override or caller-supplied digest.
 
 ### Older Intel or AMD computers
 
@@ -211,6 +232,7 @@ The report includes `platform`, the current packaged `pinned_version`, and two e
 | Previous `no_previous` or `retired_version` | No rollback was recorded or this package no longer permits it. |
 | Previous `binary_missing` or `binary_mismatch` | Check private storage. `--repair` applies only to the selected release. |
 | `platform_mismatch`, `untrusted_version` or `invalid_manifest` | Check the computer, selection or Workbench package before proceeding. |
+| `disk_full` | Free about 60 MB on the disk of the data folder and repeat. |
 | `unsafe_path`, `unsafe_permissions` or `storage_error` | Check the private folder and files. Links and unsafe permissions block recovery recommendations. |
 | `changed_file` | Retry after any installation or file changes finish. |
 

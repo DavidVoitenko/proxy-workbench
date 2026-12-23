@@ -2,6 +2,8 @@
 **
 !Dockerfile
 !requirements.txt
+!LICENSE
+!THIRD_PARTY_NOTICES.md
 !proxytool.py
 !examples/service.example.json
 !proxy_workbench/
@@ -11,6 +13,7 @@ proxy_workbench/**
 !proxy_workbench/source-catalog.json
 !proxy_workbench/sources.json
 !proxy_workbench/vpn-cores.json
+!proxy_workbench/contributors.json
 !proxy_workbench/data/
 proxy_workbench/data/**
 !proxy_workbench/data/service_sets.json

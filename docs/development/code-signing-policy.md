@@ -39,9 +39,14 @@ Only programs built from this repository are signed. All signed files name the
 product `Proxy Workbench` and the version of the release tag, and the signing
 service rejects any other value. The programs include unsigned open-source
 components, mainly Python and the libraries in
-[requirements.txt](../../requirements.txt). The external VPN core Mihomo is not
-included. It is downloaded separately, on request, from
-[its own project](vpn-distribution.md).
+[requirements.txt](../../requirements.txt).
+
+The installer and both ZIPs also carry the network component Mihomo as a
+separate file: the unmodified release archive of
+[its own project](vpn-distribution.md#inside-the-desktop-downloads), under its
+own name, with its GPL-3.0 licence and the address of its source. This project
+neither builds nor signs it. The build and the application compare it with the
+SHA-256 in [vpn-cores.json](../../proxy_workbench/vpn-cores.json).
 
 The macOS, Android and Linux files are outside this policy. See
 [release checks and platform signing](signing.md).

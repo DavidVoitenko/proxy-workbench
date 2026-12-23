@@ -43,3 +43,5 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 - **The API answers 403.** The key does not have the right it needs. Issue another one with that right.
 - **You use Docker.** Inside a container, `127.0.0.1` is the container itself. See the [Docker guide](../automation/docker.md).
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).

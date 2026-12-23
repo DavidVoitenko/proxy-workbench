@@ -1,5 +1,7 @@
 # Report a problem
 
+**The short way.** Under a message about a failure press **Report a problem**. The app shows the whole text, without addresses and keys, and opens a filled-in form on GitHub that you complete and send yourself. [What is in it](about-page.md#report-a-problem). The longer draft below also has the counts of the last check and your own words.
+
 1. Open **How it works → Report a problem**. In simple mode, turn on **Advanced mode** first.
 2. Describe the steps, the expected result and what happened. Use made-up examples. Remove any details you want to keep private, especially passwords, addresses and links containing access tokens.
 3. Choose **Copy report**. This copies the entire edited draft as written. If your browser blocks clipboard access, copy the selected text manually. You can share it through a channel of your choice without a GitHub account.
@@ -10,6 +12,8 @@ The local preview includes the app version, operating system family and Python v
 The preview excludes logs, raw responses, addresses, local paths, account names and credentials. It runs no new checks. Your edits stay in the dialog until you close it. Opening GitHub sends no report text in the URL. Closing the dialog does not clear your clipboard or remove a posted issue.
 
 # Сообщить о проблеме
+
+**Короткий путь.** Под сообщением о неудаче нажмите **Сообщить о проблеме**. Программа покажет весь текст, без адресов и ключей, и откроет на GitHub заполненную форму, которую вы дополните и отправите сами. [Что в ней есть](about-page.ru.md#сообщить-о-проблеме). В подробном черновике ниже есть ещё счётчики последней проверки и ваши собственные слова.
 
 1. Откройте **Как это работает → Сообщить о проблеме**. В простом режиме сначала включите **Расширенный режим**.
 2. Опишите, как повторить проблему, чего вы ожидали и что произошло. Используйте вымышленные примеры. Удалите личные сведения, особенно пароли, адреса и ссылки с ключами доступа.

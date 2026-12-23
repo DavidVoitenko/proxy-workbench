@@ -129,13 +129,11 @@ android.apps: "**[VPN を使うアプリ](@start_android)。** 銀行アプリ�
 android.own: "**[自分のプロキシ](@start_android)。** 販売元から届いた情報を貼り付けるか、コードを読み取ります。"
 android.site: "**[サイトが開かないとき](@start_android)** は、スマートフォンが理由を調べます。"
 android.share: "**[身近な人に渡す](@start_offline)。** インターネットがなくても、スマートフォンからスマートフォンへアプリを渡せます。"
-android.note: "Android アプリは Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。"
 
 iphone.title: "iPhone、3 つの接続方法"
 iphone.free: "**[自分のものを使わない](@start_iphone)。** パソコンが無料サーバーを探し、自動で更新される一覧をスマートフォンに渡します。"
 iphone.wifi: "**[アプリを使わない](@start_iphone)。** iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。"
 iphone.own: "**[自分のプロキシを使う](@start_iphone)。** パソコンでコードを読み取れば、その後はパソコンなしで使えます。"
-iphone.note: "これらの方法は、実機の iPhone ではまだ試されていません。"
 
 ai.title: "AI サービス"
 ai.check: "**[実際にチェック](@start_ai)。** ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。"
@@ -198,8 +196,6 @@ ways.own: "**[自分のサーバーに接続](@start_key)。** VLESS、VMess、T
 ways.setup: "**[新しいサーバーをまとめて設定](@start_server)。** Debian または Ubuntu のサーバーを借りてください。アプリが変更内容を表示してから設定します。"
 ways.share: "**[インターネットを共有](@start_relatives)。** 身近な人があなたのパソコン経由で接続できます。1 日あたりの上限は自分で決められます。"
 ways.entry: "**[自分の入口サーバー](@start_entry)。** 7 つの手順で設定します。追加料金を払う前にアドレスをチェックできます。"
-ways.tor: "**[Tor](@start_connect)。** パソコンに Tor Browser が必要です。Tor をブロックするネットワーク向けのブリッジも使えます。"
-ways.warp: "**[Cloudflare WARP](@start_connect)。** Cloudflare の規約に同意すると、アプリが無料のリンクを取得します。"
 ways.psiphon: "**[Psiphon](@manual_open)。** ご自身で用意した Psiphon のコンソール版と設定ファイルに対応しています。"
 ways.last: "**[ほかの方法がすべて通じないとき](@manual_open)。** DNS 経由のトンネルや通話用サーバー（TURN）を使います。"
 ways.volunteer: "**[見知らぬ人が Tor を使えるように手伝う](@manual_open)。** 時間を決めて、暗号化された通信をパソコン経由で中継できます。"
@@ -210,13 +206,11 @@ guides.title: "目的から探すガイド"
 guides.text: "どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](@start_choose)。"
 guides.proxies: "**プロキシ：** [無料のものを探す](@start_find) · [プロキシ経由で接続](@start_freevpn) · [リストをチェック](@start_list) · [プログラム用のひとつのアドレス](@start_address) · [スクリプト、AI エージェント、n8n](@start_scripts)"
 guides.people: "**アプリを人に渡す：** [インターネットなしで](@start_offline)"
-guides.expert: "**上級者向け：** [自分のサーバー](@start_key) · [新しいサーバー](@start_server) · [自分の入口サーバー](@start_entry) · [インターネットを共有](@start_relatives)"
 guides.line: "[使い方ガイド](@manual) · [すべてのドキュメント](@guides) · [ウェブサイト](@site)"
 
 limits.title: "使い始める前に知っておきたいこと"
 limits.networks: "どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使える方法が見つからないこともあります。"
 limits.laws: "VPN やブロックされたサイトに関する法律は国によって異なります。お住まいの国で適用される法律を確認してください。"
-limits.phone: "Android アプリは Android 10 と 14 のエミュレーターでテストし、実機 1 台で接続しました。実際にブロックがあるネットワークではまだ試していません。"
 
 privacy.title: "プライバシー"
 privacy.local: "アカウント、利用状況の分析、自動クラッシュレポートはありません。リンクや結果はパソコンに保存されます。"
@@ -229,4 +223,3 @@ contributing.text: "お住まいの国で使えるもの、使えないものを
 contributing.thanks: "協力してくださったすべての方に感謝します："
 
 license.title: "ライセンス"
-license.text: "[MIT](@license)。Android アプリには、別のライセンス [GPL-3.0](@license_android) が適用されます。"

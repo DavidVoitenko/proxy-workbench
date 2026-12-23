@@ -46,3 +46,5 @@ You bought a proxy: the seller sent an address, a port, a login and a password. 
 - **The app asks for the kind of the proxy.** Look in the seller’s message for HTTP, HTTPS or SOCKS5 and choose it.
 - **SOCKS4.** The VPN cannot use this old kind. Ask the seller for SOCKS5.
 - **A site refuses the address.** Many people use the same proxy. Ask for another address.
+
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
