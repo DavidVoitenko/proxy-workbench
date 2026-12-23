@@ -811,6 +811,7 @@ class Connection:
         self.session, self.extras = self._service.session(self.settings), _extras(options)
         self.session.rule = self._service.promise
         self.session.kill_switch, self._card = self._card_closes(), None
+        self._service.wake()                    # The watch may have fallen asleep while there was no session.
         state = await blocking(self.session.start, nodes, options)
         self._card = options if options.tun else None
         return state

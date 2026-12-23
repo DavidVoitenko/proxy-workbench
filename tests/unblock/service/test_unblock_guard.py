@@ -170,6 +170,7 @@ class AskTests(auto.Case):
 
     def closing(self):
         """The own server goes on answering, and a needed site does not open through it any more."""
+        until(lambda: not self.service.connection.starting and not self.service.sites.busy)     # Else that look answers.
         base.Session.alive = {'Mine', 'Public'}
         self.opens.discard('Mine')
 
@@ -736,6 +737,17 @@ class ReturnBySearchTests(ReturnTests):
         with mock.patch.object(service_connection.Connection, 'wait', answered):
             self.restart(must_open=['needed.test'])         # The question is on the page, and somebody is quick.
             seen.set()
+            until(lambda: self.view()['way'] == 'public')
+
+    def test_the_answer_is_heard_after_a_session_that_opens_slowly(self):
+        opens = service_connection.Connection._open
+
+        async def slowly(connection, nodes, options):       # Nothing is connected meanwhile, and the watch falls asleep.
+            await asyncio.sleep(.2)
+            return await opens(connection, nodes, options)
+        with mock.patch.object(service_connection.Connection, '_open', slowly):
+            self.restart()
+            self.ok('guard.answer', connect=True)
             until(lambda: self.view()['way'] == 'public')
 
     def test_a_press_goes_on_to_strangers_as_before(self):

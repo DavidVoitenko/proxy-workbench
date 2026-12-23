@@ -128,6 +128,7 @@ class Auto(Double, Steps, FarWays):
         self._plain = self._country = None      # Settings without anything where nothing is closed. The exit's country.
         self._doubting, self._learn, self._proving = False, [], None
         self._loyal = False                     # A server of the person carried the traffic: strangers only after a yes.
+        self._hurried = False                   # Somebody has answered while the question was being asked.
         self._faithful = False                  # So this search looks at the servers of the person only.
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
         self.looked = None                      # What the last search has seen of a chosen country.
@@ -521,6 +522,7 @@ class Auto(Double, Steps, FarWays):
             self._service.event(code, reason=reason)
         why = dict(own_silent=None, sites_not_open='sites', address_visible='address', address_unknown='address')
         asks = self._faithful and self.network != 'offline' and code in why
+        self._hurried = False
         if asks and (connection.session is None or connection.holding):     # After a restart. The way stays closed until the answer.
             with suppress(UnblockError):
                 await connection.wait({**self._settings, 'only': 'keys'})
@@ -533,8 +535,8 @@ class Auto(Double, Steps, FarWays):
             self._failures += 1
             if code == 'device_refused':
                 self._again = 0.0               # Another window for the password has to be the answer to a press.
-            if asks and self._service.guard.helps(why[code]):   # After the next try has its time: the answer brings it forward.
-                self._again = time.monotonic()  # And it has come already, while the question was being asked.
+            if asks and (self._hurried or self._service.guard.helps(why[code])):
+                self._again = time.monotonic()  # Answered already, by the person or by his server, while it was being asked.
         else:
             self._expect()
 
@@ -1154,7 +1156,8 @@ class Auto(Double, Steps, FarWays):
         self._loyal = False
 
     def hurry(self):
-        """The person has answered, or his own server has. The next try begins now."""
+        """The person has answered, or his own server has. The next try begins now, or as soon as it has its time."""
+        self._hurried = True
         if self._again:
             self._again = time.monotonic()
 

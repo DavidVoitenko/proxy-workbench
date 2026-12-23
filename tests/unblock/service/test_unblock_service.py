@@ -1273,8 +1273,8 @@ class ReturnTests(Case):
             until(lambda: self.ok('state')['truth']['partly'])
             self.assertEqual((self.view()['device'], self.view()['system_proxy']), (False, True))
             self.assertTrue(self.ok('state')['options']['device'], 'the choice of the person stays')
-            self.assertIn('noticePartly', self.truths.asked)
-            self.assertIn('only_browser', self.codes())
+            until(lambda: 'noticePartly' in self.truths.asked)
+            until(lambda: 'only_browser' in self.codes())
         self.ok('start', device=True)           # The switch on the main page asks for the password.
         until(lambda: self.view()['device'])
         until(lambda: not self.ok('state')['truth']['partly'])

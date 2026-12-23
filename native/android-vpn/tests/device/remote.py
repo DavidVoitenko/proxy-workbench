@@ -10,6 +10,7 @@ of the app inside its sandbox. That is what a package for another processor can 
 """
 import argparse
 import re
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -19,6 +20,22 @@ APP = "org.proxyworkbench.vpn.test"
 MAIN = "org.proxyworkbench.vpn.MainActivity"
 #: What Android writes when a program is made for another processor, asks the kernel for something forbidden, or falls over.
 BROKEN = re.compile(r"Fatal signal|SIGSYS|SIGSEGV|FATAL EXCEPTION|CANNOT LINK|bad ELF|seccomp prevented|has unsupported e_machine")
+
+
+def words(folder):
+    path = Path(__file__).resolve().parents[2] / "res" / folder
+    return {node.get("name"): "".join(node.itertext()).replace("\\'", "'").strip('"')
+            for file in sorted(path.glob("*.xml")) for node in ET.parse(file).iter("string")}
+
+
+def shown(english):
+    """What the test build shows instead of these words: it speaks Russian on every device, see Locales."""
+    names = [name for name, text in words("values").items() if text == english]
+    require(names, f"No text of the app is {english!r}")
+    russian = words("values-ru")
+    return tuple(russian[name] for name in names)       # The same English word can stand for two Russian ones.
+
+
 #: Any of them comes from the core. Without a network it would be another one.
 ANSWERS = ("The site opens", "Your network blocks this site", "The site refuses your address", "Not all sites open here")
 OK, UP, DOWN, LEFT, RIGHT, BACK = (f"KEYCODE_{name}" for name in ("DPAD_CENTER", "DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "BACK"))
@@ -69,6 +86,7 @@ class Device:
 
     def wait(self, wanted, seconds=60):
         """Until a control whose name begins like this has the focus."""
+        wanted = shown(wanted)
         end = time.monotonic() + seconds
         seen = None
         while time.monotonic() < end:
@@ -78,8 +96,8 @@ class Device:
             time.sleep(1)
         sys.exit(f"Expected the focus on {wanted!r}, found {seen!r}")
 
-    def visible(self, word):
-        return any(word in (node.get("text") or "") + (node.get("content-desc") or "") for node in self.nodes())
+    def visible(self, word):        # one of these
+        return any(one in (node.get("text") or "") + (node.get("content-desc") or "") for node in self.nodes() for one in word)
 
 
 def main():
@@ -112,11 +130,11 @@ def main():
         device.twice(OK)
         device.wait("Got it, connect")   # and not the answer to it
         device.key(DOWN)
-        device.wait("Skip shared servers")
+        device.wait("Without strangers’ servers")
         device.key(BACK)
         device.wait("Connect")
         device.key(RIGHT)
-        if device.focus().startswith("Connect"):     # upright, the rows are below the button
+        if device.focus().startswith(shown("Connect")):     # upright, the rows are below the button
             device.key(DOWN)
         device.wait("Country")
         device.key(DOWN)
@@ -127,7 +145,7 @@ def main():
         device.key(UP)                   # one of the known sites
         device.twice(OK, pause=5)        # the core starts, asks and ends. The second press must not cancel it
         for _ in range(20):
-            found = [answer for answer in ANSWERS if device.visible(answer)]
+            found = [answer for answer in ANSWERS if device.visible(shown(answer))]
             if found:
                 break
             time.sleep(3)

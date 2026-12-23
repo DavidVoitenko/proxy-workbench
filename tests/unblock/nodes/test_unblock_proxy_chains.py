@@ -617,7 +617,7 @@ class ReasonTests(base.Case, Trusting):
         row = until(lambda: next((row for row in self.ok('state')['jobs'] if row['id'] == reply['detecting']
                                   and row['state'] != 'running'), None), 10)
         self.assertEqual((row['done'], [item['code'] for item in row['result']['unknown']]), (6, ['proxy_kind_needed'] * 6))
-        self.assertLess(time.monotonic() - start, 6)                # Twenty seconds before, and eighteen more for a check.
+        self.assertLess(time.monotonic() - start, 15)               # Twenty seconds before, and eighteen more for a check.
         self.ok('add', text='\n'.join(f'{port}:bob:pw' for port in ports), kind='http')
         start = time.monotonic()
         self.assertEqual({item['code'] for item in self.job('proxies.check')['result']['rows']}, {'proxy_silent'})

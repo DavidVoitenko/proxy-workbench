@@ -3,6 +3,7 @@ import importlib.util
 from functools import partial
 import os
 from pathlib import Path
+import platform
 import runpy
 import subprocess
 import sys
@@ -128,6 +129,7 @@ class WindowsTrayAcceptance(unittest.TestCase):
         runtime.executable = str(Path('/py').absolute())
         # The worker replaces the registry for its whole process. Here the next tests need the real one again.
         modules = {'pystray': module, 'pystray._util': SimpleNamespace(win32=WIN), 'winreg': VERIFY['MemoryRun']()}
+        platform.uname()                            # It reads the registry once, and that has to be the real one.
         with offline_network() as attempts, patch.object(desktop, 'sys', runtime), \
                 patch.object(desktop, 'LOGIN_SCRIPT', str(Path('/desktop.py').absolute())), \
                 patch.object(desktop.PlatformObserver, 'start'), patch.object(desktop, 'network_fingerprint', return_value=()), \
