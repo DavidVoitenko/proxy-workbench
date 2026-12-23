@@ -491,6 +491,23 @@ public final class AutoWayTest {
         expect(p.run.mark(WITHOUT_SERVER) == SKIPPED);
     }
 
+    /** A search in one country asks more servers, so it gets more time. The fastest server of all does not. */
+    private static void longer() {
+        for (boolean country : new boolean[]{true, false}) {
+            Phone p = new Phone(false, true, false, null, it -> it.country = country);
+            p.trying(PUBLIC);
+            p.clock += 60_000;
+            p.run.tick();
+            expect(p.run.running() == country || !country && p.run.current() != PUBLIC);
+            if (!country) continue;
+            p.run.collected(150);
+            p.trying(PUBLIC);
+            p.clock += 45_000;
+            p.run.tick();
+            p.failed("country_silent");
+        }
+    }
+
     /** To another country while a connection works. */
     private static void moves() {
         for (String end : new String[]{"silent", "cancelled", "gone", "consent", "works"}) {
@@ -524,6 +541,21 @@ public final class AutoWayTest {
             p.run.health(PUBLIC_OK);
             expect(p.run.due() == -1);
         }
+        // The reason stays known, or the page of the country would call it silent after a lost network.
+        for (String code : new String[]{"no_network", "country_silent", ""}) {
+            Phone p = new Phone(false, true, false, null);
+            p.run.collected(3);
+            p.run.health(PUBLIC_OK);
+            p.before = PUBLIC;
+            p.country = true;
+            p.run.move();
+            p.run.collected(1);
+            if (code.isEmpty()) expect(p.run.giveUp());
+            else if (code.equals("no_network")) p.run.health(NO_NETWORK);
+            else p.run.fail("no_key");
+            p.chosen(PUBLIC);
+            expect(p.run.given().equals(code));
+        }
         // Not even the first step is possible. The connection stays all the same.
         Phone p = new Phone(false, false);
         p.run.health(BYPASS);
@@ -535,6 +567,24 @@ public final class AutoWayTest {
     }
 
     /** A way that hides the address gives way by itself only to another one that hides it, while there is any. */
+    /** With a wrong date no server passes a test, so nothing else is tried. */
+    private static void clock() {
+        Phone p = new Phone(true, true);
+        p.run.health(report(MINE, "\"why\":\"clock\""));
+        expect(p.run.failed() && p.run.reason().equals("clock") && !p.uses.contains(PUBLIC) && !p.uses.contains(WITHOUT_SERVER));
+        p = new Phone(true, false);
+        p.run.health(OWN_OK);
+        p.hides = true;
+        p.run.health(NO_KEY);
+        p.run.finish("clock"); // of a look at the network
+        p.resting(OWN, "clock");
+        expect(p.run.resting() && p.run.due() > 1_000);
+        p.run.nudge();
+        expect(p.run.running() && !p.run.resting());
+        p.run.nudge(); // nothing waits
+        expect(p.run.running());
+    }
+
     private static void hiding() {
         // Lost: every server has its turn before the way without one, the reserve too.
         Phone p = new Phone(true, true, false, null, it -> it.reserve = true);
@@ -890,6 +940,7 @@ public final class AutoWayTest {
         hidden();
         country();
         services();
+        longer();
         moves();
         share();
         ownKeysFirst();
@@ -898,6 +949,7 @@ public final class AutoWayTest {
         approvedOnly();
         better();
         hiding();
+        clock();
         afterRestart();
         System.out.println("Automatic ways OK");
     }

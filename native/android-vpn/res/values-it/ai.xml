@@ -5,11 +5,11 @@
     <string name="ai_few">Scegli solo ciò che serve: più sono, più è difficile trovare un server per tutti.</string>
     <string name="ai_from">Dal tuo indirizzo</string>
     <string name="ai_through">Attraverso la connessione</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">Trova un server e connettiti</string>
+    <string name="ai_move">Trova un server per loro</string>
+    <string name="ai_ready">Tutto quello che hai scelto funziona</string>
+    <string name="ai_free">Questi servizi bloccano spesso gli indirizzi gratuiti. Un proxy tuo è più affidabile.</string>
+    <string name="ai_account">Un indirizzo in un paese supportato non cambia le condizioni del servizio: il tuo account potrebbe essere limitato.</string>
+    <string name="ai_means">«Funziona» significa che il servizio accetta questo indirizzo. L’app non accede al tuo account.</string>
+    <string name="ai_asking">Contatto i servizi…</string>
 </resources>

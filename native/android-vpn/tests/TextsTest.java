@@ -18,7 +18,7 @@ public final class TextsTest {
         CYRILLIC = Pattern.compile("[А-Яа-яЁёІіЇїЄєҐґ]");
     private static final Pattern HELPER = Pattern.compile("(?<![\\w.])(?:main|more|also|row|choice)\\(\"(\\w+)\"");
     /** A person knows a server. Only the private pool has a key, which encrypts its file. */
-    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|klucz|\\bchaves?\\b|anahtar|密钥"
+    private static final Pattern KEY = Pattern.compile("(?iu)\\bkeys?\\b|(?<![а-яіїє])ключ(?!ен|а?ть|и(?:те|ть|л))|(?<!ver)schlüssel|\\bclaves?\\b|\\bclés?\\b|\\bchiav[ei]\\b|キー|(?<!wy)klucz|\\bchaves?\\b|anahtar|密钥"
         + "|کلید|مفتاح|مفاتيح|कुंजी|\\bkunci\\b|(?<!로)키(?!보드|워드|백)|\\bkhóa\\b");
     private static final Pattern DU = Pattern.compile("(?U)\\b(?:[Dd]u|[Dd]ein\\w*|[Dd]ich|[Dd]ir|Schalte|Prüfe|Gib|Öffne|Tippe|Wähle|Starte|Versuche|Füge)\\b");
     /** The pool and the USB proxy are for people who know keys. The rest belongs to the main page and to the notification, which still have them. */
@@ -85,8 +85,8 @@ public final class TextsTest {
             String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
             String code = text.replaceAll("(?m)^\\s*(?://|\\*|/\\*).*$", "");
             code = faces(code, literals);
-            // ProxyLines knows the words that sellers write. It shows none of them.
-            expect(file.getName().equals("ProxyLines.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
+            // ProxyLines knows the words that sellers write, and Spellings those that people type. They show none of them.
+            expect(file.getName().matches("(?:ProxyLines|Spellings)\\.java") || !CYRILLIC.matcher(code).find(), "A text outside of the resources in " + file);
             Matcher all = LITERAL.matcher(code);
             while (all.find()) literals.add(all.group(1));
             Matcher calls = call.matcher(code);
@@ -117,7 +117,7 @@ public final class TextsTest {
             }
         }
         for (String name : english.keySet())
-            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step)_.*"), "Nothing shows " + name);
+            expect(literals.contains(name) || name.matches("(?:health|why|advice|region|report|trouble|help|step|check_(?:speed|clean|leaks|place|known|state))_.*"), "Nothing shows " + name);
     }
 
     private static void shown(String name, int limit) throws Exception {
@@ -219,6 +219,9 @@ public final class TextsTest {
             // The way to the scanner is told with names of other texts. Another word there leads nowhere.
             for (String name : new String[]{"more", "help_own_server"}) expect(Pattern.compile("[“„«「‘]\\s?" + Pattern.quote(texts.get(name)) + "\\s?[”“»」’]")
                 .matcher(texts.get("give_codes_hint")).find(), "No page has the name in " + language + " give_codes_hint");
+            // The word that is explained stands on the same page. Only its first letter may be a capital.
+            expect(Pattern.compile("(?iu)[“„«「‘]\\s?" + Pattern.quote(texts.get("service_works")) + "\\s?[”“»」’]").matcher(texts.get("ai_means")).find(),
+                "Another word than service_works in " + language + " ai_means");
         }
         for (String name : new String[]{"health_off", "health_starting", "health_connected", "health_bypass", "health_bypass_fails", "health_searching",
                 "health_no_network", "health_no_internet", "health_allowed_only", "health_no_key", "health_unclear", "health_stopped"}) shown(name, HEADING);

@@ -17,12 +17,15 @@ final class MoreScreen extends Screen {
         share(p);
         // In groups, so that a page with many rows is read by its headings. A new row belongs in one of them.
         LinearLayout check = group(p, "more_check");
+        if (TunnelService.active < 0 || TunnelService.openSession()) // the private pool has checks of its own
+            slim(p, p.row(check, "gauge", Parts.GREEN, t("check_title"), () -> app.open(new ConnectionScreen())));
         slim(p, p.row(check, "globe", Parts.AMBER, t("site_title"), () -> app.open(new WhyScreen())));
 
         LinearLayout way = group(p, "more_connection");
         slim(p, p.row(way, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen())));
         int own = Model.ownServers(app);
         slim(p, p.row(way, "server", Parts.BLUE, t("help_own_server"), "", own > 0 ? Lang.number(own) : "", () -> app.open(new AddScreen())));
+        slim(p, p.row(way, "swap", Parts.GREEN, t("proxies_title"), () -> app.open(new ProxiesScreen())));
         slim(p, p.row(way, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen())));
         slim(p, p.row(way, "globe", Parts.AZURE, t("menu_sites"), () -> app.open(new RoutesScreen())));
 
@@ -105,7 +108,9 @@ final class MoreScreen extends Screen {
             case "ServicesScreen": return new ServicesScreen();
             case "SupportScreen": return new SupportScreen();
             case "ExpertScreen": return new ExpertScreen();
+            case "ConnectionScreen": return new ConnectionScreen();
             case "PoolScreen": return new PoolScreen();
+            case "ProxiesScreen": return new ProxiesScreen();
             default: return null;
         }
     }

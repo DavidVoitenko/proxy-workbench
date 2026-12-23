@@ -233,8 +233,10 @@ def start(service, remember, without_server, only, **changes):
 def save_options(service, **changes):
     before = service.options()
     service.save_options(given(changes))
-    now = service.options()
-    if wishes := {name: now[name] for name in KEPT if now[name] != before[name]}:
+    now, auto = service.options(), service.auto
+    # A search that has yet to begin takes everything. One that runs has to hear at once that the consent is gone.
+    names = now if auto.hoping else (*KEPT, 'allow_public') if auto.running else KEPT
+    if wishes := {name: now[name] for name in names if now[name] != before[name]}:
         service.loop.submit(service.auto.change(**wishes))
 
 
@@ -255,7 +257,7 @@ def stop(service):
 
 
 async def _stopped(service):
-    service.returning = None
+    service.returning, service.coming = None, False
     await service.auto.leave()
     await service.connection.stop()
     service.private.set(resume=None)        # Also when the application is being closed at the same moment.
@@ -466,7 +468,7 @@ async def public_collect(service, job, consent, restore):
     from . import public_nodes
     agreed(consent)
     away = frozenset() if restore else await blocking(service.store.unwanted)
-    found = await public_nodes.collect(service.fetch(), consent=True, exclude=away)
+    found = await public_nodes.collect(service.fetch(partial=True), consent=True, exclude=away)
     # A list that did not answer today must not take away its servers from yesterday.
     saved = await blocking(service.store.save_public, found.nodes, replace=found.complete, restore=restore)
     removed = found.removed + await blocking(service.store.removed, found.nodes)    # Also during the download.

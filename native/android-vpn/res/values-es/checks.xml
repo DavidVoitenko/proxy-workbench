@@ -1,15 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
-    <string name="shows_address">Los sitios verán tu dirección real. ¿Comprobar de todos modos?</string>
+    <string name="shows_address">Los sitios verán su dirección real. ¿Comprobar de todos modos?</string>
     <string name="site_server_opens">Se abre a través de este servidor</string>
-    <string name="site_server_refuses">El sitio no acepta la dirección de este servidor</string>
+    <string name="site_server_refuses">No acepta la dirección de este servidor</string>
     <string name="site_find">Buscar un servidor que abra este sitio</string>
     <string name="site_direct">Comprobar sin servidor</string>
-    <string name="site_direct_opens">Sin servidor también se abre</string>
-    <string name="trouble_site_silent">Este sitio no se abrió con ningún servidor probado. Suele ayudar un proxy propio con dirección doméstica.</string>
-    <string name="note_closed">Ningún servidor responde, internet está cerrado</string>
-    <string name="note_closed_more">La app sigue buscando. Sin servidor, los sitios ven tu dirección.</string>
-    <string name="note_closed_search">La app sigue buscando.</string>
+    <string name="site_direct_opens">También se abre sin servidor</string>
+    <string name="trouble_site_silent">Este sitio no se abrió a través de ninguno de los servidores probados. Suele ayudar un proxy propio con una dirección doméstica.</string>
+    <string name="note_closed">Ningún servidor responde; internet está bloqueado</string>
+    <string name="note_closed_more">La aplicación sigue buscando. Sin un servidor, los sitios ven su dirección.</string>
+    <string name="note_closed_search">La aplicación sigue buscando.</string>
     <string name="note_open">Abrir sin servidor</string>
+    <string name="sign_in_past">Solo esta página pasa por fuera de la VPN</string>
+    <string name="trouble_clock">La fecha o la hora del teléfono no son correctas y por eso no se abren los sitios.</string>
+    <string name="help_date">Ajustes de fecha</string>
+    <string name="health_clock">La fecha del teléfono no es correcta</string>
+    <string name="auto_step_block">Para que tu dirección no se vea en ningún momento, activa también «Bloquear conexiones sin VPN»</string>
+    <string name="auto_block_hint">Las apps que dejas fuera de la VPN se quedan sin internet. Para desactivar todo esto, abre el mismo sitio de ajustes.</string>
+    <string name="auto_is_on">«VPN siempre activada» está activa</string>
+    <string name="auto_is_locked">«VPN siempre activada» está activa y nada pasa por fuera de la VPN</string>
+    <string name="auto_silent">Notificaciones desactivadas</string>
+    <string name="auto_silent_hint">No sabrás si la VPN se desconecta</string>
+    <string name="auto_battery">¿La VPN se detiene sola?</string>
+    <string name="auto_battery_hint">Permite que la app funcione sin límites de batería</string>
+    <string name="routes_lock">También cuando la app no está abierta</string>
+    <string name="routes_lock_hint">Solo Android puede hacerlo</string>
+    <string name="review_over">En una lista caben hasta %1$s servidores. No se han añadido: %2$s.</string>
+    <string name="review_add_alive">Añadir los que funcionan: %1$s</string>
+    <string name="review_add_all">Añadir todos: %1$s</string>
 </resources>

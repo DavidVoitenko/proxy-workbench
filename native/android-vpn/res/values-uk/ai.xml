@@ -5,11 +5,11 @@
     <string name="ai_few">Позначте лише потрібні: що їх більше, то важче знайти один сервер для всіх.</string>
     <string name="ai_from">З вашої адреси</string>
     <string name="ai_through">Через підключення</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">Знайти сервер і підключитися</string>
+    <string name="ai_move">Знайти для них сервер</string>
+    <string name="ai_ready">Усе вибране вами працює</string>
+    <string name="ai_free">Ці служби часто блокують безкоштовні адреси. Власний проксі надійніший.</string>
+    <string name="ai_account">Адреса в підтримуваній країні не змінює умов служби: вона може обмежити ваш обліковий запис.</string>
+    <string name="ai_means">«Працює» означає, що служба пропускає за цією адресою. Застосунок не входить у ваш обліковий запис.</string>
+    <string name="ai_asking">Запитуємо служби…</string>
 </resources>

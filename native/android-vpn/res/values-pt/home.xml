@@ -20,7 +20,7 @@
     <string name="face_way_own">Sem servidores de terceiros</string>
     <string name="face_download">Download</string>
     <string name="face_upload">Upload</string>
-    <string name="face_exit">Para os sites, você está aqui: %1$s</string>
+    <string name="face_exit">Para os sites, você está em %1$s</string>
     <string name="face_home_weak">Sinal fraco, reconectando</string>
     <string name="face_home_stopped">Ainda sem conexão</string>
     <string name="face_home_own">Meus servidores</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Todos os sites usam o servidor.</string>
     <string name="face_route_blocked">Só os sites bloqueados usam o servidor.</string>
     <string name="face_unknown">Endereço de saída não confirmado</string>
+    <string name="face_try">Servidores: %1$s</string>
+    <string name="face_unchecked">Ainda não verificados</string>
+    <string name="face_untested">Ainda não verificado</string>
+    <string name="face_unchecked_hint">Toque em um país para o app procurar um servidor que funcione lá.</string>
+    <string name="face_none_there">%1$s: nenhum servidor disponível agora</string>
+    <string name="face_reading">Lendo as listas de servidores</string>
+    <string name="face_checking">Verificando servidores: %1$s de %2$s</string>
+    <string name="face_keeps">A conexão atual continua ativa até encontrar outra.</string>
+    <string name="face_kept">Sua conexão anterior continua ativa.</string>
+    <string name="face_other">Outro servidor</string>
+    <string name="face_no_other">Nenhum outro servidor daqui responde agora.</string>
+    <string name="face_seek">Encontrar servidor</string>
+    <string name="face_seek_more">Continuar procurando</string>
+    <string name="face_silent">Servidores verificados: %1$s. Nenhum funciona agora.</string>
+    <string name="face_near">Respondeu há pouco</string>
+    <string name="face_server">Servidor %1$s</string>
+    <string name="face_star">Tentar este primeiro</string>
+    <string name="face_unstar">Não tentar mais primeiro</string>
 </resources>

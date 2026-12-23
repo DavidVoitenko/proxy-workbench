@@ -52,6 +52,8 @@ final class Look {
     private OutputStream target;            // of a download
     private LongConsumer progress;
     private BiPredicate<Integer, byte[]> taken; // of several lists
+    private boolean every;                  // and all of them are wanted
+    private java.util.function.Consumer<Map<String, Object>> news; // of a search for proxies
     private volatile boolean cancelled;
     private Network network;
     private long deadline;
@@ -108,6 +110,22 @@ final class Look {
         return look.start(4 * 60_000, seen -> task.answer(seen, link), answer);
     }
 
+    /**
+     * Free proxies, ProxyFinder.search() or again(). `news` hears on the main thread what has come until now. With `carrier`
+     * everything goes through that server, or nothing at all.
+     */
+    static Look proxies(Context context, Map<String, Object> task, OpenNodes state, OpenNodes.Node carrier,
+                        java.util.function.Consumer<Map<String, Object>> news, Answer<Map<String, Object>> answer) {
+        Look look = new Look(context, "proxies");
+        look.request.put("Proxies", task);
+        List<Object> nodes = new ArrayList<>();
+        if (carrier != null) nodes.add(carrier.outbound());
+        else for (OpenNodes.Node node : state.nodes) if (!state.strangers.contains(node.key)) nodes.add(node.outbound());
+        look.request.put("Nodes", nodes);
+        look.news = news;
+        return look.start((ProxyFinder.WAIT_S + 20) * 1000L, found -> found, answer);
+    }
+
     /** Two letters of the mobile network, or an empty text. No permission is needed, and the core only picks a list by it. */
     static String country(Context context) {
         TelephonyManager phone = context.getSystemService(TelephonyManager.class);
@@ -157,7 +175,7 @@ final class Look {
         private volatile Look running;
         private volatile boolean cancelled;
         private OpenNodes.Node carrier;
-        private boolean only;
+        private boolean only, every;
 
         /** `progress` receives the bytes so far on the main thread, or is null. */
         Download(Context context, OpenNodes keys, long limitMs, LongConsumer progress) {
@@ -174,6 +192,12 @@ final class Look {
         Download through(OpenNodes.Node server, boolean alone) {
             carrier = server;
             only = alone;
+            return this;
+        }
+
+        /** All lists are wanted, so the first one does not end the wait for the others. */
+        Download every() {
+            every = true;
             return this;
         }
 
@@ -232,6 +256,7 @@ final class Look {
             else for (OpenNodes.Node node : keys.nodes) if (!keys.strangers.contains(node.key) || node.key.equals(keys.picked)) nodes.add(node.outbound());
             look.request.put("Nodes", nodes);
             look.taken = taken;
+            look.every = every;
             running = look;
             if (cancelled) throw new IOException();
             try { look.ask(limitMs); }
@@ -299,13 +324,16 @@ final class Look {
                     CoreProcess.bind(channel, networks, network, false, this::expired);
                     continue;
                 }
-                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'R') break;
+                if (tag != 'D' && tag != 'F' && tag != 'L' && tag != 'P' && tag != 'R') break;
                 int size = input.readInt();
                 if (size < 0 || size > MAX_ANSWER) break;
                 byte[] body = new byte[size];
                 input.readFully(body);
                 if (tag == 'R') return Json.read(new String(body, StandardCharsets.UTF_8));
-                if (tag == 'D') {
+                if (tag == 'P') {
+                    Map<String, Object> told = Json.read(new String(body, StandardCharsets.UTF_8));
+                    main.post(() -> { if (!cancelled) news.accept(told); });
+                } else if (tag == 'D') {
                     resolve(channel, Json.read(new String(body, StandardCharsets.UTF_8)));
                 } else if (tag == 'L') {
                     Map<String, Object> head = Json.read(new String(body, StandardCharsets.UTF_8));
@@ -316,7 +344,7 @@ final class Look {
                     if (list.put(body).hasRemaining()) continue;
                     if (cancelled || !taken.test(at, list.array())) return new LinkedHashMap<>();
                     list = null;
-                    deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
+                    if (!every) deadline = Math.min(deadline, SystemClock.elapsedRealtime() + REST_MS);
                 } else if (target != null) {
                     target.write(body);
                     long total = received += size;
@@ -325,6 +353,8 @@ final class Look {
             }
         } catch (IOException ended) {
             if (taken != null && !cancelled) return new LinkedHashMap<>(); // the lists that have come are enough
+            // Lost in the middle of a search for proxies. A download goes on at its next address instead.
+            if (news != null && !cancelled && !CoreSession.current(networks, network, false)) throw new OpenNodes.Failure("network_changed");
             throw ended;
         } catch (Exception unavailable) {
             throw new IOException();

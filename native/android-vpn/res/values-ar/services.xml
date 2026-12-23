@@ -4,8 +4,8 @@
     <string name="service_works">يعمل</string>
     <string name="service_human">يطلب إثبات أنك إنسان</string>
     <string name="service_country">غير متاح في بلد هذا العنوان</string>
-    <string name="service_refused">لا يقبل هذا العنوان</string>
+    <string name="service_refused">يرفض هذا العنوان</string>
     <string name="service_silent">لا يستجيب</string>
     <string name="trouble_services_silent">لم يُعثر على خادم تعمل معه الخدمات التي اخترتها</string>
-    <string name="help_any_server">استخدام أي خادم</string>
+    <string name="help_any_server">استخدم أي خادم</string>
 </resources>

@@ -20,7 +20,7 @@
     <string name="face_way_own">Bez cudzych serwerów</string>
     <string name="face_download">Pobieranie</string>
     <string name="face_upload">Wysyłanie</string>
-    <string name="face_exit">Dla stron jesteś tutaj: %1$s</string>
+    <string name="face_exit">Strony widzą Cię w: %1$s</string>
     <string name="face_home_weak">Słaby sygnał, ponawiam połączenie</string>
     <string name="face_home_stopped">Jeszcze się nie udało</string>
     <string name="face_home_own">Moje serwery</string>
@@ -32,4 +32,22 @@
     <string name="face_route_all">Wszystkie strony używają serwera.</string>
     <string name="face_route_blocked">Tylko zablokowane strony używają serwera.</string>
     <string name="face_unknown">Adres wyjściowy niepotwierdzony</string>
+    <string name="face_try">Serwery: %1$s</string>
+    <string name="face_unchecked">Jeszcze nie sprawdzono</string>
+    <string name="face_untested">Jeszcze nie sprawdzono</string>
+    <string name="face_unchecked_hint">Wybierz kraj, a aplikacja poszuka tam działającego serwera.</string>
+    <string name="face_none_there">%1$s: teraz brak serwerów</string>
+    <string name="face_reading">Wczytujemy listy serwerów</string>
+    <string name="face_checking">Sprawdzamy serwery: %1$s z %2$s</string>
+    <string name="face_keeps">Obecne połączenie działa, dopóki nie znajdziemy nowego.</string>
+    <string name="face_kept">Poprzednie połączenie nadal działa.</string>
+    <string name="face_other">Inny serwer</string>
+    <string name="face_no_other">Żaden inny serwer tutaj teraz nie odpowiada.</string>
+    <string name="face_seek">Znajdź serwer</string>
+    <string name="face_seek_more">Szukaj dalej</string>
+    <string name="face_silent">Sprawdzono serwery: %1$s. Żaden teraz nie działa.</string>
+    <string name="face_near">Odpowiadał niedawno</string>
+    <string name="face_server">Serwer %1$s</string>
+    <string name="face_star">Sprawdź ten najpierw</string>
+    <string name="face_unstar">Nie sprawdzaj go już jako pierwszego</string>
 </resources>

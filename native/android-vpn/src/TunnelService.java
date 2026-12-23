@@ -109,6 +109,14 @@ public final class TunnelService extends VpnService {
         else if (live.session != null) live.session.look();
     }
 
+    /** A question of the page that checks the connection. False when no core can answer it. */
+    static boolean examine(int id, String kind, java.util.function.Consumer<String> answer) {
+        return live != null && live.nodes != null && live.session != null && live.session.examine(id, kind, answer);
+    }
+
+    /** The session that runs has no server at all. */
+    static boolean alone() { return live != null && live.nodes != null && (live.nodes.mode == OpenNodes.Mode.ALONE || live.nodes.nodes.isEmpty()); }
+
     static void enqueue(Context context, VpnRequest request) {
         if (starting() || active >= 0) throw new IllegalStateException();
         Intent command = new Intent(context, TunnelService.class).setAction(CONNECT)
@@ -168,12 +176,19 @@ public final class TunnelService extends VpnService {
     /** The core has moved to a server that shares the address of this phone, such as one at home. */
     static void home(Context context) { visible(context, "note_visible_home"); }
 
-    /** Whether Android would show that notice. A person who has refused notifications learns nothing from it. */
+    /** Whether Android would show these notices. A person who has refused notifications learns nothing from them. */
     static boolean tells(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        NotificationChannel channel = manager.getNotificationChannel(SEEN);
-        return manager.areNotificationsEnabled() && (channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE);
+        for (String name : new String[]{SEEN, LOST}) {
+            NotificationChannel channel = manager.getNotificationChannel(name);
+            if (channel != null && channel.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        }
+        return manager.areNotificationsEnabled();
     }
+
+    /** What the settings of Android say about this app. Only a running session may ask, so without one both are false. */
+    static boolean alwaysOn() { return live != null && live.always(); }
+    static boolean lockdown() { return live != null && live.locked(); }
 
     private static void visible(Context context, String why) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
@@ -214,17 +229,17 @@ public final class TunnelService extends VpnService {
     private static String kind(OpenNodes nodes) { return nodes == null ? "pool" : nodes.mode == OpenNodes.Mode.ALONE ? "alone" : "key"; }
 
     /**
-     * After a restart of the phone or an update of the app, and only when a session was on. An update ends it without the person,
-     * often at night, so the same choice starts again: Android allows that to an app that was just replaced. After a restart,
-     * for the private pool, or when it is not allowed, a notice tells once that the VPN is off.
+     * After a restart of the phone or an update of the app, and only when a session was on. Nobody has ended it, so the same
+     * choice starts again: Android allows that in both cases to an app in the background. For the private pool, or when a
+     * phone does not allow it, a notice tells once that the VPN is off.
      */
-    static void restarted(Context context, boolean updated) {
+    static void restarted(Context context) {
         SharedPreferences memory = memory(context);
         if (!memory.getBoolean("on", false) || active >= 0 || live != null || starting()) return; // always-on VPN was faster
         memory.edit().putBoolean("on", false).apply();
         Locales.load(context);
         boolean open = !"pool".equals(memory.getString("last", null)); // the pool needs a review for every start
-        if (updated && open && !"vpn".equals(Look.link(context))) {
+        if (open && !"vpn".equals(Look.link(context))) {
             try {
                 context.startForegroundService(new Intent(context, TunnelService.class).setAction(AGAIN));
                 return;
@@ -361,7 +376,6 @@ public final class TunnelService extends VpnService {
     }
 
     private void closeTunnel() {
-        if (connection != null) hidden(this);
         if (live == connection) live = null;
         if (connection != null) connection.close();
         connection = null;
@@ -505,6 +519,9 @@ public final class TunnelService extends VpnService {
             networks.registerNetworkCallback(physical, links, main);
             networks.registerDefaultNetworkCallback(defaults, main);
         }
+
+        boolean always() { return isAlwaysOn(); }
+        boolean locked() { return isLockdownEnabled(); }
 
         @Override void checkApps() throws Exception { request.checkApps(apps); }
 

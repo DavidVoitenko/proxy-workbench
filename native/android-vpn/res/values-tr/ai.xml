@@ -5,11 +5,11 @@
     <string name="ai_few">Yalnızca gerekenleri seçin: ne kadar çok olursa hepsi için tek sunucu bulmak o kadar zor.</string>
     <string name="ai_from">Adresinizden</string>
     <string name="ai_through">Bağlantı üzerinden</string>
-    <string name="ai_seek">Find a server and connect</string>
-    <string name="ai_move">Find a server for them</string>
-    <string name="ai_ready">All that you chose work</string>
-    <string name="ai_free">These services often block free addresses. Your own proxy is more reliable.</string>
-    <string name="ai_account">An address in a supported country does not change the terms of a service: it may restrict the account.</string>
-    <string name="ai_means">“Works” means that the service lets this address in. The app does not sign in to your account.</string>
-    <string name="ai_asking">Asking the services…</string>
+    <string name="ai_seek">Bir sunucu bul ve bağlan</string>
+    <string name="ai_move">Onlar için bir sunucu bul</string>
+    <string name="ai_ready">Seçtiklerinizin hepsi çalışıyor</string>
+    <string name="ai_free">Bu hizmetler ücretsiz adresleri sık sık engeller. Kendi proxy’niz daha güvenilirdir.</string>
+    <string name="ai_account">Desteklenen bir ülkeden adres kullanmak hizmetin koşullarını değiştirmez; hesabınızı kısıtlayabilir.</string>
+    <string name="ai_means">“Çalışıyor” demek, hizmetin bu adresle girişe izin vermesi demektir. Uygulama hesabınıza giriş yapmaz.</string>
+    <string name="ai_asking">Hizmetlere soruluyor…</string>
 </resources>

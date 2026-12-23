@@ -15,6 +15,7 @@ final class Trouble {
         ONLY_APPROVED,      // the network opens only sites from a list
         COUNTRY_SILENT,     // no server of the chosen country works now. Another country is never taken silently
         SERVICES_SILENT,    // no server was found with which all chosen AI services work
+        CLOCK,              // the date of the phone is wrong, so no certificate counts and no server passes a test
         SITE_SILENT,        // no server was found through which one wanted site opens
         SERVERS_SILENT,     // the internet works, no server answers
         BLOCKED,            // the internet works, this network closes every way that was tried
@@ -32,7 +33,8 @@ final class Trouble {
     /** A button. Model.take() does what it says. */
     enum Help {
         RETRY,              // try again
-        SIGN_IN,            // opens that page in the browser. The search goes on by itself afterwards
+        DATE,               // the settings of the date, where Android can take it from the network
+        SIGN_IN,            // opens that page, past the VPN. The search goes on by itself afterwards
         OTHER_NETWORK,      // Wi-Fi and mobile data, in the small window of Android
         FASTEST,            // give up the chosen country and take the fastest server of any
         ANY_SERVER,         // give up the chosen AI services and take the fastest server
@@ -53,6 +55,7 @@ final class Trouble {
             case "no_internet": return Reason.NO_INTERNET;
             case "sign_in": return Reason.SIGN_IN;
             case "allowed_only": return Reason.ONLY_APPROVED;
+            case "clock": return Reason.CLOCK;
             case "country_silent": return Reason.COUNTRY_SILENT;
             case AutoWay.SERVICES: return Reason.SERVICES_SILENT;
             case AutoWay.SITE: return Reason.SITE_SILENT;
@@ -68,10 +71,20 @@ final class Trouble {
     }
 
     /** After a wish in vain, while the previous connection goes on. */
+    /** The big button of a failure. Trying again is of no use before the thing itself is put right. */
+    static Help bright(Reason reason) { return reason == Reason.SIGN_IN ? Help.SIGN_IN : reason == Reason.CLOCK ? Help.DATE : Help.RETRY; }
+
+    /** Whether a sign-in page of the network explains this end of a search. */
+    static boolean portal(String code) {
+        Reason reason = of(code);
+        return servers(code) && reason != Reason.OTHER_VPN && reason != Reason.NOT_ALLOWED && reason != Reason.ENDED && reason != Reason.NO_SPACE
+            && reason != Reason.DAMAGED || reason == Reason.NO_INTERNET || reason == Reason.SIGN_IN;
+    }
+
     /** Whether the servers are at fault, and not the network, which no other way would open. */
     static boolean servers(String code) {
         Reason reason = of(code);
-        return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN;
+        return reason != Reason.NO_NETWORK && reason != Reason.NO_INTERNET && reason != Reason.SIGN_IN && reason != Reason.CLOCK;
     }
 
     static List<Help> kept(Reason reason) {
@@ -86,6 +99,7 @@ final class Trouble {
     static List<Help> help(Reason reason, boolean country, boolean others, boolean locked) {
         switch (reason) {
             case NO_NETWORK: case NO_INTERNET: return Arrays.asList(Help.OTHER_NETWORK, Help.RETRY);
+            case CLOCK: return Arrays.asList(Help.DATE, Help.RETRY);
             case SIGN_IN: return Arrays.asList(Help.SIGN_IN, Help.RETRY, Help.OTHER_NETWORK);
             case ONLY_APPROVED: return country || !others ? Arrays.asList(country ? Help.FASTEST : Help.ALLOW_OTHERS, Help.OTHER_NETWORK, Help.OWN_SERVER)
                 : Arrays.asList(Help.OTHER_NETWORK, Help.OWN_SERVER);
