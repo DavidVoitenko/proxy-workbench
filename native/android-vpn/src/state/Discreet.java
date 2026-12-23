@@ -32,6 +32,9 @@ public final class Discreet {
             this.backgroundDrawable = backgroundDrawable;
         }
 
+        /** Its sign among the pictures of the home screen. */
+        public String iconName() { return disguised() ? "discreet_" + id : "workbench"; }
+
         public boolean disguised() {
             return this != DEFAULT;
         }

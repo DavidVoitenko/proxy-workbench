@@ -98,7 +98,7 @@ public final class Navigation extends LinearLayout {
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
-        paint.setShader(new RadialGradient(0,0,ui.dp(70),ui.dark ? 0x5900EBA2 : 0x5212E797,
+        paint.setShader(new RadialGradient(0,0,ui.dp(70),ui.dark ? 0x5900EBA2 : 0x2408805A,
             0x0000EBA2,Shader.TileMode.CLAMP));
     }
 

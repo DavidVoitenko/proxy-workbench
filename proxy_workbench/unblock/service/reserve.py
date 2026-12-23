@@ -143,14 +143,17 @@ class Reserve:
             self.save([*mine, *fresh], body.get('checked_at') or at)
         return len(fresh)
 
-    async def refresh(self, job=None):
-        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible."""
+    async def refresh(self, job=None, *, strict=False):
+        """Collect the lists made for such networks. Raises, and keeps the old reserve, when that is impossible.
+
+        `strict` never goes past a connection. That is for the renewal that nobody has asked for.
+        """
         from ..connection import controller
         from ..nodes import public_nodes
         service = self._service
         if service.limits():
             raise UnblockError('whitelist_only')        # Nothing can be downloaded or judged in this network.
-        found = await public_nodes.collect(service.fetch(partial=True), consent=True, sources=RESERVE_SOURCES)
+        found = await public_nodes.collect(service.fetch(partial=True, strict=strict), consent=True, sources=RESERVE_SOURCES)
         if not found.nodes:
             raise UnblockError('public_sources_unavailable')
         nodes = service.shield.unseen(await _pinned(found.nodes))
@@ -183,7 +186,10 @@ class Reserve:
         """The daily refresh of a running application. A failure is not an event: the old reserve is still there."""
         while True:
             await asyncio.sleep(60)
+            hidden = self._service.promise.hidden_wish()
+            if hidden and self._service.connection.view()['phase'] != 'connected':
+                continue        # The sites with the lists would see the address that has to stay hidden.
             if self.due() and not self._service.connection.captured():
                 self._due = time.monotonic() + 3600
                 with suppress(UnblockError):
-                    await self.refresh()
+                    await self.refresh(strict=hidden)

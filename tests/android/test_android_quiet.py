@@ -136,6 +136,24 @@ class QuietManifestAndDrawables(unittest.TestCase):
 
 
 class QuietPurityAndWiring(unittest.TestCase):
+    def test_a_page_that_is_drawn_anew_never_takes_the_lock_away(self):
+        lock, window = ((PHONE / 'src' / name).read_text('utf-8') for name in ('AppLock.java', 'MainActivity.java'))
+        self.assertIn('root.removeAllViews();', window)         # so the cover has to stand outside of it
+        show = lock[lock.index('private void showCover('):lock.index('private void hideCover(')]
+        self.assertIn('ViewGroup above = root.getParent() instanceof ViewGroup ? (ViewGroup) root.getParent() : root;', show)
+        self.assertIn('above.addView(frame,', show)
+        self.assertNotIn('root.addView(frame', show)
+        self.assertLess(window.index('setContentView(root);'), window.index('appLock.prepareOnCreate('))
+        stop = lock[lock.index('public void onStop()'):lock.index('public void deferIfLocked(')]
+        self.assertLess(stop.index('backgroundedAt = '), stop.index('if (awaitingResult) return;'))
+
+    def test_the_list_of_recent_apps_and_the_erased_folder_tell_nothing(self):
+        store, window = ((PHONE / 'src' / name).read_text('utf-8') for name in ('DiscreetStore.java', 'MainActivity.java'))
+        self.assertIn('DiscreetStore.nameTask(this);', window)
+        self.assertIn('DiscreetStore.nameTask(app);', (PHONE / 'src/screens/settings/QuietScreen.java').read_text('utf-8'))
+        erase = store[store.index('public static void eraseAll('):store.index('private static void clearAllPreferences(')]
+        self.assertIn('app.getDataDir().listFiles()', erase)
+
     def test_no_question_stays_above_the_locked_page(self):
         lock = (PHONE / 'src/AppLock.java').read_text('utf-8')
         self.assertLess(lock.index('app.closeWindows();'), lock.index('if (cover != null) {'))

@@ -219,11 +219,15 @@ def pick_account(folder, *, exclude_key=None):
 
 
 def delete_accounts(folder):
-    """Remove all WARP account files in `folder` and return how many were removed."""
+    """Remove all WARP account files in `folder` and return how many were removed.
+
+    An antivirus program can hold a file of Windows for a moment. The keys must not stay there because of it.
+    """
+    from proxy_workbench.proxies.checks.engine import retry_file_access
     removed = 0
     for path in account_paths(folder):
         try:
-            path.unlink()
+            retry_file_access(path.unlink)
             removed += 1
         except FileNotFoundError:
             pass

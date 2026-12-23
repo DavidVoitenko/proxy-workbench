@@ -85,9 +85,8 @@ public final class WarpScreen extends Screen {
     private void giveBack() {
         OpenNodes state = app.state();
         Look.Download network = new Look.Download(app, state, 60_000, null);
-        if (Shield.level(app) == Shield.Level.SEALED) Shield.resetToOne(app);
         Warp.refuse(app);
-        AutoRun.withdrawn(app); // nothing goes on through it, whatever the service answers
+        AutoRun.withdrawn(app); // nothing goes on through it, whatever the service answers. The sealed protection ends there as well
         run(() -> {
             Warp.forget(app, state, network);
             return true;

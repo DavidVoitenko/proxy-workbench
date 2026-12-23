@@ -173,10 +173,10 @@ class AccessibilityContrast(unittest.TestCase):
         self.assertGreaterEqual(_ratio(dark_field_border, 0xFF080C12), 3.0)
 
         parts = _read('ui/Parts.java')
-        light_field_rim = _hex(parts, r'field \? 0x([0-9A-Fa-f]{8}) : 0x99B4E4D0')
-        light_field_foot = _hex(parts, r'field \? 0x([0-9A-Fa-f]{8}) : 0x6693D9BD')
-        self.assertGreaterEqual(_ratio(light_field_rim, 0xFFF3FAF6), 3.0)
-        self.assertGreaterEqual(_ratio(light_field_foot, 0xFFF3FAF6), 3.0)
+        light_field_rim = _hex(parts, r'field \? 0x([0-9A-Fa-f]{8}) : 0x240C2C2A')
+        light_field_foot = _hex(parts, r'field \? 0x([0-9A-Fa-f]{8}) : 0x380C2C2A')
+        self.assertGreaterEqual(_ratio(light_field_rim, 0xFFF4F7F8), 3.0)
+        self.assertGreaterEqual(_ratio(light_field_foot, 0xFFF4F7F8), 3.0)
 
         radio_match = re.search(r'ui\.box\(0, dark \? 0x([0-9A-Fa-f]{8}) : 0x([0-9A-Fa-f]{8}), MARK / 2\)', parts)
         dark_radio, light_radio = (int(g, 16) for g in radio_match.groups())
@@ -184,9 +184,9 @@ class AccessibilityContrast(unittest.TestCase):
         self.assertGreaterEqual(_ratio(light_radio, 0xFFFFFFFF), 3.0)
 
         fold_light = float(re.search(r'foldScale = dark \? \.34f : (\.[0-9]+)f', parts).group(1))
-        ribbon_bg = _blend(0xFFF3FAF6, 0xFF74E6BA, fold_light)
-        self.assertGreaterEqual(_ratio(0xFF047552, ribbon_bg), 4.5)
-        self.assertGreaterEqual(_ratio(0xFF49605C, ribbon_bg), 4.5)
+        ribbon_bg = _blend(0xFFF4F7F8, 0xFF92D2DC, fold_light)
+        self.assertGreaterEqual(_ratio(0xFF06704E, ribbon_bg), 4.5)
+        self.assertGreaterEqual(_ratio(0xFF4A605E, ribbon_bg), 4.5)
 
         countries = _read('screens/CountriesScreen.java')
         sig_match = re.search(r'inactive = onSelected \? active : \(ui\.dark \? 0x([0-9A-Fa-f]{8}) : 0x([0-9A-Fa-f]{8})\)', countries)
@@ -196,11 +196,17 @@ class AccessibilityContrast(unittest.TestCase):
 
         nav = _read('ui/Navigation.java')
         light_glow = _hex(nav, r'ui\.dark \? 0x[0-9A-Fa-f]{8} : 0x([0-9A-Fa-f]{8})')
-        self.assertGreaterEqual(_ratio(0xFF047552, _over(light_glow, 0xFFF2FBF7)), 4.5)
+        self.assertGreaterEqual(_ratio(0xFF06704E, _over(light_glow, 0xFFFFFFFF)), 4.5)
 
         connect = _read('ui/ConnectView.java')
         mid = _hex(connect, r'filled = new RadialGradient\([^;]*0xFF00774D,0x([0-9A-Fa-f]{8}),0xFF20')
         self.assertGreaterEqual(_ratio(0xFFFFFFFF, mid), 3.0)
+        for colour in re.search(r': new int\[\]\{(0xFF0A9468,0xFF08805A,0xFF06704E),', connect).group(1).split(','):
+            self.assertGreaterEqual(_ratio(0xFFFFFFFF, int(colour, 16)), 3.0)
+        button = re.search(r'case MAIN:.*?top = dark \? 0x\w{8} : 0x(\w{8}); bottom = dark \? 0x\w{8} : 0x(\w{8});', parts, re.S)
+        for colour in button.groups():      # white words on the filled button of the light theme
+            self.assertGreaterEqual(_ratio(0xFFFFFFFF, _over(0x33FFFFFF, int(colour, 16))), 3.0)
+            self.assertGreaterEqual(_ratio(0xFFFFFFFF, int(colour, 16)), 4.0)
 
 
 class AccessibilityScalingRtlAndMotion(unittest.TestCase):

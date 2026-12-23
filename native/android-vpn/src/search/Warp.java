@@ -173,7 +173,9 @@ public final class Warp {
                 String saved = OpenStore.secret(context, file);
                 if (saved != null) {
                     Map<String, Object> task = task("forget", Json.read(saved));
-                    if (file.equals(SECOND) || keys.hide || Shield.level(context) == Shield.Level.SEALED) task.put("ThroughOnly", true);
+                    // A registration that was made through a server goes away through one as well, whatever is chosen now. Asked
+                    // directly, the service would learn whose traffic it has carried.
+                    if (file.equals(SECOND) || keys.hide || !registeredDirectly(context) || Shield.level(context) == Shield.Level.SEALED) task.put("ThroughOnly", true);
                     failed(network.warp(task, keys, null));
                 }
                 OpenStore.secret(context, file, null);

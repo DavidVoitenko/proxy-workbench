@@ -113,6 +113,12 @@ public final class DiscreetStore {
         return true;
     }
 
+    /** The list of recent apps shows this name and sign. A window opened by a notice or a tile would have the real ones there. */
+    public static void nameTask(android.app.Activity window) {
+        int icon = window.getResources().getIdentifier(appearance(window).iconName(), "mipmap", window.getPackageName());
+        window.setTaskDescription(new android.app.ActivityManager.TaskDescription(appLabel(window), icon, 0xFF080C12));
+    }
+
     public static void reconcile(Context context) {
         PackageManager pm = context.getPackageManager();
         Map<Discreet.Appearance, Discreet.ComponentState> current = new EnumMap<>(Discreet.Appearance.class);
@@ -181,6 +187,9 @@ public final class DiscreetStore {
         clearChildren(app.getFilesDir());
         clearChildren(app.getCacheDir());
         clearChildren(app.getCodeCacheDir());
+        // And whatever else Android has put there, like the pages of a hotel network that the person signed in to.
+        File[] rest = app.getDataDir().listFiles();
+        if (rest != null) for (File folder : rest) if (!folder.getName().equals("lib")) deleteTree(folder);
         AppLock.reset();
         QuickTile.changed();
         Widget.changed(app);

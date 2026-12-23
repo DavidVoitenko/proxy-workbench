@@ -7,13 +7,13 @@
     <item>
         <shape>
             <gradient android:type="radial" android:centerX="1" android:centerY="0.1" android:gradientRadius="75%p"
-                android:startColor="#5a7fe3bd" android:endColor="#007fe3bd"/>
+                android:startColor="#4092d2dc" android:endColor="#0092d2dc"/>
         </shape>
     </item>
     <item>
         <shape>
             <gradient android:type="radial" android:centerX="0" android:centerY="0.94" android:gradientRadius="60%p"
-                android:startColor="#5a7fe3bd" android:endColor="#007fe3bd"/>
+                android:startColor="#4092d2dc" android:endColor="#0092d2dc"/>
         </shape>
     </item>
 </layer-list>

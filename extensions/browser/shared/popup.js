@@ -64,6 +64,7 @@
   let snapshot = null;
   let draftSettings = C.cloneDefaultSettings();
   let pollTimer = null;
+  let connecting = false;
   let pendingConsentConnect = false;
 
   const el = (id) => document.getElementById(id);
@@ -320,6 +321,8 @@
     el('own-pass-label').textContent = t('own_pass');
     el('auth-perm-btn').textContent = t('own_auth_perm');
     el('auth-perm-note').textContent = t('own_auth_granted');
+    el('gw-host-label').textContent = t('own_host');
+    el('gw-port-label').textContent = t('own_port');
     el('gateway-hint').textContent = t('gateway_hint');
 
     el('settings-summary').textContent = t('details_toggle');
@@ -592,7 +595,12 @@
       openConsentModal();
       return;
     }
-    el('connect-btn').disabled = true;
+    // The answer comes only after the whole search. Until then the same button has to stop it, and never begins a second one.
+    connecting = true;
+    if (snapshot && snapshot.state) {
+      snapshot.state = { ...snapshot.state, status: 'searching', attempt: 0, total: 0 };
+      renderState(snapshot.state);
+    }
     try {
       startPolling();
       const res = await send({ action: 'connect', settings: draftSettings });
@@ -602,14 +610,14 @@
         renderState(res.state);
       }
     } finally {
-      el('connect-btn').disabled = false;
+      connecting = false;
     }
   }
 
   async function bindEvents() {
     el('connect-btn').addEventListener('click', async () => {
       const status = snapshot && snapshot.state ? snapshot.state.status : 'off';
-      if (status === 'connected' || status === 'searching') {
+      if (connecting || status === 'connected' || status === 'searching') {
         const res = await send({ action: 'disconnect' });
         if (res && res.state) {
           snapshot = res;

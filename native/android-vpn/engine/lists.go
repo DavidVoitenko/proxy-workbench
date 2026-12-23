@@ -97,6 +97,9 @@ func (l *loaded) snapshot() (body []byte, whole bool, etag string, modified stri
 		if !ours {
 			return nil, false, "", "", false
 		}
+		if !signedWhole(l.body, sure) {
+			return slices.Clone(sure), false, "", "", false
+		}
 		return slices.Clone(sure), l.whole, l.etag, l.modified, false
 	}
 	return slices.Clone(l.body), l.whole, l.etag, l.modified, l.notModified

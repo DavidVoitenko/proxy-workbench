@@ -56,9 +56,9 @@ public final class Parts {
     private static final int[][] DARK = {{0xFF12594A, 0xFF072A26, 0xFF4BF0AE}, {0xFF174A66, 0xFF0B2435, 0xFF8FDCFF},
         {0xFF44305F, 0xFF20162F, 0xFFD5B8FF}, {0xFF5E2B50, 0xFF2C1428, 0xFFFFB3E6}, {0xFF1C4F8C, 0xFF0D2647, 0xFFA5D2FF},
         {0xFF66481C, 0xFF2E210E, 0xFFFFCB6B}, {0xFF66302E, 0xFF2E1514, 0xFFFFA59A}};
-    private static final int[][] LIGHT = {{0xFFC9F8E1, 0xFFE6FCF2, 0xFF04694A}, {0xFFCFEDFF, 0xFFEAF7FF, 0xFF0A6595},
-        {0xFFE7DAFF, 0xFFF5EFFF, 0xFF6A33BD}, {0xFFFFDBF2, 0xFFFFF0F9, 0xFFA02A7C}, {0xFFD6E7FF, 0xFFEDF4FF, 0xFF1C57AE},
-        {0xFFFFE7B8, 0xFFFFF5DF, 0xFF7D4B05}, {0xFFFFDAD6, 0xFFFFEFED, 0xFFA82D2D}};
+    private static final int[][] LIGHT = {{0xFFDFF3EA, 0xFFEAF7F1, 0xFF06694A}, {0xFFDDEFFA, 0xFFEAF5FC, 0xFF0A6595},
+        {0xFFECE3FB, 0xFFF4EEFD, 0xFF6A33BD}, {0xFFFAE3F1, 0xFFFDF0F8, 0xFFA02A7C}, {0xFFE0EAFC, 0xFFECF2FD, 0xFF1C57AE},
+        {0xFFFBECD0, 0xFFFDF5E6, 0xFF7D4B05}, {0xFFFBE2DF, 0xFFFDEFED, 0xFFA82D2D}};
     static final PathInterpolator EASE = new PathInterpolator(.22f, 1, .36f, 1);
     private static final java.util.Set<String> SHOWN = new java.util.HashSet<>();
     private static int lastScreenId; // the page that has already come in
@@ -579,8 +579,10 @@ public final class Parts {
     public LinearLayout row(LinearLayout parent, String icon, int tint, String title, String hint, String value, Runnable action) {
         LinearLayout row = bare(parent, action);
         tile(row, icon, tint, large() ? 36 : TILE);
-        LinearLayout text = text(row, title, value.isEmpty() || !large() ? hint : hint.isEmpty() ? value : hint + " · " + value);
-        if (!value.isEmpty() && !large()) {
+        // With larger letters the value would leave the words of the hint too little room, and a long one would break in its middle.
+        boolean below = large() || scale > 1.15f && !hint.isEmpty();
+        LinearLayout text = text(row, title, value.isEmpty() || !below ? hint : hint.isEmpty() ? value : hint + " · " + value);
+        if (!value.isEmpty() && !below) {
             TextView now = words(row, value, 16, 400, ui.muted());
             now.setSingleLine(true);
             now.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -748,7 +750,7 @@ public final class Parts {
         int h = dp(shortScreen() || narrow() ? 54 : 56);
         button.setMinHeight(h);
         button.setMinimumHeight(h);
-        button.setTextColor(0xFF03150F);
+        button.setTextColor(ui.onAccent());
         button.setFocusedByDefault(true);
         button.setBackground(new Pane(this, Pane.MAIN, Ui.RADIUS_BUTTON, null));
         button.setLayoutParams(Ui.wide(gap(parent, 12)));
@@ -822,7 +824,7 @@ public final class Parts {
         button.setMinimumHeight(h);
         button.setFocusedByDefault(bright);
         button.setAlpha(on ? 1 : .5f);
-        button.setTextColor(bright ? 0xFF03150F : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
+        button.setTextColor(bright ? ui.onAccent() : style == Ui.DANGER || style == Ui.DANGER_OUTLINED ? ui.bad() : style == Ui.WARNING ? tints()[AMBER][2]
             : style == Ui.TONAL ? ui.accent() : ui.text());
         boolean insideCard = button.getParent() instanceof View && ((View) button.getParent()).getTag() == CARD;
         button.setBackground(style == Ui.WARNING ? new Pane(this, Pane.TINTED, Ui.RADIUS_BUTTON, tints()[AMBER])
@@ -1185,34 +1187,34 @@ public final class Parts {
             float blur = 15 * unit, fall = 7 * unit;
             switch (kind) {
                 case MAIN:
-                    top = 0xFF4BF0AE; bottom = 0xFF12C97E; rim = 0xE6E9FFF7; foot = 0x9917E79A;
-                    shadow = dark ? 0xA60FD08A : 0x7310B981; blur = 22 * unit; fall = 6 * unit; break;
+                    top = dark ? 0xFF4BF0AE : 0xFF0C8D63; bottom = dark ? 0xFF12C97E : 0xFF06704E; rim = dark ? 0xE6E9FFF7 : 0x59FFFFFF; foot = dark ? 0x9917E79A : 0x40044F37;
+                    shadow = dark ? 0xA60FD08A : 0x6606704E; blur = 22 * unit; fall = 6 * unit; break;
                 case PROMO:
                     top = 0xFF076345; bottom = 0xFF05422E; rim = 0xD97BFFD0; foot = 0xE636F1B0;
-                    shadow = dark ? 0x8010B981 : 0x6610B981; blur = 20 * unit; break;
+                    shadow = dark ? 0x8010B981 : 0x5906704E; blur = 20 * unit; break;
                 case CHOSEN:
-                    top = dark ? 0xFF0E5F46 : 0xFFC4F9E0; bottom = dark ? 0xFF07382B : 0xFFE4FDF2; rim = dark ? 0xE67BFFD0 : 0xFF14B981;
-                    foot = dark ? 0xB336F1B0 : 0xFF14B981; shadow = dark ? 0x5910B981 : 0x3310B981; break;
+                    top = dark ? 0xFF0E5F46 : 0xFFDFF3EA; bottom = dark ? 0xFF07382B : 0xFFF0F9F5; rim = dark ? 0xE67BFFD0 : 0xFF08805A;
+                    foot = dark ? 0xB336F1B0 : 0xFF08805A; shadow = dark ? 0x5910B981 : 0x2606704E; break;
                 case SELECTED:      // the one row that is on, bright from far away
-                    top = dark ? 0xFF006642 : 0xFFA1F8D4; bottom = dark ? 0xFF00452C : 0xFF69EBB4; rim = 0xE3E3FFF6; foot = 0xB215FFC1;
-                    shadow = dark ? 0x7300E699 : 0x5900C87B; break;
+                    top = dark ? 0xFF006642 : 0xFFDFF3EA; bottom = dark ? 0xFF00452C : 0xFFCFEBDE; rim = dark ? 0xE3E3FFF6 : 0xFF08805A; foot = dark ? 0xB215FFC1 : 0xFF08805A;
+                    shadow = dark ? 0x7300E699 : 0x3306704E; break;
                 case TILE: case TINTED:
                     top = colours[0]; bottom = colours[1]; rim = blend(colours[2], 0x00FFFFFF & colours[2], .55f); foot = blend(colours[2], 0x00FFFFFF & colours[2], .85f);
-                    shadow = dark ? 0x59000000 : 0x140B5A41; blur = 6 * unit; fall = 2 * unit; break;
+                    shadow = dark ? 0x59000000 : 0x120A2624; blur = 6 * unit; fall = 2 * unit; break;
                 case WARM:
                     top = dark ? 0xFF16211F : 0xFFFFFBF1; bottom = dark ? 0xFF0B1316 : 0xFFFFFFFF; rim = dark ? 0xA6B9E8DE : 0x99F0B95A;
                     foot = dark ? 0x5936B08A : 0x66F0C67A; shadow = dark ? 0x99000000 : 0x26B0761A; break;
                 case LIT:
-                    top = dark ? 0xFF0E3A2E : 0xFFE3FCF0; bottom = dark ? 0xFF07211C : 0xFFFFFFFF; rim = dark ? 0xFF9BFFDA : 0xFF35D79F;
-                    foot = dark ? 0xE636F1B0 : 0xCC35D79F; shadow = dark ? 0x9912C97E : 0x5912C97E; blur = 24 * unit; fall = 0; break;
+                    top = dark ? 0xFF0E3A2E : 0xFFEFF8F4; bottom = dark ? 0xFF07211C : 0xFFFFFFFF; rim = dark ? 0xFF9BFFDA : 0x9908805A;
+                    foot = dark ? 0xE636F1B0 : 0x6608805A; shadow = dark ? 0x9912C97E : 0x4006704E; blur = 24 * unit; fall = 0; break;
                 case FRESH:
-                    top = dark ? 0xFF122925 : 0xFFF1FFF8; bottom = dark ? 0xFF0A1518 : 0xFFFFFFFF; rim = dark ? 0xCC8BEFD0 : 0xCC4BDFAF;
-                    foot = dark ? 0x7336F1B0 : 0x994BDFAF; shadow = dark ? 0x99000000 : 0x26107A56; break;
+                    top = dark ? 0xFF122925 : 0xFFF4FAFB; bottom = dark ? 0xFF0A1518 : 0xFFFFFFFF; rim = dark ? 0xCC8BEFD0 : 0x40406A72;
+                    foot = dark ? 0x7336F1B0 : 0x4D406A72; shadow = dark ? 0x99000000 : 0x2E0A2624; break;
                 default:
                     boolean field = kind == FIELD;
-                    top = dark ? field ? 0xFF0F1A1C : 0xFF14221F : 0xFFFFFFFF; bottom = dark ? field ? 0xFF0B1417 : 0xFF0C1518 : 0xFFF2FBF7;
-                    rim = dark ? field ? 0xB36FC9BD : 0x8CB9EAE0 : field ? 0xFF3E8A70 : 0x99B4E4D0; foot = dark ? field ? 0x8036D3A5 : 0x3372C4B4 : field ? 0xFF4D947B : 0x6693D9BD;
-                    shadow = dark ? 0x80000000 : 0x1F107A56;
+                    top = dark ? field ? 0xFF0F1A1C : 0xFF14221F : 0xFFFFFFFF; bottom = dark ? field ? 0xFF0B1417 : 0xFF0C1518 : 0xFFFFFFFF;
+                    rim = dark ? field ? 0xB36FC9BD : 0x8CB9EAE0 : field ? 0xFF718A88 : 0x240C2C2A; foot = dark ? field ? 0x8036D3A5 : 0x3372C4B4 : field ? 0xFF718A88 : 0x380C2C2A;
+                    shadow = dark ? 0x80000000 : 0x290A2624;
             }
             glow.setColor(kind == MAIN ? bottom : bottom | 0xFF000000);
             glow.setShadowLayer(blur, 0, fall, shadow);
@@ -1222,8 +1224,8 @@ public final class Parts {
             float half = Math.min(h * .62f, 90 * unit);
             int shine = kind == MAIN ? 0x33FFFFFF : kind == TILE ? 0x24FFFFFF : dark || kind == PROMO ? 0x12DFFFF5 : 0x80FFFFFF;
             gloss = new LinearGradient(0, b.top, 0, b.top + half, shine, shine & 0xFFFFFF, clamp);
-            int spot = kind == WARM ? dark ? 0x2EF59E0B : 0x52FFC862 : kind == FRESH ? dark ? 0x2E12C97E : 0x5247E9B0 : kind == PROMO ? 0x2624E79E
-                : kind == CARD || kind == FIELD ? dark ? 0x1C2FD3AE : 0x33A5F3D0 : 0;
+            int spot = kind == WARM ? dark ? 0x2EF59E0B : 0x52FFC862 : kind == FRESH ? dark ? 0x2E12C97E : 0x3D8FD0E0 : kind == PROMO ? 0x2624E79E
+                : kind == CARD || kind == FIELD ? dark ? 0x1C2FD3AE : 0 : 0;
             light = spot == 0 || w < 90 * unit ? null
                 : kind == WARM || kind == FRESH ? new RadialGradient(b.exactCenterX(), b.top + 104 * unit, Math.max(1, w * .62f), new int[]{spot, spot & 0xFFFFFF | 0x1C000000, spot & 0xFFFFFF}, new float[]{0, .55f, 1}, clamp)
                 : kind == PROMO ? new RadialGradient(b.left + w * .72f, b.top + h * .5f, Math.max(1, w * .5f), spot, spot & 0xFFFFFF, clamp)
@@ -1406,14 +1408,14 @@ public final class Parts {
             float cx = columns * .98f, cy = 96 * ground, rad = far * .95f, radSq = rad * rad, invRad = 1f / rad;
             float invFoldY = 1f / (34 * ground), invTideY = 1f / (38 * ground);
             float maxDown = 240 * ground, maxUp = 266 * ground;
-            float hazeScale = dark ? .2f : .34f, foldScale = dark ? .34f : .42f, tideScale = dark ? .24f : .38f;
+            float hazeScale = dark ? .2f : .24f, foldScale = dark ? .34f : .3f, tideScale = dark ? .24f : .26f;
             float[] foldX = new float[columns], tideX = new float[columns];
             for (int x = 0; x < columns; x++) {
                 foldX[x] = fade((x - columns + far * .38f) / (far * .3f)) * foldScale;
                 tideX[x] = lowCached ? 0 : fade((columns * .78f - x) / (columns * .4f)) * tideScale;
             }
-            float r0 = dark ? 8 : 243, g0 = dark ? 12 : 250, b0 = dark ? 18 : 246;
-            float dr = (dark ? 18 : 116) - r0, dg = (dark ? 186 : 230) - g0, db = (dark ? 132 : 186) - b0;
+            float r0 = dark ? 8 : 244, g0 = dark ? 12 : 247, b0 = dark ? 18 : 248;
+            float dr = (dark ? 18 : 146) - r0, dg = (dark ? 186 : 210) - g0, db = (dark ? 132 : 220) - b0;
             int seed = 7;
             for (int line = 0; line < rows; line++) {
                 float y = line - shift, dy = y - cy, dySq = dy * dy;
@@ -1819,7 +1821,7 @@ public final class Parts {
         @Override protected void onDraw(Canvas canvas) {
             float h = getHeight(), w = getWidth(), r = h / 2;
             brush.setStyle(Paint.Style.FILL);
-            brush.setColor(blend(dark ? 0xFF5A6F72 : 0xFF708780, dark ? 0xFF0E9465 : 0xFF058C60, place));
+            brush.setColor(blend(dark ? 0xFF5A6F72 : 0xFF708780, dark ? 0xFF0E9465 : 0xFF08805A, place));
             canvas.drawRoundRect(0, 0, w, h, r, r, brush);
             if (shine == null) shine = new LinearGradient(0, 0, 0, h * .62f, 0x20FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
             brush.setShader(shine); // the light has the shape of the track, so nothing of it lies outside

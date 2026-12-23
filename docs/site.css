@@ -2,20 +2,20 @@
    Names start with --pw- because roadmap.css and demo.css have their own. */
 :root {
   color-scheme: light dark;
-  --pw-bg: #f3f8f6;
+  --pw-bg: #f4f7f8;
   --pw-surface: #ffffff;
-  --pw-sunken: #e6f1ec;
-  --pw-glass: linear-gradient(155deg, #ffffff, #f4faf7);
-  --pw-line: #d3e3dc;
-  --pw-line-strong: #7d978c;
-  --pw-ink: #0c1722;
-  --pw-text: #2b3f4f;
-  --pw-muted: #4b5e6d;
-  --pw-open: #047857;
-  --pw-open-soft: #dff3ea;
-  --pw-fill: linear-gradient(180deg, #07835e, #047857);
+  --pw-sunken: #e9eff1;
+  --pw-glass: #ffffff;
+  --pw-line: #dae3e4;
+  --pw-line-strong: #7b9290;
+  --pw-ink: #0a1f1d;
+  --pw-text: #2f4443;
+  --pw-muted: #4a605e;
+  --pw-open: #06704e;
+  --pw-open-soft: #e4f4ed;
+  --pw-fill: linear-gradient(180deg, #0c8d63, #06704e);
   --pw-on-tone: #ffffff;
-  --pw-glow: rgb(5 150 105 / .16);
+  --pw-glow: rgb(10 38 36 / .2);
   --pw-warn: #854d0e;
   --pw-warn-soft: #fdf6e3;
   --pw-warn-line: #d9a11c;
@@ -148,6 +148,15 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .numbers, .steps { margin: 0 0 1.5rem; padding: 0; list-style: none; counter-reset: step; }
 .numbers li, .steps > li { position: relative; counter-increment: step; }
 .numbers li::before, .steps > li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--tone-soft); color: var(--tone); font-weight: 750; }
+
+/* Morning light above every page of the light theme */
+@media (prefers-color-scheme: light) {
+  .site {
+    background-image: radial-gradient(56rem 28rem at 88% -5rem, rgb(255 205 140 / .34), transparent 70%), radial-gradient(72rem 34rem at 22% -9rem, rgb(126 202 232 / .32), transparent 72%);
+    background-repeat: no-repeat;
+  }
+  .site .site-header { border-bottom-color: rgb(12 44 42 / .08); background: rgb(255 255 255 / .55); }
+}
 
 /* The front page */
 .hero { overflow: hidden; padding-top: clamp(1.35rem, 3vw, 2.25rem); text-align: center; }

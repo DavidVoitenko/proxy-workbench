@@ -11,17 +11,27 @@
     let authAttempts = new Map();
     let authListenerInstalled = false;
 
+    // The language of the browser. The words are those of the window of the extension.
+    function titled(key) {
+      try {
+        const word = browser.i18n.getMessage(key);
+        return word ? `Proxy Workbench: ${word}` : 'Proxy Workbench';
+      } catch (_) {
+        return 'Proxy Workbench';
+      }
+    }
+
     function badgeAppearance(state) {
       if (state.status === 'connected') {
-        return { text: 'ON', color: '#047857', title: 'Proxy Workbench: connected' };
+        return { text: 'ON', color: '#047857', title: titled('status_connected') };
       }
       if (state.status === 'searching') {
-        return { text: '...', color: '#b45309', title: 'Proxy Workbench: searching' };
+        return { text: '...', color: '#b45309', title: titled('searching_short') };
       }
       if (state.status === 'failed') {
-        return { text: 'X', color: '#b61c43', title: 'Proxy Workbench: failed' };
+        return { text: 'X', color: '#b61c43', title: titled('status_failed') };
       }
-      return { text: '', color: '#49605c', title: 'Proxy Workbench: off' };
+      return { text: '', color: '#49605c', title: titled('status_off') };
     }
 
     function setBadge(state) {

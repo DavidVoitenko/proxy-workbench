@@ -91,8 +91,8 @@ public final class HomeScreen extends Screen {
         FrameLayout stage = new FrameLayout(app);
         stage.setClipChildren(false);
         page.addView(stage,new LinearLayout.LayoutParams(-1,-2,1));
-        night = ui.dark ? new Scene(ui,"night") : null; // by day the paper and the ribbons of the shell are the scene
-        if (night != null) stage.addView(night);
+        night = new Scene(ui,"night"); // the lake before sunrise in the light theme
+        stage.addView(night);
         aurora = new Scene(ui,"aurora");
         stage.addView(aurora);
         LinearLayout column = ui.column(null);

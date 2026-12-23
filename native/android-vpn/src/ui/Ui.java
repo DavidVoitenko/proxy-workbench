@@ -164,24 +164,26 @@ public final class Ui {
         return changed;
     }
 
-    int background() { return dark ? 0xFF080C12 : 0xFFF3FAF6; }
+    int background() { return dark ? 0xFF080C12 : 0xFFF4F7F8; }
     int surface() { return dark ? 0xFF0C1518 : 0xFFFFFFFF; }
-    int border() { return dark ? 0xFF263546 : 0xFFD2E3DC; }
-    public int text() { return dark ? 0xFFF9FCFB : 0xFF102320; }
-    public int muted() { return dark ? 0xFFACBEBD : 0xFF49605C; }
+    int border() { return dark ? 0xFF263546 : 0xFFDAE3E4; }
+    public int text() { return dark ? 0xFFF9FCFB : 0xFF0A1F1D; }
+    public int muted() { return dark ? 0xFFACBEBD : 0xFF4A605E; }
     public int disabled() { return dark ? 0xFF94A3B8 : 0xFF50635D; }
     public int line() { return dark ? 0x12FFFFFF : 0x12041E16; }
-    public int accent() { return dark ? 0xFF36F1B0 : 0xFF047552; }
+    public int accent() { return dark ? 0xFF36F1B0 : 0xFF06704E; }
     int bad() { return dark ? 0xFFFF8DA0 : 0xFFB61C43; }
     int badSurface() { return dark ? 0xFF2D1918 : 0xFFFCEEEE; }
     int badBorder() { return dark ? 0xFF6E3430 : 0xFFEAB7B4; }
     public int warn() { return dark ? 0xFFFAB246 : 0xFF8A5300; }
     int warnSurface() { return dark ? 0xFF2B2213 : 0xFFFEF6E7; }
     int warnBorder() { return dark ? 0xFF5E471F : 0xFFF0D5A0; }
-    public int good() { return dark ? 0xFF36F1B0 : 0xFF047552; }
+    public int good() { return dark ? 0xFF36F1B0 : 0xFF06704E; }
 
-    public int emerald() { return dark ? 0xFF36F1B0 : 0xFF059669; }
-    public int ink() { return dark ? 0xFFD0DBDA : 0xFF304F47; }
+    public int emerald() { return dark ? 0xFF36F1B0 : 0xFF08805A; }
+    /** Words and signs on a filled button. */
+    public int onAccent() { return dark ? 0xFF03150F : 0xFFFFFFFF; }
+    public int ink() { return dark ? 0xFFD0DBDA : 0xFF344A49; }
     public int amber() { return dark ? 0xFFF59E0B : 0xFF97550A; }
     public int tone(int tone) { return tone == GOOD ? good() : tone == BAD ? bad() : tone == WAIT ? warn() : text(); }
 
@@ -348,11 +350,11 @@ public final class Ui {
         } else if (style == PRIMARY) {
             fill = accent();
             stroke = 0;
-            text = 0xFF021612;
+            text = onAccent();
             ripple = dark ? 0x33000000 : 0x33FFFFFF;
         } else if (style == TONAL) {
-            fill = dark ? 0xFF0C2926 : 0xFFE5F8EF;
-            stroke = dark ? 0xFF175244 : 0xFFBCE9D4;
+            fill = dark ? 0xFF0C2926 : 0xFFE4F4ED;
+            stroke = dark ? 0xFF175244 : 0xFFC3E2D5;
             text = dark ? 0xFF68E9BA : 0xFF047552;
             ripple = dark ? 0x2668E9BA : 0x1F047552;
         } else if (style == DANGER_OUTLINED) {
@@ -372,7 +374,7 @@ public final class Ui {
             ripple = dark ? 0x26FFD993 : 0x1F8A5300;
         } else {
             fill = surface();
-            stroke = dark ? 0xFF2B4050 : 0xFFC4DBD2;
+            stroke = dark ? 0xFF2B4050 : 0xFFCFDADB;
             text = text();
             ripple = dark ? 0x22FFFFFF : 0x14000000;
         }
@@ -594,7 +596,7 @@ public final class Ui {
         if (selected) face.setStroke(dp(2), emerald());
         face.setColors(dark ? selected ? new int[]{0xFF10352F, 0xFF0B2023}
             : new int[]{0xFF14221F, 0xFF0C1518}
-            : selected ? new int[]{0xFFE0F9EE, 0xFFF1FCF6} : new int[]{Color.WHITE, 0xFFFAFDFB});
+            : selected ? new int[]{0xFFE4F4ED, 0xFFF1F9F5} : new int[]{Color.WHITE, Color.WHITE});
         return face;
     }
 

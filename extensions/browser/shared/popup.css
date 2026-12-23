@@ -2,23 +2,23 @@
 /* Colors aligned with native/android-vpn/src/ui/Ui.java and docs/site.css */
 :root {
   color-scheme: light dark;
-  --bg: #f3f8f6;
-  --surface: linear-gradient(160deg, #ffffff, #f2faf6);
+  --bg: #f4f7f8;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
-  --sunken: #e4f0eb;
-  --line: #cce0d7;
-  --line-strong: #7d978c;
-  --ink: #0c1722;
-  --text: #203632;
-  --muted: #49605c;
-  --accent: #047857;
-  --accent-bright: #059669;
-  --accent-soft: #dff3ea;
+  --sunken: #e9eff1;
+  --line: #dae3e4;
+  --line-strong: #7b9290;
+  --ink: #0a1f1d;
+  --text: #2f4443;
+  --muted: #4a605e;
+  --accent: #06704e;
+  --accent-bright: #08805a;
+  --accent-soft: #e4f4ed;
   --on-accent: #ffffff;
-  --glow: rgb(5 150 105 / 0.24);
-  --orb-idle-bg: radial-gradient(circle at 50% 42%, #f7fffc 0%, #dcfff1 58%, #aff8dc 86%, #8cdebe 97%, #499982 100%);
-  --orb-idle-fg: #102320;
-  --orb-on-bg: radial-gradient(circle at 50% 46%, #004732 0%, #00774d 52%, #00b872 86%, #34d399 100%);
+  --glow: rgb(8 128 90 / 0.22);
+  --orb-idle-bg: radial-gradient(circle at 42% 30%, #ffffff 0%, #f6fafa 46%, #ddeaea 80%, #bcd2d0 96%, #9dbab6 100%);
+  --orb-idle-fg: #0a1f1d;
+  --orb-on-bg: radial-gradient(circle at 42% 30%, #35c595 0%, #0a9468 38%, #08805a 72%, #06704e 100%);
   --orb-search-bg: radial-gradient(circle at 50% 46%, #fff7e6 0%, #fde6b8 62%, #f5b942 100%);
   --orb-search-fg: #4a2a00;
   --orb-bad-bg: radial-gradient(circle at 50% 46%, #fff0f2 0%, #fbd3db 68%, #e48fa0 100%);
@@ -29,7 +29,7 @@
   --bad-bg: #fceeee;
   --bad-line: #e6a8a5;
   --bad-fg: #9c1738;
-  --shadow: 0 10px 28px rgb(12 23 34 / 0.08);
+  --shadow: 0 1px 2px rgb(10 38 36 / 0.06), 0 14px 30px -16px rgb(10 38 36 / 0.24);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass, field
+from functools import cached_property
 import hashlib
 import ipaddress
 import json
@@ -190,9 +191,9 @@ class Node:
         return self.transport in ('quic', 'udp', 'mkcp') or (
             self.transport == 'xhttp' and self.options.get('alpn') == ['h3'])
 
-    @property
+    @cached_property
     def key(self):
-        """Stable identity of the endpoint and account, independent of the label."""
+        """Stable identity of the endpoint and account, independent of the label. A list asks for it many times."""
         body = json.dumps(self.options, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
         return hashlib.sha256(b'pwb-unblock-node-v1\0' + body.encode()).hexdigest()
 

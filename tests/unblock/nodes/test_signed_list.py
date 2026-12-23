@@ -3,6 +3,7 @@ import asyncio
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -45,6 +46,32 @@ class SignedList(unittest.TestCase):
                 self.assertIsNone(sure(raw))
         self.assertIsNone(sure(SIGNED, 'servers/DE.txt'))       # one list cannot stand for another
         self.assertIsNone(sure(SIGNED, keys=signed_list.KEYS))
+
+    def test_an_old_or_shortened_list_is_not_whole(self):
+        made = 1798048800       # 2026-12-23T18:00:00Z
+        half = signed_list.proved('fresh.txt', SIGNED[:len(SIGNED) * 2 // 3], (PUBLIC,))
+        for name, sure, now, whole in (('new', BODY, made + 3600, True), ('a clock behind', BODY, made - 2 * 86400, True),
+                                       ('last month', BODY, made + 30 * 86400, False), ('its beginning', half, made + 3600, False),
+                                       ('nothing', b'', made + 3600, False)):
+            with self.subTest(name):
+                self.assertIs(signed_list.whole(SIGNED, sure, now), whole)
+
+    def test_a_fresh_list_of_another_mirror_is_better_than_an_old_one(self):
+        source = public_nodes.Source('ours', public_nodes.FRESH_URL, 'links', 'https://github.com/DavidVoitenko/proxy-workbench', '2026-12-23', mirrors=(MIRROR,))
+        stamp = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+        body = b'trojan://word@today.example:443\n'
+        fresh = signed_list.head('fresh.txt', body, stamp, SECRET.sign) + body
+        old = signed_list.head('fresh.txt', BODY, '2026-01-01T00:00:00Z', SECRET.sign) + BODY
+
+        async def fetch(url):
+            if url == public_nodes.FRESH_URL:
+                raise public_nodes.UnblockError('source_timeout')
+            return fresh if 'gcore' in url and only_old is False else old
+
+        for only_old, count in ((False, 1), (True, 120)):
+            with self.subTest(only_old), mock.patch.object(signed_list.proved, '__defaults__', ((PUBLIC,),)):
+                result = asyncio.run(public_nodes.collect(fetch, consent=True, sources=(source,)))
+                self.assertAlmostEqual(len(result.nodes), count, delta=only_old)    # the last line of a list that is not whole is left out
 
     def test_which_addresses_have_to_prove_themselves(self):
         for url in public_nodes._expanded_mirrors((public_nodes.FRESH.url, *public_nodes.FRESH.mirrors)):
