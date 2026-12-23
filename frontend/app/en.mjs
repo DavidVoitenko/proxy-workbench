@@ -9113,6 +9113,7 @@ export default {
     'workspace.unblock.buy.none': "No server yet? What to buy and where",
     'workspace.unblock.buy.nothing': "Nothing to paste? Make a VPN of your own",
     'workspace.unblock.own.coverAuto': "Nothing comes to mind? Leave it empty: the app chooses one.",
+    'workspace.unblock.own.compareHow': "The panel does not show it? Run this in the console of the server:",
     'workspace.unblock.own.refused': "The server did not let the app in. Check the user: some sellers use ubuntu, debian or admin instead of root. And check that the key from the app is on the server.",
     'workspace.unblock.own.shut': "The server is set up, but it does not answer from here. Open these ports in the firewall of the hosting panel, then press “Connect”: {ports}.",
     'workspace.unblock.own.phone': "Show the code to a phone",

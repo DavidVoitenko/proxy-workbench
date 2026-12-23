@@ -9113,6 +9113,7 @@ export default {
     'workspace.unblock.buy.none': "Сервера ещё нет? Что купить и где",
     'workspace.unblock.buy.nothing': "Нечего вставить? Сделайте свой VPN",
     'workspace.unblock.own.coverAuto': "Не знаете, что вписать? Оставьте пустым: приложение выберет само.",
+    'workspace.unblock.own.compareHow': "Панель его не показывает? Выполните это в консоли сервера:",
     'workspace.unblock.own.refused': "Сервер не впустил приложение. Проверьте пользователя: у некоторых продавцов вместо root ubuntu, debian или admin. И проверьте, что ключ из приложения добавлен на сервер.",
     'workspace.unblock.own.shut': "Сервер настроен, но отсюда не отвечает. Откройте эти порты в файрволе на сайте хостинга, потом нажмите «Подключить»: {ports}.",
     'workspace.unblock.own.phone': "Показать код телефону",

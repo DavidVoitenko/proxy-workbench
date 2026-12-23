@@ -1486,6 +1486,8 @@
             <h3 data-i18n="workspace.unblock.own.changes">What will change on the server</h3>
             <ul id="ob-own-changes"></ul>
             <div class="ob-risk" id="ob-own-compare"></div>
+            <p class="hint" data-i18n="workspace.unblock.own.compareHow">The panel does not show it? Run this in the console of the server:</p>
+            <div class="ob-copy"><code id="ob-own-compare-command" dir="ltr">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code><button type="button" class="button light compact" id="ob-own-compare-copy" data-i18n="workspace.unblock.own.copyCommand">Copy the command</button></div>
             <div class="ob-actions"><button type="button" class="button primary" id="ob-own-install" data-i18n="workspace.unblock.own.install">Set up the server</button></div>
           </div>
           <div class="ob-job" data-ob-job="server.install server.remove server.status server.preview server.host_key" hidden></div>

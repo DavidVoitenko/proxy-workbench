@@ -37,7 +37,7 @@ It is called a VPS or a “virtual server”. In the order choose:
 - **Memory:** 1 GB is enough, 512 MB will do. There is no reason to pay for more.
 - **System:** Ubuntu or Debian.
 - **Address:** an IPv4 of its own. The cheapest plans sometimes have IPv6 only: they do not fit.
-- **Traffic:** 500 GB a month is enough for one person. Video in high definition takes a few gigabytes an hour.
+- **Traffic:** 500 GB a month is usually enough for one person. Video in high definition takes a few gigabytes an hour. Some sellers count together what the server receives and what it sends.
 - **Term:** by the hour or one month. Do not pay for a year at once.
 - **SSH key:** paste the line from the app. The button **Create a key for the server** makes it.
 
@@ -57,7 +57,7 @@ Some sites recognize addresses of data centres and refuse them, even if the serv
 - Most sellers take cards and PayPal. Not all take cryptocurrency.
 - A card of your bank may be refused abroad. Find out before you type in your details: the site of the seller lists the ways to pay.
 - Virtual and prepaid cards are sometimes refused.
-- A new customer may have to confirm a phone number or show a document. Give your real details: an order with somebody else’s or invented ones gets cancelled.
+- A new customer may have to confirm a phone number or show a document. Give your real details: an order with somebody else’s or invented ones may be cancelled.
 - Turn off the VPN and the proxy while you order. Some sellers ask for this.
 
 ## How to try cheaply
@@ -137,7 +137,7 @@ For the others look into the letter about the server. Mostly it is `root`.
 
 1. **Buy.** In the app, open **A safe VPN of your own** and press **Create a key for the server**. Copy the line into the field “SSH key” of the order. The server is already there, or there is no such field? Copy the command and paste it into the console of the server on the hosting site.
 2. **Paste the address.** It looks like `203.0.113.5` and is in the hosting panel or in the letter. Check the user name.
-3. **Set up.** The app shows what will change on the server and the fingerprint of the server. Compare the fingerprint with the one on the hosting site. The same? Press **Set up the server**, then **Connect**.
+3. **Set up.** The app shows what will change on the server and the fingerprint of the server. Compare the fingerprint with the one on the hosting site. It is not there? Next to it stands a command that shows it in the console of the server. The same? Press **Set up the server**, then **Connect**.
 
 Phone: after the setup press **Show the code to a phone** and point the camera at it. More: [Android](phone-android.md), [iPhone](phone-iphone.md).
 

@@ -7196,6 +7196,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
   submit('buy-form', setUpBought);
   click('server-key-copy', () => copy('own', el('server-key-line').textContent));
   click('server-command-copy', () => copy('own', el('server-key-command').textContent));
+  click('own-compare-copy', () => copy('own', el('own-compare-command').textContent));
   click('own-install', () => work('own', async () => {
     const result = await task('server.install', {confirm: ownConfirm});
     forgetOwn();
