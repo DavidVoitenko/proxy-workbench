@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Трафик идёт через Cloudflare WARP, поэтому первый сервер не может читать или менять страницы.</string>
     <string name="seal_checked_only">Только с проверкой сервера</string>
     <string name="seal_checked_only_hint">Меньше серверов</string>
+    <string name="seal_page">Защита</string>
+    <string name="seal_page_hint">Кто видит, какие сайты вы открываете</string>
+    <string name="seal_risk">Скрыть сайты от владельца сервера</string>
+    <string name="seal_risk_hint">«Закрытая» защита ведёт через сеть Cloudflare за сервером</string>
 </resources>

@@ -192,19 +192,29 @@ async def warp_reregister(service, job, accept_terms):
     from ..ways import warp
     from . import shield as service_shield
     agreed(accept_terms, 'terms_required')
-    path = service.folder / 'warp.json'
+    paths = warp.account_paths(service.folder)
+    path = paths[0]
     async with service.registering:
         old = await blocking(warp.load, path)
+        extra = await blocking(warp.load, paths[1])
         proxy = service_ways._server_proxy(service)
         if proxy is not None and service.connection.settings.get('only') != service_shield.SEALED:
             fetch = partial(warp.http_fetch, proxy=proxy, timeout=10.0)
             if old is not None:
                 await warp.remove(old, fetch=fetch)
+            if extra is not None:
+                await warp.remove(extra, fetch=fetch)
             account = await warp.register(fetch, accept_terms=True)
             account = replace(account, via_server=True)
             await blocking(warp.save, account, path)
         else:
             account = await service_shield.register_through_any(service, job.stopped, remove_old=old)
+            if extra is not None and proxy is not None:
+                with suppress(UnblockError):
+                    await warp.remove(extra, fetch=partial(warp.http_fetch, proxy=proxy, timeout=10.0))
+        paths[1].unlink(missing_ok=True)
+    if service._shield is not None:
+        service._shield._warp_cache = (None, None)
     if service.auto.way == service_shield.SEALED:
         service.shield.invalidate()
         service.auto.lost()
@@ -213,17 +223,20 @@ async def warp_reregister(service, job, accept_terms):
 
 @job('warp.forget')
 async def warp_forget(service, job):
-    """Delete the registration at Cloudflare and the account file. Its keys stop working."""
+    """Delete the registration at Cloudflare and the account files. Their keys stop working."""
     from ..ways import warp
-    path = service.folder / 'warp.json'
-    account = await blocking(warp.load, path)
-    if account is None:
+    accounts = await blocking(warp.load_accounts, service.folder)
+    if not accounts:
         raise UnblockError('not_found')
     proxy = service_ways._server_proxy(service)
     if service.promise.hidden_wish() and proxy is None:
         raise UnblockError('shows_address')
-    await warp.remove(account, fetch=partial(warp.http_fetch, proxy=proxy, timeout=10.0) if proxy else None)
-    path.unlink(missing_ok=True)
+    fetch = partial(warp.http_fetch, proxy=proxy, timeout=10.0) if proxy else None
+    for _, account in accounts:
+        await warp.remove(account, fetch=fetch)
+    await blocking(warp.delete_accounts, service.folder)
+    if service._shield is not None:
+        service._shield._warp_cache = (None, None)
 
 
 # Tunnels and programs of the person -------------------------------------------

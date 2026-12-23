@@ -239,7 +239,7 @@ async def warp_account(service, proxy=None):
     When hiding the address or using sealed protection, registration never leaves this computer directly.
     """
     from ..ways import warp
-    account = await blocking(warp.load, service.folder / 'warp.json')
+    account, _ = await blocking(warp.pick_account, service.folder)
     if account is not None:
         return account
     if service.auto.wishes('use_warp') is not True:
@@ -445,11 +445,11 @@ class FarWays:
 
 def wanted(service):
     """What the person has agreed to and is not here yet: names of `ready`."""
-    from ..ways import tor_bundle
+    from ..ways import tor_bundle, warp
     options, found = service.options(), []
     if options['use_tor'] and not (tor_bundle.current(service.data) or _capable(service)):
         found.append('tor')
-    if options['use_warp'] and not (service.folder / 'warp.json').exists():
+    if options['use_warp'] and not any(path.exists() for path in warp.account_paths(service.folder)):
         if not service.promise.hidden_wish() or _server_proxy(service) is not None:
             found.append('warp')
     return found

@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">डेटा Cloudflare WARP से होकर जाता है, इसलिए पहला सर्वर पेज पढ़ या बदल नहीं सकता।</string>
     <string name="seal_checked_only">सिर्फ़ जाँची हुई पहचान के साथ</string>
     <string name="seal_checked_only_hint">कम सर्वर</string>
+    <string name="seal_page">सुरक्षा</string>
+    <string name="seal_page_hint">आप कौन-सी साइटें खोलते हैं, यह कौन देखता है</string>
+    <string name="seal_risk">साइटें सर्वर के मालिक से छिपाएँ</string>
+    <string name="seal_risk_hint">“सीलबंद” सुरक्षा सर्वर के पीछे Cloudflare से होकर जाती है</string>
 </resources>

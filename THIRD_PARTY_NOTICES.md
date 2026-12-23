@@ -14,6 +14,8 @@ Proxy Workbench itself is under the [AGPL-3.0-only license](LICENSE) ([earlier v
 
 [What you may do, where the source code is, and which license your contribution gets](docs/program/licences.md).
 
+The signs of services such as YouTube or ChatGPT are drawn after Simple Icons (CC0-1.0) and LobeHub Icons (MIT): [service-icons.txt](packaging/licences/service-icons.txt). They belong to their owners.
+
 The lists of servers and networks inside every package come from other people, under the MIT and the BSD-3-Clause license. Their owners stand in [seed_servers.json](proxy_workbench/unblock/seed_servers.json) and [whitelist_data.json](proxy_workbench/unblock/whitelist_data.json), and the app shows them with the terms. The networks of hosting companies in the second file come from [IPtoASN](https://iptoasn.com), which is in the public domain.
 
 Since 4.0.0 the Windows, macOS and Linux downloads also carry one separate program of other authors.

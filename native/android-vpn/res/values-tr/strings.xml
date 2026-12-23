@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Tek sunucu. Siteler sizi değil, sunucuyu görür. Sunucu sahibi açtığınız sitelerin adreslerini görür.</string>
     <string name="guard_two">Çift</string>
     <string name="guard_two_hint">İki ülkede iki sunucu. İlk sunucu sizi bilir ama siteleri bilmez. İkinci sunucuda durum tersidir. Daha yavaştır.</string>
-    <string name="guard_two_title">Çift koruma</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Şimdilik tek sunucu</string>
     <string name="guard_lowered_hint">İki sunucu bulunamadı, bu yüzden bağlantı tek sunucu üzerinden geçiyor. Sahibi hangi siteleri açtığınızı görür.</string>

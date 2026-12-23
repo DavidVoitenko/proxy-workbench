@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">তথ্য Cloudflare WARP দিয়ে যায়, তাই প্রথম সার্ভার পৃষ্ঠা পড়তে বা বদলাতে পারে না।</string>
     <string name="seal_checked_only">শুধু যাচাইকৃত পরিচয়সহ</string>
     <string name="seal_checked_only_hint">সার্ভারের সংখ্যা কম</string>
+    <string name="seal_page">সুরক্ষা</string>
+    <string name="seal_page_hint">আপনি কোন সাইট খোলেন তা কে দেখতে পায়</string>
+    <string name="seal_risk">সার্ভারের মালিকের কাছ থেকে সাইটগুলো আড়াল করুন</string>
+    <string name="seal_risk_hint">“সুরক্ষিত” সুরক্ষা সার্ভারের পেছনে Cloudflare-এর মাধ্যমে যায়।</string>
 </resources>

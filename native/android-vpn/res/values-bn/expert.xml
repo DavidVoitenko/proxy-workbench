@@ -16,5 +16,4 @@
     <string name="hint_report">একই নেটওয়ার্কের অন্যদের কাজে লাগে</string>
     <string name="hint_update">নতুন সংস্করণ, নিজে থেকে বা হাতে</string>
     <string name="hint_safe">এই সংযোগে যা মাপা হয়েছে</string>
-    <string name="hint_two">পরপর দুটি সার্ভার, তবে গতি কম</string>
 </resources>

@@ -73,7 +73,7 @@ Di ponsel Android: **Lainnya → Proxy gratis → Cari proxy**.
 | --- | --- | --- |
 | **Gratis, milik orang lain**<br><sub>Gratis</sub> | Pemiliknya, orang lain | Situs dan video tanpa masuk ke akun<br>**Jangan pernah:** kata sandi dan urusan bank |
 | **Proxy Anda**<br><sub>Harga penjual</sub> | Penjual dan penyedia internet Anda | Setiap hari<br>**Jangan pernah:** kata sandi tanpa HTTPS |
-| **Server Anda**<br><sub>Biaya sewa server</sub> | Hanya perusahaan hosting | Surel dan akun, setiap hari<br>**Jangan pernah:** membagikan tautannya kepada orang asing |
+| **Server Anda**<br><sub>Biaya sewa server</sub> | Hanya penyedia hosting | Surel dan akun, setiap hari<br>**Jangan pernah:** berbagi tautannya dengan orang asing |
 
 Alamat Anda tidak selalu tersembunyi. Jika layar menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Selalu sembunyikan alamat saya](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 

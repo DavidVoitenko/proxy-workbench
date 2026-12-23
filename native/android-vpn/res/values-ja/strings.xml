@@ -737,7 +737,6 @@
     <string name="guard_one_hint">サーバーは1台です。サイトにはあなたではなくサーバーが表示されます。サーバーの所有者には、開いたサイトのアドレスがわかります。</string>
     <string name="guard_two">二重</string>
     <string name="guard_two_hint">異なる2か国のサーバーを使います。1台目にはあなたがわかりますが、サイトはわかりません。2台目はその逆です。速度は遅くなります。</string>
-    <string name="guard_two_title">二重の保護</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">現在はサーバー1台です</string>
     <string name="guard_lowered_hint">2台のサーバーが見つからなかったため、この接続では1台を使っています。所有者には、開いたサイトがわかります。</string>

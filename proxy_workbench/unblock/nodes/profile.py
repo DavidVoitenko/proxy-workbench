@@ -603,9 +603,28 @@ def fragmentable(node):
     return node.security == 'tls' and not needs_udp(node) and not is_local(node.server)
 
 
+def _no_core_check(route, options):
+    """Whether the core must not run its own group health checks on `route.exits`.
+
+    A WireGuard peer replies only to the last endpoint that shook hands with its key, so
+    health checks across sealed pairs or duplicate WireGuard keys steal replies from the
+    active tunnel.
+    """
+    exits = set(route.exits)
+    wg_keys = [
+        link.node.options.get('private-key')
+        for link in route.links
+        if link.name in exits and link.node.kind == 'wireguard'
+    ]
+    if options.pairs and wg_keys:
+        return True
+    non_empty = [key for key in wg_keys if key]
+    return len(non_empty) != len(set(non_empty))
+
+
 def _groups(route, options):
     exits, groups = list(route.exits), []
-    kind = STRATEGIES[options.strategy]
+    kind = None if _no_core_check(route, options) else STRATEGIES[options.strategy]
     if kind and exits:
         auto = dict(name=AUTO, type=kind, proxies=list(exits), url=options.test_url, interval=options.interval,
                     lazy=False, timeout=8000)

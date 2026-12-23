@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">通信はCloudflare WARPを経由するため、1台目のサーバーにはページの内容を読んだり変更したりできません。</string>
     <string name="seal_checked_only">身元を確認できるサーバーのみ</string>
     <string name="seal_checked_only_hint">利用できるサーバーが減ります</string>
+    <string name="seal_page">保護</string>
+    <string name="seal_page_hint">開いたサイトを誰が見られるか</string>
+    <string name="seal_risk">サイトをサーバーの所有者から隠す</string>
+    <string name="seal_risk_hint">「秘匿」保護では、サーバーの先にあるCloudflareを経由します</string>
 </resources>

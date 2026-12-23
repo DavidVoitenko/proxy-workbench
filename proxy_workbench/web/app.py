@@ -698,7 +698,6 @@ class Handler(
     BrowserSessionMixin, OwnerPanelsMixin, StrictPostMixin, PostRoutesMixin, BaseHTTPRequestHandler,
 ):
     server_version = f'{PRODUCT_ID}/{PRODUCT_VERSION}'
-    timeout = 15
 
     def do_GET(self):
         path = urlsplit(self.path)
@@ -1002,6 +1001,7 @@ class Handler(
 
 class _GuiHTTPServer(BoundedLocalHTTPServer):
     max_connections = 64
+    client_timeout = 15
 
 
 def make_server(data, port=0, *, execute_jobs=False):

@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Ma’lumotlar Cloudflare WARP orqali o‘tadi, shu bois birinchi server sahifalarni o‘qiy yoki o‘zgartira olmaydi.</string>
     <string name="seal_checked_only">Faqat haqiqiyligi tekshirilgan server bilan</string>
     <string name="seal_checked_only_hint">Serverlar soni kamroq</string>
+    <string name="seal_page">Himoya</string>
+    <string name="seal_page_hint">Qaysi saytlarni ochishingizni kim ko‘radi</string>
+    <string name="seal_risk">Saytlarni server egasidan yashirish</string>
+    <string name="seal_risk_hint">“Yopiq” himoya server ortidagi Cloudflare tarmog‘i orqali yo‘naltiriladi</string>
 </resources>

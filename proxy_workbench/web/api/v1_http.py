@@ -56,6 +56,7 @@ class ControlHTTPServer(BoundedLocalHTTPServer):
     """Interrupt idle conditional reads on either HTTP listener's shutdown."""
 
     max_connections = 64
+    client_timeout = 15
 
     def __init__(self, *args, **kwargs):
         self._stop_waits = threading.Event()
@@ -131,7 +132,6 @@ class ControlHTTPMixin:
             server_version = f'{PRODUCT_NAME}/{PRODUCT_VERSION}'
             sys_version = ''
             protocol_version = 'HTTP/1.1'
-            timeout = 15
 
             def log_message(self, *args):
                 pass

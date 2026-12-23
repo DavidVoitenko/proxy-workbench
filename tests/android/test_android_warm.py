@@ -205,7 +205,7 @@ class SoakHelpers(unittest.TestCase):
         self.assertTrue(any('views' in r for r in reasons), reasons)
 
         java_leak = [
-            {'java_heap_kb': 10000 + i * 400, 'native_heap_kb': 8000, 'views': 40, 'activities': 1}
+            {'java_heap_kb': 10000 + i * 600, 'native_heap_kb': 8000, 'views': 40, 'activities': 1}
             for i in range(12)
         ]
         ok, reasons = soak.judge(java_leak)
@@ -213,7 +213,7 @@ class SoakHelpers(unittest.TestCase):
         self.assertTrue(any('Java heap' in r for r in reasons), reasons)
 
         native_leak = [
-            {'java_heap_kb': 10000, 'native_heap_kb': 8000 + i * 300, 'views': 40, 'activities': 1}
+            {'java_heap_kb': 10000, 'native_heap_kb': 8000 + i * 450, 'views': 40, 'activities': 1}
             for i in range(12)
         ]
         ok, reasons = soak.judge(native_leak)

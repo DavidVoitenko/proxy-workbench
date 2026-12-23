@@ -16,5 +16,4 @@
     <string name="hint_report">Shu tarmoqdagi boshqa odamlarga yordam beradi</string>
     <string name="hint_update">Yangi versiyalar avtomatik yoki qo‘lda</string>
     <string name="hint_safe">Bu ulanishda nimalar o‘lchangan</string>
-    <string name="hint_two">Ketma-ket ikkita server, ammo sekinroq</string>
 </resources>

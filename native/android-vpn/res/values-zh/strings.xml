@@ -737,7 +737,6 @@
     <string name="guard_one_hint">使用一台服务器。网站看到的是服务器，而不是您。服务器所有者可以看到您打开的网站地址。</string>
     <string name="guard_two">双重</string>
     <string name="guard_two_hint">通过两个国家/地区的两台服务器连接。第一台知道您是谁，但不知道您访问了哪些网站；第二台则相反。速度会较慢。</string>
-    <string name="guard_two_title">双重防护</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">目前只使用一台服务器</string>
     <string name="guard_lowered_hint">没有找到可配对的两台服务器，因此本次连接使用一台服务器。其所有者可以看到您访问了哪些网站。</string>

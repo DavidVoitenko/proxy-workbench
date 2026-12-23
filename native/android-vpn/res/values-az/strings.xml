@@ -737,7 +737,6 @@
     <string name="guard_one_hint">Bir server. Saytlar sizi yox, serveri görür. Server sahibi açdığınız saytların ünvanlarını görür.</string>
     <string name="guard_two">İkiqat</string>
     <string name="guard_two_hint">İki ölkədə iki server. Birinci server sizi tanıyır, amma saytları bilmir. İkinci server üçün isə əksinədir. Daha yavaşdır.</string>
-    <string name="guard_two_title">İkiqat qorunma</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Hələlik yalnız bir server</string>
     <string name="guard_lowered_hint">İki server tapılmadı, buna görə bu bağlantı bir serverdən keçir. Onun sahibi hansı saytları açdığınızı görür.</string>

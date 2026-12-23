@@ -167,7 +167,6 @@ def legacy_handler(data, host, token, service, exports, control):
     class Handler(BaseHTTPRequestHandler):
         server_version = f'{PRODUCT_NAME}/{PRODUCT_VERSION}'
         sys_version = ''
-        timeout = 15
 
         def log_message(self, *args):
             pass

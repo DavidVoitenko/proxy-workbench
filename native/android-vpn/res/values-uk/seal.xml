@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Дані проходять через Cloudflare WARP, тому перший сервер не може читати чи змінювати сторінки.</string>
     <string name="seal_checked_only">Лише з перевіркою сервера</string>
     <string name="seal_checked_only_hint">Серверів буде менше</string>
+    <string name="seal_page">Захист</string>
+    <string name="seal_page_hint">Хто бачить, які сайти ви відкриваєте</string>
+    <string name="seal_risk">Приховати сайти від власника сервера</string>
+    <string name="seal_risk_hint">«Запечатаний» захист проходить через Cloudflare за сервером.</string>
 </resources>

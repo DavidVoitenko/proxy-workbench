@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">تمر البيانات عبر Cloudflare WARP، لذلك لا يستطيع الخادم الأول قراءة الصفحات أو تغييرها.</string>
     <string name="seal_checked_only">مع خادم موثّق فقط</string>
     <string name="seal_checked_only_hint">خوادم أقل</string>
+    <string name="seal_page">حماية</string>
+    <string name="seal_page_hint">من يرى المواقع التي تفتحها</string>
+    <string name="seal_risk">إخفاء المواقع عن مالك الخادم</string>
+    <string name="seal_risk_hint">تمر الحماية «محكمة» عبر Cloudflare خلف الخادم</string>
 </resources>

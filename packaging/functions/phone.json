@@ -79,7 +79,7 @@
   "en": "Choose countries for first and second servers",
   "what_ru": "Позволяет отдельно задать страну первого и второго сервера в цепочке.",
   "what_en": "Lets you pick separate countries for the first and second servers in a chain.",
-  "where": "Ещё → Для опытных → Двойная защита → Первый сервер / Второй сервер",
+  "where": "Ещё → Защита → Первый сервер / Второй сервер",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -91,7 +91,7 @@
   "en": "Connect for now through one server",
   "what_ru": "Даёт перейти на один сервер, если пара не нашлась, а позже снова искать пару.",
   "what_en": "Lets you use one server when no pair is found and search for a pair later.",
-  "where": "Главная → Подключиться через один сервер (при неудачном поиске пары); возврат: Ещё → Для опытных → Двойная защита → Найти пару серверов",
+  "where": "Главная → Подключиться через один сервер (при неудачном поиске пары); возврат: Ещё → Защита → Найти пару серверов",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -103,7 +103,7 @@
   "en": "Find another server pair for double protection",
   "what_ru": "Ищет новую пару серверов и оставляет прежнюю, если замену найти не удалось.",
   "what_en": "Looks for a new server pair and keeps the current one if none is found.",
-  "where": "Ещё → Для опытных → Двойная защита → Другая пара (также открывается с карточки маршрута на Главная)",
+  "where": "Ещё → Защита → Другая пара (также открывается с карточки маршрута на Главная)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -115,7 +115,7 @@
   "en": "Choose your server position in a pair",
   "what_ru": "Задаёт, станет ли ваш сервер первым или вторым в двойной цепочке.",
   "what_en": "Sets whether your own server works as the first or second server in the chain.",
-  "where": "Ещё → Для опытных → Двойная защита → Ваш сервер — первый / Ваш сервер — второй",
+  "where": "Ещё → Защита → Ваш сервер — первый / Ваш сервер — второй",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -127,7 +127,7 @@
   "en": "Turn on double protection through two servers",
   "what_ru": "Пускает трафик через две страны: первый сервер не видит сайты, второй не видит ваш адрес.",
   "what_en": "Sends traffic via two countries: the first server cannot see sites, the second cannot see your address.",
-  "where": "Ещё → Для опытных → Двойная защита → Двойная (Обычная для возврата)",
+  "where": "Ещё → Защита → Двойная (Обычная для возврата)",
   "guide": "docs/personal-vpn-android.md",
   "guide_ok": true
  },
@@ -1783,7 +1783,7 @@
   "en": "Hide sites from the owner of a server through Cloudflare",
   "what_ru": "Трафик идёт через сервер, а за ним через Cloudflare: владелец сервера не видит сайты, а Cloudflare не видит ваш адрес.",
   "what_en": "Traffic goes through a server and then through Cloudflare: the owner does not see the sites and Cloudflare does not see your address.",
-  "where": "Ещё → Для опытных → Двойная защита → Закрытая",
+  "where": "Ещё → Защита → Закрытая",
   "guide": "docs/vpn/double-protection.ru.md",
   "guide_ok": true
  },

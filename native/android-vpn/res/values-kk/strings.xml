@@ -739,7 +739,6 @@
     <string name="guard_one_hint">Бір сервер. Сайттар сізді емес, серверді көреді. Сервер иесі сіз ашатын сайттардың мекенжайын көреді.</string>
     <string name="guard_two">Қос</string>
     <string name="guard_two_hint">Екі елде екі сервер. Біріншісі сізді біледі, бірақ сайттарды білмейді. Екіншісі керісінше. Баяуырақ.</string>
-    <string name="guard_two_title">Қос қорғаныс</string>
     <string name="guard_route">%1$s → %2$s</string>
     <string name="guard_line_lowered">Әзірге бір сервер</string>
     <string name="guard_lowered_hint">Екі сервер табылмады, сондықтан бұл қосылым бір сервер арқылы өтеді. Оның иесі қандай сайттарды ашатыныңызды көреді.</string>

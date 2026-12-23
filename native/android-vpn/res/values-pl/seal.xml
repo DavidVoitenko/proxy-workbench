@@ -32,4 +32,8 @@
     <string name="seal_guard_line_hint">Ruch przechodzi przez Cloudflare WARP, więc pierwszy serwer nie może odczytywać ani zmieniać stron.</string>
     <string name="seal_checked_only">Tylko ze sprawdzoną tożsamością</string>
     <string name="seal_checked_only_hint">Mniej serwerów</string>
+    <string name="seal_page">Ochrona</string>
+    <string name="seal_page_hint">Kto widzi otwierane przez Ciebie strony</string>
+    <string name="seal_risk">Ukryj strony przed właścicielem serwera</string>
+    <string name="seal_risk_hint">Ochrona „Szczelna” prowadzi przez Cloudflare za serwerem</string>
 </resources>

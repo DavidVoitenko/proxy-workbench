@@ -919,6 +919,11 @@ class Service:
         changes = service_rules.one_wish(self.options(), changes)
         self.connection.options(self.options(changes))      # Refuses what the core would refuse later.
         self.private.set(options={**self.private.get('options', {}), **changes})
+        if changes.get('use_warp') is False:
+            from ..ways import warp
+            warp.delete_accounts(self.folder)
+            if self._shield is not None:
+                self._shield._warp_cache = (None, None)
         self.promise.changed()
 
     def core(self):
