@@ -94,13 +94,15 @@ public final class PoolScreen extends Screen {
     private void file(LinearLayout parent) {
         LinearLayout box = p.card(parent);
         title = head(box, "");
-        help = p.note(box, t("pool_import_help"));
+        p.note(box, t("polish_pool_short"));
         replace = p.second(box, "", () -> {
             if (!idle() || unreadable || app.preview != null) return;
             problem = "";
             app.pick("*/*");
         });
-        p.note(box, t("pool_limits"));
+        LinearLayout more = p.details(box, false);
+        help = p.note(more, t("pool_import_help"));
+        p.note(more, t("pool_limits"));
         promote = p.second(box, t("pool_first"), () -> edit(Pool.Edit.MOVE_FIRST));
         remove = p.second(box, t("pool_remove"), () -> edit(Pool.Edit.REMOVE));
         forget = p.second(box, t("pool_delete"), this::askDelete);

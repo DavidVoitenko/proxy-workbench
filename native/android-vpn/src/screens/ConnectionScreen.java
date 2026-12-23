@@ -55,6 +55,7 @@ final class ConnectionScreen extends Screen {
             TextView name = p.words(text, title, 15, 500, ui.muted());
             name.setAccessibilityHeading(true);
             word = p.words(text, "", p.narrow() ? 18 : 20, 700, ui.text());
+            word.setFontFeatureSettings("tnum");
             word.setPadding(0, p.dp(4), 0, 0);
             word.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             advice = p.words(text, "", 15, 400, ui.ink());
@@ -137,6 +138,7 @@ final class ConnectionScreen extends Screen {
             redraw();
         });
         else buttons(p, result, on);
+        if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES));
         if (on && !runs) p.row(p.group(page), "globe", Parts.AZURE, t("opens_title"), t("opens_hint"), "", () -> app.open(new OpensScreen()));
         ResultCard card = runs || result == null ? null : card(result);
         if (card != null) CardScreen.offer(p, card);
@@ -152,7 +154,7 @@ final class ConnectionScreen extends Screen {
             if (result.leaks != null && result.leaks.verdict != AddressCheck.Leaks.Verdict.OWN) facts += result.leaks.facts() + "\n";
             if (!facts.isEmpty()) p.note(more, facts.trim()).setTextIsSelectable(true);
             p.note(more, t("check_asked"));
-        } else if (!runs && result == null) p.note(page, t("check_hint", SpeedTest.MEGABYTES));
+        }
         drawn = state();
         fill();
     }
