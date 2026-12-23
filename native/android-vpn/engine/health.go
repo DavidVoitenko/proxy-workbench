@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -69,13 +70,13 @@ func trip(dial dialing, address string, wait time.Duration, sample bool) int {
 	}
 	defer m.Close()
 	if m.expect(wait); !sample {
-		m.end = began.Add(wait) // one limit for the whole way, a sample has its own
+		m.end = time.Now().Add(max(time.Until(began.Add(wait)), wait/2))
 	}
 	page, first := request(stream, m, target.Host, target.RequestURI(), sample)
 	if page.Status == 0 {
 		return 0
 	}
-	if sample && frozen(visit{HTTP: page}) {
+	if sample && (frozen(visit{HTTP: page}) || page.Outcome == "stalled" || page.Outcome == "reset" || page.Outcome == "truncated") {
 		return halfway
 	}
 	return max(1, int(first.Sub(began)/time.Millisecond))
@@ -264,8 +265,29 @@ func (p *pilot) syncCarrier() {
 	}
 }
 
+type syncWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (s *syncWriter) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.w.Write(p)
+}
+
+func lockedWriter(w io.Writer) io.Writer {
+	if w == nil {
+		return nil
+	}
+	if sw, ok := w.(*syncWriter); ok {
+		return sw
+	}
+	return &syncWriter{w: w}
+}
+
 func (r openRequest) pilot(conn io.Writer, cfg *config.Config, rows []tested, view func(int, []tested) report) *pilot {
-	p := &pilot{request: r, conn: conn, members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
+	p := &pilot{request: r, conn: lockedWriter(conn), members: map[int]C.Proxy{}, view: view, rows: rows, chosen: -1, cut: map[int]bool{},
 		traffic: map[string][2]int64{}, now: report{Now: -1}, asked: -1, exits: make(chan located, 16),
 		called: -1, rings: make(chan rung, 16), proved: -1, proofs: make(chan finding, 1)}
 	p.carrier.Store(-1)
@@ -504,7 +526,7 @@ func (p *pilot) stalled() bool {
 	p.traffic = seen
 	if down > 0 {
 		p.quiet, p.used, p.heard = 0, false, time.Now()
-	} else if up > 0 {
+	} else if up > 0 || p.quiet > 0 && len(seen) > 0 {
 		p.used = true
 		p.quiet++
 	}

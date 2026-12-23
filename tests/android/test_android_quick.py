@@ -103,6 +103,15 @@ class QuickPurityAndWiring(unittest.TestCase):
         self.assertIn('static boolean boot(', src)
         self.assertNotIn('setExact', src)
 
+    def test_pause_does_not_send_stop_through_autorun_halt(self):
+        alarm = (PHONE / 'src/PauseAlarm.java').read_text(encoding='utf-8')
+        pause = alarm[alarm.index('public static void pause('):alarm.index('public static void autoOff(')]
+        self.assertIn('AutoRun.halt(false);', pause)
+        self.assertNotIn('AutoRun.halt();', pause)
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        stop = run[run.index('@Override public void stop() {'):run.index('private void disconnect() {')]
+        self.assertIn('disconnectOnStop', stop)
+
     def test_tunnel_service_notification_and_pause_wiring(self):
         src = (PHONE / 'src/TunnelService.java').read_text(encoding='utf-8')
         self.assertIn('action(this, "disconnect", STOP)', src)

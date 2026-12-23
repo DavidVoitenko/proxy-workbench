@@ -723,3 +723,24 @@ func TestWholeCore(t *testing.T) {
 		t.Fatal("the core left files", files, err)
 	}
 }
+
+type dialFailProxy struct {
+	C.Proxy
+}
+
+func (dialFailProxy) URLTest(context.Context, string, utils.IntRanges[uint16]) (uint16, error) {
+	return 25, nil
+}
+
+func (dialFailProxy) DialContext(context.Context, *C.Metadata) (C.Conn, error) {
+	return nil, errors.New("carries no data")
+}
+
+func TestWholeRejectsServerThatCarriesNoData(t *testing.T) {
+	var cut atomic.Bool
+	w := whole{Proxy: dialFailProxy{}, cut: &cut}
+	delay, err := w.URLTest(context.Background(), "http://127.0.0.1:1/", nil)
+	if delay != 0 || err == nil {
+		t.Fatalf("expected failure when trip returns 0, got delay=%d err=%v cut=%v", delay, err, cut.Load())
+	}
+}

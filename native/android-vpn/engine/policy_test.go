@@ -365,3 +365,10 @@ func TestPlaceholderAfterRestart(t *testing.T) {
 		t.Fatal("the core uses other placeholders", err)
 	}
 }
+
+func TestPlaceholderBlockNegativeUnixTime(t *testing.T) {
+	prefix := netip.MustParsePrefix(placeholderBlock(time.Unix(-10, 0)))
+	if !prefix.IsValid() || !placeholders.Overlaps(prefix) || prefix.Bits() != 20 {
+		t.Fatalf("placeholderBlock outside 198.18.0.0/15 for negative unix time: %s", prefix)
+	}
+}

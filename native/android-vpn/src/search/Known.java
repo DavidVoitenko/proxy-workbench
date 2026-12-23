@@ -115,9 +115,13 @@ public final class Known {
 
     /** Through this server sites have just seen this country. */
     static void found(Context context, OpenNodes.Node node, String country, int ms) {
+        found(context, node, country, ms, true);
+    }
+
+    static void found(Context context, OpenNodes.Node node, String country, int ms, boolean recordSeen) {
         if (!Flag.country(country)) return;
         measured(node.key, ms);
-        seen(context, node.key, country);
+        if (recordSeen) seen(context, node.key, country);
         change(context, old -> old.add(node, country, ms, System.currentTimeMillis()));
     }
 
@@ -249,21 +253,20 @@ public final class Known {
     /** Reads all lists once and puts their servers in order by country. Not on the main thread. False when nothing has come. */
     static boolean gather(Context context, Look.Download task, java.util.function.BooleanSupplier wanted) {
         Atlas before = load(context, atlas -> atlas);
-        List<String> texts = new ArrayList<>();
+        Atlas.Maker maker = new Atlas.Maker();
+        int[] came = {0};
         int all = 0;
         try {
             List<PublicLists.Source> lists = PublicLists.every(PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")), Look.region(context), false);
             all = lists.size();
             PublicLists.texts(lists, true, task.every(), Atlas.LIST_BYTES, (source, text) -> {
-                texts.add(text);
+                came[0]++;
+                maker.add(text);
                 return wanted.getAsBoolean();
             });
         } catch (IOException | RuntimeException unavailable) { /* what has come is enough */ }
-        if (texts.isEmpty() || !wanted.getAsBoolean()) return false;
-        Atlas.Maker maker = new Atlas.Maker();
-        for (String text : texts) maker.add(text);
-        if (maker.size() == 0) return false;
-        if (texts.size() < all / 2 && !before.isEmpty()) { // the others may still live
+        if (came[0] == 0 || !wanted.getAsBoolean() || maker.size() == 0) return false;
+        if (came[0] < all / 2 && !before.isEmpty()) { // the others may still live
             Atlas.Body body = OpenStore.body(context, before);
             for (String code : before.codes()) try { maker.add(String.join("\n", before.lines(code, body))); }
             catch (IOException damaged) { /* without them */ }
@@ -401,7 +404,9 @@ public final class Known {
     /** The first ones stay in front, and there is no more than one list may have. */
     static OpenNodes merge(OpenNodes first, OpenNodes second) {
         if (first.nodes.isEmpty() || second.nodes.isEmpty()) return first.nodes.isEmpty() ? second : first;
-        return first.add(OpenNodes.parse(second.export()).ofStrangers());
+        List<OpenNodes.Node> closed = new ArrayList<>();
+        for (OpenNodes.Node node : second.nodes) if (!node.proxy() && node.closed()) closed.add(node);
+        return closed.isEmpty() ? first : first.add(OpenNodes.own(closed).ofStrangers());
     }
 
     /** "Delete all keys" leaves nothing behind. Called by OpenStore, so it must not wait for a thread that waits for the files. */
@@ -409,6 +414,7 @@ public final class Known {
         list = reserve = null;
         atlas = null;
         synchronized (FILES) { finds = null; }
+        named.clear();
         speeds.clear();
         taken.clear();
         memory(context).edit().clear().apply();
@@ -509,6 +515,7 @@ public final class Known {
         }
 
         void look(OpenNodes.Report report) {
+            Map<String, String> batch = new LinkedHashMap<>();
             for (Map.Entry<Integer, Integer> row : report.delays.entrySet()) {
                 int at = row.getKey();
                 if (at < 0 || at >= tested.nodes.size() || !told.add(at)) continue;
@@ -516,8 +523,12 @@ public final class Known {
                 if (row.getValue() > 0) alive = true;
                 else silent.add(node.key);
                 String place = report.places.get(at);
-                if (row.getValue() > 0 && place != null && tested.strangers.contains(node.key)) found(context, node, place, row.getValue());
+                if (row.getValue() > 0 && place != null && tested.strangers.contains(node.key)) {
+                    found(context, node, place, row.getValue(), false);
+                    batch.put(node.key, place);
+                }
             }
+            if (!batch.isEmpty()) seen(context, batch);
         }
 
         /** Where nothing has answered, the network is to blame and not the servers. */
@@ -543,7 +554,7 @@ public final class Known {
             catch (IOException damaged) { /* the others are enough */ }
         }
         OpenNodes own = AutoWay.candidates(saved, false), strange = OpenNodes.strangers(all);
-        return strange.nodes.isEmpty() ? own : own.nodes.isEmpty() ? strange : own.add(OpenNodes.parse(strange.export()).ofStrangers());
+        return strange.nodes.isEmpty() ? own : merge(own, strange);
     }
 
     // ---- What was learned about the servers ----
@@ -554,19 +565,45 @@ public final class Known {
         if (seen != null) return seen;
         String key = Lang.t("language_code") + node.name;
         String code = named.get(key);
-        if (code == null) named.put(key, code = String.valueOf(Flag.code(node.name)));
+        if (code == null) {
+            if (named.size() >= 4096) named.clear();
+            named.put(key, code = String.valueOf(Flag.code(node.name)));
+        }
         return code.equals("null") ? null : code;
     }
 
     public static void seen(Context context, String key, String country) {
-        SharedPreferences memory = memory(context);
-        if (country == null || country.equals(memory.getString(brief(key), null))) return;
-        SharedPreferences.Editor edit = memory.edit();
-        if (memory.getAll().size() > PLACES) for (String old : memory.getAll().keySet()) if (old.length() == 16) edit.remove(old);
-        edit.putString(brief(key), country).apply();
+        if (country != null) seen(context, java.util.Collections.singletonMap(key, country));
     }
 
-    public static void measured(String key, int ms) { speeds.put(key, ms); }
+    static void seen(Context context, Map<String, String> batch) {
+        if (batch.isEmpty()) return;
+        SharedPreferences memory = memory(context);
+        Map<String, ?> all = memory.getAll();
+        boolean changed = false;
+        for (Map.Entry<String, String> entry : batch.entrySet()) {
+            String country = entry.getValue();
+            if (country != null && !country.equals(all.get(brief(entry.getKey())))) {
+                changed = true;
+                break;
+            }
+        }
+        if (!changed) return;
+        SharedPreferences.Editor edit = memory.edit();
+        boolean evicted = all.size() > PLACES;
+        if (evicted) for (String old : all.keySet()) if (old.length() == 16) edit.remove(old);
+        for (Map.Entry<String, String> entry : batch.entrySet()) {
+            String country = entry.getValue();
+            String id = brief(entry.getKey());
+            if (country != null && (evicted || !country.equals(all.get(id)))) edit.putString(id, country);
+        }
+        edit.apply();
+    }
+
+    public static void measured(String key, int ms) {
+        if (speeds.size() >= 4096) speeds.clear();
+        speeds.put(key, ms);
+    }
 
     private static SharedPreferences met(Context context) { return context.getSharedPreferences("met", Context.MODE_PRIVATE); }
 

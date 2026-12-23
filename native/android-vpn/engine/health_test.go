@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
@@ -747,5 +748,86 @@ func TestDenied(t *testing.T) {
 	if !denied(err) || denied(nil) || denied(fmt.Errorf("x509: certificate signed by unknown authority")) ||
 		!strings.Contains(err.Error(), "refused") {
 		t.Fatal(err)
+	}
+}
+
+func TestSessionAvoidsEarlyStall(t *testing.T) {
+	origin(t)
+	swap(t, &nodeTimeout, 1500*time.Millisecond)
+	list, roads := lines(t, 2)
+	roads[0].mode.Store(halfWay)
+	roads[0].most.Store(4 << 10)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+	s.until("the first node", working(0))
+	if r := s.until("the node with whole connections", working(1)).(report); r.Cut {
+		t.Fatal(r)
+	}
+}
+
+func TestSessionNoticesSingleWriteSilence(t *testing.T) {
+	server := origin(t)
+	swap(t, &nodeTimeout, 2*time.Second)
+	list, roads := lines(t, 2)
+	s := start(t, openRequest{Nodes: list, Pick: -1, Prefer: 1, Everything: true})
+	s.until("the first node", working(0))
+	s.until("the result", func(event any) bool { return event == byte('+') })
+	s.next()
+	address, _ := url.Parse(server.URL)
+	conn, err := throughCore(autoGroup)(t.Context(), address.Hostname(), roadPort(address))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	io.WriteString(conn, "GET / HTTP/1.1\r\nHost: a\r\n\r\n")
+	conn.SetReadDeadline(time.Now().Add(10 * time.Second))
+	if _, err = conn.Read(make([]byte, 100)); err != nil {
+		t.Fatal("the app has no way out", err)
+	}
+	time.Sleep(250 * time.Millisecond) // let pilot observe the first reply before muting
+	roads[0].mode.Store(mute)
+	if _, err = io.WriteString(conn, "GET / HTTP/1.1\r\nHost: a\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(5 * time.Second)
+	sawLoss := false
+	for !sawLoss {
+		select {
+		case event := <-s.events:
+			if r, ok := event.(report); ok && r.Now == -1 && r.Real == 0 {
+				sawLoss = true
+			}
+		case <-deadline:
+			t.Fatal("single write silence was not detected within 5s")
+		}
+	}
+	s.until("the other node", working(1))
+}
+
+type slowFirstReadConn struct {
+	net.Conn
+	delay time.Duration
+	once  sync.Once
+}
+
+func (c *slowFirstReadConn) Read(p []byte) (int, error) {
+	c.once.Do(func() { time.Sleep(c.delay) })
+	return c.Conn.Read(p)
+}
+
+func TestTripSucceedsWhenHandshakeUsesMostOfWait(t *testing.T) {
+	addr, settings := secureServer(t)
+	swap(t, &testRoots, settings.RootCAs)
+	_, port, _ := net.SplitHostPort(addr)
+	dial := func(ctx context.Context, host string, _ int) (net.Conn, error) {
+		time.Sleep(250 * time.Millisecond)
+		var d net.Dialer
+		conn, err := d.DialContext(ctx, "tcp4", addr)
+		if err != nil {
+			return nil, err
+		}
+		return &slowFirstReadConn{Conn: conn, delay: 150 * time.Millisecond}, nil
+	}
+	if got := trip(dial, "https://"+net.JoinHostPort(domain, port)+"/generate_204", 350*time.Millisecond, false); got <= 0 {
+		t.Fatalf("trip returned %d when handshake used most of wait", got)
 	}
 }

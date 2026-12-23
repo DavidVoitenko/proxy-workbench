@@ -504,6 +504,35 @@ class Service(unittest.TestCase):
         pairs = run[run.index('private void pairs('):run.index('private void seek(')]
         self.assertIn('Known.welcome(context,', pairs)
 
+    def test_search_checks_active_network_and_foreign_vpn_after_core_exit(self):
+        run = (PHONE / 'src/search/AutoRun.java').read_text(encoding='utf-8')
+        helper = run[run.index('private boolean lostNetwork('):run.index('private void trial(')]
+        self.assertIn('CoreSession.current(networks, before, false)', helper)
+        self.assertIn('"vpn".equals(Look.link(context)) ? "vpn_is_on" : "no_network"', helper)
+        trial = run[run.index('private void trial('):run.index('private void warping(')]
+        self.assertIn('lostNetwork(network,', trial)
+        tor = run[run.index('private void tor('):run.index('private Runnable settleFor')]
+        self.assertIn('lostNetwork(network,', tor)
+        seek = run[run.index('private void seek('):run.index('private void check(OpenNodes list,')]
+        self.assertIn('lostNetwork(network,', seek)
+        check = run[run.index('private void check(OpenNodes list,'):run.index('private void take(')]
+        self.assertIn('lostNetwork(network,', check)
+
+    def test_known_streams_atlas_merges_without_json_and_batches_seen(self):
+        known = (PHONE / 'src/search/Known.java').read_text(encoding='utf-8')
+        gather = known[known.index('static boolean gather('):known.index('/** For the page Countries:')]
+        self.assertNotIn('List<String> texts', gather)
+        self.assertIn('maker.add(text);', gather)
+        merge = known[known.index('static OpenNodes merge('):known.index('/** "Delete all keys"')]
+        self.assertNotIn('OpenNodes.parse(second.export())', merge)
+        sample = known[known.index('private static OpenNodes sample('):known.index('// ---- What was learned')]
+        self.assertNotIn('OpenNodes.parse(OpenNodes.strangers(all).export())', sample)
+        shown = known[known.index('void look(OpenNodes.Report report)'):known.index('void end()')]
+        self.assertNotIn('found(context, node, place, row.getValue());', shown)
+        self.assertIn('seen(context, batch);', shown)
+        cleared = known[known.index('public static void cleared('):known.index('// ---- For the page Countries')]
+        self.assertIn('named.clear();', cleared)
+
 
 if __name__ == '__main__':
     unittest.main()
