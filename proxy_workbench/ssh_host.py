@@ -402,7 +402,7 @@ async def _spawn(args, plan, folder, policy):
     windows = plan['windows']
     _validate(args, plan, policy)
     options = (dict(cwd=str(windows.exe.parent), creationflags=0x08000000,
-                    env={'SystemRoot': str(windows.exe.parents[2])}) if windows else
+                    env=windows.environment()) if windows else
                dict(cwd=folder, env={'HOME': str(folder), 'PATH': '/usr/bin:/bin'}, start_new_session=True))
     return await asyncio.create_subprocess_exec(*command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                                  stderr=subprocess.DEVNULL, close_fds=True, limit=4096, **options)

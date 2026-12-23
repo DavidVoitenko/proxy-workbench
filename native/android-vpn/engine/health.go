@@ -406,11 +406,15 @@ func (p *pilot) locate() {
 			return
 		}
 		// Twice nothing, while the page has answered by the server: the way of the phone itself is closed, so the answer did not
-		// come by it. Many networks close it. Without a verdict there, each search would leave every server that works. Behind a
-		// pair of strangers nobody is asked, and none of them stands where this phone is.
+		// come by it. Many networks close it. Without a verdict there, the page could never say that the address is hidden, and
+		// the way back from the reserve would refuse every server. Behind a pair of strangers nobody is asked, and none of them
+		// stands where this phone is.
 		own := false
 		if !silent {
 			here := <-direct
+			if here == nil && p.request.Double != nil {
+				return // this pair ends at a server of the person, which may stand at home. Nobody can tell, so nothing is said
+			}
 			own = here != nil && here.Address == found.Address
 		}
 		p.exits <- located{at, round, &exit{found.Address, found.Country, &own}}

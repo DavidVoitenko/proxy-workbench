@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package org.proxyworkbench.vpn;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Under which conditions the app may be passed on, where its source is, and whose work is inside. */
+final class LicencesScreen extends Screen {
+    private static final String CODE = "https://github.com/DavidVoitenko/proxy-workbench";
+    private final Licences.Part part;
+    private boolean ours;           // the text of our own licence
+    private Licences all;
+
+    LicencesScreen() { this(null, null); }
+
+    private LicencesScreen(Licences all, Licences.Part part) {
+        this.all = all;
+        this.part = part;
+    }
+
+    @Override String title() { return ours ? "GPL-3.0" : part == null ? t("licences_title") : part.name; }
+
+    @Override String saved() { return part == null && !ours ? "LicencesScreen" : null; }
+
+    @Override void build() {
+        Parts p = new Parts(this);
+        p.head(title(), part == null && !ours, true);
+        try {
+            if (all == null) all = new Licences(asset(Licences.FILE));
+            if (ours) text(p, asset("LICENSE"));
+            else if (part == null) list(p);
+            else one(p);
+        } catch (java.io.IOException unreadable) { p.note(page, t("error_generic")); }
+    }
+
+    /** The files of the build are larger than a list of servers may be. */
+    private String asset(String name) throws java.io.IOException {
+        try (java.io.InputStream input = app.getAssets().open(name)) {
+            java.io.ByteArrayOutputStream whole = new java.io.ByteArrayOutputStream();
+            byte[] piece = new byte[1 << 14];
+            for (int read; (read = input.read(piece)) > 0; ) whole.write(piece, 0, read);
+            return new String(whole.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    private void list(Parts p) {
+        p.lead(page, t("licences_own"), true);
+        LinearLayout own = p.group(page);
+        p.row(own, "code", Parts.BLUE, t("licences_source"), "", "", () -> visit(CODE + "/tree/v" + app.version() + "/native/android-vpn"));
+        p.row(own, "file", Parts.GREEN, t("licences_text"), "", "", () -> {
+            LicencesScreen next = new LicencesScreen(all, null);
+            next.ours = true;
+            app.open(next);
+        });
+        p.section(page, t("licences_parts", Lang.number(all.parts.size())));
+        p.note(page, t("licences_core"));
+        LinearLayout box = p.group(page);
+        for (Licences.Part one : all.parts) {
+            LinearLayout row = new LinearLayout(app);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(p.dp(16), p.dp(11), p.dp(16), p.dp(11));
+            row.setMinimumHeight(p.dp(56));
+            TextView name = p.words(row, one.name.replaceFirst("^github\\.com/", ""), 16, 600, ui.text());
+            name.setTextDirection(View.TEXT_DIRECTION_LTR);
+            TextView more = p.words(row, one.version.equals("-") ? one.licence : one.licence + " · " + one.version, 14, 400, ui.muted());
+            more.setTextDirection(View.TEXT_DIRECTION_LTR);
+            more.setPadding(0, p.dp(3), 0, 0);
+            p.press(row, 18, () -> app.open(new LicencesScreen(all, one)));
+            box.addView(row, Ui.wide(0));
+        }
+    }
+
+    private void one(Parts p) {
+        p.note(page, part.version.equals("-") ? part.licence : part.licence + " · " + part.version);
+        if (part.source.startsWith("https://")) p.row(page, "code", Parts.BLUE, t("licences_source"), () -> visit(part.source));
+        for (String text : all.texts(part)) text(p, text);
+    }
+
+    private void text(Parts p, String text) {
+        // One long text would hold the page up while it is measured, so each paragraph is a line of the page.
+        for (String paragraph : text.split("\n\\s*\n")) {
+            TextView view = p.note(page, Licences.flow(paragraph));
+            view.setTextSize(13);
+            view.setTextDirection(View.TEXT_DIRECTION_LTR);
+            view.setTextIsSelectable(true);
+        }
+    }
+
+    private void visit(String address) { app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse(address)), -1, "error_generic"); }
+}

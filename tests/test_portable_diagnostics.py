@@ -24,10 +24,10 @@ sys.path.insert(0, str(ROOT / 'packaging'))
 import build_portable as bp
 from proxy_workbench import desktop
 from tests.offline_guard import offline_network
-from tests.test_build_portable import pe, sha
+from tests.test_build_portable import COMPONENT, component, pe, sha
 
 MARKER = desktop.PORTABLE_MARKER_NAME
-PROGRAM = sorted([bp.CLI_EXE, bp.GUI_EXE, bp.PORTABLE_README, MARKER, bp.INSTALL_RECEIPT])
+PROGRAM = sorted([*bp.MEMBERS, *COMPONENT, bp.INSTALL_RECEIPT])
 
 
 def snapshot(folder):
@@ -75,6 +75,7 @@ class PortableInstallTests(unittest.TestCase):
             verified=dict(launched=True))), encoding='utf-8')
         out = self.tmp / f'kit-{version}'
         out.mkdir()
+        component(self, dist)
         result = bp.build_kit(dist, out=out, cores=())
         return result.path, result.sha256, manifest
 
@@ -161,7 +162,7 @@ class PortableInstallTests(unittest.TestCase):
         target = self.tmp / 'stick'
         plan = bp.install_kit(path, target, sha256=digest, dry_run=True)
         self.assertTrue(plan['dry_run'])
-        self.assertEqual(plan['written'], sorted([bp.CLI_EXE, bp.GUI_EXE, bp.PORTABLE_README, MARKER,
+        self.assertEqual(plan['written'], sorted([bp.CLI_EXE, bp.GUI_EXE, bp.PORTABLE_README, MARKER, *COMPONENT,
                                                   bp.INSTALL_RECEIPT]))
         self.assertFalse(target.exists())
         self.refused('trusted SHA-256', path, target, '0' * 64, dry_run=True)
@@ -189,7 +190,7 @@ class PortableInstallTests(unittest.TestCase):
             for item, data in items:
                 archive.writestr(item, pe(3) if item.filename.endswith(bp.GUI_EXE) else data)
             archive.writestr(f'{item.filename.split("/")[0]}/../escape.txt', b'x')
-        self.refused('exactly 4 files', forged, self.tmp / 'stick', desktop.sha256_file(forged))
+        self.refused('at most 7 files', forged, self.tmp / 'stick', desktop.sha256_file(forged))
 
     def test_manifest_comparison_rejects_other_programs(self):
         path, digest, _ = self.kit('3.1.0')
@@ -419,7 +420,7 @@ class PortableInstallTests(unittest.TestCase):
     def test_older_portable_zip_with_unexpected_members_is_refused(self):
         gui, cli = self.programs('3.0.0')
         cases = {
-            'exactly 3 files': [(bp.GUI_EXE, gui), (bp.CLI_EXE, cli), (bp.PORTABLE_README, b'n'), ('data.sqlite3', b'x')],
+            'must hold exactly': [(bp.GUI_EXE, gui), (bp.CLI_EXE, cli), (bp.PORTABLE_README, b'n'), ('data.sqlite3', b'x')],
             'unsafe member name': [(bp.GUI_EXE, gui), (bp.CLI_EXE, cli), ('../portable-README.txt', b'n')],
             'appears twice': [(bp.GUI_EXE, gui), (bp.CLI_EXE, cli), (bp.GUI_EXE.upper(), b'n')],
             'windows-gui': [(bp.GUI_EXE, cli), (bp.CLI_EXE, cli), (bp.PORTABLE_README, b'n')],

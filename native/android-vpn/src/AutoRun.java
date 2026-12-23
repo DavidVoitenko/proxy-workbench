@@ -850,7 +850,8 @@ final class AutoRun implements AutoWay.Phone, Application.ActivityLifecycleCallb
         if (!hid || exit != null && Boolean.TRUE.equals(exit.hidden)) return true;
         boolean visible = exit != null && Boolean.FALSE.equals(exit.hidden);
         if (!visible && passed < PROOF_MS) return false;
-        if (!visible && !search.quiet()) return true; // nobody can tell, and nothing else works
+        // Nobody can tell, and nothing else works, or the person has chosen what sites see behind the first of two servers.
+        if (!visible && (!search.quiet() || TunnelService.health.pair)) return true;
         wear(saved.state, saved.state.picked);
         if (saved.state.picked != null) bare.add(saved.state.picked);
         else for (OpenNodes.Node node : saved.state.nodes) if (node.name.equals(TunnelService.health.server)) bare.add(node.key);

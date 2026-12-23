@@ -219,7 +219,7 @@ class AcrossPresses(unittest.TestCase):
         self.installed()
 
     def test_everything_was_here_and_only_the_last_step_missing(self):
-        with patch.object(dist, '_unpack', side_effect=OSError(errno.ENOSPC, 'full')), self.assertRaisesRegex(VpnError, 'storage_error'):
+        with patch.object(dist, '_unpack', side_effect=OSError(errno.ENOSPC, 'full')), self.assertRaisesRegex(VpnError, 'disk_full'):
             self.press()
         self.assertEqual(self.parts(), {'.part': self.size})
         self.press()

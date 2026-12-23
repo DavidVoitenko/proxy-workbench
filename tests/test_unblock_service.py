@@ -170,7 +170,7 @@ class Case(unittest.TestCase):
         self.enterContext(mock.patch.object(seed, 'nodes', lambda limited=False: list(self.packed)))
         Session.alive, Session.gate, Session.answer = {'One', 'Two'}, None, 'auth'
         self.service = self.make()
-        self.addCleanup(self.service.close)
+        self.addCleanup(lambda: self.service.close())           # Also one that a test has made after it.
 
     @staticmethod
     def threads_end():
@@ -1051,6 +1051,21 @@ class OwnerTests(Case):
         self.assertFalse((self.data / 'unblock' / 'owner.json').exists())
         self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'stopped')
 
+    @unittest.skipUnless(os.name == 'posix' and Path('/tmp').is_dir(), 'an AppImage runs on Linux')
+    def test_the_folder_of_a_portable_copy_holds_no_socket(self):
+        from proxy_workbench import desktop, desktop_control, portable_profile
+        self.service.close()
+        profile = desktop.Layout(self.data, self.data / 'cache', self.data / 'logs', 'portable', self.data, 'AppImage')
+        linux = functools.partial(desktop_control.ControlServer, platform='linux')
+        with mock.patch.object(desktop, '_portable_session', profile), mock.patch.object(desktop_control, 'ControlServer', linux):
+            self.service = self.make(control=True)
+            self.addCleanup(self.service.close)
+            self.connect('One')
+        portable_profile._inspect(self.data)            # What a second start looks at before anything else.
+        other = self.make()
+        self.addCleanup(other.close)
+        self.assertEqual(other.act({'action': 'state'})['session']['phase'], 'connected')
+
     def test_a_key_saved_by_another_process_reaches_the_session(self):
         self.connect('One')
         other = self.make()
@@ -1717,20 +1732,28 @@ class LiveTests(unittest.TestCase):
         return body.rpartition(b'\r\n')[2]
 
     @staticmethod
-    def children(pid):
+    def processes():
+        """[number, number of the parent, command] of everything that runs."""
+        command = ['ps', '-axo', 'pid=,ppid=,command='] if sys.platform != 'win32' else [
+            'powershell.exe', '-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | "
+            "ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.Name }"]
         rows = [line.split(None, 2) for line in subprocess.run(
-            ['ps', '-axo', 'pid=,ppid=,command='], capture_output=True, text=True, check=True).stdout.splitlines()]
-        found, wanted = [], [str(pid)]
+            command, capture_output=True, text=True, check=True).stdout.splitlines()]
+        return [row for row in rows if len(row) == 3 and not row[2].startswith(('ps -axo', 'powershell'))]
+
+    def children(self, pid):
+        rows, found, wanted = self.processes(), [], [str(pid)]
         while wanted:
             parent = wanted.pop()
-            for number, owner, command in rows:
-                if owner == parent and 'ps -axo' not in command:
+            for number, owner, _ in rows:
+                if owner == parent:
                     found.append(int(number))
                     wanted.append(number)
         return found
 
-    @staticmethod
-    def alive(pid):
+    def alive(self, pid):
+        if sys.platform == 'win32':             # There number 0 is not a question but Ctrl+C.
+            return any(row[0] == str(pid) for row in self.processes())
         try:
             os.kill(pid, 0)
         except ProcessLookupError:

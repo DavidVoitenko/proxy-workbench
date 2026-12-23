@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 
-from verify_delivery import child_environment, stop, verify_service_catalog, wait_for_gui_page
+from verify_delivery import child_environment, stop, verify_component, verify_service_catalog, wait_for_gui_page
 
 
 def check_build(image, receipt):
@@ -84,6 +84,7 @@ def verify(source, receipt, work):
         try:
             port, page = wait_for_gui_page(address, process, 90)
             services = verify_service_catalog(f'http://127.0.0.1:{port}/', page)
+            component = verify_component(f'http://127.0.0.1:{port}/', page)
             run('--quit')
             if process.wait(timeout=30) != 0:
                 raise RuntimeError('AppImage desktop did not exit cleanly')
@@ -91,7 +92,7 @@ def verify(source, receipt, work):
             stop(process)
     verify_recovery(run, image, receipt['sha256'])
     print(json.dumps(dict(arch=receipt['arch'], sha256=receipt['sha256'], recovery='verified',
-                          doctor_checks=len(doctor['checks']), service_catalog=services)))
+                          doctor_checks=len(doctor['checks']), service_catalog=services, component=component)))
 
 
 if __name__ == '__main__':

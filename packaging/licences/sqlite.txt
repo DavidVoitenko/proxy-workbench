@@ -1,0 +1,2 @@
+SQLite is in the public domain. The authors have dedicated the code and the documentation to it:
+https://www.sqlite.org/copyright.html

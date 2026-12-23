@@ -16,7 +16,7 @@ from tests.offline_guard import offline_network
 ROOT = Path(__file__).resolve().parents[1]
 with patch.object(sys, 'path', [str(ROOT / 'packaging'), *sys.path]):
     import build_portable as kit
-    from tests.test_build_portable import pe, sha
+    from tests.test_build_portable import component, pe, sha
     from tests.test_portable_diagnostics import snapshot
 
 
@@ -138,6 +138,7 @@ class PortableAcceptance(unittest.TestCase):
                         artifacts=artifacts, verified=dict(launched=True),
                         subsystems={kit.GUI_EXE: 'windows-gui', kit.CLI_EXE: 'windows-console'})
         (dist / 'proxy-workbench-3.1.0-windows-x64.manifest.json').write_text(json.dumps(manifest))
+        component(self, dist)
         archive = kit.build_kit(dist, out=self.work, cores=())
         kit.install_kit(archive.path, self.first, sha256=archive.sha256)
         self.transfer()

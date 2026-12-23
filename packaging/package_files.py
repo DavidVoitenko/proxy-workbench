@@ -9,9 +9,12 @@ tests/test_package_files.py compare both with it.
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
+import sys
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
+#: Python adds it to its own command line only. On Linux it brings GNU Readline, whose licence, the GPL, would hold for the whole program.
+UNUSED = ('tkinter', 'unittest', 'pydoc', 'readline')
 #: Imported by name or through a dependency, which PyInstaller does not follow by itself.
 THIRD_PARTY = ('socksio', 'h11', 'keyring', 'tzdata')
 #: Modules that the program reads as text for another Python: on a server, in a container or in
@@ -45,9 +48,8 @@ def modules(root=ROOT):
 
 
 def frozen_files(root=ROOT):
-    """What a frozen program keeps as files beside its compiled modules. The core only after `pack_core.py`."""
-    core = {f'proxy_workbench/core/{path.name}': path for path in sorted((root / 'proxy_workbench/core').glob('*.*'))}
-    return {**data_files(root), **{name: root / name for name in SCRIPTS}, **core}
+    """What a frozen program keeps as files beside its compiled modules. `pack_core.py` adds the network component."""
+    return {**data_files(root), **{name: root / name for name in SCRIPTS}}
 
 
 def frozen_data(root=ROOT):
@@ -58,3 +60,13 @@ def frozen_data(root=ROOT):
 def frozen_imports(root=ROOT):
     """The `hiddenimports` of a PyInstaller spec. Some modules are only loaded by name."""
     return [*modules(root), *THIRD_PARTY]
+
+
+def notices(analysis):
+    """One more entry for `datas`: the licences of everything that PyInstaller has collected. An unknown one stops the build."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import notices
+    finally:
+        sys.path.pop(0)
+    return notices.frozen(analysis)

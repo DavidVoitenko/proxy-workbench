@@ -1,5 +1,6 @@
 """Private release storage using synthetic bytes only. No core is executed."""
 from contextlib import redirect_stderr, redirect_stdout
+import errno
 import gzip
 import hashlib
 import io
@@ -239,6 +240,61 @@ class Distribution(unittest.TestCase):
             self.assertTrue(self.cli('--download')['ok'])
         self.http.assert_not_called()
         self.assertEqual(dist.resolve(self.data).read_bytes(), BODY)
+
+    def frozen(self, name='proxy-workbench-gui.exe'):
+        """A program in one file: its modules are in a folder of the moment, the packed archive lies beside it."""
+        folder = self.home / 'Installed'
+        folder.mkdir()
+        self.enterContext(patch.object(dist, '__file__', str(self.home / '_MEI1' / 'vpn_distribution.py')))
+        self.enterContext(patch.object(dist.sys, 'executable', str(folder / name)))
+        self.enterContext(patch.object(dist.sys, 'frozen', True, create=True))
+        return folder / 'mihomo-linux-amd64-v1.0.0.gz'
+
+    def test_the_archive_beside_the_program_needs_no_network(self):
+        packed = self.frozen()
+        self.assertIsNone(dist.packed(packed.name))
+        self.assertIsNone(dist.packed(None))
+        packed.write_bytes(self.archive.read_bytes())
+        self.assertEqual(dist.packed(packed.name), packed)
+        progress = Mock()
+        self.assertTrue(dist.install(self.data, download=True, progress=progress)['ok'])
+        self.http.assert_not_called()
+        progress.assert_not_called()                            # Nothing came, so nothing is shown as coming.
+        self.assertEqual(dist.resolve(self.data).read_bytes(), BODY)
+        with patch.object(dist.sys, 'frozen', False):           # Python in a virtual environment is no program of ours.
+            self.assertIsNone(dist.packed(packed.name))
+
+    def test_a_packed_archive_that_an_antivirus_took_or_broke_is_downloaded(self):
+        packed = self.frozen()
+        for content in (None, b'', self.archive.read_bytes()[:-1]):
+            if content is not None:
+                packed.write_bytes(content)
+            client = Mock()
+            client.getresponse.return_value = Response(self.archive.read_bytes())
+            self.http.side_effect = [client]
+            self.http.reset_mock()
+            self.assertTrue(self.cli('--download')['ok'])
+            self.http.assert_called_once()
+
+    def test_a_new_package_brings_its_own_version_and_never_takes_an_installed_one_away(self):
+        packed = self.frozen()
+        self.install()
+        old = dist.resolve(self.data)
+        self.release(version='v2.0.0', binary=b'new', previous=self.first)
+        packed.with_name('mihomo-linux-amd64-v2.0.0.gz').write_bytes(self.archive.read_bytes())
+        self.assertEqual(dist.resolve(self.data), old)          # The one of the person goes on until it is updated.
+        result = dist.install(self.data, download=True)
+        self.assertEqual((result['version'], result['previous']), ('v2.0.0', 'v1.0.0'))
+        self.http.assert_not_called()
+
+    def test_a_full_disk_is_named(self):
+        packed = self.frozen()
+        packed.write_bytes(self.archive.read_bytes())
+        for number, code in ((errno.ENOSPC, 'disk_full'), (errno.EIO, 'storage_error')):
+            with patch.object(dist.os, 'fsync', side_effect=OSError(number, 'PRIVATE')):
+                self.assertEqual(self.cli('--download')['code'], code)
+            self.assertFalse(list((self.data / 'vpn-core').glob('mihomo-*')))
+        self.assertTrue(self.cli('--download')['ok'])
 
     def test_a_server_that_begins_again_and_one_that_sends_nothing(self):
         self.assertTrue(self.watched((200, 0, 1000), (200, 0, None))[0]['ok'])

@@ -15,6 +15,7 @@ final class SupportScreen extends Screen {
         p.row(page, "lock", Parts.AMBER, t("risk_title"), () -> app.open(new RiskScreen()));
         p.row(page, "inbox", Parts.BLUE, t("receive_title"), () -> app.open(new ReceiveScreen(null)));
         p.row(page, "phone", Parts.AZURE, t("entry_title"), () -> app.open(new EntryScreen(null)));
+        p.row(page, "file", Parts.GREEN, t("licences_title"), () -> app.open(new LicencesScreen()));
         android.widget.TextView about = p.note(page, "Workbench VPN " + app.version() + "\n" + t("license"));
         about.setTextSize(15);
         about.setGravity(Gravity.CENTER);

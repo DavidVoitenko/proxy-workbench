@@ -87,6 +87,14 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#SourceDir}\proxy-workbench-gui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\proxy-workbench-cli.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\portable-README.txt"; DestDir: "{app}"; Flags: ignoreversion
+; The network component, Mihomo: the unchanged archive of its authors, its
+; licence and the address of its source (packaging/pack_core.py). It lies openly
+; beside the programs, so an antivirus that dislikes it takes only this file.
+Source: "{#SourceDir}\core\mihomo-*"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; The component of an older version has another name and would stay for ever.
+Type: files; Name: "{app}\mihomo-*"
 
 #ifndef CiFilesOnly
 [Icons]

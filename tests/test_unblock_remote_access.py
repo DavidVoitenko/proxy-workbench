@@ -135,6 +135,7 @@ class TheWayIn(unittest.TestCase):
         self.assertEqual(self.answers(chosen=[22], platform='darwin'), ([], 'remote_login_lost'))
 
 
+@unittest.skipIf(os.name == 'nt', 'the commands of a Linux server')
 class Commands(unittest.TestCase):
     def setUp(self):
         self.data = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()

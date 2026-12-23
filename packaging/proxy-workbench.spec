@@ -12,8 +12,9 @@ analysis = Analysis(
     pathex=[str(root)],
     datas=package_files['frozen_data'](),
     hiddenimports=package_files['frozen_imports'](),
-    excludes=['tkinter', 'unittest', 'pydoc'],
+    excludes=[*package_files['UNUSED']],
 )
+analysis.datas += package_files['notices'](analysis)
 pyz = PYZ(analysis.pure)
 exe = EXE(
     pyz,
