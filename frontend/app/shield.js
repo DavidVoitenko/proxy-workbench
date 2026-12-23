@@ -92,8 +92,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
     el('level-off').hidden = !closed() || searching || on;
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
-      // Inside a card for the whole computer a search would go into the closed connection itself.
-      running() ? options().device === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+      // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
+      running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
     return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
       proving, told: found?.met === true ? label('shield.met') : ''};
   }
@@ -131,6 +131,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     fill(el('guard-entry'), now.entry_country, options().country);
     fill(el('guard-exit'), options().country, now.entry_country, true);
     el('guard-own').hidden = !(now.own > 0);
+    el('guard-own-note').hidden = !(now.own > 0) || now.own_place === 'exit';
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }
 

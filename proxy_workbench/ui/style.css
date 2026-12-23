@@ -24946,7 +24946,7 @@ html[data-theme="light"] #page-unblock .badge.fail { color: #be123c; }
 @keyframes ob-blink { to { opacity: .3; transform: scale(.8); } }
 .ob-since { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: -8px; }
 .ob-since:not(:has(> :not([hidden]))) { display: none; }
-#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; }
+#page-unblock #ob-public-mark { margin: 0; font-size: 13.5px !important; letter-spacing: normal !important; text-transform: none !important; color: #fde68a !important; background: rgb(120 74 8 / 46%) !important; border-color: rgb(251 191 36 / 42%) !important; }
 .ob-timer { font-size: clamp(28px, 3cqw, 38px); font-weight: 620; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; color: var(--ob-white); }
 #page-unblock.ob-ready #ob-note { margin: 0 !important; max-width: 40ch; font-size: clamp(18px, 1.75cqw, 22px) !important; line-height: 1.45 !important; color: var(--ob-soft); text-wrap: pretty; }
 #page-unblock.ob-ready #ob-note:empty { display: none; }
@@ -25465,32 +25465,6 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 .own-port { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; }
 .own-port > * { overflow-wrap: anywhere; }
 
-/* Programs without the VPN and the switch against ads, on the page Internet. */
-#ob-programs .hint { margin: 0 0 6px; }
-.ob-programs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
-.ob-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); }
-.ob-programs b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.ob-programs b .badge { margin-inline-start: 6px; }
-.ob-programs small { grid-column: 1; font-size: 14.5px; line-height: 1.4; color: var(--ink-secondary); overflow-wrap: anywhere; }
-.ob-programs button { grid-column: 2; grid-row: 1 / span 2; }
-.ob-programs-wait { margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; color: var(--ink); }
-
-#page-unblock #ob-ads::after { content: none; }
-#page-unblock #ob-ways .ob-ways-list .ob-ads-text { display: flex; flex-direction: column; gap: 3px; }
-.ob-ads-text b { font-weight: 600; }
-.ob-ads-text small { font-size: 15px; font-weight: 400; line-height: 1.35; color: var(--pw-muted); }
-#ob-ads[aria-busy="true"] { cursor: progress; }
-#ob-ads[aria-busy="true"] .pw-switch { opacity: .6; }
-#page-unblock #ob-ads-switch[aria-checked="true"] { border-color: var(--pw-accent); background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent)); }
-
-/* Countries that the automatic choice leaves out. */
-#ob-avoid-open { margin-top: 18px; }
-#ob-avoid .ob-line { min-height: 60px; }
-#ob-avoid .hint { margin: 14px 0; }
-/* The button stays in sight on a ground of its own, so that no country shines through under it. */
-#ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
-#page-unblock #ob-avoid-done { width: 100%; }
-
 /* ==========================================================================
    Protection: the level, the pair of servers and the way through them
    ========================================================================== */
@@ -25550,6 +25524,32 @@ html:has(#page-unblock dialog[open]) { overflow: hidden; }
 #page-unblock #ob-guard > .hint { font-size: 16px !important; line-height: 1.5; }
 @container (max-width: 700px) { #page-unblock #ob-level { margin-block: 6px; } .ob-level.ob-glass .ob-level-row { font-size: 17.5px; } }
 @container (max-width: 420px) { #page-unblock .ob-route { gap: 6px; padding: 14px 16px; } .ob-sphere { width: 56px; height: 56px; } .ob-sphere svg { width: 40px; height: 40px; } .ob-route-line { left: 54px; right: 54px; } }
+
+/* Programs without the VPN and the switch against ads, on the page Internet. */
+#ob-programs .hint { margin: 0 0 6px; }
+.ob-programs { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; padding: 0; list-style: none; }
+.ob-programs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--pw-border); }
+.ob-programs b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.ob-programs b .badge { margin-inline-start: 6px; }
+.ob-programs small { grid-column: 1; font-size: 14.5px; line-height: 1.4; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.ob-programs button { grid-column: 2; grid-row: 1 / span 2; }
+.ob-programs-wait { margin: 0 0 8px; font-size: 15.5px; line-height: 1.45; color: var(--ink); }
+
+#page-unblock #ob-ads::after { content: none; }
+#page-unblock #ob-ways .ob-ways-list .ob-ads-text { display: flex; flex-direction: column; gap: 3px; }
+.ob-ads-text b { font-weight: 600; }
+.ob-ads-text small { font-size: 15px; font-weight: 400; line-height: 1.35; color: var(--pw-muted); }
+#ob-ads[aria-busy="true"] { cursor: progress; }
+#ob-ads[aria-busy="true"] .pw-switch { opacity: .6; }
+#page-unblock #ob-ads-switch[aria-checked="true"] { border-color: var(--pw-accent); background: linear-gradient(135deg, var(--pw-accent-strong), var(--pw-accent)); }
+
+/* Countries that the automatic choice leaves out. */
+#ob-avoid-open { margin-top: 18px; }
+#ob-avoid .ob-line { min-height: 60px; }
+#ob-avoid .hint { margin: 14px 0; }
+/* The button stays in sight on a ground of its own, so that no country shines through under it. */
+#ob-panel-body > #ob-avoid > .ob-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -8px !important; padding: 18px 8px 14px; background: linear-gradient(to top, var(--bg-card) 72%, transparent); }
+#page-unblock #ob-avoid-done { width: 100%; }
 
 /* ==========================================================================
    The shared shell fits every language from 320 px up: controls wrap or turn

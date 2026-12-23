@@ -72,6 +72,7 @@ class Turn:
         connection = service.connection
         settings = connection.settings if connection.session is not None else service.options()
         for wrong, code in ((settings.get('without_server'), 'without_server'), (settings['chain'], 'chain'),
+                            (service.options()['shield'] != 'one', 'shield'),
                             (settings['strategy'] == 'manual', 'constant')):
             if wrong:
                 return [], code

@@ -328,6 +328,19 @@ def udp_default(node):
     return node.kind in _UDP_OPTION and not (node.options.get('plugin') and not node.options.get('udp-over-tcp'))
 
 
+def _asked_for(node):
+    """Whether the core itself looks up the name of this server as soon as a program sends datagrams through it.
+
+    It does that for Shadowsocks, also behind another server. Then a DNS server learns who goes to the second one.
+    """
+    with suppress(ValueError):
+        ipaddress.ip_address(node.server)
+        return False
+    mux = node.options.get('smux') or {}
+    return node.kind in ('ss', 'ssr') and not node.options.get('udp-over-tcp') and not (
+        mux.get('enabled') and not mux.get('only-tcp'))
+
+
 def needs_udp(node):
     """Whether a connection to the server itself uses UDP. XHTTP may download over HTTP/3 and upload over TCP."""
     download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
@@ -462,6 +475,8 @@ def _outbounds(route, options):
         if via is None and options.fragment and fragmentable(link.node):
             via = DESYNC
         proxy = with_own_dns(link.node.outbound(link.name, via), own)
+        if options.pairs and link.via is not None and _asked_for(link.node):
+            proxy['udp'] = False
         if udp_default(link.node):
             proxy.setdefault('udp', True)
         if link.node.kind == 'trojan' and proxy.get('network') == 'ws':

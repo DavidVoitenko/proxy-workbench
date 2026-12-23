@@ -31,7 +31,7 @@ Servers of other people need your consent, as before. With two servers of your o
 
 - The second server decides which country sites see. Choose it in **Choose the servers**, or leave **Any**.
 - The first one is a quick server in another country. You can choose its country as well.
-- The two never share an address, a network, a hosting company, a server name, an account or the channel that published them. The provider number counts too if the [provider database](guide.md) is on this computer.
+- The two never share an address, a network, a server name, an account or the channel that published them. Two big delivery companies, Cloudflare and Fastly, are recognised as well. Other hosting companies count only if the [provider database](guide.md) is on this computer.
 - The second server must prove itself with a key or a checked certificate, so that the first one cannot open what passes through it. The passwords of public servers are published, so a password alone is not enough.
 - Your own server is always one of the two. By default it is the first one: it knows your address, and a stranger sees the sites. In **Choose the servers** you can make it the last one, so that sites see your server. A bought proxy without encryption can only be the first one, because otherwise the first server would see the sites. Two servers of your own in two countries are tried before all others. They are a pair only if nothing shows one owner: two servers of one provider or with one account do not count as two.
 - A server that has carried your connection alone knows your address together with your sites. For 30 days neither it nor another server with the same signs becomes the second one. A server that was only asked in a test has seen your address, but no site. The application takes such a second server only when hardly any others are left, and then the page says so.
@@ -53,6 +53,8 @@ The same holds for **Through Tor**: when Tor ends, the connection stays closed u
 - If you sign in to an account, the site knows you.
 - If one person owns both servers, or somebody watches both, the detour does not help. The application compares everything that is visible from outside, but nobody can prove who owns a server.
 - If your own first server is a proxy without encryption, your internet provider also sees the address of the second server, but not the sites.
+- If the first server is protected only by a published password, as many free servers are, somebody on the way who knows it can also learn the address of the second server, but not the sites. The application takes first servers with a key or a certificate before those.
+- If your own server is the first one, the second always sees its address. It does not learn your name, but it can tell that all visits come from one person.
 - The second server can read pages without HTTPS. Such pages do not open through servers of other people.
 - Sites that you have sent around the connection yourself still see your address.
 - A chain that you have put together yourself in **Which sites go through the connection** is not a checked pair. The page calls it your own chain: the application has compared neither its owners nor its countries, nor the encryption.

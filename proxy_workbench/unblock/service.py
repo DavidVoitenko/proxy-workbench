@@ -629,6 +629,13 @@ class Service:
                 for task in running:
                     task.cancel()
                 await asyncio.gather(*running, return_exceptions=True)
+        if self.connection.session is not None and self.connection.settings.get('shield', 'one') != 'one':
+            # A failed update must not reveal this computer to a list or subscription publisher.
+            strict = True
+            if self.shield.shown(view)['phase'] != 'connected':
+                async def closed(url):
+                    raise UnblockError('download_failed')
+                return closed
         if view['phase'] != 'connected':
             return direct
         through = public_nodes.fetcher(proxy=f'http://127.0.0.1:{view["port"]}', partial=partial)
@@ -652,6 +659,11 @@ class Service:
                        on_event=self._session_event, timing=self._timing)
 
     def _session_event(self, row):
+        if row['event'] in ('offline', 'online', 'network_changed', 'woke', 'core_stopped', 'core_restarted'):
+            if self._shield is not None:
+                self._shield.invalidate()
+            if self._auto is not None and row['event'] in ('offline', 'network_changed', 'woke'):
+                self._auto._direct = None
         if row['event'] == 'probe_failed':
             return self.loop.submit(self.auto.doubt())
         if row['event'] == 'node_rejected' and row.get('node'):
@@ -890,7 +902,7 @@ class Service:
             id=row['id'], host=row['host'], name=row['name'], count=row['nodes'], updated=row['updated'],
             error=row['error'], used=(row['traffic'] or {}).get('used'), total=(row['traffic'] or {}).get('total'),
             expires=row['expires'], enabled=row['enabled']) for row in self.store.subscriptions()]
-        return dict(core=self.core(), session=self.connection.view(), nodes=self.rows(), subscriptions=subscriptions,
+        return dict(core=self.core(), session=self.shield.shown(self.connection.view()), nodes=self.rows(), subscriptions=subscriptions,
                     tools=tools, jobs=self.jobs.rows(), events=list(self._events),
                     options=self.options(), capabilities=self.capabilities(),
                     without_server=self.private.get('without_server'),
@@ -964,7 +976,7 @@ class Panel:
         """For the menu of the computer: the phase, and whether one click there is enough to connect."""
         if self.service is None or self.closed:
             return None
-        service, view = self.service, self.service.connection.view()
+        service, view = self.service, self.service.shield.shown(self.service.connection.view())
         server = view['phase'] == 'connected' and view['way'] in ('key', 'public', 'chain')
         return dict(phase=view['phase'], stopping=view['stopping'], failed=view['code'] is not None, ready=bool(
             service.options()['auto'] or service.usable(True) or service.private.get('without_server')),

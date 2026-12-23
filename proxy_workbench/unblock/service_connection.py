@@ -283,11 +283,10 @@ class Connection:
         if self.session is None or self.stopping:
             return False
         settings = dict(self.settings)
-        if settings.get('only') == 'double':    # They do not come from the list, except for a server of the person.
-            saved = self._service.usable(False, country='')
-            if any(node.source == 'personal' and node not in saved for node in self._allowed(settings)):
-                self._service.auto.lost()
-            return False
+        if settings.get('only') == 'double':    # They do not come from the list, but what the person takes out of it ends.
+            if gone := self._service.shield.taken_apart():
+                self._service.loop.submit(self._service.auto.take_apart(gone))
+            return bool(gone)
         if settings.get('only') == 'tor' and settings.get('shield') == 'tor' and not self._allowed(settings):
             # Tor has ended. The session stays and lets nothing through until Tor is back: its end would open the address.
             if not self._service.auto.running:
@@ -703,7 +702,7 @@ class Connection:
         if entries is not self._seen:
             self._seen = entries
             nodes = self.candidates(self.settings)
-            if self.settings.get('without_server'):
+            if self.settings.get('without_server') or self.settings.get('only') == 'double':
                 if self.renew():
                     return
             elif state['state'] != 'off' and {node.key for node in nodes} != self._used:

@@ -4741,6 +4741,7 @@
   let nextCountry = null;             // Chosen while connected, and not yet proven.
   /** Another checked server of the same country at once. When there is none, a search for one begins. */
   async function otherServer() {
+    if (guard?.paired()) return guard.another();
     let more = false;
     if (sheet) goTo('', false, true);
     await work('main', async () => {
@@ -5515,6 +5516,7 @@
     el('tor-missing').hidden = !view || tor.available !== false;
     el('tor-form').hidden = tor.available === false || Boolean(tor.running);
     el('tor-stop').hidden = !tor.running;
+    el('tor-level').hidden = !tor.running || !running() || guard?.level() !== 'tor';
     const percent = Math.min(100, Math.max(0, Number(tor.progress) || 0)), ready = tor.running && percent >= 100;
     el('tor-progress').hidden = !tor.running || ready;
     el('tor-progress').value = percent;

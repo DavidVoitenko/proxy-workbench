@@ -8650,6 +8650,7 @@ const messages = {
     'workspace.own.turnNext': "Next change at {time}. Servers in turn: {count}.",
     'workspace.own.turnLater': "It starts after you connect.",
     'workspace.own.why.one_server': "There is nothing to change to: one more working server of yours is needed.",
+    'workspace.own.why.shield': "With double protection or Tor the address does not change by the clock.",
     'workspace.own.why.constant': "One constant server is chosen, so the address stays.",
     'workspace.own.why.chain': "Double protection is on, so the address does not change.",
     'workspace.own.why.without_server': "Sites open without a server now, so there is no address to change.",
@@ -8947,8 +8948,8 @@ const messages = {
     'workspace.unblock.programs.more': "If a program starts another one, such as a game, add that one too.",
     'workspace.unblock.programs.system': "This Mac does not tell programs apart. List sites instead: choose “Everything except” above.",
     'workspace.unblock.programs.hide': "The list waits: “Always hide my address” is on.",
-    'workspace.unblock.programs.chain': "The list waits: double protection is on.",
-    'workspace.unblock.programs.shield': "The list waits: double protection is on.",
+    'workspace.unblock.programs.chain': "The list waits: your own chain of servers is on.",
+    'workspace.unblock.programs.shield': "The list waits: double protection or Tor is chosen.",
     'workspace.unblock.programs.wrong': "This program cannot be added. Choose another file.",
     'workspace.unblock.programs.tooMany': "There is room for 50 programs. Remove one first.",
     'workspace.unblock.ads.title': "Block ads and trackers",
@@ -10263,6 +10264,8 @@ const messages = {
     'workspace.unblock.shield.now.chain': "Through your own chain of servers. The app has not checked it as a pair",
     'workspace.unblock.shield.proving': "Checking this pair of servers…",
     'workspace.unblock.shield.met': "The second server may have seen your address in an earlier check, but not your sites.",
+    'workspace.unblock.shield.torAgain': "The protection “Through Tor” is chosen. When you turn Tor off, the connection closes and the app starts Tor again within seconds. To keep it off, choose another protection.",
+    'workspace.unblock.shield.ownKnown': "When your server is the first one, the second always sees its address. It does not learn your name, but it can tell that all visits come from one person.",
     'workspace.unblock.shield.step.first': "Looking for the first server",
     'workspace.unblock.shield.step.second': "Looking for the second server",
     'workspace.unblock.auto.w.double': "Two servers",
@@ -19166,6 +19169,7 @@ const messages = {
     'workspace.own.turnNext': "Следующая смена в {time}. Серверов по кругу: {count}.",
     'workspace.own.turnLater': "Начнётся, когда вы подключитесь.",
     'workspace.own.why.one_server': "Менять не на что: нужен ещё один ваш рабочий сервер.",
+    'workspace.own.why.shield': "При двойной защите и через Tor адрес по времени не меняется.",
     'workspace.own.why.constant': "Выбран один постоянный сервер, поэтому адрес не меняется.",
     'workspace.own.why.chain': "Включена двойная защита, поэтому адрес не меняется.",
     'workspace.own.why.without_server': "Сайты сейчас открываются без сервера, менять нечего.",
@@ -19463,8 +19467,8 @@ const messages = {
     'workspace.unblock.programs.more': "Если программа запускает другую, например игру, добавьте и её.",
     'workspace.unblock.programs.system': "На этом Mac программы не различить. Укажите сайты: выберите выше «Все, кроме».",
     'workspace.unblock.programs.hide': "Список пока не действует: включено «Всегда скрывать мой адрес».",
-    'workspace.unblock.programs.chain': "Список пока не действует: включена двойная защита.",
-    'workspace.unblock.programs.shield': "Список пока не действует: включена двойная защита.",
+    'workspace.unblock.programs.chain': "Список пока не действует: включена ваша цепочка серверов.",
+    'workspace.unblock.programs.shield': "Список пока не действует: выбрана двойная защита или Tor.",
     'workspace.unblock.programs.wrong': "Эту программу добавить нельзя. Выберите другой файл.",
     'workspace.unblock.programs.tooMany': "Можно указать не больше 50 программ. Сначала уберите лишнюю.",
     'workspace.unblock.ads.title': "Блокировать рекламу и слежку",
@@ -20779,6 +20783,8 @@ const messages = {
     'workspace.unblock.shield.now.chain': "Через вашу цепочку серверов. Как пару приложение её не проверяло",
     'workspace.unblock.shield.proving': "Проверяем эту пару серверов…",
     'workspace.unblock.shield.met': "Второй сервер мог узнать ваш адрес при прошлой проверке, но не ваши сайты.",
+    'workspace.unblock.shield.torAgain': "Выбрана защита «Через Tor». Если выключить Tor, связь закроется, а приложение через несколько секунд запустит его снова. Чтобы он не включался, выберите другую защиту.",
+    'workspace.unblock.shield.ownKnown': "Если ваш сервер первый, второй всегда видит его адрес. Имени вашего он не узнает, но может понять, что все посещения — от одного человека.",
     'workspace.unblock.shield.step.first': "Ищем первый сервер",
     'workspace.unblock.shield.step.second': "Ищем второй сервер",
     'workspace.unblock.auto.w.double': "Два сервера",
@@ -24710,8 +24716,8 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     el('level-one').hidden = !lacking() || searching || on || options().hide_address === true;
     el('level-off').hidden = !closed() || searching || on;
     const why = level() === 'two' && state()?.auto?.code === 'public_nodes_need_consent' ? 'shield.consent' : !lacking() ? '' : level() === 'tor' ? 'shield.noTor' :
-      // Inside a card for the whole computer a search would go into the closed connection itself.
-      running() ? options().device === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
+      // Inside a card for the whole computer a search would go into the closed connection itself. The service knows that.
+      running() ? shield().walled === true ? 'shield.closedWhole' : 'shield.closed' : options().hide_address === true ? 'shield.noneKept' : 'shield.none';
     return {routed: Boolean(found), note: problem && why ? label(why) : '', stuck: why === 'shield.closedWhole',
       proving, told: found?.met === true ? label('shield.met') : ''};
   }
@@ -24749,6 +24755,7 @@ function createShieldPage({el, label, state, options, act, work, notice, strange
     fill(el('guard-entry'), now.entry_country, options().country);
     fill(el('guard-exit'), options().country, now.entry_country, true);
     el('guard-own').hidden = !(now.own > 0);
+    el('guard-own-note').hidden = !(now.own > 0) || now.own_place === 'exit';
     if (document.activeElement !== el('guard-own-place')) el('guard-own-place').value = now.own_place || '';
   }
 

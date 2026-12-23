@@ -92,6 +92,21 @@ class ConfigurationTests(unittest.TestCase):
             self.build(self.a, self.b, pairs=[key(self.a, self.b)], chain=[self.a.key, self.b.key])
 
 
+    def test_datagrams_make_nobody_look_up_the_name_of_a_second_server(self):
+        """The core asks a DNS server from here for the name of a Shadowsocks server, also behind another one. Tried with
+        the real one: a datagram of a program, and the questions A and AAAA came past the first server."""
+        def second(server, **options):
+            node = Node.build(dict(type='ss', server=server, port=8388, cipher='aes-128-gcm', password='x', **options), 'Far', 'personal')
+            made = profile.build([mine, node], profile.Options(strategy='fallback', pairs=[key(mine, node)]),
+                                 mixed_port=1, control_port=2, secret='-')
+            return {row['name']: row for row in made['proxies']}
+        mine = Node.build(dict(type='ss', server='near.example.org', port=8388, cipher='aes-128-gcm', password='y'), 'Mine', 'personal')
+        rows = second('far.example.org')
+        self.assertEqual((rows['Far']['udp'], rows['Mine']['udp']), (False, True), 'the first one is asked for anyway')
+        self.assertTrue(second('203.0.113.7')['Far']['udp'])
+        self.assertTrue(second('far.example.org', **{'udp-over-tcp': True})['Far']['udp'], 'it goes to the first server as a name')
+
+
 class OwnerTests(unittest.TestCase):
     def test_signs_of_one_owner(self):
         def tls(name, server, **options):
@@ -114,7 +129,8 @@ class OwnerTests(unittest.TestCase):
     def test_only_what_sites_see_makes_a_pair(self):
         first = seen(socks('First', '198.51.100.7'), '198.51.100.8', 'PL')
         search = service_shield.Search.__new__(service_shield.Search)
-        search.asn, search._signs, search.own_address = None, {}, '192.0.2.50'
+        search.asn, search._signs, search.own_address, avoid = None, {}, '192.0.2.50', []
+        search.service = mock.Mock(options=lambda: dict(avoid_countries=avoid), private={})
         search.settings = dict(country='', entry_country='')
         node = socks('Second', '203.0.113.7')
         for address, country, code in (
@@ -125,6 +141,11 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(search._second(first, seen(node, '203.0.113.7', 'JP')), 'other_country')
         self.assertEqual([search._first(seen(node, '203.0.113.7', place)) for place in ('NL', 'DE', 'PL', None)],
                          [None, 'other_country', 'other_country', 'address_unknown'])
+        # A country that the person leaves out is none for either of the two.
+        avoid.append('JP')
+        search.settings = dict(country='', entry_country='')
+        self.assertEqual(search._second(first, seen(node, '203.0.113.7', 'JP')), 'other_country')
+        self.assertEqual([search._first(seen(node, '203.0.113.7', place)) for place in ('JP', 'SE')], ['other_country', None])
 
 
     def test_who_was_asked_directly_owns_no_second_server_whatever_he_answered(self):
@@ -143,7 +164,8 @@ class OwnerTests(unittest.TestCase):
                 if node.key in answers:
                     found = Seen(node, 50, None, *answers[node.key])
                     look.results[node.key] = Seen(node, 50, look.judge(found), found.address, found.country)
-        service_ = mock.Mock(data='.', extra={}, private={}, sites=mock.Mock(ours=lambda settings: ()))
+        service_ = mock.Mock(data='.', extra={}, private={}, options=lambda: dict(avoid_countries=[]),
+                             sites=mock.Mock(ours=lambda settings: ()))
         shield = mock.Mock(_service=service_, asn=lambda: None, met=mock.Mock(ask=lambda nodes: met.extend(node.name for node in nodes)))
         with mock.patch.object(service_shield._Look, 'run', run), mock.patch.object(controller, 'Cores', lambda data: nullcontext()), \
                 mock.patch.object(service_shield.service_countries, 'of', return_value=None):
@@ -398,6 +420,114 @@ class LevelTests(auto_base.Case):
                 self.ok('stop')
                 self.phase('stopped')
 
+    def test_after_a_change_that_was_given_up_the_next_search_takes_what_is_chosen(self):
+        """The server that was left on dies. Another single one would be less than the person has chosen meanwhile."""
+        self.start(allow_public=True)
+        real, wait = service_shield.Search.run, threading.Event()
+
+        def run(search, *_, **__):
+            wait.wait(5)
+            raise UnblockError('cancelled')
+        with mock.patch.object(service_shield.Search, 'run', run):
+            ident = self.ok('auto.start', shield='two', system_proxy=False)['job']
+            until(lambda: self.steps() and any(state == 'trying' for state, _ in self.steps().values()))
+            self.assertTrue(self.ok('state')['auto']['keeps'], 'the page says that the present one stays')
+            self.ok('cancel', job=ident)
+            wait.set()
+            until(lambda: not self.ok('state')['auto']['running'])
+        self.assertIs(service_shield.Search.run, real)
+        self.assertEqual((self.view()['way'], self.shield()['level'], self.shield()['now']), ('public', 'two', 'one'))
+        self.opens |= {'Public too'}
+        self.exits['Public too'] = self.seen('198.51.100.10', 'DE')
+        self.lists.append(stranger('Public too', 4, '198.51.100.10'))
+        self.opens.discard('Public')
+        self.sessions[0].settle()
+        until(lambda: self.shield()['now'] == 'two')
+        self.assertEqual(self.view()['way'], 'double')
+
+    def taken_out(self, second, first):
+        """What the two calls take away ends at once: the pair with that second server, then the one with that first."""
+        self.start(allow_public=True, shield='two')
+        self.service.store.save_public([self.entry, self.exit, self.third, self.fourth])
+        self.assertEqual(self.view()['current']['name'], 'Second')
+        second()
+        until(lambda: (self.view()['current'] or {}).get('name') == 'Fourth' and self.shield()['now'] == 'two')
+        self.assertNotIn('Second', [node.name for node in self.sessions[-1].nodes])
+        self.assertEqual(len(self.searches), 1, 'the pair in reserve is enough')
+        self.pairs = []
+        first()
+        until(lambda: self.view()['phase'] == 'blocked' and self.ok('state')['auto']['code'] == 'no_pair')
+        self.assertEqual([node.server for node in self.sessions[-1].nodes], ['192.0.2.1'], 'an address that nobody has')
+
+    def test_a_server_that_the_person_removes_carries_nothing_more(self):
+        self.taken_out(lambda: self.ok('remove', ids=[self.exit.key[:16]]), lambda: self.ok('remove', ids=[self.third.key[:16]]))
+
+    def test_a_server_that_the_person_switches_off_carries_nothing_more(self):
+        self.taken_out(lambda: self.ok('enable', ids=[self.exit.key[:16]], enabled=False),
+                       lambda: self.ok('enable', ids=[self.third.key[:16]], enabled=False))
+
+    def test_a_country_that_the_person_leaves_out_ends_its_pairs(self):
+        self.taken_out(lambda: self.ok('save_options', avoid_countries=['JP']), lambda: self.ok('save_options', avoid_countries=['JP', 'NL']))
+
+    def test_a_refreshed_list_without_them_leaves_a_pair_alone(self):
+        self.start(allow_public=True, shield='two')
+        self.service.store.save_public([stranger('Newer', 9, '198.88.1.1')])
+        until(lambda: 'Newer' in [node['name'] for node in self.ok('state')['nodes']])
+        self.assertEqual(self.service.shield.taken_apart(), [])
+        self.assertEqual((self.view()['current']['name'], self.sessions[0].log.count('reload')), ('Second', 0))
+
+    def test_the_address_by_the_clock_waits_at_a_stronger_level(self):
+        """It takes another single server, and the connection refuses that. A page that says "next at 14:05" would lie."""
+        self.start(allow_public=True, shield='two')
+        self.ok('address.every', minutes=5)
+        turn = self.ok('state')['many']['turn']
+        self.assertEqual((turn['why'], turn['at']), ('shield', None))
+        self.service.many.turn._due = 0.0
+        with mock.patch.object(service_connection.Connection, 'select', side_effect=AssertionError('one server')):
+            self.service.loop.run(self.service.many.turn.tick())
+            self.service.many.turn._due = 0.0
+            self.service.loop.run(self.service.many.turn.tick())
+
+    def test_the_saved_servers_of_one_country_are_too_few(self):
+        """A pair needs two countries. After a search for one country the saved servers can be those of it alone."""
+        self.service.store.save_public([closed(f'Saved {number}', f'198.{number + 80}.3.4') for number in range(60)])
+        places, auto = {}, self.service.auto
+        auto._settings = dict(country='', entry_country='')
+        with mock.patch.object(service_shield.service_countries, 'of', lambda service_, node: places.get(int(node.name.split()[1]), 'DE')):
+            self.assertTrue(auto._few(), 'all of them in Germany')
+            places.update(dict.fromkeys(range(12), 'NL'))
+            self.assertFalse(auto._few())
+            for wanted, few in (('NL', False), ('DE', False), ('JP', True)):
+                auto._settings['country'] = wanted
+                self.assertEqual(auto._few(), few, wanted)
+            auto._settings.update(country='NL', entry_country='JP')
+            self.assertTrue(auto._few())
+
+    def test_for_a_pair_the_lists_give_servers_of_both_countries(self):
+        """The portion for a chosen country has only its own servers, and no first one can be among them."""
+        self.lists = [closed(f'{place} {number}', f'198.{number + start}.3.4') for place, start in (('JP', 0), ('SE', 100), ('PL', 200))
+                      for number in range(20)]
+        with mock.patch.object(service_shield.service_countries, 'of', lambda service_, node: node.name[:2]):
+            for near, others in (('', {'SE', 'PL'}), ('PL', {'PL'})):
+                self.service.lists.nodes, self.service.lists.at = (), None
+                self.start(allow_public=True, shield='two', country='JP', entry_country=near)
+                saved = {node.name[:2] for node in self.service.store.nodes(source='public')}
+                self.assertEqual(saved, {'JP', *others})
+                self.ok('stop')
+                self.phase('stopped')
+
+    def test_a_first_server_whose_password_everybody_knows_has_its_turn_later(self):
+        """Whoever listens before it has the same list, and could read the address of the second server."""
+        def open_(name, number):
+            return Node.build(dict(type='ss', server=f'198.{number}.3.4', port=8388, cipher='aes-128-gcm', password='published'), name, 'public')
+        self.service.store.save_public([*(open_(f'Known {number}', number) for number in range(100, 130)),
+                                        *(closed(f'Own key {number}', f'198.{number}.3.4') for number in range(130, 160))])
+        self.service.auto._settings, self.service.auto._consent = {**service_connection.OPTIONS, 'shield': 'two'}, True
+        with mock.patch.object(service_auto.Auto, '_second_half', return_value=False):
+            firsts, _, _ = self.service.auto._roles([])[-1]
+        kinds = [node.kind for node in firsts]
+        self.assertEqual((len(kinds), kinds), (60, sorted(kinds, reverse=True)))
+
     def test_a_consent_that_is_taken_back_ends_the_pair_of_strangers(self):
         self.start(allow_public=True, shield='two')
         self.ok('start', allow_public=False, system_proxy=False)
@@ -523,6 +653,7 @@ class LevelTests(auto_base.Case):
             until(lambda: self.shield()['proving'])
             view, shield = self.view(), self.shield()
             self.assertEqual((shield['now'], shield['pair'], self.adapter.fields), (None, None, {}), view)
+            self.assertEqual((view['phase'], view['way'], view['address_hidden']), ('checking', None, None))
             gate.append(1)
             until(lambda: next(row['state'] for row in self.ok('state')['jobs'] if row['id'] == ident) == 'done')
             until(lambda: self.adapter.fields)
@@ -531,9 +662,92 @@ class LevelTests(auto_base.Case):
             self.takes_over()                       # The next pair of the core is a new promise.
             until(lambda: self.shield()['proving'])
             self.assertEqual((self.shield()['now'], self.shield()['pair']), (None, None))
+            view = self.view()
+            self.assertEqual((view['phase'], view['way'], view['address_hidden']), ('checking', None, None))
             gate.append(1)
             until(lambda: self.shield()['now'] == 'two')
             self.assertEqual(self.shield()['pair']['exit']['country'], 'CA')
+
+    def test_a_spare_connection_does_not_prove_the_current_pair(self):
+        self.start(allow_public=True, shield='two')
+        session = self.sessions[0]
+        session.live = lambda: session.nodes
+        routes = [(True, self.fourth.server, str(self.fourth.port), self.third.name)]
+        session.routes = lambda: routes
+        self.assertIsNone(self.service.shield.separate())
+        routes.append((True, self.exit.server, str(self.exit.port), self.entry.name))
+        self.assertTrue(self.service.shield.separate())
+        routes.append((True, '::ffff:' + self.exit.server, str(self.exit.port), 'DIRECT'))
+        self.assertFalse(self.service.shield.separate())
+
+    def test_a_new_network_and_a_restarted_core_each_need_a_new_proof(self):
+        self.service.network = lambda: 'before'
+        self.start(allow_public=True, shield='two')
+        self.assertTrue(self.view()['address_hidden'])
+        for event in ('network_changed', 'core_restarted', 'woke'):
+            gate = threading.Event()
+            async def separate(auto):
+                while not gate.is_set():
+                    await asyncio.sleep(.01)
+                return True
+            with mock.patch.object(service_auto.Auto, '_separate', separate):
+                try:
+                    if event == 'network_changed':
+                        self.service.network = lambda: 'after'
+                    self.sessions[0].on_event(dict(event=event, name=None))
+                    state = self.ok('state')
+                    self.assertEqual((state['session']['phase'], state['session']['address_hidden'],
+                                      state['shield']['now'], state['shield']['pair']), ('checking', None, None, None), event)
+                finally:
+                    gate.set()
+                until(lambda: self.shield()['now'] == 'two')
+        self.assertEqual(len(self.searches), 1)
+
+    def test_a_changed_exit_must_still_be_independent_and_in_the_measured_country(self):
+        for address, country in (('198.19.5.2', 'SE'), ('192.0.3.7', 'CA')):
+            with self.subTest(address=address):
+                self.exits['Fourth'] = self.seen(address, country)
+                self.start(allow_public=True, shield='two')
+                self.takes_over()
+                until(lambda: self.shield()['now'] == 'two' or self.view()['phase'] == 'blocked')
+                self.assertIsNone(self.shield()['pair'])
+                self.assertNotIn('Fourth', [node.name for node in self.sessions[-1].nodes])
+                self.ok('stop')
+                self.phase('stopped')
+                self.opens.add('Second')
+                self.service.shield._away.clear()
+
+    def test_another_pair_that_fails_its_proof_cannot_be_kept(self):
+        self.start(allow_public=True, shield='two')
+        self.pairs, self.apart = [], False
+        self.job('shield.other')
+        self.assertEqual(self.view()['phase'], 'blocked')
+        self.assertNotIn('Fourth', [node.name for node in self.sessions[-1].nodes])
+
+    def test_withdrawal_in_saved_settings_also_ends_public_pairs(self):
+        self.start(allow_public=True, shield='two')
+        self.ok('save_options', allow_public=False)
+        until(lambda: self.view()['phase'] == 'blocked', 2)
+        self.assertFalse(self.service.connection.settings['pairs'])
+        self.assertEqual(len(self.searches), 1)
+        self.assertFalse(self.service.auto._consent)
+
+    def test_lists_and_subscription_updates_never_fall_back_to_direct_inside_a_pair(self):
+        self.start(allow_public=True, shield='two')
+        asked = []
+        def fetcher(proxy=None, **options):
+            async def get(url):
+                asked.append(proxy)
+                raise UnblockError('download_failed')
+            return get
+        with mock.patch.object(public_nodes, 'fetcher', fetcher):
+            for blocked in (False, True):
+                if blocked:
+                    self.opens.clear()
+                    self.sessions[-1].settle()
+                with self.assertRaises(UnblockError):
+                    self.service.loop.run(self.service.fetch(partial=True)('https://list.invalid/'))
+                self.assertEqual(asked, ['http://127.0.0.1:41234'])
 
     # Who knows the address already
 
@@ -646,12 +860,28 @@ class LevelTests(auto_base.Case):
             self.sessions[0].settle()
             until(lambda: self.ok('state')['auto']['code'] == 'no_pair')
             self.assertEqual((len(self.searches), self.view()['phase'], self.shield()['now']), (count, 'blocked', None))
+            self.assertTrue(self.shield()['walled'], 'the page does not say that anybody is looking')
             # The servers are back: the same pair is asked again, and then it counts again.
             self.exits[None] = self.exits['Second']     # A question without a proxy goes through the card.
             self.opens |= {'Second', 'Fourth'}
             self.sessions[0].settle()
             until(lambda: self.shield()['now'] == 'two')
             self.assertEqual((self.ok('state')['auto']['code'], len(self.searches)), (None, count))
+            self.assertFalse(self.shield()['walled'])
+
+    def test_a_whole_computer_can_close_during_preparation_of_a_search(self):
+        self.start(allow_public=True, shield='two')
+        calls, real = len(self.searches), self.service.auto._roles
+        def roles(own):
+            found = real(own)
+            self.opens.clear()
+            self.sessions[-1].settle()
+            return found
+        with mock.patch.object(service_connection.Connection, 'captured', lambda found, settings=None: found.session is not None), \
+                mock.patch.object(self.service.auto, '_roles', roles):
+            self.assertEqual(self.start(shield='two')['code'], 'no_pair')
+            self.assertEqual(len(self.searches), calls)
+            self.assertTrue(self.shield()['walled'])
 
     def test_an_own_chain_at_this_level_keeps_its_promises(self):
         self.ok('add', text=link('Mine') + '\n' + link('Mine too', 444, host='203.0.113.50'))

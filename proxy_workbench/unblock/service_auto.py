@@ -113,6 +113,7 @@ class Auto(Double, Steps):
         self._peek, self._asked = 0.0, (0, 0, 0.0)  # The next look whether they have ended; signs of a new beginning.
         self.looked = None                      # What the last search has seen of a chosen country.
         self._before = None                     # The connection that stays until another country is proven.
+        self._weaker = False                    # The connection is less than the level that was chosen meanwhile.
         self._anew = False                      # The fastest one is wanted, and the saved servers are those of one country.
         self._early = asyncio.Event()           # The servers of the first lists are saved, others are on their way.
         self._cause = self._vain = None         # Why nothing opened at all. After a press in vain: where it was.
@@ -180,11 +181,16 @@ class Auto(Double, Steps):
                 if saved and before is not None:
                     await _surely(self._keep_country(before.settings.get('country', '')))
                 raise asyncio.CancelledError
-            strong, kept_state = self.shielded, (self.way, self._base, self._settings, self._consent)
-            held = connection.steady() and self.way is not None and not connection.settings.get('without_server')
-            ran = connection.settings
-            self._hid, self.exposed = strong and held and self._hides, False
-            self._before = before
+            level, held = connection.settings.get('shield', 'one'), connection.steady() and self.way is not None and not (
+                connection.settings.get('without_server'))
+            strong, given_up = held and level != 'one', before
+            if held and (strong or base['shield'] != level):
+                given_up = before or self._snapshot()
+                if base['shield'] != level:
+                    # A change of the level that finds nothing leaves the old connection on and goes on looking.
+                    before = None
+            self._hid, self.exposed, self._weaker = strong and self._hides, False, False
+            self._before = given_up
             self._anew = not base['country'] and bool(service.private.get('listed'))
             if saved:                           # The search before this one has just put its own choice back.
                 await self._keep_country(base['country'])
@@ -203,13 +209,11 @@ class Auto(Double, Steps):
                     raise asyncio.CancelledError
             except BaseException as exc:
                 self._quiet(exc)
-                if before is None and held and (strong or self.shielded) and connection.steady() and (
-                        connection.settings is ran and isinstance(exc, asyncio.CancelledError)):
-                    self.way, self._base, self._settings, self._consent = kept_state
-                    self._last = None           # Or `tick` would end what goes on, as after a press at the last moment.
-                    raise                       # The change was given up, and what ran before it still does.
-                if before is None or not await _surely(self._go_on(before, saved)):
+                back = given_up if isinstance(exc, asyncio.CancelledError) else before
+                if back is None or not await _surely(self._go_on(back, saved)):
                     await _surely(connection.stop())
+                else:
+                    self._weaker = level == 'one' != base['shield']
                 raise
             finally:
                 self._before, self._anew, service.lists.skip = None, False, frozenset()
@@ -246,6 +250,10 @@ class Auto(Double, Steps):
         connection = self._service.connection
         if not (country or self._service.lists.skip) or not connection.steady() or connection.view()['way'] == 'without_server':
             return None                         # Whoever asks for a country wants another address than now.
+        return self._snapshot()
+
+    def _snapshot(self):
+        connection = self._service.connection
         return SimpleNamespace(session=connection.session, settings=connection.settings, nodes=self._running_nodes(),
                                values={name: getattr(self, name) for name in (
                                    'way', 'steps', 'network', 'exposed', '_base', '_settings', '_consent', '_exit',
@@ -380,7 +388,7 @@ class Auto(Double, Steps):
             self._task.cancel()
         self._generation += 1                   # Threads that are still looking see it.
         self._drop_install()
-        self.running, self.way, self._again, self._base, self._vain = False, None, 0.0, None, None
+        self.running, self.way, self._again, self._base, self._vain, self._weaker = False, None, 0.0, None, None, False
         async with self._gate:
             self.running, self.way, self.steps, self.code, self._task = False, None, [], None, None
 
@@ -390,6 +398,10 @@ class Auto(Double, Steps):
         """Climb until there is an answer. Whoever cancels this coroutine ends everything that it has begun."""
         connection = self._service.connection
         had = connection.session is not None
+        if self._weaker:                        # One server was left on after a change that was given up. It has ended.
+            self._weaker, now = False, self._service.options()
+            self._base = {**self._base, **{name: now[name] for name in ('shield', 'entry_country', 'own_place')}}
+            self._settings = _tuned(self._base)
         while True:
             self._changed = False
             self.running, self.way, self.code, self.steps, self.network = True, None, None, _rows(self._order()), None
@@ -463,6 +475,9 @@ class Auto(Double, Steps):
 
     async def _climb(self, first):
         """Returns (None, None) after a connection, else why there is none."""
+        if self.walled():
+            self._mark('double', 'failed', 'no_pair')
+            return 'no_pair', None
         self._single, begun = False, time.monotonic()
         look = asyncio.ensure_future(self._look())
         self._ready['network'] = look
@@ -754,7 +769,7 @@ class Auto(Double, Steps):
             connection._helper[0].use(None if extra.get('plain') else self._service.strategy())
         switched = connection.session is not None
         before, nodes = connection.settings, self._running_nodes()
-        held = bool(settings.get('pairs')) and not switched and settings['system_proxy']
+        held = bool(settings.get('pairs')) and not connection.wants_system and settings['system_proxy']
         if settings.get('pairs'):
             self._service.shield.proved = None
         # No program is sent into two servers before they are proved in use.
@@ -811,7 +826,7 @@ class Auto(Double, Steps):
         """Whether the present node shows another address: True, False, or None when nobody can tell."""
         view = self._service.connection.view()
         ident, task = view['current'] and view['current']['id'], self._ready.get('direct')
-        self._exit, self._country = (ident, None), None
+        self._exit, self._country, self._address = (ident, None), None, None
         if view['way'] in (None, 'without_server') or ident is None:
             return None
         if task is not None:
@@ -925,7 +940,7 @@ class Auto(Double, Steps):
                 self._proving = self._task
             return
         if self._again:
-            if now >= self._again and not (self._settings['shield'] == 'two' and self._walled()):
+            if now >= self._again and not self.walled():
                 self._again = 0.0
                 self._resume()
             return
@@ -1161,7 +1176,7 @@ async def auto_start(service, job, remember, answer_ports, listen, **changes):
     if remember:
         await blocking(service.save_options, {**changes, 'auto': True})
         service.private.set(auto_asked=True)
-    return await service.auto.work(job, {**service.options(), **changes, **others, 'saved': remember})
+    return await service.auto.work(job, {**service.options(), **changes, **others, 'saved': remember, 'once': not remember})
 
 
 @job('reserve.refresh', key='reserve')

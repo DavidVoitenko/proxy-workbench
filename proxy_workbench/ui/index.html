@@ -650,6 +650,7 @@
                 <option value="exit" data-i18n="workspace.unblock.shield.ownLast">Last: sites see it</option>
               </select></label>
             </div>
+            <p class="hint" id="ob-guard-own-note" data-i18n="workspace.unblock.shield.ownKnown" hidden>When your server is the first one, the second always sees its address. It does not learn your name, but it can tell that all visits come from one person.</p>
           </details>
         </div>
         <p class="hint" data-i18n="workspace.unblock.shield.limits">Whoever signs in to an account is known to that site with any protection. Two servers do not help if one person has both or watches both: the app takes different owners, but nobody can prove that completely.</p>
@@ -883,6 +884,7 @@
           </form>
           <progress id="ob-tor-progress" max="100" hidden data-i18n-aria-label="workspace.unblock.tor.title" aria-label="Tor"></progress>
           <div id="ob-tor-message" role="status"></div>
+          <p class="hint" id="ob-tor-level" data-i18n="workspace.unblock.shield.torAgain" hidden>The protection “Through Tor” is chosen. When you turn Tor off, the connection closes and the app starts Tor again within seconds. To keep it off, choose another protection.</p>
           <div class="ob-actions"><button type="button" class="button light" id="ob-tor-stop" hidden data-i18n="workspace.unblock.turnOff">Turn off</button></div>
         </details>
         <details class="ob-section" id="ob-public">
