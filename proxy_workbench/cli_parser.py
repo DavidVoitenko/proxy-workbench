@@ -176,10 +176,12 @@ def parser(*, defaults=True):
         _SourcesFile, anonymity, bundled_sources_path, cli_messages, geoip, http_outcomes, paths, tr,
     )
 
+    from . import project_sign
+
     environ = os.environ if defaults else {}
     # Installed and `python -m` runs show the command people actually type.
     prog = None if Path(sys.argv[0]).name == 'proxytool.py' else 'proxy-workbench'
-    p = cli_messages.Parser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN),
+    p = cli_messages.Parser(prog=prog, formatter_class=argparse.RawDescriptionHelpFormatter, epilog=tr(EPILOG_RU, EPILOG_EN) + '\n' + project_sign.help_line(),
                                 description=tr(f'{PRODUCT_NAME}: сбор и полная проверка публичных прокси под HTTP-сервис', f'{PRODUCT_NAME}: collect public proxies and fully check them against your HTTP services'))
     p.add_argument('--version', action='version', version=f'{PRODUCT_NAME} {PRODUCT_VERSION}')
     p.add_argument('command', type=lambda value: 'source' if value == 'sources' else value,

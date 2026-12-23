@@ -25,7 +25,7 @@ class DigestMismatch(ValueError):
 CHECKSUMS = {'docs/checksums-v3.2.0.txt', 'docs/checksums-v3.1.0.txt'}
 STATIC = CHECKSUMS | {
     'LICENSE', 'requirements.txt', 'packaging/linux_portable.py', 'packaging/portable-source.md', 'proxy_workbench/openapi.json',
-    'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json',
+    'proxy_workbench/source-catalog.json', 'proxy_workbench/sources.json', 'proxy_workbench/contributors.json',
     'proxy_workbench/vpn-cores.json', 'proxy_workbench/data/exit-regions.json',
     'proxy_workbench/data/service_sets.json', 'proxy_workbench/data/dns-regions.json',
     'proxy_workbench/tray/app-icon.png', 'proxy_workbench/tray/tray-icon.png',
@@ -66,6 +66,7 @@ REQUIRED = {bundle_name(name) for name in STATIC} | {
 }
 #: Data that older bundles lack, with the module that reads it. One without the other is damage.
 ADDED = {
+    'proxy_workbench/contributors.json': 'proxy_workbench/project_desk.py',
     'proxy_workbench/data/dns-regions.json': 'proxy_workbench/system_dns.py',
     'proxy_workbench/unblock/public_sources.json': 'proxy_workbench/unblock/public_nodes.py',
     'proxy_workbench/unblock/whitelist_data.json': 'proxy_workbench/unblock/whitelist.py',

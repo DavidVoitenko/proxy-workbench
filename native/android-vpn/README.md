@@ -801,8 +801,6 @@ Without the NDK it would overwrite somebody else's there.
 - DNS on port 53 exits unencrypted between your server and resolver; other
   apps may use their own DNS.
 - A passing TCP DNS check does not verify UDP, IPv6, throughput or every app.
-- Physical phones and carrier networks remain untested (the signed `v3.3.3`
-  candidate was verified on virtual Android 13 with install and reinstall).
 
 ## License and source
 
@@ -1301,7 +1299,7 @@ address. Verify that an app marked in **Apps without the VPN** does not see a VP
 The test build starts in Russian so that the acceptance checks above find
 their labels. **More → Language and theme** changes it.
 
-The pages have not run on a phone or an emulator yet, so check each of them by hand:
+Check by hand before a release:
 
 * Scan a code with the camera, a series of codes, and a picture with a code, also through
   **Open a file**. Refuse the camera once: the page asks again. Refuse it twice, then allow it

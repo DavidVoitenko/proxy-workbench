@@ -233,7 +233,7 @@ ${before ? `<br>${c.earlier} · ${date(data.earlier)}` : ''}</p>
 ${data.churn ? group(c.churn, data.churn) : ''}
 ${group(c.condition, {available: data.available, expired: data.expired}, c.note)}
 ${group(c.reputation, data.reputation, c.basis)}
-</body></html>`;
+${globalThis.projectSign?.() || ''}</body></html>`;
   }
 
   root.innerHTML = `<div class="button-row">

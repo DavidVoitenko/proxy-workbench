@@ -225,12 +225,13 @@ If the [first launch after an update](update-preflight.md#first-launch-after-an-
 
 In versions newer than 4.0.0 the desktop app opens in a simple view. At the first start it asks what you want: **Open blocked sites** or **Find proxies**.
 
-- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. [Who sees your address meanwhile](privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](vpn-countries.md).
+- **Open blocked sites** is one button that looks for a way through your network. If there is none, leave the app open and join another network: it searches again by itself. When a network wants a sign-in or a payment first, the app says so. Where everything quick is closed, it can also use [Tor and Cloudflare WARP](tor-and-warp.md), each after your yes. [Who sees your address meanwhile](privacy.md#open-internet). The country is chosen below the button. It shows every country of the free lists, and a server is checked in the very one you choose. [How to choose a country](vpn-countries.md).
 - **Check** has a field for the site and a country, both optional, and one button, **Find**. While it works, the button becomes **Stop** and the card counts the working proxies.
 - **Proxies** lists what was found. The button at the end of a row copies the address. Click the row for the country, speed, whether it hides your address, the sites it works for and the time of the last check.
-- **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](speed-and-cleanliness.md).
+- **Speed and cleanliness** is a button on the page **Internet**, and **Check speed and cleanliness** stands above the list of proxies. The app measures the speed, looks the address up in black lists and checks whether you can be seen. [How to read the answer](speed-and-cleanliness.md). A good result can be shown to others as a picture: [what it tells](speed-and-cleanliness.md#share-the-result).
 - **Gateway** has one switch and one address for your apps. **Sources** switches lists on and off by group.
 - **Tools** shows everything the app can do, by what you want: check, connect, find, automate. Type a word or press a tile, and it [leads to the right place and back](all-tools.md).
+- **Internet** shows only the button, the country, **Speed and cleanliness** and **I have my own proxy**. AI services, the phone and other devices, **Entire computer** and a site that does not open are behind the link **All ways and settings**.
 - Everything else is one step away under **More settings**, on a proxy under **More details**, and in **Find a tool**. **Advanced mode** at the top shows all controls at once. On a phone it is **Settings → Interface** behind the gear.
 
 The tools stand in groups with a name. In **Proxies** these are **Find in the list**, **Filters**, **Save or use the list** and **Reports and comparisons**. In **Gateway**: **Connect an app**, **Change of address and ports**, **What goes through the gateway** and **For administrators and developers**. In **Sources**: **Lists of addresses**, **Your proxies and providers**, **Catalogue of public lists** and **Databases and further tools**.
@@ -1269,6 +1270,10 @@ For a Linux server that you reach over SSH, see [a server without a screen](linu
 
 Open **Internet → Phone and other devices** and choose the device. A console takes the address and the port from the page, and you let it in with one press. Each iPhone gets a code of its own. For a router the app saves a ready file with your own server. [Step by step, and what does not work](other-devices.md)
 
+### Where can I buy a server for a VPN of my own?
+
+You need the smallest server with Ubuntu or Debian and an IPv4 address of its own, about 2 to 7 dollars or euros a month. Open **Internet → All ways and settings → A safe VPN of your own**: there is the key for the order, the field for the address and the button **Set up**. [Sellers, prices, ways to pay and how it differs from free servers](start/buy-own-vpn.md)
+
 ### May I use the program at work, copy it or change it?
 
 Yes, free of charge. The program is under the MIT License, the Android app under the GPL-3.0. **How it works → Licenses** shows whose parts are inside your copy. [What each license allows](licences.md)
@@ -1280,6 +1285,12 @@ A new installation reads all 112 lists that the app can read. 32 of them had no 
 Use **Sources → Suggest a source** in the source checkout. Check the catalog first. Review the counts and submit only a link you have permission to share. If the source already exists, you can enable it for the next collection. [Source formats and submission](source-proposal.md) · [Issue 6](https://github.com/DavidVoitenko/proxy-workbench/issues/6)
 
 Leave the repository field empty for the project’s GitHub page, or [choose a GitHub or Gitea repository](source-proposal.md#send-a-proposal-to-a-different-repository). Opening the draft shares it with the selected host. Submit it yourself after review.
+
+### How can I help the project?
+
+Open **About the project** at the lower end of the side bar, or in Settings of a narrow window. Star the project, tell a friend, say what works for you, suggest an idea, improve a translation or send a list. Everything you post on GitHub is public. Nothing in the app depends on it. [What each button does](about-page.md)
+
+When something fails, **Report a problem** under the message shows a short text without addresses and keys and opens a filled-in form on GitHub.
 
 ### Which changes are available in my version?
 
@@ -1389,11 +1400,15 @@ Paste the lines of the seller as they are, then run `proxy-workbench unblock pro
 
 Mistyped the login? Paste the corrected line. It takes the place of the one that never worked, with its name and your choice. A proxy that has worked before always stays.
 
-With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
+With the automatic choice your own servers and proxies always go first. Servers of strangers help only after you agree to them, and only while none of your own answers. If your own server disappears during a connection or does not answer after a restart, the app asks before a stranger’s one replaces it: [protection from strangers’ servers](strangers-servers.md). If you choose a stranger's server without that agreement, the application asks. A constant server is measured before the application says “Connected”, and no other server takes its place.
 
 ### Progress stalls when I measure speed
 
 Leave the speed URL blank for the first pass. Measure only a small selection against a file you own. In a source checkout, cap both the bytes and total download time, for example `--speedtest-bytes 5000000 --speedtest-timeout 12`. The timer covers the entire download, including slow, continuous transfers. [Speed limits](speed-test.md) · [Issue 33](https://github.com/DavidVoitenko/proxy-workbench/issues/33)
+
+### What is the line with the GitHub address in my files?
+
+Pages for a phone, reports and files with comments can end with one line that says what made them. It tells nothing about you. To turn it off everywhere, open the **Internet** page, then **All ways and settings** → **Phone and other people**, or set `PROXY_WORKBENCH_SIGN=off`. Plain lists of proxies never have it. [Where it appears](project-sign.md)
 
 ### How do I change the terminal language?
 

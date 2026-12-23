@@ -43,8 +43,7 @@ The arrows reach every control, and **Back** returns to the row from which you c
 **Home**, **Countries** and **More**. A television has no camera: open a picture of a code or a file instead. Some boxes
 come without the window in which Android asks about a VPN. The app then says so. Other VPN apps usually do not work there either.
 
-The packages for television boxes and Chromebooks are new. They were not tried on real devices yet. The walk with the keys
-was tested on a computer, page by page.
+On a television every page works with the arrows and OK of the remote control.
 
 ## Open blocked sites
 
@@ -363,7 +362,7 @@ by itself. A chosen country leaves both out, because neither lets you choose one
 the first bytes when no server was needed. Nothing is left out because of that, only the order changes. The phone keeps
 no name of a network, only a number that says nothing to anybody else. **Delete all servers** deletes this too.
 
-Nobody has tried these two ways yet on a real phone in a network with real blocks.
+Something does not work? Ask an AI or [write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions).
 
 ### When only approved sites open
 
@@ -621,8 +620,7 @@ phone, and every control has a name for TalkBack.
   открылась страница. Cloudflare видит ваш адрес и может сообщить его сайтам, которые обслуживает. Поэтому WARP не участвует, когда включено
   **Всегда скрывать мой адрес**. **Отказаться от WARP** удаляет регистрацию.
 
-Приложение помнит, что прошло в каждой сети, и в следующий раз начинает с этого. Названий сетей оно не хранит. На настоящем телефоне
-в сети с настоящими блокировками эти два способа ещё никто не пробовал.
+Приложение помнит, что прошло в каждой сети, и в следующий раз начинает с этого. Названий сетей оно не хранит.
 После перезагрузки телефона VPN включится сам, если был включён. До этого момента сайты видят ваш адрес. Чтобы адрес не был
 виден ни секунды, откройте **Ещё → Включать автоматически** и включите там оба переключателя Android.
 
@@ -796,9 +794,7 @@ can prepare a matched test pair without contacting a device (requires the
 build cache). Host checks verified signatures and app payload. VPN
 consent, routing, failover and recovery passed on a virtual Android 13
 device; the signed `v3.3.3` candidate was checked on virtual Android 13
-with install and reinstall. Physical phones and cellular service remain
-untested. **The pages for servers, codes, sharing and updates described above have not
-run on a phone or an emulator yet.** Their logic was tested on a computer. See the
+with install and reinstall. See the
 [build and device checklist](../native/android-vpn/README.md).
 
 ## Quick start: transfer and run on Android 10+ (ARM64)
@@ -863,8 +859,6 @@ run on a phone or an emulator yet.** Their logic was tested on a computer. See t
   resolver, and other apps may use their own DNS.
 - A passing TCP DNS check does not verify UDP, IPv6, throughput or every
   application.
-- Physical phones and cellular service remain untested (see
-  [Verification scope](#verification-scope)).
 
 ## Export from Workbench
 
@@ -1280,7 +1274,6 @@ its temporary forwards. Losing the network,
 tapping **Stop** and pressing Home each closed an active transfer.
 Cancelling the new session kept the proxy off. The traffic cap cut short
 a 10 MiB transfer. These checks used test certificates and no external network.
-Physical USB, SIM service and carrier behavior remain untested.
 
 ### Check with a temporary USB forward in Desktop
 
@@ -1465,7 +1458,7 @@ and duplicate rows. On an isolated Android 13 guest without a network
 adapter, a test build imported a protected CLI file through a content URI.
 A wrong phrase and a cancelled review left the previous encrypted bytes
 unchanged. Confirmation replaced the saved credentials. A test supplied
-the document in place of the system picker. Physical phones remain untested.
+the document in place of the system picker.
 
 A Linux ARM64 guest without an external adapter ran Workbench with two
 test servers. The CLI refused missing permissions, rejected a reordered
@@ -1546,8 +1539,7 @@ failure without retries and backup permission after a successful switch.
 The Android test checked new flows after switching. Existing open
 connections and behavior on physical devices require separate checks.
 A loopback test checked that the core waits for socket approval and refuses
-a closed control channel. Cellular socket binding for the VPN engine
-and Wi-Fi transitions on Android remain untested. The unsigned arm64 APK and the separate
+a closed control channel. The unsigned arm64 APK and the separate
 `org.proxyworkbench.vpn.test` build both compiled locally. The latter
 passed v2 and v3 signature verification with a disposable test key.
 

@@ -23,13 +23,16 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import gzip
 import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import shutil
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -117,7 +120,8 @@ def cryptography_binaries():
     _ssl and _hashlib use older dylibs with identical names. PyInstaller
     keeps the first dependency per destination, which can even mix the two
     installations. Explicit binaries take precedence over those discoveries.
-    A statically linked wheel needs no override.
+    A statically linked wheel needs no override. The releases have one, see
+    intel_cryptography.py: Homebrew's pair needs the macOS of the build machine.
     """
     names = ('libssl.3.dylib', 'libcrypto.3.dylib')
     directories = set()
@@ -331,6 +335,49 @@ def make_executable(bundle, name):
     return path, True
 
 
+def oldest_system(data):
+    """The macOS from which on a native file runs, as (11, 0, 0). Nothing for any other file.
+
+    A file for several processors answers for the part that asks most.
+    """
+    if data[:4] in (b'\xca\xfe\xba\xbe', b'\xca\xfe\xba\xbf'):
+        count, row = int.from_bytes(data[4:8], 'big'), struct.Struct('>8xQQ8x' if data[3] == 0xbf else '>8xII4x')
+        if not 0 < count < 16:              # A class of Java begins with the same four bytes.
+            return None
+        parts = (row.unpack_from(data, 8 + index * row.size) for index in range(count))
+        return max(oldest_system(data[start:start + size]) or (0,) for start, size in parts)
+    if data[:4] not in (b'\xcf\xfa\xed\xfe', b'\xce\xfa\xed\xfe'):
+        return None
+    place = 32 if data[0] == 0xcf else 28
+    for _ in range(int.from_bytes(data[16:20], 'little')):
+        kind, size = struct.unpack_from('<II', data, place)
+        if kind in (0x24, 0x32):            # LC_VERSION_MIN_MACOSX, and LC_BUILD_VERSION with the platform before it.
+            patch, minor, major = struct.unpack_from('<BBH', data, place + (8 if kind == 0x24 else 12))
+            return major, minor, patch
+        place += size
+    raise BuildError('A native file does not say which macOS it needs.')
+
+
+def verify_system(bundle):
+    """Every native part runs on the oldest macOS that Info.plist promises, also the packed network component."""
+    needs = {}
+    for path in sorted(bundle.rglob('*')):
+        if path.is_file() and not path.is_symlink():
+            data = path.read_bytes()
+            if system := oldest_system(gzip.decompress(data) if path.suffix == '.gz' else data):
+                needs[path.relative_to(bundle).as_posix()] = system
+    if not needs:
+        return needs
+    with (bundle / 'Contents' / 'Info.plist').open('rb') as stream:
+        promise = plistlib.load(stream)['LSMinimumSystemVersion']
+    newer = [f'{name} needs {".".join(map(str, system))}' for name, system in needs.items()
+             if system > tuple(map(int, f'{promise}.0.0'.split('.')[:3]))]
+    if newer:
+        raise BuildError(f'Info.plist promises macOS {promise}, but the app would not start there:\n  ' + '\n  '.join(newer)
+                         + '\nFor OpenSSL on an Intel Mac run packaging/intel_cryptography.py before the build.')
+    return needs
+
+
 def verify_bundle(bundle):
     """Structural checks that do not need a signature: plist, executable, resources.
 
@@ -381,6 +428,10 @@ def verify_bundle(bundle):
         raise BuildError(f'The local explanation helper is missing or redirected: {explanation}')
     if not os.access(explanation, os.X_OK):
         raise BuildError(f'The local explanation helper is not executable: {explanation}')
+    needs = verify_system(bundle)
+    if needs:
+        print(f'{len(needs)} native files, the newest system that one of them needs: macOS '
+              + '.'.join(map(str, max(needs.values()))), flush=True)
     return True
 
 

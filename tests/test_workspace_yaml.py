@@ -263,6 +263,13 @@ class WorkspacePlanYamlCliTests(unittest.TestCase):
             self.assertTrue(err.get('error'), err)
             self.assertNotEqual(err.get('error'), 'invalid_arguments', err)
 
+    def test_a_report_with_russian_words_reaches_a_file_on_windows(self):
+        done = subprocess.run([sys.executable, '-B', '-m', 'proxy_workbench', 'workspace-plan', 'check', EXAMPLE_JSON],
+                              cwd=REPO_ROOT, capture_output=True, timeout=60,
+                              env=dict(os.environ, PYTHONUTF8='0', PYTHONIOENCODING='cp1252'))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertRegex(json.dumps(json.loads(done.stdout.decode('utf-8')), ensure_ascii=False), '[а-я]')
+
     def _assert_plan_refused(self, path: Path, target: Path, extra_leaks: tuple[str, ...] = ()) -> None:
         proc = self._cli('plan', '--yaml', '--data', target, path)
         combined = proc.stdout + proc.stderr

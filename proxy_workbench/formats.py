@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+from .project_sign import comment
+
 # Browsers read at most a handful of fallbacks; a longer PAC list only slows failures down.
 PAC_LIMIT = 10
 CLASH_LIMIT = 200
@@ -26,8 +28,9 @@ def pac(proxies, limit=PAC_LIMIT):
         if len(entries) >= limit:
             break
     value = '; '.join(entries) or 'PROXY 127.0.0.1:9'
-    return ('// Proxy Workbench: best working proxies from the latest check.\n'
+    return ('// Best working proxies from the latest check.\n'
             '// Browsers try them in order. Re-check often: public proxies go away.\n'
+            + comment('//') +
             'function FindProxyForURL(url, host) {\n'
             f'  return {json.dumps(value)};\n'
             '}\n')
@@ -56,8 +59,9 @@ def clash(rows, limit=CLASH_LIMIT, left=None):
         proxies.append({'name': name, 'type': CLASH_TYPES[scheme], 'server': host, 'port': port})
         if len(proxies) >= limit:
             break
-    lines = ['# Proxy Workbench: working proxies from the latest check, fastest picked automatically.',
+    lines = ['# Working proxies from the latest check, fastest picked automatically.',
              *([f'# Left out: {left}. Clash knows HTTP and SOCKS5 proxies only.'] if left else ()),
+             *comment(end='').splitlines(),
              'mixed-port: 7890', 'allow-lan: false', 'mode: rule', 'log-level: warning']
     # JSON flow mappings are valid YAML and need no YAML library.
     if proxies:

@@ -1,9 +1,9 @@
 """Tor as a source of exits: a private client process and local SOCKS nodes.
 
 The application starts a tor that the person already has (a package, Tor
-Browser or the Tor Expert Bundle) and never downloads one. `connect()` records
-the version and the SHA-256 of every program it will run. A later start
-refuses files that have changed until the person connects them again.
+Browser or the Tor Expert Bundle), or the pinned bundle of `tor_bundle`.
+`connect()` records the version and the SHA-256 of every program it will run. A
+later start refuses files that have changed until the person connects them again.
 
     installation = connect(find()[0])
     tor = Tor(installation, folder, bridges=parse_many(text), countries=['de'])
@@ -658,6 +658,12 @@ class Tor:
             if time.monotonic() >= end:
                 raise UnblockError('tor_bootstrap_timeout', state['reason'])
             self._cancel.wait(0.25)
+
+    def answering(self):
+        """The bridges that have answered in this run. One without a fingerprint cannot be told, so it counts too."""
+        rows = self._ask('info', 'entry-guards').get('entry-guards', '')
+        up = {match[1].upper() for match in re.finditer(r'(?m)^\$([0-9A-Fa-f]{40})\S* up\b', rows)}
+        return tuple(item for item in self._bridges if item.fingerprint is None or item.fingerprint in up)
 
     # Exits
 

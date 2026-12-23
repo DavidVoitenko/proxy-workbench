@@ -105,7 +105,7 @@ def matches(config, rule, packet):
     if kind in ('IP-CIDR', 'IP-CIDR6'):
         assert 'no-resolve' in rest
         return address is not None and address in ipaddress.ip_network(value)
-    return {'MATCH': lambda: True, 'DST-PORT': lambda: packet['port'] == int(value),
+    return {'MATCH': lambda: True, 'DST-PORT': lambda: str(packet['port']) in value.split('/'),
             'NETWORK': lambda: packet['network'] == value.lower(),
             'SRC-IP-CIDR': lambda: ipaddress.ip_address(packet['source']) in ipaddress.ip_network(value)}[kind]()
 
@@ -758,8 +758,8 @@ class SingBoxTest(unittest.TestCase):
         package = {'package_name': ['org.telegram.messenger']}
         self.assertEqual(rules[-8:], [
             {'domain_suffix': ['d.example'], 'outbound': 'DIRECT'},
-            dict(listed, port=80, action='reject'), dict(listed, outbound='Open'),
-            dict(package, port=80, action='reject'), dict(package, outbound='Open'),
+            dict(listed, port=list(profile.PLAIN_PORTS), action='reject'), dict(listed, outbound='Open'),
+            dict(package, port=list(profile.PLAIN_PORTS), action='reject'), dict(package, outbound='Open'),
             {'network': 'udp', 'port': 443, 'action': 'reject'}, {'network': 'tcp', 'action': 'sniff'},
             {'network': 'tcp', 'protocol': 'tls', 'outbound': 'DIRECT', 'tls_record_fragment': True}])
         self.assertEqual(config['route']['final'], 'DIRECT')
@@ -1135,10 +1135,11 @@ class LiveTest(Live):
         public = Node.build(tunnel.node().options, 'public', 'public')
         self.start([public], Options(allow_public=True, strategy='manual', mode='blocked', desync_port=bypass.port,
                                      domains=('blocked.example',)))
-        self.assertIsNone(self.get('blocked.example'))
-        self.assertEqual([self.get('blocked.example', 8080), self.get('other.example')],
+        self.assertEqual([self.get('blocked.example', port) for port in (80, 8080, 8081)], [None] * 3)
+        # Any other port may carry encryption, so it stays open. The page of the protection says that.
+        self.assertEqual([self.get('blocked.example', 8888), self.get('other.example')],
                          ['public blocked.example', 'bypass other.example'])
-        self.assertEqual((tunnel.seen, bypass.seen), ([('blocked.example', 8080)], [('other.example', 80)]))
+        self.assertEqual((tunnel.seen, bypass.seen), ([('blocked.example', 8888)], [('other.example', 80)]))
 
     def test_udp_never_leaves_directly_when_the_node_cannot_carry_it(self):
         tunnel, names, (sink, port) = self.add(Socks('tunnel')), self.add(Names()), self.sink()

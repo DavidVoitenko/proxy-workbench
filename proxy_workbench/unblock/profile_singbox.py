@@ -494,7 +494,7 @@ def _rules(route, options, open_tag):
     def tunnel(conditions):
         for match in conditions:
             if guard:
-                rules.append(dict(match, port=80, action='reject'))
+                rules.append(dict(match, port=list(profile.PLAIN_PORTS), action='reject'))
             if match:
                 rules.append(dict(match, outbound=open_tag))
 

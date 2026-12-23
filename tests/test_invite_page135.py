@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 import unittest
 
 from proxy_workbench import vpn_invite_page as invite
+from proxy_workbench.branding import PROJECT_URL
 
 
 class Markup(HTMLParser):
@@ -34,11 +35,13 @@ class InvitePageTests(unittest.TestCase):
         self.assertIn(('meta', {'name': 'referrer', 'content': 'no-referrer'}), self.tags)
         self.assertIn(('meta', {'charset': 'utf-8'}), self.tags)
         resources = [(tag, attrs[attr]) for tag, attrs in self.tags for attr in ('src', 'href') if attr in attrs]
-        self.assertEqual(resources, [('script', '/invite.js'), ('link', '/invite.css')])
+        # The link to the project is not a resource: it loads nothing until somebody clicks it.
+        self.assertEqual([row for row in resources if row[0] != 'a'], [('script', '/invite.js'), ('link', '/invite.css')])
+        self.assertIn([row for row in resources if row[0] == 'a'], ([], [('a', PROJECT_URL)]))
         self.assertFalse(any(attr.startswith('on') or attr == 'style' for _, attrs in self.tags for attr in attrs))
         for marker in ('@import', 'url('):
             self.assertNotIn(marker, self.css)
-        for tag in ('form', 'input', 'textarea', 'iframe', 'img', 'a', 'style'):
+        for tag in ('form', 'input', 'textarea', 'iframe', 'img', 'style'):
             self.assertNotIn(tag, [name for name, _ in self.tags])
 
     def test_initial_controls_and_fixed_bilingual_copy(self):
