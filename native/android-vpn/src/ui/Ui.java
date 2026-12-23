@@ -248,8 +248,9 @@ public final class Ui {
         view.setTextColor(text());
         view.setLineSpacing(0f, 1.25f);
         view.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
-        view.setBreakStrategy(text != null && text.length() <= 220 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
-        view.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        // Balanced lines suit a title. A longer text would become a narrow column with an empty half beside it.
+        view.setBreakStrategy(text != null && text.length() <= 60 ? Layout.BREAK_STRATEGY_BALANCED : Layout.BREAK_STRATEGY_HIGH_QUALITY);
+        // No text alignment here: it would win over every setGravity(CENTER) of a page, as under the signs of the lower bar.
         view.setPadding(0, dp(4), 0, dp(4));
         parent.addView(view, wide(0));
         return view;
