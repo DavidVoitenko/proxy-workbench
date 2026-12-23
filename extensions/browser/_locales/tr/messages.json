@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Tarayıcıyı denetlenmiş ücretsiz proxy'ler, kendi proxy'niz veya yerel Proxy Workbench ağ geçidi üzerinden tek düğmeyle bağlayın."
+  },
+  "connect": {
+    "message": "Bağlan"
+  },
+  "disconnect": {
+    "message": "Bağlantıyı kes"
+  },
+  "searching_short": {
+    "message": "Aranıyor"
+  },
+  "status_off": {
+    "message": "Bağlı değil"
+  },
+  "status_connected": {
+    "message": "Bağlandı"
+  },
+  "status_searching": {
+    "message": "Proxy denetleniyor: $1 / $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Proxy listesi okunuyor..."
+  },
+  "status_failover": {
+    "message": "Proxy durdu, sıradaki denetleniyor ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Çalışan proxy bulunamadı. Proxy kapatıldı."
+  },
+  "err_list_unavailable": {
+    "message": "Proxy listesi GitHub'dan veya yansılarından yüklenemedi. Proxy kapatıldı."
+  },
+  "err_no_candidates": {
+    "message": "Proxy listesi boş. Daha sonra yeniden deneyin."
+  },
+  "err_no_country_candidates": {
+    "message": "Bu ülke için listede proxy yok. En hızlısı seçeneğini deneyin."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Geçerli bir proxy sunucu adresi ve bağlantı noktası girin."
+  },
+  "err_invalid_gateway": {
+    "message": "Geçerli bir yerel ağ geçidi adresi ve bağlantı noktası girin."
+  },
+  "err_proxy_stopped": {
+    "message": "Proxy yanıt vermeyi durdurdu ve kapatıldı."
+  },
+  "err_consent_required": {
+    "message": "Ücretsiz proxy'leri kullanmadan önce uyarıyı okuyup onaylayın."
+  },
+  "warning_stranger": {
+    "message": "Başkasının proxy'si: Yalnızca HTTPS bu proxy üzerinden geçer. Parola girmeyin veya bankanızı açmayın."
+  },
+  "country_label": {
+    "message": "Ülke"
+  },
+  "country_auto": {
+    "message": "En hızlısı"
+  },
+  "country_unverified_note": {
+    "message": "Düz metin listesinde her satırda ülke etiketi yok. En hızlı denetlenmiş kayıtlar kontrol ediliyor."
+  },
+  "source_label": {
+    "message": "Proxy kaynağı"
+  },
+  "source_free": {
+    "message": "Ücretsiz ve denetlenmiş"
+  },
+  "source_own": {
+    "message": "Kendi proxy'niz"
+  },
+  "source_gateway": {
+    "message": "Ağ geçidi"
+  },
+  "mode_label": {
+    "message": "Hangi siteler proxy üzerinden açılsın"
+  },
+  "mode_all": {
+    "message": "Tüm siteler"
+  },
+  "mode_sites": {
+    "message": "Yalnızca listedeki siteler"
+  },
+  "sites_presets_label": {
+    "message": "Hızlı düğmeler"
+  },
+  "sites_custom_label": {
+    "message": "Siteleriniz (her satıra bir alan adı)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Proxy'yi atla"
+  },
+  "bypass_hint": {
+    "message": "Bankalar ve yerel adresler doğrudan açılır. localhost ve özel adres aralıkları her zaman doğrudan açılır."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Proxy satırını yapıştırın (isteğe bağlı)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Protokol"
+  },
+  "own_host": {
+    "message": "Sunucu adresi"
+  },
+  "own_port": {
+    "message": "Bağlantı noktası"
+  },
+  "own_user": {
+    "message": "Kullanıcı adı (isteğe bağlı)"
+  },
+  "own_pass": {
+    "message": "Parola (isteğe bağlı)"
+  },
+  "own_auth_perm": {
+    "message": "Proxy oturum açmaya izin ver"
+  },
+  "own_auth_granted": {
+    "message": "Proxy oturum açma izni etkin."
+  },
+  "gateway_hint": {
+    "message": "Bu bilgisayarda çalışan Proxy Workbench'i kullanır (varsayılan: 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Kaydet"
+  },
+  "saved": {
+    "message": "Kaydedildi"
+  },
+  "refresh_list": {
+    "message": "Listeyi yenile"
+  },
+  "list_meta": {
+    "message": "Listede $1 proxy var",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Ücretsiz proxy'leri kullanmadan önce"
+  },
+  "consent_body": {
+    "message": "Bu sunucuları başkaları işletir. Sunucu sahibi hangi siteleri açtığınızı görebilir ve korunmayan sayfaları okuyabilir. Bu proxy'ler üzerinden parola girmeyin veya bankanızı açmayın."
+  },
+  "consent_https_note": {
+    "message": "Bu uzantı ücretsiz proxy üzerinden yalnızca HTTPS gönderir. Şifresiz http:// sayfaları açık olarak gönderilmek yerine durdurulur."
+  },
+  "consent_accept": {
+    "message": "Anladım, bağlan"
+  },
+  "consent_cancel": {
+    "message": "İptal"
+  },
+  "honest_browser_only": {
+    "message": "Yalnızca bu tarayıcıyı etkiler, bilgisayarın tamamını değil. Sistem VPN'i değildir."
+  },
+  "honest_webrtc_on": {
+    "message": "Bağlıyken proxy kullanılmayan WebRTC UDP trafiği kısıtlanır."
+  },
+  "honest_webrtc_off": {
+    "message": "Tarayıcı bu ayarı engellerse WebRTC gerçek adresinizi gösterebilir."
+  },
+  "honest_nothing_sent": {
+    "message": "Hiçbir şey toplanmaz veya herhangi bir yere gönderilmez."
+  },
+  "theme_toggle_label": {
+    "message": "Tema"
+  },
+  "theme_auto": {
+    "message": "Otomatik"
+  },
+  "theme_dark": {
+    "message": "Koyu"
+  },
+  "theme_light": {
+    "message": "Açık"
+  },
+  "lang_toggle_label": {
+    "message": "Dil"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Ayarlar"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

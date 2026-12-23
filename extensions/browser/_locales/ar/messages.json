@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "زر واحد لتوصيل هذا المتصفح عبر بروكسيات مجانية مفحوصة أو بروكسيك أو بوابة Proxy Workbench المحلية."
+  },
+  "connect": {
+    "message": "اتصال"
+  },
+  "disconnect": {
+    "message": "قطع الاتصال"
+  },
+  "searching_short": {
+    "message": "جارٍ البحث"
+  },
+  "status_off": {
+    "message": "غير متصل"
+  },
+  "status_connected": {
+    "message": "متصل"
+  },
+  "status_searching": {
+    "message": "جارٍ فحص البروكسي $1 من $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "جارٍ قراءة قائمة البروكسيات…"
+  },
+  "status_failover": {
+    "message": "توقف البروكسي، جارٍ فحص التالي ($1 من $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "لم يُعثر على بروكسي يعمل. أُوقف البروكسي."
+  },
+  "err_list_unavailable": {
+    "message": "تعذّر تحميل قائمة البروكسيات من GitHub أو مراياها. أُوقف البروكسي."
+  },
+  "err_no_candidates": {
+    "message": "قائمة البروكسيات فارغة. حاول لاحقًا."
+  },
+  "err_no_country_candidates": {
+    "message": "لا توجد بروكسيات مدرجة لهذا البلد الآن. اختر الأسرع."
+  },
+  "err_invalid_own_proxy": {
+    "message": "أدخل عنوان البروكسي ومنفذه بشكل صحيح."
+  },
+  "err_invalid_gateway": {
+    "message": "أدخل عنوان البوابة المحلية ومنفذها بشكل صحيح."
+  },
+  "err_proxy_stopped": {
+    "message": "توقف البروكسي عن الاستجابة وأُوقف."
+  },
+  "err_consent_required": {
+    "message": "اقرأ التحذير ووافق عليه قبل استخدام البروكسيات المجانية."
+  },
+  "warning_stranger": {
+    "message": "بروكسي لشخص غريب: يمر عبره HTTPS فقط. لا تُدخل كلمات المرور ولا تفتح موقع مصرفك."
+  },
+  "country_label": {
+    "message": "البلد"
+  },
+  "country_auto": {
+    "message": "الأسرع"
+  },
+  "country_unverified_note": {
+    "message": "لا تحدد القائمة النصية بلدًا لكل سطر. جارٍ فحص أسرع الخوادم المفحوصة."
+  },
+  "source_label": {
+    "message": "مصدر البروكسي"
+  },
+  "source_free": {
+    "message": "مجاني مفحوص"
+  },
+  "source_own": {
+    "message": "بروكسي خاص بي"
+  },
+  "source_gateway": {
+    "message": "البوابة"
+  },
+  "mode_label": {
+    "message": "المواقع التي تمر عبر البروكسي"
+  },
+  "mode_all": {
+    "message": "كل المواقع"
+  },
+  "mode_sites": {
+    "message": "المواقع المدرجة فقط"
+  },
+  "sites_presets_label": {
+    "message": "أزرار سريعة"
+  },
+  "sites_custom_label": {
+    "message": "مواقعك (نطاق واحد في كل سطر)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "تجاوز البروكسي"
+  },
+  "bypass_hint": {
+    "message": "تتصل المصارف والعناوين المحلية مباشرةً. يتصل المضيف المحلي والنطاقات الخاصة مباشرةً دائمًا."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "ألصق سطر البروكسي (اختياري)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "البروتوكول"
+  },
+  "own_host": {
+    "message": "المضيف"
+  },
+  "own_port": {
+    "message": "المنفذ"
+  },
+  "own_user": {
+    "message": "اسم المستخدم (اختياري)"
+  },
+  "own_pass": {
+    "message": "كلمة المرور (اختياري)"
+  },
+  "own_auth_perm": {
+    "message": "السماح بتسجيل الدخول إلى البروكسي"
+  },
+  "own_auth_granted": {
+    "message": "إذن تسجيل الدخول إلى البروكسي مفعّل."
+  },
+  "gateway_hint": {
+    "message": "يستخدم Proxy Workbench على هذا الكمبيوتر (الافتراضي 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "حفظ"
+  },
+  "saved": {
+    "message": "تم الحفظ"
+  },
+  "refresh_list": {
+    "message": "تحديث القائمة"
+  },
+  "list_meta": {
+    "message": "القائمة: $1 بروكسي",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "قبل استخدام البروكسيات المجانية"
+  },
+  "consent_body": {
+    "message": "يشغّل هذه الخوادم أشخاص غرباء. يرى المالك المواقع التي تفتحها ويمكنه قراءة الصفحات غير المحمية. لا تُدخل كلمات المرور ولا تفتح موقع مصرفك عبرها."
+  },
+  "consent_https_note": {
+    "message": "يمرّر هذا الامتداد HTTPS فقط عبر البروكسي المجاني. تُوقف صفحات http:// العادية ولا تُرسل مكشوفة."
+  },
+  "consent_accept": {
+    "message": "فهمت، اتصل"
+  },
+  "consent_cancel": {
+    "message": "إلغاء"
+  },
+  "honest_browser_only": {
+    "message": "يغيّر هذا المتصفح فقط، لا الكمبيوتر كله. ليس VPN للنظام."
+  },
+  "honest_webrtc_on": {
+    "message": "يُحدّ WebRTC من UDP الذي لا يمر عبر البروكسي أثناء الاتصال."
+  },
+  "honest_webrtc_off": {
+    "message": "قد يكشف WebRTC عنوانك الحقيقي إذا منع المتصفح هذا الإعداد."
+  },
+  "honest_nothing_sent": {
+    "message": "لا يُجمع أي شيء ولا يُرسل إلى أي جهة."
+  },
+  "theme_toggle_label": {
+    "message": "المظهر"
+  },
+  "theme_auto": {
+    "message": "تلقائي"
+  },
+  "theme_dark": {
+    "message": "داكن"
+  },
+  "theme_light": {
+    "message": "فاتح"
+  },
+  "lang_toggle_label": {
+    "message": "اللغة"
+  },
+  "latency_ms": {
+    "message": "$1 مللي ثانية",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "الإعدادات"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

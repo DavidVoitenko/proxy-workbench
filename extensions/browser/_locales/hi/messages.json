@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "जाँचे गए मुफ़्त प्रॉक्सी, अपने प्रॉक्सी या स्थानीय Proxy Workbench गेटवे से ब्राउज़र जोड़ें।"
+  },
+  "connect": {
+    "message": "जोड़ें"
+  },
+  "disconnect": {
+    "message": "डिस्कनेक्ट करें"
+  },
+  "searching_short": {
+    "message": "खोज रहे हैं"
+  },
+  "status_off": {
+    "message": "कनेक्शन नहीं है"
+  },
+  "status_connected": {
+    "message": "कनेक्ट है"
+  },
+  "status_searching": {
+    "message": "$2 में से प्रॉक्सी $1 जाँच रहे हैं",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "प्रॉक्सी सूची पढ़ रहे हैं"
+  },
+  "status_failover": {
+    "message": "प्रॉक्सी बंद, अगला जाँच रहे हैं ($1/$2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "काम का प्रॉक्सी नहीं मिला। प्रॉक्सी बंद है।"
+  },
+  "err_list_unavailable": {
+    "message": "GitHub या उसके मिरर से प्रॉक्सी सूची नहीं मिली। प्रॉक्सी बंद है।"
+  },
+  "err_no_candidates": {
+    "message": "प्रॉक्सी सूची खाली है। बाद में कोशिश करें।"
+  },
+  "err_no_country_candidates": {
+    "message": "इस देश के लिए अभी कोई प्रॉक्सी नहीं है। सबसे तेज़ चुनें।"
+  },
+  "err_invalid_own_proxy": {
+    "message": "प्रॉक्सी का सही पता और पोर्ट डालें।"
+  },
+  "err_invalid_gateway": {
+    "message": "स्थानीय गेटवे का सही पता और पोर्ट डालें।"
+  },
+  "err_proxy_stopped": {
+    "message": "प्रॉक्सी ने जवाब देना बंद किया और बंद कर दिया गया।"
+  },
+  "err_consent_required": {
+    "message": "मुफ़्त प्रॉक्सी इस्तेमाल करने से पहले चेतावनी पढ़कर पुष्टि करें।"
+  },
+  "warning_stranger": {
+    "message": "अनजान व्यक्ति का प्रॉक्सी: इससे सिर्फ़ HTTPS जाता है। पासवर्ड न डालें और बैंक न खोलें।"
+  },
+  "country_label": {
+    "message": "देश"
+  },
+  "country_auto": {
+    "message": "सबसे तेज़"
+  },
+  "country_unverified_note": {
+    "message": "साधारण सूची में हर पंक्ति के साथ देश नहीं दिया है। जाँची हुई सबसे तेज़ प्रविष्टियाँ जाँच रहे हैं।"
+  },
+  "source_label": {
+    "message": "प्रॉक्सी का स्रोत"
+  },
+  "source_free": {
+    "message": "जाँचे गए मुफ़्त"
+  },
+  "source_own": {
+    "message": "मेरा प्रॉक्सी"
+  },
+  "source_gateway": {
+    "message": "गेटवे"
+  },
+  "mode_label": {
+    "message": "किन साइटों पर प्रॉक्सी इस्तेमाल हो"
+  },
+  "mode_all": {
+    "message": "सभी साइटें"
+  },
+  "mode_sites": {
+    "message": "सिर्फ़ सूची वाली साइटें"
+  },
+  "sites_presets_label": {
+    "message": "झटपट बटन"
+  },
+  "sites_custom_label": {
+    "message": "आपकी साइटें (हर पंक्ति में एक डोमेन)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "प्रॉक्सी छोड़ें"
+  },
+  "bypass_hint": {
+    "message": "बैंक और स्थानीय पते सीधे खुलते हैं। localhost और निजी रेंज हमेशा सीधे खुलती हैं।"
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "प्रॉक्सी लाइन चिपकाएँ (वैकल्पिक)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "प्रोटोकॉल"
+  },
+  "own_host": {
+    "message": "पता"
+  },
+  "own_port": {
+    "message": "पोर्ट"
+  },
+  "own_user": {
+    "message": "उपयोगकर्ता नाम (वैकल्पिक)"
+  },
+  "own_pass": {
+    "message": "पासवर्ड (वैकल्पिक)"
+  },
+  "own_auth_perm": {
+    "message": "प्रॉक्सी में प्रवेश की अनुमति दें"
+  },
+  "own_auth_granted": {
+    "message": "प्रॉक्सी में प्रवेश की अनुमति चालू है।"
+  },
+  "gateway_hint": {
+    "message": "इस कंप्यूटर पर चल रहे Proxy Workbench का इस्तेमाल करता है (डिफ़ॉल्ट 127.0.0.1:8899)।"
+  },
+  "save": {
+    "message": "सेव करें"
+  },
+  "saved": {
+    "message": "सेव हो गया"
+  },
+  "refresh_list": {
+    "message": "सूची ताज़ा करें"
+  },
+  "list_meta": {
+    "message": "सूची में $1 प्रॉक्सी",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "मुफ़्त प्रॉक्सी इस्तेमाल करने से पहले"
+  },
+  "consent_body": {
+    "message": "ये सर्वर अनजान लोग चलाते हैं। मालिक देख सकता है कि आप कौन-सी साइटें खोलते हैं और बिना सुरक्षा वाले पेज पढ़ सकता है। इनके ज़रिए पासवर्ड न डालें और बैंक न खोलें।"
+  },
+  "consent_https_note": {
+    "message": "यह एक्सटेंशन मुफ़्त प्रॉक्सी से सिर्फ़ HTTPS भेजता है। साधारण http:// पेज खुले रूप में भेजने के बजाय रोक दिए जाते हैं।"
+  },
+  "consent_accept": {
+    "message": "समझ गए, जोड़ें"
+  },
+  "consent_cancel": {
+    "message": "रद्द करें"
+  },
+  "honest_browser_only": {
+    "message": "बदलाव सिर्फ़ इस ब्राउज़र में होता है, पूरे कंप्यूटर में नहीं। यह सिस्टम VPN नहीं है।"
+  },
+  "honest_webrtc_on": {
+    "message": "कनेक्ट रहने पर WebRTC का प्रॉक्सी से न जाने वाला UDP सीमित रहता है।"
+  },
+  "honest_webrtc_off": {
+    "message": "अगर ब्राउज़र यह सेटिंग रोकता है, तो WebRTC आपका असली पता दिखा सकता है।"
+  },
+  "honest_nothing_sent": {
+    "message": "कुछ भी इकट्ठा करके कहीं नहीं भेजा जाता।"
+  },
+  "theme_toggle_label": {
+    "message": "थीम"
+  },
+  "theme_auto": {
+    "message": "अपने आप"
+  },
+  "theme_dark": {
+    "message": "गहरी"
+  },
+  "theme_light": {
+    "message": "हल्की"
+  },
+  "lang_toggle_label": {
+    "message": "भाषा"
+  },
+  "latency_ms": {
+    "message": "$1 मिलीसेकंड",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "सेटिंग"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

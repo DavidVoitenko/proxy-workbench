@@ -68,23 +68,31 @@
 
   const el = (id) => document.getElementById(id);
 
-  function detectLang(pref) {
-    if (pref === 'ru' || pref === 'en') return pref;
-    let uiLang = 'en';
+  function getBrowserLang() {
     try {
       if (ext.i18n && typeof ext.i18n.getUILanguage === 'function') {
-        uiLang = ext.i18n.getUILanguage() || 'en';
-      } else if (navigator.language) {
-        uiLang = navigator.language;
+        const ui = ext.i18n.getUILanguage();
+        if (ui) return ui;
       }
     } catch (_) {
-      uiLang = 'en';
+      // Fall back to navigator.language below.
     }
-    return uiLang.toLowerCase().startsWith('ru') ? 'ru' : 'en';
+    if (typeof navigator !== 'undefined' && navigator.language) {
+      return navigator.language;
+    }
+    return 'en';
+  }
+
+  function detectLang(pref) {
+    return C.resolveLang(pref, getBrowserLang());
+  }
+
+  function fmtNum(value) {
+    return C.formatNumber(value, activeLang);
   }
 
   async function loadCatalog(lang) {
-    const code = lang === 'ru' ? 'ru' : 'en';
+    const code = C.normalizeLangPref(lang) === 'auto' ? 'en' : C.normalizeLangPref(lang);
     if (localeCache[code]) {
       catalog = localeCache[code];
       activeLang = code;
@@ -115,7 +123,7 @@
     let text = Object.prototype.hasOwnProperty.call(catalog, key) ? catalog[key] : (FALLBACK_EN[key] || key);
     if (Array.isArray(subs)) {
       subs.forEach((value, idx) => {
-        text = text.replace(`$${idx + 1}`, String(value));
+        text = text.replace(`$${idx + 1}`, () => String(value));
       });
     }
     return text;
@@ -161,11 +169,142 @@
     }
   }
 
-  function renderStrings() {
-    document.documentElement.lang = activeLang;
-    el('lang-btn').textContent = activeLang.toUpperCase();
-    el('lang-btn').setAttribute('aria-label', t('lang_toggle_label'));
+  function getLangPref() {
+    return C.normalizeLangPref(draftSettings.lang);
+  }
 
+  function getCurrentLangOptionLabel() {
+    const pref = getLangPref();
+    if (pref === 'auto') {
+      const detected = C.resolveLang('auto', getBrowserLang());
+      return `${t('theme_auto')} (${C.getLangOption(detected).label})`;
+    }
+    return C.getLangOption(pref).label;
+  }
+
+  function renderLangMenu() {
+    const menu = el('lang-menu');
+    if (!menu) return;
+    menu.textContent = '';
+    menu.setAttribute('aria-label', t('lang_toggle_label'));
+
+    const pref = getLangPref();
+    const detected = C.resolveLang('auto', getBrowserLang());
+
+    function makeItem(value, labelText, itemLang, itemDir) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lang-menu-item';
+      btn.setAttribute('role', 'menuitemradio');
+      btn.setAttribute('aria-checked', pref === value ? 'true' : 'false');
+      btn.dataset.lang = value;
+      btn.tabIndex = -1;
+
+      const labelSpan = document.createElement('span');
+      labelSpan.className = 'lang-menu-item-label';
+      if (itemLang) labelSpan.lang = itemLang;
+      if (itemDir) labelSpan.dir = itemDir;
+      labelSpan.textContent = labelText;
+
+      const checkSpan = document.createElement('span');
+      checkSpan.className = 'lang-menu-check';
+      checkSpan.setAttribute('aria-hidden', 'true');
+      checkSpan.textContent = '\u2713';
+
+      btn.appendChild(labelSpan);
+      btn.appendChild(checkSpan);
+      btn.addEventListener('click', () => {
+        selectLangPref(value);
+      });
+      return btn;
+    }
+
+    const autoLabel = `${t('theme_auto')} (${C.getLangOption(detected).label})`;
+    menu.appendChild(makeItem('auto', autoLabel, C.toBcp47Lang(activeLang), C.isRtlLang(activeLang) ? 'rtl' : 'ltr'));
+
+    const sep = document.createElement('div');
+    sep.className = 'lang-menu-sep';
+    sep.setAttribute('role', 'separator');
+    menu.appendChild(sep);
+
+    for (const opt of C.LANG_OPTIONS) {
+      menu.appendChild(makeItem(
+        opt.code,
+        opt.label,
+        C.toBcp47Lang(opt.code),
+        C.isRtlLang(opt.code) ? 'rtl' : 'ltr'
+      ));
+    }
+  }
+
+  function getLangMenuItems() {
+    const menu = el('lang-menu');
+    if (!menu) return [];
+    return Array.from(menu.querySelectorAll('[role="menuitemradio"]'));
+  }
+
+  function isLangMenuOpen() {
+    const menu = el('lang-menu');
+    return Boolean(menu && !menu.hidden);
+  }
+
+  function openLangMenu(focusMode) {
+    const menu = el('lang-menu');
+    const btn = el('lang-btn');
+    if (!menu || !btn) return;
+    renderLangMenu();
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    const items = getLangMenuItems();
+    if (!items.length) return;
+    let target = items.find((item) => item.getAttribute('aria-checked') === 'true') || items[0];
+    if (focusMode === 'first') target = items[0];
+    else if (focusMode === 'last') target = items[items.length - 1];
+    target.focus();
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function closeLangMenu(restoreFocus) {
+    const menu = el('lang-menu');
+    const btn = el('lang-btn');
+    if (!menu || !btn) return;
+    if (menu.hidden) return;
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) btn.focus();
+  }
+
+  async function selectLangPref(pref) {
+    const normalized = C.normalizeLangPref(pref);
+    draftSettings.lang = normalized;
+    const nextLang = C.resolveLang(normalized, getBrowserLang());
+    await loadCatalog(nextLang);
+    renderStrings();
+    if (snapshot && snapshot.state) renderState(snapshot.state);
+    closeLangMenu(true);
+    send({ action: 'saveSettings', settings: { lang: normalized } });
+  }
+
+  function renderStrings() {
+    const bcp47 = C.toBcp47Lang(activeLang);
+    const dir = C.isRtlLang(activeLang) ? 'rtl' : 'ltr';
+    document.documentElement.lang = bcp47;
+    document.documentElement.dir = dir;
+    document.title = t('popup_title');
+
+    const langText = el('lang-btn-text');
+    if (langText) {
+      langText.textContent = C.getLangOption(activeLang).shortLabel;
+    }
+    const langBtn = el('lang-btn');
+    langBtn.setAttribute('aria-label', `${t('lang_toggle_label')}: ${getCurrentLangOptionLabel()}`);
+    renderLangMenu();
+
+    const sourceCard = el('source-card');
+    if (sourceCard) sourceCard.setAttribute('aria-label', t('source_label'));
+    el('source-group').setAttribute('aria-label', t('source_label'));
     el('src-free').textContent = t('source_free');
     el('src-own').textContent = t('source_own');
     el('src-gateway').textContent = t('source_gateway');
@@ -173,6 +312,7 @@
     el('refresh-btn').textContent = t('refresh_list');
 
     el('own-paste-label').textContent = t('own_paste_label');
+    el('own-paste').placeholder = t('own_paste_placeholder');
     el('own-scheme-label').textContent = t('own_scheme');
     el('own-port-label').textContent = t('own_port');
     el('own-host-label').textContent = t('own_host');
@@ -188,8 +328,10 @@
     el('mode-sites').textContent = t('mode_sites');
     el('presets-label').textContent = t('sites_presets_label');
     el('custom-sites-label').textContent = t('sites_custom_label');
+    el('custom-sites').placeholder = t('sites_custom_placeholder');
     el('bypass-label').textContent = t('bypass_label');
     el('bypass-hint').textContent = t('bypass_hint');
+    el('bypass-sites').placeholder = t('bypass_placeholder');
     el('save-btn').textContent = t('save');
     el('saved-badge').textContent = t('saved');
 
@@ -212,6 +354,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'preset-btn';
+      btn.dir = 'ltr';
       btn.textContent = preset.label;
       btn.dataset.preset = preset.id;
       btn.setAttribute('aria-pressed', active.has(preset.id) ? 'true' : 'false');
@@ -235,14 +378,15 @@
     autoOpt.textContent = t('country_auto');
     select.appendChild(autoOpt);
 
+    const bcp47 = C.toBcp47Lang(activeLang);
     const countries = (state && state.countries) || {};
     const codes = Object.keys(countries).sort((a, b) => {
-      return C.getCountryName(a, activeLang).localeCompare(C.getCountryName(b, activeLang), activeLang);
+      return C.getCountryName(a, activeLang).localeCompare(C.getCountryName(b, activeLang), bcp47);
     });
     for (const code of codes) {
       const opt = document.createElement('option');
       opt.value = code;
-      opt.textContent = `${C.getCountryName(code, activeLang)} (${countries[code]})`;
+      opt.textContent = `${C.getCountryName(code, activeLang)} (${fmtNum(countries[code])})`;
       select.appendChild(opt);
     }
     select.value = Array.from(select.options).some((o) => o.value === currentValue) ? currentValue : 'auto';
@@ -337,7 +481,7 @@
         parts.push(C.getCountryName(state.currentProxy.country, activeLang));
       }
       if (state.latencyMs) {
-        parts.push(t('latency_ms', [state.latencyMs]));
+        parts.push(t('latency_ms', [fmtNum(state.latencyMs)]));
       }
       detail.textContent = parts.join(' · ');
       if (state.currentProxy && state.currentProxy.address) {
@@ -356,8 +500,8 @@
       title.textContent = t('searching_short');
       if (state.total > 0 && state.attempt > 0) {
         detail.textContent = state.failover
-          ? t('status_failover', [state.attempt, state.total])
-          : t('status_searching', [state.attempt, state.total]);
+          ? t('status_failover', [fmtNum(state.attempt), fmtNum(state.total)])
+          : t('status_searching', [fmtNum(state.attempt), fmtNum(state.total)]);
         const frac = Math.min(1, Math.max(0.08, state.attempt / state.total));
         arc.style.strokeDashoffset = String((RING_CIRCUMFERENCE * (1 - frac)).toFixed(2));
       } else {
@@ -402,7 +546,7 @@
     countryNote.hidden = !(state.countryUnverified && (state.status === 'searching' || state.status === 'connected'));
 
     el('honest-webrtc').textContent = state.webrtcProtected ? t('honest_webrtc_on') : t('honest_webrtc_off');
-    el('list-meta').textContent = state.listCount > 0 ? t('list_meta', [state.listCount]) : '';
+    el('list-meta').textContent = state.listCount > 0 ? t('list_meta', [fmtNum(state.listCount)]) : '';
     renderCountries(state);
 
     if (state.status === 'searching') {
@@ -549,13 +693,57 @@
       }
     });
 
-    el('lang-btn').addEventListener('click', async () => {
-      const nextLang = activeLang === 'ru' ? 'en' : 'ru';
-      draftSettings.lang = nextLang;
-      await loadCatalog(nextLang);
-      renderStrings();
-      if (snapshot && snapshot.state) renderState(snapshot.state);
-      send({ action: 'saveSettings', settings: { lang: nextLang } });
+    el('lang-btn').addEventListener('click', () => {
+      if (isLangMenuOpen()) {
+        closeLangMenu(false);
+      } else {
+        openLangMenu('selected');
+      }
+    });
+
+    el('lang-btn').addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        openLangMenu('selected');
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        openLangMenu('last');
+      }
+    });
+
+    el('lang-menu').addEventListener('keydown', (e) => {
+      const items = getLangMenuItems();
+      if (!items.length) return;
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = idx === -1 ? 0 : (idx + 1) % items.length;
+        items[next].focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = idx === -1 ? items.length - 1 : (idx - 1 + items.length) % items.length;
+        items[prev].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        closeLangMenu(true);
+      } else if (e.key === 'Tab') {
+        closeLangMenu(false);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!isLangMenuOpen()) return;
+      const picker = el('lang-picker');
+      if (picker && !picker.contains(e.target)) {
+        closeLangMenu(false);
+      }
     });
 
     el('theme-btn').addEventListener('click', () => {

@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Một nút để kết nối trình duyệt qua proxy miễn phí đã kiểm tra, proxy riêng hoặc cổng Proxy Workbench trên máy."
+  },
+  "connect": {
+    "message": "Kết nối"
+  },
+  "disconnect": {
+    "message": "Ngắt kết nối"
+  },
+  "searching_short": {
+    "message": "Đang tìm"
+  },
+  "status_off": {
+    "message": "Chưa kết nối"
+  },
+  "status_connected": {
+    "message": "Đã kết nối"
+  },
+  "status_searching": {
+    "message": "Đang kiểm tra proxy $1/$2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Đang đọc danh sách proxy..."
+  },
+  "status_failover": {
+    "message": "Proxy ngừng hoạt động, đang kiểm tra proxy tiếp theo ($1/$2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Không tìm thấy proxy hoạt động. Proxy đã tắt."
+  },
+  "err_list_unavailable": {
+    "message": "Không tải được danh sách proxy từ GitHub hoặc máy chủ dự phòng. Proxy đã tắt."
+  },
+  "err_no_candidates": {
+    "message": "Danh sách proxy trống. Hãy thử lại sau."
+  },
+  "err_no_country_candidates": {
+    "message": "Hiện không có proxy cho quốc gia này. Hãy chọn Nhanh nhất."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Nhập máy chủ proxy và cổng hợp lệ."
+  },
+  "err_invalid_gateway": {
+    "message": "Nhập địa chỉ máy chủ cổng nội bộ và số cổng hợp lệ."
+  },
+  "err_proxy_stopped": {
+    "message": "Proxy ngừng phản hồi và đã tắt."
+  },
+  "err_consent_required": {
+    "message": "Đọc và xác nhận cảnh báo trước khi dùng proxy miễn phí."
+  },
+  "warning_stranger": {
+    "message": "Proxy của người lạ: chỉ HTTPS đi qua proxy. Đừng nhập mật khẩu hoặc mở trang ngân hàng."
+  },
+  "country_label": {
+    "message": "Quốc gia"
+  },
+  "country_auto": {
+    "message": "Nhanh nhất"
+  },
+  "country_unverified_note": {
+    "message": "Danh sách văn bản không ghi quốc gia ở từng dòng. Đang kiểm tra các mục nhanh nhất đã xác minh."
+  },
+  "source_label": {
+    "message": "Nguồn proxy"
+  },
+  "source_free": {
+    "message": "Miễn phí, đã kiểm tra"
+  },
+  "source_own": {
+    "message": "Proxy của tôi"
+  },
+  "source_gateway": {
+    "message": "Cổng"
+  },
+  "mode_label": {
+    "message": "Trang web nào đi qua proxy"
+  },
+  "mode_all": {
+    "message": "Mọi trang web"
+  },
+  "mode_sites": {
+    "message": "Chỉ trang web trong danh sách"
+  },
+  "sites_presets_label": {
+    "message": "Nút nhanh"
+  },
+  "sites_custom_label": {
+    "message": "Trang web của bạn (mỗi dòng một tên miền)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Không dùng proxy"
+  },
+  "bypass_hint": {
+    "message": "Ngân hàng và địa chỉ nội bộ kết nối trực tiếp. localhost và dải địa chỉ riêng luôn kết nối trực tiếp."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Dán dòng proxy (không bắt buộc)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Giao thức"
+  },
+  "own_host": {
+    "message": "Máy chủ"
+  },
+  "own_port": {
+    "message": "Cổng"
+  },
+  "own_user": {
+    "message": "Tên đăng nhập (không bắt buộc)"
+  },
+  "own_pass": {
+    "message": "Mật khẩu (không bắt buộc)"
+  },
+  "own_auth_perm": {
+    "message": "Cho phép đăng nhập proxy"
+  },
+  "own_auth_granted": {
+    "message": "Đã cho phép đăng nhập proxy."
+  },
+  "gateway_hint": {
+    "message": "Dùng Proxy Workbench đang chạy trên máy này (mặc định 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Lưu"
+  },
+  "saved": {
+    "message": "Đã lưu"
+  },
+  "refresh_list": {
+    "message": "Tải lại danh sách"
+  },
+  "list_meta": {
+    "message": "Danh sách: $1 proxy",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Trước khi dùng proxy miễn phí"
+  },
+  "consent_body": {
+    "message": "Người lạ vận hành các máy chủ này. Chủ máy chủ thấy bạn mở trang web nào và có thể đọc các trang không được bảo vệ. Đừng nhập mật khẩu hoặc mở trang ngân hàng qua proxy."
+  },
+  "consent_https_note": {
+    "message": "Tiện ích chỉ gửi HTTPS qua proxy miễn phí. Trang http:// thông thường sẽ bị chặn, không gửi dưới dạng không mã hóa."
+  },
+  "consent_accept": {
+    "message": "Đã hiểu, kết nối"
+  },
+  "consent_cancel": {
+    "message": "Hủy"
+  },
+  "honest_browser_only": {
+    "message": "Chỉ thay đổi trình duyệt này, không ảnh hưởng cả máy tính. Đây không phải VPN hệ thống."
+  },
+  "honest_webrtc_on": {
+    "message": "UDP của WebRTC không qua proxy bị hạn chế khi đang kết nối."
+  },
+  "honest_webrtc_off": {
+    "message": "WebRTC vẫn có thể để lộ địa chỉ thật nếu trình duyệt chặn cài đặt này."
+  },
+  "honest_nothing_sent": {
+    "message": "Không thu thập hay gửi dữ liệu đi đâu."
+  },
+  "theme_toggle_label": {
+    "message": "Giao diện"
+  },
+  "theme_auto": {
+    "message": "Tự động"
+  },
+  "theme_dark": {
+    "message": "Tối"
+  },
+  "theme_light": {
+    "message": "Sáng"
+  },
+  "lang_toggle_label": {
+    "message": "Ngôn ngữ"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Cài đặt"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

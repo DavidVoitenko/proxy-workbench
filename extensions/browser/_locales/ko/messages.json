@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "확인된 무료 프록시, 내 프록시 또는 로컬 Proxy Workbench 게이트웨이를 통해 브라우저를 연결하는 버튼 하나"
+  },
+  "connect": {
+    "message": "연결"
+  },
+  "disconnect": {
+    "message": "연결 끊기"
+  },
+  "searching_short": {
+    "message": "검색 중"
+  },
+  "status_off": {
+    "message": "연결 안 됨"
+  },
+  "status_connected": {
+    "message": "연결됨"
+  },
+  "status_searching": {
+    "message": "프록시 $1/$2 확인 중",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "프록시 목록 읽는 중..."
+  },
+  "status_failover": {
+    "message": "프록시 응답 없음, 다음 프록시 확인 중 ($1/$2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "작동하는 프록시가 없어요. 프록시를 껐어요."
+  },
+  "err_list_unavailable": {
+    "message": "GitHub 또는 미러에서 프록시 목록을 불러오지 못했어요. 프록시를 껐어요."
+  },
+  "err_no_candidates": {
+    "message": "프록시 목록이 비어 있어요. 나중에 다시 시도하세요."
+  },
+  "err_no_country_candidates": {
+    "message": "현재 이 국가의 프록시가 목록에 없어요. 가장 빠른 프록시를 선택하세요."
+  },
+  "err_invalid_own_proxy": {
+    "message": "올바른 프록시 호스트와 포트를 입력하세요."
+  },
+  "err_invalid_gateway": {
+    "message": "올바른 로컬 게이트웨이 호스트와 포트를 입력하세요."
+  },
+  "err_proxy_stopped": {
+    "message": "프록시가 응답하지 않아 껐어요."
+  },
+  "err_consent_required": {
+    "message": "무료 프록시를 사용하기 전에 안내를 읽고 확인하세요."
+  },
+  "warning_stranger": {
+    "message": "모르는 사람의 프록시예요. HTTPS만 이 프록시를 거쳐요. 비밀번호를 입력하거나 은행 사이트를 열지 마세요."
+  },
+  "country_label": {
+    "message": "국가"
+  },
+  "country_auto": {
+    "message": "가장 빠른 프록시"
+  },
+  "country_unverified_note": {
+    "message": "일반 텍스트 목록에는 각 줄마다 국가 표시가 없어요. 확인된 항목 중 가장 빠른 프록시를 확인해요."
+  },
+  "source_label": {
+    "message": "프록시 출처"
+  },
+  "source_free": {
+    "message": "확인된 무료 프록시"
+  },
+  "source_own": {
+    "message": "내 프록시"
+  },
+  "source_gateway": {
+    "message": "게이트웨이"
+  },
+  "mode_label": {
+    "message": "프록시를 사용할 사이트"
+  },
+  "mode_all": {
+    "message": "모든 사이트"
+  },
+  "mode_sites": {
+    "message": "목록에 있는 사이트만"
+  },
+  "sites_presets_label": {
+    "message": "빠른 선택"
+  },
+  "sites_custom_label": {
+    "message": "내 사이트 (한 줄에 도메인 하나)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "프록시 우회"
+  },
+  "bypass_hint": {
+    "message": "은행과 로컬 주소는 직접 연결돼요. localhost와 사설 주소 범위는 항상 직접 연결돼요."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "프록시 주소 붙여넣기 (선택)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "프로토콜"
+  },
+  "own_host": {
+    "message": "주소"
+  },
+  "own_port": {
+    "message": "포트"
+  },
+  "own_user": {
+    "message": "로그인 (선택)"
+  },
+  "own_pass": {
+    "message": "비밀번호 (선택)"
+  },
+  "own_auth_perm": {
+    "message": "프록시 로그인 허용"
+  },
+  "own_auth_granted": {
+    "message": "프록시 로그인이 허용됐어요."
+  },
+  "gateway_hint": {
+    "message": "이 컴퓨터에서 실행 중인 Proxy Workbench를 사용해요 (기본값 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "저장"
+  },
+  "saved": {
+    "message": "저장됨"
+  },
+  "refresh_list": {
+    "message": "목록 새로고침"
+  },
+  "list_meta": {
+    "message": "목록: 프록시 $1개",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "무료 프록시 사용 전"
+  },
+  "consent_body": {
+    "message": "이 서버들은 모르는 사람들이 운영해요. 운영자는 어떤 사이트를 여는지 볼 수 있고, 보호되지 않은 페이지를 읽을 수 있어요. 이 프록시로 비밀번호를 입력하거나 은행 사이트를 열지 마세요."
+  },
+  "consent_https_note": {
+    "message": "이 확장 프로그램은 무료 프록시를 통해 HTTPS만 전송해요. 일반 http:// 페이지는 암호화되지 않은 채 전송하지 않고 차단해요."
+  },
+  "consent_accept": {
+    "message": "확인, 연결"
+  },
+  "consent_cancel": {
+    "message": "취소"
+  },
+  "honest_browser_only": {
+    "message": "이 브라우저에만 적용돼요. 컴퓨터 전체에 적용되는 시스템 VPN은 아니에요."
+  },
+  "honest_webrtc_on": {
+    "message": "연결 중에는 프록시를 거치지 않는 WebRTC 데이터 전송이 제한돼요."
+  },
+  "honest_webrtc_off": {
+    "message": "브라우저에서 이 설정을 바꿀 수 없으면 WebRTC가 실제 주소를 표시할 수 있어요."
+  },
+  "honest_nothing_sent": {
+    "message": "정보를 수집하거나 어디에도 전송하지 않아요."
+  },
+  "theme_toggle_label": {
+    "message": "테마"
+  },
+  "theme_auto": {
+    "message": "자동"
+  },
+  "theme_dark": {
+    "message": "어두움"
+  },
+  "theme_light": {
+    "message": "밝음"
+  },
+  "lang_toggle_label": {
+    "message": "언어"
+  },
+  "latency_ms": {
+    "message": "$1밀리초",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "설정"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Conecte este navegador con un botón mediante proxies gratuitos comprobados, su proxy o la pasarela local de Proxy Workbench."
+  },
+  "connect": {
+    "message": "Conectar"
+  },
+  "disconnect": {
+    "message": "Desconectar"
+  },
+  "searching_short": {
+    "message": "Buscando"
+  },
+  "status_off": {
+    "message": "Desconectado"
+  },
+  "status_connected": {
+    "message": "Conectado"
+  },
+  "status_searching": {
+    "message": "Comprobando proxy $1 de $2",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Leyendo la lista de proxies..."
+  },
+  "status_failover": {
+    "message": "El proxy dejó de funcionar, comprobando el siguiente ($1 de $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "No se encontró ningún proxy que funcione. El proxy está desactivado."
+  },
+  "err_list_unavailable": {
+    "message": "No se pudo cargar la lista de proxies de GitHub ni de sus fuentes alternativas. El proxy está desactivado."
+  },
+  "err_no_candidates": {
+    "message": "La lista de proxies está vacía. Inténtelo más tarde."
+  },
+  "err_no_country_candidates": {
+    "message": "No hay proxies en la lista para este país. Pruebe El más rápido."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Introduzca un servidor y un puerto válidos para el proxy."
+  },
+  "err_invalid_gateway": {
+    "message": "Introduzca un servidor y un puerto válidos para la pasarela local."
+  },
+  "err_proxy_stopped": {
+    "message": "El proxy dejó de responder y se desactivó."
+  },
+  "err_consent_required": {
+    "message": "Lea y confirme el aviso antes de usar proxies gratuitos."
+  },
+  "warning_stranger": {
+    "message": "Proxy de un desconocido: solo el tráfico HTTPS pasa por él. No introduzca contraseñas ni abra su banco."
+  },
+  "country_label": {
+    "message": "País"
+  },
+  "country_auto": {
+    "message": "El más rápido"
+  },
+  "country_unverified_note": {
+    "message": "La lista de texto no indica el país en cada línea. Se comprueban las direcciones disponibles más rápidas."
+  },
+  "source_label": {
+    "message": "Origen del proxy"
+  },
+  "source_free": {
+    "message": "Gratuitos comprobados"
+  },
+  "source_own": {
+    "message": "Mi proxy"
+  },
+  "source_gateway": {
+    "message": "Pasarela local"
+  },
+  "mode_label": {
+    "message": "Sitios que pasan por el proxy"
+  },
+  "mode_all": {
+    "message": "Todos los sitios"
+  },
+  "mode_sites": {
+    "message": "Solo los sitios de la lista"
+  },
+  "sites_presets_label": {
+    "message": "Botones rápidos"
+  },
+  "sites_custom_label": {
+    "message": "Sus sitios (un dominio por línea)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Omitir proxy"
+  },
+  "bypass_hint": {
+    "message": "Los bancos y las direcciones locales se conectan directamente. localhost y los rangos privados siempre se conectan directamente."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Pegar la dirección del proxy (opcional)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Protocolo"
+  },
+  "own_host": {
+    "message": "Servidor"
+  },
+  "own_port": {
+    "message": "Puerto"
+  },
+  "own_user": {
+    "message": "Usuario (opcional)"
+  },
+  "own_pass": {
+    "message": "Contraseña (opcional)"
+  },
+  "own_auth_perm": {
+    "message": "Permitir acceso al proxy"
+  },
+  "own_auth_granted": {
+    "message": "Permiso de acceso al proxy activado."
+  },
+  "gateway_hint": {
+    "message": "Usa Proxy Workbench en este ordenador (dirección predeterminada: 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Guardar"
+  },
+  "saved": {
+    "message": "Guardado"
+  },
+  "refresh_list": {
+    "message": "Actualizar lista"
+  },
+  "list_meta": {
+    "message": "Lista: $1 proxies",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Antes de usar proxies gratuitos"
+  },
+  "consent_body": {
+    "message": "Estos servidores pertenecen a desconocidos. Su propietario ve qué sitios visita y puede leer las páginas sin protección. No introduzca contraseñas ni abra su banco a través de ellos."
+  },
+  "consent_https_note": {
+    "message": "Esta extensión solo envía tráfico HTTPS a través de proxies gratuitos. Las páginas http:// sin cifrar se bloquean en vez de enviarse sin protección."
+  },
+  "consent_accept": {
+    "message": "Entendido, conectar"
+  },
+  "consent_cancel": {
+    "message": "Cancelar"
+  },
+  "honest_browser_only": {
+    "message": "Cambia la conexión de este navegador, no la de todo el ordenador. No es una VPN del sistema."
+  },
+  "honest_webrtc_on": {
+    "message": "El tráfico UDP de WebRTC sin proxy está limitado mientras está conectado."
+  },
+  "honest_webrtc_off": {
+    "message": "WebRTC aún puede mostrar su dirección real si el navegador bloquea este ajuste."
+  },
+  "honest_nothing_sent": {
+    "message": "No se recopila ni se envía nada."
+  },
+  "theme_toggle_label": {
+    "message": "Tema"
+  },
+  "theme_auto": {
+    "message": "Automático"
+  },
+  "theme_dark": {
+    "message": "Oscuro"
+  },
+  "theme_light": {
+    "message": "Claro"
+  },
+  "lang_toggle_label": {
+    "message": "Idioma"
+  },
+  "latency_ms": {
+    "message": "$1 ms",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Ajustes"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}
