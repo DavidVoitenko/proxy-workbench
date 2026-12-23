@@ -141,10 +141,14 @@ public final class HomeScreen extends Screen {
         if (stepTrack != null) stepTrack.stop();
         if (lens != null) lens.active(false);
         if (timer != null) timer.removeCallbacks(tick);
-        if (foot != null) foot.removeCallbacks(pauseTick);
+        if (foot != null) {
+            foot.removeCallbacks(pauseTick);
+            Invite.cancel(foot);
+        }
         if (aurora != null) aurora.animate().cancel();
         if (traffic != null) traffic.stop();
-        if (watching) { Model.unwatch(); watching = false; }
+        Model.unwatch();
+        watching = false;
     }
 
     @Override public void resumed() {

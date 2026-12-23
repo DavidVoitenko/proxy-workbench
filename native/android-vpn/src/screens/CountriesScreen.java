@@ -50,7 +50,15 @@ public final class CountriesScreen extends Screen {
     @Override public void turned() { redraw(); }
     @Override public void resumed() { kept = 0; }
 
+    @Override public void paused() {
+        if (rows != null) rows.removeCallbacks(rest);
+        rest = () -> { };
+        super.paused();
+    }
+
     @Override public void leave() {
+        if (rows != null) rows.removeCallbacks(rest);
+        rest = () -> { };
         super.leave();
         kept = app.place();
     }
@@ -172,8 +180,7 @@ public final class CountriesScreen extends Screen {
             ui.arrow(row);
             row.setContentDescription(Lang.join(label,detail));
         }
-        List<Countries.Country> found = new ArrayList<>();
-        for (Countries.Country item : list) if (Countries.matches(item.code,query)) found.add(item);
+        List<Countries.Country> found = Countries.filter(list,query);
         if (found.isEmpty() && !filter.isEmpty() && rows.getChildCount()==1) {
             String known = Countries.known(query);
             ui.note(rows,known == null ? Face.word("nothing") : Face.word("none_there",Countries.name(known))).setGravity(Gravity.CENTER);

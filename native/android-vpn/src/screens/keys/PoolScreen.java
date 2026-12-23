@@ -188,6 +188,16 @@ public final class PoolScreen extends Screen {
         if (checks != null) checks.stop();
     }
 
+    @Override public void leave() {
+        if (checks != null) checks.stop();
+        super.leave();
+    }
+
+    @Override public void closed() {
+        if (checks != null) checks.stop();
+        super.closed();
+    }
+
     // ---- The state of the page ----
 
     private void show(View view, boolean on) { view.setVisibility(on ? View.VISIBLE : View.GONE); }

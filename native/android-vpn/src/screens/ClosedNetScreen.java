@@ -192,4 +192,9 @@ public final class ClosedNetScreen extends Screen {
         checking = false;
         super.leave();
     }
+
+    @Override public void closed() {
+        if (ReserveKeeper.changed == listener) ReserveKeeper.changed = null;
+        super.closed();
+    }
 }

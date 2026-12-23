@@ -8,6 +8,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import java.io.IOException;
 import java.io.InputStream;
@@ -69,7 +70,7 @@ public final class ReserveKeeper {
         Runnable listener = changed;
         if (listener == null) return;
         if (Looper.myLooper() == Looper.getMainLooper()) listener.run();
-        else MAIN.post(listener);
+        else MAIN.post(ReserveKeeper::notifyChanged);
     }
 
     /** Public bridge to AutoRun.limited() for screens that show the network state. */
@@ -201,6 +202,8 @@ public final class ReserveKeeper {
     public static void consider(Context context) {
         long now = SystemClock.elapsedRealtime();
         if (now < next || turn != null || Shield.doubled(context)) return; // the test would tell second servers who is here
+        PowerManager power = context.getSystemService(PowerManager.class);
+        if (power != null && !power.isInteractive()) return;
         next = now + 60_000;
         SharedPreferences memory = memory(context);
         if (!AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context)

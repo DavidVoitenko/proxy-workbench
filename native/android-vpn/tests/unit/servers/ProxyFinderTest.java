@@ -100,6 +100,23 @@ public final class ProxyFinderTest {
         same(finder.fresh(4000 + ProxyFinder.FRESH_MS - 1) + " " + finder.fresh(4000 + ProxyFinder.FRESH_MS), "true false");
         same(finder.search(catalog, false, 4000 + ProxyFinder.FRESH_MS).get("Skip"), "[]");
         same(finder.found, "[]");
+        // Bounds on found, silent and dead sets.
+        ProxyFinder capped = new ProxyFinder();
+        capped.search(catalog, false, 10_000);
+        StringBuilder deadJson = new StringBuilder();
+        for (int i = 0; i < ProxyFinder.MAX_DEAD + 50; i++) {
+            if (i > 0) deadJson.append(',');
+            deadJson.append("\"198.51.100.").append(i % 250).append(':').append(1000 + i).append('"');
+        }
+        StringBuilder foundJson = new StringBuilder();
+        for (int i = 0; i < ProxyFinder.MAX_FOUND + 20; i++) {
+            if (i > 0) foundJson.append(',');
+            foundJson.append(row("http", "203.0.113." + (i % 250) + ":" + (2000 + i), "NL", "", 100 + i));
+        }
+        capped.hear(Json.read("{\"lists\":1,\"addresses\":3000,\"checked\":3000,\"found\":[" + foundJson + "],\"dead\":[" + deadJson + "]}"), 11_000);
+        same(capped.found.size(), ProxyFinder.MAX_FOUND);
+        int skipSize = Json.list(capped.search(catalog, false, 12_000), "Skip").size();
+        if (skipSize > ProxyFinder.MAX_SILENT + ProxyFinder.MAX_FOUND) throw new AssertionError("Skip unbounded: " + skipSize);
     }
 
     /** The page hands a proxy over as a line that the reader of sellers' proxies takes for exactly one server. */

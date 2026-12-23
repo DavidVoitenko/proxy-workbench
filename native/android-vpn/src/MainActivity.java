@@ -52,6 +52,7 @@ import org.proxyworkbench.vpn.screens.keys.ReviewScreen;
 import org.proxyworkbench.vpn.screens.keys.ScanScreen;
 import org.proxyworkbench.vpn.screens.settings.UpdateScreen;
 import org.proxyworkbench.vpn.search.AutoRun;
+import org.proxyworkbench.vpn.search.Known;
 import org.proxyworkbench.vpn.search.ReserveKeeper;
 import org.proxyworkbench.vpn.servers.Handoff;
 import org.proxyworkbench.vpn.servers.Incoming;
@@ -94,6 +95,7 @@ public final class MainActivity extends Activity {
     private long asked;     // when Android was told to show its window
     private int refusals;   // one after another
     private boolean interrupted, typing;
+    private final Runnable onChanged = this::refresh;
     public AlertDialog preview;
     public OpenStore store;        // null when the saved list cannot be read
     public String failure = "";    // why the last start did not work, for the main page
@@ -210,9 +212,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        TunnelService.changed = this::refresh;
+        TunnelService.changed = onChanged;
         TunnelService.look();
         ReserveKeeper.consider(this);
+        Known.preload(this);
+        Known.warm(this, state());
         AutoUpdate.opened(this);
         if (!(top() instanceof HomeScreen)) top().resumed();
         if (interrupted) {
@@ -236,15 +240,19 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
-        TunnelService.changed = null;
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
         interrupted = top().working();
         top().leave();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        if (TunnelService.changed == onChanged) TunnelService.changed = null;
+        dismissPreview();
+        org.proxyworkbench.vpn.state.Model.unwatch();
         top().leave();
         for (Screen screen : stack) screen.closed();
+        displayed = null;
         super.onDestroy();
     }
 

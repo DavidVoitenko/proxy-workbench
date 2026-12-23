@@ -298,5 +298,14 @@ public final class ShieldScreen extends Screen {
             });
             walk.start();
         }
+
+        @Override protected void onDetachedFromWindow() {
+            if (walk != null) {
+                walk.cancel();
+                walk = null;
+            }
+            at = -1;
+            super.onDetachedFromWindow();
+        }
     }
 }

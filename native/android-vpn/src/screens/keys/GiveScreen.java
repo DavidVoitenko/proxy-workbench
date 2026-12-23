@@ -258,10 +258,19 @@ public final class GiveScreen extends Screen {
     }
 
     /** The minutes that are left. */
+    private Runnable ticker;
+
+    private void stopTicker() {
+        if (ticker != null && page != null) page.removeCallbacks(ticker);
+        ticker = null;
+    }
+
     private void tick(LocalPage current) {
-        if (current != server) return;
+        stopTicker();
+        if (current != server || page == null) return;
         served();
-        page.postDelayed(() -> tick(current), 30_000);
+        ticker = () -> tick(current);
+        page.postDelayed(ticker, 30_000);
     }
 
     private void served() {
@@ -277,6 +286,7 @@ public final class GiveScreen extends Screen {
     }
 
     private void clear() {
+        stopTicker();
         LocalPage last = server;
         server = null;
         if (last != null) last.close();
@@ -300,12 +310,18 @@ public final class GiveScreen extends Screen {
         return true;
     }
 
+    @Override public void paused() {
+        stopTicker();
+        super.paused();
+    }
+
     @Override public void closed() { clear(); }
 
     @Override public boolean working() { return server != null || super.working(); }
 
     /** The page must not go on without a person who sees it. A shared file stays for the app that was chosen. */
     @Override public void leave() {
+        stopTicker();
         super.leave();
         sealing = false;
         if (server != null) clear();

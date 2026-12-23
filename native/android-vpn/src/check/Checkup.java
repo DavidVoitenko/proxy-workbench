@@ -11,8 +11,11 @@ import android.net.RouteInfo;
 import android.os.Handler;
 import android.os.Looper;
 import java.net.InetAddress;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.proxyworkbench.vpn.MainActivity;
 import org.proxyworkbench.vpn.TunnelService;
 import org.proxyworkbench.vpn.session.Exit;
@@ -62,7 +65,12 @@ public final class Checkup {
     private static final long[] PATIENCE_MS = {14_000, 16_000, 16_000};
     private static final int RATES = 60;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService FILES = Executors.newSingleThreadExecutor(work -> new Thread(work, "checkup-store"));
     private static final String ALONE = "alone", FILE = "checkup", LAST = "last", RATE = "rate:";
+    private static final Map<String, Double> rateCache = Collections.synchronizedMap(new LinkedHashMap<String, Double>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Double> eldest) { return size() > RATES; }
+    });
+    private static volatile boolean ratesLoaded;
 
     public static Runnable changed;            // of the page while it is open
     private static Result result;       // running or finished
@@ -112,7 +120,7 @@ public final class Checkup {
         result = new Result();
         result.country = alone || TunnelService.exit == null ? null : TunnelService.exit.country; // seen through the server, never its title
         result.key = alone ? ALONE : TunnelService.lastKey().substring(0, 16);
-        ask(app, Stage.SPEED);
+        ask(app.getApplicationContext(), Model.everything(app), Stage.SPEED);
     }
 
     /** The person leaves the page or the connection ends. What has come so far is no result. */
@@ -129,16 +137,16 @@ public final class Checkup {
 
     private static void tell() { if (changed != null) changed.run(); }
 
-    private static void ask(MainActivity app, Stage next) {
+    private static void ask(Context context, boolean everything, Stage next) {
         int mine = ++turn;
         stage = next;
         live = null;
-        limit = () -> { if (mine == turn) answered(app, next, new LinkedHashMap<>()); };
+        limit = () -> { if (mine == turn) answered(context, everything, next, new LinkedHashMap<>()); };
         MAIN.postDelayed(limit, PATIENCE_MS[next.ordinal()]);
         Map<String, Object> own = new LinkedHashMap<>();
         own.put("own", true);
         if (next == Stage.CLEAN && bare()) { // the address of the person goes to no service
-            MAIN.post(() -> { if (mine == turn) answered(app, next, own); });
+            MAIN.post(() -> { if (mine == turn) answered(context, everything, next, own); });
         } else if (!TunnelService.examine(mine, next == Stage.SPEED ? "speed" : next == Stage.CLEAN ? "clean" : "leaks", text -> {
             if (mine != turn) return;
             Map<String, Object> answer;
@@ -152,8 +160,8 @@ public final class Checkup {
                     return;
                 }
             }
-            answered(app, next, answer);
-        })) interrupted(app);
+            answered(context, everything, next, answer);
+        })) interrupted(context);
         else tell();
     }
 
@@ -176,22 +184,22 @@ public final class Checkup {
         if (stage != null && !result.here()) interrupted(app);
     }
 
-    private static void answered(MainActivity app, Stage part, Map<String, Object> answer) {
+    private static void answered(Context context, boolean everything, Stage part, Map<String, Object> answer) {
         MAIN.removeCallbacks(limit);
         Map<String, Object> known = new LinkedHashMap<>(answer);
         known.remove("id");
         known.remove("kind");
         if (part == Stage.LEAKS) {
-            known.put("everything", Model.everything(app));
+            known.put("everything", everything);
             known.put(TunnelService.onlyApps() ? "inside" : "apart", (long) TunnelService.apart());
             if (bare()) known.put("own", true); // the address is no secret, so seeing it is no leak
-            Boolean routes = routes(app);
+            Boolean routes = routes(context);
             if (routes != null) known.put("routes", routes);
         }
         result.put(part, known);
-        if (part == Stage.SPEED && result.speed.down > 0 && !TunnelService.alone()) rate(app, result.key, result.speed.down);
+        if (part == Stage.SPEED && result.speed.down > 0 && !TunnelService.alone()) rate(context, result.key, result.speed.down);
         if (part != Stage.LEAKS) {
-            ask(app, Stage.values()[part.ordinal() + 1]);
+            ask(context, everything, Stage.values()[part.ordinal() + 1]);
             return;
         }
         stage = null;
@@ -203,8 +211,9 @@ public final class Checkup {
         document.put("at", result.at);
         document.put("server", result.key);
         if (result.country != null) document.put("country", result.country);
-        memory(app).edit().putString(LAST, Json.text(document)).apply();
-        app.keepAwake();
+        String saved = Json.text(document);
+        Context appCtx = context.getApplicationContext();
+        FILES.execute(() -> memory(appCtx).edit().putString(LAST, saved).apply());
         tell();
     }
 
@@ -234,21 +243,45 @@ public final class Checkup {
     // ---- The measured speed of a server, for the list of servers ----
 
     private static void rate(Context context, String brief, double megabits) {
-        SharedPreferences memory = memory(context);
-        SharedPreferences.Editor edit = memory.edit();
-        if (memory.getAll().size() > RATES) for (String old : memory.getAll().keySet()) if (old.startsWith(RATE)) edit.remove(old);
-        edit.putFloat(RATE + brief, (float) megabits).apply();
+        rateCache.put(brief, megabits);
+        Context appCtx = context.getApplicationContext();
+        FILES.execute(() -> {
+            SharedPreferences memory = memory(appCtx);
+            SharedPreferences.Editor edit = memory.edit();
+            Map<String, ?> all = memory.getAll();
+            if (all.size() > RATES) for (String old : all.keySet()) if (old.startsWith(RATE)) edit.remove(old);
+            edit.putFloat(RATE + brief, (float) megabits).apply();
+        });
     }
 
     /** Megabits per second that this phone has got through a server, or 0. */
-    public static double rate(Context context, String key) { return memory(context).getFloat(RATE + key.substring(0, 16), 0); }
+    public static double rate(Context context, String key) {
+        String brief = key.substring(0, 16);
+        Double cached = rateCache.get(brief);
+        if (cached != null) return cached;
+        if (!ratesLoaded) {
+            ratesLoaded = true;
+            Map<String, ?> all = memory(context).getAll();
+            for (Map.Entry<String, ?> entry : all.entrySet()) {
+                if (entry.getKey().startsWith(RATE) && entry.getValue() instanceof Float) {
+                    rateCache.put(entry.getKey().substring(RATE.length()), ((Float) entry.getValue()).doubleValue());
+                }
+            }
+            cached = rateCache.get(brief);
+            if (cached != null) return cached;
+        }
+        return 0;
+    }
 
     /** "Delete all keys" leaves nothing behind. */
     public static void cleared(Context context) {
+        rateCache.clear();
+        ratesLoaded = false;
         MAIN.post(() -> {
             stop();
             result = null;
         });
-        memory(context).edit().clear().apply();
+        Context appCtx = context.getApplicationContext();
+        FILES.execute(() -> memory(appCtx).edit().clear().apply());
     }
 }

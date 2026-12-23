@@ -29,6 +29,7 @@ final class ConnectionScreen extends Screen {
     private Gauge gauge;
     private TextView numbers;
     private final Card[] cards = new Card[3];
+    private final Runnable onChanged = this::refresh;
     private long began;         // the clock of the last start
     private Object drawn;       // what the page shows, so that a step of the speed moves only the scale
 
@@ -94,7 +95,7 @@ final class ConnectionScreen extends Screen {
 
     @Override public void build() {
         drawn = null;
-        Checkup.changed = this::refresh;
+        Checkup.changed = onChanged;
         Parts p = new Parts(this);
         p.head(title(), false, true);
         Checkup.Result result = Checkup.result(app);
@@ -237,6 +238,7 @@ final class ConnectionScreen extends Screen {
         }
         if (drawn != null && !drawn.equals(state()) || drawn == null && Checkup.possible()) redrawHere();
         else if (drawn != null) fill();
+        app.keepAwake();
     }
 
     private void fill() {
@@ -302,14 +304,24 @@ final class ConnectionScreen extends Screen {
 
     @Override public boolean working() { return Checkup.stage() != null; }
 
+    @Override public void paused() {
+        if (Checkup.changed == onChanged) Checkup.changed = null;
+        super.paused();
+    }
+
     @Override public void leave() {
         Checkup.stop();
-        Checkup.changed = null;
+        if (Checkup.changed == onChanged) Checkup.changed = null;
         super.leave();
     }
 
+    @Override public void closed() {
+        if (Checkup.changed == onChanged) Checkup.changed = null;
+        super.closed();
+    }
+
     @Override public void resumed() {
-        Checkup.changed = this::refresh;
+        Checkup.changed = onChanged;
         redrawHere();
     }
 }

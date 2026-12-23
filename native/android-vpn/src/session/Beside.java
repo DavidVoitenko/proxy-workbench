@@ -21,6 +21,7 @@ import org.proxyworkbench.vpn.state.Lang;
 public final class Beside {
     public static final int DEFAULT_PORT = 8899;
     public static final int MAX_ASKING = 16;
+    public static final int MAX_ALLOWED = 32;
 
     public static final String ACTION_START = "start";
     public static final String ACTION_STOP = "stop";
@@ -186,6 +187,7 @@ public final class Beside {
     public synchronized String allowCommand(String address) {
         if (!isPrivateIpv4(address) || phase != Phase.ON) return null;
         String clean = address.trim();
+        if (!allowed.contains(clean) && allowed.size() >= MAX_ALLOWED) return null;
         asking.remove(clean);
         allowed.add(clean);
         Map<String, Object> cmd = new java.util.LinkedHashMap<>();
@@ -232,7 +234,10 @@ public final class Beside {
             resumeHost = host;
             resumePort = port > 0 ? port : DEFAULT_PORT;
             resumeAllowed.clear();
-            resumeAllowed.addAll(allowed);
+            for (String item : allowed) {
+                if (resumeAllowed.size() >= MAX_ALLOWED) break;
+                resumeAllowed.add(item);
+            }
         }
         phase = Phase.OFF;
         host = "";
@@ -291,6 +296,7 @@ public final class Beside {
             error = "";
             allowed.clear();
             for (String item : Json.strings(doc, "allowed")) {
+                if (allowed.size() >= MAX_ALLOWED) break;
                 if (isPrivateIpv4(item)) allowed.add(item);
             }
             return true;
