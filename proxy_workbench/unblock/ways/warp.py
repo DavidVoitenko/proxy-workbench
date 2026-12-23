@@ -178,6 +178,58 @@ def save(account, path):
         raise UnblockError('warp_storage') from None
 
 
+ACCOUNT_FILES = ('warp.json', 'warp2.json')
+
+
+def account_paths(folder):
+    """Both WARP account file slots in `folder`."""
+    base = Path(folder)
+    return tuple(base / name for name in ACCOUNT_FILES)
+
+
+def load_accounts(folder):
+    """Existing valid `(path, Account)` pairs in slot order."""
+    found = []
+    for path in account_paths(folder):
+        with suppress(UnblockError):
+            account = load(path)
+            if account is not None:
+                found.append((path, account))
+    return found
+
+
+def pick_account(folder, *, exclude_key=None):
+    """`(account_or_None, target_path)` avoiding `exclude_key` when a tunnel is running.
+
+    Without `exclude_key` the first existing account is returned (preferring `warp.json`),
+    or `(None, folder / 'warp.json')` when none exists.
+    """
+    paths = account_paths(folder)
+    accounts = load_accounts(folder)
+    if exclude_key is None:
+        return (accounts[0][1], accounts[0][0]) if accounts else (None, paths[0])
+    for path, account in accounts:
+        if account.private_key != exclude_key:
+            return account, path
+    used = {path for path, _ in accounts}
+    for path in paths:
+        if path not in used:
+            return None, path
+    return None, paths[1]
+
+
+def delete_accounts(folder):
+    """Remove all WARP account files in `folder` and return how many were removed."""
+    removed = 0
+    for path in account_paths(folder):
+        try:
+            path.unlink()
+            removed += 1
+        except FileNotFoundError:
+            pass
+    return removed
+
+
 def load(path):
     """The saved account, or None when there is no file."""
     from proxy_workbench.vpn.ssh.port_saved import read_private

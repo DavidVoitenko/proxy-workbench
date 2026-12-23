@@ -295,7 +295,8 @@ class _Scan(controller._Scan):
             self.spoken[node.key] = node
             return pace.through_core(lambda: look(user, node), node.server, _how, self.stopped,
                                      len(self.sites) + bool(self.country or self.hidden))
-        controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found)
+        controller.measure(list(named), work, parallel=self.parallel, stopped=self.stopped, found=self.found,
+                           serial_key=lambda user: controller._wg_key(named[user]))
 
 
     def found(self, result):

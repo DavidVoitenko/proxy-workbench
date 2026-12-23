@@ -18,7 +18,7 @@ import time
 
 from proxy_workbench.base import local_network
 from .controller import (LOOPBACK, TEST_URL, UNVERIFIED_PENALTY_MS, Barrier, Closer, Core, Cores, Result, Traffic,
-                         check, expected_status, measure, rank, refused)
+                         _wg_key, check, expected_status, measure, rank, refused)
 from . import pins
 from ..nodes.model import UnblockError, port as _port, unique
 from ..nodes.profile import DIRECT as _DIRECT, LOOPBACK_NETWORKS, TUN_NETWORKS, captured, proven, sealed as _sealed
@@ -282,6 +282,7 @@ class Session(Guests, Ruled):
         with self._op:
             self._running()
             self._apply(self._pool, self._live, self._accept(replace(self._options, **options)))
+            self._kick.set()
         return self.state()
 
     def decline(self):
@@ -937,7 +938,8 @@ class Session(Guests, Ruled):
             return True
         if self._state == 'on' and self._named:
             if not all(self.permitted(node, options) for node in self._carriers()):
-                self._choose([row for node in self._live if (row := self._health.get(node.key))], self._epoch)
+                self._choose([row for node in self._live if (row := self._health.get(node.key))], self._epoch,
+                             complete=True)
         elif self._code == 'exit_unproven' and any(self.permitted(node, options) for node in self._named.values()):
             self._sweep_now = True              # Somebody has asked meanwhile.
         return False
@@ -1081,7 +1083,16 @@ class Session(Guests, Ruled):
             with suppress(UnblockError):
                 self._barrier = Barrier(self.port, ours=True)
 
-    def _test(self, core, named, found, stopped=None):
+    def _sealed_keys(self, named=None):
+        """Whether tests of `named` must stay strictly one at a time for WireGuard key safety."""
+        rows = list((self._named if named is None else named).values())
+        wg_keys = [_wg_key(node) for node in rows if node.kind == 'wireguard']
+        if getattr(self._options, 'pairs', ()) and wg_keys:
+            return True
+        non_empty = [key for key in wg_keys if key]
+        return len(non_empty) != len(set(non_empty))
+
+    def _test(self, core, named, found, stopped=None, *, parallel=64):
         expected = expected_status(self._url)
 
         def work(name):
@@ -1093,7 +1104,8 @@ class Session(Guests, Ruled):
                     raise
                 return Result(named[name], code='timeout' if exc.code == 'timeout' else 'unknown')
 
-        measure(list(named), work, parallel=64, stopped=stopped or self._stop.is_set, found=found)
+        measure(list(named), work, parallel=parallel, stopped=stopped or self._stop.is_set, found=found,
+                serial_key=lambda name: _wg_key(named[name]))
 
     def _sweep(self):
         """Test every node of the core. The first answer already opens the way."""
@@ -1109,14 +1121,35 @@ class Session(Guests, Ruled):
             self._first.set()
             return
 
+        sealed = self._sealed_keys(named)
+        early_stop = threading.Event()
+        if sealed:
+            def _order_key(item):
+                name, node = item
+                health = self._health.get(node.key)
+                if node.key == self._chosen:
+                    return 0
+                if name == self._current and not self._seek and (health is None or health.ok):
+                    return 0
+                if health is not None and health.ok and not (self._seek and name == self._current):
+                    return 1
+                if health is None:
+                    return 2
+                return 3
+
+            named = dict(sorted(named.items(), key=_order_key))
+
         def found(row):
             rows.append(row)
             self._remember([row])
+            if row.ok and sealed:
+                early_stop.set()
             if row.ok and (self._state != 'on' or self._seek):
                 self._choose(rows, epoch)
 
-        self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch)
-        self._choose(rows, epoch)
+        self._test(core, named, found, lambda: self._stop.is_set() or epoch != self._epoch or early_stop.is_set(),
+                   parallel=1 if sealed else 64)
+        self._choose(rows, epoch, complete=True)
         if self._stop.is_set() or epoch != self._epoch:
             self._sweep_now = True
             return
@@ -1125,7 +1158,7 @@ class Session(Guests, Ruled):
             self._refill()
         self._first.set()
 
-    def _choose(self, rows, epoch):
+    def _choose(self, rows, epoch, *, complete=False):
         """Point the traffic at the chosen node, the automatic group or the best node."""
         with self._op:
             if self._stop.is_set() or self._core is None or epoch != self._epoch:
@@ -1135,14 +1168,15 @@ class Session(Guests, Ruled):
             working = {name: row for name, row in answered.items() if self.permitted(row.node, self._options)}
             chosen = next((node for node in self._live if node.key == self._chosen), None)
             if chosen and chosen.name not in working:
-                if len(rows) < len(self._named):
+                if not complete and len(rows) < len(self._named):
                     return                  # Its own answer may still come.
                 if getattr(self._options, 'strategy', 'auto') == 'manual':
                     return self._lost()
                 self._chosen = chosen = None
             if not working:
                 # A chain can report a working entry before its exit.
-                return self._lost('exit_unproven' if answered else 'no_working_node') if len(rows) >= len(self._named) else None
+                return self._lost('exit_unproven' if answered else 'no_working_node') if (
+                    complete or len(rows) >= len(self._named)) else None
             target = chosen.name if chosen else next(iter(working))
             # The core changes the server by itself inside the automatic group, so everybody there has to be allowed.
             if not chosen and AUTO in self._groups and all(self.permitted(node, self._options) for node in self._named.values()):
@@ -1240,6 +1274,8 @@ class Session(Guests, Ruled):
             if self._failed < self.timing.failures:
                 return
             self._event('node_failed', self._node(self._current))
+            if dead := self._node(self._current):
+                self._remember([Result(dead, code='timeout')])
             self._failed, self._seek = 0, True          # The first other node that answers takes over.
         self._sweep()
 

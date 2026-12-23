@@ -183,6 +183,33 @@ class MihomoTest(unittest.TestCase):
                          [('Open', ['reality', 'trojan'])])
         self.assertNotIn('expected-status', by_name(make(pool, Options(test_url='http://a.example/')))['Auto'])
 
+    def test_sealed_and_duplicate_wireguard_keys_omit_auto_group(self):
+        first = node('trojan', 'First', '198.51.100.1', 443)
+        second = node('trojan', 'Second', '198.51.100.2', 443)
+        wg1 = node('wireguard', 'WG1', '162.159.192.1', 2408, private_key=WG_KEY)
+        wg2 = node('wireguard', 'WG2', '162.159.192.2', 2408, private_key=WG_KEY)
+        # Single sealed pair: Open (select) only, no Auto group.
+        one = make([first, wg1], Options(strategy='fallback', pairs=[f'{first.key[:16]}:{wg1.key[:16]}']))
+        self.assertEqual([(g['name'], g['type']) for g in one['proxy-groups']], [('Open', 'select')])
+        self.assertEqual(one['proxy-groups'][0]['proxies'], ['WG1'])
+        # Three/multiple sealed pairs: Open (select) only, no interval / max-failed-times / lazy.
+        many = make([first, second, wg1, wg2], Options(
+            strategy='fallback', pairs=[f'{first.key[:16]}:{wg1.key[:16]}', f'{second.key[:16]}:{wg2.key[:16]}']))
+        self.assertEqual([(g['name'], g['type'], g['proxies']) for g in many['proxy-groups']],
+                         [('Open', 'select', ['WG1', 'WG2'])])
+        for group in many['proxy-groups']:
+            for forbidden in ('interval', 'lazy', 'max-failed-times', 'url'):
+                self.assertNotIn(forbidden, group)
+        # Duplicate WireGuard keys even without pairs omit Auto group.
+        dup = make([wg1, wg2], Options(strategy='auto'))
+        self.assertEqual([(g['name'], g['type']) for g in dup['proxy-groups']], [('Open', 'select')])
+        # Ordinary double (non-WireGuard) pairs keep Auto group.
+        exit1 = node('trojan', 'Exit1', '203.0.113.1', 443)
+        exit2 = node('trojan', 'Exit2', '203.0.113.2', 443)
+        double = make([first, second, exit1, exit2], Options(
+            strategy='fallback', pairs=[f'{first.key[:16]}:{exit1.key[:16]}', f'{second.key[:16]}:{exit2.key[:16]}']))
+        self.assertEqual({g['name']: g['type'] for g in double['proxy-groups']}, {'Open': 'select', 'Auto': 'fallback'})
+
     def test_names_never_collide_with_the_groups_or_the_core(self):
         pool = [node('ss', name, port=number) for number, name in enumerate(
             ('Open', 'Auto', 'DIRECT', 'Open (2)', 'same', 'same', 'x' * 128, 'x' * 128), 1)]

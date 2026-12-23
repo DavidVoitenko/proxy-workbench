@@ -457,6 +457,8 @@ class Auto(Double, Steps, FarWays):
         """What the person wants now, for what is looked for. Whether anything may be open is the business of the rule."""
         now = self._service.promise.options()
         self._base = {**self._base, 'hide_address': now['hide_address'], 'shield': now['shield']}
+        if not self._base.get('once'):
+            self._base['use_warp'] = self._service.options()['use_warp']
         if now['shield'] != 'one' and not self._base.get('once'):
             self._base.update({name: self._service.options()[name] for name in ('entry_country', 'own_place')})
         self._settings = _tuned(self._base)

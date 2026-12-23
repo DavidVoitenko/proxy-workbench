@@ -758,22 +758,88 @@ def refused(cores, proxies, encode, *, timeout=15.0, cancelled=None):
 
 # -- node tests ------------------------------------------------------------
 
-def measure(names, work, *, parallel, stopped, found):
-    """Run `work(name)` for every name, at most `parallel` at once, and report in this thread."""
-    pool = ThreadPoolExecutor(max(1, min(parallel, len(names))), thread_name_prefix='unblock-test')
+def _wg_key(node):
+    """The private key of a WireGuard node, or None for other kinds."""
+    return node.options.get('private-key') if node.kind == 'wireguard' else None
+
+
+def measure(names, work, *, parallel, stopped, found, serial_key=None):
+    """Run `work(name)` for every name, at most `parallel` at once, and report in this thread.
+
+    When `parallel == 1`, each item completes and `found(result)` runs before the next item is
+    submitted so `stopped()` can stop after the first hit. When `serial_key` is provided and
+    `parallel > 1`, items sharing the same non-None key run strictly one after the other.
+    """
+    names = list(names)
+    if not names:
+        return
+    limit = max(1, min(parallel, len(names)))
+    pool = ThreadPoolExecutor(limit, thread_name_prefix='unblock-test')
     try:
-        places = {pool.submit(work, name): place for place, name in enumerate(names)}
-        waiting = set(places)
-        while waiting and not stopped():
-            done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
-            for future in sorted(done, key=places.get):     # Of those that are ready the first of the list count.
+        if limit == 1:
+            for name in names:
+                if stopped():
+                    break
+                future = pool.submit(work, name)
+                while not future.done() and not stopped():
+                    wait({future}, timeout=.1, return_when=FIRST_COMPLETED)
+                if not future.done() and stopped():
+                    future.cancel()
+                    break
                 try:
                     result = future.result()
-                except InterruptedError:        # It still waited for its turn when the others had found enough.
+                except InterruptedError:
                     if stopped():
                         continue
                     raise
                 found(result)
+            return
+        if serial_key is None:
+            places = {pool.submit(work, name): place for place, name in enumerate(names)}
+            waiting = set(places)
+            while waiting and not stopped():
+                done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
+                for future in sorted(done, key=places.get):     # Of those that are ready the first of the list count.
+                    try:
+                        result = future.result()
+                    except InterruptedError:        # It still waited for its turn when the others had found enough.
+                        if stopped():
+                            continue
+                        raise
+                    found(result)
+            return
+        order = {name: place for place, name in enumerate(names)}
+        active_keys, queues, places, waiting = {}, {}, {}, set()
+        for name in names:
+            key = serial_key(name)
+            if key is None or key not in active_keys:
+                future = pool.submit(work, name)
+                places[future] = (order[name], key)
+                waiting.add(future)
+                if key is not None:
+                    active_keys[key] = True
+            else:
+                queues.setdefault(key, []).append(name)
+        while waiting and not stopped():
+            done, waiting = wait(waiting, timeout=.1, return_when=FIRST_COMPLETED)
+            for future in sorted(done, key=lambda item: places[item][0]):
+                _, key = places[future]
+                try:
+                    result = future.result()
+                except InterruptedError:
+                    if stopped():
+                        continue
+                    raise
+                found(result)
+                if key is not None and not stopped():
+                    queue = queues.get(key)
+                    if queue:
+                        nxt = queue.pop(0)
+                        nxt_future = pool.submit(work, nxt)
+                        places[nxt_future] = (order[nxt], key)
+                        waiting.add(nxt_future)
+                    else:
+                        active_keys.pop(key, None)
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
 
@@ -964,7 +1030,8 @@ class _Scan:
             return pace.through_core(lambda: work(user), named[user].server, _how, self.stopped)
 
         try:
-            measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found)
+            measure(list(named), paced, parallel=self.parallel, stopped=self.stopped, found=self.found,
+                    serial_key=lambda user: _wg_key(named[user]))
         finally:
             errors.close()
 
@@ -982,6 +1049,9 @@ def check(data, nodes, *, url=TEST_URL, timeout=5.0, want=None, parallel=64, bat
     parts = [nodes[start:start + batch] for start in range(0, len(nodes), batch)]
     if not parts:
         return []
+    wg_keys = [key for node in nodes if (key := _wg_key(node))]
+    if len(wg_keys) != len(set(wg_keys)):
+        jobs = 1
     jobs = min(jobs, len(parts))
     with nullcontext(cores) if cores is not None else Cores(data) as ready:
         scan = _Scan(ready, url=url, timeout=timeout, want=want, parallel=max(1, parallel // jobs), dns=dns,
