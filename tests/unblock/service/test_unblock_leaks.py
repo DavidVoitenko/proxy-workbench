@@ -159,6 +159,7 @@ class NightTests(together.Watched, auto.Case):
     def test_a_restart_is_no_press(self):
         """The application comes back by itself, and the component is gone."""
         self.service.application, self.service.returns = SimpleNamespace(language=lambda: 'en'), (0,)
+        self.service.network = lambda: 'home'
         self.ok('save_options', hide_address=True, allow_public=True, system_proxy=True)
         self.service.private.set(resume=dict(action='auto.start'))
 

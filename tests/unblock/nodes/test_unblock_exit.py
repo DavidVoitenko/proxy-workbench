@@ -198,6 +198,7 @@ class GateTests(limited.Case):
         self.ever.clear()
         self.service = self.make()
         self.service.returns, self.service.application = (0,), SimpleNamespace()
+        self.service.network = lambda: 'home'           # It waits for a network first, and a test machine may have none.
         self.addCleanup(self.service.close)
         self.service.private.set(resume=dict(action='auto.start'))
         self.service.open()
