@@ -9,7 +9,7 @@ Connect without a key, switch to your own server or get back online after a brea
 2. Press **Connect**. On a familiar network the app tries what worked there before.
 3. If you see **Free servers**, choose **Got it, connect** to allow public servers and proxies, or **Only without other people’s servers** to skip them. The app remembers your choice and may skip this question next time.
 4. If Wi-Fi asks you to sign in, open a site in your browser to bring up the network’s sign-in page.
-5. On that page, sign in to Wi-Fi. The search resumes by itself.
+5. On that page, sign in to Wi-Fi. The search resumes by itself. With **Always hide my address**, **Double** protection or Tor the internet is closed until you are connected: press **Disconnect** first, sign in, then connect again.
 6. Open the site when you see **You are connected** or **On, without a server**. Without a server, sites see your own IP address.
 7. When you want your usual internet back, press **Disconnect**. The app restores the previous network settings.
 

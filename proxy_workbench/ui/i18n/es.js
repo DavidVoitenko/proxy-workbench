@@ -9510,6 +9510,8 @@
     'shell.gatewayIsOn': "Activada",
     'shell.gatewayIsOff': "Desactivada",
     'shell.moreDetails': "Más detalles",
+    'workspace.unblock.ev.pastStopped': "The way past the server was stopped: you chose to hide your address",
+    'workspace.unblock.home.signInClosed': "This network wants a sign-in or a payment first, and the internet is closed to hide your address. Press “Disconnect”, sign in, then connect again.",
     'workspace.unblock.err.showsAddress': "Esto se conectará sin el servidor. Su proveedor y los sitios verán su dirección. ¿Continuar?",
     'workspace.unblock.bare.change': "Cambiar la opción",
     'workspace.unblock.bare.device': "«Todo el ordenador» solo funciona a través de un servidor.",

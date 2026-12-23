@@ -9895,6 +9895,8 @@ export default {
     'shell.gatewayIsOn': "Включён",
     'shell.gatewayIsOff': "Выключен",
     'shell.moreDetails': "Подробнее",
+    'workspace.unblock.ev.pastStopped': "Обход без сервера остановлен: вы выбрали скрывать адрес",
+    'workspace.unblock.home.signInClosed': "Эта сеть сначала просит войти или оплатить доступ, а интернет закрыт, чтобы скрыть ваш адрес. Нажмите «Отключить», войдите в сеть и подключитесь снова.",
     'workspace.unblock.bare.change': "Изменить настройку",
     'workspace.unblock.bare.device': "«Весь компьютер» работает только через сервер.",
     'workspace.unblock.bare.kill': "Вы выбрали не выходить в интернет без рабочего сервера, поэтому без него сайты не откроются.",
