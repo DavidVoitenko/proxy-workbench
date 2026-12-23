@@ -29,8 +29,14 @@ Some sites open only for visitors from certain countries. Choose one, and the ap
 
 1. Open [Workbench VPN](phone-android.md) and tap **Countries** at the bottom.
 2. Find the country and tap it. A country under **Not checked yet** works the same way.
-3. Wait. You see how many servers have been checked. Your present connection stays on until a new one is found.
+3. Wait. You see how many servers of this country have been checked. Your present connection stays on until a new one is found.
 4. When you see **Connected**, open the site.
+
+**The order of the list.** Above the countries choose **Fastest first**, **By name**, **Most servers** or **By region**.
+
+**All servers of a country.** Tap the country you are connected to. It shows up to 20 servers that were found, each with its speed and the time of its last check. Tap a server to change to it. The three dots beside it show what opens through it, add a star or switch it off. Too few servers? Tap **Find more servers here**: your connection stays on.
+
+**Why more countries appear.** Some servers come with the app, and the large lists are downloaded after the first connection. So the list grows in the first minutes. At the end of the page there is **How this works**.
 
 ## What the list tells you
 
