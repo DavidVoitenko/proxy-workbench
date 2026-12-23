@@ -256,12 +256,13 @@ class Steps:
                 service.private.set(listed=None if pairs else country or None)
 
         def portion():
+            seed = service.spread_seed()
             if not pairs:
-                return service.lists.portion(country)
+                return service.lists.portion(country, seed=seed)
             # Both servers of a pair have a place of their own, and the first one is never where the second one is.
-            return [*(service.lists.portion(country, LISTED_FOR_PAIRS // 2) if country else ()), *(
-                service.lists.portion(near, LISTED_FOR_PAIRS // 2) if near else ()), *(
-                () if country and near else service.lists.elsewhere({country, near}, LISTED_FOR_PAIRS))]
+            return [*(service.lists.portion(country, LISTED_FOR_PAIRS // 2, seed=seed) if country else ()), *(
+                service.lists.portion(near, LISTED_FOR_PAIRS // 2, seed=seed) if near else ()), *(
+                () if country and near else service.lists.elsewhere({country, near}, LISTED_FOR_PAIRS, seed=seed))]
 
         async def early(nodes):
             await blocking(store.save_public, nodes, replace=False)
@@ -275,12 +276,16 @@ class Steps:
             if country or near:
                 await blocking(service_countries.known_places, service)
                 await service.lists.read(there)
+                for code in dict.fromkeys(filter(None, (country, near))):
+                    if (await blocking(service.lists.left, code))[0] < service_countries.FEW_COUNTRY:
+                        await service.lists.read_country(code, strict=self._settings['hide_address'])
                 nodes, complete = await blocking(portion), True
             else:
                 away = await blocking(service_countries._banned_keys, service)
-                found = await public_nodes.collect(service.fetch(partial=True), consent=True,
-                                                   limit=LISTED_FOR_PAIRS if pairs else LISTED,
-                                                   exclude=away, early=early)
+                with public_nodes.seeded(service.spread_seed()):
+                    found = await public_nodes.collect(service.fetch(partial=True), consent=True,
+                                                       limit=LISTED_FOR_PAIRS if pairs else LISTED,
+                                                       exclude=away, early=early)
                 nodes, complete = found.nodes, found.complete
             await blocking(store.save_public, [*stay, *nodes], replace=complete)
             listed()

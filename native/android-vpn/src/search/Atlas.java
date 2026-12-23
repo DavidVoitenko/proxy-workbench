@@ -119,9 +119,19 @@ public final class Atlas {
 
     /** At most `most` servers of a block that this phone can use and `wanted` takes, in the order of the lists. */
     List<OpenNodes.Node> servers(String code, Body body, int most, Predicate<OpenNodes.Node> wanted) throws IOException {
+        return servers(code, body, most, wanted, 0L);
+    }
+
+    /** Same, sampling in this device's order when `seed != 0`. */
+    List<OpenNodes.Node> servers(String code, Body body, int most, Predicate<OpenNodes.Node> wanted, long seed) throws IOException {
+        List<String> source = lines(code, body);
+        if (seed != 0L && source.size() > 1) {
+            source = new ArrayList<>(source);
+            source.sort((a, b) -> Spread.compare(seed, a, b));
+        }
         List<OpenNodes.Node> result = new ArrayList<>();
         Set<String> keys = new HashSet<>();
-        for (String line : lines(code, body)) {
+        for (String line : source) {
             if (result.size() >= most) break;
             OpenNodes.Node node;
             try { node = OpenLinks.parse(line); }

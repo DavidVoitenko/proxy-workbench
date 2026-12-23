@@ -61,9 +61,30 @@ public final class Finds {
 
     /** Those of one country in the order to try them: stars, then the quickest of today, then the older ones. */
     public List<Found> in(String country, long now) {
-        List<Found> result = new ArrayList<>();
-        for (Found row : rows) if (row.country.equals(country)) result.add(row);
-        result.sort(Comparator.comparing((Found row) -> !row.star).thenComparing(row -> !row.fresh(now)).thenComparingInt(row -> row.ms));
+        return in(country, now, 0L);
+    }
+
+    /** Same, spreading non-star fresh servers of similar speed and old servers with `seed` when `seed != 0`. */
+    public List<Found> in(String country, long now, long seed) {
+        List<Found> stars = new ArrayList<>(), fresh = new ArrayList<>(), old = new ArrayList<>();
+        for (Found row : rows) {
+            if (!row.country.equals(country)) continue;
+            if (row.star) stars.add(row);
+            else if (row.fresh(now)) fresh.add(row);
+            else old.add(row);
+        }
+        stars.sort(Comparator.comparing((Found row) -> !row.fresh(now)).thenComparingInt(row -> row.ms));
+        if (seed == 0L) {
+            fresh.sort(Comparator.comparingInt(row -> row.ms));
+            old.sort(Comparator.comparingInt(row -> row.ms));
+        } else {
+            fresh = Spread.order(fresh, row -> row.ms, row -> row.node.key, seed);
+            old.sort((a, b) -> Spread.compare(seed, a.node.key, b.node.key));
+        }
+        List<Found> result = new ArrayList<>(stars.size() + fresh.size() + old.size());
+        result.addAll(stars);
+        result.addAll(fresh);
+        result.addAll(old);
         return result;
     }
 

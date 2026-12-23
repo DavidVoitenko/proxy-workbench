@@ -293,6 +293,32 @@ public final class AtlasTest {
         page();
         words();
         one();
+        spreadFinds();
         System.out.println("Atlas OK");
+    }
+
+    private static void spreadFinds() throws IOException {
+        long now = 1_000 * Finds.FRESH_MS;
+        Finds finds = Finds.EMPTY;
+        for (int i = 0; i < 40; i++) {
+            finds = finds.add(OpenNodes.parse(link(200 + i, "🇯🇵 s" + i)).nodes.get(0), "JP", 90 + (i % 20), now);
+        }
+        String starKey = finds.rows.get(10).node.key;
+        finds = finds.star(starKey, true);
+        // Star stays first regardless of device seed; non-stars vary between devices.
+        List<Finds.Found> a = finds.in("JP", now, 101L);
+        List<Finds.Found> b = finds.in("JP", now, 202L);
+        expect(a.get(0).node.key.equals(starKey) && b.get(0).node.key.equals(starKey), "Star exact");
+        expect(!a.get(1).node.key.equals(b.get(1).node.key) || !a.get(2).node.key.equals(b.get(2).node.key), "Spread");
+        // Atlas.servers with seed returns different subsets for large countries.
+        Atlas.Maker maker = new Atlas.Maker();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 300; i++) sb.append(link(500 + i, "🇩🇪 d" + i)).append('\n');
+        maker.add(sb.toString());
+        Atlas.Packed packed = maker.pack(10);
+        Atlas atlas = Atlas.open(packed.head);
+        List<OpenNodes.Node> s1 = atlas.servers("DE", body(packed), 20, node -> true, 303L);
+        List<OpenNodes.Node> s2 = atlas.servers("DE", body(packed), 20, node -> true, 404L);
+        expect(s1.size() == 20 && s2.size() == 20 && !s1.get(0).key.equals(s2.get(0).key), "Atlas spread");
     }
 }

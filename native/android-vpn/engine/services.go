@@ -341,6 +341,45 @@ func (r openRequest) meet(conn io.Writer, proxies map[int]C.Proxy, test func(map
 		mu.Lock()
 		defer mu.Unlock()
 		best, rank := tested{at: -1}, 0
+		if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 {
+			minOwn, minStrange := 0, 0
+			for _, row := range rows {
+				if row.delay <= 0 || begun[row.at] {
+					continue
+				}
+				if slices.Contains(r.Strangers, row.at) {
+					if minStrange == 0 || row.delay < minStrange {
+						minStrange = row.delay
+					}
+				} else if minOwn == 0 || row.delay < minOwn {
+					minOwn = row.delay
+				}
+			}
+			if minOwn > 0 {
+				for _, row := range rows {
+					if row.delay <= 0 || begun[row.at] || slices.Contains(r.Strangers, row.at) {
+						continue
+					}
+					if best.at < 0 || row.delay < rank {
+						best, rank = row, row.delay
+					}
+				}
+			} else if minStrange > 0 {
+				limit := goodLimit(minStrange)
+				var bestHash uint64
+				for _, row := range rows {
+					if row.delay <= 0 || begun[row.at] || row.delay > limit || !slices.Contains(r.Strangers, row.at) {
+						continue
+					}
+					h := mix64(r.Seed, nodeSpreadKey(r.Nodes[row.at], row.at))
+					if best.at < 0 || h < bestHash || (h == bestHash && row.at < best.at) {
+						best, bestHash = row, h
+					}
+				}
+			}
+			begun[best.at] = true
+			return best.at, over && best.at < 0
+		}
 		for _, row := range rows {
 			if row.delay <= 0 || begun[row.at] {
 				continue

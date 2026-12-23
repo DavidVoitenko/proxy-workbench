@@ -203,6 +203,7 @@ type openRequest struct {
 	Trace        string   // the page that names the country of an exit, for their published lists
 	Places       bool     // of a check: which country sites see behind every server that answers
 	Calls        bool     // of a check: UDP answer time through every server that answers, see calls.go
+	Seed         uint64   // per-device random seed for spreading among servers of similar speed (local IPC only)
 	Tor          *torTask // the only node is the Tor network, see tor.go
 	Form         int      // place in serverless of the first bytes that opened sites in this network the last time
 	gate         *gateway // into tor, once it runs

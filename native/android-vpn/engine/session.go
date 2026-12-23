@@ -413,6 +413,23 @@ func (r openRequest) serve(conn io.Writer, fd int) {
 	}
 	best := slices.DeleteFunc(slices.Clone(rows), func(row tested) bool { return row.delay == 0 })
 	slices.SortStableFunc(best, func(a, b tested) int { return a.delay - b.delay })
+	if r.Seed != 0 && !r.Calls && len(r.Strangers) > 0 && len(best) > 1 {
+		keyOf := func(at int) string {
+			if at >= 0 && at < len(r.Nodes) {
+				return nodeSpreadKey(r.Nodes[at], at)
+			}
+			return strconv.Itoa(at)
+		}
+		var own, strange []tested
+		for _, row := range best {
+			if slices.Contains(r.Strangers, row.at) {
+				strange = append(strange, row)
+			} else {
+				own = append(own, row)
+			}
+		}
+		best = append(own, orderGood(strange, r.Seed, keyOf)...)
+	}
 	// The key that worked a minute ago keeps the address that sites have already seen.
 	if at := slices.IndexFunc(best, func(row tested) bool { return row.at == r.Prefer-1 }); at > 0 {
 		best[0], best[at] = best[at], best[0]

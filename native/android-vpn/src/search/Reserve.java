@@ -154,7 +154,12 @@ public final class Reserve {
         return order(list.nodes, servers::contains, kept, at);
     }
 
-    static boolean due(int count, long at, long now) { return count == 0 || now < at || now - at >= DAY; }
+    static boolean due(int count, long at, long now) { return due(count, at, now, 0L); }
+
+    static boolean due(int count, long at, long now, long jitterSeconds) {
+        long delay = DAY + Math.max(0L, Math.min(Spread.JITTER_S, jitterSeconds));
+        return count == 0 || now < at || now - at >= delay;
+    }
 
     /** ASCII text for an encrypted file. */
     public String save() {

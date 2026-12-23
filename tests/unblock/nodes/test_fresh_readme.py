@@ -225,6 +225,50 @@ class BadgesAndReadme(unittest.TestCase):
             self.assertEqual(len(de_lines), 2)
             self.assertTrue(de_lines[0].startswith('vmess://'))
 
+    def test_build_branch_files_merges_full_country_files_and_caps_at_400(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            new_dir, prev_dir, out_dir = root / 'new', root / 'prev', root / 'out'
+            (new_dir / 'servers').mkdir(parents=True)
+            (prev_dir / 'servers').mkdir(parents=True)
+            fresh_lines = [
+                f'trojan://pw@45.10.{i}.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20{100 + i}%20ms'
+                for i in range(100)
+            ]
+            full_de = [
+                f'trojan://pw@46.{i // 200}.{i % 200}.1:443#%F0%9F%87%A9%F0%9F%87%AA%20Germany%20{50 + i}%20ms'
+                for i in range(420)
+            ]
+            (new_dir / 'fresh.txt').write_text('\n'.join(fresh_lines) + '\n', encoding='utf-8')
+            (new_dir / 'fresh.json').write_text(json.dumps({
+                'schema': 1, 'checked_at': '2026-12-23T13:15:00Z',
+                'asked': 500, 'opened': 420, 'answered': 420, 'published': 100,
+                'countries': {'DE': 100},
+            }), encoding='utf-8')
+            (new_dir / 'servers' / 'DE.txt').write_text('\n'.join(full_de) + '\n', encoding='utf-8')
+            (new_dir / 'servers' / 'XX.txt').write_text(full_de[0] + '\n', encoding='utf-8')
+            (new_dir / 'servers' / 'evil.txt').write_text(full_de[0] + '\n', encoding='utf-8')
+            fresh_readme.build_branch_files(new_dir, None, out_dir)
+            de_out = (out_dir / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()
+            self.assertEqual(len(de_out), 400)
+            self.assertFalse((out_dir / 'servers' / 'XX.txt').exists())
+            self.assertFalse((out_dir / 'servers' / 'evil.txt').exists())
+            readme = (out_dir / 'README.md').read_text(encoding='utf-8')
+            self.assertIn('| 🇩🇪 Germany | 400 | 50 ms |', readme)
+
+            # When new_dir has no servers update, previous country files stay intact.
+            only_prx = root / 'only_prx'
+            only_prx.mkdir()
+            (only_prx / 'proxies.txt').write_text('http://45.1.1.1:8080\n', encoding='utf-8')
+            (only_prx / 'proxies.json').write_text(json.dumps({
+                'checked_at': '2026-12-23T13:30:00Z',
+                'asked': 1, 'opened': 1, 'answered': 1, 'published': 1,
+                'kinds': {'http': 1, 'socks5': 0}, 'countries': {'DE': 1},
+            }), encoding='utf-8')
+            out_prev = root / 'out_prev'
+            fresh_readme.build_branch_files(only_prx, out_dir, out_prev)
+            self.assertEqual(len((out_prev / 'servers' / 'DE.txt').read_text(encoding='utf-8').splitlines()), 400)
+
     @unittest.skipUnless(SAMPLE_DIR.is_dir(), 'local fresh2 example data not present')
     def test_build_branch_files_with_real_example_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:

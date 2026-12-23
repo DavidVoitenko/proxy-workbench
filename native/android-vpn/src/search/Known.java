@@ -42,6 +42,7 @@ public final class Known {
     private static final int PLACES = 800, OF_COUNTRY = 3, SAMPLE = 240;
     private static final int MAX_NAMED = 2_048, MAX_SPEEDS = 2_048, MAX_TAKEN = 128;
     static final int PORTION = 200; // servers of one search in one country. The next search takes the next ones
+    static final int FEW_COUNTRY = 20; // load servers/XX.txt when fewer servers are known for a chosen country
     private static final long DAY_MS = 86_400_000, TEST_MS = 40_000, TEST_AGAIN_MS = 30 * 60_000, WARM_RETRY_MS = 10 * 60_000L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     // On the main thread.
@@ -49,6 +50,7 @@ public final class Known {
     private static long tested, next, warmNext;
     private static int vain;    // downloads through the server in a row that have brought nothing
     private static volatile Look.Download download;
+    private static volatile long cachedSeed;
     private static CoreSession test;
     private static Object turn; // of the test that is being prepared
     // The list and the reserve, or null before they are read. Read on any thread.
@@ -61,6 +63,7 @@ public final class Known {
     private static final AtomicBoolean seenSavePending = new AtomicBoolean();
     private static final AtomicLong version = new AtomicLong(1);
     private static final Map<String, Long> taken = new ConcurrentHashMap<>(); // lists of this hour by their id
+    private static final Map<String, List<OpenNodes.Node>> countryCache = boundedLru(4); // from servers/XX.txt, up to 400 servers each
     private static final long HOUR_MS = 60 * 60_000L;
     private static final int WORKED = 40; // servers that have carried a connection
     private static final Map<String, String> named = boundedLru(MAX_NAMED); // names of servers, which take long to read
@@ -123,6 +126,22 @@ public final class Known {
 
     private static SharedPreferences memory(Context context) { return context.getSharedPreferences("servers", Context.MODE_PRIVATE); }
 
+    private static SharedPreferences httpCache(Context context) { return context.getSharedPreferences("lists_http", Context.MODE_PRIVATE); }
+
+    /** A random 53-bit seed made once on this device and kept locally. Never sent anywhere. */
+    public static long seed(Context context) {
+        long current = cachedSeed;
+        if (current != 0L) return current;
+        SharedPreferences prefs = memory(context);
+        long saved = prefs.getLong("spread_seed", 0L);
+        if (saved == 0L) {
+            saved = Spread.newSeed();
+            prefs.edit().putLong("spread_seed", saved).apply();
+        }
+        cachedSeed = saved;
+        return saved;
+    }
+
     private static String brief(String key) { return key.substring(0, 16); }
 
     // ---- The list ----
@@ -166,14 +185,20 @@ public final class Known {
         return seeds;
     }
 
-    /** In the order to test them here and now. */
+    /** In the order to test them here and now. Stars stay strictly first in exact order. */
     static OpenNodes ordered(Context context, OpenNodes nodes, Queue.Sight sight, Queue.Kind passes) {
         Finds found = finds();
         Worked worked = worked(context);
-        return OpenNodes.strangers(Queue.order(welcome(context, nodes.nodes), key -> {
-            Finds.Found row = found.of(key);
-            return row != null && row.star || worked.contains(key);
-        }, sight, passes));
+        List<OpenNodes.Node> allowed = welcome(context, nodes.nodes);
+        List<OpenNodes.Node> stars = new ArrayList<>(), rest = new ArrayList<>();
+        for (OpenNodes.Node node : allowed) {
+            Finds.Found row = found.of(node.key);
+            if (row != null && row.star) stars.add(node);
+            else rest.add(node);
+        }
+        List<OpenNodes.Node> ordered = new ArrayList<>(stars);
+        ordered.addAll(Queue.order(rest, worked::contains, sight, passes, seed(context)));
+        return OpenNodes.strangers(ordered);
     }
 
     // ---- The servers of one country ----
@@ -337,7 +362,8 @@ public final class Known {
     /** Whether the lists are too old to begin a search in one country with them. Mobile data is not spent every day. */
     static boolean old(Context context) {
         long age = System.currentTimeMillis() - load(context, atlas -> atlas.at);
-        return age < 0 || age > (ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS);
+        long jitter = Spread.jitter(seed(context), "atlas", Spread.JITTER_MS);
+        return age < 0 || age > (ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS) + jitter;
     }
 
     private static <T> T load(Context context, java.util.function.Function<Atlas, T> then) {
@@ -368,15 +394,19 @@ public final class Known {
             return (seen == null || seen.equals(country)) && !banned.contains(brief(node.key)) && !skip.test(node) && keys.add(node.key);
         };
         Atlas now = load(context, atlas -> atlas);
+        long deviceSeed = seed(context);
         List<OpenNodes.Node> claimed = new ArrayList<>(), others = new ArrayList<>();
-        if (named) for (OpenNodes.Node node : strangers()) if (country.equals(place(context, node)) && fits.test(node)) claimed.add(node);
+        if (named) {
+            for (OpenNodes.Node node : countryCache.getOrDefault(country, java.util.Collections.emptyList())) if (fits.test(node)) claimed.add(node);
+            for (OpenNodes.Node node : strangers()) if (country.equals(place(context, node)) && fits.test(node)) claimed.add(node);
+        }
         try {
             Atlas.Body body = OpenStore.body(context, now);
-            if (named) claimed.addAll(now.servers(country, body, Math.max(0, most - result.size() - claimed.size()), fits));
-            if (rest) others = now.servers(Atlas.NOWHERE, body, Math.max(0, most - result.size() - claimed.size()), fits);
+            if (named) claimed.addAll(now.servers(country, body, Math.max(0, most - result.size() - claimed.size()), fits, deviceSeed));
+            if (rest) others = now.servers(Atlas.NOWHERE, body, Math.max(0, most - result.size() - claimed.size()), fits, deviceSeed);
         } catch (IOException damaged) { /* what is here is enough */ }
-        result.addAll(Queue.order(claimed, key -> false, sight));
-        result.addAll(Queue.order(others, key -> false, sight));
+        result.addAll(Queue.order(claimed, key -> false, sight, null, deviceSeed));
+        result.addAll(Queue.order(others, key -> false, sight, null, deviceSeed));
         return result.size() > most ? new ArrayList<>(result.subList(0, most)) : result;
     }
 
@@ -389,8 +419,47 @@ public final class Known {
     static List<OpenNodes.Node> proven(Context context, String country) {
         load(context);
         List<OpenNodes.Node> result = new ArrayList<>();
-        for (Finds.Found row : finds().in(country, System.currentTimeMillis())) result.add(row.node);
+        for (Finds.Found row : finds().in(country, System.currentTimeMillis(), seed(context))) result.add(row.node);
         return result;
+    }
+
+    /** Number of distinct non-banned servers currently known for `country`, capped at `FEW_COUNTRY`. */
+    static int knownCount(Context context, String country) {
+        load(context);
+        Set<String> banned = new HashSet<>(banned(context));
+        Set<String> keys = new HashSet<>();
+        for (Finds.Found row : finds().in(country, System.currentTimeMillis(), 0L))
+            if (!banned.contains(brief(row.node.key)) && keys.add(row.node.key) && keys.size() >= FEW_COUNTRY) return keys.size();
+        for (OpenNodes.Node node : countryCache.getOrDefault(country, java.util.Collections.emptyList()))
+            if (!banned.contains(brief(node.key)) && keys.add(node.key) && keys.size() >= FEW_COUNTRY) return keys.size();
+        for (OpenNodes.Node node : strangers())
+            if (country.equals(place(context, node)) && !banned.contains(brief(node.key)) && keys.add(node.key) && keys.size() >= FEW_COUNTRY) return keys.size();
+        Atlas now = atlas;
+        return Math.max(keys.size(), now == null ? 0 : now.count(country));
+    }
+
+    /** Loads `servers/XX.txt` for one country using the same mirrors and stranger checks. Not on the main thread. */
+    static boolean fetchCountry(Context context, String country, Look.Download task, java.util.function.BooleanSupplier wanted) {
+        if (!AutoRun.strangers(context)) return false;
+        PublicLists.Source src = PublicLists.ofCountry(country);
+        if (src == null) return false;
+        String mark = "country:" + country;
+        long now = SystemClock.elapsedRealtime();
+        Long last = taken.get(mark);
+        if (last != null && now - last <= HOUR_MS) return false;
+        List<OpenNodes.Node> collected = new ArrayList<>();
+        try {
+            PublicLists.load(java.util.Collections.singletonList(src), true, task, seed(context), (source, nodes) -> {
+                if (!wanted.getAsBoolean()) return false;
+                collected.addAll(nodes.nodes);
+                return false;
+            });
+        } catch (IOException | RuntimeException unavailable) { /* keep what is already known */ }
+        taken.put(mark, now);
+        if (collected.isEmpty() || !wanted.getAsBoolean()) return false;
+        countryCache.put(country, java.util.Collections.unmodifiableList(collected));
+        for (OpenNodes.Node node : collected) place(context, node);
+        return true;
     }
 
     /** Reads all lists once and puts their servers in order by country. Not on the main thread. False when nothing has come. */
@@ -530,8 +599,45 @@ public final class Known {
     static OpenNodes renew(Context context, boolean limited, Look.Download task, java.util.function.BooleanSupplier wanted) {
         OpenNodes before = load(context);
         Queue.Stock stock = new Queue.Stock();
+        long deviceSeed = seed(context);
+        SharedPreferences http = httpCache(context);
+        List<PublicLists.Source> sources = new ArrayList<>();
         try {
-            PublicLists.load(left(context, limited), true, task, (source, nodes) -> {
+            sources = left(context, limited);
+            Map<String, Map<String, String>> validators = new LinkedHashMap<>();
+            if (!before.nodes.isEmpty()) {
+                for (PublicLists.Source source : sources) {
+                    for (String address : source.addresses()) {
+                        String etag = http.getString("e:" + address, "");
+                        String mod = http.getString("m:" + address, "");
+                        if (!etag.isEmpty() || !mod.isEmpty()) {
+                            Map<String, String> entry = new LinkedHashMap<>();
+                            if (!etag.isEmpty()) entry.put("etag", etag);
+                            if (!mod.isEmpty()) entry.put("modified", mod);
+                            validators.put(address, entry);
+                        }
+                    }
+                }
+            }
+            List<PublicLists.Source> asked = sources;
+            boolean[] anyNotModified = {false};
+            task.withValidators(validators, (at, etag, modified, notModified) -> {
+                if (at < 0 || at >= asked.size()) return;
+                PublicLists.Source source = asked.get(at);
+                if (notModified) {
+                    anyNotModified[0] = true;
+                    taken.put(source.id, SystemClock.elapsedRealtime());
+                }
+                if (!etag.isEmpty() || !modified.isEmpty()) {
+                    SharedPreferences.Editor edit = http.edit();
+                    for (String address : source.addresses()) {
+                        if (!etag.isEmpty()) edit.putString("e:" + address, etag);
+                        if (!modified.isEmpty()) edit.putString("m:" + address, modified);
+                    }
+                    edit.apply();
+                }
+            });
+            PublicLists.load(sources, true, task, deviceSeed, (source, nodes) -> {
                 if (!wanted.getAsBoolean()) return false;
                 long now = SystemClock.elapsedRealtime();
                 if (taken.size() >= MAX_TAKEN) taken.entrySet().removeIf(entry -> now - entry.getValue() > HOUR_MS);
@@ -539,11 +645,15 @@ public final class Known {
                 stock.add(nodes);
                 return !stock.enough();
             });
+            if (stock.nodes.isEmpty() && anyNotModified[0] && !before.nodes.isEmpty() && wanted.getAsBoolean()) {
+                memory(context).edit().putLong("at", System.currentTimeMillis()).putInt("count", before.nodes.size()).apply();
+                return OpenNodes.EMPTY;
+            }
         } catch (IOException | RuntimeException unavailable) { /* what has come, or the old list, may still work */ }
         if (stock.nodes.isEmpty() || !wanted.getAsBoolean()) return OpenNodes.EMPTY;
         // What has worked stays, or a long list would push it out.
         Worked worked = worked(context);
-        OpenNodes fresh = OpenNodes.strangers(Queue.order(stock.nodes, key -> false, Queue.Sight.NOTHING));
+        OpenNodes fresh = OpenNodes.strangers(Queue.order(stock.nodes, key -> false, Queue.Sight.NOTHING, null, deviceSeed));
         List<OpenNodes.Node> all = new ArrayList<>();
         for (OpenNodes.Node node : before.nodes) if (worked.contains(node.key)) all.add(node);
         all.addAll(fresh.nodes);
@@ -558,9 +668,10 @@ public final class Known {
      */
     public static void consider(Context context, OpenNodes state) {
         long now = SystemClock.elapsedRealtime();
+        long jitter = Spread.jitter(seed(context), "list", Spread.JITTER_MS);
         if (now < next || loading || test != null || download != null || !state.strangers.contains(String.valueOf(state.picked))
             || !AutoRun.strangers(context) || AutoRun.view().running() || AutoRun.limited(context) || !awake(context)
-            || fresh(context, ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS)) return;
+            || fresh(context, (ReserveKeeper.metered(context) ? 3 * DAY_MS : DAY_MS) + jitter)) return;
         if (ReserveKeeper.roaming(context)) return; // a list is not worth what that may cost
         next = now + (HOUR_MS / 4 << Math.min(vain++, 5)); // up to eight hours: the screen may be off, and this wakes the radio
         Context app = context.getApplicationContext();
@@ -600,6 +711,8 @@ public final class Known {
         named.clear();
         speeds.clear();
         taken.clear();
+        countryCache.clear();
+        cachedSeed = 0L;
         seenPlaces.clear();
         seenLoaded = false;
         synchronized (Known.class) {
@@ -608,6 +721,7 @@ public final class Known {
         }
         bump();
         memory(context).edit().clear().apply();
+        httpCache(context).edit().clear().apply();
         met(context).edit().clear().apply();
     }
 
@@ -786,9 +900,10 @@ public final class Known {
         }
         Atlas now = load(context, atlas -> atlas);
         Atlas.Body body = OpenStore.body(context, now);
+        long deviceSeed = seed(context);
         if (others) for (String code : now.counts().keySet()) {
             int rest = Math.min(OF_COUNTRY - count.getOrDefault(code, 0), SAMPLE - all.size());
-            if (rest > 0) try { all.addAll(now.servers(code, body, rest, node -> true)); }
+            if (rest > 0) try { all.addAll(now.servers(code, body, rest, node -> true, deviceSeed)); }
             catch (IOException damaged) { /* the others are enough */ }
         }
         OpenNodes own = AutoWay.candidates(saved, false), strange = OpenNodes.strangers(all);

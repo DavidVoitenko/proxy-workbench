@@ -72,6 +72,8 @@ class Case(unittest.TestCase):
     real_parser = False
 
     def setUp(self):
+        public_nodes.reset_http_state()
+        self.addCleanup(public_nodes.reset_http_state)
         if not self.real_parser:
             patch = mock.patch.object(public_nodes, 'parse', fake_parse)
             patch.start()

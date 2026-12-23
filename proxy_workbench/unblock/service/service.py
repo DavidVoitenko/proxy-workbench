@@ -146,6 +146,7 @@ class Service:
         self._want_control, self._closed, self._watching = control, False, False
         self._events, self._store, self._friend, self._bridge = deque(maxlen=100), None, None, None
         self._list, self._core, self._tor, self._network = (None, ()), (None, None), (0.0, False), (float('-inf'), '')
+        self._spread_seed = None
         self._giving = asyncio.Lock()
         self.notices, self.names, self.exit = Notices(self), service_rules.Names(self.folder), service_rules.Exit()
         self.language = lambda: i18n.LANG   # The desktop application knows which one the page speaks.
@@ -475,6 +476,19 @@ class Service:
                 self.private.set(auto_salt=salt)
         name = self.network() + more + (' limited' if self.auto.limits else '')
         return hmac.new(salt.encode(), name.encode(), hashlib.sha256).hexdigest()[:32]
+
+    def spread_seed(self):
+        """A random 53-bit seed made once on this device and kept locally. Never sent anywhere."""
+        if self._spread_seed is None:
+            saved = self.private.get('spread_seed')
+            if type(saved) is int and 1 <= saved < (1 << 53):
+                self._spread_seed = saved
+            else:
+                from ..nodes import spread
+                self._spread_seed = spread.new_seed()
+                with suppress(UnblockError):
+                    self.private.set(spread_seed=self._spread_seed)
+        return self._spread_seed
 
     @property
     def passing(self):

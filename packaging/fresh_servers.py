@@ -33,8 +33,9 @@ from proxy_workbench.unblock.nodes import links, public_nodes   # noqa: E402
 from proxy_workbench.unblock.nodes.model import Node, UnblockError   # noqa: E402
 from proxy_workbench.unblock.service import countries           # noqa: E402
 
-PER_COUNTRY = 40
-MAX_TOTAL = 1500
+PER_COUNTRY = 100
+MAX_TOTAL = 3000
+COUNTRY_FILE_LIMIT = 400
 PER_SUBNET = 3
 MAX_CANDIDATES = 10_000
 BATCH_SIZE = 1000
@@ -465,6 +466,25 @@ def select_servers(
     return chosen, counts
 
 
+def select_country_files(
+    measured: list[Measured],
+    *,
+    limit: int = COUNTRY_FILE_LIMIT,
+    per_subnet: int = PER_SUBNET,
+) -> dict[str, list[Measured]]:
+    """All answering servers per country up to `limit`, preferring subnet diversity."""
+    grouped: dict[str, list[Measured]] = defaultdict(list)
+    for row in measured:
+        code = valid_country(row.country)
+        if code is None or row.delay <= 0:
+            continue
+        grouped[code].append(Measured(row.node, code, int(row.delay)))
+    return {
+        code: choose_for_country(grouped[code], limit=limit, per_subnet=per_subnet)
+        for code in sorted(grouped)
+    }
+
+
 def render_links(chosen: list[Measured]) -> str:
     """Render one share link per line with title 'flag English name delay ms'."""
     if not chosen:
@@ -609,6 +629,7 @@ def main(
     parser.add_argument('--least', type=int, default=LEAST_SERVERS, help='keep previous list if fewer answer')
     parser.add_argument('--per-country', type=int, default=PER_COUNTRY, help='max servers per country')
     parser.add_argument('--total', type=int, default=MAX_TOTAL, help='max servers overall')
+    parser.add_argument('--country-limit', type=int, default=COUNTRY_FILE_LIMIT, help='max servers per country file')
     parser.add_argument('--max-candidates', type=int, default=MAX_CANDIDATES, help='max upstream servers to probe')
     parser.add_argument('--batch', type=int, default=BATCH_SIZE, help='servers per engine invocation')
     parser.add_argument('--budget', type=int, default=BUDGET_SECONDS, help='total probe time budget in seconds')
@@ -653,6 +674,13 @@ def main(
     args.out_dir.mkdir(parents=True, exist_ok=True)
     _atomic_write(args.out_dir / 'fresh.txt', text)
     _atomic_write(args.out_dir / 'fresh.json', json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+    country_files = select_country_files(measured, limit=args.country_limit)
+    if country_files:
+        servers_dir = args.out_dir / 'servers'
+        servers_dir.mkdir(parents=True, exist_ok=True)
+        for code, rows in country_files.items():
+            if rows:
+                _atomic_write(servers_dir / f'{code}.txt', render_links(rows))
     print(
         f'asked={asked} opened={opened} answered={answered} '
         f'published={len(chosen)} countries={len(counts)}'
