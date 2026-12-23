@@ -136,7 +136,8 @@ func stunAnswer(data, question []byte) bool {
 // calling is a server that also has to report how fast datagrams answer through it. Nobody asks one that does not answer.
 type calling struct {
 	C.Proxy
-	udp *atomic.Int32
+	udp  *atomic.Int32
+	loss *atomic.Int32
 }
 
 func (c calling) URLTest(ctx context.Context, address string, expected utils.IntRanges[uint16]) (uint16, error) {
@@ -144,7 +145,11 @@ func (c calling) URLTest(ctx context.Context, address string, expected utils.Int
 	if err != nil || delay == 0 {
 		return delay, err
 	}
-	c.udp.Store(int32(calls(c.Proxy, stunServers)))
+	res := probeCallsLoss(c.Proxy, stunServers)
+	c.udp.Store(int32(res.DelayMs))
+	if res.DelayMs > 0 && res.LossPct >= 0 && c.loss != nil {
+		c.loss.Store(int32(res.LossPct))
+	}
 	return delay, nil
 }
 
@@ -156,7 +161,9 @@ func callTimes(proxies map[int]C.Proxy) func(at int) int {
 	known := map[int]*atomic.Int32{}
 	for at, proxy := range proxies {
 		known[at] = new(atomic.Int32)
-		proxies[at] = calling{proxy, known[at]}
+		loss := new(atomic.Int32)
+		loss.Store(-1)
+		proxies[at] = calling{proxy, known[at], loss}
 	}
 	return func(at int) int {
 		if delay := known[at]; delay != nil {
