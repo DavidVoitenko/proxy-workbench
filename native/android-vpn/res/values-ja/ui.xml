@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">サーバーを検索中</string>
+    <string name="ui_step_site">サイトを開いています</string>
+    <string name="ui_step_ready">準備完了</string>
+    <string name="ui_today">今日</string>
+    <string name="ui_traffic_quiet">通信なし</string>
+    <string name="ui_traffic_idle">ページの読み込み中に速度が表示されます</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">ほかの方法</string>
+    <string name="ui_other_ways_hide">ほかの方法を隠す</string>
+</resources>

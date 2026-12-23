@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">چه سایت‌هایی باز می‌شوند</string>
+    <string name="opens_hint">YouTube، Telegram، ChatGPT و موارد دیگر</string>
+    <string name="opens_lead">برنامه خود سایت‌ها را باز می‌کند. ورود به حساب، تماس‌ها و ویدیو ممکن است متفاوت کار کنند.</string>
+    <string name="opens_tip">سایتی باز نمی‌شود؟ روی آن بزنید تا برنامه سروری را پیدا کند که آن را باز کند.</string>
+    <string name="opens_start">بررسی سایت‌ها</string>
+    <string name="opens_find">سروری را پیدا کنیم که %1$s را باز کند؟ تا وقتی پیدا شود، اتصال فعلی برقرار می‌ماند.</string>
+    <string name="opens_find_yes">بگرد</string>
+</resources>

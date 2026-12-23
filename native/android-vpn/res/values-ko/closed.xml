@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">제한된 네트워크</string>
+    <string name="closed_lead">일부 네트워크에서는 특정 시간에 허용된 사이트만 열려요. 이때는 아무것도 다운로드할 수 없으니 서버를 미리 휴대전화에 저장해 두세요.</string>
+    <string name="closed_net_ordinary">일반 네트워크</string>
+    <string name="closed_net_approved">여기서는 허용된 사이트만 열려요</string>
+    <string name="closed_net_offline">인터넷 없음</string>
+    <string name="closed_net_unknown">이 네트워크는 아직 확인하지 않았어요</string>
+    <string name="closed_short_approved">허용된 사이트만</string>
+    <string name="closed_short_offline">인터넷 없음</string>
+    <string name="closed_short_ordinary_ready">일반, 예비 서버 준비됨</string>
+    <string name="closed_short_ordinary_empty">일반, 예비 서버 없음</string>
+    <string name="closed_short_ready">예비 서버 준비됨</string>
+    <string name="closed_short_empty">예비 서버 없음</string>
+    <string name="closed_short_preparing">예비 서버 준비 중</string>
+    <string name="closed_net_section">현재 네트워크</string>
+    <string name="closed_check_now">지금 확인</string>
+    <string name="closed_reserve_section">예비 서버</string>
+    <string name="closed_reserve_ready">예비 서버 준비됨: %1$s</string>
+    <string name="closed_reserve_ready_at">예비 서버 준비됨: %1$s, %2$s</string>
+    <string name="closed_reserve_empty">예비 서버 없음</string>
+    <string name="closed_servers_one">서버 %1$s개</string>
+    <string name="closed_servers_few">서버 %1$s개</string>
+    <string name="closed_servers_many">서버 %1$s개</string>
+    <string name="closed_updated_today">오늘 %1$s에 업데이트</string>
+    <string name="closed_updated_yesterday">어제 %1$s에 업데이트</string>
+    <string name="closed_updated_on">%1$s에 업데이트</string>
+    <string name="closed_reserve_honest">예비 서버가 있으면 연결될 가능성이 높아지지만, 연결을 보장하지는 않아요.</string>
+    <string name="closed_mobile_data">모바일 데이터로는 1MB도 쓰지 않아요.</string>
+    <string name="closed_get_ready">준비하기</string>
+    <string name="closed_progress_lists">서버 목록 불러오는 중…</string>
+    <string name="closed_progress_starting">서버 확인 중…</string>
+    <string name="closed_progress_testing">서버 확인 중: %1$s/%2$s</string>
+    <string name="closed_two_servers">서버 두 개를 연달아 연결하면 사용할 수 없어요.</string>
+    <string name="closed_prepare_empty">이 네트워크에서 서버 목록을 불러오지 못했어요. 일반 네트워크에서 시도해 보세요.</string>
+    <string name="closed_prepare_none">확인한 서버 중 지금 응답하는 서버가 없어요. 나중에 또는 다른 네트워크에서 시도해 보세요.</string>
+    <string name="closed_help_section">다른 방법</string>
+    <string name="closed_help_entry">제한된 네트워크용 내 서버</string>
+    <string name="closed_help_entry_hint">개인 서버로 네트워크 확인</string>
+    <string name="closed_help_give">인터넷 없이 앱 전달</string>
+    <string name="closed_help_give_hint">파일로 보내거나 Wi-Fi로 공유</string>
+</resources>

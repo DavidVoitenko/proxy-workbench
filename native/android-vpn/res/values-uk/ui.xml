@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Шукаємо сервер</string>
+    <string name="ui_step_site">Відкриваємо сайт</string>
+    <string name="ui_step_ready">Готово</string>
+    <string name="ui_today">Сьогодні</string>
+    <string name="ui_traffic_quiet">Тихо</string>
+    <string name="ui_traffic_idle">Швидкість буде під час завантаження</string>
+    <string name="ui_size_gb">%1$s ГБ</string>
+    <string name="ui_other_ways">Інші способи</string>
+    <string name="ui_other_ways_hide">Сховати інші способи</string>
+</resources>

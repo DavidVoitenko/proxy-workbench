@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Trang web nào mở được</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT và các trang khác</string>
+    <string name="opens_lead">Ứng dụng mở trực tiếp các trang web. Đăng nhập, cuộc gọi và video có thể hoạt động khác đi.</string>
+    <string name="opens_tip">Không mở được trang nào? Chạm vào trang đó để ứng dụng tìm máy chủ có thể mở trang.</string>
+    <string name="opens_start">Kiểm tra trang web</string>
+    <string name="opens_find">Tìm máy chủ có thể mở %1$s? Kết nối hiện tại vẫn giữ nguyên cho đến khi tìm thấy.</string>
+    <string name="opens_find_yes">Tìm</string>
+</resources>

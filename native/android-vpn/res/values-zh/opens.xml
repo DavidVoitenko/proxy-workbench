@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">可打开的内容</string>
+    <string name="opens_hint">YouTube、Telegram、ChatGPT 等</string>
+    <string name="opens_lead">应用会打开网站本身。登录、通话和视频的效果可能不同。</string>
+    <string name="opens_tip">有内容打不开？点按它，应用会查找能打开它的服务器。</string>
+    <string name="opens_start">检查哪些网站能打开</string>
+    <string name="opens_find">查找能打开 %1$s 的服务器？找到之前会保持当前连接。</string>
+    <string name="opens_find_yes">查找</string>
+</resources>

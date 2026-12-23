@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="closed_title">الشبكات المغلقة</string>
+    <string name="closed_lead">في بعض الشبكات وفي أوقات معينة، لا تفتح إلا المواقع المسموح بها. عندها لا يمكن تنزيل أي شيء، لذا يجب أن تكون الخوادم على الهاتف مسبقًا.</string>
+    <string name="closed_net_ordinary">شبكة عادية</string>
+    <string name="closed_net_approved">لا تفتح هنا إلا المواقع المسموح بها</string>
+    <string name="closed_net_offline">لا يوجد إنترنت</string>
+    <string name="closed_net_unknown">لم يتم التحقق من هذه الشبكة بعد</string>
+    <string name="closed_short_approved">المواقع المسموح بها فقط</string>
+    <string name="closed_short_offline">لا يوجد إنترنت</string>
+    <string name="closed_short_ordinary_ready">عادية، والخادم الاحتياطي جاهز</string>
+    <string name="closed_short_ordinary_empty">عادية، بلا خادم احتياطي</string>
+    <string name="closed_short_ready">الخادم الاحتياطي جاهز</string>
+    <string name="closed_short_empty">لا يوجد خادم احتياطي بعد</string>
+    <string name="closed_short_preparing">جارٍ إعداد الخادم الاحتياطي</string>
+    <string name="closed_net_section">هذه الشبكة</string>
+    <string name="closed_check_now">تحقق الآن</string>
+    <string name="closed_reserve_section">الخادم الاحتياطي</string>
+    <string name="closed_reserve_ready">الخادم الاحتياطي جاهز: %1$s</string>
+    <string name="closed_reserve_ready_at">الخادم الاحتياطي جاهز: %1$s، %2$s</string>
+    <string name="closed_reserve_empty">لا يوجد خادم احتياطي بعد</string>
+    <string name="closed_servers_one">%1$s خادم</string>
+    <string name="closed_servers_few">%1$s خوادم</string>
+    <string name="closed_servers_many">%1$s خادمًا</string>
+    <string name="closed_updated_today">حُدّث اليوم في %1$s</string>
+    <string name="closed_updated_yesterday">حُدّث أمس في %1$s</string>
+    <string name="closed_updated_on">حُدّث %1$s</string>
+    <string name="closed_reserve_honest">يزيد الخادم الاحتياطي فرصة الاتصال، لكنه لا يضمنه.</string>
+    <string name="closed_mobile_data">يستهلك هذا أقل من 1 ميغابايت عبر بيانات الهاتف.</string>
+    <string name="closed_get_ready">جهّز</string>
+    <string name="closed_progress_lists">جارٍ تحميل قوائم الخوادم…</string>
+    <string name="closed_progress_starting">جارٍ التحقق من الخوادم…</string>
+    <string name="closed_progress_testing">جارٍ التحقق من الخوادم: %1$s من %2$s</string>
+    <string name="closed_two_servers">لا يتوفر هذا الخيار عند تشغيل خادمين متتاليين.</string>
+    <string name="closed_prepare_empty">تعذر تحميل قوائم الخوادم عبر هذه الشبكة. جرّب شبكة عادية.</string>
+    <string name="closed_prepare_none">لم يستجب أي من الخوادم التي تم التحقق منها الآن. جرّب لاحقًا أو عبر شبكة أخرى.</string>
+    <string name="closed_help_section">ما الذي قد يساعد أيضًا</string>
+    <string name="closed_help_entry">خادمك الخاص للشبكات المغلقة</string>
+    <string name="closed_help_entry_hint">تحقق من شبكتك بحثًا عن خادم شخصي</string>
+    <string name="closed_help_give">انقل التطبيق بلا إنترنت</string>
+    <string name="closed_help_give_hint">أرسله كملف أو شاركه عبر Wi-Fi</string>
+</resources>

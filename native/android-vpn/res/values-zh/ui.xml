@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">正在查找服务器</string>
+    <string name="ui_step_site">正在打开网站</string>
+    <string name="ui_step_ready">已就绪</string>
+    <string name="ui_today">今天</string>
+    <string name="ui_traffic_quiet">暂无流量</string>
+    <string name="ui_traffic_idle">加载网页时会显示速度</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">其他方式</string>
+    <string name="ui_other_ways_hide">收起其他方式</string>
+</resources>

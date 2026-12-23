@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">Server wird gesucht</string>
+    <string name="ui_step_site">Seite wird geöffnet</string>
+    <string name="ui_step_ready">Fertig</string>
+    <string name="ui_today">Heute</string>
+    <string name="ui_traffic_quiet">Ruhig</string>
+    <string name="ui_traffic_idle">Tempo beim Laden von Seiten</string>
+    <string name="ui_size_gb">%1$s GB</string>
+    <string name="ui_other_ways">Weitere Wege</string>
+    <string name="ui_other_ways_hide">Weitere Wege ausblenden</string>
+</resources>

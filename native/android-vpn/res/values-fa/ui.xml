@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="ui_step_server">در حال پیدا کردن سرور</string>
+    <string name="ui_step_site">باز کردن سایت</string>
+    <string name="ui_step_ready">آماده</string>
+    <string name="ui_today">امروز</string>
+    <string name="ui_traffic_quiet">بی‌صدا</string>
+    <string name="ui_traffic_idle">سرعت با بارگیری صفحه‌ها</string>
+    <string name="ui_size_gb">%1$s گیگ</string>
+    <string name="ui_other_ways">راه‌های دیگر</string>
+    <string name="ui_other_ways_hide">پنهان کردن بقیه</string>
+</resources>

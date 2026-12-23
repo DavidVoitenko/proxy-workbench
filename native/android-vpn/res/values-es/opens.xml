@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">Qué se abre</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT y otros</string>
+    <string name="opens_lead">La aplicación abre los propios sitios. El inicio de sesión, las llamadas y el vídeo pueden funcionar de otra manera.</string>
+    <string name="opens_tip">¿No se abre algo? Tóquelo y la aplicación buscará un servidor que lo abra.</string>
+    <string name="opens_start">Comprobar qué se abre</string>
+    <string name="opens_find">¿Buscar un servidor que abra %1$s? La conexión actual seguirá activa hasta encontrarlo.</string>
+    <string name="opens_find_yes">Buscar</string>
+</resources>

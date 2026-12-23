@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="opens_title">열리는 서비스</string>
+    <string name="opens_hint">YouTube, Telegram, ChatGPT 등</string>
+    <string name="opens_lead">앱은 사이트 자체를 열어요. 로그인, 통화, 동영상은 다르게 작동할 수 있어요.</string>
+    <string name="opens_tip">사이트가 열리지 않나요? 탭하면 앱이 열리는 서버를 찾아요.</string>
+    <string name="opens_start">열리는지 확인</string>
+    <string name="opens_find">%1$s를 열 수 있는 서버를 찾을까요? 찾을 때까지 현재 연결은 유지돼요.</string>
+    <string name="opens_find_yes">찾기</string>
+</resources>
