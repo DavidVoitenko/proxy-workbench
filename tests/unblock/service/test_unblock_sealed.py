@@ -1069,6 +1069,7 @@ class SingleKeyWireGuardPeerTests(unittest.TestCase):
             # Health map still has WARP 2 untested (not_checked).
             nodes_by_name = {row['name']: row for row in session.state()['nodes']}
             self.assertEqual(nodes_by_name['WARP 2']['code'], 'not_checked')
+            session.stop()                      # Before its folder goes: the core still writes there.
 
 
 class SecondAccountAndConsentTests(auto_base.Case):
