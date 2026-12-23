@@ -9,7 +9,7 @@ order: 3.5
 
 # Extension de navigateur avec un seul bouton
 
-[English](browser-extension.md)
+[English](extension.md)
 
 Cette extension convient à un ordinateur où vous ne pouvez rien installer. Elle ne change l’adresse que pour ce navigateur et ne demande pas de droits d’administrateur.
 

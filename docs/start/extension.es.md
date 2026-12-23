@@ -9,7 +9,7 @@ order: 3.5
 
 # Extensión para el navegador con un botón
 
-[English](browser-extension.md)
+[English](extension.md)
 
 La extensión sirve para un ordenador donde no se pueden instalar programas. Cambia la dirección solo para este navegador y no necesita permisos de administrador.
 

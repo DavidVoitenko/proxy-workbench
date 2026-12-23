@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [重启后自动连接](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)：勾选 <b>电脑启动时自动连接</b>。如果开启了 <b>整台电脑</b>，请自行点击 <b>连接</b>；系统每次都会要求您授权。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.zh-CN.html)。 不用服务器，也不用注册其他账号，就能恢复消息连接。
 - [网站为什么打不开](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.zh-CN.html)。 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。
-- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.zh-CN.html)。 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。
+- [浏览器扩展](https://davidvoitenko.github.io/proxy-workbench/start/extension.zh-CN.html)。 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。
 
 </details>
 

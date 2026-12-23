@@ -196,7 +196,7 @@ To samo i jeszcze więcej. Każda funkcja ma własną instrukcję:
 - [Łączy ponownie po uruchomieniu komputera](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html), jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.pl.html). Wiadomości wracają bez serwera i bez konta w innym miejscu.
 - [Dlaczego strona się nie otwiera](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.pl.html). Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.
-- [Rozszerzenie do przeglądarki](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.pl.html). Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.
+- [Rozszerzenie do przeglądarki](https://davidvoitenko.github.io/proxy-workbench/start/extension.pl.html). Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.
 
 </details>
 

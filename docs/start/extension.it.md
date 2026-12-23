@@ -9,7 +9,7 @@ order: 3.5
 
 # Estensione per browser con un solo pulsante
 
-[English](browser-extension.md)
+[English](extension.md)
 
 L’estensione è pensata per un computer su cui non si può installare nulla. Cambia l’indirizzo solo per questo browser e non richiede i diritti di amministratore.
 

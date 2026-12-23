@@ -196,7 +196,7 @@ Aynısı ve daha fazlası; her işlevin kendi kılavuzu var:
 - [Yeniden başlatınca yeniden bağlanır](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.tr.html). Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.
 - [Bir site neden açılmıyor?](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.tr.html). Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.
-- [Tarayıcı eklentisi](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.tr.html). Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.
+- [Tarayıcı eklentisi](https://davidvoitenko.github.io/proxy-workbench/start/extension.tr.html). Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.
 
 </details>
 

@@ -9,7 +9,7 @@ order: 3.5
 
 # Rozszerzenie do przeglądarki z jednym przyciskiem
 
-[English](browser-extension.md)
+[English](extension.md)
 
 Rozszerzenie jest przeznaczone do komputera, na którym nie można instalować programów. Zmienia adres tylko w tej przeglądarce i nie wymaga uprawnień administratora.
 

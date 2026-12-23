@@ -196,7 +196,7 @@ Dasselbe und noch mehr, jede Funktion mit Anleitung:
 - [Nach einem Neustart wieder verbinden](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html), wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.de.html). Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.
 - [Warum sich eine Website nicht öffnet](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.de.html). Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.
-- [Browser-Erweiterung](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.de.html). Ein Knopf für Chrome, Edge, Brave, Opera oder Firefox, wenn auf dem Computer nichts installiert werden kann.
+- [Browser-Erweiterung](https://davidvoitenko.github.io/proxy-workbench/start/extension.de.html). Ein Knopf für Chrome, Edge, Brave, Opera oder Firefox, wenn auf dem Computer nichts installiert werden kann.
 
 </details>
 

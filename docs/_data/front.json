@@ -301,7 +301,7 @@
    ],
    "vpn.extension": [
     "Browser extension",
-    "start/browser-extension.html"
+    "start/extension.html"
    ],
    "find.lists": [
     "Free lists",
@@ -711,7 +711,7 @@
    ],
    "vpn.extension": [
     "Расширение для браузера",
-    "start/browser-extension.ru.html"
+    "start/extension.ru.html"
    ],
    "find.lists": [
     "Бесплатные списки",
@@ -1121,7 +1121,7 @@
    ],
    "vpn.extension": [
     "Розширення для браузера",
-    "start/browser-extension.uk.html"
+    "start/extension.uk.html"
    ],
    "find.lists": [
     "Безкоштовні списки",
@@ -1531,7 +1531,7 @@
    ],
    "vpn.extension": [
     "Rozszerzenie do przeglądarki",
-    "start/browser-extension.pl.html"
+    "start/extension.pl.html"
    ],
    "find.lists": [
     "Darmowe listy",
@@ -1941,7 +1941,7 @@
    ],
    "vpn.extension": [
     "Browser-Erweiterung",
-    "start/browser-extension.de.html"
+    "start/extension.de.html"
    ],
    "find.lists": [
     "Kostenlose Listen",
@@ -2351,7 +2351,7 @@
    ],
    "vpn.extension": [
     "Extension de navigateur",
-    "start/browser-extension.fr.html"
+    "start/extension.fr.html"
    ],
    "find.lists": [
     "Listes gratuites",
@@ -2761,7 +2761,7 @@
    ],
    "vpn.extension": [
     "Extensión para el navegador",
-    "start/browser-extension.es.html"
+    "start/extension.es.html"
    ],
    "find.lists": [
     "Listas gratis",
@@ -3171,7 +3171,7 @@
    ],
    "vpn.extension": [
     "Extensão para navegador",
-    "start/browser-extension.pt.html"
+    "start/extension.pt.html"
    ],
    "find.lists": [
     "Listas grátis",
@@ -3581,7 +3581,7 @@
    ],
    "vpn.extension": [
     "Estensione per il browser",
-    "start/browser-extension.it.html"
+    "start/extension.it.html"
    ],
    "find.lists": [
     "Elenchi gratuiti",
@@ -3991,7 +3991,7 @@
    ],
    "vpn.extension": [
     "Tarayıcı eklentisi",
-    "start/browser-extension.tr.html"
+    "start/extension.tr.html"
    ],
    "find.lists": [
     "Ücretsiz listeler",
@@ -4401,7 +4401,7 @@
    ],
    "vpn.extension": [
     "ブラウザー拡張機能",
-    "start/browser-extension.ja.html"
+    "start/extension.ja.html"
    ],
    "find.lists": [
     "無料リスト",
@@ -4811,7 +4811,7 @@
    ],
    "vpn.extension": [
     "浏览器扩展",
-    "start/browser-extension.zh-CN.html"
+    "start/extension.zh-CN.html"
    ],
    "find.lists": [
     "免费列表",
@@ -5225,7 +5225,7 @@
    "vpn.restart": "**[Connects again after a restart](start/connect.html)** if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.",
    "vpn.telegram": "**[Telegram](start/telegram.html).** Messages come back without a server and without an account anywhere.",
    "vpn.why": "**[Why a site does not open](start/site-does-not-open.html).** Type the address and get the reason in plain words and a button that can help.",
-   "vpn.extension": "**[Browser extension](start/browser-extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
+   "vpn.extension": "**[Browser extension](start/extension.html).** One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.",
    "phone.alt_on": "Workbench VPN on a phone: Connected, the country and the speed",
    "phone.alt_countries": "Workbench VPN: the page Countries, bars show how fast each one answers",
    "phone.alt_proxy": "Workbench VPN: the page My own proxy with the button Check and connect",
@@ -5428,7 +5428,7 @@
    "vpn.restart": "**[Подключение после перезагрузки](start/connect.ru.html)** вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.",
    "vpn.telegram": "**[Telegram](start/telegram.ru.html).** Переписка возвращается без сервера и без новых учётных записей.",
    "vpn.why": "**[Почему сайт не открывается](start/site-does-not-open.ru.html).** Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.",
-   "vpn.extension": "**[Расширение для браузера](start/browser-extension.ru.html).** Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.",
+   "vpn.extension": "**[Расширение для браузера](start/extension.ru.html).** Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.",
    "phone.alt_on": "Workbench VPN на телефоне: «Подключено», страна и скорость",
    "phone.alt_countries": "Workbench VPN: страница «Страны», полоски показывают, как быстро отвечает каждая",
    "phone.alt_proxy": "Workbench VPN: страница «Свой прокси» с кнопкой «Проверить и подключить»",
@@ -5631,7 +5631,7 @@
    "vpn.restart": "**[Підключення після перезапуску](start/connect.uk.html)** відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.",
    "vpn.telegram": "**[Telegram](start/telegram.uk.html).** Повідомлення знову працюють без сервера й облікового запису.",
    "vpn.why": "**[Чому сайт не відкривається](start/site-does-not-open.uk.html).** Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.",
-   "vpn.extension": "**[Розширення для браузера](start/browser-extension.uk.html).** Одна кнопка для Chrome, Edge, Brave, Opera або Firefox, коли на комп’ютер не можна встановити застосунок.",
+   "vpn.extension": "**[Розширення для браузера](start/extension.uk.html).** Одна кнопка для Chrome, Edge, Brave, Opera або Firefox, коли на комп’ютер не можна встановити застосунок.",
    "phone.alt_on": "Workbench VPN на телефоні: підключено, показано країну й швидкість",
    "phone.alt_countries": "Workbench VPN: сторінка «Країни», смужки показують швидкість відповіді",
    "phone.alt_proxy": "Workbench VPN: сторінка «Мій проксі» з кнопкою «Перевірити й підключити»",
@@ -5834,7 +5834,7 @@
    "vpn.restart": "**[Łączy ponownie po uruchomieniu komputera](start/connect.pl.html)**, jeśli zaznaczysz **Łącz po uruchomieniu komputera**. Gdy włączysz **Cały komputer**, sam naciśnij **Połącz** — system za każdym razem poprosi o zgodę.",
    "vpn.telegram": "**[Telegram](start/telegram.pl.html).** Wiadomości wracają bez serwera i bez konta w innym miejscu.",
    "vpn.why": "**[Dlaczego strona się nie otwiera](start/site-does-not-open.pl.html).** Wpisz adres, a aplikacja wyjaśni przyczynę prostymi słowami i pokaże przycisk, który może pomóc.",
-   "vpn.extension": "**[Rozszerzenie do przeglądarki](start/browser-extension.pl.html).** Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.",
+   "vpn.extension": "**[Rozszerzenie do przeglądarki](start/extension.pl.html).** Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można niczego zainstalować na komputerze.",
    "phone.alt_on": "Workbench VPN na telefonie: połączenie, kraj i szybkość",
    "phone.alt_countries": "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi",
    "phone.alt_proxy": "Workbench VPN: strona Moje proxy z przyciskiem Sprawdź i połącz",
@@ -6037,7 +6037,7 @@
    "vpn.restart": "**[Nach einem Neustart wieder verbinden](start/connect.de.html)**, wenn Sie **Beim Start des Computers verbinden** auswählen. Ist **Ganzer Computer** eingeschaltet, klicken Sie selbst auf **Verbinden**: Das System fragt jedes Mal nach Ihrer Erlaubnis.",
    "vpn.telegram": "**[Telegram](start/telegram.de.html).** Nachrichten kommen ohne Server und ohne Konto irgendwo wieder an.",
    "vpn.why": "**[Warum sich eine Website nicht öffnet](start/site-does-not-open.de.html).** Geben Sie die Adresse ein. Die App erklärt den wahrscheinlichen Grund und zeigt einen passenden Knopf.",
-   "vpn.extension": "**[Browser-Erweiterung](start/browser-extension.de.html).** Ein Knopf für Chrome, Edge, Brave, Opera oder Firefox, wenn auf dem Computer nichts installiert werden kann.",
+   "vpn.extension": "**[Browser-Erweiterung](start/extension.de.html).** Ein Knopf für Chrome, Edge, Brave, Opera oder Firefox, wenn auf dem Computer nichts installiert werden kann.",
    "phone.alt_on": "Workbench VPN auf einem Telefon: verbunden, Land und Geschwindigkeit",
    "phone.alt_countries": "Workbench VPN: die Seite Länder; Balken zeigen, wie schnell jedes Land antwortet",
    "phone.alt_proxy": "Workbench VPN: die Seite Eigener Proxy mit der Schaltfläche Prüfen und verbinden",
@@ -6240,7 +6240,7 @@
    "vpn.restart": "**[Se reconnecter après un redémarrage](start/connect.fr.html)** si vous cochez **Se connecter au démarrage de l’ordinateur**. Si **Tout l’ordinateur** est activé, cliquez vous-même sur **Se connecter** : le système demande l’autorisation à chaque fois.",
    "vpn.telegram": "**[Telegram](start/telegram.fr.html).** Les messages passent sans serveur et sans compte ailleurs.",
    "vpn.why": "**[Pourquoi un site ne s’ouvre pas](start/site-does-not-open.fr.html).** Saisissez son adresse pour obtenir une explication simple et un bouton qui peut aider.",
-   "vpn.extension": "**[Extension de navigateur](start/browser-extension.fr.html).** Un bouton pour Chrome, Edge, Brave, Opera ou Firefox quand vous ne pouvez rien installer sur l’ordinateur.",
+   "vpn.extension": "**[Extension de navigateur](start/extension.fr.html).** Un bouton pour Chrome, Edge, Brave, Opera ou Firefox quand vous ne pouvez rien installer sur l’ordinateur.",
    "phone.alt_on": "Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse",
    "phone.alt_countries": "Workbench VPN : la page Pays, des barres indiquent la vitesse de réponse",
    "phone.alt_proxy": "Workbench VPN : la page Mon proxy avec le bouton Vérifier et se connecter",
@@ -6443,7 +6443,7 @@
    "vpn.restart": "**[Conectarse de nuevo al reiniciar](start/connect.es.html)** si marca **Conectar al encender el ordenador**. Si está activado **Todo el ordenador**, pulse usted **Conectar**: el sistema pide permiso cada vez.",
    "vpn.telegram": "**[Telegram](start/telegram.es.html).** Recupere los mensajes sin servidor ni cuenta en ningún otro sitio.",
    "vpn.why": "**[Por qué no se abre un sitio](start/site-does-not-open.es.html).** Escriba la dirección y verá el motivo explicado con claridad y un botón que puede ayudarle.",
-   "vpn.extension": "**[Extensión para el navegador](start/browser-extension.es.html).** Un botón para Chrome, Edge, Brave, Opera o Firefox cuando no se puede instalar nada en el ordenador.",
+   "vpn.extension": "**[Extensión para el navegador](start/extension.es.html).** Un botón para Chrome, Edge, Brave, Opera o Firefox cuando no se puede instalar nada en el ordenador.",
    "phone.alt_on": "Workbench VPN en un teléfono: conectada, el país y la velocidad",
    "phone.alt_countries": "Workbench VPN: la página Países, con barras que indican la rapidez de respuesta de cada país",
    "phone.alt_proxy": "Workbench VPN: la página Mi propio proxy con el botón Comprobar y conectar",
@@ -6646,7 +6646,7 @@
    "vpn.restart": "**[Conecta de novo depois de reiniciar](start/connect.pt.html)** se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.",
    "vpn.telegram": "**[Telegram](start/telegram.pt.html).** As mensagens voltam a funcionar sem servidor e sem cadastro.",
    "vpn.why": "**[Por que um site não abre](start/site-does-not-open.pt.html).** Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.",
-   "vpn.extension": "**[Extensão para navegador](start/browser-extension.pt.html).** Um botão para Chrome, Edge, Brave, Opera ou Firefox quando você não pode instalar programas no computador.",
+   "vpn.extension": "**[Extensão para navegador](start/extension.pt.html).** Um botão para Chrome, Edge, Brave, Opera ou Firefox quando você não pode instalar programas no computador.",
    "phone.alt_on": "Workbench VPN no celular: conectado, com o país e a velocidade",
    "phone.alt_countries": "Workbench VPN: a página Países, com barras que mostram a velocidade de resposta de cada um",
    "phone.alt_proxy": "Workbench VPN: a página Meu proxy com o botão Verificar e conectar",
@@ -6849,7 +6849,7 @@
    "vpn.restart": "**[Riconnessione dopo il riavvio](start/connect.it.html)** se selezioni **Connetti all’avvio del computer**. Con **Tutto il computer** attivo, premi tu **Connetti**: il sistema chiede il permesso ogni volta.",
    "vpn.telegram": "**[Telegram](start/telegram.it.html).** I messaggi tornano senza server e senza account altrove.",
    "vpn.why": "**[Perché un sito non si apre](start/site-does-not-open.it.html).** Scrivi l’indirizzo: ricevi una spiegazione semplice e un pulsante che può aiutare.",
-   "vpn.extension": "**[Estensione per il browser](start/browser-extension.it.html).** Un solo pulsante per Chrome, Edge, Brave, Opera o Firefox, quando non puoi installare programmi sul computer.",
+   "vpn.extension": "**[Estensione per il browser](start/extension.it.html).** Un solo pulsante per Chrome, Edge, Brave, Opera o Firefox, quando non puoi installare programmi sul computer.",
    "phone.alt_on": "Workbench VPN sul telefono: connessa, con paese e velocità",
    "phone.alt_countries": "Workbench VPN: la pagina Paesi, con barre che mostrano la velocità di risposta",
    "phone.alt_proxy": "Workbench VPN: la pagina Il mio proxy con il pulsante Verifica e connetti",
@@ -7052,7 +7052,7 @@
    "vpn.restart": "**[Yeniden başlatınca yeniden bağlanır](start/connect.tr.html)** seçeneği için **Bilgisayar açıldığında bağlan** kutusunu işaretleyin. **Tüm bilgisayar** açıksa **Bağlan** düğmesine kendiniz basın: sistem her seferinde izin ister.",
    "vpn.telegram": "**[Telegram](start/telegram.tr.html).** Mesajları sunucusuz ve başka yerde hesap açmadan geri getirir.",
    "vpn.why": "**[Bir site neden açılmıyor?](start/site-does-not-open.tr.html).** Adresi yazın; nedeni sade bir dille ve yardımcı olabilecek bir düğmeyle görün.",
-   "vpn.extension": "**[Tarayıcı eklentisi](start/browser-extension.tr.html).** Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.",
+   "vpn.extension": "**[Tarayıcı eklentisi](start/extension.tr.html).** Bilgisayara program yüklemenin mümkün olmadığı durumlarda Chrome, Edge, Brave, Opera veya Firefox için tek düğme.",
    "phone.alt_on": "Telefonda Workbench VPN: bağlı, ülke ve hız bilgileri",
    "phone.alt_countries": "Workbench VPN, Ülkeler sayfası: çubuklar her ülkenin ne kadar hızlı yanıt verdiğini gösteriyor",
    "phone.alt_proxy": "Workbench VPN, Kendi proxy’m sayfası: Denetle ve bağlan düğmesi",
@@ -7255,7 +7255,7 @@
    "vpn.restart": "**[再起動後に再接続](start/connect.ja.html)**するには、**パソコン起動時に自動接続**にチェックを入れます。**パソコン全体**がオンの場合は、毎回システムの許可が必要なため、**接続**を押してください。",
    "vpn.telegram": "**[Telegram](start/telegram.ja.html)。** サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。",
    "vpn.why": "**[サイトが開かない理由](start/site-does-not-open.ja.html)。** アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。",
-   "vpn.extension": "**[ブラウザー拡張機能](start/browser-extension.ja.html)。** Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。",
+   "vpn.extension": "**[ブラウザー拡張機能](start/extension.ja.html)。** Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。",
    "phone.alt_on": "スマホの Workbench VPN：接続中、国、速度",
    "phone.alt_countries": "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示",
    "phone.alt_proxy": "Workbench VPN の自分のプロキシ画面：「確認して接続」ボタン",
@@ -7458,7 +7458,7 @@
    "vpn.restart": "**[重启后自动连接](start/connect.zh-CN.html)**：勾选 **电脑启动时自动连接**。如果开启了 **整台电脑**，请自行点击 **连接**；系统每次都会要求您授权。",
    "vpn.telegram": "**[Telegram](start/telegram.zh-CN.html)。** 不用服务器，也不用注册其他账号，就能恢复消息连接。",
    "vpn.why": "**[网站为什么打不开](start/site-does-not-open.zh-CN.html)。** 输入网址，应用会用简单的话说明原因，并提供可能有用的按钮。",
-   "vpn.extension": "**[浏览器扩展](start/browser-extension.zh-CN.html)。** 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。",
+   "vpn.extension": "**[浏览器扩展](start/extension.zh-CN.html)。** 当电脑上无法安装程序时，只需在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。",
    "phone.alt_on": "手机上的 Workbench VPN：已连接，显示国家和速度",
    "phone.alt_countries": "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度",
    "phone.alt_proxy": "Workbench VPN 的“自己的代理”页面，带有“检查并连接”按钮",

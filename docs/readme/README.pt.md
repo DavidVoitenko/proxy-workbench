@@ -196,7 +196,7 @@ As mesmas funções e outras, cada uma com seu guia:
 - [Conecta de novo depois de reiniciar](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html) se você marcar **Conectar quando o computador iniciar**. Com **Computador inteiro** ativado, clique em **Conectar** você mesmo: o sistema pede autorização toda vez.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.pt.html). As mensagens voltam a funcionar sem servidor e sem cadastro.
 - [Por que um site não abre](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.pt.html). Digite o endereço para saber o motivo em palavras simples e ver um botão que pode ajudar.
-- [Extensão para navegador](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.pt.html). Um botão para Chrome, Edge, Brave, Opera ou Firefox quando você não pode instalar programas no computador.
+- [Extensão para navegador](https://davidvoitenko.github.io/proxy-workbench/start/extension.pt.html). Um botão para Chrome, Edge, Brave, Opera ou Firefox quando você não pode instalar programas no computador.
 
 </details>
 

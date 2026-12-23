@@ -9,7 +9,7 @@ order: 3.5
 
 # Browser-Erweiterung mit einer Taste
 
-[English](browser-extension.md)
+[English](extension.md)
 
 Die Erweiterung eignet sich für einen Computer, auf dem nichts installiert werden kann. Sie ändert die Adresse nur für diesen Browser und benötigt keine Administratorrechte.
 

@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [Підключення після перезапуску](https://davidvoitenko.github.io/proxy-workbench/start/connect.uk.html) відновиться, якщо позначити **Підключатися під час увімкнення комп’ютера**. Якщо ввімкнено **Увесь комп’ютер**, щоразу натискайте **Підключити** самі: система проситиме дозволу.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.uk.html). Повідомлення знову працюють без сервера й облікового запису.
 - [Чому сайт не відкривається](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.uk.html). Введіть адресу й дізнайтеся простими словами причину та який спосіб може допомогти.
-- [Розширення для браузера](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.uk.html). Одна кнопка для Chrome, Edge, Brave, Opera або Firefox, коли на комп’ютер не можна встановити застосунок.
+- [Розширення для браузера](https://davidvoitenko.github.io/proxy-workbench/start/extension.uk.html). Одна кнопка для Chrome, Edge, Brave, Opera або Firefox, коли на комп’ютер не можна встановити застосунок.
 
 </details>
 

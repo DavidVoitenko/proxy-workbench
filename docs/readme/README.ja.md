@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [再起動後に再接続](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)するには、<b>パソコン起動時に自動接続</b>にチェックを入れます。<b>パソコン全体</b>がオンの場合は、毎回システムの許可が必要なため、<b>接続</b>を押してください。
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html)。 サーバーを用意したり、どこかに登録したりしなくても、メッセージがまた届くようになります。
 - [サイトが開かない理由](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html)。 アドレスを入力すると、原因をわかりやすく表示し、役立つ可能性のあるボタンを案内します。
-- [ブラウザー拡張機能](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.ja.html)。 Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。
+- [ブラウザー拡張機能](https://davidvoitenko.github.io/proxy-workbench/start/extension.ja.html)。 Chrome、Edge、Brave、Opera、Firefox で使えるボタンひとつの拡張機能。パソコンにプログラムをインストールできないときに使えます。
 
 </details>
 

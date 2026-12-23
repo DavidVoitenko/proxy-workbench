@@ -9,7 +9,7 @@ order: 3.5
 
 # 一键连接的浏览器扩展程序
 
-[English](browser-extension.md)
+[English](extension.md)
 
 此扩展程序适用于无法安装软件的电脑。它只更改此浏览器的连接地址，不需要管理员权限。
 

@@ -196,7 +196,7 @@ Linux · `sha256sum 'FILE'`
 - [Подключение после перезагрузки](https://davidvoitenko.github.io/proxy-workbench/start/connect.ru.html) вернётся само, если отметить **Подключаться при включении компьютера**. Если включён **Весь компьютер**, нажмите **Подключить** сами: система каждый раз спрашивает разрешение.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ru.html). Переписка возвращается без сервера и без новых учётных записей.
 - [Почему сайт не открывается](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ru.html). Впишите адрес и получите причину простыми словами и кнопку, которая может помочь.
-- [Расширение для браузера](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.ru.html). Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.
+- [Расширение для браузера](https://davidvoitenko.github.io/proxy-workbench/start/extension.ru.html). Одна кнопка для Chrome, Edge, Brave, Opera или Firefox, когда нельзя устанавливать программы.
 
 </details>
 

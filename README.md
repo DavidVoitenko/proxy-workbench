@@ -196,7 +196,7 @@ The same and more, each function with its guide:
 - [Connects again after a restart](https://davidvoitenko.github.io/proxy-workbench/start/connect.html) if you tick **Connect when the computer starts**. With **Entire computer** on, press **Connect** yourself: the system asks for permission each time.
 - [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html). Messages come back without a server and without an account anywhere.
 - [Why a site does not open](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html). Type the address and get the reason in plain words and a button that can help.
-- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/browser-extension.html). One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
+- [Browser extension](https://davidvoitenko.github.io/proxy-workbench/start/extension.html). One button for Chrome, Edge, Brave, Opera or Firefox when nothing can be installed on the computer.
 
 </details>
 

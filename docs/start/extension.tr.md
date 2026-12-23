@@ -9,7 +9,7 @@ order: 3.5
 
 # Tek düğmeli tarayıcı uzantısı
 
-[English](browser-extension.md)
+[English](extension.md)
 
 Uzantı, bilgisayara program yükleyemediğiniz durumlar içindir. Yalnızca bu tarayıcının adres ayarını değiştirir ve yönetici izni gerektirmez.
 

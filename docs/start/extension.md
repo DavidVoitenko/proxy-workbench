@@ -9,7 +9,7 @@ order: 3.5
 
 # Browser extension with one button
 
-[Русский](browser-extension.ru.md)
+[Русский](extension.ru.md)
 
 The extension is for a computer where nothing can be installed. It changes the address for this browser only and needs no administrator rights.
 
