@@ -1,0 +1,71 @@
+---
+layout: guide
+lang: uz
+title: "Ishlamayapti: endi nima qilaman"
+description: "Ilova ko‘rsatgan xabarni toping va qaysi tugmani bosishni bilib oling."
+entrance: both
+order: 30
+---
+
+# Ishlamayapti: endi nima qilaman
+
+[English](it-does-not-work.md)
+
+Chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
+
+**Sizga kerakli tugma: Qayta urinib ko‘ring**
+
+## Yozuvda nima deyilgan
+
+| Nima ko‘ryapsiz | Nima qilish kerak |
+| --- | --- |
+| **Ulanmagan** | Katta dumaloq tugmani bosing. |
+| **Server qidirilmoqda** degan yozuv uch daqiqadan ko‘p turibdi | To‘xtatish tugmasini, keyin yana ishga tushirish uchun o‘sha tugmani bosing. |
+| **Ulandingiz** yoki **Yoqilgan, serversiz**, ammo sayt ochilmayapti | Sahifani yangilang. Hali ham ochilmayaptimi? **Barcha usullar va sozlamalar**, keyin **Sayt nima uchun ochilmayotganini aniqlash** tugmasini bosing va [manzilini kiriting](site-does-not-open.md). |
+| **Ulanish sust, qayta ulanmoqda** | Bir daqiqa kuting. Ilova boshqa serverni tanlayapti. |
+| **Hali emas** | **Qayta urinib ko‘ring** tugmasini bosing, keyin boshqa Wi-Fi yoki telefonning ulanish nuqtasini sinab ko‘ring. |
+| **Internet yo‘q** | Wi-Fi yoki kabelni tekshiring. Internet bo‘lmasa, ilova yordam bera olmaydi. |
+
+## O‘z proksingiz javob bermayapti
+
+1. **Barcha usullar va sozlamalar**, keyin **Tajribali foydalanuvchilar uchun** va **Serverlarim** tugmalarini bosing.
+2. **Hammasini tekshirish** tugmasini bosing. Ishlayotgan proksi yoki server yonida, masalan, **84 ms** ko‘rsatiladi.
+3. Hammasida **Ishlamayapti** deb turibdimi? Sotuvchidan boshqa proksi so‘rang yoki ularni olib tashlab, **Ulanish** tugmasini bosing. Ilova bepul serverlarni qidiradi.
+
+<!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Tekshiruvdan keyingi serverlar ro‘yxati, javob vaqtlari va Ishlamayapti belgisi -->
+
+## Internet butunlay uzildi
+
+Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmaysiz.
+
+1. Proxy Workbench’ni ishga tushiring va **Internet** bo‘limini tanlang. Kompyuterning tarmoq sozlamalari tiklanmagan deb turibdimi? **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing. Katta tugmada **Uzish** deb yozilgan bo‘lsa, uni bosing.
+2. Ilova ishga tushmayaptimi? Proksini qo‘lda o‘chiring.
+   - **Windows:** **Sozlamalar → Tarmoq va internet → Proksi** bo‘limini oching. **Proksini qo‘lda sozlash** ostida **Proksi-serverdan foydalanish**ni o‘chiring. Windows 11’da avval yonidagi tugmani, oxirida esa **Saqlash**ni bosing.
+   - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va **Xavfsiz veb-proksi (HTTPS)**ni o‘chirib, **Tasdiqlash**ni bosing.
+
+## Hammasi joyidami
+
+Android ilovasida **Yana**, keyin **Yordam** bo‘limini oching va birinchi qatordagi **Hammasi joyidami**ni bosing. Ulanish amalga oshmagandan keyin shu qator **Boshqa yo‘llar** ostida ham chiqadi.
+
+1. **Tekshirish**ni bosing.
+2. Ilova navbat bilan internetni, soatni, tarmoq turini, boshqa VPNni, VPN ruxsatini, serverlar ro‘yxatini, zaxirani, ulanish mexanizmi ishga tushishini, joriy ulanishni, batareya qoidalarini, bildirishnomalarni, bo‘sh joyni, yangi versiya bor-yo‘qligini va oxirgi nosozlikni tekshiradi.
+3. Har bir qatorda holat va ilova yordam bera oladigan joylarda bitta tugma ko‘rsatiladi. Eng pastda avval nima qilish kerakligini aytadigan qisqa yozuv bor.
+4. Loyiha jamoasiga yozmoqchi bo‘lsangiz, **Hisobotni nusxalash**ni bosing. Matnda manzillar, tarmoq, sayt yoki ilova nomlari bo‘lmaydi.
+
+Manzilingizni yashirganingizda yoki ikki karra himoyadan foydalanganingizda, rozilik bermasangiz, tarmoq bevosita tekshirilmaydi.
+
+## Boshqalardan so‘rang
+
+1. **Kengaytirilgan rejim**ni yoqing, **Qanday ishlaydi** bo‘limini oching va **Muammo haqida xabar berish** tugmasini bosing.
+2. Nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing.
+3. Uni [loyiha muhokamalariga](https://github.com/DavidVoitenko/proxy-workbench/discussions) joylang. Istalgan tilda yozishingiz mumkin. Bepul GitHub hisobi kerak bo‘ladi, sayt esa ingliz tilida.
+
+Bu yozuvni hamma ko‘ra oladi, shuning uchun havolalaringiz, parollaringiz yoki server manzillarini hech qachon joylamang.
+
+## Ish bermasa
+
+- **Tizim ilovani ochishga ruxsat bermayapti.** [Ilovani xavfsiz ochish yo‘li](../program/download-warnings.md#if-your-system-warns-about-a-download) bilan tanishing.
+- **Proksilar juda kam.** [Ishlaydigan bepul proksilarni topish](find-free-proxies.md) qo‘llanmasini ko‘ring.
+- **Telefondagi ilova ishlamayapti.** [Android](phone-android.uz.md) yoki [iPhone](phone-iphone.md#if-it-did-not-work) qo‘llanmasini ko‘ring.
+
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha jamoasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).

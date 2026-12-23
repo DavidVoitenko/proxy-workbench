@@ -1,0 +1,89 @@
+---
+layout: guide
+lang: uz
+title: "Android telefonda bloklangan saytlarni ochish"
+description: "Bitta ilovani o‘rnating va bitta tugmani bosing. Kompyuter ham, hisob ham kerak emas."
+entrance: open
+order: 2
+---
+
+# Android telefonda bloklangan saytlarni ochish
+
+[English](phone-android.md)
+
+Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hisob ham kerak emas. Android 10 yoki undan yangi versiyali telefonlar uchun.
+
+**Kerakli tugma: Ulanish**
+
+## Nima qilish kerak
+
+1. Telefonda [yuklab olish sahifasini](https://davidvoitenko.github.io/proxy-workbench/download.html) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang.
+2. Faylni oching. Android brauzeringiz ilovalarni o‘rnatishiga ruxsat berishni so‘raydi. Ruxsat bering va **O‘rnatish** tugmasini bosing.
+3. **Workbench VPN** ilovasini oching, **Boshlash**, keyin **Ulanish** va **Tushundim, ulanish** tugmalarini bosing. Bepul serverlarsiz davom etish uchun **Begonalar serverlarisiz** tugmasini bosing.
+4. Android ilova trafigingizni kuzatishi mumkinligi haqida ogohlantiradi. Barcha VPN ilovalari haqida shunday deydi, chunki barcha trafik ilova orqali o‘tadi. Bepul server egasi qaysi saytlarni ochganingizni ko‘rishi mumkin. Bu sizga ma’qul bo‘lsa, rozilik bering.
+5. **Ulandi** yozuvini ko‘rsangiz, avval ochilmagan saytni oching.
+
+<img src="../assets/screenshots/open/android-on.webp" alt="Telefondagi Workbench VPN: Ulandi yozuvi, mamlakat va tezlik" width="260">
+
+**Bilish kerak bo‘lgan narsa.** Bepul serverlar begonalarga tegishli, egasi qaysi saytlarni ochganingizni ko‘rishi mumkin. Saytlar va videolar uchun bo‘ladi, parollar va bank ishlari uchun ulardan foydalanmaganingiz ma’qul. Ilova serversiz usuldan foydalanganda internet provayderingiz ham qaysi saytlarni ochganingizni ko‘radi.
+
+## Ilova yana nimalar qila oladi
+
+<p><img src="../assets/screenshots/open/android-countries.webp" alt="Mamlakatlar sahifasi: Eng tez va ro‘yxat, chiziqlar har bir mamlakat qanchalik tez javob berishini ko‘rsatadi" width="260"> <img src="../assets/screenshots/open/android-own-proxy.webp" alt="O‘z serverim yoki proksim sahifasi va Tekshirish va ulanish tugmasi" width="260"></p>
+
+- **Boshqa mamlakat.** Pastdagi **Mamlakatlar** tugmasini bosing va tanlang. Dastlab **Eng tez** tanlangan bo‘ladi. [Bu haqda batafsil](choose-country.uz.md)
+- **Nima uchun.** Asosiy sahifada mamlakat ostidagi **Nima uchun: hammasi** tugmasini bosing va **Hammasi**, **Video** (avval yuklab olish tezligi yuqori va uzoqroq ishlaydigan serverlarni tanlaydi), **Qo‘ng‘iroqlar** (UDP o‘tadi, kechikish kichik va bir tekis), **O‘yinlar** (eng kichik kechikish va UDP) yoki **Sun’iy intellekt** (**Sun’iy intellekt xizmatlari** uchun tanlangan xizmatlardan foydalanadi)ni tanlang. Qisqa tekshiruv eng yaxshi nomzodlarni solishtiradi; video yuklamalari ko‘pi bilan 1 MB bo‘ladi va mobil internetda tegmaguningizcha avtomatik o‘tkazib yuboriladi. Tanlovingiz saqlanadi va ilova serverni almashtirganda ham qoladi, himoya susaymaydi va mamlakat o‘zgarmaydi. Mos server topilmasa, odatdagidek ulanadi va bu haqda xabar beradi.
+- **Server yaxshimi?** **Tezlik va manzil**ni, keyin **Tekshirish**ni bosing. [So‘zlar nimani anglatadi](check-connection.md)
+- **Bu server orqali nimalar ochiladi.** **Tezlik va manzil**ni, keyin **Nimalar ochiladi**ni bosing. Ilova YouTube, Telegram, Instagram, sun’iy intellekt xizmatlari va boshqalarni tekshiradi. Ochilmaganini bosing, u saytni ochadigan serverni qidiradi.
+- **Himoya.** **Ko‘proq**, keyin **Himoya**ni bosing. **Oddiy**ni (bitta server), **Yopiq**ni (ortida Cloudflare WARP turgan server, shunda server egasi saytlaringizni, Cloudflare esa manzilingizni ko‘rmaydi) yoki **Ikki karra**ni (ikki mamlakatda ikkita server) tanlang. [Bu haqda batafsil](../vpn/double-protection.md)
+- **Faqat ruxsat berilgan saytlar ochiladigan tarmoqlar.** **Ko‘proq**, keyin **Yopiq tarmoqlar**ni bosing. Shunday tarmoqda ekaningizni va serverlar zaxirasi tayyorligini ko‘rasiz. [Bu haqda batafsil](allowed-sites-only.uz.md)
+- **Televizor yoki konsol bilan ulashing.** PlayStation, Switch yoki proksi menyusi bor televizorga telefon VPNini Wi-Fi yoki ulanish nuqtasi orqali berish uchun **Ko‘proq**, keyin **VPNni ulashish**ni bosing. [Bu haqda batafsil](tv-console-marshrutizator.md)
+- **Bankni VPNdan tashqarida qoldiring.** **Ko‘proq**, keyin **VPNdan foydalanadigan ilovalar**ni bosing va ro‘yxatda bank ilovasini o‘chirib qo‘ying.
+- **O‘yinlar va qo‘ng‘iroqlar.** **Ko‘proq**, keyin **O‘yinlar va qo‘ng‘iroqlar**ni bosing. Qo‘ng‘iroq va o‘yinlar uchun server javob vaqtini ko‘rasiz, kechikishi pastroq server qidirishingiz va faqat tanlangan o‘yinga VPNdan foydalanishga ruxsat berishingiz mumkin. VPN kechikishni kamdan-kam kamaytiradi; o‘yin yoki serverlari bloklanganida yordam beradi.
+- **O‘z proksingiz.** **Ko‘proq**, keyin **O‘z serverim yoki proksim**ni bosing. Sotuvchi bergan qatorni qo‘ying va **Tekshirish va ulanish**ni bosing. [Bu haqda batafsil](own-proxy.md)
+- **ChatGPT va boshqa sun’iy intellekt xizmatlari.** **Ko‘proq**, keyin **Sun’iy intellekt xizmatlari**ni bosing. Keraklilarini tanlang, ilova ular qabul qiladigan serverni qidiradi. [Bu haqda batafsil](ai-services.md)
+- **O‘zi yoqilsin.** **Ko‘proq**, keyin **Avtomatik yoqish**ni bosing. Sahifada Android sozlamalaridagi ikki qadam ko‘rsatiladi.
+- **Notanish Wi-Fi tarmog‘ida yoqilsin.** **Ko‘proq → Avtomatik yoqish → Notanish Wi-Fi tarmog‘ida yoqish** bo‘limida (dastlab o‘chiq), **Bu uy tarmog‘i** deb belgilanmagan har qanday Wi-Fi tarmog‘ida VPN oxirgi mamlakat, himoya va sayt sozlamalaringiz bilan avtomatik ulanadi. Mobil tarmoqlar uchun alohida tugma bor. Tarmoqlar joylashuv ruxsatisiz va Wi-Fi nomlarisiz aniqlanadi, marshrutizatoringizni almashtirsangiz **Bu uy tarmog‘i**ni qayta belgilang. Qo‘lda o‘chirilgan VPN tarmoq o‘zgarmaguncha o‘chiq turadi, tizimga kirish sahifasi bor Wi-Fi esa tizimga kirguningizcha kutadi. Ilova yopiq paytda Androidning doimiy yoqilgan VPNi ishonchliroq; batareya cheklovlarisiz ilova fonda ham ishga tushishi mumkin. Android bunga yo‘l qo‘ymasa, bitta **Ulanish** tugmasi bor bildirishnoma chiqadi.
+- **Vaqtincha to‘xtatish va avtomatik o‘chirish.** Ulangan paytda **Tanaffus**ni bosing. VPN 5 daqiqa, 15 daqiqa yoki 1 soatga o‘chib, keyin avtomatik qayta yoqiladi. Yoki **Bir soatdan keyin o‘chirish**ni tanlang.
+- **Bildirishnoma tugmalari.** Ulangan paytda bildirishnomada **Uzish**, **Boshqa server** va **Tanaffus** (15 daqiqa) tugmalari bor.
+- **Bosh ekran vidjeti.** Holatni ko‘rish va VPNni yoqib-o‘chirish uchun **Ko‘proq → Avtomatik yoqish → Bosh ekranga tugma qo‘shish** orqali 2x1 tugmani qo‘shing.
+- **Yaqinda tanlangan mamlakatlar.** Asosiy sahifada oxirgi uch mamlakat bayrog‘idan birini bosib ulaning; olib tashlash uchun bosib turing.
+- **Ilovani yoningizdagi odamga bering.** **Ko‘proq**, keyin **Ilovani ulashish**ni bosing. Kod ishlashi uchun boshqa telefonda internet bo‘lishi kerak. Internet bo‘lmasa, **Wi-Fi orqali ulashish** yoki **Fayl sifatida yuborish**dan foydalaning.
+- **Boshqa telefonga ko‘chirish.** **Ko‘proq**, keyin **Boshqa telefonga ko‘chirish**ni bosing (yoki yangi o‘rnatishning birinchi sahifasida **Ilova menda bor**ni tanlang). Quyiga qarang.
+- **Manzilingiz doim yashirilsin.** **Ko‘proq → Tajribali foydalanuvchilar uchun → VPNdan foydalanadigan saytlar**ni bosing va **Manzilimni doim yashirish**ni yoqing. Shunda saytlar faqat server orqali ochiladi. Android ilovani o‘zi yopib qo‘ysa, saytlar manzilingizni yana ko‘radi. Android VPN sozlamalaridagi **VPNsiz ulanishlarni bloklash** bunga yo‘l qo‘ymaydi.
+- **Hammasi joyidami.** Telefon, tarmoq va ilovani bir bosishda tekshirish hamda maxfiy hisobotni nusxalash uchun **Ko‘proq → Yordam → Hammasi joyidami**ni bosing. [Bu haqda batafsil](it-does-not-work.uz.md)
+- **Yangi versiyalarni olish.** Ilova o‘zini yangilaydi. Ba’zan Android tasdiqlashingizni so‘raydi. Yangilanish haqida hammasi **Ko‘proq → Tajribali foydalanuvchilar uchun → Yangilash** bo‘limida (yangilanish tayyor bo‘lsa **Ko‘proq → Yangilash**da) ko‘rsatilgan.
+- **Boshqa ilova uchun bepul proksilar.** **Ko‘proq**, keyin **Bepul proksilar**ni bosing. [Bu haqda batafsil](find-free-proxies.md#on-an-android-phone)
+- **Ko‘zga tashlanmaydigan ilova.** **Ko‘proq → Ko‘zga tashlanmaydigan ilova** bo‘limida bosh ekranda oddiy belgi va nomni (Kalkulyator, Eslatmalar, Ob-havo yoki Soat) tanlashingiz, telefon PIN-kodi, chizma, barmoq izi yoki yuz bilan qulfni yoqishingiz, yoxud saqlangan ma’lumotlarni o‘chirib ilovani yopish uchun **Hammasini o‘chirish**ni bosishingiz mumkin. Android haqiqiy nomni Android sozlamalarida, VPN ulanganda holat satrida VPN belgisini va tizim talab qiladigan xabarni baribir ko‘rsatadi.
+- **Tilingiz.** Ilova 24 tilda ishlaydi va telefon tiliga moslashadi. **Ko‘proq → Til va mavzu** faqat ilovaning tilini o‘zgartiradi.
+
+**O‘rnatgandan keyin.** 2-qadamda bergan ruxsatni bekor qiling: telefon sozlamalarida “noma’lum ilovalar” deb qidiring, brauzeringizni tanlang va ruxsatni o‘chiring.
+
+**Ilova nimalar qilishi mumkin.** Kamera: faqat kodni skanerlash uchun, Android avval so‘raydi. Telefon qulfi: faqat ilova qulfini yoqsangiz. Ilovalarni o‘rnatish: faqat o‘z yangilanishlarini. Kontaktlar, joylashuv, fayllar yoki xabarlarni so‘ramaydi.
+
+## Boshqa telefonga ko‘chirish
+
+Bir qadamda o‘z serverlaringiz nomlari bilan, tanlagan mamlakat va himoya darajasi, tanlangan va yashirilgan serverlar, ilova va sayt qoidalari, manzilni almashtirish sozlamasi, til va mavzu ko‘chadi. Ommaviy ro‘yxatlar, tekshiruv natijalari, qaydlar va qurilma ro‘yxatga olishlari (Cloudflare ham) eski telefonda qoladi.
+
+1. Eski telefonda **Ko‘proq → Boshqa telefonga ko‘chirish**ni oching (**Ko‘proq → Yordam** ichida ham bor), **Shu telefondan yuborish**ni bosing va **Ekrandagi kod**, **Fayl** yoki **Internetsiz Wi-Fi orqali**ni tanlang. Ilova bir martalik ibora tuzib, uni bir marta ko‘rsatadi.
+2. Yangi telefonda birinchi sahifadagi **Ilova menda bor**ni bosing (yoki **Ko‘proq → Boshqa telefonga ko‘chirish → Shu telefonga olib kelish**ni oching), keyin kodni skanerlang yoki faylni ochib iborani kiriting.
+3. Nimalar kelishini o‘qing, keyin **Bu telefondagi hammasini almashtirish** yoki **Bor narsalarga qo‘shish**ni tanlang. Ko‘chirishdan keyin hech narsa o‘z-o‘zidan ulanmaydi.
+
+Faylni hech qachon iborasi bilan birga yubormang. Eski ilova yangi ko‘chirish kodlarini xushmuomalalik bilan rad etadi. Xuddi shu `.pwopen` faylni kompyuter dasturida ham ochish mumkin: o‘z serverlaringizni import qiladi, telefon sozlamalarini esa xatosiz tashlab ketadi.
+
+## Ishlamasa
+
+- **Telefon fayldan ogohlantiradi.** “Noma’lum dasturchi” ilova do‘kondan tashqaridan olinganida odatiy ogohlantirish. Telefon virus bor desa yoki ilovani zararli deb ko‘rsatsa, to‘xtang va himoyani o‘chirmang.
+- **Fayl o‘rnatilmaydi.** Sozlamalardagi **Telefon haqida** bo‘limidan Android 10 yoki undan yangiligini tekshiring.
+- **“Hozircha ulanib bo‘lmadi”.** **Qayta urinish**ni bosing. **Boshqa tarmoqni tanlash** tugmasi bo‘lsa, uni ham sinab ko‘ring.
+- **Bitta sayt ochilmaydi.** **Ko‘proq**, keyin **Sayt ochilmayaptimi?**ni bosing. Manzilini yozing.
+- **Boshqa VPN yoqilgan.** Android bir vaqtda faqat bittasiga ruxsat beradi. Boshqasini o‘chiring.
+- **Banklar kabi sanoqli saytlar ochiladi.** [Faqat ruxsat berilgan saytlar ochiladi](allowed-sites-only.uz.md) maqolasini o‘qing.
+
+## Tajribali foydalanuvchilar uchun
+
+- **Manzilni avtomatik almashtirish.** **Ko‘proq → Tajribali foydalanuvchilar uchun → Manzilni avtomatik almashtirish** bo‘limida 10, 30 yoki 60 daqiqani tanlang. Ilova ulanish uzilmagan holda boshqa server qidiradi va faqat ishlasa o‘tadi.
+- **O‘z serveringiz.** **Ko‘proq → O‘z serverim yoki proksim** maydoniga `vless://…` kabi havolalarni ham qo‘ying. [O‘z serveringiz](i-have-a-key.md)
+- **Serverlaringizni kompyuterdan o‘tkazish.** Kompyuterda **Barcha usullar va sozlamalar**, keyin **Telefon, televizor, konsol yoki marshrutizatorni ulash**ni bosing, **Android**ni tanlang va kamerani kodga qarating: ilova ko‘chadi. **Ilova o‘rnatildi**ni bosing. Serverlaringiz bor keyingi kodni ilovaning o‘zida skanerlang: **Ko‘proq → O‘z serverim yoki proksim → QR kodni skanerlash**.
+
+Biror narsa ishlamayaptimi? Sun’iy intellektdan so‘rang yoki [loyiha muhokamasiga yozing](https://github.com/DavidVoitenko/proxy-workbench/discussions).

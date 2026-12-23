@@ -499,6 +499,7 @@ test('runtime fetchTextWithTimeout aborts oversized streams before reading remai
 const EXPECTED_LANGS = [
   'en', 'ru', 'uk', 'pl', 'de', 'fr', 'es', 'pt_BR', 'it',
   'tr', 'ja', 'zh_CN', 'fa', 'ar', 'hi', 'id', 'vi', 'ko',
+  'ur', 'bn', 'uz', 'kk', 'az', 'my',
 ];
 
 function loadRuntime() {
@@ -520,12 +521,12 @@ function loadRuntime() {
   return ctx.PwbRuntime;
 }
 
-test('supported language metadata covers all 18 languages with unique native labels and RTL flags', () => {
+test('supported language metadata covers all 24 languages with unique native labels and RTL flags', () => {
   assert.deepEqual([...C.SUPPORTED_LANGS], EXPECTED_LANGS);
-  assert.equal(C.LANG_OPTIONS.length, 18);
+  assert.equal(C.LANG_OPTIONS.length, 24);
   assert.deepEqual(C.LANG_OPTIONS.map((o) => o.code), EXPECTED_LANGS);
-  assert.equal(new Set(C.LANG_OPTIONS.map((o) => o.label)).size, 18);
-  assert.deepEqual([...C.RTL_LANGS], ['fa', 'ar']);
+  assert.equal(new Set(C.LANG_OPTIONS.map((o) => o.label)).size, 24);
+  assert.deepEqual([...C.RTL_LANGS], ['fa', 'ar', 'ur']);
   assert.equal(C.isRtlLang('fa'), true);
   assert.equal(C.isRtlLang('ar'), true);
   assert.equal(C.isRtlLang('en'), false);

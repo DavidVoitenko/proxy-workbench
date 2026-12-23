@@ -1,0 +1,226 @@
+{
+  "ext_name": {
+    "message": "Proxy Workbench"
+  },
+  "ext_description": {
+    "message": "Браузерді бір түймемен тексерілген тегін прокси, өз проксиіңіз немесе жергілікті Proxy Workbench шлюзі арқылы қосыңыз."
+  },
+  "connect": {
+    "message": "Қосылу"
+  },
+  "disconnect": {
+    "message": "Ажырату"
+  },
+  "searching_short": {
+    "message": "Ізделуде"
+  },
+  "status_off": {
+    "message": "Қосылмаған"
+  },
+  "status_connected": {
+    "message": "Қосылған"
+  },
+  "status_searching": {
+    "message": "$2 проксидің $1-сі тексерілуде",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_searching_list": {
+    "message": "Проксилер тізімі оқылуда…"
+  },
+  "status_failover": {
+    "message": "Прокси жауап бермеді, келесісі тексерілуде ($1 / $2)",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      },
+      "2": {
+        "content": "$2"
+      }
+    }
+  },
+  "status_failed": {
+    "message": "Жұмыс істейтін прокси табылмады. Прокси өшірілді."
+  },
+  "err_list_unavailable": {
+    "message": "GitHub не оның айналық серверлерінен прокси тізімін жүктеу мүмкін болмады. Прокси өшірілді."
+  },
+  "err_no_candidates": {
+    "message": "Прокси тізімі бос. Кейінірек қайталап көріңіз."
+  },
+  "err_no_country_candidates": {
+    "message": "Бұл ел үшін қазір тізімде прокси жоқ. Ең жылдамын таңдаңыз."
+  },
+  "err_invalid_own_proxy": {
+    "message": "Прокси хосты мен портын дұрыс енгізіңіз."
+  },
+  "err_invalid_gateway": {
+    "message": "Жергілікті шлюз хосты мен портын дұрыс енгізіңіз."
+  },
+  "err_proxy_stopped": {
+    "message": "Прокси жауап бермей, өшірілді."
+  },
+  "err_consent_required": {
+    "message": "Тегін проксиді қолданбас бұрын ескертуді оқып, растаңыз."
+  },
+  "warning_stranger": {
+    "message": "Бейтаныс адамның проксиі: ол арқылы тек HTTPS өтеді. Құпиясөз енгізбеңіз және банк сайтын ашпаңыз."
+  },
+  "country_label": {
+    "message": "Ел"
+  },
+  "country_auto": {
+    "message": "Ең жылдам"
+  },
+  "country_unverified_note": {
+    "message": "Мәтіндік тізімнің әр жолында ел белгісі жоқ. Ең жылдам тексерілген жазбалар тексерілуде."
+  },
+  "source_label": {
+    "message": "Прокси көзі"
+  },
+  "source_free": {
+    "message": "Тексерілген тегін прокси"
+  },
+  "source_own": {
+    "message": "Өз проксиіңіз"
+  },
+  "source_gateway": {
+    "message": "Шлюз"
+  },
+  "mode_label": {
+    "message": "Прокси арқылы өтетін сайттар"
+  },
+  "mode_all": {
+    "message": "Барлық сайт"
+  },
+  "mode_sites": {
+    "message": "Тізімдегі сайттар ғана"
+  },
+  "sites_presets_label": {
+    "message": "Жылдам түймелер"
+  },
+  "sites_custom_label": {
+    "message": "Өз сайттарыңыз (әр жолға бір домен)"
+  },
+  "sites_custom_placeholder": {
+    "message": "example.org"
+  },
+  "bypass_label": {
+    "message": "Проксиді айналып өту"
+  },
+  "bypass_hint": {
+    "message": "Банк пен жергілікті мекенжайлар тікелей ашылады. localhost пен жеке ауқымдар әрдайым тікелей ашылады."
+  },
+  "bypass_placeholder": {
+    "message": "bank.example"
+  },
+  "own_paste_label": {
+    "message": "Прокси жолын қою (міндетті емес)"
+  },
+  "own_paste_placeholder": {
+    "message": "http://user:pass@host:8080"
+  },
+  "own_scheme": {
+    "message": "Протокол"
+  },
+  "own_host": {
+    "message": "Хост"
+  },
+  "own_port": {
+    "message": "Порт"
+  },
+  "own_user": {
+    "message": "Логин (міндетті емес)"
+  },
+  "own_pass": {
+    "message": "Құпиясөз (міндетті емес)"
+  },
+  "own_auth_perm": {
+    "message": "Проксиге кіруге рұқсат беру"
+  },
+  "own_auth_granted": {
+    "message": "Проксиге кіру рұқсаты берілді."
+  },
+  "gateway_hint": {
+    "message": "Осы компьютерде іске қосылған Proxy Workbench қолданылады (әдепкісі 127.0.0.1:8899)."
+  },
+  "save": {
+    "message": "Сақтау"
+  },
+  "saved": {
+    "message": "Сақталды"
+  },
+  "refresh_list": {
+    "message": "Тізімді жаңарту"
+  },
+  "list_meta": {
+    "message": "Тізімде: $1 прокси",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "consent_title": {
+    "message": "Тегін проксиді қолданбас бұрын"
+  },
+  "consent_body": {
+    "message": "Бұл серверлерді бейтаныс адамдар жүргізеді. Иесі қай сайттарды ашқаныңызды көріп, қорғалмаған беттерді оқи алады. Ол арқылы құпиясөз енгізбеңіз және банк сайтын ашпаңыз."
+  },
+  "consent_https_note": {
+    "message": "Бұл кеңейтім тегін прокси арқылы тек HTTPS жібереді. Қарапайым http:// беттер ашық түрде жіберілмей, тоқтатылады."
+  },
+  "consent_accept": {
+    "message": "Түсінікті, қосылу"
+  },
+  "consent_cancel": {
+    "message": "Бас тарту"
+  },
+  "honest_browser_only": {
+    "message": "Бұл бүкіл компьютерді емес, тек осы браузерді өзгертеді. Бұл жүйелік VPN емес."
+  },
+  "honest_webrtc_on": {
+    "message": "Қосылым кезінде прокси арқылы өтпейтін WebRTC UDP шектеледі."
+  },
+  "honest_webrtc_off": {
+    "message": "Браузер бұл баптауды өзгертуге тыйым салса, WebRTC нақты мекенжайыңызды көрсете алады."
+  },
+  "honest_nothing_sent": {
+    "message": "Ештеңе жиналмайды және ешқайда жіберілмейді."
+  },
+  "theme_toggle_label": {
+    "message": "Тақырып"
+  },
+  "theme_auto": {
+    "message": "Автоматты"
+  },
+  "theme_dark": {
+    "message": "Қараңғы"
+  },
+  "theme_light": {
+    "message": "Ашық"
+  },
+  "lang_toggle_label": {
+    "message": "Тіл"
+  },
+  "latency_ms": {
+    "message": "$1 мс",
+    "placeholders": {
+      "1": {
+        "content": "$1"
+      }
+    }
+  },
+  "details_toggle": {
+    "message": "Баптаулар"
+  },
+  "popup_title": {
+    "message": "Proxy Workbench"
+  }
+}
