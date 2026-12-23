@@ -105,9 +105,9 @@
     <string name="give_app_share">Enviar la aplicación</string>
     <string name="give_closed">La página está cerrada.</string>
     <string name="give_codes">Mostrar los códigos de los servidores</string>
-    <string name="give_codes_hint">En el otro teléfono, abra «Más» → «Mi propio proxy» y pulse el botón de escaneo</string>
+    <string name="give_codes_hint">En el otro teléfono, abre «Más» → «Mi servidor o proxy» y toca el botón de escanear</string>
     <string name="give_hotspot">Ajustes de red</string>
-    <string name="give_keys_hint">La otra persona usará el mismo servidor que usted.</string>
+    <string name="give_keys_hint">La otra persona conservará este servidor hasta que cambies la contraseña en el propio servidor.</string>
     <string name="give_no_network">Active el Wi-Fi o un punto de acceso para que el otro teléfono pueda conectarse a este.</string>
     <string name="give_page">Compartir por Wi-Fi</string>
     <string name="give_page_code">Código con la dirección de la página</string>
@@ -169,7 +169,7 @@
     <string name="own_all">Todos los servidores</string>
     <string name="own_check">Compruebe y conecte</string>
     <string name="own_lead">¿No tiene uno? No lo necesita: la aplicación encuentra servidores gratuitos automáticamente.</string>
-    <string name="own_line">Pegue la línea del vendedor</string>
+    <string name="own_line">Pega un enlace o una línea</string>
     <string name="own_paste">Pegar el enlace</string>
     <string name="own_yours">Sus servidores</string>
     <string name="public_short">Servidor ajeno. Sirve para sitios y vídeos, mejor no para contraseñas ni bancos.</string>
@@ -186,7 +186,7 @@
     <string name="share_change">Cambiar</string>
     <string name="share_code">Código con el enlace a la aplicación</string>
     <string name="share_file">Enviar como archivo</string>
-    <string name="share_hint">La aplicación se puede pasar incluso sin internet</string>
+    <string name="share_hint">Un enlace de GitHub, un código o un archivo sin internet</string>
     <string name="share_scan">Que apunte aquí con la cámara</string>
     <string name="share_scan_hint">Ese teléfono necesita internet</string>
     <string name="share_servers">Enviar los servidores</string>
@@ -222,7 +222,7 @@
     <string name="trouble_country_silent">Ningún servidor de este país responde ahora.</string>
     <string name="trouble_servers_silent">Ningún servidor responde ahora.</string>
     <string name="trouble_blocked">Internet funciona, pero esta red bloquea todo lo que probamos.</string>
-    <string name="trouble_other_vpn">Hay otra VPN activada. Desactívela primero.</string>
+    <string name="trouble_other_vpn">Android solo permite una VPN a la vez. Si la activó tu empresa, solo ellos pueden desactivarla.</string>
     <string name="trouble_not_allowed">Android necesita su permiso para conectarse.</string>
     <string name="trouble_ended">La conexión se desactivó.</string>
     <string name="trouble_no_space">No se pudo guardar. Revise el espacio libre.</string>
@@ -233,7 +233,7 @@
     <string name="help_other_network">Elegir otra red</string>
     <string name="help_fastest">Usar el país más rápido</string>
     <string name="help_ask_friend">Pedir a alguien cercano que comparta</string>
-    <string name="help_own_server">Mi propio proxy</string>
+    <string name="help_own_server">Mi servidor o proxy</string>
     <string name="help_allow_others">Usar servidores públicos</string>
     <string name="help_settings">Abrir ajustes de VPN</string>
     <string name="help_reset">Borrar y empezar de nuevo</string>

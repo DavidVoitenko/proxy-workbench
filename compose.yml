@@ -1,6 +1,14 @@
-# From this checkout, set two distinct secrets and run docker compose up -d --build.
+# Checked proxies for programs: an API and a rotating port. Set two distinct secrets, then
+#   docker compose up -d            with the published image, also on the page of a home server
+#   docker compose up -d --build    with an image built from this checkout
+# This container gives proxies. A VPN for your devices is in compose.vpn.yml.
 # See docs/docker.md for configuration, existing volumes and offline checks.
+#
+# PW_BIND is the address of this computer that the ports use. By default only this computer reaches them. With its
+# address in your home network other devices do too. The passwords then cross that network unencrypted: never use
+# an address that the internet can reach.
 x-workbench: &workbench
+  image: ${PW_IMAGE:-ghcr.io/davidvoitenko/proxy-workbench:latest}
   build: .
   user: "10001:10001"
   read_only: true
@@ -55,7 +63,7 @@ services:
     environment:
       PROXY_WORKBENCH_API_TOKEN: ${PROXY_WORKBENCH_API_TOKEN:?set PROXY_WORKBENCH_API_TOKEN}
     ports:
-      - "127.0.0.1:${PW_API_PORT:-8765}:8765"
+      - "${PW_BIND:-127.0.0.1}:${PW_API_PORT:-8765}:8765"
     healthcheck:
       <<: *probe
       test: ["CMD", "python", "-m", "proxy_workbench.container_health", "api"]
@@ -65,7 +73,7 @@ services:
     entrypoint: ["python", "-m", "proxy_workbench.container_gateway"]
     environment: *gateway-env
     ports:
-      - "127.0.0.1:${PW_GATEWAY_PORT:-8899}:8899"
+      - "${PW_BIND:-127.0.0.1}:${PW_GATEWAY_PORT:-8899}:8899"
     healthcheck:
       <<: *probe
       test: ["CMD", "python", "-m", "proxy_workbench.container_health", "gateway"]

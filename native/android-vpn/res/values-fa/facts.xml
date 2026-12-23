@@ -3,4 +3,11 @@
 <resources>
     <string name="home_bank">بانک بدون VPN</string>
     <string name="home_hotspot">اینترنتتان را به اشتراک گذاشته‌اید. دستگاه‌های دیگر از VPN عبور نمی‌کنند.</string>
+    <string name="home_free">سرور رایگان</string>
+    <string name="home_partly">آدرس شما در همهٔ برنامه‌ها پنهان نمی‌شود</string>
+    <string name="key_claimed">کشور از نام سرور مشخص می‌شود</string>
+    <string name="key_use_stranger">اگر دیگر پاسخ ندهد، برنامه سرور دیگری را انتخاب می‌کند.</string>
+    <string name="why_cast">دکمهٔ پخش روی تلویزیون کمکی نمی‌کند: تلویزیون ویدیو را خودش و بدون VPN بارگیری می‌کند. به‌جایش کل صفحهٔ گوشی را روی تلویزیون نمایش دهید.</string>
+    <string name="routes_home">چاپگرها، تلویزیون‌ها و دستگاه‌های دیگر خانه با روشن بودن VPN هم کار می‌کنند.</string>
+    <string name="routes_home_locked">ممکن است پیدا کردن این دستگاه‌ها فعلاً کار نکند، چون Android اتصال بدون VPN را مسدود می‌کند.</string>
 </resources>

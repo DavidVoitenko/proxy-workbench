@@ -27,7 +27,7 @@ class AdvancedToolsBrowser(unittest.TestCase):
         visible_tabs = page.locator('.nav[data-tab]:visible')
         expect(mode).to_be_visible()
         expect(mode).to_have_attribute('aria-pressed', 'false')
-        expect(visible_tabs).to_have_count(5)
+        expect(visible_tabs).to_have_count(6)
         expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_hidden()
         unfold(page, 'sources')
         expect(self.button(page.locator('#personal-proxies'), 'My proxies')).to_be_visible()
@@ -76,7 +76,7 @@ class AdvancedToolsBrowser(unittest.TestCase):
         page.reload()
         expect(mode).to_be_visible()
         expect(mode).to_have_attribute('aria-pressed', 'false')
-        expect(visible_tabs).to_have_count(5)
+        expect(visible_tabs).to_have_count(6)
         expect(page.locator('#activity-open')).to_be_hidden()
 
         find('Journal of the background layer')

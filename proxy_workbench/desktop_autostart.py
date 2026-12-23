@@ -81,8 +81,10 @@ def autostart_command(*, platform=None, executable=None, layout=None):
     platform = desktop.sys.platform if platform is None else platform
     if platform in ('linux', 'win32') and layout is not None:
         # Keep a venv's interpreter path (resolving symlinks loses the venv).
+        # An AppImage runs from a folder that is another one after every start, so its file is what starts again.
+        image = os.environ.get('APPIMAGE') if platform == 'linux' and executable is None and desktop.frozen() else None
         program = str(_windows_programs(executable)[0] if platform == 'win32'
-                      else Path(executable or desktop.sys.executable).absolute())
+                      else Path(executable or image or desktop.sys.executable).absolute())
         args = () if desktop.frozen() else (str(Path(desktop.__file__).resolve()),)
         return (program, *args, '--background', '--data', str(layout.data.resolve()))
     program = str(Path(executable or desktop.sys.executable).resolve())

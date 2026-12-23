@@ -105,9 +105,9 @@
     <string name="give_app_share">إرسال التطبيق</string>
     <string name="give_closed">الصفحة مغلقة.</string>
     <string name="give_codes">عرض رموز الخوادم</string>
-    <string name="give_codes_hint">على الهاتف الآخر، افتح «المزيد» → «البروكسي الخاص بي» واضغط زر المسح</string>
+    <string name="give_codes_hint">على الهاتف الآخر، افتح «المزيد» ← «خادمي أو بروكسي» واضغط زر المسح الضوئي</string>
     <string name="give_hotspot">إعدادات الشبكة</string>
-    <string name="give_keys_hint">سيستخدمون الخادم نفسه الذي تستخدمه.</string>
+    <string name="give_keys_hint">سيبقى هذا الخادم لدى الشخص حتى تغيّر كلمة المرور على الخادم نفسه.</string>
     <string name="give_no_network">شغّل Wi-Fi أو نقطة اتصال ليتمكن الهاتف الآخر من الاتصال بهذا الهاتف.</string>
     <string name="give_page">مشاركة عبر Wi-Fi</string>
     <string name="give_page_code">رمز بعنوان الصفحة</string>
@@ -169,7 +169,7 @@
     <string name="own_all">كل الخوادم</string>
     <string name="own_check">تحقق واتصل</string>
     <string name="own_lead">ليس لديك خادم؟ لا تحتاج إليه: يعثر التطبيق على خوادم مجانية تلقائيًا.</string>
-    <string name="own_line">الصق السطر من البائع</string>
+    <string name="own_line">الصق رابطًا أو سطرًا</string>
     <string name="own_paste">الصق الرابط</string>
     <string name="own_yours">خوادمك</string>
     <string name="public_short">خادم شخص آخر. مناسب للمواقع والفيديو، لكن لا تستخدمه لكلمات المرور أو الخدمات المصرفية.</string>
@@ -186,7 +186,7 @@
     <string name="share_change">تغيير</string>
     <string name="share_code">رمز برابط التطبيق</string>
     <string name="share_file">إرسال كملف</string>
-    <string name="share_hint">أرسل التطبيق حتى دون إنترنت</string>
+    <string name="share_hint">رابط إلى GitHub أو رمز أو ملف من دون إنترنت</string>
     <string name="share_scan">وجّه كاميرا الهاتف إلى هنا</string>
     <string name="share_scan_hint">يحتاج ذلك الهاتف إلى الإنترنت</string>
     <string name="share_servers">إرسال الخوادم</string>
@@ -222,7 +222,7 @@
     <string name="trouble_country_silent">لا يستجيب أي خادم في هذا البلد الآن.</string>
     <string name="trouble_servers_silent">لا يستجيب أي خادم الآن.</string>
     <string name="trouble_blocked">الإنترنت يعمل، لكن هذه الشبكة تحجب كل ما جربناه.</string>
-    <string name="trouble_other_vpn">هناك VPN آخر يعمل. أوقفه أولًا.</string>
+    <string name="trouble_other_vpn">يسمح Android باستخدام VPN واحد فقط في كل مرة. إذا شغّله صاحب العمل، فلا يمكن إيقافه إلا من قبله.</string>
     <string name="trouble_not_allowed">يحتاج Android إلى إذنك للاتصال.</string>
     <string name="trouble_ended">تم قطع الاتصال.</string>
     <string name="trouble_no_space">تعذر الحفظ. تحقق من المساحة الخالية.</string>
@@ -233,7 +233,7 @@
     <string name="help_other_network">اختر شبكة أخرى</string>
     <string name="help_fastest">اختر أسرع بلد</string>
     <string name="help_ask_friend">اطلب من شخص قريب أن يشارك</string>
-    <string name="help_own_server">البروكسي الخاص بي</string>
+    <string name="help_own_server">خادمي أو بروكسي</string>
     <string name="help_allow_others">استخدم خوادم عامة</string>
     <string name="help_settings">افتح إعدادات VPN</string>
     <string name="help_reset">احذف وابدأ من جديد</string>

@@ -24,7 +24,8 @@ RUN groupadd --gid 10001 workbench \
 USER 10001:10001
 VOLUME ["/app/data"]
 # Compose supplies role-specific healthchecks. Short CLI jobs have no listener.
-# API (`serve`) and rotating proxy (`gateway`).
-EXPOSE 8765 8899
-ENTRYPOINT ["python", "proxytool.py"]
+# API (`serve`), rotating proxy (`gateway`) and the VPN of compose.vpn.yml.
+EXPOSE 8765 8899 7890
+# Both kinds of commands: `run`, `serve`, `gateway`... and `unblock ...`.
+ENTRYPOINT ["python", "-m", "proxy_workbench"]
 CMD ["--help"]

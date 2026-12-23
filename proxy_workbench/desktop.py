@@ -73,6 +73,7 @@ from .desktop_tray import (
     stop_process as stop_process,
     tray_helper_source_digest as tray_helper_source_digest,
     tray_helper_target as tray_helper_target,
+    connection_state,
     tray_menu,
 )
 from .desktop_wake import (
@@ -395,6 +396,7 @@ class DesktopHost:
                                    network_state='')
         self._quitting = False
         self.quit_reason, self.updater = '', None
+        self.farewell = None                    # `removal.Farewell`: delete the data after the end
         self._spoken = {}
         language = read_preferences(layout).get('language')
         self.language = language if language in LANGUAGES else None
@@ -796,6 +798,9 @@ class DesktopHost:
         if opened is not None:
             with contextlib.suppress(Exception):
                 result['open_internet'] = opened.brief()
+        result['connection'] = connection_state(result.get('open_internet'))
+        if result['connection']:
+            result['tip'] = say({'on': 'tipOn', 'off': 'tipOff', 'lost': 'tipLost'}[result['connection']])
         result['menu'] = tray_menu(result)
         return result
 
@@ -872,7 +877,7 @@ class DesktopHost:
                              'Could not turn off the system proxy. Open the interface.'), enabled=False))
                 return reply
             return self.status()
-        if action in ('open-internet-start', 'open-internet-stop'):
+        if action in ('open-internet-start', 'open-internet-stop', 'open-internet-other'):
             return self.open_internet_action(action)
         if action == 'autostart':
             with self.tray_lock:
@@ -895,8 +900,10 @@ class DesktopHost:
         """Connect or stop from the menu. The page opens when a click is not enough and it knows the reason."""
         opened, on = getattr(self.app, '_unblock', None), action == 'open-internet-start'
         state = opened.brief() if opened is not None and not self._quitting else None
-        if state is not None and on == (state['phase'] == 'stopped'):       # Otherwise the menu was out of date.
-            if not opened.switch(on)['ok'] and self.url:
+        # Otherwise the menu was out of date.
+        if state is not None and (state.get('other') and not state.get('moving') if action == 'open-internet-other'
+                                  else on == (state['phase'] == 'stopped')):
+            if not (opened.other() if action == 'open-internet-other' else opened.switch(on))['ok'] and self.url:
                 self.open_interface(self.url + '#unblock')
         return self.status()
 

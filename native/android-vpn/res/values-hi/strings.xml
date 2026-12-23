@@ -105,9 +105,9 @@
     <string name="give_app_share">ऐप भेजें</string>
     <string name="give_closed">पेज बंद है।</string>
     <string name="give_codes">सर्वर के कोड दिखाएँ</string>
-    <string name="give_codes_hint">दूसरे फ़ोन पर “और” → “मेरा प्रॉक्सी” खोलें और स्कैन बटन दबाएँ</string>
+    <string name="give_codes_hint">दूसरे फ़ोन पर “और” → “मेरा सर्वर या प्रॉक्सी” खोलें और स्कैन करने वाला बटन दबाएँ</string>
     <string name="give_hotspot">नेटवर्क सेटिंग</string>
-    <string name="give_keys_hint">वे भी आपका ही सर्वर इस्तेमाल करेंगे।</string>
+    <string name="give_keys_hint">जब तक सर्वर पर ही पासवर्ड नहीं बदलेंगे, यह सर्वर उस व्यक्ति के पास रहेगा।</string>
     <string name="give_no_network">Wi-Fi या हॉटस्पॉट चालू करें, ताकि दूसरा फ़ोन इससे कनेक्ट कर सके।</string>
     <string name="give_page">Wi-Fi पर शेयर करें</string>
     <string name="give_page_code">पेज के पते वाला कोड</string>
@@ -169,7 +169,7 @@
     <string name="own_all">सभी सर्वर</string>
     <string name="own_check">जाँचें और कनेक्ट करें</string>
     <string name="own_lead">सर्वर नहीं है? कोई बात नहीं, ऐप अपने आप मुफ़्त सर्वर ढूँढता है।</string>
-    <string name="own_line">सेवा देने वाले की लाइन पेस्ट करें</string>
+    <string name="own_line">लिंक या टेक्स्ट पेस्ट करें</string>
     <string name="own_paste">लिंक पेस्ट करें</string>
     <string name="own_yours">आपके सर्वर</string>
     <string name="public_short">अनजान व्यक्ति का सर्वर। साइट और वीडियो के लिए ठीक, पासवर्ड और बैंकिंग के लिए नहीं।</string>
@@ -186,7 +186,7 @@
     <string name="share_change">बदलें</string>
     <string name="share_code">ऐप के लिंक वाला कोड</string>
     <string name="share_file">फ़ाइल के रूप में भेजें</string>
-    <string name="share_hint">इंटरनेट के बिना भी ऐप दें</string>
+    <string name="share_hint">GitHub का लिंक, कोड या बिना इंटरनेट के फ़ाइल</string>
     <string name="share_scan">दूसरे फ़ोन का कैमरा यहाँ रखें</string>
     <string name="share_scan_hint">उस फ़ोन में इंटरनेट होना चाहिए</string>
     <string name="share_servers">सर्वर भेजें</string>
@@ -222,7 +222,7 @@
     <string name="trouble_country_silent">इस देश का कोई सर्वर अभी जवाब नहीं दे रहा।</string>
     <string name="trouble_servers_silent">कोई सर्वर अभी जवाब नहीं दे रहा।</string>
     <string name="trouble_blocked">इंटरनेट चल रहा है, पर यह नेटवर्क उन सभी चीज़ों को ब्लॉक करता है जिन्हें हमने आज़माया।</string>
-    <string name="trouble_other_vpn">दूसरा VPN चालू है। पहले उसे बंद करें।</string>
+    <string name="trouble_other_vpn">Android पर एक समय में सिर्फ़ एक VPN चल सकता है। अगर आपके नियोक्ता ने इसे चालू किया है, तो सिर्फ़ वही इसे बंद कर सकता है।</string>
     <string name="trouble_not_allowed">कनेक्ट करने के लिए Android की अनुमति चाहिए।</string>
     <string name="trouble_ended">कनेक्शन बंद कर दिया गया।</string>
     <string name="trouble_no_space">सेव नहीं हुआ। खाली जगह जाँचें।</string>
@@ -233,7 +233,7 @@
     <string name="help_other_network">दूसरा नेटवर्क चुनें</string>
     <string name="help_fastest">सबसे तेज़ देश चुनें</string>
     <string name="help_ask_friend">किसी जान-पहचान वाले से शेयर करने को कहें</string>
-    <string name="help_own_server">मेरा प्रॉक्सी</string>
+    <string name="help_own_server">मेरा सर्वर या प्रॉक्सी</string>
     <string name="help_allow_others">सार्वजनिक सर्वर इस्तेमाल करें</string>
     <string name="help_settings">VPN सेटिंग खोलें</string>
     <string name="help_reset">हटाकर फिर शुरू करें</string>

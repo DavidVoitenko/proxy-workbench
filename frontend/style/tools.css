@@ -388,7 +388,12 @@
   .page:not(#page-unblock) :is(.catalog-id, .catalog-publisher, .text-muted, .text-muted-warn) { font: 500 14px/1.45 var(--font) !important; letter-spacing: normal !important; color: var(--ink-secondary) !important; overflow-wrap: anywhere; word-break: normal !important; }
   .page:not(#page-unblock) .catalog-actions { display: flex !important; flex-flow: row wrap !important; gap: 8px !important; }
   .page:not(#page-unblock) .catalog-row .button:not(.nav, .copy-code-btn, td .button) { min-height: 40px !important; padding: 7px 14px !important; border-radius: 12px !important; font-size: 14px !important; }
+  /* The names of the columns stand above them on a wide window. On a narrow one a source is a column itself. */
   .page:not(#page-unblock) .catalog-head { display: none !important; }
+  @media (width >= 900px) {
+    .page:not(#page-unblock) .catalog-head:not(#_) { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, .7fr) !important; gap: 14px 18px !important; padding: 0 10px 10px 2px !important; border-bottom: 1px solid var(--shell-edge) !important; font: 600 14px/1.35 var(--font) !important; letter-spacing: normal !important; text-transform: none !important; color: var(--shell-sub) !important; }
+    .page:not(#page-unblock) .catalog-head > :nth-child(6) { display: none !important; }
+  }
   .page:not(#page-unblock) .catalog-cell .badge { width: fit-content; max-width: 100%; }
   /* The catalogue is long: it scrolls inside its card, and a source takes two lines. */
   .page:not(#page-unblock) #catalog-list { max-height: 760px !important; overflow: auto !important; padding-right: 8px; }

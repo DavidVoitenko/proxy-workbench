@@ -1,8 +1,10 @@
-"""Two things a phone in the same Wi-Fi can use while this computer is on.
+"""Two things the devices of the same home network can use while this computer is on.
 
-`WifiProxy` lends the connection of this computer to one iPhone without any application:
-the phone takes one address in Settings, Wi-Fi, Configure Proxy, Automatic. `Feed` is the
-address of a list of strangers' servers that an application on the phone renews by itself.
+`WifiProxy` lends the connection of this computer to chosen devices without any application on them.
+An iPhone takes one address in Settings, Wi-Fi, Configure Proxy, Automatic; several iPhones each get a
+code of their own. A console or a television knows only an address and a port and cannot open a page
+first, so it simply asks, and the person at the computer lets it in. `Feed` is the address of a list of
+strangers' servers that an application on the phone renews by itself.
 
 Both answer without TLS. A certificate of our own would be refused by the system and by the
 applications, and there is nothing to hide: a proxy setting is readable in the Wi-Fi anyway, and
@@ -11,7 +13,7 @@ the servers in the list are public. That is why the person's own keys never go t
 Facts read on 2026-12-22. A device needs no Local Network permission for its own proxy and
 for Safari, other applications ask for it (Apple TN3179). iCloud Private Relay leaves traffic
 through a proxy alone (WWDC21, session 10096). The automatic setting has no field for a
-login, so the proxy knows the one phone by its address and refuses everybody else.
+login, so the proxy knows each device by its address and refuses everybody else.
 """
 from __future__ import annotations
 
@@ -32,6 +34,8 @@ from .profile import LOCAL_NAMES
 
 
 MINUTES, LONGEST = 120, 720
+DEVICES, INVITE, ASKING = 8, 900, 600   # devices at once; seconds that an unused code and a question stay
+PORTS = 8888, 8080, 3128                # easy to type with a remote control. After them any free one.
 GONE = 90                               # seconds without a connection or without our address, then it ends
 _HEAD, _WAIT, _IDLE, _PLACES = 32 << 10, 15, 600, 256
 #: Without a server for every site some names are looked up here and opened from here. Then only the ports of
@@ -54,7 +58,7 @@ class _Port:
             if not found:
                 raise UnblockError('no_home_network')
             host, network = found[0]['host'], found[0]['network']
-        self.host, self.port = host, port
+        self.host, self.port, self._ports = host, port, (port,)
         self._network = ipaddress.ip_network(network or f'{host}/24', strict=False)
         address = ipaddress.ip_address(host)
         if not (share_page._is_home(host) or address.is_loopback) or address not in self._network:
@@ -62,23 +66,39 @@ class _Port:
         self._server, self._tasks = None, set()
 
     async def start(self):
-        try:
-            self._server = await asyncio.start_server(self._accept, self.host, self.port, limit=_HEAD)
-        except OSError:
-            if not self.port:
-                raise UnblockError('port_unavailable') from None
-            self.port = 0               # The port of the last time is taken. The address changes, and the page shows it.
-            return await self.start()
+        for port in dict.fromkeys((*self._ports, 0)):   # When the port of the last time is taken, the page shows another.
+            with suppress(OSError):
+                await self._listen(port)
+                return self
+        raise UnblockError('port_unavailable')
+
+    async def _taken(self, port):
+        """Whether another program answers here. The system would let us take the visitors of one on all addresses."""
+        with suppress(OSError, TimeoutError):
+            async with asyncio.timeout(1):
+                _, writer = await asyncio.open_connection(self.host, port)
+            writer.close()
+            return True
+        return False
+
+    async def _listen(self, port):
+        if port and await self._taken(port):
+            raise OSError('another program has this port')
+        self._server = await asyncio.start_server(self._accept, self.host, port, limit=_HEAD)
         self.port = self._server.sockets[0].getsockname()[1]
-        return self
 
     async def close(self):
         server, self._server = self._server, None
         if server is not None:
             server.close()
-        for task in list(self._tasks):
+        await self._end()
+
+    async def _end(self, peer=None):
+        """End the connections of one device, or all of them."""
+        tasks = [task for task in self._tasks if peer in (None, task.get_name())]
+        for task in tasks:
             task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     @property
     def open(self):
@@ -93,6 +113,7 @@ class _Port:
         self._tasks.add(task)
         try:
             peer = writer.get_extra_info('peername')[0]
+            task.set_name(peer)
             if len(self._tasks) <= _PLACES and ipaddress.ip_address(peer) in self._network:
                 await self._serve(reader, writer, peer)
         except _Refused as exc:
@@ -132,7 +153,7 @@ class _Port:
 
 
 def _answer(status, body=b'', mime='text/plain; charset=utf-8', extra=()):
-    reason = {200: 'OK', 204: 'No Content', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found',
+    reason = {200: 'OK', 204: 'No Content', 302: 'Found', 400: 'Bad Request', 403: 'Forbidden', 404: 'Not Found',
               411: 'Length Required', 502: 'Bad Gateway', 503: 'Service Unavailable'}[status]
     rows = [f'HTTP/1.1 {status} {reason}', f'Content-Type: {mime}', f'Content-Length: {len(body)}',
             'Cache-Control: no-store', 'Referrer-Policy: no-referrer', 'X-Content-Type-Options: nosniff',
@@ -190,7 +211,7 @@ class Feed(_Port):
         await writer.drain()
 
 
-# --- The connection of this computer, for one phone ------------------------------
+# --- The connection of this computer, for the devices at home ---------------------
 
 
 def lent(host, port, everything=True):
@@ -210,24 +231,67 @@ def lent(host, port, everything=True):
             and not re.fullmatch('[0-9]+|0x[0-9a-f]*', labels[-1]) and re.fullmatch(r'[a-z0-9._-]+', host) is not None)
 
 
+_NAMES = (('PlayStation', 'playstation'), ('Nintendo Switch', 'nintendo'), ('Xbox', 'xbox'),
+          ('iPhone', 'iphone'), ('iPad', 'ipad'), ('Apple TV', 'appletv|apple tv'), ('Samsung TV', 'tizen'),
+          ('LG TV', 'web0s|webos'), ('Android', 'android'), ('Windows', 'windows nt'), ('Mac', 'macintosh'))
+
+
+def _named(headers):
+    """What a device says about itself in a request. Only a hint: anybody can write there anything."""
+    text = ' '.join(value for name, value in headers if name.lower() == 'user-agent').lower()
+    return next((name for name, words in _NAMES if re.search(words, text)), None)
+
+
 class WifiProxy(_Port):
-    """Lend a local port to the first phone that opens the secret address, for a limited time.
+    """Lend a local port to chosen devices of the home network.
 
     `upstream()` returns (port, whether every site goes through a server), or None while there is no connection.
+
+    A phone comes in with a code: the first one that opens it owns it, and `invite` makes the next. A device that
+    cannot open a page asks for a site and is refused; `asking` then holds its address until somebody at the
+    computer says `allow` or `remove`.
+
+    With `minutes` everything ends after that time or with the connection. With None it stays until somebody turns
+    it off: without a connection or in another network the port is closed, and it opens again under the same number.
+    `saved` is what `memory()` returned the last time, `changed` is called when that would be something else, and
+    `fits()` may refuse to open again here, for example in a network of strangers. It may block.
     """
 
-    def __init__(self, upstream, *, minutes=MINUTES, clock=time.monotonic, **place):
-        super().__init__(**place)
-        if type(minutes) is not int or not 1 <= minutes <= LONGEST:
+    def __init__(self, upstream, *, minutes=MINUTES, clock=time.monotonic, ports=(), saved=None, changed=None,
+                 fits=None, **place):
+        super().__init__(port=ports[0] if ports else 0, **place)
+        if minutes is not None and (type(minutes) is not int or not 1 <= minutes <= LONGEST):
             raise UnblockError('invalid_lifetime')
         self._upstream, self._clock, self._minutes = upstream, clock, minutes
-        self.token, self._check = secrets.token_urlsafe(18), f'check-{secrets.token_hex(8)}.invalid'
-        self.device, self.state, self._deadline, self._seen, self._life = None, 'ready', 0.0, 0.0, None
+        self._changed, self._fits = changed or (lambda: None), fits or (lambda: True)
+        self._ports, self._check = ports or self._ports, f'check-{secrets.token_hex(8)}.invalid'
+        #: address -> its state, and whether a code or a hand let it in
+        self.devices, self.asking, self._refused = {}, {}, {}
+        self._codes, self.token, self._made = {}, None, 0.0     # code -> the address of the phone that opened it
+        self.state, self._deadline, self._seen, self._life = 'ready', None, 0.0, None
+        self._moved = False             # the devices know an address that this computer no longer has
+        for address in (saved or {}).get('devices', ()):
+            self.devices[address] = dict(state='opened', by='hand', says=None)
+        for code, address in (saved or {}).get('codes', {}).items():
+            self.devices.setdefault(address, dict(state='opened', by='code', says=None))
+            self._codes[code] = address
 
-    async def start(self):
-        await super().start()
-        self.state, self._seen = 'waiting', self._clock()
-        self._deadline = self._seen + 60 * self._minutes
+    def memory(self):
+        """What the next start needs, so that nobody has to set up a device again. The codes are secrets."""
+        return dict(host=self.host, network=str(self._network), port=self.port,
+                    devices=[address for address, row in self.devices.items() if row['by'] == 'hand'],
+                    codes={code: address for code, address in self._codes.items() if address})
+
+    async def start(self, wait=False):
+        """`wait` opens the port only when there is a connection to lend, for the start of the application."""
+        self._seen = self._clock()
+        if wait:
+            self.state, self._seen = 'paused', self._seen - GONE
+        else:
+            await super().start()
+            self.state = 'waiting'
+            self._changed()
+        self._deadline = None if self._minutes is None else self._seen + 60 * self._minutes
         self._life = asyncio.ensure_future(self._watch())
         return self
 
@@ -240,17 +304,85 @@ class WifiProxy(_Port):
         await super().close()
 
     async def _watch(self):
-        turn, here = 0, True
+        turn, rest, here = 0, 0, None
         while True:
             await asyncio.sleep(1)
-            now, turn = self._clock(), turn + 1
-            if turn % 10 == 0:              # asking the system for its addresses is not free
+            now = self._clock()
+            if here is None or turn % 10 == 0:              # asking the system for its addresses is not free
                 here = await asyncio.to_thread(self._here)
+                self._moved = not here or self._moved and not self.open
+            turn += 1
             if here and self._upstream() is not None:
                 self._seen = now
-            if now >= self._deadline or now - self._seen > GONE:
+                if not self.open and turn > rest:
+                    await self._again()
+                    rest = turn + 10                        # Only a taken port or a strange network comes here twice.
+            if self._deadline is not None and (now >= self._deadline or now - self._seen > GONE):
                 # The phone goes on with its usual internet then, see `pac`.
                 return await self.close('expired' if now >= self._deadline else 'lost')
+            if self.open and now - self._seen > GONE:
+                self.state = 'paused'
+                await super().close()
+
+    async def _again(self):
+        """Open under the old number, which the devices know. While somebody else has it, this is tried again."""
+        self._moved = True
+        if await asyncio.to_thread(self._fits):
+            with suppress(OSError):
+                await self._listen(self.port)
+                self.state, self._moved = 'waiting', False
+
+    # Who may use it
+
+    def invite(self):
+        """A code for one more phone. An unused one is given again while it is fresh."""
+        now = self._clock()
+        if self._codes.get(self.token, self) is not None or now - self._made > INVITE / 2:
+            self._full()
+            self._codes = {code: owner for code, owner in self._codes.items() if owner}
+            self.token, self._made = secrets.token_urlsafe(18), now
+            self._codes[self.token] = None
+        return self.url
+
+    def _full(self):
+        if len(self.devices) >= DEVICES:
+            raise UnblockError('too_many_devices', str(DEVICES))
+
+    def allow(self, address):
+        """Let in a device that has asked, also after a no. Nobody can let in an address that nobody has seen."""
+        row = self.asking.get(address) or self._refused.get(address)
+        if row is None:
+            raise UnblockError('unknown_device')
+        self._full()
+        self.asking.pop(address, None)
+        self._refused.pop(address, None)
+        self.devices[address] = dict(state='opened', by='hand', says=row['says'])
+        self._changed()
+
+    async def remove(self, address):
+        """Take the access away, or do not ask about this address again until the next start."""
+        asked, known = self.asking.pop(address, None), self.devices.pop(address, None)
+        if asked is None and known is None:
+            raise UnblockError('unknown_device')
+        self._codes = {code: owner for code, owner in self._codes.items() if owner != address}
+        if asked is not None:
+            self._refused[address] = asked
+        if known is not None:
+            await self._end(address)
+            self._changed()
+
+    def _asks(self, peer, headers=()):
+        """Somebody wants to use the connection and may not."""
+        if peer in self._refused or peer == self.host and not ipaddress.ip_address(peer).is_loopback:
+            return                                          # A page in the browser of this very computer is no device.
+        before = self.asking.pop(peer, None)
+        self.asking[peer] = dict(at=self._clock(), says=_named(headers) or before and before['says'])
+        while len(self.asking) > DEVICES:
+            del self.asking[next(iter(self.asking))]
+
+    def _works(self, peer):
+        if peer in self.devices:                            # It may have been removed a moment ago.
+            self.devices[peer]['state'] = 'working'
 
     def _here(self):
         """Another network has another address, and nobody there may use this."""
@@ -263,8 +395,21 @@ class WifiProxy(_Port):
         return f'{self.address}/{self.token}'
 
     def view(self):
-        left = max(0, round(self._deadline - self._clock())) if self.open else 0
-        return dict(running=self.open, state=self.state, seconds=left, device=self.device)
+        """`state` speaks about the phone of the last code, `devices` about everybody. No code is in here.
+
+        `invited` says whether that code still waits for its phone, `moved` that the old address no longer leads here.
+        """
+        now, last = self._clock(), self.devices.get(self._codes.get(self.token))
+        forever = self._deadline is None
+        return dict(running=self.open or forever and self.state == 'paused',
+                    state=last['state'] if self.open and last else self.state,
+                    seconds=None if forever else max(0, round(self._deadline - now)) if self.open else 0,
+                    host=self.host, port=self.port, moved=self._moved and not self.open,
+                    invited=self.token in self._codes and self._codes[self.token] is None and now - self._made <= INVITE,
+                    refused=[dict(address=address, says=row['says']) for address, row in self._refused.items()],
+                    devices=[dict(row, address=address) for address, row in self.devices.items()],
+                    asking=[dict(address=address, says=row['says']) for address, row in self.asking.items()
+                            if now - row['at'] < ASKING])
 
     def pac(self):
         """What goes through the computer. When the port is closed, the phone goes directly and is not cut off.
@@ -294,26 +439,38 @@ class WifiProxy(_Port):
         method, target, headers = await self._request(reader, first)
         if target.startswith('/'):
             return await self._page(writer, method, target, headers, peer)
-        if peer != self.device:
+        if peer not in self.devices:
+            self._asks(peer, headers)
             raise _Refused(403)
         if method == 'CONNECT':
             host, port = self._place('//' + target)
-            other = await self._through(host, port)
+            other = await self._through(host, port, peer)
             writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n')
             return await self._relay(reader, writer, *other)
-        await self._plain(reader, writer, method, target, headers)
+        await self._plain(reader, writer, method, target, headers, peer)
 
     async def _page(self, writer, method, target, headers, peer):
         self._ours(method, headers)
         _, token, rest = [*target.split('/', 2), ''][:3]
         name, _, suffix = token.partition('.')
-        status, policy = 200, share_page._POLICY
-        if target in ('/page.css', '/wifi.js'):
+        status, policy, extra = 200, share_page._POLICY, ()
+        if target == '/':
+            # Typed by hand, because the camera did not open the code. Nobody types a code of 24 signs, so the person
+            # at the computer says yes instead, and the page asks again until then.
+            mime, body = 'text/html; charset=utf-8', _PAGE
+            if peer in self.devices:
+                status, extra = 302, (('Location', '/' + self._own_code(peer)),)
+            else:
+                self._asks(peer, headers)
+        elif target in ('/page.css', '/wifi.js'):
             mime, body = _ASSETS[target]
-        elif not rest and _same(name, self.token) and suffix in ('', 'json', 'pac'):
-            if self.device is None and not suffix and method == 'GET':
-                self.device, self.state = peer, 'opened'
-            if peer != self.device:         # the phone of somebody else gets an explanation, not the address
+        elif not rest and suffix in ('', 'json', 'pac') and (code := self._code(name)) is not None:
+            if self._codes[code] is None and not suffix and method == 'GET':
+                self._admit(code, peer, headers)
+            if self._codes[code] is None or peer not in self.devices:
+                # The phone of somebody else gets an explanation, not the address. It may also be the same phone
+                # under a new address of the home network: then a person at the computer lets it in again.
+                self._asks(peer, headers)
                 if suffix:
                     raise _Refused(403)
                 status = 403
@@ -322,12 +479,39 @@ class WifiProxy(_Port):
             mime, body = {
                 '': ('text/html; charset=utf-8', _PAGE), 'pac': ('application/x-ns-proxy-autoconfig', self.pac()),
                 'json': ('application/json', json.dumps(dict(
-                    pac=self.url + '.pac', check=f'http://{self._check}/', seconds=self.view()['seconds'],
+                    pac=f'{self.address}/{code}.pac', check=f'http://{self._check}/', seconds=self.view()['seconds'],
                     telegram=f'tg://socks?server={self.host}&port={self.port}')).encode())}[suffix]
         else:
             raise _Refused(404)
-        writer.write(_answer(status, body if method == 'GET' else b'', mime, (('Content-Security-Policy', policy),)))
+        writer.write(_answer(status, body if method == 'GET' else b'', mime, (
+            ('Content-Security-Policy', policy), *extra)))
         await writer.drain()
+
+    def _code(self, name):
+        """The known code with this name. An unused one ends after a while: somebody may have photographed it."""
+        found = [code for code in self._codes if _same(code, name)]
+        if not found or self._codes[found[0]] is None and self._clock() - self._made > INVITE:
+            return None
+        return found[0]
+
+    def _own_code(self, peer):
+        """The code of a phone that is already in, a new one if a person let it in without any."""
+        found = next((code for code, owner in self._codes.items() if owner == peer), None)
+        if found is None:
+            found = secrets.token_urlsafe(18)
+            self._codes[found] = peer
+            self._changed()
+        return found
+
+    def _admit(self, code, peer, headers):
+        if peer not in self.devices and len(self.devices) >= DEVICES:
+            return
+        self._codes[code] = peer
+        self.asking.pop(peer, None)
+        self._refused.pop(peer, None)
+        self.devices.setdefault(peer, dict(state='opened', by='code', says=None))
+        self.devices[peer]['says'] = _named(headers) or self.devices[peer]['says']
+        self._changed()
 
     def _place(self, url):
         try:
@@ -352,7 +536,7 @@ class WifiProxy(_Port):
         except OSError:
             raise _Refused(502) from None
 
-    async def _through(self, host, port):
+    async def _through(self, host, port, peer):
         """A tunnel through the local port of the connection."""
         reader, writer = await self._local()
         try:
@@ -368,13 +552,13 @@ class WifiProxy(_Port):
         except BaseException:
             writer.close()
             raise
-        self.state = 'working'
+        self._works(peer)
         return reader, writer
 
-    async def _plain(self, reader, writer, method, target, headers):
+    async def _plain(self, reader, writer, method, target, headers, peer):
         """One request of a page without encryption. The connection ends with it, so the next one is checked too."""
         if urlsplit(target).hostname == self._check:
-            self.state = 'working'          # only a phone that uses the proxy comes here
+            self._works(peer)               # only a phone that uses the proxy comes here
             writer.write(_answer(204, extra=(('Access-Control-Allow-Origin', self.address),)))
             return await writer.drain()
         if not target.lower().startswith('http://'):
@@ -390,7 +574,7 @@ class WifiProxy(_Port):
             rows = [f'{method} {target} HTTP/1.1', *(f'{name}: {value}' for name, value in headers
                                                     if name.lower() not in _HOP), 'Connection: close']
             sink.write(('\r\n'.join(rows) + '\r\n\r\n').encode('latin-1'))
-            self.state = 'working'
+            self._works(peer)
 
             async def body(left):
                 while left and (data := await reader.read(min(left, 1 << 16))):
@@ -409,7 +593,9 @@ class WifiProxy(_Port):
         """What Telegram speaks: SOCKS5 without a login, connections only."""
         async with asyncio.timeout(_WAIT):
             methods = await reader.readexactly((await reader.readexactly(1))[0])
-            if peer != self.device or 0 not in methods:
+            if peer not in self.devices or 0 not in methods:
+                if peer not in self.devices:
+                    self._asks(peer)
                 writer.write(b'\x05\xff')
                 return await writer.drain()
             writer.write(b'\x05\x00')
@@ -427,7 +613,7 @@ class WifiProxy(_Port):
                 if found is None or not lent(host, port, found[1]):
                     code = 2
                 else:
-                    other = await self._through(host, port)
+                    other = await self._through(host, port, peer)
         except (_Refused, OSError, TimeoutError):
             code = 5
         writer.write(bytes((5, code, 0, 1, 0, 0, 0, 0, 0, 0)))
@@ -509,6 +695,11 @@ function show(data) {
 }
 
 async function receive() {
+  if (location.pathname === '/') {
+    at('title').textContent = say.w_title;
+    status(say.w_allow);
+    return setTimeout(() => location.reload(), 3000);
+  }
   try {
     const answer = await fetch(location.pathname + '.json', {cache: 'no-store'});
     if (answer.status === 403) status(say.already_used);

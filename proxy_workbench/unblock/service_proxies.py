@@ -173,9 +173,13 @@ async def _test(service, nodes, job):
                           cancelled=None if job is None else job.stopped, **url)
 
 
-async def take(service, job, limit, tested=True):
-    """Replace the group of found proxies by the newest working rows. Without `tested` somebody else tests them."""
+async def take(service, job, limit, tested=True, country=''):
+    """Replace the group of found proxies by the newest working rows. Without `tested` somebody else tests them.
+
+    Those of the chosen `country` have their places first, however old they are.
+    """
     rows, usable, generation = await blocking(service.proxies.rows)
+    usable.sort(key=lambda row: bool(country) and row.get('country') != country)
     nodes, countries, skipped = _nodes([row for row in rows if row['protocol'] not in KINDS] + usable[:limit])
     if not nodes:
         raise UnblockError('no_free_proxies')
@@ -435,7 +439,7 @@ class _Gate:
 def save(service, nodes):
     """Save proxies that the person has pasted. A corrected line takes the place of the one that never worked.
 
-    What was set for the old one, its name, the choice and the order of a chain, now means the new one.
+    What was set for the old one, its name, the choice, the order of a chain and its port, now means the new one.
     """
     ids = service.save_nodes(nodes)
     health, seen, place = service.connection.health(), service.private.get('seen', {}), service.network()
@@ -454,6 +458,7 @@ def save(service, nodes):
         options = service.private.get('options', {})
         if old.keys() & set(options.get('chain') or ()):
             service.private.set(options={**options, 'chain': [old.get(ident, ident) for ident in options['chain']]})
+        service.many.ports.follow(old)
     return ids
 
 

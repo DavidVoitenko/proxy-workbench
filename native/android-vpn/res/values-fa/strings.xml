@@ -105,9 +105,9 @@
     <string name="give_app_share">فرستادن برنامه</string>
     <string name="give_closed">صفحه بسته شد.</string>
     <string name="give_codes">نمایش کدهای سرورها</string>
-    <string name="give_codes_hint">در گوشی دیگر «بیشتر» → «پروکسی من» را باز کنید و دکمهٔ اسکن را بزنید.</string>
+    <string name="give_codes_hint">در گوشی دیگر «بیشتر» ← «سرور یا پروکسی خودم» را باز کنید و دکمهٔ اسکن را بزنید</string>
     <string name="give_hotspot">تنظیمات شبکه</string>
-    <string name="give_keys_hint">آن‌ها از همان سروری استفاده می‌کنند که شما استفاده می‌کنید.</string>
+    <string name="give_keys_hint">این سرور تا وقتی گذرواژه را در خود سرور عوض نکنید، برای آن شخص می‌ماند.</string>
     <string name="give_no_network">Wi-Fi یا نقطه اتصال را روشن کنید تا گوشی دیگر بتواند به این گوشی وصل شود.</string>
     <string name="give_page">اشتراک‌گذاری از راه Wi-Fi</string>
     <string name="give_page_code">کد آدرس صفحه</string>
@@ -169,7 +169,7 @@
     <string name="own_all">همه سرورها</string>
     <string name="own_check">بررسی و اتصال</string>
     <string name="own_lead">سرور ندارید؟ لازم نیست؛ برنامه خودش سرورهای رایگان پیدا می‌کند.</string>
-    <string name="own_line">خطی را که فروشنده داده است وارد کنید</string>
+    <string name="own_line">پیوند یا یک خط را جای‌گذاری کنید</string>
     <string name="own_paste">چسباندن پیوند</string>
     <string name="own_yours">سرورهای خودتان</string>
     <string name="public_short">سرور دیگران است. برای سایت و ویدیو مناسب است؛ برای رمز و کار بانکی بهتر است استفاده نکنید.</string>
@@ -186,7 +186,7 @@
     <string name="share_change">تغییر</string>
     <string name="share_code">کد پیوند برنامه</string>
     <string name="share_file">فرستادن به‌صورت فایل</string>
-    <string name="share_hint">برنامه را حتی بدون اینترنت بفرستید</string>
+    <string name="share_hint">پیوندی به GitHub، یک کد یا فایلی بدون اینترنت</string>
     <string name="share_scan">دوربین گوشی را اینجا بگیرند</string>
     <string name="share_scan_hint">آن گوشی به اینترنت نیاز دارد</string>
     <string name="share_servers">فرستادن سرورها</string>
@@ -222,7 +222,7 @@
     <string name="trouble_country_silent">فعلاً هیچ سروری در این کشور پاسخ نمی‌دهد.</string>
     <string name="trouble_servers_silent">فعلاً هیچ سروری پاسخ نمی‌دهد.</string>
     <string name="trouble_blocked">اینترنت وصل است، اما این شبکه همه راه‌هایی را که امتحان کردیم مسدود می‌کند.</string>
-    <string name="trouble_other_vpn">VPN دیگری روشن است. اول آن را خاموش کنید.</string>
+    <string name="trouble_other_vpn">Android هم‌زمان فقط یک VPN را اجازه می‌دهد. اگر کارفرمایتان آن را روشن کرده، فقط خودش می‌تواند خاموشش کند.</string>
     <string name="trouble_not_allowed">Android برای اتصال به اجازه شما نیاز دارد.</string>
     <string name="trouble_ended">اتصال قطع شد.</string>
     <string name="trouble_no_space">ذخیره نشد. فضای خالی را بررسی کنید.</string>
@@ -233,7 +233,7 @@
     <string name="help_other_network">انتخاب شبکه دیگر</string>
     <string name="help_fastest">سریع‌ترین کشور را انتخاب کنید</string>
     <string name="help_ask_friend">از یکی از نزدیکانتان بخواهید به اشتراک بگذارد</string>
-    <string name="help_own_server">پروکسی من</string>
+    <string name="help_own_server">سرور یا پروکسی خودم</string>
     <string name="help_allow_others">استفاده از سرورهای عمومی</string>
     <string name="help_settings">باز کردن تنظیمات VPN</string>
     <string name="help_reset">حذف و شروع دوباره</string>
