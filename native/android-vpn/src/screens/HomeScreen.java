@@ -671,6 +671,7 @@ public final class HomeScreen extends Screen {
                     help == Trouble.Help.SETTINGS || help == Trouble.Help.WARP ? "shield" : help == Trouble.Help.RESET ? "trash" : help == Trouble.Help.OWN_SERVER ? "server" : "globe";
                 Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> Model.take(app,help)),icon,help.text(),help == Trouble.Help.OWN_SERVER);
             }
+            Face.action(ui,ui.pane(more,8,compact ? 58 : 62,() -> app.open(new HealthScreen())),"check",t("health_title"),false);
         }
     }
 }

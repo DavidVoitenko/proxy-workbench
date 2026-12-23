@@ -43,6 +43,17 @@ Take a photo of this part now: without the internet you cannot open it.
    - **Windows:** open **Settings → Network & internet → Proxy**. Under **Manual proxy setup**, turn off **Use a proxy server**. On Windows 11, first press the button next to it and finish with **Save**.
    - **Mac:** open **System Settings → Network**, choose your connection, then **Details → Proxies**. Turn off **Web proxy (HTTP)** and **Secure web proxy (HTTPS)** and press **OK**.
 
+## Is everything all right
+
+In the phone app, open **More**, then **Help**, and tap the first row **Is everything all right**. The same row also appears after a failed connection under **Other ways**.
+
+1. Tap **Check**.
+2. In order, the app checks the internet, the clock, the type of network, another VPN, VPN permission, server lists, the reserve, engine startup, the current connection, battery rules, notifications, free space, a newer version and the last crash.
+3. Each row shows a status and, where the app can help, one button. At the bottom is one short line saying what to do first.
+4. If you want to write to the project, tap **Copy report**. The text has no addresses, names of networks, sites or apps.
+
+When you keep your address hidden or use double protection, the direct network check is skipped unless you agree to it.
+
 ## Ask people
 
 1. Turn on **Advanced mode**, open **How it works** and press **Report a problem**.

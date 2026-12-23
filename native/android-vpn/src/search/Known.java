@@ -188,6 +188,40 @@ public final class Known {
         });
     }
 
+    /** Snapshot of the built-in catalog and saved public lists. */
+    public static final class ListsStatus {
+        public final boolean readable;
+        public final int count;
+        public final long updatedAtMs;
+
+        ListsStatus(boolean readable, int count, long updatedAtMs) {
+            this.readable = readable;
+            this.count = count;
+            this.updatedAtMs = updatedAtMs;
+        }
+    }
+
+    /** Checks whether the built-in catalog and saved lists can be read and how old they are. Not on the main thread. */
+    public static ListsStatus listsStatus(Context context) {
+        boolean catalogReadable;
+        try {
+            catalogReadable = !PublicLists.all(ReserveKeeper.asset(context, "public_sources.json")).isEmpty();
+        } catch (IOException | RuntimeException broken) {
+            catalogReadable = false;
+        }
+        load(context);
+        SharedPreferences prefs = memory(context);
+        long listAt = prefs.getLong("at", 0);
+        int listCount = prefs.getInt("count", 0);
+        long atlasAt = read();
+        int atlasCount = 0;
+        Atlas now = atlas;
+        if (now != null && !now.isEmpty()) {
+            for (Integer count : now.counts().values()) atlasCount += count.intValue();
+        }
+        return new ListsStatus(catalogReadable, Math.max(listCount, atlasCount), Math.max(listAt, atlasAt));
+    }
+
     /** When all lists were read, or 0. */
     public static long read() { return atlas == null ? 0 : atlas.at; }
 

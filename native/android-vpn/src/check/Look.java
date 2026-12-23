@@ -128,6 +128,46 @@ public final class Look {
         return look.start(60_000, SiteCheck.Allowed::new, answer);
     }
 
+    /** Starts the core process with an empty names request to verify it launches and answers without using the network. */
+    public static Look engine(Context context, Answer<Boolean> answer) {
+        Look look = new Look(context, "names");
+        look.request.put("Names", new ArrayList<Object>());
+        new Thread(() -> {
+            boolean ok = look.ping(12_000);
+            look.main.post(() -> {
+                if (!look.cancelled) answer.done(Boolean.valueOf(ok));
+            });
+        }, "look-engine").start();
+        return look;
+    }
+
+    private boolean ping(long limitMs) {
+        deadline = SystemClock.elapsedRealtime() + limitMs;
+        try (LocalSocket channel = core.launch()) {
+            channel.getOutputStream().write(frame((byte) 5, request));
+            DataInputStream input = new DataInputStream(channel.getInputStream());
+            while (!expired()) {
+                channel.setSoTimeout((int) Math.max(1, Math.min(Integer.MAX_VALUE, deadline - SystemClock.elapsedRealtime())));
+                int tag = input.read();
+                if (tag != 'R') return false;
+                int size = input.readInt();
+                if (size < 0 || size > MAX_ANSWER) return false;
+                byte[] body = new byte[size];
+                input.readFully(body);
+                Json.read(new String(body, StandardCharsets.UTF_8));
+                return true;
+            }
+        } catch (IOException | RuntimeException broken) {
+            return false;
+        } catch (Exception unavailable) {
+            return false;
+        } finally {
+            questions.cancel();
+            core.end();
+        }
+        return false;
+    }
+
     /** The answer is a link for the desktop. Its author asked about the network, so every VPN must be off. */
     public static Look entry(Context context, EntryTask task, Answer<String> answer) {
         Look look = new Look(context, "entry");

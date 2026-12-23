@@ -299,3 +299,11 @@ func TestEncryptedCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestEmptyNamesAnswersWithoutNetwork(t *testing.T) {
+	names, _ := (openRequest{}).install()
+	got := addresses(names, nil)
+	if len(got) != 0 {
+		t.Fatalf("expected empty map, got %v", got)
+	}
+}
