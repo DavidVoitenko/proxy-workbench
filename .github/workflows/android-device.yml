@@ -1,0 +1,127 @@
+name: Android on a device
+
+# The test build on real Android systems: every page, a real connection, then thousands of random taps.
+on:
+  push:
+    branches: [ci/android-all]
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: Android / API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:  # a cheap phone, a usual one and a small one
+          - {api: 29, width: 720, height: 1520, density: 320}
+          - {api: 30, width: 1080, height: 2160, density: 420}
+          - {api: 31, width: 1080, height: 2400, density: 420}
+          - {api: 33, width: 1080, height: 2340, density: 440}
+          - {api: 34, width: 1080, height: 2400, density: 420}
+          - {api: 35, width: 720, height: 1280, density: 320}
+          - {api: 36, width: 1080, height: 2400, density: 420}
+    env:
+      OUT_DIR: ${{ github.workspace }}/../android
+      IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: native/android-vpn/engine/go.sum
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Let this job use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build the test APK and fetch Android
+        env:
+          ABIS: x86_64      # the processor of the emulator. The runner names the folder of the NDK in ANDROID_NDK_HOME
+        run: |
+          mkdir -p "$OUT_DIR"
+          OUT_DIR=$(cd "$OUT_DIR" && pwd)
+          echo "OUT_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+          # The licences are part of the runner image. A question about a new one gets no answer and fails here.
+          # The second try is for a download that came damaged.
+          fetch() { "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools "$IMAGE" < /dev/null; }
+          { fetch || fetch; } > "$OUT_DIR/sdk.log" 2>&1 &
+          sdk=$!
+          native/android-vpn/build.sh --test-only
+          wait "$sdk" || { tail -40 "$OUT_DIR/sdk.log"; exit 1; }
+          cp "$OUT_DIR"/build.*/workbench-vpn-x86_64-test.apk "$OUT_DIR/test.apk"
+          mkdir "$OUT_DIR/eyes"
+          javac --release 8 -Xlint:-options -cp "$(echo "$OUT_DIR"/build.*/android.jar)" -d "$OUT_DIR/eyes" native/android-vpn/tests/device/Eyes.java
+          jar cf "$OUT_DIR/eyes-in.jar" -C "$OUT_DIR/eyes" .
+          java -cp "$OUT_DIR/r8.jar" com.android.tools.r8.D8 --min-api 29 --lib "$(echo "$OUT_DIR"/build.*/android.jar)" \
+            --output "$OUT_DIR/eyes.jar" "$OUT_DIR/eyes-in.jar"
+      - name: Name every call that Android 10 does not know
+        if: matrix.api == 29
+        run: |
+          # The app is built with the API of Android 15. Each line here needs a question about the version in the source.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-29' < /dev/null > "$OUT_DIR/platform.log" 2>&1 \
+            || { tail -5 "$OUT_DIR/platform.log"; exit 0; }
+          mkdir "$OUT_DIR/old"
+          javac -proc:none -Xmaxerrs 1000 -encoding UTF-8 -cp "$ANDROID_HOME/platforms/android-29/android.jar" -d "$OUT_DIR/old" \
+            $(find native/android-vpn/src -name '*.java') 2>&1 | tee "$OUT_DIR/newer-than-10.txt" || true
+      - name: Start Android
+        id: phone
+        run: |
+          export ANDROID_AVD_HOME="$OUT_DIR/avd"  # avdmanager and the emulator look in different places otherwise
+          mkdir "$ANDROID_AVD_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n phone -d pixel_6 -k "$IMAGE" < /dev/null
+          sed -i -E '/^(hw.lcd.(width|height|density|depth)|skin.name|skin.path|showDeviceFrame) *=/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          printf 'hw.lcd.width=%s\nhw.lcd.height=%s\nhw.lcd.density=%s\nhw.lcd.depth=32\n' ${{ matrix.width }} ${{ matrix.height }} ${{ matrix.density }} >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          # Three walks ended with the emulator itself, without a word in Android or in the kernel. Its code tells why: 134 is an
+          # assertion of its own, 139 a broken memory access, 137 somebody else.
+          ulimit -c 0
+          nohup sh -c '"$0" "$@"; echo "THE EMULATOR HAS ENDED with code $?"' "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -dns-server 8.8.8.8,1.1.1.1 -camera-back emulated -memory 3072 -cores 4 > "$OUT_DIR/emulator.log" 2>&1 &
+          timeout 240 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
+            'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
+      - name: Open every page and connect
+        run: |
+          python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/first" \
+            --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes install,pages,connect,countries,looks
+      - name: Keep the first pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: first-${{ matrix.api }}
+          path: |
+            ${{ env.OUT_DIR }}/first
+            ${{ env.OUT_DIR }}/newer-than-10.txt
+            ${{ env.OUT_DIR }}/test.apk
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Use the app for longer
+        if: ${{ !cancelled() && steps.phone.outcome == 'success' }}
+        run: |
+          python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/test.apk" "$OUT_DIR/walk" \
+            --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/eyes.jar" --api "${{ matrix.api }}" --scenes proxies,everything,life,outside
+      - name: Say whether the machine ended the emulator
+        if: always()
+        run: |
+          pgrep -af qemu-system | cut -c1-120 || echo 'no emulator is left'
+          sudo dmesg | grep -iE 'out of memory|oom-kill|killed process|segfault|trap|general protection' | tail -5 || true
+          tail -15 "$OUT_DIR/emulator.log"
+      - name: Keep the pictures and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: android-${{ matrix.api }}
+          path: |
+            ${{ env.OUT_DIR }}/walk
+            ${{ env.OUT_DIR }}/emulator.log
+          retention-days: 5
+          if-no-files-found: ignore
