@@ -51,6 +51,7 @@ public final class MoreScreen extends Screen {
 
         LinearLayout use = group(p, "ui_more_purpose");
         p.row(use, "spark", Parts.PURPLE, t("ai_title"), () -> app.open(new ServicesScreen()));
+        p.row(use, "call", Parts.GREEN, t("games_title"), () -> app.open(new GamesScreen()));
         p.row(use, "apps", Parts.PINK, t("more_apps"), () -> app.open(new AppsScreen()));
 
         LinearLayout way = group(p, "more_connection");
@@ -141,6 +142,7 @@ public final class MoreScreen extends Screen {
             case "SupportScreen": return new SupportScreen();
             case "HowScreen": return new HowScreen();
             case "OpensScreen": return new OpensScreen();
+            case "GamesScreen": return new GamesScreen();
             case "RiskScreen": return new RiskScreen();
             case "LicencesScreen": return new LicencesScreen();
             case "ExpertScreen": return new ExpertScreen();
