@@ -55,6 +55,8 @@ HEADERS = ('subscription-userinfo', 'profile-title', 'profile-update-interval')
 #: Fake-IP answers of a running TUN core. They lead into the tunnel, not to a local service.
 #: The common IPv4 range, the IPv6 one of our own profiles and the default of sing-box.
 _FAKE_IP = tuple(map(ipaddress.ip_network, ('198.18.0.0/15', 'fdfe:dcba:9877::/64', 'fc00::/18')))
+_TRANSLATED = ipaddress.ip_network('64:ff9b::/96')
+_LOCAL_TRANSLATED = ipaddress.ip_network('64:ff9b:1::/48')
 _LOCAL_NAMES = ('.localhost', '.localdomain', '.local', '.internal', '.lan', '.home', '.corp', '.home.arpa')
 _SOURCE_ID = re.compile(r'[a-z0-9][a-z0-9-]{1,39}')
 
@@ -122,6 +124,14 @@ def public_host(value):
     """False for this computer, the local network and other addresses outside the internet."""
     address = _address(value)
     if address is not None:
+        while isinstance(address, ipaddress.IPv6Address):
+            if address in _LOCAL_TRANSLATED:
+                return False
+            inside = address.ipv4_mapped or address.sixtofour or (
+                ipaddress.ip_address(int(address) & 0xffffffff) if address in _TRANSLATED else None)
+            if inside is None:
+                break
+            address = inside
         return address.is_global and not address.is_multicast
     name = str(value).rstrip('.').lower()
     # A name without a dot is looked up in the local network. inet_aton spellings
@@ -131,7 +141,8 @@ def public_host(value):
 
 
 async def _resolve(host, port, allow_private):
-    if _address(host) is not None:
+    is_literal = _address(host) is not None
+    if is_literal:
         found = [str(_address(host))]
     else:
         if not allow_private and not public_host(host):
@@ -144,7 +155,9 @@ async def _resolve(host, port, allow_private):
         if not found:
             raise UnblockError('source_dns_error')
     # Blocking resolvers often answer with a local address, so it counts as no answer.
-    usable = [ip for ip in found if allow_private or public_host(ip) or any(_address(ip) in net for net in _FAKE_IP)]
+    # Fake-IP answers only come from DNS, never from a literal IP URL.
+    usable = [ip for ip in found if allow_private or public_host(ip)
+              or (not is_literal and any(_address(ip) in net for net in _FAKE_IP))]
     if not usable:
         raise UnblockError('source_private_address')
     # Both families take turns: a broken IPv6 network must not use up every attempt.
@@ -470,6 +483,9 @@ def plain(node):
                 and options.get('encryption', 'none') in ('', 'none'))
     if node.kind == 'vmess':
         return node.security == 'none' and options.get('cipher') in ('none', 'zero')
+    if node.kind == 'hysteria2':
+        realm = options.get('realm-opts') or {}
+        return bool(realm.get('enable') and str(realm.get('server-url') or '').lower().startswith('http://'))
     return node.kind == 'ss' and options.get('cipher') in ('none', 'plain', 'dummy')
 
 
@@ -484,13 +500,15 @@ def _whole(raw):
 
 def _usable(raw, allow_plain):
     """Parse one list and drop entries a stranger should not be able to hand us."""
+    from ..connection.pins import dial_hosts
+
     parsed = parse(_whole(raw) if getattr(raw, 'cut', False) else raw, 'public')
     nodes, skipped = [], {}
     for item in parsed.skipped:
         skipped[item.code] = skipped.get(item.code, 0) + 1
     for node in parsed.nodes:
         code = None
-        if not all(map(public_host, (node.server, _download(node).get('server') or node.server))):
+        if not all(map(public_host, dial_hosts(node))):
             code = 'local_server'       # a public list must not point the core at this network
         elif not allow_plain and plain(node):
             code = 'not_encrypted'

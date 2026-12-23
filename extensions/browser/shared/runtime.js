@@ -119,6 +119,36 @@
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`http_${response.status}`);
+      const contentLength = response.headers && typeof response.headers.get === 'function'
+        ? response.headers.get('content-length')
+        : null;
+      if (contentLength !== null && /^\d+$/.test(String(contentLength).trim())) {
+        if (Number(contentLength) > PwbConstants.MAX_LIST_BYTES) {
+          controller.abort();
+          throw new Error('list_too_large');
+        }
+      }
+      if (response.body && typeof response.body.getReader === 'function') {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let totalBytes = 0;
+        let text = '';
+        while (true) {
+          const step = await reader.read();
+          if (step.done) break;
+          const value = step.value;
+          if (!value) continue;
+          totalBytes += value.byteLength;
+          if (totalBytes > PwbConstants.MAX_LIST_BYTES) {
+            controller.abort();
+            await reader.cancel().catch(() => {});
+            throw new Error('list_too_large');
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+        return text;
+      }
       const text = await response.text();
       if (text.length > PwbConstants.MAX_LIST_BYTES) throw new Error('list_too_large');
       return text;

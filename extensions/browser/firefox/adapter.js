@@ -217,7 +217,8 @@
     }
 
     function onMessage(handler) {
-      browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (!sender || sender.id !== browser.runtime.id || sender.tab) return false;
         return handler(message, sendResponse);
       });
     }

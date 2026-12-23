@@ -14,6 +14,7 @@ import asyncio
 import ipaddress
 import threading
 import time
+from urllib.parse import urlsplit
 
 from ..nodes.model import UnblockError
 
@@ -21,6 +22,8 @@ from ..nodes.model import UnblockError
 FRESH, LOST = 1800.0, 30.0
 KEPT, TOGETHER = 20000, 32
 _TRANSLATED = ipaddress.ip_network('64:ff9b::/96')
+_LOCAL_TRANSLATED = ipaddress.ip_network('64:ff9b:1::/48')
+_TEST_NETS = tuple(map(ipaddress.ip_network, ('192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24')))
 
 _known, _lock = {}, threading.Lock()        # name -> (until, addresses)
 
@@ -31,6 +34,8 @@ def public(text):
     """
     address = ipaddress.ip_address(text)
     if address.version == 6:
+        if address in _LOCAL_TRANSLATED:
+            return False
         inside = address.ipv4_mapped or address.sixtofour or (
             ipaddress.ip_address(int(address) & 0xffffffff) if address in _TRANSLATED else None)
         if inside is not None:
@@ -46,13 +51,47 @@ def _is_name(text):
     return False
 
 
+def dial_hosts(node):
+    """Every host the core can dial for this server: its own, XHTTP download, and Hysteria2 realm endpoints."""
+    hosts = [node.server]
+    download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
+    if download.get('server'):
+        hosts.append(download['server'])
+    realm = node.options.get('realm-opts') or {}
+    if realm.get('enable'):
+        url = realm.get('server-url') or ''
+        try:
+            if parsed_host := urlsplit(url).hostname:
+                hosts.append(parsed_host)
+        except ValueError:
+            hosts.append(url)
+        for stun in realm.get('stun-servers') or ():
+            try:
+                if parsed_host := urlsplit(f'//{stun}').hostname:
+                    hosts.append(parsed_host)
+            except ValueError:
+                hosts.append(str(stun))
+    return tuple(dict.fromkeys(h.rstrip('.').lower() for h in hosts if h))
+
+
+def _literal_allowed(text):
+    if public(text):
+        return True
+    address = ipaddress.ip_address(text)
+    return address.version == 4 and any(address in net for net in _TEST_NETS)
+
+
+def _literals_ok(node):
+    if node.source == 'personal':
+        return True
+    return all(_literal_allowed(h) for h in dial_hosts(node) if not _is_name(h))
+
+
 def names(node):
-    """The names that the core would look up for this server: its own, and that of the second one for its replies."""
+    """The names that the core would look up for this server: its own, and any secondary endpoints."""
     if node.source == 'personal':
         return ()
-    download = (node.options.get('xhttp-opts') or {}).get('download-settings') or {}
-    return tuple(dict.fromkeys(name.rstrip('.').lower() for name in (node.server, download.get('server'))
-                               if name and _is_name(name)))
+    return tuple(h for h in dial_hosts(node) if _is_name(h))
 
 
 async def _ask(wanted):
@@ -87,7 +126,7 @@ def look(nodes):
             while len(_known) > KEPT:
                 del _known[next(iter(_known))]
     known = table(nodes)
-    return [node for node in nodes if all(name in known for name in names(node))]
+    return [node for node in nodes if _literals_ok(node) and all(name in known for name in names(node))]
 
 
 def table(nodes):

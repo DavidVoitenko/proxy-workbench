@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlsplit
 
 from . import v1 as apiv1
+from .v1_http import bad_framing
 from proxy_workbench.proxies.export import formats
 from proxy_workbench.proxies.checks import engine as proxytool
 from .collections import _close
@@ -166,6 +167,7 @@ def legacy_handler(data, host, token, service, exports, control):
     class Handler(BaseHTTPRequestHandler):
         server_version = f'{PRODUCT_NAME}/{PRODUCT_VERSION}'
         sys_version = ''
+        timeout = 15
 
         def log_message(self, *args):
             pass
@@ -177,6 +179,10 @@ def legacy_handler(data, host, token, service, exports, control):
             self.send_header('Content-Length', str(len(data)))
             self.send_header('Cache-Control', 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
+            lower_names = {name.lower() for name, _ in headers}
+            if ('access-control-allow-origin' not in lower_names
+                    and 'cross-origin-resource-policy' not in lower_names):
+                self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
             for name, value in headers:
                 self.send_header(name, value)
             self.end_headers()
@@ -202,10 +208,27 @@ def legacy_handler(data, host, token, service, exports, control):
 
         def trusted_host(self):
             # Blocks DNS rebinding when the API is only meant for this computer.
+            hosts = self.headers.get_all('Host') or []
+            if len(hosts) > 1:
+                return False
             if token or not is_loopback(host):
                 return True
-            name = self.headers.get('Host', '').rsplit(':', 1)[0].strip('[]').lower()
-            return is_loopback(name)
+            if len(hosts) != 1:
+                return False
+            return apiv1.is_loopback_host(hosts[0])
+
+        def trusted_origin(self):
+            origins = self.headers.get_all('Origin') or []
+            if not origins:
+                return True
+            if len(origins) > 1:
+                return False
+            origin = origins[0].strip()
+            if origin in (control.config.allowed_origins or ()):
+                return True
+            scheme = 'https' if control.config.tls_cert else 'http'
+            raw_host = (self.headers.get('Host') or '').strip()
+            return bool(raw_host) and origin.lower() == f'{scheme}://{raw_host.lower()}'
 
         def do_HEAD(self):
             self.do_GET()
@@ -249,6 +272,10 @@ def legacy_handler(data, host, token, service, exports, control):
                 self.connection.settimeout(timeout)
 
         def _control(self):
+            if message := bad_framing(self.headers):
+                self.close_connection = True
+                return self.send_json(400, {'error': {
+                    'code': 'E_VALIDATION_SCHEMA', 'message': message}})
             url = urlsplit(self.path)
             try:
                 length = max(0, int(self.headers.get('Content-Length') or 0))
@@ -308,6 +335,8 @@ def legacy_handler(data, host, token, service, exports, control):
                 return self._control()
             if not self.trusted_host():
                 return self.send_json(403, {'error': 'host not allowed'})
+            if not self.trusted_origin():
+                return self.send_json(403, {'error': 'origin not allowed'})
             peer = self.client_address[0]
             with control.auth_backoff.verification(peer):
                 retry = control.auth_backoff.retry_after(peer)

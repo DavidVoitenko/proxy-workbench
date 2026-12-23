@@ -197,6 +197,11 @@ function transportCell(runtime) {
   return parts.join(' ');
 }
 
+function safeCatalogUrl(value) {
+  const text = String(value || '').trim();
+  return /^https?:\/\/[^\s\\]+$/i.test(text) ? text : '';
+}
+
 async function loadCatalogDetail(sourceId) {
   catalogDetailId = sourceId;
   const node = $('catalog-detail');
@@ -205,6 +210,7 @@ async function loadCatalogDetail(sourceId) {
   try {
     const row = await api('/api/source-catalog/' + encodeURIComponent(sourceId));
     const runtime = row.runtime || {};
+    const termsHref = safeCatalogUrl(row.terms_url);
     const evidence = Object.entries(row.evidence || {}).map(([key, value]) =>
       `<tr><td>${esc(key)}</td><td>${esc(value.state || '—')}</td><td>${esc(value.checked_at || '—')}</td></tr>`).join('');
     const history = (row.history || []).map(item => `<tr>
@@ -224,7 +230,7 @@ async function loadCatalogDetail(sourceId) {
           <h3 data-i18n="cat.rights">Terms and data license</h3>
           <p class="hint">${esc(t('cat.checkedOn'))}: ${esc((row.rights || {}).checked_at || row.checked_at || '—')}</p>
           <p class="hint">data_license: ${esc((row.rights || {}).data_license || 'unknown')} · code_license: ${esc((row.rights || {}).code_license || 'unknown')}</p>
-          ${row.terms_url ? `<a class="catalog-terms" href="${esc(row.terms_url)}" target="_blank" rel="noopener">${esc(t('cat.termsLink'))}</a>` : ''}
+          ${termsHref ? `<a class="catalog-terms" href="${esc(termsHref)}" target="_blank" rel="noopener noreferrer">${esc(t('cat.termsLink'))}</a>` : ''}
         </div>
         <div>
           <h3 data-i18n="cat.cache">Stored data</h3>
