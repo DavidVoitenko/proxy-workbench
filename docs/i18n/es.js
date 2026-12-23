@@ -3525,7 +3525,7 @@
     'workspace.unblock.bare.hide': "Sin un servidor, los sitios verían su dirección y usted eligió ocultarla siempre.",
     'workspace.unblock.routes.exceptWait': "Las excepciones no se aplican mientras su dirección esté oculta.",
     'workspace.unblock.programs.chain': "La lista queda en pausa: la doble protección está activada.",
-    'workspace.unblock.shield.way': "Protección: normal, sellada, doble o Tor",
+    'workspace.unblock.shield.way': "Protección: normal, sellada o doble",
     'workspace.own.why.shield': "Con la protección sellada, la doble o Tor, la dirección no cambia según la hora.",
     'workspace.unblock.chain.title': "Doble protección con dos servidores a su elección",
     'workspace.unblock.guard.all': "Qué más le protege",

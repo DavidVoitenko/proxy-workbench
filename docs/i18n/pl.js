@@ -3525,7 +3525,7 @@
     'workspace.unblock.bare.hide': "Bez serwera strony widziałyby Twój adres, a Ty chcesz go zawsze ukrywać.",
     'workspace.unblock.routes.exceptWait': "Gdy Twój adres jest ukryty, wyjątki nie obowiązują.",
     'workspace.unblock.programs.chain': "Lista czeka: działa podwójna ochrona.",
-    'workspace.unblock.shield.way': "Ochrona: zwykła, szczelna, podwójna lub przez Tor",
+    'workspace.unblock.shield.way': "Ochrona: zwykła, szczelna lub podwójna",
     'workspace.own.why.shield': "Przy szczelnej lub podwójnej ochronie oraz przez Tor adres nie zmienia się z czasem.",
     'workspace.unblock.chain.title': "Podwójna ochrona z dwoma wybranymi serwerami",
     'workspace.unblock.guard.all': "Co jeszcze Cię chroni",

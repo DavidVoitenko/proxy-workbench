@@ -1,5 +1,6 @@
 """Double protection and the country shown on the Internet page, against the desktop stub."""
 import os
+import re
 import unittest
 
 from tests.unblock.servers import test_unblock_ui as base
@@ -53,7 +54,7 @@ class PairPage(unittest.TestCase):
             dict(country='NL', count=2, own=1, working=1, latency_ms=35)], usual=[], chosen='')
         self.paired(1, 2)
         self.page.locator('#ob-tile-country').click()
-        country = self.page.locator('#ob-countries').get_by_role('button', name='Netherlands')
+        country = self.page.locator('#ob-countries').get_by_role('button', name=re.compile('^Netherlands'))
         expect(country).to_be_visible()
         before = self.stub.actions()
         question = 'This turns off double protection. Continue?'

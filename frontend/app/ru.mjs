@@ -10452,7 +10452,7 @@ export default {
     'workspace.unblock.step.open': "Открываем сайты",
     'workspace.unblock.step.component': "Скачиваем часть приложения",
     'workspace.unblock.shield.title': "Защита",
-    'workspace.unblock.shield.way': "Защита: обычная, закрытая, двойная или Tor",
+    'workspace.unblock.shield.way': "Защита: обычная, закрытая или двойная",
     'workspace.unblock.shield.line.one': "Защита: обычная",
     'workspace.unblock.shield.line.two': "Защита: двойная",
     'workspace.unblock.shield.line.tor': "Защита: через Tor",
