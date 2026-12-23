@@ -10482,7 +10482,7 @@
     'workspace.unblock.countries.unchecked': "Serveurs : {count}, pas encore vérifiés",
     'workspace.unblock.countries.working': "{speed} · opérationnels : {working}",
     'workspace.unblock.countries.reading': "Lecture des listes de serveurs. Cela prend quelques secondes.",
-    'workspace.unblock.countries.hidden': "Sans connexion, les listes ne sont pas lues d’elles-mêmes, car leurs sites verraient votre adresse.",
+    'workspace.unblock.countries.hidden': "Sans connexion, les listes ne sont pas lues automatiquement, car leurs sites web verraient votre adresse.",
     'workspace.unblock.countries.readNow': "Lire les listes",
     'workspace.unblock.countries.ask': "Le nombre de serveurs par pays s’affichera quand vous autoriserez les serveurs gratuits.",
     'workspace.unblock.countries.nameless': "{count} autres serveurs n’indiquent pas leur pays. Nous les essayons aussi.",

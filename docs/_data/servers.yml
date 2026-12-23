@@ -272,7 +272,7 @@ de:
 es:
   nav: "Servidores"
   title: "Lista en directo de servidores VPN comprobados y proxies gratis · Proxy Workbench"
-  description: "Cada 3 horas, GitHub comprueba servidores VPN abiertos y proxies HTTP/SOCKS5, y determina el país real de salida. Mapa del mundo, lista de países con búsqueda y enlaces directos."
+  description: "Cada 3 horas, GitHub detecta VPN y proxies HTTP/SOCKS5 abiertos y su país de salida real. Mapa mundial, países con búsqueda y enlaces directos."
   heading: "Servidores públicos comprobados y proxies gratis"
   lead: "Cada 3 horas, GitHub comprueba listas públicas de terceros y conserva solo las direcciones que han abierto una página y mostrado su país de salida. Copie un enlace para su aplicación o descargue Proxy Workbench."
   btn_download: "Descargar la aplicación"
@@ -361,7 +361,7 @@ es:
 fr:
   nav: "Serveurs"
   title: "Liste en direct de serveurs VPN vérifiés et de proxys gratuits · Proxy Workbench"
-  description: "Toutes les 3 heures, GitHub vérifie des serveurs VPN publics et des proxys HTTP/SOCKS5, ainsi que leur pays de sortie réel. Carte du monde, liste de pays avec recherche et liens directs."
+  description: "Toutes les 3 heures, GitHub repère les VPN publics et proxys HTTP/SOCKS5, puis leur pays de sortie réel. Carte du monde, pays avec recherche et liens directs."
   heading: "Serveurs publics vérifiés et proxys gratuits"
   lead: "Toutes les 3 heures, GitHub vérifie des listes publiques de tiers et ne garde que les adresses qui ont ouvert une page et indiqué leur pays de sortie. Copiez un lien pour votre programme ou téléchargez Proxy Workbench."
   btn_download: "Télécharger l’application"
@@ -805,7 +805,7 @@ pt:
   caution_text: "Esses servidores e proxies pertencem a desconhecidos. Eles podem ver quais sites você acessa e ler o tráfego sem HTTPS. Não digite senhas, não abra seu e-mail nem acesse seu banco por eles. Uma verificação feita pelo GitHub mostra apenas como o servidor respondeu ao GitHub naquele momento."
 tr:
   nav: "Sunucular"
-  title: "Kontrol edilmiş VPN sunucuları ve ücretsiz proxy’lerin canlı listesi · Proxy Workbench"
+  title: "Kontrol edilmiş VPN’ler ve ücretsiz proxy’lerin canlı listesi · Proxy Workbench"
   description: "GitHub, açık VPN sunucularını ve HTTP/SOCKS5 proxy’leri gerçek çıkış ülkeleriyle 3 saatte bir kontrol eder. Dünya haritası, aranabilir ülke listesi ve doğrudan bağlantılar."
   heading: "Kontrol edilmiş herkese açık sunucular ve ücretsiz proxy’ler"
   lead: "GitHub, herkese açık üçüncü taraf listelerini 3 saatte bir kontrol eder; yalnızca bir sayfayı açıp çıkış ülkesini gösteren kayıtları tutar. Uygulamanızda kullanmak için bir bağlantı kopyalayın veya Proxy Workbench’i indirin."
