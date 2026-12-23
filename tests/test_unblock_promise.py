@@ -25,7 +25,7 @@ import traceback
 import unittest
 from unittest import mock
 
-from proxy_workbench.unblock import service_auto, service_files, service_moving, service_shield
+from proxy_workbench.unblock import service_auto, service_connection, service_files, service_moving, service_shield
 from tests import test_unblock_auto as auto_base, test_unblock_service as base, test_unblock_shield as shield
 from tests.test_unblock_service import link
 
@@ -101,7 +101,13 @@ class World(shield.Levels):
         self.enterContext(mock.patch.object(service_auto, 'exit_address', exit_address))
         self.addCleanup(setattr, base.Session, 'component', True)
         base.Session.component = True
-        world, settle = self, base.Session.settle
+        world, settle, tick = self, base.Session.settle, service_connection.Connection.tick
+        self.ticks = 0
+
+        async def ticked(connection):
+            await tick(connection)
+            world.ticks += 1
+        self.enterContext(mock.patch.object(service_connection.Connection, 'tick', ticked))
 
         def settled(session):
             settle(session)
@@ -178,7 +184,7 @@ class World(shield.Levels):
 
     def quiet(self, limit=8.0):
         """Wait until the application has nothing to do."""
-        service, end, calm = self.service, time.monotonic() + limit, 0
+        service, end, calm, seen = self.service, time.monotonic() + limit, 0, 0
         while calm < 3:
             connection, search = service.connection, service.auto
             busy = (connection.starting or connection.stopping or connection._turn.locked() or search.running or search._gate.locked()
@@ -187,7 +193,9 @@ class World(shield.Levels):
                     or any(job['state'] == 'running' for job in service.jobs.rows()) or search._unproved()
                     or connection.session is not None and connection.session.code == 'exit_unproven' and (
                         service.exits._soon == 0 and not connection.holding))
-            calm = 0 if busy else calm + 1
+            # The watch comes once a second, and it may have something to do that nobody else has seen.
+            seen = self.ticks if busy or not calm else seen
+            calm = 0 if busy else min(calm + 1, 2 if service._watching and self.ticks < seen + 3 else 3)
             if time.monotonic() > end:
                 return False
             time.sleep(.003)
@@ -208,7 +216,8 @@ class World(shield.Levels):
         self.wish, self.once, self.disconnected, self.before = dict(hide=False, stay=False, level='one'), {}, True, True
         for step in steps:
             hasty, self.now = step.startswith('!'), step.lstrip('!')
-            truth = self.now == 'card gone' or self.now.split()[0] in ('hide', 'stay', 'level', 'once', 'shows', 'says', 'network', 'hotspot', 'file', 'exceptions', 'restart')
+            # A wish for one connection ends with the next press, before that one has done anything.
+            truth = self.now == 'card gone' or bool(self.once) or self.now.split()[0] in ('hide', 'stay', 'level', 'once', 'shows', 'says', 'network', 'hotspot', 'file', 'exceptions', 'restart')
             self.firm = not truth and not self.disconnected and self.leaks() is None
             try:
                 self.do(self.now)
@@ -451,8 +460,10 @@ def worker(first, last, step):
 
 class PromiseTests(unittest.TestCase):
     def test_the_sentence_holds_whatever_happens(self):
-        began, root = time.monotonic(), Path(__file__).parents[1]
-        crowd = [subprocess.Popen([sys.executable, '-m', 'tests.test_unblock_promise', '--from', str(number), str(MANY), str(WORKERS)],
+        began, here = time.monotonic(), Path(__file__).resolve()
+        root = next(folder for folder in here.parents if (folder / 'proxy_workbench').is_dir())
+        module = '.'.join(here.relative_to(root).with_suffix('').parts)
+        crowd = [subprocess.Popen([sys.executable, '-m', module, '--from', str(number), str(MANY), str(WORKERS)],
                                   cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for number in range(WORKERS)]
         troubles = []
         for process in crowd:
