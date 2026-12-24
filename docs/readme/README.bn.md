@@ -95,7 +95,7 @@ Android ফোনে: <b>আরও → বিনামূল্যের প্�
 <summary><b>আমাদের যাচাই করবেন যেভাবে</b></summary>
 
 - GitHub এই কোড থেকে ফাইল তৈরি করে এবং তার প্রমাণে সই করে: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
-- Windows, macOS ও Linux-এ 18 000-এর বেশি স্বয়ংক্রিয় পরীক্ষা চলে। [পরীক্ষার ফল দেখুন](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS ও Linux-এ 19 000-এর বেশি স্বয়ংক্রিয় পরীক্ষা চলে। [পরীক্ষার ফল দেখুন](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - নিরাপত্তার সমস্যা পেয়েছেন? প্রকাশ্য সমস্যায় না লিখে [গোপনে জানান](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
 
 এর মধ্যে আছে [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), VPN চালানোর মুক্ত উৎসের প্রোগ্রাম। pip দিয়ে বা Docker-এ ইনস্টল করলে প্রথম সংযোগের সময় এটি ডাউনলোড হয়, প্রায় ২০ MB।

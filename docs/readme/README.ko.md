@@ -95,7 +95,7 @@ Android 휴대전화에서는 <b>더보기 → 무료 프록시 → 프록시 �
 <summary><b>직접 확인하는 방법</b></summary>
 
 - GitHub에서 이 코드로 파일을 만들고 기록에 서명해요: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS, Linux에서 자동 테스트를 18 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS, Linux에서 자동 테스트를 19 000개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - 보안 문제를 발견했나요? 공개 이슈에 올리지 말고 [비공개로 알려 주세요](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 VPN을 작동시키는 오픈 소스 프로그램 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo)가 포함돼 있어요. pip나 Docker로 설치하면 처음 연결할 때 다운로드해요. 용량은 약 20MB예요.

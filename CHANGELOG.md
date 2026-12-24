@@ -9,15 +9,17 @@ The format follows Keep a Changelog and semantic versioning.
 - **Прокси для Telegram.** Пример [telegram.py](examples/converters/telegram.py) превращает список SOCKS5 в ссылки, которые Telegram открывает сам. Настройки для Home Assistant переведены на хинди.
 - **Проверка файлов для устройств не ошибается на старте.** Программа, которая ещё запускалась, изредка получала отметку «нет ответа». Теперь её сразу спрашивают ещё раз.
 - **Страница «Купить свой VPN»** открывается на языке программы, а не только на русском и английском.
-- **Windows: занятый файл больше не считается пустым.** Антивирус или другая программа на долю секунды занимает файл. Раньше из-за этого программа могла забыть настройку, оборвать исправное подключение или не довести обновление до конца. Теперь она пробует ещё раз.
+- **Windows: занятый файл не мешает.** Антивирус или другая программа на долю секунды занимает файл. Раньше из-за этого могло не сохраниться изменение или не завершиться обновление. Теперь программа пробует ещё раз.
 - **Окошко расширения для групп прокси** говорит по-английски, а в русском браузере по-русски.
+- **Инструкции понятнее.** Двенадцать главных страниц сразу говорят, для чего они, и не пропускают шагов. Переводы на 22 языка сверены с английским текстом, неверные названия кнопок и одно неверное предупреждение исправлены.
 - **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
 - **More banks are protected.** The address of the program for your scripts and browsers, `127.0.0.1:8899`, keeps 55 more bank addresses in France, Germany, Italy, Japan, Poland and Spain away from the free proxies of strangers. [The list](docs/vpn/finance-domain-sources.md)
 - **Proxies for Telegram.** The example [telegram.py](examples/converters/telegram.py) turns a list of SOCKS5 proxies into links that Telegram opens by itself. The options for Home Assistant are translated into Hindi.
 - **The check of files for devices is not wrong at the start.** A program that was still starting sometimes got the mark “no answer”. It is asked again at once now.
 - **The page “Buy your own VPN”** opens in the language of the program, not only in Russian and English.
-- **Windows: a file that is held is no longer taken for an empty one.** An antivirus or another program holds a file for a fraction of a second. Before, the program could forget a setting, cut a healthy connection or leave an update unfinished because of it. It tries again now.
+- **Windows: a file that is held is no obstacle.** An antivirus or another program holds a file for a fraction of a second. Before, a change could stay unsaved or an update unfinished because of it. The program tries again now.
 - **The popup of the extension for groups of proxies** speaks English, and Russian in a Russian browser.
+- **Clearer guides.** The twelve most important pages say at once what they are for and skip no step. The translations into 22 languages were compared with the English text, wrong names of buttons and one wrong warning are corrected.
 
 ## [4.1.0] — 2026-12-24
 

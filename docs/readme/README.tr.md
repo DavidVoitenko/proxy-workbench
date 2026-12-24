@@ -95,7 +95,7 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 <summary><b>Bizi nasıl kontrol edebilirsiniz</b></summary>
 
 - GitHub dosyaları bu koddan oluşturur ve kaydını imzalar: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS ve Linux’ta 18 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS ve Linux’ta 19 000 üzerinde otomatik test çalışır. [Çalıştırma kayıtlarına bakın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Bir güvenlik sorunu mu buldunuz? Herkese açık bir sorun bildirimi açmak yerine bize [özel olarak bildirin](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 İçinde VPN bağlantısını sağlayan açık kaynaklı [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) bulunur. pip veya Docker ile kurulumda ilk bağlantıda yaklaşık 20 MB indirilir.

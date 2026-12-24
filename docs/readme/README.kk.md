@@ -95,7 +95,7 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 <summary><b>Бізді қалай тексеруге болады</b></summary>
 
 - GitHub файлдарды осы кодтан құрастырып, соны растайтын жазбаға қол қояды: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Windows, macOS және Linux жүйелерінде 18 000-тен астам автоматты сынақ орындалады. [Нәтижелерін көру](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Windows, macOS және Linux жүйелерінде 19 000-тен астам автоматты сынақ орындалады. [Нәтижелерін көру](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Қауіпсіздік мәселесін байқадыңыз ба? Оны ашық талқылауға жазбай, [жеке хабарлаңыз](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 Ішінде VPN-ді жүргізетін ашық бастапқы коды бар [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) тұр. pip арқылы орнатқанда немесе Docker қолданғанда ол алғашқы қосылым кезінде жүктеледі, шамамен 20 МБ.

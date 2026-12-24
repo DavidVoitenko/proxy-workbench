@@ -95,7 +95,7 @@ Bez konta, statystyk użycia ani raportów o awariach. [Z czym łączy się apli
 <summary><b>Jak nas sprawdzić</b></summary>
 
 - GitHub buduje pliki z tego kodu i podpisuje potwierdzenie: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Ponad 18 000 automatycznych testów działa w Windowsie, macOS i Linuksie. [Zobacz przebiegi](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Ponad 19 000 automatycznych testów działa w Windowsie, macOS i Linuksie. [Zobacz przebiegi](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Znalazłeś problem z bezpieczeństwem? Zgłoś go [prywatnie](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), nie w publicznym zgłoszeniu.
 
 W środku znajduje się [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), program open source obsługujący VPN. Instalacja przez pip lub Docker pobiera go przy pierwszym połączeniu, około 20 MB.

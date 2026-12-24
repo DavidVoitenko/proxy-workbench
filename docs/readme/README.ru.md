@@ -95,7 +95,7 @@ Windows, macOS, Linux и Android. iPhone подключается через к�
 <summary><b>Как нас проверить</b></summary>
 
 - Файлы собирает GitHub из этого кода и подписывает запись об этом: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
-- Больше 18 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
+- Больше 19 000 автоматических тестов идут на Windows, macOS и Linux. [Посмотреть запуски](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
 - Нашли уязвимость? Сообщите о ней [закрыто](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), а не в открытом обсуждении.
 
 Внутри уже лежит [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), открытая программа, через которую работает VPN. При установке через pip и в Docker она скачается при первом подключении, около 20 МБ.
