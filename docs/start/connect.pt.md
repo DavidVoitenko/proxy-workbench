@@ -18,19 +18,19 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## O que fazer
 
 1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Pressione **Conectar**. Na primeira vez, o aplicativo pergunta sobre servidores gratuitos: pressione **Entendi, conectar** ou **Só sem servidores de outros** para não usá-los.
+2. Pressione **Conectar**. Na primeira vez, o aplicativo pergunta sobre servidores gratuitos. Eles são de desconhecidos, que veem quais sites você acessa: tudo bem para sites e vídeos, mas não para senhas nem para acessar o banco. Pressione **Entendi, conectar** ou **Só sem servidores de outros** para não usá-los.
 3. Espere. Geralmente leva menos de um minuto.
 4. Quando aparecer **Você está conectado** ou **Ativado, sem servidor**, abra o site que não abria antes.
 5. Terminou? Pressione **Desconectar**.
 
 ![O aplicativo está conectado: botão redondo grande, país e velocidade](../assets/screenshots/open/connected.webp)
 
-**É bom saber.** Os servidores gratuitos pertencem a desconhecidos, e o dono pode ver quais sites você acessa. Tudo bem para sites e vídeos, mas é melhor não usá-los para senhas nem para acessar o banco. Quando o aplicativo usa um proxy gratuito ou um caminho sem servidor, seu provedor de internet também vê quais sites você acessa.
+**É bom saber.** Quando o aplicativo se conecta por um proxy gratuito ou por um caminho sem servidor, seu provedor de internet ainda vê quais sites você acessa.
 
 ## Se não funcionar
 
 - **“Ainda não deu”.** A internet funciona, mas esta rede bloqueou tudo o que o aplicativo encontrou. Toque em **Tentar de novo**.
-- **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao roteador Wi-Fi de um celular. Por meia hora, o aplicativo tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
+- **Não ajudou.** Deixe o aplicativo aberto e conecte-se a outra rede Wi-Fi ou ao ponto de acesso de um celular. Durante uma hora e meia, o aplicativo detecta uma nova rede e tenta de novo sozinho. Se nada acontecer, pressione **Tentar de novo**.
 - **“Esta rede exige que você faça login ou pague antes. Abra qualquer site no navegador e faça isso: a busca continua sozinha”**
 - **Nada ajuda.** Tente de novo mais tarde ou em outra rede: proxies gratuitos aparecem e desaparecem. Se comprou um proxy, [conecte-se por ele](own-proxy.pt.md).
 - **Um site continua sem abrir.** Toque em **Todos os métodos e ajustes**, depois em **Descobrir por que um site não abre**, e [digite o endereço](site-does-not-open.pt.md).
@@ -50,7 +50,7 @@ Esta é uma VPN gratuita para computador. Toque em um botão e o aplicativo proc
 ## Para quem entende do assunto
 
 - **Tor.** Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Tor**. Pressione **Baixar o Tor** se o aplicativo oferecer essa opção, depois **Ativar**, volte à primeira página e pressione **Conectar**. O Tor é lento, e seu provedor pode ver que você o usa, mas não quais sites acessa.
-- **Cloudflare WARP.** Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Cloudflare WARP**. Marque **Aceito os termos da Cloudflare** e pressione **Obter uma chave**.
+- **Cloudflare WARP.** Mais uma opção gratuita, pela empresa Cloudflare. Pressione **Todos os métodos e ajustes**, depois **Para quem entende do assunto** e **Cloudflare WARP**. Marque **Aceito os termos da Cloudflare** e pressione **Obter uma chave**. Depois, pressione **Conectar** de novo.
 - **Mais opções.** [Conecte seu próprio servidor](i-have-a-key.pt.md) ou [compartilhe sua internet](help-relatives.pt.md).
 
 Não deu certo? Pergunte a uma IA ou escreva para o [suporte do projeto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

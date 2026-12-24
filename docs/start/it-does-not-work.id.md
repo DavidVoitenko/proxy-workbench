@@ -35,7 +35,7 @@ Program komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa In
 
 1. Tekan **Semua cara dan setelan**, lalu **Untuk pengguna berpengalaman** dan **Server saya**.
 2. Tekan **Periksa semua**. Proxy atau server yang berfungsi akan menampilkan angka, misalnya **84 md**.
-3. Semuanya menampilkan **Tidak berfungsi**? Minta proxy lain kepada penjual, atau hapus semuanya, kembali ke **Internet**, lalu tekan **Hubungkan**: aplikasi akan mencari server gratis.
+3. Semuanya menampilkan **Tidak berfungsi**? Minta proxy lain kepada penjual. Atau hapus semuanya, kembali ke **Internet**, lalu tekan **Hubungkan**: aplikasi akan mencari server gratis.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Daftar server setelah diperiksa, dengan waktu respons dan tanda Tidak berfungsi -->
 
@@ -45,7 +45,7 @@ Ambil foto bagian ini sekarang: tanpa internet, Anda tidak dapat membukanya.
 
 1. Jalankan Proxy Workbench dan pilih **Internet**. Apakah tertulis bahwa setelan jaringan komputer belum dipulihkan? Tekan **Detail**, lalu **Pulihkan setelan**. Jika tombol besar bertuliskan **Putuskan**, tekan tombol itu.
 2. Aplikasi tidak dapat dimulai? Matikan proxy secara manual.
-   - **Windows:** buka **Setelan → Jaringan & internet → Proxy**. Di bagian **Penyiapan proxy manual**, matikan **Gunakan server proxy**. Di Windows 11, tekan dahulu tombol di sampingnya dan akhiri dengan **Simpan**.
+   - **Windows:** buka **Setelan → Jaringan & internet → Proxy** dan cari **Penyiapan proxy manual**. Di Windows 11, tekan tombol di samping **Gunakan server proxy**, matikan sakelar, lalu tekan **Simpan**. Di Windows 10, matikan **Gunakan server proxy**.
    - **Mac:** buka **Setelan Sistem → Jaringan**, pilih koneksi Anda, lalu **Detail → Proxy**. Matikan **Proxy web (HTTP)** dan **Proxy web aman (HTTPS)**, lalu tekan **Oke**.
 
 ## Apakah semuanya baik-baik saja
@@ -53,7 +53,7 @@ Ambil foto bagian ini sekarang: tanpa internet, Anda tidak dapat membukanya.
 Di aplikasi Android, buka **Lainnya**, lalu **Bantuan**, dan ketuk baris pertama **Apakah semuanya baik-baik saja**. Baris yang sama juga muncul setelah koneksi gagal, di bagian **Cara lain**.
 
 1. Ketuk **Periksa**.
-2. Aplikasi memeriksa secara berurutan internet, jam, jenis jaringan, VPN lain, izin VPN, daftar server, server cadangan, proses mulai mesin, koneksi saat ini, aturan baterai, notifikasi, ruang kosong, versi yang lebih baru, dan kerusakan terakhir.
+2. Tunggu beberapa detik. Aplikasi memeriksa internet, setelan ponsel, daftar server dan VPN, lalu memberi tahu apa yang harus diperbaiki terlebih dahulu.
 3. Setiap baris menampilkan status dan, jika aplikasi dapat membantu, satu tombol. Di bagian bawah ada satu petunjuk singkat tentang tindakan pertama.
 4. Jika ingin menghubungi pengelola proyek, ketuk **Salin laporan**. Teksnya tidak memuat alamat, nama jaringan, situs, atau aplikasi.
 
@@ -62,10 +62,8 @@ Jika Anda menyembunyikan alamat atau menggunakan Perlindungan Ganda, pemeriksaan
 ## Bertanya kepada orang lain
 
 1. Di komputer, aktifkan **Mode lanjutan**, buka **Cara kerja**, lalu tekan **Laporkan masalah**. Di ponsel Android, salin laporan seperti dijelaskan di atas, lalu lanjut ke langkah 3.
-2. Jelaskan tindakan Anda, lalu tekan **Salin laporan**.
+2. Jelaskan tindakan Anda, lalu tekan **Salin laporan**. Semua orang dapat membaca kiriman Anda, jadi jangan sertakan tautan, kata sandi, atau alamat server.
 3. Kirimkan ke [diskusi proyek](https://github.com/DavidVoitenko/proxy-workbench/discussions). Anda dapat menulis dalam bahasa apa pun. Anda memerlukan akun GitHub gratis, dan situs itu berbahasa Inggris.
-
-Semua orang dapat membacanya, jadi jangan pernah mengirim tautan, kata sandi, atau alamat server Anda.
 
 ## Jika masih belum berfungsi
 

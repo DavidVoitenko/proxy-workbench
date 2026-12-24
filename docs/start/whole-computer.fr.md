@@ -19,7 +19,7 @@ Au départ, le VPN protège le navigateur et la plupart des programmes. Certains
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Se connecter** et attendez le message **Vous êtes connecté**.
-3. Appuyez sur **Toutes les méthodes et réglages** et activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application a ouvert les sites sans serveur : il n’y a donc pas de VPN à étendre. Appuyez sur **Se connecter par un serveur**. Ou choisissez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse**, appuyez sur **Enregistrer** et reconnectez-vous.
+3. Appuyez sur **Toutes les méthodes et réglages** et activez **Tout l’ordinateur**. Vous voyez **Activé, sans serveur** et l’interrupteur n’apparaît pas ? L’application fonctionne sans serveur. Appuyez sur **Se connecter par un serveur**, puis activez **Tout l’ordinateur**. Pour passer par un serveur à chaque fois, choisissez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Toujours masquer mon adresse**, appuyez sur **Enregistrer** et reconnectez-vous.
 4. Le système demande votre autorisation. Sur Mac ou Linux, saisissez votre mot de passe ; sous Windows, appuyez sur **Oui**. Cette fenêtre appartient au système : l’application ne voit pas votre mot de passe.
 5. Attendez que **Tous les navigateurs et applis** apparaisse sous le bouton.
 
@@ -41,7 +41,7 @@ Les sites qui s’ouvrent directement voient toujours votre adresse.
 
 ## Si le VPN s’arrête
 
-Au même endroit, cochez **Rester hors ligne si la connexion est perdue** et appuyez sur **Enregistrer**. Les sites ouverts dans le navigateur attendent alors le retour du VPN, et l’application utilise uniquement des méthodes passant par un serveur. Les programmes qui ignorent le VPN continuent de passer outre : activez aussi **Tout l’ordinateur** pour eux. Quitter l’application ou appuyer sur **Se déconnecter** désactive cette protection.
+Pour que les sites ne voient pas votre vraie adresse si le VPN se coupe, ouvrez **Toutes les méthodes et réglages → Choisir les sites passant par la connexion**, cochez **Rester hors ligne si la connexion est perdue** et appuyez sur **Enregistrer**. Les sites ouverts dans le navigateur attendent alors le retour du VPN. Les programmes qui ignorent le VPN continuent de passer outre : activez aussi **Tout l’ordinateur** pour eux. Quitter l’application ou appuyer sur **Se déconnecter** désactive cette protection.
 
 ## Si ça n’a pas marché
 

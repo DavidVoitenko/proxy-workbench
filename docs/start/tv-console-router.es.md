@@ -17,7 +17,7 @@ No siempre se puede instalar una VPN en una consola o un televisor. Un proxy es 
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.es.md), [Nintendo Switch y Switch 2](nintendo-switch.es.md), televisor con ajustes de proxy | Una dirección y un puerto de un teléfono Android o del ordenador | Sí (o un teléfono) |
 | [Android TV, Google TV, decodificadores y Fire TV](android-tv.es.md) | Nuestra aplicación directamente en el televisor | No |
-| [Xbox (Series X|S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows o un router | Sí, o un router |
+| [Xbox (Series X, Series S, One)](xbox.es.md) | Una zona Wi-Fi de Windows, un cable Ethernet desde Windows o un router | Sí, o un router |
 | [Apple TV (tvOS)](android-tv.es.md#televisores-sin-android-samsung-lg-y-otros) | Un router, duplicar toda la pantalla con AirPlay o un cable HDMI | Sí, o un router |
 | [Televisores sin Android (Samsung, LG)](android-tv.es.md#televisores-sin-android-samsung-lg-y-otros) | Un cable HDMI, duplicar toda la pantalla o un router (proxy solo en algunos modelos) | Sí, o un router |
 | Toda la casa | Un router y su propio servidor | No |
@@ -30,12 +30,12 @@ Guías breves por dispositivo: [PlayStation](playstation.es.md) · [Nintendo Swi
 2. Pulse **Todas las opciones y ajustes → Conectar un teléfono, televisor, consola o router**, después **Televisor y consola** y **Consola o televisor con ajustes de proxy**.
 3. Pulse **Mostrar dirección y puerto**. En esa página aparecen **Dirección** y **Puerto** (normalmente el puerto es `8888`, `8080` o `3128`). Si usa una red Wi-Fi pública sin contraseña, la aplicación se lo pregunta primero porque otras personas comparten esa red.
 4. En la consola o el televisor, abra los ajustes de red, elija su red doméstica, active el servidor proxy e introduzca esa dirección y ese puerto. Deje vacíos el usuario y la contraseña.
-5. Inicie la comprobación de internet en la consola. El ordenador le preguntará si el dispositivo es suyo: pulse **Sí, permitir**.
+5. Inicie la comprobación de internet en la consola. Puede fallar la primera vez. El ordenador le preguntará si el dispositivo es suyo: pulse **Sí, permitir**.
 6. Vuelva a iniciar la comprobación en la consola.
 
 El ordenador muestra **Funciona a través de este ordenador.** junto al dispositivo. Pueden usarlo hasta 8 dispositivos a la vez, y el acceso sigue guardado tras reiniciar si se conectan a la misma red doméstica. Pulse **Quitar** junto a un dispositivo o **Desactivar para todos** para detenerlo. Los dispositivos solo acceden a internet, nunca al propio ordenador ni al resto de su red doméstica.
 
-La tienda, los vídeos y las descargas pasan por el ordenador (solo TCP). La mayoría de los juegos en línea usan UDP y evitan el proxy; para ellos necesita un router. Cuando apague el ordenador, desactive también el proxy en la consola o se quedará sin internet.
+La tienda, los vídeos y las descargas pasan por el ordenador. La mayoría de los juegos en línea pasan por fuera del proxy; para ellos necesita un router. Cuando apague el ordenador, desactive también el proxy en la consola o se quedará sin internet.
 
 ## Desde un teléfono Android
 
@@ -52,7 +52,7 @@ La tienda, los vídeos y las descargas pasan por el teléfono (solo TCP). Los ju
 
 1. En el teléfono Android con una conexión VPN activa a través de un servidor, abra **Compartir la VPN** y active la conexión compartida. El teléfono muestra un código QR y la dirección y el puerto locales.
 2. En el otro dispositivo, conéctese a la misma red Wi-Fi o a la zona Wi-Fi del teléfono.
-3. Apunte la cámara del otro dispositivo al código QR. Se abrirá una página de configuración servida por el propio teléfono dentro de la red local. La página detecta el tipo de dispositivo y muestra solo los pasos correspondientes, con botones grandes para copiar la dirección y el puerto.
+3. En un teléfono o una tableta, apunte la cámara al código QR. Se abrirá una página con los pasos para este dispositivo y botones para copiar la dirección y el puerto. Un ordenador, un televisor o una consola no tienen cámara: escriba la dirección y el puerto que aparecen en la pantalla del teléfono.
    - **iPhone y iPad:** siga los pasos de **Ajustes → Wi-Fi → i → Configurar proxy → Automático** con la dirección `/proxy.pac` que aparece en la página, o configure un proxy manual.
    - **Otro teléfono Android:** si hace falta, descargue Workbench VPN directamente desde el primer teléfono y pulse **Conectar a través de este teléfono** para añadir este teléfono como servidor y conectarse. Las llamadas y los juegos en línea también funcionan a través del primer teléfono cuando el servidor actual admite UDP. También se muestran los pasos para configurar manualmente el proxy de Wi-Fi.
    - **Windows, macOS y Linux:** use la dirección del script de configuración automática (`/proxy.pac`) en los ajustes de proxy del sistema o configure un proxy manual.

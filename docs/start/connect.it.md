@@ -18,19 +18,19 @@ order: 1
 ## Cosa fare
 
 1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti: premi **Capito, connetti** oppure **Solo senza server altrui** per farne a meno.
+2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti. Li gestiscono sconosciuti e vedono quali siti apri: vanno bene per navigare e guardare video, non per password e banca. Premi **Capito, connetti** oppure **Solo senza server altrui** per farne a meno.
 3. Aspetta, di solito meno di un minuto.
 4. Quando vedi **Sei connesso** oppure **Attivo, senza server**, apri il sito che prima non si apriva.
 5. Hai finito? Premi **Disconnetti**.
 
 ![L’app è connessa: il grande pulsante rotondo, il paese e la velocità](../assets/screenshots/open/connected.webp)
 
-**Da sapere.** I server gratuiti appartengono a sconosciuti, che possono vedere quali siti apri. Per navigare e guardare video vanno bene; per password e banca è meglio non usarli. Quando l’app usa un proxy gratuito o un modo senza server, anche il tuo provider internet vede quali siti apri.
+**Da sapere.** Quando l’app usa un proxy gratuito o un modo senza server, anche il tuo provider internet vede quali siti apri.
 
 ## Se non ha funzionato
 
 - **«Non ancora».** Internet funziona, ma questa rete ha bloccato tutti i modi trovati dall’app. Premi **Riprova**.
-- **Non è servito.** Lascia l’app aperta e connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono. Per mezz’ora l’app riprova da sola. Non succede nulla? Premi **Riprova**.
+- **Non è servito.** Lascia l’app aperta e connettiti a un’altra rete Wi-Fi o all’hotspot di un telefono. Per un’ora e mezza l’app rileva una nuova rete e cerca di nuovo da sola. Non succede nulla? Premi **Riprova**.
 - **«Questa rete chiede prima di accedere o pagare.»** Apri un sito qualsiasi nel browser e fallo lì. La ricerca continua da sola.
 - **Non funziona niente.** Riprova più tardi o con un’altra rete: i server gratuiti vanno e vengono. Se hai comprato un proxy, [collegati tramite quello](own-proxy.it.md).
 - **Un sito continua a non aprirsi.** Premi **Tutti i metodi e le impostazioni**, poi **Capire perché un sito non si apre**, e [scrivi il suo indirizzo](site-does-not-open.it.md).
@@ -50,7 +50,7 @@ order: 1
 ## Per chi se ne intende
 
 - **Tor.** Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Tor**. Premi **Scarica Tor** se l’app te lo propone, poi **Attiva**. Torna alla prima pagina e premi **Connetti**. Tor è lento e il provider può vedere che lo usi, ma non quali siti apri.
-- **Cloudflare WARP.** Un altro metodo gratuito, tramite Cloudflare. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**. Poi premi di nuovo **Connetti**.
+- **Cloudflare WARP.** Un altro metodo gratuito, tramite la società Cloudflare. Premi **Tutti i metodi e le impostazioni**, poi **Per chi se ne intende** e **Cloudflare WARP**. Seleziona **Accetto le condizioni di Cloudflare** e premi **Ottieni una chiave**. Poi premi di nuovo **Connetti**.
 - **Altro.** [Collega il tuo server](i-have-a-key.it.md) o [condividi la tua connessione](help-relatives.it.md).
 
 Non ha funzionato? Chiedi a un’IA o scrivi all’[assistenza del progetto](https://github.com/DavidVoitenko/proxy-workbench/discussions).

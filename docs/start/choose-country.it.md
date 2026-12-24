@@ -38,19 +38,19 @@ La freccia accanto a un paese apre la relativa pagina: fino a 50 server trovati,
 
 **Tutti i server di un paese.** Tocca il paese a cui sei connesso. Mostra fino a 20 server trovati, ciascuno con la velocità e l’ora dell’ultimo controllo. Tocca un server per passare a quello. I tre puntini accanto mostrano quali siti si aprono tramite quel server, permettono di aggiungere una stella o di escluderlo. Sono pochi i server? Tocca **Cerca altri server qui**: la connessione resta attiva.
 
-**Perché compaiono altri paesi.** Alcuni server sono già nell’app e gli elenchi grandi si scaricano dopo la prima connessione. Per questo l’elenco cresce nei primi minuti. In fondo alla pagina trovi **Come funziona**.
+**Perché compaiono altri paesi.** Alcuni server sono già nell’app e gli elenchi grandi si scaricano dopo la prima connessione. Per questo l’elenco cresce nei primi minuti. Trovi maggiori informazioni nell’app, in fondo a **Paesi**, sotto **Come funziona**.
 
 ## Che cosa indica l’elenco
 
-- **Negli elenchi.** Tanti server dichiarano di essere in quel paese. Non sappiamo ancora quanti funzionino.
-- **Attivi.** Tanti server hanno già aperto siti sul computer o sul telefono.
+- **Negli elenchi.** Quanti server dichiarano di essere in quel paese. Non sappiamo ancora quanti funzionino.
+- **Attivi.** Quanti server hanno già aperto siti sul computer o sul telefono.
 - **Barre.** Più sono numerose, più velocemente risponde il paese. Un server di quel paese ha già funzionato e l’app ha verificato che si trova davvero lì.
 - **Cercheremo un server lì.** Gli elenchi di oggi non indicano server in questo paese. Toccalo sul computer e l’app cercherà di nuovo. Sul telefono questi paesi non vengono mostrati.
 - **Una stella.** Il telefono o il computer prova per primo il server con la stella. La scegli tu.
 
 Non vuoi mai passare da un certo paese, per esempio dal tuo? Sul computer premi **Non connetterti tramite…** in fondo all’elenco e selezionalo.
 
-Per tornare alla scelta automatica, seleziona **Il più veloce**; su Android, **Il più veloce**.
+Per lasciare che l’app scelga di nuovo il paese, seleziona **Il più veloce**; su Android, **Il più veloce**.
 
 **Da sapere.** Questi server sono gestiti da sconosciuti, che vedono quali siti apri: non usarli per password o banca.
 

@@ -18,19 +18,19 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 ## Ne yapmalısınız
 
 1. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucularla ilgili soru sorar: kullanmak için **Anladım, bağlanın** düğmesine, kullanmadan devam etmek için **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın.
+2. **Bağlan** düğmesine basın. İlk seferinde uygulama ücretsiz sunucularla ilgili soru sorar. Bunları yabancılar işletir ve hangi siteleri açtığınızı görür: siteleri açmak ve video izlemek için uygundur, parola girmek ve banka işlemleri için uygun değildir. **Anladım, bağlanın** düğmesine veya onlarsız devam etmek için **Yalnızca başkalarının sunucuları olmadan** seçeneğine basın.
 3. Bekleyin; genellikle bir dakikadan kısa sürer.
 4. **Bağlandınız** veya **Açık, sunucusuz** yazısını görünce daha önce açılmayan siteyi açın.
 5. İşiniz bittiğinde **Bağlantıyı kes** düğmesine basın.
 
 ![Uygulama bağlı: büyük yuvarlak düğme, ülke ve hız](../assets/screenshots/open/connected.webp)
 
-**Bilmeniz gereken bir şey var.** Ücretsiz sunucular başkalarına aittir. Sunucu sahibi hangi siteleri açtığınızı görebilir. Site gezmek ve video izlemek için kullanılabilir; parola ve banka işlemlerinde kullanmayın. Uygulama ücretsiz proxy veya sunucusuz bir yol kullandığında internet sağlayıcınız da hangi siteleri açtığınızı görür.
+**Bilmeniz gereken bir şey var.** Uygulama ücretsiz bir proxy üzerinden veya sunucusuz bir yolla bağlandığında internet sağlayıcınız hangi siteleri açtığınızı yine görür.
 
 ## İşe yaramadıysa
 
 - **“Henüz olmadı”.** İnternet çalışıyor, ancak bu ağ uygulamanın bulduğu tüm yolları engelliyor. **Yeniden deneyin** düğmesine basın.
-- **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama yarım saat boyunca kendi kendine yeniden arar. Bir şey olmuyor mu? **Yeniden deneyin** düğmesine basın.
+- **İşe yaramadı.** Uygulamayı açık bırakıp başka bir Wi-Fi ağına veya telefonunuzun erişim noktasına bağlanın. Uygulama bir buçuk saat boyunca yeni bir ağ fark edip kendi kendine yeniden arar. Bir şey olmuyor mu? **Yeniden deneyin** düğmesine basın.
 - **“Bu ağ önce oturum açmanızı veya ödeme yapmanızı istiyor.”** Tarayıcıda herhangi bir siteyi açıp gerekeni yapın. Arama kendiliğinden devam eder.
 - **Hiçbiri işe yaramıyor.** Daha sonra veya başka bir ağda yeniden deneyin; ücretsiz sunucular gelip gider. Satın aldığınız bir proxy varsa [onun üzerinden bağlanın](own-proxy.tr.md).
 - **Bir site hâlâ açılmıyor.** **Tüm yöntemler ve ayarlar**, ardından **Bir sitenin neden açılmadığını bulun** seçeneğine basın ve [adresini yazın](site-does-not-open.tr.md).
@@ -50,7 +50,7 @@ Bu, bilgisayarınız için ücretsiz bir VPN'dir. Tek bir düğmeye basarsınız
 ## Deneyimli kullanıcılar için
 
 - **Tor.** **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Tor** düğmelerine basın. Uygulama sunuyorsa **Tor’u indir** düğmesine, sonra **Aç** düğmesine basın, ilk sayfaya dönüp **Bağlan** düğmesine basın. Tor yavaştır. İnternet sağlayıcınız Tor kullandığınızı görebilir ama hangi siteleri açtığınızı göremez.
-- **Cloudflare WARP.** **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Cloudflare WARP** düğmelerine basın. **Cloudflare koşullarını kabul ediyorum** kutusunu işaretleyip **Anahtar al** düğmesine basın.
+- **Cloudflare WARP.** Cloudflare şirketi üzerinden ücretsiz bir yol daha. **Tüm yöntemler ve ayarlar**, ardından **Deneyimli kullanıcılar için** ve **Cloudflare WARP** düğmelerine basın. **Cloudflare koşullarını kabul ediyorum** kutusunu işaretleyip **Anahtar al** düğmesine basın. Ardından **Bağlan** düğmesine yeniden basın.
 - **Daha fazlası.** [Kendi sunucunuzu bağlayın](i-have-a-key.tr.md) veya [internetinizi paylaşın](help-relatives.tr.md).
 
 Olmadı mı? Bir yapay zekâya sorun ya da [proje desteğine](https://github.com/DavidVoitenko/proxy-workbench/discussions) yazın.

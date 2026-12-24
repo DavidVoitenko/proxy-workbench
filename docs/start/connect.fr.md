@@ -18,19 +18,19 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 ## Que faire
 
 1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
-2. Appuyez sur **Se connecter**. La première fois, l’application vous demande si elle peut essayer des serveurs gratuits : choisissez **Compris, se connecter** ou **Seulement sans serveurs d’inconnus** pour vous en passer.
+2. Appuyez sur **Se connecter**. La première fois, l’application vous demande si elle peut essayer des serveurs gratuits. Des inconnus les gèrent et voient les sites que vous ouvrez : ils conviennent pour les sites et les vidéos, mais pas pour les mots de passe ni la banque. Choisissez **Compris, se connecter** ou **Seulement sans serveurs d’inconnus** pour vous en passer.
 3. Attendez, généralement moins d’une minute.
 4. Quand le message **Vous êtes connecté** ou **Activé, sans serveur** apparaît, ouvrez le site qui ne s’ouvrait pas.
 5. Quand vous avez fini, appuyez sur **Se déconnecter**.
 
 ![L’application est connectée : le gros bouton rond, le pays et la vitesse](../assets/screenshots/open/connected.webp)
 
-**À savoir.** Les serveurs gratuits appartiennent à des inconnus. Leur propriétaire peut voir les sites que vous ouvrez. Vous pouvez y regarder des sites et des vidéos, mais évitez d’y saisir des mots de passe ou d’ouvrir votre banque. Quand l’application utilise un proxy gratuit ou une solution sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
+**À savoir.** Quand l’application se connecte avec un proxy gratuit ou sans serveur, votre fournisseur internet voit toujours les sites que vous ouvrez.
 
 ## Si ça n’a pas marché
 
 - **« Pas encore ».** Internet fonctionne, mais ce réseau bloque toutes les solutions trouvées. Appuyez sur **Réessayer**.
-- **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une demi-heure, elle réessaie toute seule. Rien ne se passe ? Appuyez sur **Réessayer**.
+- **Ça n’a rien changé.** Laissez l’application ouverte et connectez-vous à un autre Wi-Fi ou au partage de connexion d’un téléphone. Pendant une heure et demie, l’application détecte un nouveau réseau et relance seule la recherche. Rien ne se passe ? Appuyez sur **Réessayer**.
 - **« Ce réseau vous demande d’abord de vous connecter ou de payer. Ouvrez un site dans le navigateur et faites-le : la recherche reprendra automatiquement »**
 - **Rien ne marche.** Réessayez plus tard ou depuis un autre réseau : les serveurs gratuits vont et viennent. Si vous avez acheté un proxy, [connectez-vous avec lui](own-proxy.fr.md).
 - **Un site ne s’ouvre toujours pas.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Savoir pourquoi un site ne s’ouvre pas**, et [saisissez son adresse](site-does-not-open.fr.md).
@@ -50,7 +50,7 @@ C’est un VPN gratuit pour votre ordinateur. Appuyez sur un bouton et l’appli
 ## Pour les utilisateurs avertis
 
 - **Tor.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Tor**. Appuyez sur **Télécharger Tor** si l’application vous le propose, puis sur **Activer**. Revenez à la première page et appuyez sur **Se connecter**. Tor est lent. Votre fournisseur peut savoir que vous l’utilisez, mais pas quels sites vous ouvrez.
-- **Cloudflare WARP.** Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Cloudflare WARP**. Cochez **J’accepte les conditions de Cloudflare**, puis appuyez sur **Obtenir une clé**.
+- **Cloudflare WARP.** Une autre solution gratuite, proposée par l’entreprise Cloudflare. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Pour les utilisateurs avertis** et **Cloudflare WARP**. Cochez **J’accepte les conditions de Cloudflare**, puis appuyez sur **Obtenir une clé**. Ensuite, appuyez de nouveau sur **Se connecter**.
 - **Plus.** [Connecter votre propre serveur](i-have-a-key.fr.md) ou [partager votre internet](help-relatives.fr.md).
 
 Cela n’a pas marché ? Demandez à une IA ou écrivez à l’[aide du projet](https://github.com/DavidVoitenko/proxy-workbench/discussions).

@@ -11,7 +11,7 @@ order: 22
 
 [English](one-address.md)
 
-Vous n’avez pas à changer les proxys à la main. Saisissez une fois l’adresse, l’identifiant et le mot de passe dans votre programme. Chaque nouvelle connexion passe par le prochain proxy qui fonctionne, et l’application ignore ceux qui échouent.
+Cette page s’adresse à un programme qui a ses propres réglages de proxy. Pour les sites de votre navigateur, il est plus simple d’[appuyer sur un bouton](connect.fr.md). Proxy Workbench vous donne une seule adresse. Saisissez-la une fois : chaque nouvelle connexion passe par le prochain proxy qui fonctionne, et ceux qui échouent sont ignorés.
 
 Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifier votre propre liste](check-my-list.fr.md) : il faut au moins un proxy fonctionnel.
 
@@ -22,8 +22,8 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
 2. Vous voyez **Désactivée** ? Activez l’interrupteur à côté.
 3. Cliquez sur **Copier** à côté de l’adresse.
-4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**.
-5. Saisissez `127.0.0.1` comme adresse et `8899` comme port, ou les valeurs affichées par l’application. Copiez aussi l’identifiant et le mot de passe depuis la même page : sans eux, l’adresse ne fonctionne pas. Votre programme n’a qu’un seul champ pour tout ? Collez ce que vous avez copié à l’étape 3 : l’identifiant et le mot de passe y figurent déjà.
+4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**. En général, les deux fonctionnent.
+5. Votre programme n’a qu’un seul champ pour tout ? Collez ce que vous avez copié à l’étape 3 : l’identifiant et le mot de passe y figurent déjà. Il a plusieurs champs ? Saisissez l’adresse `127.0.0.1` et le port `8899`, ou les valeurs affichées par l’application, puis copiez l’identifiant et le mot de passe depuis la même page. Sans eux, l’adresse ne fonctionne pas.
 6. Dans ce programme, ouvrez une page qui affiche votre adresse IP. Elle ne doit pas être la vôtre.
 
 ![La page avec l’adresse à utiliser dans vos programmes](../assets/screenshots/open/gateway.webp)
@@ -42,7 +42,7 @@ Laissez Proxy Workbench ouvert pendant que votre programme fonctionne. Vous pouv
 ## Si ça n’a pas marché
 
 - **« Proxys dans le pool » affiche 0.** Cette indication se trouve sous **Plus de réglages**. Aucun proxy ne fonctionne pour le moment : relancez une recherche ou une vérification.
-- **Le programme n’arrive pas du tout à se connecter.** Comparez l’adresse et le port avec ceux de l’application. Essayez l’autre type, HTTP ou SOCKS5.
+- **Le programme n’arrive pas du tout à se connecter.** Comparez l’adresse, le port, l’identifiant et le mot de passe avec ceux de l’application et vérifiez que **Passerelle** est activée. Essayez l’autre type, HTTP ou SOCKS5.
 - **Certains sites s’ouvrent, d’autres non.** Un proxy qui ouvre un site peut être bloqué par un autre. Vérifiez les proxys sur le site dont vous avez besoin.
 - **Votre programme est un script.** Consultez les exemples prêts à l’emploi pour [plusieurs langages](../automation/clients-other-languages.md) (en anglais) ou [connectez-le à l’API](api-mcp-n8n.fr.md).
 - **Les noms à gauche sont différents.** Le **Mode avancé** est activé. Cliquez dessus en haut pour revenir à la vue simple décrite sur cette page.

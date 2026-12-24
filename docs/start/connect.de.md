@@ -18,19 +18,19 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 ## So geht es
 
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). 
-2. Klicken Sie auf **Verbinden**. Beim ersten Mal fragt die App nach kostenlosen Servern: Klicken Sie auf **Verstanden, verbinden** oder auf **Nur ohne fremde Server**, wenn Sie diese nicht nutzen möchten.
+2. Klicken Sie auf **Verbinden**. Beim ersten Mal fragt die App nach kostenlosen Servern. Sie werden von Fremden betrieben, die sehen, welche Websites Sie öffnen: Für Websites und Videos ist das in Ordnung, für Passwörter und Bankgeschäfte nicht. Klicken Sie auf **Verstanden, verbinden** oder auf **Nur ohne fremde Server**, wenn Sie diese nicht nutzen möchten.
 3. Warten Sie. Meist dauert es weniger als eine Minute.
 4. Sobald **Sie sind verbunden** oder **Eingeschaltet, ohne Server** angezeigt wird, öffnen Sie die Website, die vorher nicht erreichbar war.
 5. Wenn Sie fertig sind, klicken Sie auf **Trennen**.
 
 ![Die App ist verbunden: großer runder Knopf, Land und Geschwindigkeit](../assets/screenshots/open/connected.webp)
 
-**Gut zu wissen.** Kostenlose Server gehören anderen Menschen. Ihre Betreiber können sehen, welche Websites Sie öffnen. Für Websites und Videos sind sie in Ordnung. Passwörter und Bankgeschäfte sollten Sie darüber nicht aufrufen. Wenn die App einen kostenlosen Proxy oder einen Weg ohne Server nutzt, sieht Ihr Internetanbieter weiterhin, welche Websites Sie öffnen.
+**Gut zu wissen.** Wenn die App über einen kostenlosen Proxy oder ohne Server verbindet, sieht Ihr Internetanbieter weiterhin, welche Websites Sie öffnen.
 
 ## Wenn es nicht funktioniert
 
 - **„Noch nicht geklappt“.** Das Internet funktioniert, aber dieses Netzwerk blockiert alle Verbindungen, die die App gefunden hat. Drücken Sie **Erneut versuchen**.
-- **Es hat nicht geholfen.** Lassen Sie die App geöffnet und wechseln Sie zu einem anderen WLAN oder zum Hotspot eines Handys. Die App sucht dann eine halbe Stunde lang automatisch erneut. Passiert nichts? Klicken Sie auf **Erneut versuchen**.
+- **Es hat nicht geholfen.** Lassen Sie die App geöffnet und wechseln Sie zu einem anderen WLAN oder zum Hotspot eines Handys. Eineinhalb Stunden lang erkennt die App ein neues Netzwerk und sucht automatisch erneut. Passiert nichts? Klicken Sie auf **Erneut versuchen**.
 - **„Dieses Netzwerk verlangt zuerst eine Anmeldung oder Zahlung.“** Öffnen Sie eine beliebige Webseite im Browser und erledigen Sie das. Die Suche wird automatisch fortgesetzt.
 - **Nichts hilft.** Versuchen Sie es später oder in einem anderen Netz noch einmal: Kostenlose Server kommen und gehen. Haben Sie einen Proxy gekauft, [verbinden Sie sich darüber](own-proxy.de.md).
 - **Eine Website lässt sich weiterhin nicht öffnen.** Drücken Sie **Alle Wege und Einstellungen** und dann **Herausfinden, warum sich eine Seite nicht öffnet**. [Geben Sie die Adresse ein](site-does-not-open.de.md).
@@ -50,7 +50,7 @@ Das ist ein kostenloses VPN für Ihren Computer. Sie drücken einen Knopf, und d
 ## Für erfahrene Nutzer
 
 - **Tor.** Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Tor**. Drücken Sie **Tor herunterladen**, falls die App diese Option anbietet, dann **Einschalten**, gehen Sie zurück zur ersten Seite und drücken Sie **Verbinden**. Tor ist langsam. Ihr Anbieter kann sehen, dass Sie Tor nutzen, aber nicht, welche Websites Sie öffnen.
-- **Cloudflare WARP.** Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Cloudflare WARP**. Aktivieren Sie **Ich akzeptiere die Bedingungen von Cloudflare** und drücken Sie **Schlüssel holen**.
+- **Cloudflare WARP.** Ein weiterer kostenloser Weg über das Unternehmen Cloudflare. Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Cloudflare WARP**. Aktivieren Sie **Ich akzeptiere die Bedingungen von Cloudflare** und drücken Sie **Schlüssel holen**. Drücken Sie anschließend erneut **Verbinden**.
 - **Mehr.** [Eigenen Server verbinden](i-have-a-key.de.md) oder [Internetverbindung teilen](help-relatives.de.md).
 
 Hat es nicht geklappt? Fragen Sie eine KI oder schreiben Sie an die [Hilfe des Projekts](https://github.com/DavidVoitenko/proxy-workbench/discussions).

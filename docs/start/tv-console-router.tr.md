@@ -17,7 +17,7 @@ Bir oyun konsoluna ya da TV'ye her zaman VPN yüklenemez. Proxy, web trafiğini 
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.tr.md), [Nintendo Switch ve Switch 2](nintendo-switch.tr.md), proxy ayarı bulunan bir TV | Android telefondan veya bilgisayardan bir adres ve bağlantı noktası | Evet (veya telefon) |
 | [Android TV, Google TV, TV kutuları, Fire TV](android-tv.tr.md) | Uygulamamız doğrudan TV'de | Hayır |
-| [Xbox (Series X|S, One)](xbox.tr.md) | Windows erişim noktası, Windows bilgisayardan Ethernet kablosu veya yönlendirici | Evet ya da yönlendirici |
+| [Xbox (Series X, Series S, One)](xbox.tr.md) | Windows erişim noktası, Windows bilgisayardan Ethernet kablosu veya yönlendirici | Evet ya da yönlendirici |
 | [Apple TV (tvOS)](android-tv.tr.md#android-olmayan-tvler-samsung-lg-ve-diğerleri) | Yönlendirici, AirPlay ile tüm ekranı yansıtma veya HDMI kablosu | Evet ya da yönlendirici |
 | [Android olmayan TV'ler (Samsung, LG)](android-tv.tr.md#android-olmayan-tvler-samsung-lg-ve-diğerleri) | HDMI kablosu, tüm ekranı yansıtma veya yönlendirici (proxy yalnızca nadir modellerde) | Evet ya da yönlendirici |
 | Evdeki tüm cihazlar | Yönlendirici ve kendi sunucunuz | Hayır |
@@ -30,12 +30,12 @@ Cihaza göre kısa kılavuzlar: [PlayStation](playstation.tr.md) · [Nintendo Sw
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın** seçeneğine, ardından **TV ve oyun konsolu** ve **Oyun konsolu veya proxy ayarı olan TV**'ye basın.
 3. **Adresi ve bağlantı noktasını gösterin**'e basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (genellikle bağlantı noktası `8888`, `8080` veya `3128`). Parolasız bir ortak Wi-Fi ağındaysanız, bu ağı yabancılarla paylaştığınız için uygulama önce izin ister.
 4. Konsolda veya TV'de ağ ayarlarını açın, ev ağınızı seçin, proxy sunucusunu açıp bu adresle bağlantı noktasını girin. Kullanıcı adı ve parola alanlarını boş bırakın.
-5. Konsolda internet kontrolünü başlatın. Bilgisayar cihazın size ait olup olmadığını sorar: **Evet, izin verin**'e basın.
+5. Konsolda internet kontrolünü başlatın. İlk seferinde başarısız olabilir. Bilgisayar cihazın size ait olup olmadığını sorar: **Evet, izin verin**'e basın.
 6. Konsolda kontrolü bir kez daha başlatın.
 
 Bilgisayarda, cihazın yanında **Bu bilgisayar üzerinden çalışıyor.** görünür. Aynı anda en fazla 8 cihaz kullanabilir. Aynı ev ağındaki erişim, yeniden başlatmadan sonra da kayıtlı kalır. Durdurmak için cihazın yanındaki **Kaldır**'ı veya **Tüm cihazlar için kapatın**'ı kullanın. Cihazlar yalnızca internete erişebilir; bilgisayarın kendisine veya ev ağınızın geri kalanına erişemez.
 
-Mağaza, video ve indirmeler bilgisayar üzerinden geçer (yalnızca TCP). Çevrimiçi oyunlar çoğunlukla UDP kullanır ve proxy'yi atlar; bunun için yönlendirici gerekir. Bilgisayar kapalıyken konsoldaki proxy'yi de kapatın, yoksa internet bağlantısı olmaz.
+Mağaza, video ve indirmeler bilgisayar üzerinden geçer. Çevrimiçi oyunlar çoğunlukla proxy'yi atlar; bunun için yönlendirici gerekir. Bilgisayar kapalıyken konsoldaki proxy'yi de kapatın, yoksa internet bağlantısı olmaz.
 
 ## Android telefondan
 
@@ -52,7 +52,7 @@ Mağaza, video ve indirmeler telefon üzerinden geçer (yalnızca TCP). Çevrimi
 
 1. Çalışan bir VPN bağlantısı sunucu üzerinden açık olan Android telefonda **VPN’i paylaş**'ı açıp paylaşımı başlatın. Telefon bir QR kodu ile yerel adresi ve bağlantı noktasını gösterir.
 2. Diğer cihazı aynı Wi-Fi ağına veya telefonun erişim noktasına bağlayın.
-3. Diğer cihazın kamerasını QR koda tutun. Telefonun yerel ağ içinde kendi sunduğu kurulum sayfası açılır. Sayfa cihaz türünü algılar ve yalnızca o cihaza uygun adımları, adresle bağlantı noktası için büyük kopyalama düğmeleriyle gösterir.
+3. Telefonda veya tablette kamerayı QR koda tutun. Bu cihaz için adımları ve adresle bağlantı noktasını kopyalayan düğmeleri içeren bir sayfa açılır. Bilgisayar, TV veya konsolda kamera yoktur: adresi ve bağlantı noktasını telefon ekranından yazın.
    - **iPhone ve iPad:** Sayfada gösterilen `/proxy.pac` adresini kullanarak **Ayarlar → Wi-Fi → i → Proxy’yi Ayarla → Otomatik** adımlarını izleyin veya el ile proxy ayarlayın.
    - **Başka bir Android telefon:** Gerekirse Workbench VPN'i doğrudan ilk telefondan indirin, ardından bu telefonu sunucu olarak ekleyip bağlanmak için **Bu telefon üzerinden bağlan**'a dokunun. İlk telefonun bağlı olduğu sunucu UDP'yi destekliyorsa aramalar ve çevrimiçi oyunlar da ilk telefon üzerinden çalışır. El ile Wi-Fi proxy ayarlarının adımları da gösterilir.
    - **Windows, macOS ve Linux:** Sistem proxy ayarlarında otomatik yapılandırma betiğinin (`/proxy.pac`) adresini kullanın veya el ile proxy ayarlayın.

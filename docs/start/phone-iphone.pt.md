@@ -11,7 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-Não temos um aplicativo próprio para iPhone. O computador prepara tudo, e o iPhone lê um código. O computador e o celular precisam estar na mesma rede Wi-Fi.
+É assim que você abre sites bloqueados no iPhone. Não temos um aplicativo próprio para iPhone: o computador prepara tudo, e o iPhone lê um código. Os dois precisam estar na mesma rede Wi-Fi.
 
 **Primeiro, no computador:** abra o Proxy Workbench, escolha **Internet**, pressione **Todos os métodos e ajustes**, depois em **Conectar um celular, uma TV, um console ou um roteador** e **iPhone**. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Esses servidores são mantidos por desconhecidos, que podem ver quais sites voc�
 
 Isso funciona no Safari e na maioria dos aplicativos. Chamadas, jogos, e-mail e alguns mensageiros não passam pelo computador. A mesma página tem um botão próprio para o Telegram. Isso funciona até você desligar o compartilhamento no computador, em até oito dispositivos ao mesmo tempo: pressione **Mais um celular** para adicionar o próximo. Se o computador estiver desligado ou ficar sem conexão por cerca de um minuto e meio, o iPhone não avisa: ele acessa a internet diretamente, e os sites veem seu endereço real. Quando a conexão voltar, o mesmo endereço funcionará novamente. Você só precisa de um código novo e de um endereço novo se o roteador tiver dado outro ao computador.
 
-**Quando terminar,** escolha **Desligado** no mesmo lugar. Caso contrário, quando o computador estiver desligado, os sites vão abrir muito devagar ou nem vão abrir.
+**Quando terminar,** escolha **Desligado** no mesmo lugar. Caso contrário, quando o computador estiver desligado, os sites vão abrir devagar, não vão abrir ou vão abrir direto e mostrar seu endereço.
 
 ## 3. Com meu próprio proxy
 

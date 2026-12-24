@@ -38,19 +38,19 @@ Bir ülkenin yanındaki ok, o ülkenin sayfasını açar: bulunan en fazla 50 su
 
 **Bir ülkenin tüm sunucuları.** Bağlı olduğunuz ülkeye dokunun. Bulunan en fazla 20 sunucu, her birinin hızı ve son denetim zamanı görünür. Sunucuya geçmek için sunucuya dokunun. Yanındaki üç nokta, o sunucu üzerinden açılanları gösterir, yıldız ekler veya sunucuyu kapatır. Sunucu sayısı az mı? **Burada daha fazla sunucu bul** seçeneğine dokunun; bağlantınız kesilmez.
 
-**Neden daha fazla ülke görünür?** Bazı sunucular uygulamayla birlikte gelir, büyük listeler ise ilk bağlantıdan sonra indirilir. Bu nedenle liste ilk dakikalarda büyür. Sayfanın sonunda **Nasıl çalışır** bölümü bulunur.
+**Neden daha fazla ülke görünür?** Bazı sunucular uygulamayla birlikte gelir, büyük listeler ise ilk bağlantıdan sonra indirilir. Bu nedenle liste ilk dakikalarda büyür. Daha fazla bilgi uygulamada, **Ülkeler** bölümünün en altında, **Nasıl çalışır** başlığının altındadır.
 
 ## Listedeki bilgiler
 
-- **Listelerde.** Bu kadar sunucunun o ülkede olduğu belirtiliyor. Kaçının çalıştığı henüz bilinmiyor.
-- **Çalışan.** Bu kadar sunucu bilgisayarınızda veya telefonunuzda siteleri açtı.
+- **Listelerde.** Bu ülkede olduğunu söyleyen sunucu sayısı. Kaçının çalıştığı henüz bilinmiyor.
+- **Çalışan.** Bilgisayarınızda veya telefonunuzda siteleri açan sunucu sayısı.
 - **Çubuklar.** Sayı arttıkça ülke daha hızlı yanıt verir. Uygulama orada bir sunucuyu daha önce kullanmış ve sunucunun gerçekten bu ülkede olduğunu doğrulamış.
 - **Orada sunucu arayacağız.** Bugünün listelerinde bu ülkede sunucu yok. Bilgisayarda buna basın, uygulama bir kez daha arar. Telefonda böyle ülkeler gösterilmez.
 - **Yıldız.** Telefonunuz ya da bilgisayarınız önce yıldızlı sunucuyu dener. Yıldızı siz koyarsınız.
 
 Örneğin kendi ülkeniz gibi belirli bir ülkeden hiç bağlanmak istemiyor musunuz? Bilgisayarda listenin sonundaki **Şu ülkeler üzerinden bağlanma…** seçeneğine basıp ülkeyi işaretleyin.
 
-Geri dönmek için bilgisayarda **En hızlısı**, Android telefonda **En hızlı** seçeneğini belirleyin.
+Uygulamanın ülkeyi yeniden seçmesi için bilgisayarda **En hızlısı**, Android telefonda **En hızlı** seçeneğini belirleyin.
 
 **Bilmeniz gereken bir şey var.** Bu sunucuları yabancılar işletir; hangi siteleri açtığınızı görebilirler. Bu sunucularda parola girmeyin, bankacılık işlemi yapmayın.
 

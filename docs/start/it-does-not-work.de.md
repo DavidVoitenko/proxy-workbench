@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Wählen Sie links **Internet** aus und sehen Sie sich die große Zeile an. Dort steht, was los ist. Wird links kein **Internet** angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter.
+Wählen Sie am Computer links **Internet** aus und sehen Sie sich die große Zeile an. Dort steht, was los ist. Öffnen Sie auf einem Android-Handy zuerst [Ist alles in Ordnung?](#ist-alles-in-ordnung). Wird links kein **Internet** angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter.
 
 **Die Taste, die Sie brauchen: Erneut versuchen**
 
@@ -30,7 +30,7 @@ Wählen Sie links **Internet** aus und sehen Sie sich die große Zeile an. Dort 
 
 1. Drücken Sie **Alle Wege und Einstellungen**, dann **Für Fortgeschrittene** und **Meine Server**.
 2. Drücken Sie **Alle prüfen**. Bei einem funktionierenden Proxy oder Server wird eine Zahl angezeigt, zum Beispiel **84 ms**.
-3. Steht bei allen **Funktioniert nicht**? Bitten Sie den Anbieter um einen anderen Proxy oder entfernen Sie die Einträge und drücken Sie **Verbinden**. Die App sucht dann nach kostenlosen Servern.
+3. Steht bei allen **Funktioniert nicht**? Bitten Sie den Anbieter um einen anderen Proxy. Oder entfernen Sie die Einträge, wechseln Sie zurück zu **Internet** und drücken Sie **Verbinden**: Die App sucht dann nach kostenlosen Servern.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Geprüfte Serverliste mit Antwortzeiten und der Markierung Funktioniert nicht -->
 
@@ -40,7 +40,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 
 1. Starten Sie Proxy Workbench und wählen Sie **Internet**. Wird angezeigt, dass die Netzwerkeinstellungen des Computers noch nicht wiederhergestellt sind? Drücken Sie **Details** und dann **Einstellungen wiederherstellen**. Steht auf der großen Taste **Trennen**, drücken Sie darauf.
 2. Die App startet nicht? Schalten Sie den Proxy manuell aus.
-   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy**. Schalten Sie unter **Manuelle Proxyeinrichtung** die Option **Proxyserver verwenden** aus. Unter Windows 11 drücken Sie zuerst die Taste daneben und zum Schluss **Speichern**.
+   - **Windows:** Öffnen Sie **Einstellungen → Netzwerk und Internet → Proxy** und suchen Sie **Manuelle Proxyeinrichtung**. Unter Windows 11 drücken Sie die Taste neben **Proxyserver verwenden**, schalten den Schalter aus und drücken **Speichern**. Unter Windows 10 schalten Sie **Proxyserver verwenden** aus.
    - **Mac:** Öffnen Sie **Systemeinstellungen → Netzwerk**, wählen Sie Ihre Verbindung und dann **Details → Proxys**. Schalten Sie **Webproxy (HTTP)** und **Sicherer Webproxy (HTTPS)** aus und drücken Sie **OK**.
 
 ## Ist alles in Ordnung?
@@ -48,7 +48,7 @@ Fotografieren Sie diesen Abschnitt jetzt. Ohne Internet können Sie ihn später 
 Öffnen Sie in der Android-App **Mehr**, dann **Hilfe**, und tippen Sie auf die erste Zeile **Ist alles in Ordnung?**. Dieselbe Zeile erscheint nach einem fehlgeschlagenen Verbindungsversuch auch unter **Weitere Wege**.
 
 1. Tippen Sie auf **Prüfen**.
-2. Die App prüft der Reihe nach das Internet, die Uhrzeit, die Art des Netzes, ein anderes VPN, die VPN-Berechtigung, Serverlisten, die Reserve, den Start des Verbindungsmoduls, die aktuelle Verbindung, Akku-Regeln, Benachrichtigungen, freien Speicher, eine neuere Version und den letzten Absturz.
+2. Warten Sie ein paar Sekunden. Die App prüft das Internet, die Einstellungen des Handys, die Serverlisten und das VPN und sagt, was zuerst zu reparieren ist.
 3. Jede Zeile zeigt einen Status und, sofern die App helfen kann, eine Taste. Unten steht in einer kurzen Zeile, was zuerst zu tun ist.
 4. Wenn Sie dem Projekt schreiben möchten, tippen Sie auf **Bericht kopieren**. Der Text enthält keine Adressen, Netzwerknamen, Webseiten oder App-Namen.
 
@@ -56,11 +56,9 @@ Wenn Sie Ihre Adresse verbergen oder doppelten Schutz verwenden, wird die direkt
 
 ## Fragen Sie andere
 
-1. Schalten Sie den **Für Fortgeschrittene** ein, öffnen Sie **So funktioniert es** und drücken Sie **Problem melden**.
-2. Beschreiben Sie, was Sie getan haben, und drücken Sie **Meldung kopieren**.
+1. Schalten Sie am Computer **Für Fortgeschrittene** ein, öffnen Sie **So funktioniert es** und drücken Sie **Problem melden**. Kopieren Sie auf einem Android-Handy den Bericht wie oben beschrieben und fahren Sie mit Schritt 3 fort.
+2. Beschreiben Sie, was Sie getan haben, und drücken Sie **Meldung kopieren**. Alle können Ihren Beitrag lesen. Lassen Sie daher Links, Passwörter und Serveradressen weg.
 3. Veröffentlichen Sie den Bericht in den [Projektdiskussionen](https://github.com/DavidVoitenko/proxy-workbench/discussions). Sie können in jeder Sprache schreiben. Dafür brauchen Sie ein kostenloses GitHub-Konto. Die Webseite ist auf Englisch.
-
-Jeder kann den Bericht lesen. Veröffentlichen Sie daher niemals Ihre Links, Passwörter oder Serveradressen.
 
 ## Wenn es nicht funktioniert
 

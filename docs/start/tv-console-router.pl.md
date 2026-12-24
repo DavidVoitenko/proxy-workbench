@@ -17,7 +17,7 @@ Na telewizorze lub konsoli nie zawsze da się zainstalować VPN. Proxy to adres 
 | --- | --- | --- |
 | [PlayStation (PS5, PS4)](playstation.pl.md), [Nintendo Switch i Switch 2](nintendo-switch.pl.md), telewizor z ustawieniem proxy | Adres i port z telefonu z Androidem albo komputera | Tak (albo telefon) |
 | [Android TV, Google TV, przystawki, Fire TV](android-tv.pl.md) | Nasza aplikacja bezpośrednio na telewizorze | Nie |
-| [Xbox (Series X|S, One)](xbox.pl.md) | Hotspot Windows, kabel Ethernet z komputera z Windows albo router | Tak albo router |
+| [Xbox (Series X, Series S, One)](xbox.pl.md) | Hotspot Windows, kabel Ethernet z komputera z Windows albo router | Tak albo router |
 | [Apple TV (tvOS)](android-tv.pl.md#telewizory-bez-androida-samsung-lg-i-inne) | Router, wyświetlanie całego ekranu przez AirPlay albo kabel HDMI | Tak albo router |
 | [Telewizory bez Androida (Samsung, LG)](android-tv.pl.md#telewizory-bez-androida-samsung-lg-i-inne) | Kabel HDMI, wyświetlanie całego ekranu albo router (proxy tylko w rzadkich modelach) | Tak albo router |
 | Wszystkie urządzenia w domu | Router i własny serwer | Nie |
@@ -30,12 +30,12 @@ Krótkie instrukcje dla urządzeń: [PlayStation](playstation.pl.md) · [Nintend
 2. Naciśnij **Wszystkie sposoby i ustawienia → Połącz telefon, telewizor, konsolę lub router**, a potem **Telewizor i konsola** oraz **Konsola lub telewizor z ustawieniem proxy**.
 3. Naciśnij **Pokaż adres i port**. Na tej stronie pojawią się **Adres** i **Port** (zwykle port `8888`, `8080` albo `3128`). W publicznej sieci Wi-Fi bez hasła aplikacja najpierw zapyta o zgodę, bo korzystają z niej obce osoby.
 4. Na konsoli lub telewizorze otwórz ustawienia sieci, wybierz swoją domową sieć, włącz serwer proxy i wpisz ten adres oraz port. Pola nazwy i hasła zostaw puste.
-5. Uruchom sprawdzanie internetu na konsoli. Komputer zapyta, czy to Twoje urządzenie. Naciśnij **Tak, zezwól**.
+5. Uruchom sprawdzanie internetu na konsoli. Może się nie udać za pierwszym razem. Komputer zapyta, czy to Twoje urządzenie. Naciśnij **Tak, zezwól**.
 6. Ponownie uruchom sprawdzanie na konsoli.
 
 Obok urządzenia komputer pokaże komunikat **Działa przez ten komputer.** Jednocześnie może korzystać z niego maksymalnie 8 urządzeń, a zgoda pozostaje zapisana po ponownym uruchomieniu, jeśli urządzenia są w tej samej sieci domowej. Naciśnij **Usuń** obok urządzenia albo **Wyłącz dla wszystkich**, aby zatrzymać udostępnianie. Urządzenia mają dostęp tylko do internetu, nigdy do samego komputera ani pozostałej części sieci domowej.
 
-Sklep, filmy i pobierane pliki przechodzą wtedy przez komputer (tylko TCP). Gry online korzystają głównie z UDP i omijają proxy. Do nich potrzebny jest router. Gdy komputer jest wyłączony, wyłącz też proxy na konsoli, bo inaczej nie będzie internetu.
+Sklep, filmy i pobierane pliki przechodzą wtedy przez komputer. Gry online najczęściej omijają proxy: do tego potrzebny jest router. Gdy komputer jest wyłączony, wyłącz też proxy na konsoli, bo inaczej nie będzie internetu.
 
 ## Z telefonu z Androidem
 
@@ -52,7 +52,7 @@ Sklep, filmy i pobierane pliki przechodzą przez telefon (tylko TCP). Gry online
 
 1. Na telefonie z Androidem, połączonym z VPN przez serwer, otwórz **Udostępnij VPN** i włącz udostępnianie. Telefon pokaże kod QR oraz lokalny adres i port.
 2. Na drugim urządzeniu połącz się z tą samą siecią Wi-Fi albo hotspotem telefonu.
-3. Skieruj aparat drugiego urządzenia na kod QR. Otworzy się strona konfiguracji udostępniana bezpośrednio przez telefon w sieci lokalnej. Strona rozpozna typ urządzenia i pokaże tylko odpowiednie kroki oraz duże przyciski kopiowania adresu i portu.
+3. Na telefonie lub tablecie skieruj aparat na kod QR. Otworzy się strona z instrukcją dla tego urządzenia oraz przyciskami do skopiowania adresu i portu. Komputer, telewizor ani konsola nie mają aparatu: wpisz adres i port z ekranu telefonu.
    - **iPhone i iPad:** wykonaj kroki **Ustawienia → Wi-Fi → i → Konfiguruj proxy → Automatycznie**, używając widocznego na stronie adresu `/proxy.pac`, albo skonfiguruj proxy ręcznie.
    - **Inny telefon z Androidem:** w razie potrzeby pobierz Workbench VPN bezpośrednio z pierwszego telefonu, a potem naciśnij **Połącz przez ten telefon**, aby dodać go jako serwer i nawiązać połączenie. Rozmowy i gry online też będą działać przez pierwszy telefon, jeśli jego bieżący serwer obsługuje UDP. Strona pokazuje również ręczną konfigurację proxy Wi-Fi.
    - **Windows, macOS i Linux:** w ustawieniach proxy systemu użyj adresu automatycznego skryptu konfiguracji (`/proxy.pac`) albo skonfiguruj proxy ręcznie.

@@ -22,8 +22,8 @@ Druga osoba nie może otworzyć strony pobierania. Przekaż jej aplikację i dzi
 1. Otwórz Proxy Workbench i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Udostępnij aplikację**. Otwórz **GitHub się nie otwiera?** i naciśnij **Przekaż bez internetu**.
 3. W polu **Dodaj aplikację dla** wybierz system drugiego urządzenia.
-4. Naciśnij **Udostępnij przez Wi-Fi**. Zobaczysz kod i numer.
-5. Druga osoba łączy się z tą samą siecią Wi-Fi, kieruje aparat na kod i wpisuje numer.
+4. Naciśnij **Udostępnij przez Wi-Fi**. Zobaczysz kod QR i numer.
+5. Druga osoba łączy się z tą samą siecią Wi-Fi, kieruje aparat na kod QR i otwiera stronę. Przeglądarka może ostrzec o certyfikacie: to normalne, strona znajduje się na Twoim komputerze. Następnie wpisuje numer.
 6. Pobiera aplikację z tej strony i ją otwiera.
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Kod i numer dla drugiego urządzenia" width="440">
@@ -33,11 +33,11 @@ Z telefonu z Androidem można to zrobić szybciej: naciśnij **Więcej**, potem 
 ## Przenosisz aplikację na pendrivie
 
 1. Pobierz aplikację dla drugiego komputera ze [strony pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html). [Porównaj sumę kontrolną](../program/download-warnings.md#step-2-compare-the-checksum) i skopiuj plik na pendrive.
-2. W tej samej części aplikacji wybierz serwery w polu **Które serwery przekazać**.
+2. Otwórz Proxy Workbench, wybierz **Internet**, następnie **Wszystkie sposoby i ustawienia** oraz **Udostępnij aplikację**. Otwórz **GitHub się nie otwiera?**, naciśnij **Przekaż bez internetu** i wybierz serwery w polu **Które serwery przekazać**.
 3. Naciśnij **Utwórz plik**. Zobaczysz plik z nazwą kończącą się na `.pwopen` oraz hasło.
 4. Skopiuj plik na pendrive. Zapisz hasło na kartce i przechowuj ją osobno.
 5. Na drugim komputerze skopiuj oba pliki z pendrive’a i [bezpiecznie otwórz aplikację](../program/download-warnings.md#step-3-open-the-file).
-6. W tej samej części aplikacji naciśnij **Mam plik od kogoś**, wybierz go i wpisz hasło.
+6. W aplikacji przejdź do tego samego miejsca: **Udostępnij aplikację → GitHub się nie otwiera? → Przekaż bez internetu**. Naciśnij **Mam plik od kogoś**, wybierz plik kończący się na `.pwopen` i wpisz hasło.
 7. Naciśnij **Sprawdź plik**, a potem **Dodaj serwery i zapisz pliki**. Na koniec naciśnij **Połącz**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Plik jest zapisany, a aplikacja pokazuje jego hasło -->

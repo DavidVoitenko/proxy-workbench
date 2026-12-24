@@ -13,7 +13,7 @@ order: 20
 
 Ein Proxy ist der Computer einer anderen Person. Er leitet Ihre Anfragen weiter. Die Website sieht dann seine Adresse statt Ihrer. Offene Listen enthalten Tausende kostenlose Proxys, aber die meisten funktionieren nicht mehr. Die App prüft sie, bis genug funktionieren.
 
-Zuerst liest die App eine Liste mit HTTP- und SOCKS5-Proxys, die alle drei Stunden auf GitHub geprüft wird. Fehlt sie, nutzt die App weitere offene Listen. Jeder Proxy wird weiterhin auf Ihrem Gerät geprüft, mit derselben Zustimmung und denselben Warnungen.
+Die App beginnt mit einer Liste, die vor ein paar Stunden geprüft wurde, und nutzt weitere offene Listen, wenn diese fehlt. In jedem Fall prüft sie jeden Proxy noch einmal auf Ihrem Gerät.
 
 > **Sie möchten nur gesperrte Seiten öffnen?** Dann [klicken Sie auf einen Knopf](connect.de.md). Das geht einfacher und schneller.
 
@@ -27,7 +27,7 @@ Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-ha
 2. Geben Sie die Website ein, die die Proxys öffnen sollen, oder lassen Sie das Feld leer. Prüfen Sie nur Websites, die Sie prüfen dürfen.
 3. Klicken Sie auf **Suchen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.
 4. Klicken Sie auf **Kopieren**. Die funktionierenden Adressen stehen jetzt einzeln in der Zwischenablage.
-5. Fügen Sie eine Adresse in die Proxy-Einstellungen Ihres Programms ein. Oder lassen Sie die App zwischen ihnen wechseln: [Eine Adresse für mein Programm](one-address.de.md).
+5. Fügen Sie eine der Adressen oder, falls Ihr Programm Listen unterstützt, die ganze Liste in dessen Proxy-Einstellungen ein. Oder lassen Sie die App zwischen ihnen wechseln: [Eine Adresse für mein Programm](one-address.de.md).
 
 ![Die App hat funktionierende Proxys gefunden](../assets/screenshots/open/quick-start-found.webp)
 

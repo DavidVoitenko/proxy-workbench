@@ -22,8 +22,8 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**. Öffnen Sie **GitHub nicht erreichbar?** und klicken Sie auf **Ohne Internet weitergeben**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
-4. Klicken Sie auf **Über WLAN teilen**. Ein Code und eine Zahl erscheinen.
-5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den Code und gibt die Zahl ein.
+4. Klicken Sie auf **Über WLAN teilen**. Sie sehen einen QR-Code und eine Zahl.
+5. Die andere Person verbindet sich mit demselben WLAN, richtet die Kamera auf den QR-Code und öffnet die Seite. Der Browser warnt möglicherweise vor dem Zertifikat: Das ist normal, denn die Seite befindet sich auf Ihrem Computer. Danach gibt sie die Zahl ein.
 6. Sie lädt die App von dieser Seite herunter und öffnet sie.
 
 <img src="../assets/screenshots/open/handoff-page.webp" alt="Code und Zahl für das andere Gerät" width="440">
@@ -33,11 +33,11 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App
 ## Sie nehmen alles auf einem USB-Stick mit
 
 1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter. [Prüfen Sie die Prüfsumme](../program/download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
-2. Wählen Sie im selben Bereich der App unter **Welche Server mitgeben** die Server aus.
+2. Öffnen Sie Proxy Workbench, wählen Sie **Internet**, dann **Alle Wege und Einstellungen** und **App teilen**. Öffnen Sie **GitHub nicht erreichbar?**, klicken Sie auf **Ohne Internet weitergeben** und wählen Sie die Server unter **Welche Server mitgeben** aus.
 3. Klicken Sie auf **Datei erstellen**. Es erscheint eine Datei mit der Endung `.pwopen` und ein Passwort.
 4. Kopieren Sie die Datei auf den Stick. Schreiben Sie das Passwort auf Papier und bewahren Sie es getrennt davon auf.
 5. Kopieren Sie am anderen Computer beide Dateien vom Stick und [öffnen Sie die App sicher](../program/download-warnings.md#step-3-open-the-file).
-6. Klicken Sie im selben Bereich auf **Ich habe eine Datei bekommen**, wählen Sie die Datei aus und geben Sie das Passwort ein.
+6. Öffnen Sie dort in der App wieder denselben Bereich: **App teilen → GitHub nicht erreichbar? → Ohne Internet weitergeben**. Klicken Sie auf **Ich habe eine Datei bekommen**, wählen Sie die Datei aus, deren Name mit `.pwopen` endet, und geben Sie das Passwort ein.
 7. Klicken Sie auf **Datei prüfen**, dann auf **Server hinzufügen und Dateien speichern**. Klicken Sie anschließend auf **Verbinden**.
 
 <!-- screenshot: ../assets/screenshots/open/handoff-saved.png | alt: Die Datei ist gespeichert und die App zeigt das dazugehörige Passwort -->

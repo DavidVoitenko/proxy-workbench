@@ -22,7 +22,7 @@ order: 11
 1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **分享应用**。打开 **打不开 GitHub？**，然后点击 **离线分享应用**。
 3. 在 **附带适用于以下系统的应用** 中选择对方设备的系统。
-4. 点击 **通过 Wi-Fi 分享**。屏幕上会显示一个验证码和一个数字。
+4. 点击 **通过 Wi-Fi 分享**。屏幕上会显示一个二维码和一个数字。
 5. 对方连接到同一个 Wi-Fi，用相机扫描二维码并打开页面。浏览器可能会提示证书有问题，这是正常的，因为页面就在您的电脑上。然后输入显示的数字。
 6. 对方从打开的页面下载并打开应用。
 

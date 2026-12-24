@@ -44,8 +44,8 @@ Panah di samping negara membuka halamannya: hingga 50 server yang ditemukan, mas
 
 ## Arti daftar
 
-- **Dalam daftar.** Jumlah server yang menyebutkan bahwa server berada di negara ini. Belum diketahui berapa banyak yang berfungsi.
-- **Berfungsi.** Jumlah server yang sudah berhasil membuka situs di komputer atau ponsel Anda.
+- **Dalam daftar.** Berapa banyak server yang menyatakan berada di negara ini. Belum diketahui berapa banyak yang berfungsi.
+- **Berfungsi.** Berapa banyak server yang sudah berhasil membuka situs di komputer atau ponsel Anda.
 - **Bilah.** Makin banyak bilah, makin cepat negara merespons. Server di sana sudah berfungsi, dan aplikasi telah memastikan bahwa server itu memang berada di negara tersebut.
 - **We will look for a server there** (Cari server). Daftar hari ini tidak mencantumkan server di negara ini. Tekan negara itu di komputer agar aplikasi memeriksanya lagi. Ponsel tidak menampilkan negara seperti ini.
 - **Bintang.** Komputer atau ponsel Anda mencoba server berbintang lebih dulu. Anda yang memberi bintang.

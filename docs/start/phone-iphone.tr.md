@@ -11,7 +11,7 @@ order: 3
 
 [English](phone-iphone.md)
 
-Kendi iPhone uygulamamız yok. Her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. Bilgisayar ve telefon aynı Wi-Fi ağına bağlı olmalı.
+iPhone'da engellenen siteleri böyle açabilirsiniz. Kendi iPhone uygulamamız yok: her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. İkisi de aynı Wi-Fi ağına bağlı olmalı.
 
 **Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Bu sunucuları yabancılar işletir ve hangi siteleri açtığınızı görebili
 
 Bu yol Safari'de ve uygulamaların çoğunda çalışır. Aramalar, oyunlar, e-posta ve bazı mesajlaşma uygulamaları bilgisayar üzerinden geçmez. Telegram'ın aynı sayfada kendi düğmesi vardır. Bu, bilgisayardaki Wi-Fi paylaşımını kapatana kadar aynı anda en fazla sekiz cihazda çalışır: sıradaki telefon için **Bir telefon daha** düğmesine basın. Bilgisayar kapalıysa veya yaklaşık bir buçuk dakika bağlantısı yoksa iPhone size haber vermez: doğrudan internete bağlanır ve siteler gerçek adresinizi görür. Bağlantı geri geldiğinde aynı adres yeniden çalışır. Yeni kod ve yeni adres yalnızca yönlendirici bilgisayara başka bir adres verdiyse gerekir.
 
-**İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler çok yavaş açılır veya hiç açılmaz.
+**İşiniz bitince,** aynı yerde **Kapalı** seçeneğini belirleyin. Yoksa bilgisayar kapandığında siteler yavaş açılır, hiç açılmaz ya da doğrudan açılıp kendi adresinizi görür.
 
 ## 3. Kendi proxy'm
 

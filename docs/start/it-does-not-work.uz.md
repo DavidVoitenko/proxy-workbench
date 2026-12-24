@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Kompyuterda chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
+Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
 
@@ -35,7 +35,7 @@ Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ush
 
 1. **Barcha usullar va sozlamalar**, keyin **Tajribali foydalanuvchilar uchun** va **Serverlarim** tugmalarini bosing.
 2. **Hammasini tekshirish** tugmasini bosing. Ishlayotgan proksi yoki server yonida, masalan, **84 ms** ko‘rsatiladi.
-3. Hammasida **Ishlamayapti** deb turibdimi? Sotuvchidan boshqa proksi so‘rang yoki ularni olib tashlab, **Ulanish** tugmasini bosing. Ilova bepul serverlarni qidiradi.
+3. Hammasida **Ishlamayapti** deb turibdimi? Sotuvchidan boshqa proksi so‘rang. Yoki ularni olib tashlab, **Internet**ga qayting va **Ulanish** tugmasini bosing: ilova bepul serverlarni qidiradi.
 
 <!-- screenshot: ../assets/screenshots/open/keys-checked.png | alt: Tekshiruvdan keyingi serverlar ro‘yxati, javob vaqtlari va Ishlamayapti belgisi -->
 
@@ -45,7 +45,7 @@ Hozir shu qismni suratga oling: internet bo‘lmasa, bu sahifani qayta ocholmays
 
 1. Proxy Workbench’ni ishga tushiring va **Internet** bo‘limini tanlang. Kompyuterning tarmoq sozlamalari tiklanmagan deb turibdimi? **Batafsil**, keyin **Sozlamalarni tiklash** tugmasini bosing. Katta tugmada **Uzish** deb yozilgan bo‘lsa, uni bosing.
 2. Ilova ishga tushmayaptimi? Proksini qo‘lda o‘chiring.
-   - **Windows:** **Sozlamalar → Tarmoq va internet → Proksi** bo‘limini oching. **Proksini qo‘lda sozlash** ostida **Proksi-serverdan foydalanish**ni o‘chiring. Windows 11’da avval yonidagi tugmani, oxirida esa **Saqlash**ni bosing.
+   - **Windows:** **Sozlamalar → Tarmoq va internet → Proksi** bo‘limini ochib, **Proksini qo‘lda sozlash**ni toping. Windows 11’da **Proksi-serverdan foydalanish** yonidagi tugmani bosib, kalitni o‘chiring va **Saqlash**ni bosing. Windows 10’da **Proksi-serverdan foydalanish**ni o‘chiring.
    - **Mac:** **Tizim sozlamalari → Tarmoq** bo‘limini oching, ulanishni tanlang va **Batafsil → Proksilar** bo‘limiga o‘ting. **Veb-proksi (HTTP)** va <b>Xavfsiz veb-proksi (HTTPS)</b>ni o‘chirib, **Tasdiqlash**ni bosing.
 
 ## Hammasi joyidami
@@ -62,10 +62,8 @@ Manzilingizni yashirganingizda yoki ikki karra himoyadan foydalanganingizda, roz
 ## Boshqalardan so‘rang
 
 1. Kompyuterda **Kengaytirilgan rejim**ni yoqing, **Qanday ishlaydi** bo‘limini oching va **Muammo haqida xabar berish** tugmasini bosing. Android telefonda yuqorida aytilganidek hisobotni nusxalab, 3-bosqichga o‘ting.
-2. Kompyuterda nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing.
+2. Nima qilganingizni yozing va **Hisobotni nusxalash** tugmasini bosing. Yozganlaringizni hamma o‘qiy oladi, shuning uchun havolalar, parollar va server manzillarini kiritmang.
 3. Uni [loyiha muhokamalariga](https://github.com/DavidVoitenko/proxy-workbench/discussions) joylang. Istalgan tilda yozishingiz mumkin. Bepul GitHub hisobi kerak bo‘ladi, sayt esa ingliz tilida.
-
-Bu yozuvni hamma ko‘ra oladi, shuning uchun havolalaringiz, parollaringiz yoki server manzillarini hech qachon joylamang.
 
 ## Ish bermasa
 
