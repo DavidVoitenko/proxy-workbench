@@ -2,6 +2,11 @@
 
 The format follows Keep a Changelog and semantic versioning.
 
+## [Unreleased]
+
+- **Разрешение больше не теряется.** Если разрешить публичные серверы в ту секунду, когда поиск уже заканчивался ни с чем, программа для компьютера сразу ищет снова. Раньше приходилось нажимать кнопку ещё раз.
+- **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
+
 ## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**

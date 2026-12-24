@@ -525,6 +525,7 @@ class Auto(Double, Steps, FarWays):
             nothing = connection.holding or not self._consent and connection.session is not None and connection._empty
             if code is not None and (not had or strangers or nothing) and not (again and connection.closes()):
                 await connection.give_up()      # Nothing of a failed attempt stays on, and no stranger without a yes.
+                again = self._changed and not signing   # A wish that came meanwhile has not been looked for.
             if not again:
                 break
             first = None
