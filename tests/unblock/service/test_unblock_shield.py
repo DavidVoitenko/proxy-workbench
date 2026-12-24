@@ -1261,8 +1261,9 @@ class LiveTests(unittest.TestCase):
         lab.loop.call_soon_threadsafe(server.close)
         os.kill(first, signal.SIGKILL)
         until(lambda: self.ok('state')['auto']['code'] == 'tor_failed', 60)
-        state = self.ok('state')
-        self.assertEqual((state['session']['phase'], state['shield']['now']), ('blocked', None))
+        # While the port passes from the dead way to the closed door, the view has no session for a moment.
+        until(lambda: self.ok('state')['session']['phase'] == 'blocked', 10)
+        self.assertIsNone(self.ok('state')['shield']['now'])
         self.assertEqual(self.reached('between.test', port), set())
         out = lab.proxy('tor again', '198.18.9.9', 'SE')
         (folder / 'fake.json').write_text(json.dumps(dict(plan, listeners=f'"127.0.0.1:{out}"')))

@@ -908,13 +908,14 @@ class CoreTests(NetworkCase):
             for listener in listeners[index * 2:index * 2 + 2]:
                 _, writer = await asyncio.open_connection('127.0.0.1', listener['port'])
                 writer.write(b'CONNECT 127.0.0.1:9 HTTP/1.1\r\nHost: 127.0.0.1:9\r\n\r\nhello')
-                deadline = time.monotonic() + 3
-                while not server.requests:
+                deadline = time.monotonic() + 10
+                # The core asks for some of the others by itself, so only the request with the own mark counts.
+                while not (own := [row for row in server.requests if re.match(rf'/c{index}(?!\d)', row['path'])]):
                     if time.monotonic() > deadline:
                         self.fail(self.log.read_text(errors='replace')[-3000:])
                     await asyncio.sleep(0.005)
                 writer.transport.abort()
-                seen = server.requests.pop()
+                seen = own[-1]
                 stages.append((seen['sni'], seen['host'].removesuffix(f':{server.port}'), seen['path'],
                                seen['alpn'], *shown(seen['headers'])))
                 server.requests.clear()

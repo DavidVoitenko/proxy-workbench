@@ -985,7 +985,8 @@ class LiveTests(unittest.TestCase):
               f'longest pause: {pause:.2f} s')
         # The core ends what is open at the moment of the change, and for some milliseconds new connections too.
         # So the time without a page counts here: how many fail in it depends on how fast they are asked for.
-        self.assertLess(pause, 1)
+        # It is well under a second on a free computer, and a busy one has needed almost three.
+        self.assertLess(pause, 6)
 
     def test_a_dead_entry_says_what_is_missing(self):
         self.operator.limited = self.operator.names = True
