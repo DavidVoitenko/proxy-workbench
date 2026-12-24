@@ -27,10 +27,10 @@ _PATH = re.compile(r'/[!-~]{0,2000}')
 _TEXTS = dict(
     ru=('Страница остановлена', 'Она открывается без шифрования. Владелец чужого сервера мог бы её прочитать и изменить.',
         'Открыть с шифрованием', 'Если не откроется, сайт не умеет иначе. Открыть его как есть можно в Proxy Workbench: '
-        '«Защита от чужих серверов».'),
+        'раздел «Защита», кнопка «Открыть до отключения».'),
     en=('Page stopped', 'It opens without encryption. The owner of a stranger’s server could read and change it.',
         'Open with encryption', 'If that fails, the site has no other way. You can open it as it is in Proxy Workbench: '
-        '“Protection from strangers’ servers”.'))
+        '“Protection”, the button “Open until I disconnect”.'))
 _PAGE = '''<!doctype html><html lang="{lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{title}</title><style>html{{color-scheme:dark}}body{{margin:0;min-height:100vh;display:grid;place-items:center;
 background:#050807;color:#eef4f1;font:17px/1.5 system-ui,sans-serif}}main{{max-width:30rem;padding:2rem}}
