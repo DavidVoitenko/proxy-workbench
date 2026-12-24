@@ -2,7 +2,7 @@ name: Android on a device
 on:
   push:
     branches:
-    - ci/media
+    - ci/media2
 permissions:
   contents: read
 concurrency:
@@ -59,7 +59,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: 'media-6'
+        - name: 'media-r0'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: ar
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-r1'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: ur
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-r2'
           api: 34
           gpu: swiftshader_indirect
           codes: fa
@@ -68,7 +86,7 @@ jobs:
           width: 1080
           height: 2400
           density: 420
-        - name: 'media-7'
+        - name: 'media-r3'
           api: 34
           gpu: lavapipe
           codes: fa
@@ -77,19 +95,10 @@ jobs:
           width: 1080
           height: 2400
           density: 420
-        - name: 'media-8'
-          api: 34
-          gpu: swiftshader_indirect
-          codes: hi,in
-          scenes: install,media
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'media-9'
+        - name: 'media-r4'
           api: 34
           gpu: lavapipe
-          codes: in,hi
+          codes: ar,ur
           scenes: install,media
           screen: -1
           width: 1080

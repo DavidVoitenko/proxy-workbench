@@ -880,7 +880,10 @@ class Walk:
         saved = f'/data/data/{APP}/shared_prefs/screen.xml'
         for code in os.environ['WALK_CODES'].split(','):
             self.start()
-            self.tab(0)
+            if times:
+                self.tab(home)
+            else:
+                self.tab(0)
             time.sleep(1)
             if self.tunnel():
                 self.press('disconnect', scroll=False)
@@ -896,7 +899,8 @@ class Walk:
             (self.temp / 'screen.xml').unlink()
             self.start()
             time.sleep(4)
-            self.tab(0)
+            home, more = (2, 0) if code in ('ar', 'fa', 'ur') else (0, 2)     # The tabs run the other way there.
+            self.tab(home)
             width, height = self.size()
             for turn in range(3):
                 film = folder / f'{code}.webm'
@@ -927,9 +931,9 @@ class Walk:
                 break
             time.sleep(1.5)
             self.step(f'{code} countries', wait=2)
-            self.tab(0)
+            self.tab(home)
             self.step(f'{code} on', wait=3)
-            self.tab(2)
+            self.tab(more)
             time.sleep(1)
             if self.press('help_own_server'):
                 self.step(f'{code} own', wait=1.5)
