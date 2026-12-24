@@ -53,6 +53,16 @@ class CurlConverterTest(unittest.TestCase):
         self.assertNotIn("echo hacked", result)
         self.assertNotIn("touch", result)
 
+    def test_percent_in_write_out_format_is_doubled(self):
+        # curl reads % commands in the -w format; %output{name} would
+        # write a file chosen by whoever wrote the proxy line.
+        lines = ["http://%output{written.txt}hello:p@127.0.0.1:9"]
+        result = convert(lines)
+        self.assertIn("%%output{written.txt}", result)
+        self.assertIn("-w '%{http_code} http://%%output{written.txt}", result)
+        # The -x argument keeps the proxy exactly as given.
+        self.assertIn("-x 'http://%output{written.txt}hello:p@127.0.0.1:9'", result)
+
 
 if __name__ == "__main__":
     unittest.main()
