@@ -13,7 +13,7 @@
 | session | 会话 | 一次连接或使用过程 |
 | upstream | 上游 | 网关转发到的上游代理 |
 | exit country | 出口国家 | 代理对外呈现的国家 |
-| schedule | 定时任务 | 按计划自动采集或检测 |
+| schedule | 计划任务 | 按计划自动采集或检测 |
 | collection | 集合 | 用户保存的代理分组 |
 | snapshot | 快照 | 某一时刻保存的代理列表 |
 
