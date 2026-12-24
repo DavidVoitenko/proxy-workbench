@@ -4,11 +4,17 @@ name: Fresh public servers
 # (page opens and exit country is visible without WARP), and publish fresh.txt, proxies.txt
 # and fresh.json to the single-commit orphan branch `servers`.
 on:
-  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So it is
-  # asked twice an hour, and the job `due` goes on only when the list is almost three hours old.
+  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So every
+  # renewal starts the next one by itself, see fresh-next.yml, and the schedule only begins that chain again when it has
+  # broken. Both go on only when the list is almost three hours old, see the job `due`.
   schedule:
     - cron: '13,43 * * * *'
   workflow_dispatch:
+    inputs:
+      chain:
+        description: Started by the renewal before, so a young list is left alone
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,10 +42,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
+          CHAIN: ${{ inputs.chain }}
         run: |
           set -eu
           run=true
-          if [ "$EVENT" = "schedule" ]; then
+          if [ "$EVENT" = "schedule" ] || [ "$CHAIN" = "true" ]; then
             last=$(gh api "repos/$GITHUB_REPOSITORY/commits/servers" --jq .commit.committer.date || true)
             if [ -n "$last" ] && [ "$(( $(date +%s) - $(date -d "$last" +%s) ))" -lt 9900 ]; then
               run=false
@@ -243,3 +250,17 @@ jobs:
         run: |
           echo "::error::Published the healthy list, but the other collector failed with a hard error."
           exit 1
+
+  # Also after a run that has published nothing: the old list stays, and the next attempt comes in three hours.
+  next:
+    needs: [due, collect, publish]
+    if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Let the next renewal wait for its time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run fresh-next.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

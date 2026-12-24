@@ -1,0 +1,31 @@
+name: Next renewal of the servers
+
+# GitHub starts a schedule when it likes: on 24 December 2026 it left out every start from 14:00 to 20:00 UTC, and the
+# list that promises "every three hours" was almost six hours old. So each renewal starts this workflow, and this one
+# starts the next renewal. Between them lies the wait timer of the environment `server-list`, 165 minutes, for which no
+# machine is needed. The schedule of fresh-servers.yml stays: it begins the chain again when it has broken.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# One chain only: a renewal that somebody started by hand takes the place of the one that waits.
+concurrency:
+  group: fresh-next
+  cancel-in-progress: true
+
+jobs:
+  wait:
+    name: Wait, then renew
+    if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: server-list
+    permissions:
+      actions: write
+    steps:
+      - name: Start the renewal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Without the wait timer the list would still be young. Then `due` ends the renewal, and with it the chain.
+        run: gh workflow run fresh-servers.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" --raw-field chain=true

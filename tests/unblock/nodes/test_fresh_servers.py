@@ -416,7 +416,7 @@ class WorkflowContract(unittest.TestCase):
         script = textwrap.dedent(due[0].split('        run: |\n', 1)[1])
         now = 1_800_000_000
 
-        def run(event, age):
+        def run(event, age, chain=''):
             with tempfile.TemporaryDirectory() as tmp:
                 tools, told = Path(tmp), Path(tmp) / 'output'
                 answer = 'exit 1' if age is None else f'echo 2027-{age}'       # The stand-in for `date` takes the age from it.
@@ -424,20 +424,37 @@ class WorkflowContract(unittest.TestCase):
                 (tools / 'date').write_text(f'#!/bin/sh\nif [ "$1" = -d ]; then echo $(({now} - ${{2#2027-}})); else echo {now}; fi\n')
                 for tool in ('gh', 'date'):
                     (tools / tool).chmod(0o755)
-                env = dict(PATH=f'{tmp}:/usr/bin:/bin', EVENT=event, GITHUB_REPOSITORY='o/r', GITHUB_OUTPUT=str(told))
+                env = dict(PATH=f'{tmp}:/usr/bin:/bin', EVENT=event, CHAIN=chain, GITHUB_REPOSITORY='o/r', GITHUB_OUTPUT=str(told))
                 subprocess.run(['bash', '-c', script], env=env, check=True, capture_output=True, timeout=10)
                 return told.read_text().strip()
 
         self.assertEqual([run('schedule', age) for age in (60, 9899, 9901, 40000, None)],
                          ['run=false', 'run=false', 'run=true', 'run=true', 'run=true'])
-        self.assertEqual(run('workflow_dispatch', 60), 'run=true')
+        self.assertEqual([run('workflow_dispatch', 60, chain) for chain in ('', 'false', 'true')], ['run=true', 'run=true', 'run=false'])
+        self.assertEqual(run('workflow_dispatch', 9901, 'true'), 'run=true')
+
+    def test_each_renewal_starts_the_next_one_and_only_one_waits(self):
+        # GitHub lets its own token start a workflow in no other way than by hand. Without the wait timer of the
+        # environment the list is still young: `due` says no, `next` does not run, and nothing turns in a circle.
+        job = WORKFLOW.split('\n  next:\n', 1)[1]
+        self.assertIn("if: ${{ !cancelled() && needs.due.outputs.run == 'true' }}", job)
+        self.assertIn('needs: [due, collect, publish]', job)
+        self.assertIn('gh workflow run fresh-next.yml ', job)
+        waits = (ROOT / '.github/workflows/fresh-next.yml').read_text(encoding='utf-8')
+        self.assertIn('    environment: server-list\n', waits)
+        self.assertRegex(waits, r'concurrency:\n  group: fresh-next\n  cancel-in-progress: true\n')
+        self.assertIn('gh workflow run fresh-servers.yml ', waits)
+        self.assertIn('--raw-field chain=true', waits)
+        self.assertEqual(re.findall(r'(?m)^on:\n(.*)\n\n', waits), ['  workflow_dispatch:'])
+        for text in (job, waits):
+            self.assertEqual(re.findall(r'(?m)^ +(\w+): write$', text), ['actions'])
 
     def test_schedule_limits_permissions_and_pins(self):
         self.assertIn("cron: '13,43 * * * *'", WORKFLOW)
         self.assertIn('workflow_dispatch:', WORKFLOW)
         secret_refs = re.findall(r'secrets\.[A-Za-z0-9_]+', WORKFLOW)
         self.assertEqual(secret_refs, ['secrets.LIST_SIGNING_KEY'])
-        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertEqual(len(timeouts), 3)
         self.assertLessEqual(sum(timeouts), 40)
 
@@ -554,7 +571,7 @@ class WorkflowContract(unittest.TestCase):
     def test_hard_failure_turns_run_red_after_publishing_healthy_half(self):
         head, publish = WORKFLOW.split('\n  publish:\n', 1)
         collect = head.split('\n  collect:\n', 1)[1]
-        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
+        timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW.split('\n  next:\n', 1)[0])]
         self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
         self.assertLessEqual(sum(timeouts), 36)
         self.assertIn('hard_fail: ${{ steps.check.outputs.hard_fail }}', collect)
