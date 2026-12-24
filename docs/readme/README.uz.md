@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### Bepul VPN, bepul proksilar va ularni tekshiradigan bepul qidiruv.<br>Bitta ilova, hisob ochish shart emas.
+### Bepul VPN va bepul proksilar.<br>Bitta ilova ularni o‘zi topib, tekshiradi.
 
-VPN: bitta tugma ishlayotgan serverni topadi va sahifalar u orqali ochilganda ulaydi.
+Odamlar ochiq ro‘yxatlarda bepul serverlar va proksilarni ulashadi, ammo ularning ko‘pi hech qachon javob bermaydi. Proxy Workbench ularni kompyuteringiz yoki telefoningizdan to‘g‘ridan-to‘g‘ri tekshiradi va hozir ishlayotganlarini qoldiradi.
 
-Proksilar: ilova 113 ta ochiq ro‘yxatni biladi va hozir javob berayotgan proksilarnigina qoldiradi.
+**Sayt ochilmayaptimi?** Kompyuterda **Connect**, telefonda **Ulanish** tugmasini bosing. Ilova sahifalarni rostdan ham ochadigan serverni topib, VPN’ni yoqadi. U server javob bermay qolsa, ilova boshqasiga o‘tadi.
 
-Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi.
+**O‘z dasturingiz yoki skriptingiz uchun proksilar kerakmi?** Saytni yozing va **Find** tugmasini bosing. Saytni ochadigan proksilarni olasiz va ularni bitta tugma bilan ko‘chirasiz.
+
+Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi. Hisob kerak emas, ochiq kodli.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versiya&amp;color=0f9d6b" alt="versiya" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=marta%20yuklab%20olingan&amp;color=0f9d6b" alt="marta yuklab olingan" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=litsenziya&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="litsenziya" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android uchun yuklab olish"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows uchun yuklab olish"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac uchun faylni tanlash"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux uchun yuklab olish"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone’ni bosqichma-bosqich ulash"></a>
 
-<sub>Fayllarda hali nashriyotchi imzosi yo‘q: [tekshirish va ochish usuli](#check-the-file).</sub>
+<sub>Windows va Mac fayl haqida ogohlantirishi mumkin; unda hali nashriyotchi imzosi yo‘q: [tekshirish va ochish usuli](#check-the-file).</sub>
 
 [Brauzerda sinab ko‘ring](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides)
 
 </div>
 
-> Nega bepul? Serverlar boshqalarga tegishli, loyihaning o‘z serverlari yo‘q. Ular orqali parollarni kiritmang va bank saytlarini ochmang.
+> **Nega bepul?** Serverlar boshqa odamlarga tegishli, loyihaning o‘z serverlari yo‘q. Shuning uchun ular orqali parol kiritmang va bank saytlarini ochmang.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.uz.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="hozir ishlayotgan serverlar" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.uz.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="mamlakat" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.uz.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="har 3 soatda tekshiriladi" height="20"></a><br>
-<sub>Tekshirilgan ro‘yxat: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.uz.html">xaritali jonli sahifa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">mamlakatlar bo‘yicha fayllar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">serverlar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proksilar</a></sub>
+<sub>Yoki har uch soatda tekshiriladigan tayyor ro‘yxatni oling: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.uz.html">xaritali jonli sahifa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">mamlakatlar bo‘yicha fayllar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">serverlar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proksilar</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi.
 
 <a id="free-proxies"></a>
 
-## Bepul proksilar
+## O‘z dasturlaringiz uchun bepul proksilar
 
 1. **Check** bandini tanlang va proksilar ochishi kerak bo‘lgan saytni yozing yoki maydonni bo‘sh qoldiring.
 2. **Find** tugmasini bosing va dastlabkilari chiqishini kuting.
 3. **Copy** tugmasini bosing va ularni dasturingizga joylang.
 
-20 ta ishlaydigan proksi 4–5 soniyada topildi. 3.3.3 versiyasida bunga 10–31 soniya ketardi (uy internetidagi o‘lchovimiz).
+Uy internetida ilova 4–5 soniyada 20 ta ishlaydigan proksi topdi (o‘lchovimiz).
 
 Android telefonda: **Yana → Bepul proksilar → Proksi topish**.
 
@@ -69,11 +71,11 @@ Android telefonda: **Yana → Bepul proksilar → Proksi topish**.
 
 ## Xavfsizmi?
 
-| Nima | Sayt­larni kim ko‘radi | Nimaga mos |
+| Ulanish usuli | Sayt­larni kim ko‘radi | Mos keladi |
 | --- | --- | --- |
-| **Bepul, bosh­qa­niki**<br><sub>Bepul</sub> | Uning egasi, begona odam | Saytlar va videolar, hisobga kir­mas­dan<br>**Hech qachon:** parollar va bank |
-| **O‘z prok­sin­giz**<br><sub>Sotuvchi bel­gi­la­gan narx</sub> | Sotuvchi va internet pro­vay­de­rin­giz | Har kuni<br>**Hech qachon:** HTTPS bo‘lma­gan parollar |
-| **O‘z ser­ve­rin­giz**<br><sub>Server ijarasi</sub> | Faqat hosting kom­pa­ni­yasi | Pochta va hisoblar, har kuni<br>**Hech qachon:** havolani begonaga berish |
+| **Bego­na­ning bepul serveri yoki proksisi**<br><sub>Bepul</sub> | Uning egasi, begona odam | Saytlar va videolar, hisobga kir­mas­dan<br>**Hech qachon:** parollar va bank |
+| **Sotib olgan prok­sin­giz**<br><sub>Pullik, narxni sotuvchi bel­gi­laydi</sub> | Sotuvchi va internet pro­vay­de­rin­giz | Kundalik foy­da­la­nish<br>**Hech qachon:** shifr­lan­ma­gan sayt­lar­dagi parollar (HTTPS) |
+| **Ijaraga olgan ser­ve­rin­giz**<br><sub>Pullik, server ijarasi</sub> | Faqat uni sizga ijaraga bera­di­gan kom­pa­niya | Pochta, sayt­larga kirish, kundalik foy­da­la­nish<br>**Hech qachon:** kalitini bego­na­larga berish |
 
 Manzilingiz har doim ham yashirin bo‘lmaydi. Kompyuterda **On, without a server** yoki telefonda **Yoqilgan, serversiz** deb tursa, saytlar haqiqiy manzilingizni ko‘radi. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Manzilimni doim yashirish) bunday holatga yo‘l qo‘ymaydi. [Kim nimani ko‘rishini batafsil bilish](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>.
 
@@ -81,7 +83,7 @@ Manzilingiz har doim ham yashirin bo‘lmaydi. Kompyuterda **On, without a serve
 <summary><b>Yana nimalarni bilish kerak</b></summary>
 
 - Har bir tarmoqda ishlaydigan usul yo‘q. Ilova bir nechtasini sinaydi, ba’zan hech biri yordam bermaydi.
-- Siz uchun bir nechta saytdan boshqasi yopiq bo‘lsa, hech kim tashqariga chiqa olmaydi, ilova ham.
+- Tarmog‘ingiz faqat bir nechta ruxsat berilgan saytni ochsa, ilova yordam bermasligi, boshqa ilovalar ham yordam bermasligi mumkin.
 - Bepul server yoki proksi egasi HTTPS’siz sahifalarni o‘qishi va o‘zgartirishi mumkin.
 - VPN va bloklangan saytlar haqidagi qonunlar mamlakatga qarab farq qiladi.
 
@@ -94,7 +96,7 @@ Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q. [Ilova 
 
 - GitHub fayllarni shu koddan yig‘adi va bu haqdagi yozuvni imzolaydi: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Windows, macOS va Linux’da 18 000 dan ortiq avtomatik sinov ishlaydi. [Natijalarni ko‘ring](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Zaif joy topdingizmi? Ochiq masala ochmay, bizga [maxfiy tarzda](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) xabar bering.
+- Xavfsizlik muammosini topdingizmi? Bu haqda [maxfiy tarzda](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) xabar bering, ochiq masalada emas.
 
 Ichida VPN ishlashini ta’minlaydigan ochiq kodli [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) dasturi bor. pip yoki Docker orqali o‘rnatilganda, birinchi ulanishda taxminan 20 MB hajmdagi faylni yuklab oladi.
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | Tizim | Yuklab olish |
 | --- | --- |
 | **Android** 10 yoki yangiroq (ARM64, aksar tele­fon­lar) | [Work­bench VPN’ni yuklab olish (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Bos­qichma-bosqich o‘rna­tish](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.uz.html) · [Tele­vi­zor, eski telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Komp­yu­ter ham kerak: uchta usul, bos­qichma-bosqich](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| **iPhone** | [Komp­yu­ter orqali: uchta usul, bos­qichma-bosqich](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | **Windows** (x64, deyarli barcha komp­yu­ter­lar) | [O‘rna­tuvchi](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [O‘rna­til­may­di­gan ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple chipi (M1 va yangiroq) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, Intel prot­ses­sori | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Kimdir ilovani so‘rayaptimi? Faylni emas, shu sahifaning havolasini yuboring. 
 
 # Ilova nimalar qila oladi
 
-## Oddiy
+## Asosiy imkoniyatlar
 
 | Imko­ni­yat | <sub>Komp­yu­ter</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | Blok­lan­gan sayt­larni bitta tugma bilan ochish | ✓ | ✓ |
 | Bepul ro‘yxat­lar­dan istalgan mam­la­katni tanlash | ✓ | ✓ |
-| Tezlikni, toza manzilni va sizib chi­qish­larni teks­hi­rish | ✓ | ✓ |
+| Tezlikni, blok ro‘yxat­la­rini va haqiqiy man­zi­lin­giz ko‘rinis­hini teks­hi­rish | ✓ | ✓ |
 | O‘z prok­sin­giz orqali ulanish | ✓ | ✓ |
-| AI xiz­mat­lari qabul qila­di­gan usulni topish | ✓ | ✓ |
+| AI xiz­mat­lari qabul qila­di­gan manzilni topish | ✓ | ✓ |
 | Bepul prok­si­larni mamlakat bo‘yicha topish va ulardan biri orqali ulanish | ✓ | ✓ |
 | Sayt nega ochil­ma­yot­ga­nini bilish | ✓ | ✓ |
 | Bank va boshqa ilo­va­larni VPNdan tash­qa­rida qol­di­rish | ✓ | ✓ |
@@ -162,17 +164,17 @@ Kimdir ilovani so‘rayaptimi? Faylni emas, shu sahifaning havolasini yuboring. 
 | Soxta sayt ko‘rsat­gan begona serverni uzish | ✓ | ✓ |
 | Reklama va kuza­tuvni bloklash | ✓ | ✓ |
 | Qo‘ng‘iroq­lar va o‘yinlar ish­las­hini teks­hi­rish | ✓ | ✓ |
-| Faqat ruxsat berilgan saytlar ochi­la­di­gan tar­moq­lar uchun ser­ver­larni zaxi­ra­lash | ✓ | ✓ |
+| Kam sayt ochi­la­di­gan tar­moq­lar uchun ish­lay­di­gan ser­ver­larni zaxirada saqlash | ✓ | ✓ |
 | Ilovani inter­net­siz ulashish | ✓ | ✓ |
 | Qayta yoqil­gan­dan keyin yana ulanish | ✓ | ✓ |
 | O‘yin pris­tav­kasi yoki tele­vi­zorni ulash | ✓ | ✓ |
 | Android TV va Google TV uchun ilovamiz | – | ✓ |
-| Teleg­ramni ser­ver­siz ish­la­tish | ✓ | – |
+| VPN ser­ver­siz Teleg­ramni qayta ish­la­tish | ✓ | – |
 | Siz ista­ma­gan mam­la­kat­larni chiqarib tashlash | ✓ | – |
-| Prok­si­larni o‘z say­tin­gizda teks­hi­rish | ✓ | – |
+| Prok­si­lar kerakli say­tin­gizni ochis­hini teks­hi­rish | ✓ | – |
 | Prok­si­lar tez­li­gini va qora ro‘yxat­larni ko‘rish | ✓ | – |
 
-Bularning barchasi va yana ko‘p imkoniyatlar, har biriga alohida qo‘llanma bor:
+Har bir imkoniyat batafsil, o‘z qo‘llanmasi bilan:
 
 <details>
 <summary><b>Kompyuterda VPN</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Boshlash uchun bular kerak emas.
 <summary><b>Proksilarni batafsil tekshirish</b> · <b>7</b></summary>
 
 - [O‘zingizning ko‘p proksingiz](../proxies/own-proxies.md)<sup>EN</sup>. Sotuvchidan olgan ro‘yxatni to‘liq joylang. Manzil bir necha daqiqada o‘zgarishi mumkin, brauzer profillarining har biri uchun alohida proksi ishlatish mumkin.
-- [Anonimlik](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** rejimida proksi o‘z manzilingizni saytga uzatadimi, tekshiring.
+- [Proksi sizni fosh qiladimi](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** rejimida proksi o‘z manzilingizni saytga uzatadimi, ko‘ring.
 - [Soxta sertifikatlar](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Tekshirilayotgan sayt sertifikatini almashtirgani aniqlangan proksi ro‘yxatdan chiqariladi.
 - [Tarix](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Oldingi tekshiruvlar saqlanadi, qaysi proksilar uzoq ishlashini ko‘rasiz.
 - [Jadval](../automation/schedule-cli.md)<sup>EN</sup>. Ilova belgilagan vaqtingizda, uy serverida ham, qayta tekshiradi.
@@ -381,7 +383,7 @@ Boshlash uchun bular kerak emas.
 </details>
 
 <details>
-<summary><b>Nega GitHub’dan tayyor ro‘yxatni olmaslik kerak?</b></summary>
+<summary><b>Nega GitHub’dagi tayyor ro‘yxat o‘rniga ilovadan foydalanish kerak?</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies sahifasi: yigirmata manzil, har birining mamlakati, turi va javob tezligi ko‘rsatilgan" width="100%"></picture></a><br><sub>Namunaviy ma’lumotlar.</sub></p>
 
@@ -391,8 +393,8 @@ Manzillar bir xil, ilova bunday ro‘yxatlarni ham o‘qiydi. Farqi tekshirishda
 | --- | --- | --- |
 | **Qachon** | Fayl tuzilgan paytda: bir necha daqiqa, soat yoki kun oldin | Hozir, **Find** tug­ma­sini bos­ga­nin­giz­dan keyin |
 | **Qayer** | Ro‘yxat muallifi komp­yu­teri | Sizning qurilma va tarmoq |
-| **Nimani ochishi** | Muallif tanlagan saytda, agar tanlagan bo‘lsa | Siz yozgan saytni |
-| **Bittasi ishlamay qolsa** | Skript xato beradi | Shlyuz keyin­gi­sini tanlaydi |
+| **Qaysi saytda teks­hi­ril­gani** | Muallif tanlagan saytda, agar tanlagan bo‘lsa | Siz yozgan saytni |
+| **Proksi javob berishni to‘xta­tadi** | Skript xato beradi | Ilova keyin­gi­sini o‘zi oladi |
 
 Ko‘p bepul proksilar bir necha daqiqada ishlamay qoladi. Kerak bo‘lishidan sal oldin qidiring.
 
@@ -424,7 +426,7 @@ Yoki bitta manzilni yozing, `127.0.0.1:8899`, shunda ilova uning ortidagi proksi
 
 <a id="guides"></a>
 
-## Maqsadingizga qarab yo‘riqnomalar
+## Vazifalar bo‘yicha qo‘llanmalar
 
 Nimadan boshlashni bilmayapsizmi? [To‘rtta savol kerakli sahifani topishga yordam beradi](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -442,7 +444,7 @@ EN deb belgilangan sahifalar ingliz tilida.
 
 ## Qayerda ishlaydi
 
-Hozircha jadval yo‘q: bitta mamlakatdagi bir xil tarmoq haqida beshta javob kerak.
+Qayerda ishlashi haqida jadval bir mamlakatdagi bir xil tarmoq haqida beshta javobdan keyin shu yerda paydo bo‘ladi.
 
 [O‘z natijangizni ayting](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): to‘rtta savol, ikki daqiqa. GitHub’da yozganlaringizni hamma ko‘radi. Bu sizga zarar keltirishi mumkin bo‘lsa, yozmang.
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 yoki yangiroq, mahalliy veb-interfeys va Android uchun mahalliy ilova. [Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.md#en)<sup>EN</sup> · [O‘zgarishlar tarixi](../../CHANGELOG.md)
+[Kod qanday tuzilgan va tekshiriladi](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Rejalar](../development/next.md#en)<sup>EN</sup> · [O‘zgarishlar tarixi](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

@@ -10,13 +10,15 @@
 
 # Proxy Workbench
 
-### مفت VPN، مفت پراکسی اور انہیں جانچنے والی مفت تلاش۔ ایک ایپ، اکاؤنٹ کی ضرورت نہیں۔
+### مفت VPN اور مفت پراکسی۔ ایک ایپ انہیں ڈھونڈ کر آپ کے لیے جانچتی ہے۔
 
-VPN: ایک بٹن چلتا ہوا سرور ڈھونڈتا ہے اور صفحات اسی کے ذریعے کھلنے پر کنیکٹ کرتا ہے۔
+لوگ مفت سرور اور پراکسی عوامی فہرستوں میں ڈالتے ہیں، مگر ان میں سے زیادہ تر جواب ہی نہیں دیتے۔ Proxy Workbench انہیں آپ کے کمپیوٹر یا فون سے جانچتی ہے اور صرف وہی رکھتی ہے جو ابھی کام کر رہے ہوں۔
 
-پراکسی: ایپ کو 113 عوامی فہرستیں معلوم ہیں اور یہ صرف وہ پراکسی رکھتی ہے جو ابھی جواب دیتی ہیں۔
+<b>ویب سائٹ نہیں کھل رہی؟</b> کمپیوٹر پر <b>Connect</b> یا فون پر <b>کنیکٹ کریں</b> دبائیں۔ ایپ ایسا سرور ڈھونڈتی ہے جس سے ویب صفحے واقعی کھلتے ہیں اور VPN چلا دیتی ہے۔ اگر وہ سرور جواب دینا بند کر دے تو ایپ دوسرے سرور پر چلی جاتی ہے۔
 
-Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے کنیکٹ ہوتا ہے۔
+<b>اپنے پروگرام یا اسکرپٹ کے لیے پراکسی چاہیے؟</b> ویب سائٹ لکھیں اور <b>Find</b> دبائیں۔ آپ کو وہ پراکسی ملیں گی جن سے ویب سائٹ کھلتی ہے، اور آپ انہیں ایک بٹن سے کاپی کر سکتے ہیں۔
+
+Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے کنیکٹ ہوتا ہے۔ اکاؤنٹ کی ضرورت نہیں، سورس کوڈ سب کے لیے دستیاب ہے۔
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D9%88%D8%B1%DA%98%D9%86&amp;color=0f9d6b" alt="ورژن" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%DA%88%D8%A7%D8%A4%D9%86%20%D9%84%D9%88%DA%88&amp;color=0f9d6b" alt="ڈاؤن لوڈ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D9%84%D8%A7%D8%A6%D8%B3%D9%86%D8%B3&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="لائسنس" height="20"></a>
 
@@ -26,18 +28,18 @@ Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے �
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android کے لیے ڈاؤن لوڈ کریں"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows کے لیے ڈاؤن لوڈ کریں"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac کے لیے فائل چنیں"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux کے لیے ڈاؤن لوڈ کریں"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone کنیکٹ کریں، مرحلہ وار"></a>
 
-<sub>فائلوں پر ابھی ناشر کے دستخط نہیں ہیں: [جانچنے اور کھولنے کا طریقہ](#check-the-file).</sub>
+<sub>Windows اور Mac فائل کے بارے میں خبردار کر سکتے ہیں، کیونکہ اس پر ابھی ناشر کے دستخط نہیں ہیں: [جانچنے اور کھولنے کا طریقہ](#check-the-file)۔</sub>
 
 [براؤزر میں آزمائیں](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [کیا یہ محفوظ ہے؟](#know) · [یہ کیا کیا کر سکتی ہے](#everything) · [رہنما](#guides)
 
 </div>
 
-> مفت کیوں؟ سرور دوسرے لوگوں کے ہیں، منصوبے کے اپنے سرور نہیں۔ ان کے ذریعے پاس ورڈ نہ لکھیں اور بینک نہ کھولیں۔
+> <b>مفت کیوں ہے؟</b> سرور اجنبی لوگوں کے ہیں، منصوبے کے اپنے کوئی سرور نہیں۔ اس لیے ان کے ذریعے پاس ورڈ نہ لکھیں اور اپنا بینک نہ کھولیں۔
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ur.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="ابھی چلتے ہوئے سرور" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ur.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ملک" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ur.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="ہر 3 گھنٹے بعد جانچ" height="20"></a><br>
-<sub>جانچی ہوئی فہرست: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ur.html">نقشے والا تازہ صفحہ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">ملک کے حساب سے فائلیں</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">سرور</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">پراکسی</a></sub>
+<sub>یا تیار فہرست لے لیں، اسے ہر تین گھنٹے بعد جانچا جاتا ہے: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ur.html">نقشے والا تازہ صفحہ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">ملک کے حساب سے فائلیں</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">سرور</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">پراکسی</a></sub>
 
 </div>
 
@@ -55,13 +57,13 @@ Windows، macOS، Linux اور Android۔ iPhone کمپیوٹر کے ذریعے �
 
 <a id="free-proxies"></a>
 
-## مفت پراکسی
+## اپنے پروگراموں کے لیے مفت پراکسی
 
 1. <b>Check</b> چنیں اور وہ ویب سائٹ لکھیں جو پراکسی سے کھلنی چاہیے، یا خانہ خالی چھوڑ دیں۔
 2. <b>Find</b> دبائیں اور پہلی پراکسی آنے تک انتظار کریں۔
 3. <b>Copy</b> دبائیں اور انہیں اپنے پروگرام میں پیسٹ کریں۔
 
-20 چلتی ہوئی پراکسی 4 سے 5 سیکنڈ میں ملیں؛ ورژن 3.3.3 میں 10 سے 31 سیکنڈ لگتے تھے (گھر کے کنکشن پر ہماری پیمائش)۔
+گھر کے انٹرنیٹ پر ایپ نے 4 سے 5 سیکنڈ میں 20 چلتی ہوئی پراکسی ڈھونڈیں (ہماری پیمائش)۔
 
 Android فون پر: <b>مزید → مفت پراکسی → پراکسی تلاش کریں</b>۔
 
@@ -71,11 +73,11 @@ Android فون پر: <b>مزید → مفت پراکسی → پراکسی تلا
 
 ## کیا یہ محفوظ ہے؟
 
-| آپ کیا استعمال کرتے ہیں | آپ کی ویب سائٹس کون دیکھتا ہے | کس کام کے لیے |
+| کنکشن کا طریقہ | آپ کی ویب سائٹس کون دیکھتا ہے | کس کام کے لیے بہتر |
 | --- | --- | --- |
-| <b>مفت، کسی اور کا</b><br><sub>مفت</sub> | اس کا مالک، ایک اجنبی | بغیر سائن اِن کیے ویب سائٹس اور ویڈیو<br><b>کبھی نہیں:</b> پاس ورڈ اور بینک |
-| <b>آپ کی پراکسی</b><br><sub>فروخت کرنے والے کی قیمت</sub> | فروخت کرنے والا اور آپ کا انٹرنیٹ فراہم کنندہ | روزمرہ استعمال کے لیے<br><b>کبھی نہیں:</b> HTTPS کے بغیر پاس ورڈ |
-| <b>آپ کا سرور</b><br><sub>سرور کا کرایہ</sub> | صرف ہوسٹنگ کمپنی | ای میل اور اکاؤنٹس، روزمرہ استعمال کے لیے<br><b>کبھی نہیں:</b> اس کا لنک اجنبیوں کو دینا |
+| <b>کسی اجنبی کا مفت سرور یا پراکسی</b><br><sub>مفت</sub> | اس کا مالک، ایک اجنبی | بغیر سائن اِن کیے ویب سائٹس اور ویڈیو<br><b>کبھی نہیں:</b> پاس ورڈ اور بینک |
+| <b>خریدی ہوئی پراکسی</b><br><sub>ادا شدہ، قیمت فروخت کرنے والا طے کرتا ہے</sub> | فروخت کرنے والا اور آپ کا انٹرنیٹ فراہم کنندہ | روزمرہ استعمال<br><b>کبھی نہیں:</b> بغیر انکرپشن والی سائٹس (HTTPS نہیں) پر پاس ورڈ |
+| <b>کرائے پر لیا ہوا سرور</b><br><sub>ادا شدہ، سرور کا کرایہ</sub> | صرف وہ کمپنی جس سے آپ نے سرور کرائے پر لیا ہے | ای میل، سائٹس میں سائن ان، روزمرہ استعمال<br><b>کبھی نہیں:</b> اس کی چابی اجنبیوں کو دینا |
 
 آپ کا پتہ ہمیشہ نہیں چھپتا۔ اگر کمپیوٹر پر <b>On, without a server</b> یا فون پر <b>چالو، سرور کے بغیر</b> لکھا ہو تو ویب سائٹس آپ کا اصل پتہ دیکھتی ہیں۔ [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (میرا پتہ ہمیشہ چھپائیں) سے یہ نہیں ہوتا۔ [تفصیل سے دیکھیں کون کیا دیکھتا ہے](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -83,7 +85,7 @@ Android فون پر: <b>مزید → مفت پراکسی → پراکسی تلا
 <summary><b>مزید کیا جاننا ہے</b></summary>
 
 - ہر نیٹ ورک میں کوئی ایک طریقہ نہیں چلتا۔ ایپ کئی طریقے آزماتی ہے اور کبھی کوئی بھی مدد نہیں کرتا۔
-- جب آپ کے لیے چند ویب سائٹس کے سوا سب بند ہوں تو کوئی بھی باہر نہیں جا سکتا، یہ ایپ بھی نہیں۔
+- اگر آپ کا نیٹ ورک صرف چند منظور شدہ سائٹس کھولتا ہے تو یہ ایپ شاید مدد نہ کر سکے، اور کوئی دوسری ایپ بھی نہیں۔
 - مفت سرور یا پراکسی کا مالک HTTPS کے بغیر صفحات پڑھ اور بدل سکتا ہے۔
 - VPN اور بند ویب سائٹس کے قوانین ہر ملک میں مختلف ہیں۔
 
@@ -96,7 +98,7 @@ Android فون پر: <b>مزید → مفت پراکسی → پراکسی تلا
 
 - GitHub اس کوڈ سے فائلیں بناتا ہے اور اس کا ریکارڈ دستخط کرتا ہے: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`۔
 - Windows، macOS اور Linux پر 18 000 سے زیادہ خودکار جانچیں چلتی ہیں۔ [جانچ کے نتائج دیکھیں](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- کوئی کمزوری ملی؟ عوامی مسئلے میں لکھنے کے بجائے [نجی طور پر](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) بتائیں۔
+- سیکیورٹی کا مسئلہ ملا؟ عوامی ایشو میں لکھنے کے بجائے ہمیں [نجی طور پر](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) بتائیں۔
 
 اس میں [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) شامل ہے، VPN چلانے والا اوپن سورس پروگرام۔ pip یا Docker سے انسٹال کرنے پر یہ پہلے کنکشن کے وقت ڈاؤن لوڈ ہوگا، تقریباً 20 MB۔
 
@@ -132,7 +134,7 @@ Linux · `sha256sum 'FILE'`
 | سسٹم | ڈاؤن لوڈ |
 | --- | --- |
 | <b>Android</b> 10 یا بعد کا (ARM64، زیادہ تر فون) | [Workbench VPN ڈاؤن لوڈ کریں (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [انسٹال کرنے کا طریقہ، مرحلہ وار](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ur.html) · [TV، پرانا فون، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [کمپیوٹر بھی چاہیے: تین طریقے، مرحلہ وار](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <b>iPhone</b> | [کمپیوٹر کے ذریعے: تین طریقے، قدم بہ قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | <b>Windows</b> (x64، تقریباً ہر کمپیوٹر) | [انسٹالر](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [بغیر انسٹالیشن ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>، Apple چپ (M1 اور اس کے بعد کے ماڈل) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>، Intel پروسیسر | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -155,15 +157,15 @@ Linux · `sha256sum 'FILE'`
 
 # یہ سب کچھ کر سکتی ہے
 
-## آسان
+## اہم سہولتیں
 
 | کام | <sub>کمپیوٹر</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | ایک بٹن سے بند ویب سائٹس کھولیں | ✓ | ✓ |
 | مفت فہرستوں میں سے کوئی بھی ملک چنیں | ✓ | ✓ |
-| رفتار، صاف پتہ اور لیک جانچیں | ✓ | ✓ |
+| رفتار، بلاک لسٹ اور یہ جانچیں کہ آپ کا اصل پتہ دکھائی دیتا ہے یا نہیں | ✓ | ✓ |
 | اپنی پراکسی کے ذریعے کنیکٹ کریں | ✓ | ✓ |
-| AI سروسز کے لیے قابل قبول راستہ تلاش کریں | ✓ | ✓ |
+| ایسا پتہ تلاش کریں جسے AI سروسز قبول کریں | ✓ | ✓ |
 | ملک کے حساب سے مفت پراکسی ڈھونڈیں اور ان میں سے کسی کے ذریعے کنیکٹ کریں | ✓ | ✓ |
 | جانیں کہ ویب سائٹ کیوں نہیں کھل رہی | ✓ | ✓ |
 | بینک اور دوسری ایپس کو VPN سے باہر رکھیں | ✓ | ✓ |
@@ -172,17 +174,17 @@ Linux · `sha256sum 'FILE'`
 | اجنبی سرور ویب سائٹس کی جعل سازی کرے تو اسے بند کریں | ✓ | ✓ |
 | اشتہارات اور ٹریکرز روکیں | ✓ | ✓ |
 | جانیں کہ کالز اور گیمز چلتی ہیں یا نہیں | ✓ | ✓ |
-| ایسے نیٹ ورکس کے لیے سرور محفوظ رکھیں جہاں صرف منظور شدہ ویب سائٹس کھلتی ہیں | ✓ | ✓ |
+| ایسے نیٹ ورکس کے لیے چلتے ہوئے سرور اضافی رکھیں جہاں چند ہی سائٹس کھلتی ہیں | ✓ | ✓ |
 | انٹرنیٹ کے بغیر ایپ کسی اور کو دیں | ✓ | ✓ |
 | دوبارہ شروع ہونے کے بعد پھر کنیکٹ کریں | ✓ | ✓ |
 | گیم کنسول یا ٹی وی کنیکٹ کریں | ✓ | ✓ |
 | Android TV اور Google TV پر ہماری ایپ | – | ✓ |
-| سرور کے بغیر Telegram واپس چلائیں | ✓ | – |
+| VPN سرور کے بغیر Telegram دوبارہ چلائیں | ✓ | – |
 | اپنی پسند کے مطابق ملک خارج کریں | ✓ | – |
-| اپنی ویب سائٹ پر پراکسی جانچیں | ✓ | – |
+| جانچیں کہ پراکسی آپ کی مطلوبہ سائٹ کھولتی ہیں یا نہیں | ✓ | – |
 | پراکسی کی رفتار اور بلیک لسٹس دیکھیں | ✓ | – |
 
-یہ سب اور مزید، ہر کام کے لیے اپنی رہنمائی:
+ہر سہولت کی تفصیل اور اسے استعمال کرنے کی ہدایت:
 
 <details>
 <summary><b>کمپیوٹر پر VPN</b> · <b>21</b></summary>
@@ -345,7 +347,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>پراکسی کی تفصیلی جانچ</b> · <b>7</b></summary>
 
 - [اپنی بہت سی پراکسی](../proxies/own-proxies.md)<sup>EN</sup>. فروخت کنندہ کی پوری فہرست چسپاں کریں۔ پتہ ہر چند منٹ بعد بدل سکتا ہے، اور ہر براؤزر پروفائل کے لیے الگ پراکسی ہو سکتی ہے۔
-- [گمنامی](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> میں دیکھیں کہ پراکسی آپ کا اصل پتہ ویب سائٹ کو تو نہیں بتاتی۔
+- [کیا پراکسی آپ کی شناخت ظاہر کرتی ہے](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>۔ <b>Advanced mode</b> میں دیکھیں کہ پراکسی آپ کا اصل پتہ سائٹ کو بتاتی ہے یا نہیں۔
 - [جعلی سرٹیفکیٹ](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. جانچ کی گئی ویب سائٹ کا سرٹیفکیٹ بدلتے پکڑی جانے والی پراکسی ہٹا دی جاتی ہے۔
 - [سابقہ جانچ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. پچھلی جانچیں محفوظ رہتی ہیں، اس لیے پتا چلتا ہے کہ کون سی پراکسی زیادہ دیر چلتی ہے۔
 - [اوقات](../automation/schedule-cli.md)<sup>EN</sup>. ایپ آپ کے مقررہ وقت پر دوبارہ جانچتی ہے، گھر کے سرور پر بھی۔
@@ -391,7 +393,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub سے سیدھی فہرست کیوں نہ لے لیں؟</b></summary>
+<summary><b>GitHub کی تیار فہرست کے بجائے ایپ کیوں استعمال کریں؟</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies صفحہ: بیس پتے، ہر ایک کے ساتھ اس کا ملک، قسم اور جواب دینے کی رفتار" width="100%"></picture></a><br><sub>نمونے کا ڈیٹا۔</sub></p>
 
@@ -401,8 +403,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>کب</b> | فائل بننے کا وقت: چند منٹ، گھنٹے یا دن پہلے | ابھی، جب آپ <b>Find</b> دباتے ہیں |
 | <b>کہاں سے</b> | فہرست بنانے والے کے کمپیوٹر سے | آپ کے کمپیوٹر اور نیٹ ورک سے |
-| <b>کس چیز پر</b> | فہرست بنانے والے کی چنی ہوئی ویب سائٹ، اگر کوئی ہو | آپ کی لکھی ہوئی ویب سائٹ پر |
-| <b>اگر ایک بند ہو جائے</b> | آپ کے اسکرپٹ میں خرابی آئے گی | گیٹ وے اگلی پراکسی لے گا |
+| <b>کس سائٹ پر جانچی گئی</b> | فہرست بنانے والے کی چنی ہوئی ویب سائٹ، اگر کوئی ہو | آپ کی لکھی ہوئی ویب سائٹ پر |
+| <b>پراکسی جواب دینا بند کر دیتی ہے</b> | آپ کے اسکرپٹ میں خرابی آئے گی | ایپ خود اگلی پراکسی لے لیتی ہے |
 
 بہت سی مفت پراکسی چند منٹ میں بند ہو جاتی ہیں۔ ضرورت سے ذرا پہلے تلاش کریں۔
 
@@ -438,7 +440,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## خواہش کے مطابق رہنما
+## کام کے حساب سے رہنما ہدایات
 
 سمجھ نہیں آ رہا کہاں سے شروع کریں؟ [چار سوالوں کے جواب آپ کو درست صفحے تک پہنچائیں گے](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -456,7 +458,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 ## کہاں کام کرتا ہے
 
-ابھی کوئی جدول نہیں: ایک ہی ملک میں ایک ہی قسم کے نیٹ ورک کے بارے میں پانچ جواب درکار ہیں۔
+یہاں کام کرنے والے نیٹ ورکس کی جدول تب دکھائی دے گی جب ایک ملک میں ایک ہی قسم کے نیٹ ورک کے بارے میں پانچ جواب مل جائیں گے۔
 
 [اپنے نیٹ ورک کے بارے میں بتائیں](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): چار سوال، دو منٹ۔ GitHub پر آپ جو لکھتے ہیں وہ سب کے لیے ہوتا ہے۔ اگر اس سے آپ کو نقصان ہو سکتا ہے تو نہ لکھیں۔
 
@@ -511,7 +513,7 @@ flowchart LR
 
 </div>
 
-Python 3.11 یا اس کے بعد کا ورژن، مقامی ویب انٹرفیس اور Android کی اصل ایپ۔ [کوڈ کی ترتیب اور جانچ کا طریقہ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [منصوبے](../development/next.md#en)<sup>EN</sup> · [تبدیلیوں کی فہرست](../../CHANGELOG.md)
+[کوڈ کی ترتیب اور جانچ کا طریقہ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [منصوبے](../development/next.md#en)<sup>EN</sup> · [تبدیلیوں کی فہرست](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

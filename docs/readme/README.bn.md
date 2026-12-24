@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### বিনামূল্যের VPN, বিনামূল্যের প্রক্সি আর সেগুলো যাচাই করার বিনামূল্যের খোঁজ। এক অ্যাপ, অ্যাকাউন্ট লাগে না।
+### ফ্রি VPN আর ফ্রি প্রক্সি। অ্যাপটি নিজেই সেগুলো খুঁজে বের করে যাচাই করে।
 
-VPN: একটি বোতাম চাপলেই চালু সার্ভার খুঁজে পায় এবং তার মাধ্যমে পাতা খুলতে পারলে সংযোগ করে।
+মানুষ উন্মুক্ত তালিকায় বিনামূল্যের সার্ভার ও প্রক্সির ঠিকানা দেয়, কিন্তু বেশির ভাগই সাড়া দেয় না। Proxy Workbench আপনার কম্পিউটার বা ফোন থেকেই সেগুলো পরীক্ষা করে, আর এই মুহূর্তে যেগুলো কাজ করে সেগুলো রেখে দেয়।
 
-প্রক্সি: অ্যাপটি 113টি উন্মুক্ত তালিকা চেনে এবং এখন সাড়া দেয় এমন প্রক্সিগুলোই রাখে।
+<b>কোনো সাইট খুলছে না?</b> কম্পিউটারে <b>Connect</b> বা ফোনে <b>সংযোগ করুন</b> চাপুন। অ্যাপটি এমন একটি সার্ভার খুঁজে নেবে, যেটি দিয়ে সত্যিই ওয়েবপেজ খোলে, তারপর VPN চালু করবে। সার্ভারটি সাড়া দেওয়া বন্ধ করলে অ্যাপটি অন্য সার্ভারে চলে যাবে।
 
-Windows, macOS, Linux ও Android। iPhone কম্পিউটারের মাধ্যমে সংযোগ করে।
+<b>নিজের প্রোগ্রাম বা স্ক্রিপ্টের জন্য প্রক্সি দরকার?</b> সাইটের ঠিকানা লিখে <b>Find</b> চাপুন। যে প্রক্সিগুলো সাইটটি খুলতে পারে, সেগুলো পাবেন এবং এক বোতামেই কপি করতে পারবেন।
+
+Windows, macOS, Linux ও Android। iPhone কম্পিউটারের মাধ্যমে সংযোগ করে। কোনো অ্যাকাউন্ট লাগে না, সোর্স কোড উন্মুক্ত।
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E0%A6%B8%E0%A6%82%E0%A6%B8%E0%A7%8D%E0%A6%95%E0%A6%B0%E0%A6%A3&amp;color=0f9d6b" alt="সংস্করণ" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E0%A6%AC%E0%A6%BE%E0%A6%B0%20%E0%A6%A1%E0%A6%BE%E0%A6%89%E0%A6%A8%E0%A6%B2%E0%A7%8B%E0%A6%A1&amp;color=0f9d6b" alt="বার ডাউনলোড" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%B8%E0%A7%87%E0%A6%A8%E0%A7%8D%E0%A6%B8&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="লাইসেন্স" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows, macOS, Linux ও Android। iPhone কম্পিউটারের �
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android-এর জন্য ডাউনলোড"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows-এর জন্য ডাউনলোড"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac-এর ফাইল বেছে নিন"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux-এর জন্য ডাউনলোড"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="ধাপে ধাপে iPhone সংযোগ করুন"></a>
 
-<sub>ফাইলগুলোতে এখনো প্রকাশকের স্বাক্ষর নেই: [কীভাবে যাচাই করে খুলবেন](#check-the-file)।</sub>
+<sub>Windows ও Mac ফাইলটি নিয়ে সতর্ক করতে পারে, কারণ এতে এখনো প্রকাশকের স্বাক্ষর নেই: [কীভাবে যাচাই করে খুলবেন](#check-the-file)।</sub>
 
 [ব্রাউজারে চেষ্টা করুন](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [এটি কি নিরাপদ?](#know) · [যা যা করা যায়](#everything) · [নির্দেশিকা](#guides)
 
 </div>
 
-> বিনামূল্যে কেন? সার্ভারগুলো অন্যদের, প্রকল্পের নিজস্ব কোনো সার্ভার নেই। এগুলো দিয়ে পাসওয়ার্ড লিখবেন না বা ব্যাংকের সাইট খুলবেন না।
+> <b>বিনামূল্যে কেন?</b> সার্ভারগুলো অপরিচিত লোকেদের, প্রকল্পের নিজস্ব কোনো সার্ভার নেই। তাই এগুলো দিয়ে পাসওয়ার্ড লিখবেন না বা ব্যাংকের সাইট খুলবেন না।
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.bn.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="এখন চালু সার্ভার" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.bn.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="দেশ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.bn.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="প্রতি ৩ ঘণ্টায় যাচাই হয়" height="20"></a><br>
-<sub>যাচাই করা তালিকা: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.bn.html">মানচিত্রসহ হালনাগাদ পাতা</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">দেশ অনুযায়ী ফাইল</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">সার্ভার</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">প্রক্সি</a></sub>
+<sub>অথবা প্রতি তিন ঘণ্টায় যাচাই করা প্রস্তুত তালিকাটি নিন: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.bn.html">মানচিত্রসহ হালনাগাদ পাতা</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">দেশ অনুযায়ী ফাইল</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">সার্ভার</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">প্রক্সি</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows, macOS, Linux ও Android। iPhone কম্পিউটারের �
 
 <a id="free-proxies"></a>
 
-## বিনামূল্যের প্রক্সি
+## নিজের প্রোগ্রামের জন্য বিনামূল্যের প্রক্সি
 
 1. <b>Check</b> বেছে নিয়ে প্রক্সিগুলো যে সাইট খুলবে তার ঠিকানা লিখুন, অথবা ঘরটি ফাঁকা রাখুন।
 2. <b>Find</b> চাপুন এবং প্রথম প্রক্সিগুলো আসা পর্যন্ত অপেক্ষা করুন।
 3. <b>Copy</b> চাপুন এবং সেগুলো আপনার প্রোগ্রামে বসান।
 
-৪ থেকে ৫ সেকেন্ডে ২০টি চালু প্রক্সি পাওয়া গেছে; ৩.৩.৩ সংস্করণে লেগেছিল ১০ থেকে ৩১ সেকেন্ড (বাড়ির নেটওয়ার্কে আমাদের মাপ)।
+বাড়ির নেটওয়ার্কে অ্যাপটি ৪ থেকে ৫ সেকেন্ডে ২০টি চালু প্রক্সি পেয়েছে (আমাদের মাপ)।
 
 Android ফোনে: <b>আরও → বিনামূল্যের প্রক্সি → প্রক্সি খুঁজুন</b>।
 
@@ -69,11 +71,11 @@ Android ফোনে: <b>আরও → বিনামূল্যের প্�
 
 ## এটি কি নিরাপদ?
 
-| আপনি ব্যবহার করছেন | আপনার সাইট কে দেখতে পায় | কী কাজে লাগে |
+| সংযোগের উপায় | আপনার সাইট কে দেখতে পায় | কাজে লাগে |
 | --- | --- | --- |
-| <b>বিনামূল্যের, অন্যের</b><br><sub>বিনামূল্যে</sub> | এর মালিক, একজন অপরিচিত | সাইন ইন না করেই সাইট ও ভিডিও<br><b>কখনো নয়:</b> পাসওয়ার্ড ও ব্যাংক |
-| <b>আপনার প্রক্সি</b><br><sub>বিক্রেতার দাম</sub> | বিক্রেতা ও আপনার ইন্টারনেট সেবাদাতা | প্রতিদিনের কাজে<br><b>কখনো নয়:</b> HTTPS ছাড়া পাসওয়ার্ড |
-| <b>আপনার সার্ভার</b><br><sub>সার্ভার ভাড়া</sub> | শুধু হোস্টিং কোম্পানি | ইমেল ও অ্যাকাউন্ট, প্রতিদিন<br><b>কখনো নয়:</b> অচেনা লোককে এর লিংক দেওয়া |
+| <b>অপরিচিত কারও বিনামূল্যের সার্ভার বা প্রক্সি</b><br><sub>বিনামূল্যে</sub> | এর মালিক, একজন অপরিচিত | সাইন ইন না করেই সাইট ও ভিডিও<br><b>কখনো নয়:</b> পাসওয়ার্ড ও ব্যাংক |
+| <b>আপনার কেনা প্রক্সি</b><br><sub>টাকা লাগে, দাম বিক্রেতা ঠিক করেন</sub> | বিক্রেতা ও আপনার ইন্টারনেট সেবাদাতা | প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> এনক্রিপশনহীন (HTTPS ছাড়া) সাইটে পাসওয়ার্ড |
+| <b>আপনার ভাড়া নেওয়া সার্ভার</b><br><sub>টাকা লাগে, সার্ভার ভাড়া</sub> | শুধু যে কোম্পানি আপনাকে এটি ভাড়া দেয় | ইমেল, সাইটে সাইন ইন, প্রতিদিনের ব্যবহার<br><b>কখনো নয়:</b> এর চাবি অপরিচিতদের দেওয়া |
 
 আপনার ঠিকানা সব সময় লুকানো থাকে না। কম্পিউটারে <b>On, without a server</b> বা ফোনে <b>চালু, সার্ভার ছাড়া</b> লেখা থাকলে সাইটগুলো আপনার আসল ঠিকানা দেখে। [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (সব সময় আমার ঠিকানা লুকান) বেছে নিলে তা হবে না। [কে কী দেখতে পায়, পুরো বিবরণ](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +83,7 @@ Android ফোনে: <b>আরও → বিনামূল্যের প্�
 <summary><b>আর কী জানা দরকার</b></summary>
 
 - কোনো উপায়ই সব নেটওয়ার্কে কাজ করে না। অ্যাপটি কয়েকটি চেষ্টা করে, কখনো কোনোটিই কাজে আসে না।
-- আপনার জন্য কয়েকটি সাইট ছাড়া সব বন্ধ থাকলে কেউই সেখানে যেতে পারবে না, অ্যাপটিও নয়।
+- আপনার নেটওয়ার্ক যদি কয়েকটি অনুমোদিত সাইট ছাড়া আর কিছুই খুলতে না পারে, অ্যাপও হয়তো সাহায্য করতে পারবে না, অন্য কোনো অ্যাপও নয়।
 - বিনামূল্যের সার্ভার বা প্রক্সির মালিক HTTPS ছাড়া খোলা পাতা পড়তে ও বদলাতে পারেন।
 - VPN ও আটকে থাকা সাইট নিয়ে আইন দেশভেদে আলাদা।
 
@@ -94,7 +96,7 @@ Android ফোনে: <b>আরও → বিনামূল্যের প্�
 
 - GitHub এই কোড থেকে ফাইল তৈরি করে এবং তার প্রমাণে সই করে: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
 - Windows, macOS ও Linux-এ 18 000-এর বেশি স্বয়ংক্রিয় পরীক্ষা চলে। [পরীক্ষার ফল দেখুন](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- দুর্বলতা পেয়েছেন? প্রকাশ্য সমস্যায় না লিখে [গোপনে জানান](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
+- নিরাপত্তার সমস্যা পেয়েছেন? প্রকাশ্য সমস্যায় না লিখে [গোপনে জানান](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)।
 
 এর মধ্যে আছে [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), VPN চালানোর মুক্ত উৎসের প্রোগ্রাম। pip দিয়ে বা Docker-এ ইনস্টল করলে প্রথম সংযোগের সময় এটি ডাউনলোড হয়, প্রায় ২০ MB।
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | সিস্টেম | ডাউনলোড |
 | --- | --- |
 | <b>Android</b> ১০ বা নতুন (ARM64, বেশিরভাগ ফোন) | [Workbench VPN (APK) ডাউনলোড করুন](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [ধাপে ধাপে ইনস্টল করার নিয়ম](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.bn.html) · [টিভি, পুরোনো ফোন, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [কম্পিউটারও লাগবে: ধাপে ধাপে তিনটি উপায়](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <b>iPhone</b> | [কম্পিউটারের মাধ্যমে: ধাপে ধাপে তিনটি উপায়](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | <b>Windows</b> (x64, প্রায় যেকোনো কম্পিউটার) | [ইনস্টলার](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ইনস্টল না করে চালানোর ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>, Apple চিপ (M1 বা নতুন) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>, Intel প্রসেসর | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Linux · `sha256sum 'FILE'`
 
 # যা যা করতে পারে
 
-## সহজ
+## প্রধান সুবিধা
 
 | কাজ | <sub>কম্পিউটার</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | একটি বোতামেই বন্ধ সাইট খুলুন | ✓ | ✓ |
 | বিনামূল্যের তালিকা থেকে যেকোনো দেশ বেছে নিন | ✓ | ✓ |
-| গতি, ঠিকানার পরিচ্ছন্নতা ও ফাঁস পরীক্ষা করুন | ✓ | ✓ |
+| গতি, ব্লকলিস্ট এবং আপনার আসল ঠিকানা দেখা যাচ্ছে কি না পরীক্ষা করুন | ✓ | ✓ |
 | নিজের প্রক্সি দিয়ে সংযোগ করুন | ✓ | ✓ |
-| AI পরিষেবাগুলো গ্রহণ করে এমন উপায় খুঁজুন | ✓ | ✓ |
+| AI পরিষেবাগুলো গ্রহণ করে এমন ঠিকানা খুঁজুন | ✓ | ✓ |
 | দেশ অনুযায়ী বিনামূল্যের প্রক্সি খুঁজে, একটি দিয়ে সংযোগ করুন | ✓ | ✓ |
 | কেন কোনো সাইট খুলছে না, জানুন | ✓ | ✓ |
 | ব্যাংক ও অন্য অ্যাপগুলোকে VPN-এর বাইরে রাখুন | ✓ | ✓ |
@@ -162,17 +164,17 @@ Linux · `sha256sum 'FILE'`
 | সাইটের ছদ্মবেশ নেয় এমন অচেনা সার্ভার সংযোগ বিচ্ছিন্ন করুন | ✓ | ✓ |
 | বিজ্ঞাপন ও ট্র্যাকার আটকান | ✓ | ✓ |
 | কল ও গেম চলে কি না, জেনে নিন | ✓ | ✓ |
-| শুধু অনুমোদিত সাইট খোলে এমন নেটওয়ার্কের জন্য সার্ভার জমিয়ে রাখুন | ✓ | ✓ |
+| যে নেটওয়ার্কে অল্প কয়েকটি সাইট খোলে, তার জন্য চালু সার্ভার জমিয়ে রাখুন | ✓ | ✓ |
 | ইন্টারনেট ছাড়াই অ্যাপটি অন্যকে দিন | ✓ | ✓ |
 | আবার চালু হলে স্বয়ংক্রিয়ভাবে সংযোগ করুন | ✓ | ✓ |
 | গেম কনসোল বা টিভি সংযোগ করুন | ✓ | ✓ |
 | Android TV ও Google TV-তে আমাদের অ্যাপ | – | ✓ |
-| সার্ভার ছাড়াই Telegram আবার চালু করুন | ✓ | – |
+| VPN সার্ভার ছাড়াই Telegram ফিরিয়ে আনুন | ✓ | – |
 | যে দেশগুলো চান না, সেগুলো বাদ দিন | ✓ | – |
-| নিজের সাইটে প্রক্সি পরীক্ষা করুন | ✓ | – |
+| আপনার দরকারি সাইট প্রক্সি দিয়ে খোলে কি না পরীক্ষা করুন | ✓ | – |
 | প্রক্সির গতি ও কালো তালিকা দেখুন | ✓ | – |
 
-এগুলোসহ আরও সুবিধা, প্রতিটির জন্য আলাদা নির্দেশিকা:
+প্রতিটি সুবিধার বিস্তারিত, সঙ্গে তার নির্দেশিকা:
 
 <details>
 <summary><b>কম্পিউটারে VPN</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>প্রক্সি যাচাই সম্পর্কে বিস্তারিত</b> · <b>7</b></summary>
 
 - [নিজের অনেক প্রক্সি](../proxies/own-proxies.md)<sup>EN</sup>. বিক্রেতার দেওয়া পুরো তালিকাটি পেস্ট করুন। ঠিকানা কয়েক মিনিট পরপর বদলাতে পারে, আর প্রতিটি ব্রাউজার প্রোফাইলে আলাদা প্রক্সি রাখা যায়।
-- [পরিচয় গোপন রাখা](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b>-এ দেখুন কোনো প্রক্সি আপনার আসল ঠিকানা সাইটকে জানিয়ে দেয় কি না।
+- [কোনো প্রক্সি আপনার পরিচয় ফাঁস করে কি না](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>। <b>Advanced mode</b>-এ দেখুন কোনো প্রক্সি আপনার নিজের ঠিকানা সাইটকে পাঠায় কি না।
 - [জাল সনদ](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. যাচাই করা সাইটের সনদ বদলাতে গিয়ে ধরা পড়া প্রক্সি বাদ দেওয়া হয়।
 - [আগের ফল](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. আগের যাচাইগুলো থেকে যায়, তাই কোন প্রক্সিগুলো বেশিদিন টিকে থাকে তা দেখা যায়।
 - [সময় নির্ধারণ](../automation/schedule-cli.md)<sup>EN</sup>. আপনার ঠিক করা সময়ে অ্যাপটি আবার যাচাই করে, বাড়ির সার্ভারেও।
@@ -381,7 +383,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub থেকে একটি তালিকা নিলেই হয় না?</b></summary>
+<summary><b>GitHub-এর প্রস্তুত তালিকার বদলে অ্যাপ ব্যবহার করবেন কেন?</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies পাতা: বিশটি ঠিকানা, প্রতিটির দেশ, ধরন ও সাড়া দেওয়ার গতি" width="100%"></picture></a><br><sub>উদাহরণ তথ্য।</sub></p>
 
@@ -391,8 +393,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>কখন</b> | ফাইলটি তৈরির সময়: কয়েক মিনিট, ঘণ্টা বা দিন আগে | এখন, <b>Find</b> চাপার পর |
 | <b>কোথা থেকে</b> | তালিকাটি যিনি বানিয়েছেন তাঁর কম্পিউটার | আপনার কম্পিউটার ও নেটওয়ার্ক |
-| <b>কী দিয়ে</b> | তালিকা নির্মাতার বেছে নেওয়া সাইট, যদি থাকে | আপনার লেখা সাইট |
-| <b>একটি বন্ধ হয়ে যায়</b> | আপনার স্ক্রিপ্টে ত্রুটি আসে | গেটওয়ে পরেরটি ব্যবহার করে |
+| <b>কোন সাইটে যাচাই হয়েছে</b> | তালিকা নির্মাতার বেছে নেওয়া সাইট, যদি থাকে | আপনার লেখা সাইট |
+| <b>একটি প্রক্সি আর সাড়া দেয় না</b> | আপনার স্ক্রিপ্টে ত্রুটি আসে | অ্যাপ নিজেই পরেরটি নেয় |
 
 অনেক বিনামূল্যের প্রক্সি কয়েক মিনিটেই বন্ধ হয়ে যায়। দরকারের ঠিক আগে খুঁজুন।
 
@@ -424,7 +426,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## আপনার প্রয়োজন অনুযায়ী নির্দেশিকা
+## কাজ অনুযায়ী নির্দেশিকা
 
 কোথা থেকে শুরু করবেন বুঝতে পারছেন না? [চারটি প্রশ্নের উত্তর দিলে ঠিক পাতায় পৌঁছবেন](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>।
 
@@ -442,7 +444,7 @@ EN চিহ্নিত পাতাগুলো ইংরেজিতে।
 
 ## কোথায় কাজ করে
 
-এখনও তালিকা নেই: একই দেশের একই ধরনের নেটওয়ার্ক নিয়ে পাঁচটি উত্তর দরকার।
+এক দেশের একই ধরনের নেটওয়ার্ক নিয়ে পাঁচটি উত্তর পাওয়ার পর এখানে কোথায় কাজ করে তার সারণি দেখা যাবে।
 
 [আপনার অভিজ্ঞতা জানান](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): চারটি প্রশ্ন, দুই মিনিট। GitHub-এ যা লিখবেন, তা সবার জন্য প্রকাশ্য। এতে আপনার ক্ষতি হতে পারে মনে হলে লিখবেন না।
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 বা পরের সংস্করণ, স্থানীয় ওয়েব ইন্টারফেস ও নিজস্ব Android অ্যাপ। [কোডের বিন্যাস ও পরীক্ষা](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [পরিকল্পনা](../development/next.md#en)<sup>EN</sup> · [পরিবর্তনের তালিকা](../../CHANGELOG.md)
+[কোডের বিন্যাস ও পরীক্ষা](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [পরিকল্পনা](../development/next.md#en)<sup>EN</sup> · [পরিবর্তনের তালিকা](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

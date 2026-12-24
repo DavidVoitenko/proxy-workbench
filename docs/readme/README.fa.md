@@ -10,13 +10,15 @@
 
 # Proxy Workbench
 
-### VPN رایگان، پروکسی‌های رایگان و جست‌وجوی رایگانی که آن‌ها را بررسی می‌کند.<br>یک برنامه، بدون حساب کاربری.
+### VPN رایگان و پروکسی‌های رایگان.<br>یک برنامه آن‌ها را پیدا می‌کند و برایتان بررسی می‌کند.
 
-VPN: با یک دکمه سرور فعالی پیدا می‌شود و وقتی صفحه‌ها از آن باز شوند، اتصال برقرار می‌شود.
+مردم سرورها و پروکسی‌های رایگان را در فهرست‌های عمومی منتشر می‌کنند، اما بیشترشان هیچ‌وقت پاسخ نمی‌دهند. Proxy Workbench آن‌ها را مستقیم از رایانه یا گوشی شما بررسی می‌کند و فقط مواردی را نگه می‌دارد که همین حالا کار می‌کنند.
 
-پروکسی‌ها: برنامه 113 فهرست عمومی را می‌شناسد و فقط پروکسی‌هایی را نگه می‌دارد که همین حالا پاسخ می‌دهند.
+<b>سایتی باز نمی‌شود؟</b> در رایانه <b>Connect</b> و در گوشی <b>اتصال</b> را بزنید. برنامه سروری پیدا می‌کند که صفحه‌ها را واقعاً باز می‌کند و VPN را روشن می‌کند. اگر آن سرور دیگر پاسخ ندهد، برنامه به سرور دیگری وصل می‌شود.
 
-Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می‌شود.
+<b>برای برنامه یا اسکریپت خودتان پروکسی می‌خواهید؟</b> نشانی سایت را بنویسید و <b>Find</b> را بزنید. پروکسی‌هایی را می‌گیرید که آن سایت را باز می‌کنند و با یک دکمه کپی‌شان می‌کنید.
+
+Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می‌شود. بدون حساب کاربری و با کد منبع باز.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D9%86%D8%B3%D8%AE%D9%87&amp;color=0f9d6b" alt="نسخه" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D8%A8%D8%A7%D8%B1%DA%AF%DB%8C%D8%B1%DB%8C&amp;color=0f9d6b" alt="بارگیری" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D9%85%D8%AC%D9%88%D8%B2&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="مجوز" height="20"></a>
 
@@ -26,18 +28,18 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="دانلود برای Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="دانلود برای Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="انتخاب فایل برای Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="دانلود برای Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="اتصال iPhone، قدم‌به‌قدم"></a>
 
-<sub>فایل‌ها هنوز امضای ناشر ندارند: [روش بررسی و باز کردن آن‌ها](#check-the-file).</sub>
+<sub>ویندوز و مک ممکن است دربارهٔ این فایل هشدار بدهند؛ هنوز امضای ناشر را ندارد: [روش بررسی و باز کردن آن](#check-the-file).</sub>
 
 [در مرورگر امتحان کنید](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fa) · [امن است؟](#know) · [همهٔ امکانات](#everything) · [راهنماها](#guides)
 
 </div>
 
-> چرا رایگان است؟ سرورها مال دیگران‌اند و خود پروژه سروری ندارد. از راه آن‌ها رمز وارد نکنید و بانک‌تان را باز نکنید.
+> <b>چرا رایگان است؟</b> سرورها مال آدم‌های ناشناس‌اند و خود پروژه سروری ندارد. پس با آن‌ها رمز وارد نکنید و بانک‌تان را باز نکنید.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.fa.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="سرورهای فعال در حال حاضر" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.fa.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="کشورها" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.fa.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="بررسی هر ۳ ساعت" height="20"></a><br>
-<sub>فهرست بررسی‌شده: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.fa.html">صفحهٔ زنده با نقشه</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">فایل‌ها بر اساس کشور</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">سرورها</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">پروکسی‌ها</a></sub>
+<sub>یا یک فهرست آماده بردارید که هر سه ساعت بررسی می‌شود: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.fa.html">صفحهٔ زنده با نقشه</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">فایل‌ها بر اساس کشور</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">سرورها</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">پروکسی‌ها</a></sub>
 
 </div>
 
@@ -55,13 +57,13 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 <a id="free-proxies"></a>
 
-## پروکسی رایگان
+## پروکسی‌های رایگان برای برنامه‌های خودتان
 
 1. <b>Check</b> را انتخاب کنید و نشانی سایتی را بنویسید که پروکسی‌ها باید باز کنند، یا کادر را خالی بگذارید.
 2. <b>Find</b> را بزنید و صبر کنید تا چند مورد اول پیدا شوند.
 3. <b>Copy</b> را بزنید و آن‌ها را در برنامه‌تان بچسبانید.
 
-۲۰ پروکسی فعال در ۴ تا ۵ ثانیه پیدا شد؛ نسخهٔ 3.3.3 این کار را در ۱۰ تا ۳۱ ثانیه انجام می‌داد (اندازه‌گیری ما با اینترنت خانگی).
+در اینترنت خانگی، برنامه در ۴ تا ۵ ثانیه ۲۰ پروکسیِ فعال پیدا کرد (اندازه‌گیری ما).
 
 در گوشی Android: <b>بیشتر → پروکسی‌های رایگان → پیدا کردن پروکسی</b>.
 
@@ -71,11 +73,11 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 ## امن است؟
 
-| استفاده از | چه کسی سایت‌هایتان را می‌بیند | برای چه کاری |
+| روش اتصال | چه کسی سایت‌هایتان را می‌بیند | مناسب برای |
 | --- | --- | --- |
-| <b>رایگان، متعلق به دیگری</b><br><sub>رایگان</sub> | صاحبش، یک غریبه | سایت‌ها و ویدیوها بدون ورود به حساب<br><b>هرگز:</b> گذرواژه‌ها و بانکداری |
-| <b>پروکسی شما</b><br><sub>قیمت فروشنده</sub> | فروشنده و ارائه‌دهندهٔ اینترنت شما | برای استفادهٔ روزمره<br><b>هرگز:</b> گذرواژه‌ها بدون HTTPS |
-| <b>سرور شما</b><br><sub>اجارهٔ سرور</sub> | فقط شرکت میزبان | ایمیل و حساب‌ها، هر روز<br><b>هرگز:</b> دادن پیوندش به غریبه‌ها |
+| <b>سرور یا پروکسی رایگانِ یک غریبه</b><br><sub>رایگان</sub> | صاحبش، یک غریبه | سایت‌ها و ویدیوها بدون ورود به حساب<br><b>هرگز:</b> گذرواژه‌ها و بانکداری |
+| <b>پروکسی‌ای که خریده‌اید</b><br><sub>پولی، فروشنده قیمت را تعیین می‌کند</sub> | فروشنده و ارائه‌دهندهٔ اینترنت شما | استفادهٔ روزمره<br><b>هرگز:</b> گذرواژه‌ها در سایت‌های بدون رمزگذاری (HTTPS) |
+| <b>سروری که اجاره می‌کنید</b><br><sub>پولی، اجارهٔ سرور</sub> | فقط شرکتی که آن را به شما اجاره می‌دهد | ایمیل، ورود به سایت‌ها، استفادهٔ روزمره<br><b>هرگز:</b> دادن کلید آن به غریبه‌ها |
 
 آدرستان همیشه پنهان نیست. اگر روی صفحهٔ رایانه <b>On, without a server</b> یا روی صفحهٔ گوشی <b>روشن، بدون سرور</b> نوشته شده، سایت‌ها آدرس واقعی شما را می‌بینند. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (همیشه آدرسم را پنهان کنید) جلوی این وضعیت را می‌گیرد. [با جزئیات: چه کسی چه چیزی می‌بیند](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -83,7 +85,7 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 <summary><b>چه چیزهای دیگری را باید بدانید</b></summary>
 
 - هیچ راهی در همهٔ شبکه‌ها کار نمی‌کند. برنامه چند راه را امتحان می‌کند و گاهی هیچ‌کدام جواب نمی‌دهد.
-- اگر همه‌چیز جز چند سایت برایتان بسته باشد، هیچ‌کس نمی‌تواند وصل شود؛ این برنامه هم نمی‌تواند.
+- اگر شبکه‌تان فقط چند سایت تأییدشده را باز می‌کند، برنامه شاید کمکی نکند، هیچ برنامهٔ دیگری هم شاید نتواند.
 - مالک سرور یا پروکسی رایگان می‌تواند صفحه‌های بدون HTTPS را بخواند و تغییر دهد.
 - قوانین VPN و سایت‌های مسدودشده در کشورهای مختلف فرق دارند.
 
@@ -96,7 +98,7 @@ Windows، macOS، Linux و Android. iPhone از راه رایانه وصل می�
 
 - GitHub فایل‌ها را از روی این کد می‌سازد و گواهی آن را امضا می‌کند: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - بیش از 18 000 آزمون خودکار روی Windows، macOS و Linux اجرا می‌شود. [دیدن اجراها](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- ایرادی امنیتی پیدا کردید؟ [محرمانه](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) به ما بگویید، نه در یک مسئلهٔ عمومی.
+- مشکل امنیتی پیدا کردید؟ آن را [محرمانه](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new) به ما بگویید، نه در یک گزارش عمومی.
 
 درون برنامه [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) قرار دارد؛ برنامهٔ متن‌بازی که VPN را برقرار می‌کند. در نصب با pip یا Docker، هنگام نخستین اتصال، حدود ۲۰ مگابایت دانلود می‌شود.
 
@@ -132,7 +134,7 @@ Linux · `sha256sum 'FILE'`
 | سیستم | دانلود |
 | --- | --- |
 | <b>Android</b> 10 یا جدیدتر (ARM64، بیشتر گوشی‌ها) | [دانلود Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [روش نصب، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fa.html) · [تلویزیون، گوشی قدیمی، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [رایانه هم لازم است: سه روش، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <b>iPhone</b> | [با رایانه: سه روش، قدم‌به‌قدم](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | <b>Windows</b> (x64، تقریباً هر رایانه‌ای) | [نصب‌کننده](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ZIP قابل‌حمل](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>، تراشهٔ Apple (M1 و جدیدتر) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>، پردازندهٔ Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -155,15 +157,15 @@ Linux · `sha256sum 'FILE'`
 
 # همهٔ کارهایی که می‌تواند انجام دهد
 
-## ساده
+## قابلیت‌های اصلی
 
 | قابلیت | <sub>رایانه</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | باز کردن سایت‌های مسدودشده با یک دکمه | ✓ | ✓ |
 | انتخاب هر کشوری از فهرست‌های رایگان | ✓ | ✓ |
-| بررسی سرعت، پاک بودن آدرس و نشت اطلاعات | ✓ | ✓ |
+| سرعت، فهرست‌های مسدودسازی و این‌که آدرس واقعی‌تان نمایش داده می‌شود یا نه را بررسی کنید | ✓ | ✓ |
 | اتصال از راه پروکسی خودتان | ✓ | ✓ |
-| پیدا کردن راهی که سرویس‌های هوش مصنوعی بپذیرند | ✓ | ✓ |
+| آدرسی پیدا کنید که سرویس‌های هوش مصنوعی بپذیرند | ✓ | ✓ |
 | پیدا کردن پروکسی‌های رایگان بر اساس کشور و اتصال از راه یکی از آن‌ها | ✓ | ✓ |
 | فهمیدن اینکه چرا سایتی باز نمی‌شود | ✓ | ✓ |
 | نگه داشتن بانک و برنامه‌های دیگر بیرون از VPN | ✓ | ✓ |
@@ -172,17 +174,17 @@ Linux · `sha256sum 'FILE'`
 | قطع اتصال به سرور غریبه‌ای که سایت‌ها را جعل می‌کند | ✓ | ✓ |
 | مسدود کردن تبلیغات و ردیاب‌ها | ✓ | ✓ |
 | بررسی اینکه تماس‌ها و بازی‌ها وصل می‌شوند یا نه | ✓ | ✓ |
-| ذخیرهٔ سرورها برای شبکه‌هایی که فقط سایت‌های تأییدشده را باز می‌کنند | ✓ | ✓ |
+| سرورهای فعال را برای شبکه‌هایی ذخیره کنید که سایت‌های کمی در آن‌ها باز می‌شود | ✓ | ✓ |
 | دادن برنامه به دیگران بدون اینترنت | ✓ | ✓ |
 | اتصال دوباره پس از راه‌اندازی مجدد | ✓ | ✓ |
 | اتصال کنسول بازی یا تلویزیون | ✓ | ✓ |
 | برنامهٔ ما برای Android TV و Google TV | – | ✓ |
-| برگرداندن Telegram بدون سرور | ✓ | – |
+| تلگرام را بدون سرور VPN دوباره راه بیندازید | ✓ | – |
 | کنار گذاشتن کشورهایی که نمی‌خواهید | ✓ | – |
-| بررسی پروکسی‌ها در سایت خودتان | ✓ | – |
+| بررسی کنید آیا پروکسی‌ها سایت موردنیازتان را باز می‌کنند | ✓ | – |
 | دیدن سرعت پروکسی‌ها و فهرست‌های سیاه | ✓ | – |
 
-همین‌ها و قابلیت‌های بیشتر، هرکدام همراه با راهنما:
+جزئیات هر قابلیت، همراه با راهنمای آن:
 
 <details>
 <summary><b>VPN روی رایانه</b> · <b>21</b></summary>
@@ -345,7 +347,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>بررسی دقیق پروکسی‌ها</b> · <b>7</b></summary>
 
 - [پروکسی‌های متعدد خودتان](../proxies/own-proxies.md)<sup>EN</sup>. همهٔ فهرست فروشنده را جای‌گذاری کنید. آدرس ممکن است هر چند دقیقه عوض شود و برای هر نمایهٔ مرورگر می‌توانید یک پروکسی جدا داشته باشید.
-- [ناشناس‌ماندن](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. در <b>Advanced mode</b> ببینید آیا پروکسی آدرس خودتان را به سایت می‌فرستد یا نه.
+- [آیا پروکسی شما را لو می‌دهد](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. در <b>Advanced mode</b> ببینید آیا پروکسی آدرس خودتان را به سایت می‌فرستد.
 - [گواهی‌های جعلی](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. پروکسی‌ای که هنگام جایگزین‌کردن گواهی سایتِ بررسی‌شده شناسایی شود، کنار گذاشته می‌شود.
 - [سابقه](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. بررسی‌های قبلی می‌مانند تا ببینید کدام پروکسی‌ها دوام می‌آورند.
 - [برنامه‌های زمانی](../automation/schedule-cli.md)<sup>EN</sup>. برنامه در زمان‌هایی که تعیین می‌کنید، حتی روی سرور خانگی، دوباره بررسی می‌کند.
@@ -391,7 +393,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>چرا فهرستی آماده از GitHub نگیریم؟</b></summary>
+<summary><b>چرا از برنامه استفاده کنیم، نه فهرست آمادهٔ GitHub؟</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="صفحهٔ Proxies: بیست نشانی، هرکدام با کشور، نوع و سرعت پاسخ‌گویی" width="100%"></picture></a><br><sub>داده‌های نمونه.</sub></p>
 
@@ -401,8 +403,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>چه زمانی</b> | زمان ساخت فایل: چند دقیقه، چند ساعت یا چند روز پیش | همین حالا، پس از زدن <b>Find</b> |
 | <b>از کجا</b> | رایانهٔ سازندهٔ فهرست | رایانه و شبکهٔ شما |
-| <b>روی چه چیزی</b> | سایتی که سازنده انتخاب کرده، اگر انتخابی کرده باشد | سایتی که شما می‌نویسید |
-| <b>یکی از کار می‌افتد</b> | اسکریپت شما خطا می‌دهد | درگاه سرور بعدی را می‌گیرد |
+| <b>در کدام سایت بررسی شده</b> | سایتی که سازنده انتخاب کرده، اگر انتخابی کرده باشد | سایتی که شما می‌نویسید |
+| <b>پروکسی دیگر پاسخ نمی‌دهد</b> | اسکریپت شما خطا می‌دهد | برنامه خودش مورد بعدی را برمی‌دارد |
 
 بسیاری از پروکسی‌های رایگان ظرف چند دقیقه از کار می‌افتند. درست پیش از نیاز، جست‌وجو کنید.
 
@@ -438,7 +440,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## راهنماها بر اساس خواستهٔ شما
+## راهنماها بر اساس کار
 
 نمی‌دانید از کجا شروع کنید؟ [چهار پرسش شما را به صفحهٔ مناسب می‌رساند](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -456,7 +458,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 ## کجا کار می‌کند
 
-هنوز جدولی نیست: برای یک نوع شبکه در یک کشور، پنج پاسخ لازم است.
+جدول محل‌هایی که برنامه کار می‌کند، بعد از پنج پاسخ دربارهٔ یک نوع شبکه در یک کشور، اینجا نمایش داده می‌شود.
 
 [دربارهٔ شبکهٔ خودتان بگویید](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): چهار پرسش، دو دقیقه. هر چیزی که در GitHub می‌نویسید عمومی است. اگر ممکن است به شما آسیب بزند، ننویسید.
 
@@ -511,7 +513,7 @@ flowchart LR
 
 </div>
 
-Python 3.11 و نسخه‌های جدیدتر، رابط وب محلی و برنامهٔ بومی Android. [ساختار کد و روش بررسی آن](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [برنامه‌ها](../development/next.md#en)<sup>EN</sup> · [تاریخچهٔ تغییرها](../../CHANGELOG.md)
+[ساختار کد و روش بررسی آن](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [برنامه‌ها](../development/next.md#en)<sup>EN</sup> · [تاریخچهٔ تغییرها](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
