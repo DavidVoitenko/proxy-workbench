@@ -28,7 +28,7 @@ Windows, macOS, Linux와 Android를 지원해요. iPhone은 컴퓨터를 통해 
 
 <sub>Windows와 Mac에서 파일에 배포자 서명이 아직 없다는 경고가 표시될 수 있어요: [확인하고 여는 방법](#check-the-file).</sub>
 
-[브라우저에서 사용해 보기](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[브라우저에서 사용해 보기](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ko) · [안전한가요?](#know) · [모든 기능 보기](#everything) · [안내서](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

@@ -28,7 +28,7 @@ Windows, macOS, Linux e Android. Para conectar um iPhone, use um computador. Sem
 
 <sub>O Windows e o Mac podem avisar que o arquivo ainda não tem assinatura do editor: [veja como conferir e abrir](#check-the-file).</sub>
 
-[Experimente no navegador](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pt) · [É seguro?](#know) · [Tudo o que dá para fazer](#everything) · [Guias](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Experimente no navegador](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=pt) · [É seguro?](#know) · [Tudo o que dá para fazer](#everything) · [Guias](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

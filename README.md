@@ -28,7 +28,7 @@ Windows, macOS, Linux and Android. An iPhone connects through a computer. No acc
 
 <sub>Windows and Mac may warn you about the file, it has no publisher signature yet: [how to check and open it](#check-the-file).</sub>
 
-[Try it in the browser](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Is it safe?](#know) · [Everything it can do](#everything) · [Guides](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Try it in the browser](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Is it safe?](#know) · [Everything it can do](#everything) · [Guides](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 

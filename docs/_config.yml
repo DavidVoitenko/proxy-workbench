@@ -4,6 +4,8 @@ url: "https://davidvoitenko.github.io"
 baseurl: "/proxy-workbench"
 repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
 youtube_url: "https://www.youtube.com/@ProxyWorkbench"
+tiktok_url: "https://www.tiktok.com/@proxyworkbench"
+instagram_url: "https://www.instagram.com/proxyworkbench/"
 plugins:
   - jekyll-include-cache
   - jekyll-sitemap

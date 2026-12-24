@@ -28,7 +28,7 @@ Windows, macOS, Linux và Android. iPhone kết nối qua máy tính. Không c�
 
 <sub>Windows và Mac có thể cảnh báo về tệp vì tệp chưa có chữ ký của nhà phát hành: [cách kiểm tra và mở tệp](#check-the-file).</sub>
 
-[Dùng thử trên trình duyệt](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi) · [Có an toàn không?](#know) · [Tất cả tính năng](#everything) · [Hướng dẫn](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
+[Dùng thử trên trình duyệt](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi) · [Có an toàn không?](#know) · [Tất cả tính năng](#everything) · [Hướng dẫn](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>
 
