@@ -15,6 +15,7 @@ import json
 from urllib.parse import urlsplit
 
 from proxy_workbench.base import local_files as corporate_bundle
+from proxy_workbench.base.held import patiently
 
 
 MAX_PAC_BYTES = 64 * 1024
@@ -272,24 +273,27 @@ def _read_local_bytes(path: object, kind: str, *, limit: int = MAX_PAC_BYTES) ->
         raise CorporatePACError(f'{kind}_unavailable') from None
 
     try:
-        before = resolved.lstat()
-        if not stat.S_ISREG(before.st_mode):
-            raise CorporatePACError(f'local_{kind}_required')
-        if before.st_size == 0:
-            raise CorporatePACError(f'{kind}_empty')
-        if before.st_size > limit:
-            raise CorporatePACError(f'{kind}_too_large')
-        flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        with os.fdopen(os.open(resolved, flags), 'rb') as stream:
-            opened = os.fstat(stream.fileno())
-            if not os.path.samestat(before, opened):
-                raise CorporatePACError(f'{kind}_changed')
-            raw = stream.read(limit + 1)
-            after = os.fstat(stream.fileno())
-            if (len(raw) != before.st_size or after.st_size != before.st_size
-                    or before.st_mtime_ns != after.st_mtime_ns or opened.st_ctime_ns != after.st_ctime_ns
-                    or not os.path.samestat(before, resolved.lstat())):
-                raise CorporatePACError(f'{kind}_changed')
+        def _once():
+            before = resolved.lstat()
+            if not stat.S_ISREG(before.st_mode):
+                raise CorporatePACError(f'local_{kind}_required')
+            if before.st_size == 0:
+                raise CorporatePACError(f'{kind}_empty')
+            if before.st_size > limit:
+                raise CorporatePACError(f'{kind}_too_large')
+            flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+            with os.fdopen(os.open(resolved, flags), 'rb') as stream:
+                opened = os.fstat(stream.fileno())
+                if not os.path.samestat(before, opened):
+                    raise CorporatePACError(f'{kind}_changed')
+                raw = stream.read(limit + 1)
+                after = os.fstat(stream.fileno())
+                if (len(raw) != before.st_size or after.st_size != before.st_size
+                        or before.st_mtime_ns != after.st_mtime_ns or opened.st_ctime_ns != after.st_ctime_ns
+                        or not os.path.samestat(before, resolved.lstat())):
+                    raise CorporatePACError(f'{kind}_changed')
+                return raw
+        raw = patiently(_once)
     except CorporatePACError:
         raise
     except (OSError, ValueError):

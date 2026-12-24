@@ -27,6 +27,7 @@ import time
 
 from . import group_metrics, home_metrics
 from proxy_workbench.base import project_sign, route_policy
+from proxy_workbench.base.held import patiently
 
 
 SCHEMA_VERSION = 1
@@ -114,7 +115,7 @@ def _read_regular_checked(path, limit, *, private_only=False):
     if not stat.S_ISREG(path.lstat().st_mode):
         raise ValueError('not a regular file')
     flags = os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_BINARY', 0)
-    handle = os.open(path, flags)
+    handle = patiently(lambda: os.open(path, flags))
     try:
         st = os.fstat(handle)
         if not stat.S_ISREG(st.st_mode):
@@ -1092,7 +1093,7 @@ def _stage_file(target, data):
         return temporary
     except BaseException:
         try:
-            os.unlink(temporary)
+            patiently(lambda: os.unlink(temporary))
         except OSError:
             pass
         raise
@@ -1133,14 +1134,14 @@ def write_outputs(out_dir, documents, *, expected_revision=None, data_dir=None, 
         # A filesystem without hard links must fail before we move originals.
         probe = work / 'link-check'
         os.link(staged[MANIFEST_FILE], probe)
-        probe.unlink()
+        patiently(probe.unlink)
         _verify_existing_state(out_dir, documents, expected_revision)
         if prev_rev is not None:
             # Withdraw the old manifest first. Capture and check the actual
             # old files, including obsolete outputs, before publishing any.
             for name in (MANIFEST_FILE, *prev_files):
                 old = work / name
-                os.replace(out_dir / name, old)
+                patiently(lambda src=out_dir / name, dst=old: os.replace(src, dst))
                 previous[name] = old
                 if name == MANIFEST_FILE:
                     if read_manifest(work)['revision'] != prev_rev:
@@ -1169,7 +1170,11 @@ def write_outputs(out_dir, documents, *, expected_revision=None, data_dir=None, 
                 expected = manifest_bytes if name == MANIFEST_FILE else encoded[name]
                 if (os.path.samestat(staged[name].lstat(), target.lstat())
                         and _read_regular_checked(target, len(expected)) == expected):
-                    target.unlink()
+                    def _unlink_same(src=staged[name], dst=target):
+                        if not os.path.samestat(src.lstat(), dst.lstat()):
+                            raise ValueError('changed')
+                        dst.unlink()
+                    patiently(_unlink_same)
                 else:
                     conflict = True
             except FileNotFoundError:
@@ -1182,7 +1187,7 @@ def write_outputs(out_dir, documents, *, expected_revision=None, data_dir=None, 
             try:
                 # Restore without replacing a file another writer created.
                 os.link(old, out_dir / name, follow_symlinks=False)
-                old.unlink()
+                patiently(old.unlink)
             except OSError:
                 conflict = True
         if conflict:
@@ -1190,12 +1195,12 @@ def write_outputs(out_dir, documents, *, expected_revision=None, data_dir=None, 
         raise
     else:
         for old in previous.values():
-            old.unlink()
+            patiently(old.unlink)
     finally:
         for path in staged.values():
-            path.unlink(missing_ok=True)
+            patiently(lambda p=path: p.unlink(missing_ok=True))
         try:
-            work.rmdir()
+            patiently(work.rmdir)
         except OSError:
             # An incomplete rollback retains the original files for recovery.
             pass

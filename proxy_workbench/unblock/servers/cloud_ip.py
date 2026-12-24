@@ -22,6 +22,7 @@ import threading
 import time
 import uuid
 
+from proxy_workbench.base.held import BRIEF, patiently
 from .cloud_providers import CLOUDS, PREFIX, Address, Cloud, Price, Scheme, Secret, Server
 from ..nodes.model import UnblockError, host
 
@@ -218,7 +219,7 @@ class Guard:
         if self.path is None:
             return self._memory
         try:
-            data = json.loads(self.path.read_text(encoding='utf-8'))
+            data = json.loads(patiently(lambda: self.path.read_text(encoding='utf-8'), BRIEF))
             rows = data['rotations']
             if data['version'] != 1 or type(rows) is not list or not all(
                     type(row) is dict and type(row['at']) in (int, float) and type(row['done']) is bool
@@ -279,7 +280,7 @@ def _write(path, data):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(name, path)
+        patiently(lambda: os.replace(name, path), BRIEF)
     except BaseException:
         Path(name).unlink(missing_ok=True)
         raise

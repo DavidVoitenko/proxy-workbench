@@ -38,6 +38,7 @@ import unicodedata
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+from proxy_workbench.base.held import patiently
 
 
 MAX_CONF_BYTES = 16 * 1024
@@ -531,7 +532,7 @@ def read_local_conf(path):
         if before.st_size > MAX_CONF_BYTES:
             raise WireGuardProfileError('conf_too_large')
         flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
-        with os.fdopen(os.open(path, flags), 'rb') as stream:
+        with os.fdopen(patiently(lambda: os.open(path, flags)), 'rb') as stream:
             if not os.path.samestat(before, os.fstat(stream.fileno())):
                 raise WireGuardProfileError('conf_changed')
             raw = stream.read(MAX_CONF_BYTES + 1)

@@ -43,11 +43,18 @@ _FIELDS = dict(auto=(bool, type(None)), checked_at=(int, type(None)), version=st
 _EMPTY = dict(auto=None, checked_at=None, version='', notes='', code='', ready=None, failed=None, installed=None)
 
 
-def _load(path):
-    try:
+def _load(path, *, fallback=None):
+    def _read():
         if path.is_symlink() or path.stat().st_size > 128 * 1024:
+            return None
+        return path.read_text(encoding='utf-8')
+    try:
+        raw = patiently(_read)
+        if raw is None:
             return dict(_EMPTY)
-        state = json.loads(patiently(lambda: path.read_text(encoding='utf-8')))
+        state = json.loads(raw)
+    except PermissionError:
+        return dict(_EMPTY if fallback is None else fallback)
     except (OSError, ValueError, RecursionError):
         return dict(_EMPTY)
     if (not isinstance(state, dict) or state.keys() != _FIELDS.keys()
@@ -371,7 +378,7 @@ class SelfUpdate:
         while time.monotonic() < end:
             if word(self.data) == (row['version'], row['token']):
                 return True
-            now = _load(self._path)['installed']
+            now = _load(self._path, fallback=self._state)['installed']
             if now is not None and now.get('token') != row['token'] or now is None and self._path.is_file():
                 return True                 # It has given its place back by itself already.
             if child is not None and child.poll() not in (None, 0):
@@ -382,12 +389,12 @@ class SelfUpdate:
     def _give_back(self, exchange):
         """The new version did not start. The old one returns, and with it the data it can read."""
         _nothing_left_to_import(self.data)
-        row = _load(self._path)['installed'] or {}
+        row = _load(self._path, fallback=self._state)['installed'] or {}
         if exchange.restore():
             exchange.forget()
             install.list_version(self.place, row.get('before'))
             install.give_data_back(self.data, row.get('backup'))
-            self._state = _load(self._path)
+            self._state = _load(self._path, fallback=self._state)
             self._save(installed=None, failed=dict(version=exchange.version, code='does_not_start', at=int(self.clock())))
             return True
         return False

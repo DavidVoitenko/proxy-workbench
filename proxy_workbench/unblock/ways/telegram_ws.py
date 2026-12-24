@@ -34,6 +34,7 @@ import time
 from urllib.parse import unquote, urlsplit
 
 from proxy_workbench.base import tls
+from proxy_workbench.base.held import BRIEF, patiently
 from . import _aes_ctr
 from ..nodes.model import UnblockError, host as valid_host
 
@@ -426,10 +427,10 @@ class _Settings:
                 json.dump(dict(secret=secret.hex(), port=port), file)
                 file.flush()
                 os.fsync(file.fileno())
-            os.replace(temporary, self._path)
+            patiently(lambda: os.replace(temporary, self._path), BRIEF)
         except OSError:
             with suppress(OSError):
-                temporary.unlink()
+                patiently(temporary.unlink, BRIEF)
             raise UnblockError('telegram_storage_failed') from None
         self.secret, self.port = secret, port
 

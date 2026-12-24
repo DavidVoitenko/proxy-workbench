@@ -20,6 +20,7 @@ import tempfile
 import time
 
 from .profile import DesktopError, Layout, _backup_path, _unlink, sha256_file
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.i18n import tr
 
 UPDATE_MANIFEST_ENV = 'PROXY_WORKBENCH_UPDATE_MANIFEST'
@@ -507,7 +508,7 @@ def apply_update(plan, *, execute=False):
                       signed=plan.verification.signed, signature=plan.verification.signature.as_dict(),
                       previous_sha256=plan.previous_digest, backup_sha256=backup_digest)
         _write_json(pending, record)
-        os.replace(staged, plan.target)
+        patiently(lambda: os.replace(staged, plan.target))
         installed = plan.target
         _write_json(plan.receipt, dict(record, applied_at=time.time()))
     except (OSError, sqlite3.Error, UpdateError) as exc:
@@ -545,14 +546,14 @@ def rollback(plan, *, execute=False):
             shutil.copytree(plan.backup, restored, symlinks=True)
             if _backup_digest(restored) != record['backup_sha256']:
                 raise UpdateError('The restored copy does not match the backup.')
-            os.replace(current, aside)
+            patiently(lambda: os.replace(current, aside))
             try:
-                os.replace(restored, current)
-                os.replace(previous, plan.target)
+                patiently(lambda: os.replace(restored, current))
+                patiently(lambda: os.replace(previous, plan.target))
             except OSError:
                 if current.exists():
-                    os.replace(current, restored)
-                os.replace(aside, current)
+                    patiently(lambda: os.replace(current, restored))
+                patiently(lambda: os.replace(aside, current))
                 raise
     except (OSError, ValueError, sqlite3.Error, UpdateError) as exc:
         return UpdateResult(False, plan, backup=plan.backup, errors=(str(exc),))
@@ -563,7 +564,7 @@ def _restore_program(target, previous):
     if not Path(previous).is_file():
         return False
     try:
-        os.replace(Path(previous), Path(target))
+        patiently(lambda: os.replace(Path(previous), Path(target)))
     except OSError:
         return False
     return True

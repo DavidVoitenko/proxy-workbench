@@ -17,6 +17,7 @@ import time
 from typing import Protocol
 
 from proxy_workbench.base.file_vault import _durable_file, _sync_directory
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base.maintenance import exclusive_lock
 
 
@@ -302,12 +303,14 @@ class Switch:
 
     def _load(self):
         try:
-            info = self.journal.lstat()
-            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 8192
-                    or os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
-                raise ValueError
-            with self.journal.open('rb') as stream:
-                raw = stream.read(8193)
+            def _once():
+                info = self.journal.lstat()
+                if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 8192
+                        or os.name == 'posix' and (info.st_uid != os.getuid() or info.st_mode & 0o077)):
+                    raise ValueError
+                with self.journal.open('rb') as stream:
+                    return stream.read(8193)
+            raw = patiently(_once)
             body = json.loads(raw.partition(b'\n')[2])
             keys = {'version', 'platform', 'port', 'before', 'scope'}
             if type(body) is not dict or type(body.get('version')) is not int:
@@ -344,7 +347,7 @@ class Switch:
         if self._load() != record:
             raise ProxyError('invalid_recovery_journal')
         try:
-            self.journal.unlink()
+            patiently(self.journal.unlink)
             _sync_directory(self.directory)
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
@@ -431,9 +434,12 @@ class Switch:
         except ProxyError as exc:
             raw = b''
             with suppress(OSError):
-                if stat.S_ISREG(self.journal.lstat().st_mode):
-                    with self.journal.open('rb') as stream:
-                        raw = stream.read(65536)
+                def _raw():
+                    if stat.S_ISREG(self.journal.lstat().st_mode):
+                        with self.journal.open('rb') as stream:
+                            return stream.read(65536)
+                    return b''
+                raw = patiently(_raw)
             return ReleasePlan('unknown', str(exc), None, hashlib.sha256(raw).digest())
         try:
             self._plan(record)
@@ -472,7 +478,7 @@ class Switch:
         # The original settings may still be useful to the owner. Keep the last few records.
         stamp = time.strftime('%Y%m%d-%H%M%S', time.gmtime())
         try:
-            os.replace(self.journal, self.directory / f'{_ARCHIVE}{stamp}-{secrets.token_hex(3)}.json')
+            patiently(lambda: os.replace(self.journal, self.directory / f'{_ARCHIVE}{stamp}-{secrets.token_hex(3)}.json'))
             _sync_directory(self.directory)
         except OSError:
             raise ProxyError('journal_cleanup_failed') from None
@@ -523,18 +529,27 @@ class Switch:
                 changed = self._exchange(state, target)
                 if not changed:
                     raise ProxyError('settings_changed')
+                verified, read_misses = False, 0
                 while True:
                     if _ready(probe, port, allow_public) != identity:
                         raise ProxyError('gateway_changed')
                     # The probe can block. Verify the route after it completes.
-                    current = self._read()
-                    if current.scope != state.scope or current.fields != target:
-                        raise ProxyError('settings_changed')
+                    try:
+                        current = self._read()
+                        read_misses = 0
+                    except ProxyError as exc:
+                        if not verified or str(exc) != 'read_failed' or read_misses >= 2:
+                            raise
+                        read_misses += 1
+                    else:
+                        if current.scope != state.scope or current.fields != target:
+                            raise ProxyError('settings_changed')
+                        verified = True
                     if stop.is_set():
                         return
                     if check_watch is not None:
                         check_watch()
-                    if on_active is not None:
+                    if verified and on_active is not None:
                         if self._load() != record:
                             raise ProxyError('invalid_recovery_journal')
                         try:

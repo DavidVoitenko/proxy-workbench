@@ -209,6 +209,7 @@ class DeviceShare:
                 raise VpnError('share_unavailable') from None
 
     def _watch(self, stop):
+        store_misses = 0
         while not stop.wait(1):
             with self.owner._lock:
                 if stop.is_set() or self._stopping.is_set():
@@ -222,8 +223,15 @@ class DeviceShare:
                                 claim.snapshot = None
                             if now - claim.monotonic >= 60:
                                 claim.check_digest = None
-                        active = {r['grant']['id'] for r in self.owner.status()['served']}
-                        for key in set(self._ledger.sweep()) | (self._shared - active):
+                        owner_status = self.owner.status()
+                        if owner_status['store'] == 'unavailable':
+                            store_misses += 1
+                            stale = set() if store_misses <= 3 else set(self._shared)
+                        else:
+                            store_misses = 0
+                            active = {r['grant']['id'] for r in owner_status['served']}
+                            stale = self._shared - active
+                        for key in set(self._ledger.sweep()) | stale:
                             self._forget(key)
                             with suppress(VpnError):
                                 self.owner.revoke(key)
@@ -231,6 +239,8 @@ class DeviceShare:
                         # never unrelated subscriptions on the listener.
                         with suppress(VpnError):
                             self.phone.sweep()
+                    else:
+                        store_misses = 0
                     if self._close_if_idle():
                         break
                 except Exception:

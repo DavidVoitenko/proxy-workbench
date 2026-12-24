@@ -284,11 +284,17 @@ class Preview:
                 vpn_private_port.interrupt(self.desk)
                 if not permanent:
                     # Only grants still active in the authoritative store
-                    # can be offered for review after an interruption.
-                    served = self.subscriptions.status()['served']
+                    # can be offered for review after an interruption. If the
+                    # store is temporarily unreadable, fall back to in-memory
+                    # served IDs so a brief hold does not erase the restore offer.
+                    status = self.subscriptions.status()
+                    if status['store'] == 'unavailable':
+                        with self.subscriptions._lock:
+                            served_ids = [item.grant_id for item in self.subscriptions._served.values()]
+                    else:
+                        served_ids = [entry['grant']['id'] for entry in status['served']]
                     reason = self.delivery.state()['reason'] or 'network'
-                    self.restore.capture_interrupted(
-                        reason=reason, served_grant_ids=[entry['grant']['id'] for entry in served])
+                    self.restore.capture_interrupted(reason=reason, served_grant_ids=served_ids)
             finally:
                 self.share.close()
                 self.subscriptions.close()
@@ -867,7 +873,10 @@ class Preview:
                 self.subscriptions.revoke(body['id'])
                 self.share.revoke(body['id'])
                 self.restore.forget_active(body['id'])
-                if (not self.subscriptions.status()['served'] and
+                status = self.subscriptions.status()
+                if status['store'] != 'ok':
+                    self.subscriptions.stop_idle_listener()
+                elif (not status['served'] and
                         (self.share.check_status()['state'] == 'idle' or not self.subscriptions.stop_idle_listener())):
                     self.share.close()
                     self.subscriptions.close()

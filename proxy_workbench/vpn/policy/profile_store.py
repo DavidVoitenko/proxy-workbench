@@ -7,6 +7,7 @@ import json
 import secrets
 import sqlite3
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.base import file_vault
 from .. import distribution as vpn_distribution
 from ..sharing import grants as vpn_grants
@@ -125,8 +126,11 @@ def forget(preview, body):
         try:
             path = _path(preview)
             if _exists(path):
-                vpn_grants._check_file(path)
-                path.unlink()
+                def _remove():
+                    vpn_grants._check_file(path)
+                    path.unlink()
+
+                patiently(_remove)
         except (ValueError, OSError):
             raise VpnError('profile_storage') from None
     return dict(forgotten=True)

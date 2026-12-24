@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 
+from proxy_workbench.base.held import patiently
 from ..nodes.model import UnblockError
 from .jobs import blocking, code_of, job
 
@@ -228,10 +229,10 @@ class Names:
             fd, name = tempfile.mkstemp(dir=self.path.parent, prefix='.ads')
             with os.fdopen(fd, 'w', encoding='ascii', newline='\n') as stream:
                 stream.write('\n'.join(rows) + '\n')
-            os.replace(name, self.path)
+            patiently(lambda: os.replace(name, self.path))
         except OSError:
             with suppress(OSError, TypeError):
-                os.unlink(name)
+                patiently(lambda: os.unlink(name))
             raise UnblockError('storage_failed') from None
 
 

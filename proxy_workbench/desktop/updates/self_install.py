@@ -27,6 +27,7 @@ import zipfile
 from .. import host as desktop
 from . import portable_profile, self_release as release
 from proxy_workbench.base.branding import PRODUCT_NAME, PROJECT_URL
+from proxy_workbench.base.held import patiently
 from .self_release import Problem
 
 GUI, CLI, NOTE = 'proxy-workbench-gui.exe', 'proxy-workbench-cli.exe', 'portable-README.txt'
@@ -302,7 +303,7 @@ class Exchange:
             found = [name for name in names if (old / name).is_file()]
             for name in found:
                 aside = self.stage / (name + '.new')
-                aside.unlink(missing_ok=True)
+                patiently(lambda: aside.unlink(missing_ok=True))
                 if sys.platform == 'win32':         # The running program can be renamed, not replaced.
                     with suppress(FileNotFoundError):
                         _patiently(os.rename, target.with_name(name), aside)
@@ -327,7 +328,7 @@ class Exchange:
                     _patiently(os.replace, target, new)
                 _patiently(os.rename, old, target)
             else:
-                target.unlink(missing_ok=True)
+                patiently(lambda: target.unlink(missing_ok=True))
         self.done.append(back)
         _patiently(os.rename, new, target)
 
@@ -521,7 +522,7 @@ def give_data_back(data, backup):
             return
         for suffix in ('', '-wal', '-shm'):
             if (part := live.with_name(live.name + suffix)).exists():
-                os.replace(part, part.with_name(part.name + '.newer'))
+                patiently(lambda: os.replace(part, part.with_name(part.name + '.newer')))
         with closing(sqlite3.connect(Path(backup).absolute().as_uri() + '?mode=ro', uri=True)) as source, closing(
                 sqlite3.connect(live)) as target:
             source.backup(target)

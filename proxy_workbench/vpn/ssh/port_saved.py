@@ -11,7 +11,7 @@ import tempfile
 from contextlib import suppress
 from pathlib import Path
 
-from proxy_workbench.base.held import patiently
+from proxy_workbench.base.held import BRIEF, patiently
 from proxy_workbench.base.storage import backup_guard
 from . import port_check as ssh_port_check
 from ..exits import VpnError
@@ -67,11 +67,11 @@ def write_private(path, rows):
             stream.write(json.dumps(rows, sort_keys=True).encode())
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp, path)
+        patiently(lambda: os.replace(temp, path), BRIEF)
     except OSError:
         if temp:
             with suppress(OSError):
-                temp.unlink(missing_ok=True)
+                patiently(lambda: temp.unlink(missing_ok=True), BRIEF)
         raise VpnError('ssh_storage') from None
 
 

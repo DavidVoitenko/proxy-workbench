@@ -689,21 +689,26 @@ class Pace:
             if self._folder is None or not self._folder.is_dir():
                 self._folder, self._slot = Path(folder), None
 
-    def _salt(self):
-        saved = self._read().get('salt')
+    def _salt(self, saved=None):
+        saved = (self._read() if saved is None else saved).get('salt')
         return saved if type(saved) is str and saved else self._own_salt
 
-    def _read(self):
+    def _read(self, *, strict=False):
         if self._folder is not None:
-            with suppress(OSError, ValueError):
+            try:
                 saved = json.loads((self._folder / 'pace.json').read_text('utf-8'))
                 if type(saved) is dict:
                     return saved
+            except PermissionError:
+                if strict:
+                    raise
+            except (OSError, ValueError):
+                pass
         return {}
 
-    def _memory(self):
+    def _memory(self, saved=None):
         """{router: {proven, limit, rate, knee, at}} of the last week."""
-        rows, numbers = self._read().get('routers'), (int, float)
+        rows, numbers = (self._read() if saved is None else saved).get('routers'), (int, float)
         return {name: row for name, row in rows.items() if type(row) is dict
                 and all(type(row.get(key)) in numbers for key in ('proven', 'rate', 'at'))
                 and all(type(row.get(key)) in (*numbers, type(None)) for key in ('limit', 'knee'))
@@ -714,12 +719,18 @@ class Pace:
         with self._lock:
             if self._router is None or self._folder is None or not self._folder.is_dir():
                 return
-            rows = self._memory()
+            try:
+                saved = self._read(strict=True)
+            except PermissionError:
+                if os.name == 'nt':
+                    return
+                saved = {}
+            rows = self._memory(saved)
             knee = self.knee and round(self.knee, 1)
             rows[self._router] = dict(proven=self.proven, limit=self.limit and int(self.limit),
                                       rate=round(self.rate, 1), knee=knee, at=int(time.time()))
             rows = dict(sorted(rows.items(), key=lambda row: row[1]['at'])[-20:])
-            text = json.dumps(dict(salt=self._salt(), routers=rows))
+            text = json.dumps(dict(salt=self._salt(saved), routers=rows))
         temporary = self._folder / f'.pace-{secrets.token_hex(6)}'
         try:
             with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w', encoding='utf-8') as out:

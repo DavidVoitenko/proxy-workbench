@@ -30,6 +30,7 @@ import time
 from urllib.parse import urlsplit
 import uuid
 
+from proxy_workbench.base.held import patiently
 from proxy_workbench.vpn import distribution as vpn_distribution
 from ..nodes.model import Node, UnblockError, host as _host, port as _port
 
@@ -233,16 +234,16 @@ def save_plan(path, plan):
             stream.write(json.dumps(plan.to_dict(), ensure_ascii=False, indent=1).encode())
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp, path)
+        patiently(lambda: os.replace(temp, path))
     except BaseException:
         with suppress(OSError):
-            os.unlink(temp)
+            patiently(lambda: os.unlink(temp))
         raise
 
 
 def load_plan(path):
     try:
-        with open(path, 'rb') as stream:
+        with patiently(lambda: open(path, 'rb')) as stream:
             raw = stream.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise ValueError

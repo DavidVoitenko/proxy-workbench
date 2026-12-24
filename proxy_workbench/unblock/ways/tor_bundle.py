@@ -21,6 +21,7 @@ import sys
 import tarfile
 import tempfile
 
+from proxy_workbench.base.held import patiently
 from ..nodes.model import UnblockError
 from .tor_bridges import parse_many
 
@@ -110,7 +111,7 @@ def install(data, progress, routes):
             _seal(stage)
         target = root / f'tor-{VERSION}'
         shutil.rmtree(target, ignore_errors=True)
-        os.replace(stage, target)
+        patiently(lambda: os.replace(stage, target))
     except OSError:
         raise UnblockError('storage_failed') from None
     finally:

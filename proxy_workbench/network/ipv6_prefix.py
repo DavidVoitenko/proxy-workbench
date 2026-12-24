@@ -24,6 +24,7 @@ from urllib.parse import quote
 
 from . import ipv6_prefix_server as server
 from proxy_workbench.base import project_sign
+from proxy_workbench.base.held import patiently
 from proxy_workbench.unblock.nodes.model import Node, UnblockError, host as valid_host, port as valid_port
 
 
@@ -445,9 +446,9 @@ def save(plan, folder):
                 handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_BINARY', 0), 0o600)
                 with os.fdopen(handle, 'wb') as stream:
                     stream.write(text.encode('utf-8'))
-                os.replace(temporary, path)
+                patiently(lambda: os.replace(temporary, path))
             finally:
-                temporary.unlink(missing_ok=True)
+                patiently(lambda: temporary.unlink(missing_ok=True))
             result.append(path)
     except OSError:
         raise UnblockError('save_failed') from None

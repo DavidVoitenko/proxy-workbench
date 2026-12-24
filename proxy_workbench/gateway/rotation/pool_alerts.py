@@ -29,6 +29,7 @@ import sys
 import time
 
 from proxy_workbench.base import admission as core
+from proxy_workbench.base.held import patiently
 from proxy_workbench.proxies.export import events, service as exportsvc
 from . import native_alerts
 from proxy_workbench.base.maintenance import exclusive_lock
@@ -122,7 +123,7 @@ class Publication:
         path = folder / 'ranked.json'
         if not stat.S_ISREG(path.lstat().st_mode):
             raise ValueError
-        raw = path.read_bytes()
+        raw = patiently(path.read_bytes)
         # Bind the parsed bytes to the verified checksum.
         if hashlib.sha256(raw).hexdigest() != manifest['ranked.json'].get('sha256'):
             raise ValueError
@@ -225,8 +226,12 @@ def _valid_body(body):
 def load_state(path):
     if path.is_symlink():
         raise ValueError
+    def _read():
+        if path.is_symlink():
+            raise ValueError
+        return path.read_bytes()
     try:
-        raw = path.read_bytes()
+        raw = patiently(_read)
     except FileNotFoundError:
         return None
     if len(raw) > 1024 * 1024:
@@ -243,11 +248,19 @@ def save_state(path, data):
     temporary = path.with_name(path.name + '.tmp')
     if temporary.is_symlink():
         raise ValueError
-    with temporary.open('wb') as handle:
+    def _open_temp():
+        if temporary.is_symlink():
+            raise ValueError
+        return temporary.open('wb')
+    with patiently(_open_temp) as handle:
         handle.write(json.dumps(data, sort_keys=True).encode('ascii'))
         handle.flush()
         os.fsync(handle.fileno())
-    os.replace(temporary, path)
+    def _replace():
+        if path.is_symlink() or temporary.is_symlink():
+            raise ValueError
+        os.replace(temporary, path)
+    patiently(_replace)
 
 
 def _enqueue_native(items, body, at):
