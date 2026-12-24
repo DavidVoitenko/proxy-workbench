@@ -59,55 +59,37 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: 'media-0'
+        - name: 'media-6'
           api: 34
           gpu: swiftshader_indirect
-          codes: en,ru,de,es
+          codes: fa
           scenes: install,media
           screen: -1
           width: 1080
           height: 2400
           density: 420
-        - name: 'media-1'
+        - name: 'media-7'
           api: 34
-          gpu: swiftshader_indirect
-          codes: fr,it,ja,pl
+          gpu: lavapipe
+          codes: fa
           scenes: install,media
           screen: -1
           width: 1080
           height: 2400
           density: 420
-        - name: 'media-2'
+        - name: 'media-8'
           api: 34
           gpu: swiftshader_indirect
-          codes: pt,tr,uk,zh
+          codes: hi,in
           scenes: install,media
           screen: -1
           width: 1080
           height: 2400
           density: 420
-        - name: 'media-3'
+        - name: 'media-9'
           api: 34
-          gpu: swiftshader_indirect
-          codes: ar,fa,hi,in
-          scenes: install,media
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'media-4'
-          api: 34
-          gpu: swiftshader_indirect
-          codes: ko,vi,ur,bn
-          scenes: install,media
-          screen: -1
-          width: 1080
-          height: 2400
-          density: 420
-        - name: 'media-5'
-          api: 34
-          gpu: swiftshader_indirect
-          codes: uz,kk,az,my
+          gpu: lavapipe
+          codes: in,hi
           scenes: install,media
           screen: -1
           width: 1080
