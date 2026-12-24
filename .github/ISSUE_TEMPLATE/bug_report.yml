@@ -6,7 +6,9 @@ body:
     attributes:
       value: |
         Thanks for the report. It is public: please remove proxy passwords, links to servers, API keys and private addresses before posting. A site or a network does not open? [This short form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) fits better.
+        The Android app does not install? It needs Android 10 or later, see **Settings → About phone**.
         Спасибо! Сообщение увидят все: уберите пароли прокси, ссылки на серверы, ключи API и личные адреса. Программа не открывает сайты в вашей сети? Для этого есть [короткая форма](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml).
+        Приложение для Android не устанавливается? Нужен Android 10 или новее, это видно в **Настройки → О телефоне**.
   - type: textarea
     id: what
     attributes:
@@ -27,7 +29,7 @@ body:
     id: version
     attributes:
       label: App version / Версия приложения
-      placeholder: "4.0.0"
+      placeholder: "4.1.0"
     validations:
       required: true
   - type: dropdown

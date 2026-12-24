@@ -17,7 +17,7 @@ from proxy_workbench.network import system_proxy
 from proxy_workbench.unblock.ways import desync, stun
 from proxy_workbench.unblock.connection import runtime
 from proxy_workbench.unblock.service import (
-    service, auto as service_auto, connection as service_connection, truth as service_truth,
+    service, auto as service_auto, connection as service_connection, sites as service_sites, truth as service_truth,
 )
 from proxy_workbench.unblock.nodes.model import UnblockError
 from tests.unblock.service import test_unblock_auto as auto
@@ -179,14 +179,23 @@ class NeverOpenTests(auto.Case):
         return until(lambda: (found := self.view())['phase'] == 'blocked' and found['code'] and found)
 
     def test_another_wish_during_the_search(self):
+        told, look = threading.Event(), service_sites.Sites._look
+
+        def held(found, nodes, sites, options, stopped, *rest, **more):
+            until(lambda: told.is_set() or stopped())       # No server is tested before the wish, however slow the machine is.
+            return look(found, nodes, sites, options, stopped, *rest, **more)
+        self.enterContext(mock.patch.object(service_sites.Sites, '_look', held))
+        self.addCleanup(told.set)
         for name, fields in dict(start=dict(allow_public=True, hide_address=True, system_proxy=True, country=''),
                                  save_options=dict(kill_switch=True)).items():
             with self.subTest(name):
+                told.clear()
                 self.opens.clear()
                 self.service.sites.clear()
                 self.search()
                 self.opens.add('Public')
                 self.ok(name, **fields)
+                told.set()
                 self.phase('connected', 20)
                 self.assertEqual(self.opened, [])
                 self.ok('stop')

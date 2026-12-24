@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import threading
 import time
 from types import SimpleNamespace
 import unittest
@@ -731,6 +732,34 @@ class PromiseTests(Case):
         time.sleep(.3)
         self.assertEqual(self.view()['way'], 'public')
         self.assertNotIn('network', self.asked, 'no new search')     # The address of a new server is looked at anyway.
+
+    def test_a_wish_that_comes_while_a_search_in_vain_ends_is_looked_for(self):
+        """The consent was given a moment after the last step. The person must not have to press the button once more."""
+        connection, end = self.service.connection, self.service.connection.give_up
+        for hidden in (False, True):
+            with self.subTest(hidden=hidden):
+                begun, told = threading.Event(), threading.Event()
+
+                async def give_up(begun=begun, told=told):
+                    begun.set()
+                    while not told.is_set():
+                        await asyncio.sleep(.005)
+                    await end()
+                self.opens.add('Public')
+                self.service.sites.clear()
+                self.ok('save_options', allow_public=False)
+                with mock.patch.object(connection, 'give_up', give_up):
+                    self.addCleanup(told.set)
+                    self.ok('auto.start', allow_public=False, hide_address=hidden, system_proxy=True)
+                    self.assertTrue(begun.wait(20))
+                    self.ok('save_options', allow_public=True)
+                    until(lambda: self.service.auto._changed, 20)
+                    told.set()
+                    self.assertEqual(self.phase('connected', 20)['way'], 'public')
+                until(lambda: not self.ok('state')['auto']['running'])
+                self.assertNotIn('nothing_worked', self.codes(), 'nobody is told of a failure that is none')
+                self.ok('stop')
+                self.phase('stopped')
 
     def test_one_click_in_the_tray_keeps_them_too(self):
         sent = []
