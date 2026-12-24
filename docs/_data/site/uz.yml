@@ -37,6 +37,12 @@ home:
   description: "Windows, Mac, Linux va Android uchun bepul ochiq kodli ilova. Saytlarni bitta tugma bilan ochadi, bepul proksilarni topadi va tekshiradi."
   try: "Namoyishni ko‘rish"
   more: "Barcha imkoniyatlarni qidirish"
+  show:
+    note: "Bu tugma faqat ko‘rinishini ko‘rsatadi. Asli ilovada."
+    lists: "Minglab bepul manzillar. Juda kami javob beradi."
+    asked: "Sinab ko‘rilgan proksilar"
+    opened: "Sahifa ochdi"
+    kept: "Yakuniy ro‘yxatga kirdi"
   phones:
     heading: "Telefoningizda"
   shot:

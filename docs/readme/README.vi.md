@@ -2,85 +2,82 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <b>Tiếng Việt</b> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> Tiếng Việt · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <b>Tiếng Việt</b> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
 
-# Proxy Workbench
+</details>
 
-### VPN miễn phí và proxy miễn phí.<br>Ứng dụng tự tìm và kiểm tra chúng.
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/vi/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/vi/hero-dark.webp"><img src="../assets/readme/vi/hero-light.webp" alt="Trang Internet: đã kết nối, có quốc gia và nút tròn lớn" width="100%"></picture></a>
 
-Mọi người đăng máy chủ và proxy miễn phí lên các danh sách công khai, nhưng phần lớn không phản hồi. Proxy Workbench kiểm tra ngay trên máy tính hoặc điện thoại của bạn và chỉ giữ lại những máy chủ, proxy còn hoạt động.
+<h1>VPN miễn phí và proxy miễn phí</h1>
 
-**Trang web không mở được?** Nhấn **Connect** trên máy tính hoặc **Kết nối** trên điện thoại. Ứng dụng tìm máy chủ thực sự mở được trang web rồi bật VPN. Nếu máy chủ đó ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.
+**Ứng dụng tự tìm và kiểm tra chúng.**<br>Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.<br>Không cần tài khoản, mã nguồn mở.
 
-**Cần proxy cho chương trình hoặc tập lệnh của bạn?** Nhập trang web rồi nhấn **Find**. Bạn sẽ nhận được các proxy mở được trang đó và có thể sao chép chỉ bằng một nút.
-
-Windows, macOS, Linux và Android. iPhone kết nối qua máy tính. Không cần tài khoản, mã nguồn mở.
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=phi%C3%AAn%20b%E1%BA%A3n&amp;color=0f9d6b" alt="phiên bản" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&amp;color=0f9d6b" alt="lượt tải" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=gi%E1%BA%A5y%20ph%C3%A9p&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="giấy phép" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Trang Internet: đã kết nối, có quốc gia và nút tròn lớn" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Ứng dụng đã tìm thấy proxy đang hoạt động và hiển thị nút Copy" width="410"></picture></a>
-
-<sub>Ứng dụng với dữ liệu mẫu.</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Tải xuống cho Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Tải xuống cho Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Chọn tệp cho Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Tải xuống cho Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Kết nối iPhone theo từng bước"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Tải xuống cho Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Tải xuống cho Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Chọn tệp cho Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Tải xuống cho Linux" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="Kết nối iPhone theo từng bước" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Ứng dụng của chúng tôi trên Android TV và Google TV" width="16.2%"></picture></a>
 
 <sub>Windows và Mac có thể cảnh báo về tệp vì tệp chưa có chữ ký của nhà phát hành: [cách kiểm tra và mở tệp](#check-the-file).</sub>
 
-[Dùng thử trên trình duyệt](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi) · [Có an toàn không?](#know) · [Tất cả tính năng](#everything) · [Hướng dẫn](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Dùng thử trên trình duyệt](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi) · [Có an toàn không?](#know) · [Tất cả tính năng](#everything) · [Hướng dẫn](#guides)
 
 </div>
 
-> **Vì sao miễn phí?** Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua các máy chủ này.
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br>**Vì sao miễn phí?** Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua các máy chủ này.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="máy chủ đang hoạt động" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="quốc gia" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="kiểm tra mỗi 3 giờ" height="20"></a><br>
-<sub>Hoặc dùng danh sách có sẵn, được kiểm tra ba giờ một lần: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html">trang trực tiếp có bản đồ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">tệp theo quốc gia</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">máy chủ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## VPN miễn phí
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>VPN miễn phí</h2>
+
+**Trang web không mở được?** Nhấn **Connect** trên máy tính hoặc **Kết nối** trên điện thoại. Ứng dụng tìm máy chủ thực sự mở được trang web rồi bật VPN. Nếu máy chủ đó ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.vi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.vi.webp" width="210"><img src="../assets/readme/vi/vpn.webp" alt="Nhấn «Kết nối» một lần: ứng dụng tự tìm máy chủ và điện thoại được kết nối" width="100%"></picture></a></p>
 
 1. Mở ứng dụng. Trên máy tính, chọn **Internet**.
 2. Nhấn **Connect** trên máy tính hoặc **Kết nối** trên điện thoại rồi đồng ý dùng máy chủ miễn phí.
 3. Đợi đến khi máy tính hiện **You are connected** hoặc điện thoại hiện **Đã kết nối**, rồi mở trang web.
 
-[Cách kết nối theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.vi.webp"><img src="../assets/screenshots/readme/android-film.vi.webp" alt="Nhấn «Kết nối» một lần: ứng dụng tự tìm máy chủ và điện thoại được kết nối" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html"><img src="../assets/screenshots/readme/android-countries.vi.webp" alt="Workbench VPN: trang Quốc gia, các vạch biểu thị tốc độ phản hồi của từng quốc gia" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html"><img src="../assets/screenshots/readme/android-own-proxy.vi.webp" alt="Workbench VPN: trang Proxy của tôi với nút Kiểm tra và kết nối" width="31%"></a><br><sub>Cùng nút đó trên điện thoại Android.<br>Màn hình thật của phiên bản 4.1, phần tìm kiếm được rút ngắn</sub></p>
+**[Cách kết nối theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)**<br><sub>Cùng nút đó trên điện thoại Android. Màn hình thật của phiên bản 4.1, phần tìm kiếm được rút ngắn.</sub>
 
 <a id="free-proxies"></a>
 
-## Proxy miễn phí cho chương trình của bạn
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>Proxy miễn phí cho chương trình của bạn</h2>
+
+**Cần proxy cho chương trình hoặc tập lệnh của bạn?** Nhập trang web rồi nhấn **Find**. Bạn sẽ nhận được các proxy mở được trang đó và có thể sao chép chỉ bằng một nút.
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="Ứng dụng đã tìm thấy proxy đang hoạt động và hiển thị nút Copy" width="100%"></picture></a>
 
 1. Chọn **Check** rồi nhập trang web mà proxy cần mở, hoặc để trống ô này.
 2. Nhấn **Find** và đợi các proxy đầu tiên xuất hiện.
 3. Nhấn **Copy** rồi dán proxy vào ứng dụng của bạn.
 
-Với kết nối mạng tại nhà, ứng dụng tìm được 20 proxy hoạt động trong 4 đến 5 giây (đo thực tế).
+**[Cách tìm proxy theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)**<br><sub>Ứng dụng với dữ liệu mẫu.</sub>
 
-Trên điện thoại Android: **Thêm → Proxy miễn phí → Tìm proxy**.
+Với kết nối mạng tại nhà, ứng dụng tìm được 20 proxy hoạt động trong 4 đến 5 giây (đo thực tế).<br>Trên điện thoại Android: **Thêm → Proxy miễn phí → Tìm proxy**.
 
-[Cách tìm proxy theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Hoặc dùng danh sách có sẵn, được kiểm tra ba giờ một lần: [trang trực tiếp có bản đồ](https://davidvoitenko.github.io/proxy-workbench/servers.vi.html) · [tệp theo quốc gia](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [máy chủ](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [proxy](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="máy chủ đang hoạt động" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="quốc gia" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="kiểm tra mỗi 3 giờ" height="20"></a>
 
 <a id="know"></a>
 
-## Có an toàn không?
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>Có an toàn không?</h2>
 
-| Cách kết nối | Ai thấy các trang web bạn mở | Phù hợp để |
-| --- | --- | --- |
-| **Máy chủ hoặc proxy miễn phí của người lạ**<br><sub>Miễn phí</sub> | Chủ sở hữu, một người lạ | Trang web và video không cần đăng nhập<br>**Không bao giờ:** mật khẩu và ngân hàng |
-| **Proxy bạn mua**<br><sub>Có phí, người bán đặt giá</sub> | Người bán và nhà mạng của bạn | Dùng hằng ngày<br>**Không bao giờ:** mật khẩu trên trang web không mã hóa (HTTPS) |
-| **Máy chủ bạn thuê**<br><sub>Có phí thuê máy chủ</sub> | Chỉ công ty cho bạn thuê máy chủ | Email, đăng nhập trang web, dùng hằng ngày<br>**Không bao giờ:** đưa khóa truy cập cho người lạ |
+| Cách kết nối | Phù hợp để |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Máy chủ hoặc proxy miễn phí của người lạ**<br><sub>Miễn phí</sub> | Trang web và video không cần đăng nhập<br>**Không bao giờ:** mật khẩu và ngân hàng<br><sub>Ai thấy các trang web bạn mở: chủ sở hữu, một người lạ</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Proxy bạn mua**<br><sub>Có phí, người bán đặt giá</sub> | Dùng hằng ngày<br>**Không bao giờ:** mật khẩu trên trang web không mã hóa (HTTPS)<br><sub>Ai thấy các trang web bạn mở: người bán và nhà mạng của bạn</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**Máy chủ bạn thuê**<br><sub>Có phí thuê máy chủ</sub> | Email, đăng nhập trang web, dùng hằng ngày<br>**Không bao giờ:** đưa khóa truy cập cho người lạ<br><sub>Ai thấy các trang web bạn mở: chỉ công ty cho bạn thuê máy chủ</sub> |
 
 Địa chỉ của bạn không phải lúc nào cũng được ẩn. Nếu máy tính hiển thị **On, without a server** hoặc điện thoại hiển thị **Đang bật, không dùng máy chủ**, các trang web sẽ thấy địa chỉ thật của bạn. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Luôn ẩn địa chỉ của tôi) sẽ ngăn việc đó. [Xem đầy đủ ai thấy thông tin gì](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
-<summary><b>Những điều khác cần biết</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Những điều khác cần biết</b></summary>
 
 - Không có cách nào dùng được trên mọi mạng. Ứng dụng thử vài cách, đôi khi không cách nào có tác dụng.
 - Nếu mạng của bạn chỉ mở được vài trang web được phép, ứng dụng có thể không giúp được. Các ứng dụng khác cũng vậy.
@@ -91,10 +88,8 @@ Không cần tài khoản, không thu thập thống kê sử dụng hay báo c�
 
 </details>
 
-[Điều khoản sử dụng](../terms.md)<sup>EN</sup>: ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án.
-
 <details>
-<summary><b>Cách kiểm tra chúng tôi</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Cách kiểm tra chúng tôi</b></summary>
 
 - GitHub tạo các tệp từ mã nguồn này và ký xác nhận: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Hơn 19 000 bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -104,14 +99,16 @@ Có sẵn [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), chương trìn
 
 </details>
 
+[Điều khoản sử dụng](../terms.md)<sup>EN</sup>: ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án.
+
 <a id="download"></a>
 
-## Tải xuống 4.1.0
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>Tải xuống 4.1.0</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>Windows hoặc macOS cảnh báo về tệp? Cách kiểm tra và mở tệp</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows hoặc macOS cảnh báo về tệp? Cách kiểm tra và mở tệp</b></summary>
 
 Các bản dựng 4.1.0 cho Mac và Windows chưa có chữ ký của nhà phát hành, nên hệ thống sẽ cảnh báo. Trước tiên, hãy chắc chắn rằng không ai thay tệp: mã SHA-256 gồm 64 ký tự phải khớp với dòng của tệp đó trong [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS). **Đừng mở tệp** nếu không có mã kiểm tra, mã không khớp hoặc tệp lấy từ trang web bạn không biết. Mã kiểm tra khớp không xác nhận được nhà phát hành.
 
@@ -127,29 +124,28 @@ Linux · `sha256sum 'FILE'`
 
 | Hệ thống | Tải xuống |
 | --- | --- |
-| **Android** 10 trở lên (ARM64, hầu hết điện thoại) | [Tải Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Cách cài đặt theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [TV, điện thoại đời cũ, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Dùng máy tính: ba cách, hướng dẫn từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| **Windows** (x64, hầu hết máy tính) | [Trình cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Tệp ZIP dùng không cần cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| **Mac**, chip Apple (M1 trở lên) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| **Mac**, bộ xử lý Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| **Linux** (cho phép chạy tệp trong phần thuộc tính rồi mở tệp) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Mọi hệ thống có Python 3.11 trở lên | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Cài đặt](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 trở lên<br><sub>ARM64, hầu hết điện thoại</sub> | [Tải Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Cách cài đặt theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [TV, điện thoại đời cũ, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Dùng máy tính: ba cách, hướng dẫn từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, hầu hết máy tính</sub> | [Trình cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Tệp ZIP dùng không cần cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, chip Apple<br><sub>M1 trở lên</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, bộ xử lý Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>cho phép chạy tệp trong phần thuộc tính rồi mở tệp</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Mọi hệ thống có Python 3.11 trở lên | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Cài đặt](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Tất cả tệp tải xuống](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Mã nguồn](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-Có ích không? Đánh dấu sao trên [trang dự án](https://github.com/DavidVoitenko/proxy-workbench) giúp mọi người dễ tìm ứng dụng hơn. Ai cũng thấy được người đã đánh dấu sao.
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Có ích không? Đánh dấu sao trên [trang dự án](https://github.com/DavidVoitenko/proxy-workbench) giúp mọi người dễ tìm ứng dụng hơn. Ai cũng thấy được người đã đánh dấu sao.<br>Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, đừng gửi tệp. [Nếu GitHub không mở được ở đó](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, đừng gửi tệp. [Nếu GitHub không mở được ở đó](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# Tất cả tính năng
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Tất cả tính năng</h2>
 
-## Tính năng chính
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.vi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Kiểm tra tốc độ, danh sách chặn và xem địa chỉ thật của bạn có bị lộ không, Chọn quốc gia bất kỳ trong các danh sách miễn phí, Tìm địa chỉ được các dịch vụ AI chấp nhận" width="100%"></picture></a><br><sub>Dữ liệu mẫu.</sub>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tính năng chính</b>&nbsp;·&nbsp;22</summary>
 
 | Tính năng | <sub>Máy tính</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -176,10 +172,10 @@ Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, �
 | Kiểm tra proxy có mở được trang web bạn cần không | ✓ | – |
 | Xem tốc độ proxy và danh sách đen | ✓ | – |
 
-Xem chi tiết từng tính năng kèm hướng dẫn:
+</details>
 
 <details>
-<summary><b>VPN trên máy tính</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN trên máy tính</b>&nbsp;·&nbsp;21</summary>
 
 - [Một nút](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Ứng dụng tự tìm cách kết nối: không cần máy chủ, qua máy chủ miễn phí hoặc proxy miễn phí đã kiểm tra.
 - [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào trong danh sách miễn phí. Ứng dụng tìm máy chủ ở đó và kiểm tra xem các trang web có nhận đúng quốc gia đó không.
@@ -206,7 +202,7 @@ Xem chi tiết từng tính năng kèm hướng dẫn:
 </details>
 
 <details>
-<summary><b>Proxy</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b>&nbsp;·&nbsp;8</summary>
 
 - [Danh sách miễn phí](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. Nút **Find** đọc 14 danh sách đã chọn để bắt đầu nhanh. Chọn **All enabled sources** trong **More settings** để đọc toàn bộ 113. Bạn cũng có thể thêm danh sách riêng.
 - [Proxy riêng ở mọi định dạng](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Dán một dòng, bảng, tin nhắn của người bán hoặc liên kết.
@@ -220,7 +216,7 @@ Xem chi tiết từng tính năng kèm hướng dẫn:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
 - [Cùng một nút trên điện thoại](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html). Ứng dụng riêng, không cần máy tính hay tài khoản, có 24 ngôn ngữ.
 - [Quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html). Chọn quốc gia nhanh nhất hoặc bất kỳ quốc gia nào, sắp xếp danh sách và xem tối đa 20 máy chủ đang hoạt động ở mỗi quốc gia.
@@ -253,7 +249,7 @@ Xem chi tiết từng tính năng kèm hướng dẫn:
 </details>
 
 <details>
-<summary><b>iPhone, ba cách</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone, ba cách</b>&nbsp;·&nbsp;3</summary>
 
 - [Không cần proxy riêng](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Máy tính tìm máy chủ miễn phí rồi đưa cho điện thoại một danh sách. Danh sách tự cập nhật khi máy tính bật và cả hai ở cùng mạng Wi-Fi.
 - [Không cần ứng dụng](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone kết nối Internet qua máy tính của bạn bằng cùng mạng Wi-Fi.
@@ -262,7 +258,7 @@ Xem chi tiết từng tính năng kèm hướng dẫn:
 </details>
 
 <details>
-<summary><b>Dịch vụ AI</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dịch vụ AI</b>&nbsp;·&nbsp;2</summary>
 
 - [Kiểm tra thực tế](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney và Mistral: từng dịch vụ có chấp nhận địa chỉ và quốc gia của bạn không?
 - [Tìm cách kết nối](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Chọn dịch vụ bạn cần, ứng dụng sẽ tìm địa chỉ được tất cả dịch vụ đó chấp nhận.
@@ -270,7 +266,7 @@ Xem chi tiết từng tính năng kèm hướng dẫn:
 </details>
 
 <details>
-<summary><b>Mạng chỉ mở được các trang web được phép</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mạng chỉ mở được các trang web được phép</b>&nbsp;·&nbsp;2</summary>
 
 - [Kiểm tra](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Tìm hiểu mạng của bạn có thuộc loại này không. Hiện ứng dụng có dữ liệu về các trang web được phép ở ba quốc gia. Hướng dẫn chỉ cách tự kiểm tra.
 - [Máy chủ dự phòng](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html). Khi mạng còn mở, ứng dụng lưu các máy chủ đang hoạt động (tối đa 200 trên máy tính, 100 trên điện thoại) để dùng sau.
@@ -280,7 +276,7 @@ Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy
 </details>
 
 <details>
-<summary><b>Dành cho người khác</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dành cho người khác</b>&nbsp;·&nbsp;3</summary>
 
 - [Chia sẻ ứng dụng khi không có Internet](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Dùng USB, Wi-Fi hoặc mã hiển thị trên màn hình.
 - [Bảo vệ bằng mật khẩu](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. Có thể gửi kèm máy chủ đang hoạt động trong cùng một tệp được bảo vệ.
@@ -289,7 +285,7 @@ Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy
 </details>
 
 <details>
-<summary><b>Tiện lợi và riêng tư</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tiện lợi và riêng tư</b>&nbsp;·&nbsp;7</summary>
 
 - 12 ngôn ngữ trên máy tính, 24 ngôn ngữ trên điện thoại, cùng giao diện sáng và tối.
 - [Tất cả công cụ trên một trang](../program/all-tools.md)<sup>EN</sup>, có tìm kiếm theo việc bạn muốn làm.
@@ -303,12 +299,12 @@ Không ai có thể đảm bảo sẽ truy cập được từ mạng như vậy
 
 <a id="experts"></a>
 
-## Dành cho người có kinh nghiệm
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>Dành cho người có kinh nghiệm</h2>
 
 Bạn chưa cần đến phần này để bắt đầu.
 
 <details>
-<summary><b>Máy chủ của bạn, Tor và các cách khác</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Máy chủ của bạn, Tor và các cách khác</b>&nbsp;·&nbsp;11</summary>
 
 - [Kết nối máy chủ của bạn](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. Liên kết và gói đăng ký: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard và AmneziaWG.
 - [VPN riêng an toàn](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. Nên thuê máy chủ nào, ở đâu, giá bao nhiêu và sau đó cần làm gì.
@@ -325,7 +321,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>VPN chi tiết</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN chi tiết</b>&nbsp;·&nbsp;5</summary>
 
 - [Trang web bắt buộc phải mở](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Chỉ định tối đa tám trang. Ứng dụng chỉ kết nối bằng cách mở được tất cả các trang đó.
 - [Menu cạnh đồng hồ](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> trên Mac. Trên Windows, trước tiên bật **Advanced mode**, rồi chọn **How it works → The background layer → Show the system tray icon** và nhấn **Apply**.
@@ -336,7 +332,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Kiểm tra proxy chi tiết</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kiểm tra proxy chi tiết</b>&nbsp;·&nbsp;7</summary>
 
 - [Nhiều proxy của bạn](../proxies/own-proxies.md)<sup>EN</sup>. Dán toàn bộ danh sách từ nhà cung cấp. Địa chỉ có thể đổi sau vài phút, và mỗi hồ sơ trình duyệt có thể dùng một proxy riêng.
 - [Proxy có làm lộ bạn không](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Trong **Advanced mode**, xem proxy có gửi địa chỉ thật của bạn cho trang web hay không.
@@ -349,7 +345,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Một địa chỉ cho các chương trình</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Một địa chỉ cho các chương trình</b>&nbsp;·&nbsp;7</summary>
 
 - [Một địa chỉ](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` kèm tên đăng nhập và mật khẩu, nhận HTTP và SOCKS5 rồi tự chọn proxy đang hoạt động cho từng kết nối.
 - [Tự đổi proxy](../gateway/exit-rotation.md)<sup>EN</sup> khi kết nối lỗi hoặc sau vài phút, nếu bạn bật tính năng này. Khi trang web https:// từ chối kết nối, nhấn **Change now** hoặc để tập lệnh yêu cầu đổi.
@@ -362,7 +358,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Xuất dữ liệu</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Xuất dữ liệu</b>&nbsp;·&nbsp;4</summary>
 
 - [Tệp](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, danh sách cho proxychains, tệp PAC hoặc mẫu riêng của bạn.
 - [Trình duyệt chống phát hiện](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin và Kameleo.
@@ -372,7 +368,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Tự động hóa</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tự động hóa</b>&nbsp;·&nbsp;7</summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. Bắt đầu kiểm tra và đọc kết quả qua HTTP cục bộ.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Máy chủ cục bộ cho tác nhân AI. Ban đầu chỉ đọc dữ liệu, cho đến khi bạn cho phép thêm.
@@ -385,9 +381,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Vì sao nên dùng ứng dụng thay vì danh sách có sẵn trên GitHub?</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Trang Proxies: hai mươi địa chỉ, mỗi địa chỉ có quốc gia, loại proxy và thời gian phản hồi" width="100%"></picture></a><br><sub>Dữ liệu mẫu.</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Vì sao nên dùng ứng dụng thay vì danh sách có sẵn trên GitHub?</b></summary>
 
 Địa chỉ vẫn là những địa chỉ đó; ứng dụng cũng đọc được các danh sách như vậy. Điểm khác nhau là cách kiểm tra.
 
@@ -410,7 +404,7 @@ Nhiều proxy miễn phí ngừng hoạt động chỉ sau vài phút. Hãy tìm
 </details>
 
 <details>
-<summary><b>Dành cho tập lệnh của bạn</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dành cho tập lệnh của bạn</b></summary>
 
 ```sh
 # một proxy đã kiểm tra từ ứng dụng đang chạy
@@ -428,31 +422,91 @@ Hoặc nhập một địa chỉ, `127.0.0.1:8899`, rồi ứng dụng tự thay
 
 <a id="guides"></a>
 
-## Hướng dẫn theo nhu cầu
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>Hướng dẫn theo nhu cầu</h2>
 
 Chưa biết bắt đầu từ đâu? [Trả lời bốn câu hỏi để đến đúng trang](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
-Các trang có nhãn EN được viết bằng tiếng Anh.
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mở trang web</b></summary>
 
-- **Mở trang web:** [trên máy tính này](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> · [trên Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [trên iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup> · [chọn quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html) · [qua proxy của tôi](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup> · [dịch vụ AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup> · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup> · [cho toàn bộ máy tính](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup> · [cho một chương trình](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [cho TV, máy chơi game hoặc bộ định tuyến](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup> · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
-- **Proxy:** [tìm proxy miễn phí](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup> · [kết nối qua proxy](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup> · [kiểm tra danh sách](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup> · [một địa chỉ cho chương trình](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [tập lệnh, tác nhân AI, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
-- **Chia sẻ ứng dụng:** [khi không có Internet](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-- **Sự cố:** [ứng dụng không hoạt động](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.vi.html) · [trang web không mở](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [máy chủ này có tốt không?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [chỉ mở được vài trang](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html) · [chuyển sang máy tính mới](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [gỡ ứng dụng](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
-- **Dành cho người có kinh nghiệm:** [VPN riêng: nên mua gì](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [máy chủ của bạn](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [máy chủ mới](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [máy chủ đầu vào riêng](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [chia sẻ Internet của bạn](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [trên máy tính này](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
+- [trên Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html)
+- [trên iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
+- [chọn quốc gia](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.vi.html)
+- [qua proxy của tôi](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
+- [dịch vụ AI](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
+- [cho toàn bộ máy tính](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
+- [cho một chương trình](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
+- [cho TV, máy chơi game hoặc bộ định tuyến](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
 
-[Hướng dẫn sử dụng](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Tất cả tài liệu](https://davidvoitenko.github.io/proxy-workbench/guides.vi.html) · [Trang web](https://davidvoitenko.github.io/proxy-workbench/index.vi.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy</b></summary>
+
+- [tìm proxy miễn phí](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
+- [kết nối qua proxy](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
+- [kiểm tra danh sách](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
+- [một địa chỉ cho chương trình](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
+- [tập lệnh, tác nhân AI, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Chia sẻ ứng dụng</b></summary>
+
+- [khi không có Internet](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Sự cố</b></summary>
+
+- [ứng dụng không hoạt động](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.vi.html)
+- [trang web không mở](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
+- [máy chủ này có tốt không?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
+- [chỉ mở được vài trang](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.vi.html)
+- [chuyển sang máy tính mới](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
+- [gỡ ứng dụng](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Dành cho người có kinh nghiệm</b></summary>
+
+- [VPN riêng: nên mua gì](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
+- [máy chủ của bạn](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
+- [máy chủ mới](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
+- [máy chủ đầu vào riêng](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
+- [chia sẻ Internet của bạn](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+
+</details>
 
 <a id="where-it-works"></a>
 
-## Nơi ứng dụng hoạt động
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Nơi ứng dụng hoạt động</b></summary>
 
 Bảng nơi ứng dụng hoạt động sẽ xuất hiện sau khi có năm câu trả lời về cùng một loại mạng ở một quốc gia.
 
 [Cho chúng tôi biết về mạng của bạn](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): bốn câu hỏi, hai phút. Nội dung bạn viết trên GitHub được công khai. Nếu điều đó có thể gây hại cho bạn, đừng viết.
 
+</details>
+
+Các trang có nhãn EN được viết bằng tiếng Anh.
+
+[Hướng dẫn sử dụng](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Tất cả tài liệu](https://davidvoitenko.github.io/proxy-workbench/guides.vi.html) · [Trang web](https://davidvoitenko.github.io/proxy-workbench/index.vi.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## Giúp đỡ trong 5 phút
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; Giúp đỡ trong 5 phút
 
 - **1 phút.** [Bình chọn việc cần làm tiếp theo](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): nhấn mũi tên cạnh một ý tưởng.
 - **2 phút.** [Cho biết ứng dụng có hoạt động trên mạng của bạn không](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): quốc gia, loại mạng và cách có tác dụng.
@@ -463,31 +517,16 @@ Có thêm thời gian? Một [vấn đề phù hợp cho người mới](https:/
 
 Những người đã đóng góp:
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## Dành cho nhà phát triển
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; Dành cho nhà phát triển
 
 Dịch vụ Python chạy trên máy tính của bạn, có trang web, dữ liệu lưu bằng SQLite và dùng Mihomo làm VPN. Ứng dụng Android riêng biệt, viết bằng Java và dùng bộ máy Go.
+
+[Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.md#en)<sup>EN</sup> · [Nhật ký thay đổi](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Các mục nằm ở đâu</b></summary>
 
 ```mermaid
 flowchart LR
@@ -499,12 +538,6 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-[Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.md#en)<sup>EN</sup> · [Nhật ký thay đổi](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## Các mục nằm ở đâu
-
 - [`proxy_workbench`](../../proxy_workbench): Ứng dụng máy tính viết bằng Python
 - [`frontend`](../../frontend): Các trang của ứng dụng trước khi dựng
 - [`native`](../../native): Ứng dụng Android và ứng dụng Mac
@@ -515,8 +548,14 @@ flowchart LR
 - [`examples`](../../examples): Tệp mẫu để sao chép và chỉnh sửa
 - [`tests`](../../tests): Các bước kiểm tra trước mỗi phiên bản
 
+</details>
+
 <a id="license"></a>
 
-## Giấy phép
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; Giấy phép
 
 Mã nguồn chương trình: [AGPL-3.0](../../LICENSE). Toàn bộ ứng dụng Android: [GPL-3.0](../../native/android-vpn/LICENSE), có bộ máy Mihomo bên trong. [Tất cả thành phần và giấy phép](../../THIRD_PARTY_NOTICES.md) · [Tên và biểu trưng](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=phi%C3%AAn%20b%E1%BA%A3n&amp;color=0f9d6b" alt="phiên bản" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&amp;color=0f9d6b" alt="lượt tải" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=gi%E1%BA%A5y%20ph%C3%A9p&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="giấy phép" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.vi.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

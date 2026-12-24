@@ -44,6 +44,12 @@ home:
   description: "Free open-source app for Windows, Mac, Linux and Android. One button opens blocked sites, no account needed. It also finds and checks free proxies."
   try: "See the demo"
   more: "Search all functions"
+  show:
+    note: "This button only shows how it looks. The real one is in the app."
+    lists: "Thousands of free addresses. Few of them answer."
+    asked: "Proxies tried"
+    opened: "Opened a page"
+    kept: "Made the ready list"
   phones:
     heading: "On your phone"
   shot:

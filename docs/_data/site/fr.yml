@@ -40,6 +40,12 @@ home:
   description: "Application gratuite et open source pour Windows, Mac, Linux et Android. Un bouton ouvre les sites bloqués, sans compte. Elle trouve et vérifie aussi des proxys gratuits."
   try: "Voir la démo"
   more: "Voir toutes les fonctions"
+  show:
+    note: "Ce bouton montre seulement à quoi ça ressemble. Le vrai est dans l’appli."
+    lists: "Des milliers d’adresses gratuites. Peu répondent."
+    asked: "Proxys testés"
+    opened: "Page ouverte"
+    kept: "Dans la liste finale"
   phones:
     heading: "Sur votre téléphone"
   shot:

@@ -4,85 +4,82 @@
 
 <div align="center">
 
-<sub dir="ltr"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <b>العربية</b> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> العربية · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center" dir="ltr"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <b>العربية</b> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
 
-# Proxy Workbench
+</details>
 
-### VPN مجاني وبروكسيات مجانية.<br>تطبيق واحد يعثر عليها ويتحقق منها لك.
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ar/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ar/hero-dark.webp"><img src="../assets/readme/ar/hero-light.webp" alt="صفحة Internet: متصل، مع البلد والزر الدائري الكبير" width="100%"></picture></a>
 
-ينشر الناس خوادم وبروكسيات مجانية في قوائم عامة، لكن معظمها لا يستجيب. يختبرها Proxy Workbench مباشرة من الكمبيوتر أو الهاتف، ويُبقي على ما يعمل منها الآن.
+<h1>‏VPN مجاني وبروكسيات مجانية</h1>
 
-<b>موقع لا يفتح؟</b> اضغط <b>Connect</b> على الكمبيوتر أو <b>اتصال</b> على الهاتف. يعثر التطبيق على خادم يفتح الصفحات فعلًا ويشغّل VPN. وإذا توقف الخادم عن الاستجابة، ينتقل التطبيق إلى خادم آخر.
+<b>تطبيق واحد يعثر عليها ويتحقق منها لك.</b><br>‏Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.<br>بلا حساب، والمصدر مفتوح.
 
-<b>هل تحتاج إلى بروكسيات لبرنامجك أو للسكربت؟</b> اكتب عنوان الموقع واضغط <b>Find</b>. ستحصل على البروكسيات التي تفتحه، ويمكنك نسخها بضغطة واحدة.
-
-Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. بلا حساب، والمصدر مفتوح.
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&amp;color=0f9d6b" alt="الإصدار" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D8%A7%D9%84%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA&amp;color=0f9d6b" alt="التنزيلات" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="الترخيص" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="صفحة Internet: متصل، مع البلد والزر الدائري الكبير" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="عثر التطبيق على بروكسيات تعمل ويعرض زر Copy" width="410"></picture></a>
-
-<sub>التطبيق مع بيانات تجريبية.</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="تنزيل لـ Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="تنزيل لـ Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="اختر ملف Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="تنزيل لـ Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="وصّل iPhone خطوة بخطوة"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="تنزيل لـ Android" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="تنزيل لـ Windows" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="اختر ملف Mac" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="تنزيل لـ Linux" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="وصّل iPhone خطوة بخطوة" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="تطبيقنا على Android TV وGoogle TV" width="16.2%"></picture></a>
 
 <sub>قد يحذّرك Windows وMac من الملف، إذ لا يحمل توقيع الناشر بعد: [كيفية التحقق منه وفتحه](#check-the-file).</sub>
 
-[جرّبه في المتصفح](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[جرّبه في المتصفح](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides)
 
 </div>
 
-> <b>لماذا هو مجاني؟</b> الخوادم لأشخاص لا تعرفهم، والمشروع لا يملك أيًّا منها. لذلك لا تُدخل كلمات مرورك ولا تفتح حسابك المصرفي من خلالها.
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-rtl-dark.svg"><img src="../assets/readme/signs/wide-lock-rtl-light.svg" width="1200" height="26" alt=""></picture><br><b>لماذا هو مجاني؟</b> الخوادم لأشخاص لا تعرفهم، والمشروع لا يملك أيًّا منها. لذلك لا تُدخل كلمات مرورك ولا تفتح حسابك المصرفي من خلالها.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="خادمًا يعمل الآن" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="بلدًا" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="يتم التحقق كل 3 ساعات" height="20"></a><br>
-<sub>أو استخدم قائمة جاهزة يتم التحقق منها كل ثلاث ساعات: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html">صفحة مباشرة مع خريطة</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">الملفات حسب البلد</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">الخوادم</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">البروكسيات</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## VPN مجاني
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>‏VPN مجاني</h2>
+
+<b>موقع لا يفتح؟</b> اضغط <b>Connect</b> على الكمبيوتر أو <b>اتصال</b> على الهاتف. يعثر التطبيق على خادم يفتح الصفحات فعلًا ويشغّل VPN. وإذا توقف الخادم عن الاستجابة، ينتقل التطبيق إلى خادم آخر.
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ar.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ar.webp" width="210"><img src="../assets/readme/ar/vpn.webp" alt="بضغطة واحدة على «اتصال»، يعثر التطبيق على خادم بنفسه ويتصل الهاتف" width="100%"></picture></a></p>
 
 1. افتح التطبيق. على الكمبيوتر، اختر <b>Internet</b>.
 2. اضغط <b>Connect</b> على الكمبيوتر أو <b>اتصال</b> على الهاتف، ووافق على استخدام خوادم مجانية.
 3. انتظر ظهور <b>You are connected</b> على الكمبيوتر أو <b>متصل</b> على الهاتف، ثم افتح الموقع.
 
-[طريقة الاتصال خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ar.webp"><img src="../assets/screenshots/readme/android-film.ar.webp" alt="بضغطة واحدة على «اتصال»، يعثر التطبيق على خادم بنفسه ويتصل الهاتف" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html"><img src="../assets/screenshots/readme/android-countries.ar.webp" alt="Workbench VPN: صفحة البلدان، وتُظهر الأشرطة سرعة استجابة كل بلد" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html"><img src="../assets/screenshots/readme/android-own-proxy.ar.webp" alt="Workbench VPN: صفحة «خادمي أو بروكسي» مع زر «تحقق واتصل»" width="31%"></a><br><sub>الزر نفسه على هاتف Android.<br>الشاشة الحقيقية للإصدار 4.1، تم اختصار البحث</sub></p>
+<b>[طريقة الاتصال خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)</b><br><sub>الزر نفسه على هاتف Android. الشاشة الحقيقية للإصدار 4.1، تم اختصار البحث.</sub>
 
 <a id="free-proxies"></a>
 
-## بروكسيات مجانية لبرامجك
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>بروكسيات مجانية لبرامجك</h2>
+
+<b>هل تحتاج إلى بروكسيات لبرنامجك أو للسكربت؟</b> اكتب عنوان الموقع واضغط <b>Find</b>. ستحصل على البروكسيات التي تفتحه، ويمكنك نسخها بضغطة واحدة.
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="عثر التطبيق على بروكسيات تعمل ويعرض زر Copy" width="100%"></picture></a>
 
 1. اختر <b>Check</b> واكتب الموقع الذي تريد أن تفتحه البروكسيات، أو اترك الحقل فارغًا.
 2. اضغط <b>Find</b> وانتظر حتى تظهر أولى النتائج.
 3. اضغط <b>Copy</b> والصقها في برنامجك.
 
-على اتصال منزلي، عثر التطبيق على 20 بروكسيًا يعمل خلال 4 إلى 5 ثوانٍ (بحسب قياسنا).
+<b>[طريقة العثور على بروكسيات خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)</b><br><sub>التطبيق مع بيانات تجريبية.</sub>
 
-على هاتف Android: <b>المزيد → بروكسيات مجانية → ابحث عن بروكسيات</b>.
+على اتصال منزلي، عثر التطبيق على 20 بروكسيًا يعمل خلال 4 إلى 5 ثوانٍ (بحسب قياسنا).<br>على هاتف Android: <b>المزيد → بروكسيات مجانية → ابحث عن بروكسيات</b>.
 
-[طريقة العثور على بروكسيات خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أو استخدم قائمة جاهزة يتم التحقق منها كل ثلاث ساعات: [صفحة مباشرة مع خريطة](https://davidvoitenko.github.io/proxy-workbench/servers.ar.html) · [الملفات حسب البلد](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [الخوادم](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [البروكسيات](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="خادمًا يعمل الآن" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="بلدًا" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="يتم التحقق كل 3 ساعات" height="20"></a>
 
 <a id="know"></a>
 
-## هل هو آمن؟
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>هل هو آمن؟</h2>
 
-| طريقة الاتصال | من يرى المواقع التي تزورها | مناسب لـ |
-| --- | --- | --- |
-| <b>خادم أو بروكسي مجاني لشخص آخر</b><br><sub>مجاني</sub> | مالكه، شخص لا تعرفه | المواقع والفيديو من دون تسجيل الدخول<br><b>لا يصلح لـ:</b> كلمات المرور والخدمات المصرفية |
-| <b>بروكسي اشتريته</b><br><sub>مدفوع، والبائع يحدد السعر</sub> | البائع ومزوّد الإنترنت لديك | الاستخدام اليومي<br><b>لا يصلح لـ:</b> كلمات المرور على المواقع غير المشفرة (HTTPS) |
-| <b>خادم تستأجره</b><br><sub>مدفوع، مقابل استئجار الخادم</sub> | الشركة التي تستأجره لك فقط | البريد وتسجيل الدخول إلى المواقع والاستخدام اليومي<br><b>لا يصلح لـ:</b> إعطاء مفتاحه لأشخاص لا تعرفهم |
+| طريقة الاتصال | مناسب لـ |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-rtl-dark.svg"><img src="../assets/readme/signs/wide-person-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>خادم أو بروكسي مجاني لشخص آخر</b><br><sub>مجاني</sub> | المواقع والفيديو من دون تسجيل الدخول<br><b>لا يصلح لـ:</b> كلمات المرور والخدمات المصرفية<br><sub>من يرى المواقع التي تزورها: مالكه، شخص لا تعرفه</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-rtl-dark.svg"><img src="../assets/readme/signs/wide-tag-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>بروكسي اشتريته</b><br><sub>مدفوع، والبائع يحدد السعر</sub> | الاستخدام اليومي<br><b>لا يصلح لـ:</b> كلمات المرور على المواقع غير المشفرة (HTTPS)<br><sub>من يرى المواقع التي تزورها: البائع ومزوّد الإنترنت لديك</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-rtl-dark.svg"><img src="../assets/readme/signs/wide-server-rtl-light.svg" width="420" height="26" alt=""></picture><br><b>خادم تستأجره</b><br><sub>مدفوع، مقابل استئجار الخادم</sub> | البريد وتسجيل الدخول إلى المواقع والاستخدام اليومي<br><b>لا يصلح لـ:</b> إعطاء مفتاحه لأشخاص لا تعرفهم<br><sub>من يرى المواقع التي تزورها: الشركة التي تستأجره لك فقط</sub> |
 
 لا يكون عنوانك مخفيًا دائمًا. إذا ظهرت على شاشة الكمبيوتر عبارة <b>On, without a server</b>، أو على الهاتف <b>يعمل بلا خادم</b>، فسترى المواقع عنوانك الحقيقي. يمنع ذلك خيار [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (إخفاء عنواني دائمًا). [اعرف بالتفصيل من يرى ماذا](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
-<summary><b>معلومات أخرى</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>معلومات أخرى</b></summary>
 
 - لا تعمل أي طريقة على كل الشبكات. يجرب التطبيق عدة طرق، وقد لا تنجح أي منها أحيانًا.
 - إذا كانت شبكتك لا تفتح إلا بضعة مواقع مسموح بها، فقد لا يساعدك التطبيق، وكذلك أي تطبيق آخر.
@@ -93,10 +90,8 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. ب
 
 </details>
 
-[شروط الاستخدام](../terms.md)<sup>EN</sup>: التطبيق مجاني ويُقدَّم كما هو، دون أي ضمان. الخوادم ملك لأشخاص لا نعرفهم، وليست ملكًا للمشروع.
-
 <details>
-<summary><b>كيف تتحقق منا</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>كيف تتحقق منا</b></summary>
 
 - ينشئ GitHub الملفات من هذا الكود ويوقّع سجلًا بذلك: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - تُشغّل أكثر من 19 000 اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -106,14 +101,16 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. ب
 
 </details>
 
+[شروط الاستخدام](../terms.md)<sup>EN</sup>: التطبيق مجاني ويُقدَّم كما هو، دون أي ضمان. الخوادم ملك لأشخاص لا نعرفهم، وليست ملكًا للمشروع.
+
 <a id="download"></a>
 
-## تنزيل 4.1.0
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>تنزيل 4.1.0</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>هل يحذرك Windows أو macOS من الملف؟ طريقة التحقق منه وفتحه</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>هل يحذرك Windows أو macOS من الملف؟ طريقة التحقق منه وفتحه</b></summary>
 
 لا تحمل إصدارات 4.1.0 لـ Mac وWindows توقيع الناشر، لذلك يحذّر النظام منها. تحقق أولًا من أن أحدًا لم يستبدل الملف: يجب أن تطابق بصمة SHA-256 المكوّنة من 64 حرفًا السطر الخاص به في [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS). <b>لا تفتح الملف</b> إذا كانت البصمة مفقودة أو مختلفة، أو إذا كان مصدر الملف موقعًا لا تعرفه. تطابق البصمة لا يثبت هوية الناشر.
 
@@ -135,33 +132,32 @@ Linux · `sha256sum 'FILE'`
 
 | النظام | تنزيل |
 | --- | --- |
-| <b>Android</b> 10 أو أحدث (ARM64، معظم الهواتف) | [تنزيل Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [طريقة التثبيت خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) · [التلفاز، هاتف قديم، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [باستخدام الكمبيوتر: ثلاث طرق خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| <b>Windows</b> (x64، معظم أجهزة الكمبيوتر) | [أداة التثبيت](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ملف ZIP محمول](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| <b>Mac</b>، شريحة Apple (M1 والأحدث) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| <b>Mac</b>، معالج Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> (اسمح بتشغيل الملف من خصائصه، ثم افتحه) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| أي نظام يعمل عليه Python 3.11 أو أحدث | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [الإعداد](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Android</b> 10 أو أحدث<br><sub>ARM64، معظم الهواتف</sub> | [تنزيل Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [طريقة التثبيت خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) · [التلفاز، هاتف قديم، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>iPhone</b> | [باستخدام الكمبيوتر: ثلاث طرق خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Windows</b><br><sub>x64، معظم أجهزة الكمبيوتر</sub> | [أداة التثبيت](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ملف ZIP محمول](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، شريحة Apple<br><sub>M1 والأحدث</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Mac</b>، معالج Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ‏<b>Linux</b><br><sub>اسمح بتشغيل الملف من خصائصه، ثم افتحه</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; أي نظام يعمل عليه Python 3.11 أو أحدث | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [الإعداد](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 </div>
 
 [كل التنزيلات](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [الشفرة المصدرية](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-هل أفادك التطبيق؟ أضف نجمة إلى [صفحة المشروع](https://github.com/DavidVoitenko/proxy-workbench) ليسهل العثور عليه. سيرى الجميع من أضاف نجمة.
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; هل أفادك التطبيق؟ أضف نجمة إلى [صفحة المشروع](https://github.com/DavidVoitenko/proxy-workbench) ليسهل العثور عليه. سيرى الجميع من أضاف نجمة.<br>هل طلب منك أحدهم التطبيق؟ أرسل رابط هذه الصفحة، لا الملف. [إذا لم يفتح GitHub هناك](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-هل طلب منك أحدهم التطبيق؟ أرسل رابط هذه الصفحة، لا الملف. [إذا لم يفتح GitHub هناك](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# كل ما يقدمه التطبيق
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>كل ما يقدمه التطبيق</h2>
 
-## الميزات الرئيسية
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.ar.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا, اختر أي بلد من القوائم المجانية, اعثر على عنوان تقبله خدمات الذكاء الاصطناعي" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub>
 
-| الميزة | <sub>الكمبيوتر</sub> | <sub>Android</sub> |
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الميزات الرئيسية</b>&nbsp;·&nbsp;22</summary>
+
+| الميزة | <sub>الكمبيوتر</sub> | <sub>‏Android</sub> |
 | --- | :---: | :---: |
 | افتح المواقع المحجوبة بزر واحد | ✓ | ✓ |
 | اختر أي بلد من القوائم المجانية | ✓ | ✓ |
@@ -186,10 +182,10 @@ Linux · `sha256sum 'FILE'`
 | تحقق مما إذا كانت البروكسيات تفتح الموقع الذي تحتاج إليه | ✓ | – |
 | اطّلع على سرعة البروكسيات وقوائم الحظر | ✓ | – |
 
-شرح مفصل لكل ميزة مع دليلها:
+</details>
 
 <details>
-<summary><b>VPN على الكمبيوتر</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏VPN على الكمبيوتر</b>&nbsp;·&nbsp;21</summary>
 
 - [زر واحد](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. يبحث التطبيق بنفسه عن طريقة: من دون خادم، أو عبر خوادم مجانية، أو بروكسيات مجانية مفحوصة.
 - [البلد](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html). الأسرع أو أي بلد من القوائم المجانية: يبحث التطبيق عن خادم هناك ويتحقق من أن المواقع ترى فعلًا ذلك البلد.
@@ -209,18 +205,18 @@ Linux · `sha256sum 'FILE'`
 - [ابقَ غير متصل إذا انقطع الاتصال](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>. الميزة متوقفة في البداية. عندها تنتظر المواقع في المتصفح اتصال VPN بدلًا من الفتح من دونه. لاستخدامها مع كل التطبيقات، فعّل أيضًا <b>Entire computer</b>.
 - [إشعار عند انقطاع الاتصال](../vpn/internet-connection.md)<sup>EN</sup>، حتى عندما تكون الصفحة مغلقة.
 - [إعادة الاتصال بعد إعادة التشغيل](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> عند تحديد <b>Connect when the computer starts</b>. إذا كان خيار <b>Entire computer</b> مفعّلًا، فاضغط <b>Connect</b> بنفسك، إذ يطلب النظام الإذن في كل مرة.
-- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. تعود الرسائل للعمل من دون خادم ومن دون حساب في أي مكان.
+- ‏[Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>. تعود الرسائل للعمل من دون خادم ومن دون حساب في أي مكان.
 - [سبب تعذّر فتح موقع](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. اكتب العنوان لتعرف السبب بكلمات واضحة وتحصل على زر قد يساعدك.
 - [إضافة المتصفح](https://davidvoitenko.github.io/proxy-workbench/start/extension.html)<sup>EN</sup>. زر واحد لـ Chrome أو Edge أو Brave أو Opera أو Firefox عندما يتعذّر تثبيت البرامج. يوجد أرشيف ZIP جاهز على موقع المشروع، ولم توفره متاجر المتصفحات بعد.
 
 </details>
 
 <details>
-<summary><b>البروكسيات</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>البروكسيات</b>&nbsp;·&nbsp;8</summary>
 
 - [قوائم مجانية](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. يقرأ زر <b>Find</b> 14 قوائم مختارة للبدء بسرعة. حدّد <b>All enabled sources</b> ضمن <b>More settings</b> ليقرأ كل 113. ويمكنك إضافة قوائمك أيضًا.
 - [بروكسياتك بأي صيغة](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. ألصق سطرًا أو جدولًا أو رسالة من البائع أو رابطًا.
-- [VPN عبر بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. لا يتصل التطبيق إلا عندما تفتح المواقع التي تحددها عبر البروكسي.
+- ‏[VPN عبر بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. لا يتصل التطبيق إلا عندما تفتح المواقع التي تحددها عبر البروكسي.
 - [اختبارات على مواقعك](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>. طلبات فعلية تكررها كما تشاء، مع الرد الذي تتوقعه.
 - [زمن الاستجابة](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> لكل بروكسي يعمل، عند كل عملية بحث.
 - [البلد](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup> بعد تنزيل قاعدة بيانات البلدان مجانًا مرة واحدة من صفحة <b>Sources</b>.
@@ -230,7 +226,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏Android</b>&nbsp;·&nbsp;27</summary>
 
 - [الزر نفسه على الهاتف](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). تطبيقنا الخاص، من دون كمبيوتر أو حساب، ومتاح بـ 24 لغة.
 - [البلدان](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html). اختر أسرع بلد أو أي بلد، ورتّب البلدان، مع ما يصل إلى 20 خادمًا يعمل في كل بلد.
@@ -257,13 +253,13 @@ Linux · `sha256sum 'FILE'`
 - [تطبيق لا يلفت الانتباه](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). غيّر الأيقونة والاسم، واقفل التطبيق ببصمة الهاتف أو رمزه، مع خيار «محو كل شيء».
 - [النقل إلى هاتف آخر](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html). انقل خوادمك ونجومك وإعداداتك برمز واحد.
 - [زر في الإعدادات السريعة](../phone/phone-extras.md)<sup>EN</sup>. لمسة واحدة لتشغيل VPN أو إيقافه.
-- [Android TV وGoogle TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد.
+- ‏[Android TV وGoogle TV](../phone/other-devices.md#android-tv)<sup>EN</sup>. التطبيق نفسه، مع جهاز التحكم عن بُعد.
 - [شارك التطبيق مع شخص قريب](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. انقله من هاتف إلى آخر حتى من دون إنترنت.
 
 </details>
 
 <details>
-<summary><b>iPhone بثلاث طرق</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>‏iPhone بثلاث طرق</b>&nbsp;·&nbsp;3</summary>
 
 - [من دون أي شيء خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. يعثر الكمبيوتر على خوادم مجانية ويعطي الهاتف قائمة. تتجدد القائمة تلقائيًا ما دام الكمبيوتر يعمل وكان كلاهما على شبكة Wi-Fi نفسها.
 - [من دون أي تطبيق](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. يتصل iPhone بالإنترنت عبر الكمبيوتر من خلال شبكة Wi-Fi نفسها.
@@ -272,7 +268,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>خدمات الذكاء الاصطناعي</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خدمات الذكاء الاصطناعي</b>&nbsp;·&nbsp;2</summary>
 
 - [تحقق فعلي](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT وClaude وGemini وCopilot وGrok وPerplexity وDeepSeek وMidjourney وMistral: هل تقبل كل خدمة عنوانك وبلدك؟
 - [اعثر على طريقة واتصل](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. حدّد الخدمات التي تحتاجها، وسيبحث التطبيق عن عنوان تقبله جميعها.
@@ -280,7 +276,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>شبكات لا تفتح إلا المواقع المسموح بها</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>شبكات لا تفتح إلا المواقع المسموح بها</b>&nbsp;·&nbsp;2</summary>
 
 - [تحقق](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). اعرف ما إذا كانت شبكتك من هذا النوع. يعرف التطبيق حاليًا المواقع المسموح بها في ثلاثة بلدان. يشرح الدليل طريقة التحقق يدويًا.
 - [الاحتياط](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html). ما دامت الشبكة مفتوحة، يحفظ التطبيق الخوادم المتاحة لاستخدامها لاحقًا، حتى 200 على الكمبيوتر و100 على الهاتف.
@@ -290,7 +286,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>للآخرين</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>للآخرين</b>&nbsp;·&nbsp;3</summary>
 
 - [انقل التطبيق من دون إنترنت](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. على ذاكرة USB أو عبر Wi-Fi أو باستخدام رموز على الشاشة.
 - [محمي بكلمة مرور](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. يمكن نقل الخوادم التي تعمل مع التطبيق في ملف واحد محمي.
@@ -299,7 +295,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>الراحة والخصوصية</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الراحة والخصوصية</b>&nbsp;·&nbsp;7</summary>
 
 - 12 لغة على الكمبيوتر و24 على الهاتف، مع سمة داكنة وأخرى فاتحة.
 - [كل الأدوات في صفحة واحدة](../program/all-tools.md)<sup>EN</sup>، مع بحث عمّا تريد فعله.
@@ -313,21 +309,21 @@ Linux · `sha256sum 'FILE'`
 
 <a id="experts"></a>
 
-## لذوي الخبرة
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>لذوي الخبرة</h2>
 
 لا تحتاج إلى هذا لتبدأ.
 
 <details>
-<summary><b>خادمك الخاص وTor وطرق أخرى</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>خادمك الخاص وTor وطرق أخرى</b>&nbsp;·&nbsp;11</summary>
 
 - [اتصل بخادمك الخاص](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. روابط واشتراكات: VLESS وVMess وTrojan وShadowsocks وHysteria 2 وTUIC وAnyTLS وWireGuard وAmneziaWG.
-- [VPN آمن خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. أي خادم تستأجر وأين وكم تكلفته وما الخطوة التالية.
+- ‏[VPN آمن خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. أي خادم تستأجر وأين وكم تكلفته وما الخطوة التالية.
 - [خادم جديد دفعة واحدة](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>. استأجر خادمًا بنظام Debian أو Ubuntu. يعرض التطبيق كل تغيير ثم يضبطه.
 - [شارك اتصالك بالإنترنت](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>. يتصل شخص تعرفه بالإنترنت عبر كمبيوترك، بحد يومي تحدده.
 - [خادم دخول خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>. سبع خطوات، ويُختبر العنوان قبل أن تدفع للمزيد.
-- [Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. على الكمبيوتر ينزله التطبيق بعد أن توافق (19–34 ميغابايت)، وهو داخل التطبيق على Android. مع جسور للشبكات التي تحظر Tor.
-- [Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> على الكمبيوتر وAndroid، بعد موافقتك على شروط Cloudflare.
-- [Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. يعمل مع برنامج Psiphon لسطر الأوامر وملف إعداداته الذي تحضره بنفسك.
+- ‏[Tor](../vpn/tor-and-warp.md)<sup>EN</sup>. على الكمبيوتر ينزله التطبيق بعد أن توافق (19–34 ميغابايت)، وهو داخل التطبيق على Android. مع جسور للشبكات التي تحظر Tor.
+- ‏[Cloudflare WARP](../vpn/tor-and-warp.md)<sup>EN</sup> على الكمبيوتر وAndroid، بعد موافقتك على شروط Cloudflare.
+- ‏[Psiphon](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. يعمل مع برنامج Psiphon لسطر الأوامر وملف إعداداته الذي تحضره بنفسك.
 - [عندما لا يمر أي شيء آخر](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. نفق عبر DNS أو خادم للمكالمات (TURN).
 - [ساعد الغرباء على الوصول إلى Tor](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. يمرر كمبيوترك حركة مرور مشفرة في الأوقات التي تختارها.
 - [أخبرنا بما يعمل مع مزود الخدمة لديك](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. نص بلا بيانات شخصية، تقرؤه قبل نشره.
@@ -335,18 +331,18 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>تفاصيل VPN</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تفاصيل VPN</b>&nbsp;·&nbsp;5</summary>
 
 - [مواقع يجب أن تفتح](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. حدّد ما يصل إلى ثمانية مواقع، ولن يتصل التطبيق إلا عبر طريقة تفتحها كلها.
 - [القائمة بجانب الساعة](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> على Mac. في Windows، فعّل أولًا <b>Advanced mode</b>، ثم <b>How it works → The background layer → Show the system tray icon</b>، واضغط <b>Apply</b>.
 - [موقع من دون خادم](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>. يرسل التطبيق اسم الموقع على أجزاء، فتفلت بعض عمليات الحظر منه.
-- [DNS مشفّر](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. يطلب التطبيق عناوين المواقع عبر قناة محمية. وإذا لم يصله رد هناك، يسأل شبكتك كما كان يفعل من قبل.
+- ‏[DNS مشفّر](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. يطلب التطبيق عناوين المواقع عبر قناة محمية. وإذا لم يصله رد هناك، يسأل شبكتك كما كان يفعل من قبل.
 - [عنوان آخر](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#open)<sup>EN</sup>. خذ خادمًا آخر أو احصل على عنوان جديد للمودم أو بروكسي الهاتف المحمول أو الخادم السحابي الخاص بك.
 
 </details>
 
 <details>
-<summary><b>فحص البروكسيات بالتفصيل</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>فحص البروكسيات بالتفصيل</b>&nbsp;·&nbsp;7</summary>
 
 - [بروكسياتك الكثيرة](../proxies/own-proxies.md)<sup>EN</sup>. الصق القائمة كاملة من البائع. قد يتغير العنوان كل بضع دقائق، ويمكن أن يكون لكل ملف شخصي في المتصفح بروكسي خاص به.
 - [هل يكشف البروكسي عنوانك](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. اعرف في <b>Advanced mode</b> ما إذا كان البروكسي يرسل عنوانك إلى الموقع.
@@ -359,7 +355,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>عنوان واحد لبرامجك</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>عنوان واحد لبرامجك</b>&nbsp;·&nbsp;7</summary>
 
 - [عنوان واحد](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>، `127.0.0.1:8899` مع اسم مستخدم وكلمة مرور، يقبل HTTP وSOCKS5 ويضع بروكسيًا يعمل خلف كل اتصال.
 - [تغيير تلقائي](../gateway/exit-rotation.md)<sup>EN</sup> عند انقطاع الاتصال أو كل بضع دقائق بعد تفعيله. إذا رفض موقع https:// الاتصال، اضغط <b>Change now</b> أو اجعل النص البرمجي يطلب ذلك.
@@ -372,22 +368,22 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>تصدير</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>تصدير</b>&nbsp;·&nbsp;4</summary>
 
 - [الملفات](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT وCSV وJSON وقائمة لـ proxychains وملف PAC أو نمطك الخاص.
 - [متصفحات مكافحة التتبع](../gateway/antidetect.md)<sup>EN</sup>. AdsPower وDolphin Anty وGoLogin وMultilogin وOcto Browser وUndetectable وIncogniton وMoreLogin وKameleo.
-- [Clash وsing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. ملفات إعداد جاهزة لهذين التطبيقين.
+- ‏[Clash وsing-box](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. ملفات إعداد جاهزة لهذين التطبيقين.
 - [نطاق IPv6 خاص بك](../gateway/ipv6-prefix.md)<sup>EN</sup>. يحوّل خادم مستأجر واحد إلى بروكسي بعنوان جديد لكل اتصال.
 
 </details>
 
 <details>
-<summary><b>الأتمتة</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>الأتمتة</b>&nbsp;·&nbsp;7</summary>
 
-- [API](../automation/api.md)<sup>EN</sup>. ابدأ الفحوص واقرأ النتائج عبر HTTP محلي.
-- [MCP](../automation/mcp-status.md)<sup>EN</sup>. خادم محلي لوكلاء الذكاء الاصطناعي. يقرأ فقط إلى أن تسمح له بالمزيد.
-- [n8n](../automation/n8n.md)<sup>EN</sup>. عقد المجتمع `n8n-nodes-proxy-workbench`.
-- [Docker](../automation/docker.md)<sup>EN</sup>. الفحوص وAPI والبوابة على خادم أو NAS.
+- ‏[API](../automation/api.md)<sup>EN</sup>. ابدأ الفحوص واقرأ النتائج عبر HTTP محلي.
+- ‏[MCP](../automation/mcp-status.md)<sup>EN</sup>. خادم محلي لوكلاء الذكاء الاصطناعي. يقرأ فقط إلى أن تسمح له بالمزيد.
+- ‏[n8n](../automation/n8n.md)<sup>EN</sup>. عقد المجتمع `n8n-nodes-proxy-workbench`.
+- ‏[Docker](../automation/docker.md)<sup>EN</sup>. الفحوص وAPI والبوابة على خادم أو NAS.
 - [خادم Linux بلا شاشة](../vpn/linux-server.md)<sup>EN</sup>. VPN للخادم كله عبر SSH، مع التشغيل عند بدء النظام.
 - [إضافة للمتصفح](../automation/browser-extension.md)<sup>EN</sup> لـ Chrome وFirefox. تتوفر أيضًا ملفات جاهزة لـ [Home Assistant](../automation/home-assistant.md)<sup>EN</sup> و[Grafana](../gateway/group-metrics.md)<sup>EN</sup> و[Crawlee](../automation/crawlee.md)<sup>EN</sup>.
 - [سطر الأوامر](../program/guide.md)<sup>EN</sup>. يعمل كل شيء تقريبًا في الطرفية: `proxy-workbench --help` مع حزمة Python، و`proxy-workbench-cli --help` مع مثبت Windows.
@@ -395,9 +391,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>لماذا تستخدم التطبيق بدلًا من قائمة جاهزة من GitHub؟</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="صفحة Proxies: عشرون عنوانًا، مع بلد كل منها ونوعه وسرعة استجابته" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>لماذا تستخدم التطبيق بدلًا من قائمة جاهزة من GitHub؟</b></summary>
 
 العناوين هي نفسها، والتطبيق يقرأ هذه القوائم أيضًا. الاختلاف في طريقة التحقق.
 
@@ -420,7 +414,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>لبرنامجك النصي</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>لبرنامجك النصي</b></summary>
 
 <div dir="ltr">
 
@@ -442,31 +436,91 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## أدلة حسب المهمة
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>أدلة حسب المهمة</h2>
 
 لا تعرف من أين تبدأ؟ [تقودك أربعة أسئلة إلى الصفحة المناسبة](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
-الصفحات التي تحمل العلامة EN مكتوبة بالإنجليزية.
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>افتح المواقع</b></summary>
 
-- افتح المواقع: <b>[على هذا الكمبيوتر](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup></b> · [على Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) · [على iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup> · [اختر بلدًا](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html) · [عبر بروكسيك](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup> · [خدمات الذكاء الاصطناعي](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup> · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup> · [للكمبيوتر كله](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup> · [برنامج واحد](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [تلفاز أو جهاز ألعاب أو راوتر](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup> · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
-- البروكسيات: <b>[اعثر على بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup></b> · [اتصل عبرها](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup> · [افحص قائمة](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup> · [عنوان واحد لبرنامج](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [نصوص برمجية ووكلاء ذكاء اصطناعي وn8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
-- أعطِ التطبيق لشخص ما: <b>[دون إنترنت](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup></b>
-- مشكلة: <b>[التطبيق لا يعمل](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ar.html)</b> · [موقع لا يفتح](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [هل هذا الخادم جيد؟](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [لا تفتح إلا مواقع قليلة](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html) · [الانتقال إلى كمبيوتر جديد](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [إزالة التطبيق](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
-- لذوي الخبرة: <b>[VPN خاص بك، وما الذي تشتريه](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup></b> · [خادمك الخاص](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [خادم جديد](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [خادم دخول خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [شارك اتصالك بالإنترنت](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [على هذا الكمبيوتر](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
+- [على Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html)
+- [على iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
+- [اختر بلدًا](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ar.html)
+- [عبر بروكسيك](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
+- [خدمات الذكاء الاصطناعي](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
+- [للكمبيوتر كله](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
+- [برنامج واحد](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
+- [تلفاز أو جهاز ألعاب أو راوتر](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
 
-[دليل المستخدم](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [كل المستندات](https://davidvoitenko.github.io/proxy-workbench/guides.ar.html) · [الموقع](https://davidvoitenko.github.io/proxy-workbench/index.ar.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>البروكسيات</b></summary>
+
+- [اعثر على بروكسيات مجانية](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
+- [اتصل عبرها](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
+- [افحص قائمة](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
+- [عنوان واحد لبرنامج](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
+- [نصوص برمجية ووكلاء ذكاء اصطناعي وn8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>أعطِ التطبيق لشخص ما</b></summary>
+
+- [دون إنترنت](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>مشكلة</b></summary>
+
+- [التطبيق لا يعمل](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ar.html)
+- [موقع لا يفتح](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
+- [هل هذا الخادم جيد؟](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
+- [لا تفتح إلا مواقع قليلة](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ar.html)
+- [الانتقال إلى كمبيوتر جديد](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
+- [إزالة التطبيق](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>لذوي الخبرة</b></summary>
+
+- [VPN خاص بك، وما الذي تشتريه](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
+- [خادمك الخاص](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
+- [خادم جديد](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
+- [خادم دخول خاص بك](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
+- [شارك اتصالك بالإنترنت](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+
+</details>
 
 <a id="where-it-works"></a>
 
-## أين يعمل
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>أين يعمل</b></summary>
 
 سيظهر هنا جدول بالمواقع التي يعمل فيها التطبيق بعد جمع خمس إجابات عن نوع واحد من الشبكات في بلد واحد.
 
 [أخبرنا عن شبكتك](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): أربعة أسئلة في دقيقتين. ما تكتبه على GitHub متاح للجميع. إذا كان ذلك قد يضرك، فلا تكتبه.
 
+</details>
+
+الصفحات التي تحمل العلامة EN مكتوبة بالإنجليزية.
+
+[دليل المستخدم](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [كل المستندات](https://davidvoitenko.github.io/proxy-workbench/guides.ar.html) · [الموقع](https://davidvoitenko.github.io/proxy-workbench/index.ar.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## ساعد في 5 دقائق
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; ساعد في 5 دقائق
 
 - <b>دقيقة واحدة.</b> [صوّت لما ينبغي إنجازه لاحقًا](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): اضغط السهم بجانب الفكرة.
 - <b>دقيقتان.</b> [أخبرنا إن كان يعمل على شبكتك](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): البلد ونوع الشبكة وما الذي نفع.
@@ -477,31 +531,16 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 لقد ساهموا:
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## للمطورين
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; للمطورين
 
 خدمة Python على كمبيوترك، بصفحة ويب وبيانات في SQLite، وتستخدم Mihomo لـVPN. تطبيق Android منفصل، بلغة Java ومحرك بلغة Go.
+
+[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.md#en)<sup>EN</sup> · [سجل التغييرات](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ما مكان كل شيء</b></summary>
 
 <div dir="ltr">
 
@@ -517,26 +556,26 @@ flowchart LR
 
 </div>
 
-[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.md#en)<sup>EN</sup> · [سجل التغييرات](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## ما مكان كل شيء
-
 - [`proxy_workbench`](../../proxy_workbench): تطبيق الكمبيوتر المكتوب بـPython
 - [`frontend`](../../frontend): صفحات التطبيق قبل بنائها
 - [`native`](../../native): تطبيق Android وتطبيق Mac
 - [`docs`](..): الأدلة والموقع وهذه الترجمات
 - [`extensions`](../../extensions): إضافة المتصفح ذات الزر الواحد لـChromium وFirefox
 - [`packaging`](../../packaging): طريقة إعداد ملفات التنزيل والعرض التوضيحي وهذه الصفحة
-- [`integrations`](../../integrations): n8n وHome Assistant وGrafana والمتصفحات وغيرها
+- [`integrations`](../../integrations): ‏n8n وHome Assistant وGrafana والمتصفحات وغيرها
 - [`examples`](../../examples): ملفات لنسخها وتعديلها
 - [`tests`](../../tests): ما يُشغّل قبل كل إصدار
 
+</details>
+
 <a id="license"></a>
 
-## الترخيص
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; الترخيص
 
 كود البرنامج: [AGPL-3.0](../../LICENSE). تطبيق Android كاملًا: [GPL-3.0](../../native/android-vpn/LICENSE)، ويتضمن محرك Mihomo. [كل المكونات وتراخيصها](../../THIRD_PARTY_NOTICES.md) · [الاسم والشعار](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&amp;color=0f9d6b" alt="الإصدار" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D8%A7%D9%84%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA&amp;color=0f9d6b" alt="التنزيلات" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="الترخيص" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.ar.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
 
 </div>

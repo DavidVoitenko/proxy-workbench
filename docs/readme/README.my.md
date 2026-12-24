@@ -2,85 +2,82 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <b>မြန်မာ</b></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> မြန်မာ · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <b>မြန်မာ</b></p>
 
-# Proxy Workbench
+</details>
 
-### အခမဲ့ VPN နဲ့ အခမဲ့ ပရောက်စီတွေ။ အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/my/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/my/hero-dark.webp"><img src="../assets/readme/my/hero-light.webp" alt="Internet စာမျက်နှာတွင် ချိတ်ဆက်ထားပြီး နိုင်ငံနှင့် ခလုတ်ဝိုင်းကြီးကို ပြထားသည်" width="100%"></picture></a>
 
-လူတွေက အခမဲ့ဆာဗာနဲ့ ပရောက်စီတွေကို အများသုံးစာရင်းတွေမှာ မျှဝေကြပေမယ့် အများစုက တုံ့ပြန်မှုမရှိပါဘူး။ Proxy Workbench က သင့်ကွန်ပျူတာ ဒါမှမဟုတ် ဖုန်းကနေ တိုက်ရိုက်စမ်းသပ်ပြီး အခုအလုပ်လုပ်တာတွေကိုပဲ သိမ်းထားပါတယ်။
+<h1>အခမဲ့ VPN နဲ့ အခမဲ့ ပရောက်စီတွေ</h1>
 
-<b>ဝဘ်ဆိုက် ဖွင့်မရဘူးလား။</b> ကွန်ပျူတာမှာ <b>Connect</b>၊ ဖုန်းမှာ <b>ချိတ်ဆက်ရန်</b> ကိုနှိပ်ပါ။ အက်ပ်က ဝဘ်စာမျက်နှာတွေ တကယ်ဖွင့်ပေးနိုင်တဲ့ ဆာဗာကိုရှာပြီး VPN ကို ဖွင့်ပေးပါတယ်။ အဲဒီဆာဗာက တုံ့ပြန်မှုမရှိတော့ရင် နောက်တစ်ခုကို ပြောင်းပေးပါတယ်။
+<b>အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။</b><br>Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone ကတော့ ကွန်ပျူတာကတစ်ဆင့် ချိတ်ဆက်ရပါတယ်။<br>အကောင့်မလိုပါဘူး၊ ဆော့ဖ်ဝဲကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။
 
-<b>ကိုယ့်ပရိုဂရမ် ဒါမှမဟုတ် စခရစ်အတွက် ပရောက်စီလိုပါသလား။</b> ဝဘ်ဆိုက်ကို ရိုက်ထည့်ပြီး <b>Find</b> ကိုနှိပ်ပါ။ အဲဒီဆိုက်ကို ဖွင့်ပေးနိုင်တဲ့ ပရောက်စီတွေကို ရပြီး ခလုတ်တစ်ချက်နှိပ်ရုံနဲ့ ကူးယူနိုင်ပါတယ်။
-
-Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone ကတော့ ကွန်ပျူတာကတစ်ဆင့် ချိတ်ဆက်ရပါတယ်။ အကောင့်မလိုပါဘူး၊ ဆော့ဖ်ဝဲကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E1%80%97%E1%80%AC%E1%80%B8%E1%80%9B%E1%80%BE%E1%80%84%E1%80%BA%E1%80%B8&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E1%80%92%E1%80%B1%E1%80%AB%E1%80%84%E1%80%BA%E1%80%B8%E1%80%9C%E1%80%AF%E1%80%92%E1%80%BA%E1%80%A1%E1%80%80%E1%80%BC%E1%80%AD%E1%80%99%E1%80%BA%E1%80%9B%E1%80%B1&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E1%80%9C%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%85%E1%80%84%E1%80%BA&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet စာမျက်နှာတွင် ချိတ်ဆက်ထားပြီး နိုင်ငံနှင့် ခလုတ်ဝိုင်းကြီးကို ပြထားသည်" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="အက်ပ်က အလုပ်လုပ်သော ပရောက်စီများကို ရှာတွေ့ပြီး Copy ခလုတ်ကို ပြထားသည်" width="410"></picture></a>
-
-<sub>နမူနာဒေတာပါသော အက်ပ်။</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac အတွက် ဖိုင်ရွေးရန်"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone ချိတ်ဆက်နည်း အဆင့်ဆင့်"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac အတွက် ဖိုင်ရွေးရန်" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone ချိတ်ဆက်နည်း အဆင့်ဆင့်" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV နှင့် Google TV အတွက် ကျွန်ုပ်တို့၏ အက်ပ်" width="16.2%"></picture></a>
 
 <sub>Windows နဲ့ Mac က ဖိုင်အကြောင်း သတိပေးနိုင်ပါတယ်၊ ဖိုင်မှာ ထုတ်ဝေသူရဲ့ လက်မှတ် မရှိသေးပါ: [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file).</sub>
 
-[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides)
 
 </div>
 
-> <b>ဘာကြောင့် အခမဲ့လဲ။</b> ဆာဗာတွေကို တခြားသူတွေက ပိုင်ဆိုင်လည်ပတ်ကြပြီး ပရောဂျက်မှာ ကိုယ်ပိုင်ဆာဗာမရှိပါဘူး။ ဒါကြောင့် ဒီဆာဗာတွေကတစ်ဆင့် စကားဝှက်မထည့်ပါနဲ့၊ ဘဏ်ဝဘ်ဆိုက်လည်း မဖွင့်ပါနဲ့။
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br><b>ဘာကြောင့် အခမဲ့လဲ။</b> ဆာဗာတွေကို တခြားသူတွေက ပိုင်ဆိုင်လည်ပတ်ကြပြီး ပရောဂျက်မှာ ကိုယ်ပိုင်ဆာဗာမရှိပါဘူး။ ဒါကြောင့် ဒီဆာဗာတွေကတစ်ဆင့် စကားဝှက်မထည့်ပါနဲ့၊ ဘဏ်ဝဘ်ဆိုက်လည်း မဖွင့်ပါနဲ့။
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="ယခုအလုပ်လုပ်နေသော ဆာဗာများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="နိုင်ငံများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="၃ နာရီတစ်ကြိမ် စစ်ဆေးသည်" height="20"></a><br>
-<sub>ဒါမှမဟုတ် သုံးနာရီတစ်ကြိမ် စစ်ဆေးထားတဲ့ အသင့်စာရင်းကို သုံးပါ: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html">မြေပုံပါသော လက်ရှိစာမျက်နှာ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">နိုင်ငံအလိုက် ဖိုင်များ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">ဆာဗာများ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">ပရောက်စီများ</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## အခမဲ့ VPN
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>အခမဲ့ VPN</h2>
+
+<b>ဝဘ်ဆိုက် ဖွင့်မရဘူးလား။</b> ကွန်ပျူတာမှာ <b>Connect</b>၊ ဖုန်းမှာ <b>ချိတ်ဆက်ရန်</b> ကိုနှိပ်ပါ။ အက်ပ်က ဝဘ်စာမျက်နှာတွေ တကယ်ဖွင့်ပေးနိုင်တဲ့ ဆာဗာကိုရှာပြီး VPN ကို ဖွင့်ပေးပါတယ်။ အဲဒီဆာဗာက တုံ့ပြန်မှုမရှိတော့ရင် နောက်တစ်ခုကို ပြောင်းပေးပါတယ်။
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.my.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.my.webp" width="210"><img src="../assets/readme/my/vpn.webp" alt="“ချိတ်ဆက်ရန်” ကို တစ်ချက်နှိပ်လိုက်ရုံနဲ့ အက်ပ်က ဆာဗာကို အလိုအလျောက်ရှာပြီး ဖုန်းချိတ်ဆက်သွားပါတယ်" width="100%"></picture></a></p>
 
 1. အက်ပ်ကိုဖွင့်ပါ။ ကွန်ပျူတာတွင် <b>Internet</b> ကိုရွေးပါ။
 2. ကွန်ပျူတာတွင် <b>Connect</b>၊ ဖုန်းတွင် <b>ချိတ်ဆက်ရန်</b> ကိုနှိပ်ပြီး အခမဲ့ဆာဗာများကို သဘောတူပါ။
 3. ကွန်ပျူတာတွင် <b>You are connected</b> သို့မဟုတ် ဖုန်းတွင် <b>ချိတ်ဆက်ပြီးပြီ</b> ဟုပြသသည်အထိ စောင့်ပြီး ဝဘ်ဆိုက်ကို ဖွင့်ပါ။
 
-[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.my.webp"><img src="../assets/screenshots/readme/android-film.my.webp" alt="“ချိတ်ဆက်ရန်” ကို တစ်ချက်နှိပ်လိုက်ရုံနဲ့ အက်ပ်က ဆာဗာကို အလိုအလျောက်ရှာပြီး ဖုန်းချိတ်ဆက်သွားပါတယ်" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html"><img src="../assets/screenshots/readme/android-countries.my.webp" alt="Workbench VPN: နိုင်ငံများစာမျက်နှာ၊ အရောင်တန်းများက နိုင်ငံတစ်ခုစီ၏ တုံ့ပြန်ချိန်ကို ပြသည်" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html"><img src="../assets/screenshots/readme/android-own-proxy.my.webp" alt="Workbench VPN: «ကိုယ်ပိုင်ဆာဗာ သို့မဟုတ် ပရောက်စီ» စာမျက်နှာနှင့် «စစ်ဆေးပြီး ချိတ်ဆက်ရန်» ခလုတ်" width="31%"></a><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။<br>ဗားရှင်း 4.1 ရဲ့ တကယ့်မျက်နှာပြင်၊ ရှာဖွေမှုကို အတိုချုံ့ထားပါတယ်</sub></p>
+<b>[ချိတ်ဆက်နည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)</b><br><sub>Android ဖုန်းပေါ်ရှိ တူညီသောခလုတ်။ ဗားရှင်း 4.1 ရဲ့ တကယ့်မျက်နှာပြင်၊ ရှာဖွေမှုကို အတိုချုံ့ထားပါတယ်.</sub>
 
 <a id="free-proxies"></a>
 
-## ကိုယ့်ပရိုဂရမ်တွေအတွက် အခမဲ့ ပရောက်စီများ
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>ကိုယ့်ပရိုဂရမ်တွေအတွက် အခမဲ့ ပရောက်စီများ</h2>
+
+<b>ကိုယ့်ပရိုဂရမ် ဒါမှမဟုတ် စခရစ်အတွက် ပရောက်စီလိုပါသလား။</b> ဝဘ်ဆိုက်ကို ရိုက်ထည့်ပြီး <b>Find</b> ကိုနှိပ်ပါ။ အဲဒီဆိုက်ကို ဖွင့်ပေးနိုင်တဲ့ ပရောက်စီတွေကို ရပြီး ခလုတ်တစ်ချက်နှိပ်ရုံနဲ့ ကူးယူနိုင်ပါတယ်။
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="အက်ပ်က အလုပ်လုပ်သော ပရောက်စီများကို ရှာတွေ့ပြီး Copy ခလုတ်ကို ပြထားသည်" width="100%"></picture></a>
 
 1. <b>Check</b> ကိုရွေးပြီး ပရောက်စီများ ဖွင့်ပေးရမည့် ဝဘ်ဆိုက်ကို ရေးပါ၊ သို့မဟုတ် ကွက်လပ်ထားပါ။
 2. <b>Find</b> ကိုနှိပ်ပြီး ပထမဆုံးတွေ့သည်အထိ စောင့်ပါ။
 3. <b>Copy</b> ကိုနှိပ်ပြီး သင့်ပရိုဂရမ်ထဲသို့ ကူးထည့်ပါ။
 
-အိမ်သုံးအင်တာနက်နဲ့ အက်ပ်က အလုပ်လုပ်တဲ့ ပရောက်စီ ၂၀ ခုကို ၄ မှ ၅ စက္ကန့်အတွင်း ရှာတွေ့ခဲ့ပါတယ် (ကျွန်ုပ်တို့ တိုင်းတာထားတာပါ)။
+<b>[ပရောက်စီရှာနည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)</b><br><sub>နမူနာဒေတာပါသော အက်ပ်။</sub>
 
-Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမဲ့ ပရောက်စီများ → ပရောက်စီရှာရန်</b>။
+အိမ်သုံးအင်တာနက်နဲ့ အက်ပ်က အလုပ်လုပ်တဲ့ ပရောက်စီ ၂၀ ခုကို ၄ မှ ၅ စက္ကန့်အတွင်း ရှာတွေ့ခဲ့ပါတယ် (ကျွန်ုပ်တို့ တိုင်းတာထားတာပါ)။<br>Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမဲ့ ပရောက်စီများ → ပရောက်စီရှာရန်</b>။
 
-[ပရောက်စီရှာနည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ဒါမှမဟုတ် သုံးနာရီတစ်ကြိမ် စစ်ဆေးထားတဲ့ အသင့်စာရင်းကို သုံးပါ: [မြေပုံပါသော လက်ရှိစာမျက်နှာ](https://davidvoitenko.github.io/proxy-workbench/servers.my.html) · [နိုင်ငံအလိုက် ဖိုင်များ](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [ဆာဗာများ](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [ပရောက်စီများ](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="ယခုအလုပ်လုပ်နေသော ဆာဗာများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="နိုင်ငံများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="၃ နာရီတစ်ကြိမ် စစ်ဆေးသည်" height="20"></a>
 
 <a id="know"></a>
 
-## လုံခြုံပါသလား။
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>လုံခြုံပါသလား။</h2>
 
-| ချိတ်ဆက်နည်း | သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ | သင့်တော်တာ |
-| --- | --- | --- |
-| <b>သူစိမ်းတစ်ယောက်ရဲ့ အခမဲ့ဆာဗာ သို့မဟုတ် ပရောက်စီ</b><br><sub>အခမဲ့</sub> | ပိုင်ရှင်ဖြစ်တဲ့ သူစိမ်းတစ်ယောက် | ဝင်ရောက်စရာမလိုဘဲ ဝဘ်ဆိုက်များနှင့် ဗီဒီယိုများကြည့်ရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> စကားဝှက်များနှင့် ဘဏ်အက်ပ် |
-| <b>သင်ဝယ်ထားတဲ့ ပရောက်စီ</b><br><sub>ငွေပေးရသည်၊ ရောင်းသူက ဈေးသတ်မှတ်သည်</sub> | ရောင်းသူနဲ့ သင့်အင်တာနက်ဝန်ဆောင်မှုပေးသူ | နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> HTTPS မသုံးတဲ့ ဝဘ်ဆိုက်တွေမှာ စကားဝှက်များထည့်ခြင်း |
-| <b>သင်ငှားထားတဲ့ ဆာဗာ</b><br><sub>ငွေပေးရသည်၊ ဆာဗာငှားခ</sub> | သင့်ကို ငှားပေးတဲ့ ကုမ္ပဏီသာ | အီးမေးလ်၊ ဝဘ်ဆိုက်တွေကို ဝင်ခြင်း၊ နေ့စဉ်သုံးခြင်း<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> ဆာဗာသော့ကို သူစိမ်းတွေကို ပေးခြင်း |
+| ချိတ်ဆက်နည်း | သင့်တော်တာ |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>သူစိမ်းတစ်ယောက်ရဲ့ အခမဲ့ဆာဗာ သို့မဟုတ် ပရောက်စီ</b><br><sub>အခမဲ့</sub> | ဝင်ရောက်စရာမလိုဘဲ ဝဘ်ဆိုက်များနှင့် ဗီဒီယိုများကြည့်ရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> စကားဝှက်များနှင့် ဘဏ်အက်ပ်<br><sub>သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ: ပိုင်ရှင်ဖြစ်တဲ့ သူစိမ်းတစ်ယောက်</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>သင်ဝယ်ထားတဲ့ ပရောက်စီ</b><br><sub>ငွေပေးရသည်၊ ရောင်းသူက ဈေးသတ်မှတ်သည်</sub> | နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> HTTPS မသုံးတဲ့ ဝဘ်ဆိုက်တွေမှာ စကားဝှက်များထည့်ခြင်း<br><sub>သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ: ရောင်းသူနဲ့ သင့်အင်တာနက်ဝန်ဆောင်မှုပေးသူ</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>သင်ငှားထားတဲ့ ဆာဗာ</b><br><sub>ငွေပေးရသည်၊ ဆာဗာငှားခ</sub> | အီးမေးလ်၊ ဝဘ်ဆိုက်တွေကို ဝင်ခြင်း၊ နေ့စဉ်သုံးခြင်း<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> ဆာဗာသော့ကို သူစိမ်းတွေကို ပေးခြင်း<br><sub>သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ: သင့်ကို ငှားပေးတဲ့ ကုမ္ပဏီသာ</sub> |
 
 သင့်လိပ်စာကို အမြဲဖျောက်ထားနိုင်မည် မဟုတ်ပါ။ ကွန်ပျူတာတွင် <b>On, without a server</b> သို့မဟုတ် ဖုန်းတွင် <b>ဆာဗာမပါဘဲ ဖွင့်ထားသည်</b> ဟုပြပါက ဝဘ်ဆိုက်များက သင့်လိပ်စာအစစ်ကို မြင်နိုင်သည်။ [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်) ကိုရွေးပါက ထိုအခြေအနေ မဖြစ်နိုင်ပါ။ [ဘယ်သူက ဘာကိုမြင်နိုင်သည် အသေးစိတ်](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
-<summary><b>သိထားသင့်သည့် အခြားအချက်များ</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>သိထားသင့်သည့် အခြားအချက်များ</b></summary>
 
 - နည်းလမ်းတိုင်းက ကွန်ရက်တိုင်းမှာ အလုပ်မလုပ်ပါ။ အက်ပ်က နည်းလမ်းအမျိုးမျိုးကို စမ်းပြီး တစ်ခါတစ်ရံ ဘာမှအဆင်မပြေနိုင်ပါ။
 - သင့်ကွန်ရက်က ခွင့်ပြုထားတဲ့ ဝဘ်ဆိုက်အနည်းငယ်ကိုပဲ ဖွင့်ပေးရင် ဒီအက်ပ်လည်း မကူညီနိုင်ပါ၊ တခြားအက်ပ်တွေလည်း မကူညီနိုင်ပါ။
@@ -91,10 +88,8 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 
 </details>
 
-[အသုံးပြုမှု စည်းကမ်းချက်များ](../terms.md)<sup>EN</sup>။ အက်ပ်ကို အခမဲ့ပေးထားပြီး အာမခံချက်မရှိဘဲ လက်ရှိအတိုင်း ပေးထားပါသည်။ ဆာဗာများသည် ပရောဂျက်ပိုင်မဟုတ်ဘဲ ကျွန်ုပ်တို့မသိသော လူများ၏ ပိုင်ဆိုင်မှုဖြစ်သည်။
-
 <details>
-<summary><b>ကျွန်ုပ်တို့ကို စစ်ဆေးနည်း</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကျွန်ုပ်တို့ကို စစ်ဆေးနည်း</b></summary>
 
 - GitHub က ဒီကုဒ်မှ ဖိုင်များကို တည်ဆောက်ပြီး မှတ်တမ်းကို လက်မှတ်ထိုးပေးသည်: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`။
 - Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 19 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -104,14 +99,16 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 
 </details>
 
+[အသုံးပြုမှု စည်းကမ်းချက်များ](../terms.md)<sup>EN</sup>။ အက်ပ်ကို အခမဲ့ပေးထားပြီး အာမခံချက်မရှိဘဲ လက်ရှိအတိုင်း ပေးထားပါသည်။ ဆာဗာများသည် ပရောဂျက်ပိုင်မဟုတ်ဘဲ ကျွန်ုပ်တို့မသိသော လူများ၏ ပိုင်ဆိုင်မှုဖြစ်သည်။
+
 <a id="download"></a>
 
-## 4.1.0 ကို ဒေါင်းလုဒ်လုပ်ရန်
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.1.0 ကို ဒေါင်းလုဒ်လုပ်ရန်</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>Windows သို့မဟုတ် macOS က ဖိုင်အကြောင်း သတိပေးနေပါသလား။ စစ်ဆေးပြီး ဖွင့်နည်း</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows သို့မဟုတ် macOS က ဖိုင်အကြောင်း သတိပေးနေပါသလား။ စစ်ဆေးပြီး ဖွင့်နည်း</b></summary>
 
 Mac နှင့် Windows အတွက် 4.1.0 တည်ဆောက်မှုဖိုင်များတွင် ထုတ်ဝေသူလက်မှတ်မပါသဖြင့် စနစ်က သတိပေးသည်။ ဦးစွာ ဖိုင်ကို အစားထိုးထားခြင်းမရှိကြောင်း စစ်ပါ: စာလုံး ၆၄ လုံးပါ လက်ဗွေဖြစ်သော SHA-256 သည် [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) ရှိ ၎င်းဖိုင်၏စာကြောင်းနှင့် ကိုက်ညီရမည်။ စစ်ဆေးပေါင်းလဒ် မရှိလျှင် သို့မဟုတ် မကိုက်လျှင်၊ သို့မဟုတ် မသိသောဆိုက်မှ ဖိုင်ရလာလျှင် <b>ဖိုင်ကို မဖွင့်ပါနှင့်</b>။ စစ်ဆေးပေါင်းလဒ် ကိုက်ညီခြင်းက ထုတ်ဝေသူကို အတည်မပြုပါ။
 
@@ -127,29 +124,28 @@ Linux · `sha256sum 'FILE'`
 
 | စနစ် | ဒေါင်းလုဒ်လုပ်ရန် |
 | --- | --- |
-| <b>Android</b> 10 နှင့်အထက် (ARM64၊ ဖုန်းအများစု) | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [ကွန်ပျူတာကနေ: နည်းလမ်းသုံးမျိုး၊ အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| <b>Windows</b> (x64၊ ကွန်ပျူတာအများစု) | [တပ်ဆင်ပရိုဂရမ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [တပ်ဆင်စရာမလိုသော ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| <b>Mac</b>, Apple ချစ်ပ် (M1 နှင့် နောက်ပိုင်း) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| <b>Mac</b>, Intel ပရိုဆက်ဆာ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> (ဖိုင်၏ ဂုဏ်သတ္တိများတွင် လုပ်ဆောင်ခွင့်ပေးပြီး ဖွင့်ပါ) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11+ ပါသော မည်သည့်စနစ်မဆို | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [တပ်ဆင်ခြင်း](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 နှင့်အထက်<br><sub>ARM64၊ ဖုန်းအများစု</sub> | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [ကွန်ပျူတာကနေ: နည်းလမ်းသုံးမျိုး၊ အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64၊ ကွန်ပျူတာအများစု</sub> | [တပ်ဆင်ပရိုဂရမ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [တပ်ဆင်စရာမလိုသော ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple ချစ်ပ်<br><sub>M1 နှင့် နောက်ပိုင်း</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel ပရိုဆက်ဆာ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>ဖိုင်၏ ဂုဏ်သတ္တိများတွင် လုပ်ဆောင်ခွင့်ပေးပြီး ဖွင့်ပါ</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ ပါသော မည်သည့်စနစ်မဆို | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [တပ်ဆင်ခြင်း](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [ဒေါင်းလုဒ်အားလုံး](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [မူရင်းကုဒ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-အသုံးဝင်ခဲ့ပါသလား။ [ပရောဂျက်စာမျက်နှာ](https://github.com/DavidVoitenko/proxy-workbench) တွင် ကြယ်ပွင့်ပေးပါက အက်ပ်ကို ရှာရလွယ်မည်။ ဘယ်သူပေးသည်ကို လူတိုင်းမြင်နိုင်သည်။
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; အသုံးဝင်ခဲ့ပါသလား။ [ပရောဂျက်စာမျက်နှာ](https://github.com/DavidVoitenko/proxy-workbench) တွင် ကြယ်ပွင့်ပေးပါက အက်ပ်ကို ရှာရလွယ်မည်။ ဘယ်သူပေးသည်ကို လူတိုင်းမြင်နိုင်သည်။<br>တစ်ယောက်ယောက်က အက်ပ်တောင်းလျှင် ဖိုင်မပို့ဘဲ ဤစာမျက်နှာလင့်ခ်ကို ပို့ပါ။ [ထိုနေရာတွင် GitHub မဖွင့်ပါက](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-တစ်ယောက်ယောက်က အက်ပ်တောင်းလျှင် ဖိုင်မပို့ဘဲ ဤစာမျက်နှာလင့်ခ်ကို ပို့ပါ။ [ထိုနေရာတွင် GitHub မဖွင့်ပါက](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# လုပ်ဆောင်နိုင်သမျှ
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>လုပ်ဆောင်နိုင်သမျှ</h2>
 
-## အဓိကလုပ်ဆောင်ချက်များ
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.my.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="အမြန်နှုန်း၊ ပိတ်ဆို့စာရင်းတွေနဲ့ သင့်လိပ်စာအစစ် ပေါ်မပေါ် စစ်ဆေးပါ, အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ, AI ဝန်ဆောင်မှုတွေ လက်ခံတဲ့ လိပ်စာတစ်ခု ရှာပါ" width="100%"></picture></a><br><sub>နမူနာဒေတာ။</sub>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အဓိကလုပ်ဆောင်ချက်များ</b>&nbsp;·&nbsp;22</summary>
 
 | လုပ်ဆောင်ချက် | <sub>ကွန်ပျူတာ</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -176,10 +172,10 @@ Linux · `sha256sum 'FILE'`
 | သင်လိုချင်တဲ့ ဝဘ်ဆိုက်ကို ပရောက်စီတွေ ဖွင့်ပေးမပေး စစ်ဆေးပါ | ✓ | – |
 | ပရောက်စီများ၏ အမြန်နှုန်းနှင့် အမည်ပျက်စာရင်းများကို ကြည့်ပါ | ✓ | – |
 
-လုပ်ဆောင်ချက်တိုင်းအကြောင်း အသေးစိတ်နဲ့ လမ်းညွှန်ကို ကြည့်ပါ:
+</details>
 
 <details>
-<summary><b>ကွန်ပျူတာတွင် VPN</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကွန်ပျူတာတွင် VPN</b>&nbsp;·&nbsp;21</summary>
 
 - [ခလုတ်တစ်ချက်](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. အက်ပ်က ဆာဗာမပါဘဲ၊ အခမဲ့ဆာဗာများမှတစ်ဆင့် သို့မဟုတ် စစ်ဆေးပြီးသော အခမဲ့ပရောက်စီများမှတစ်ဆင့် နည်းလမ်းကို ကိုယ်တိုင်ရှာသည်။
 - [နိုင်ငံ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ။ အက်ပ်က ထိုနိုင်ငံရှိ ဆာဗာကို ရှာပြီး ဝဘ်ဆိုက်များက ထိုနိုင်ငံဟု အမှန်တကယ် မြင်ရမရ စစ်ဆေးသည်။
@@ -206,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>ပရောက်စီများ</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများ</b>&nbsp;·&nbsp;8</summary>
 
 - [အခမဲ့စာရင်းများ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. <b>Find</b> က အမြန်စတင်ရန် ရွေးထားသော စာရင်း 14 ခုကို ဖတ်သည်။ <b>More settings</b> အောက်ရှိ <b>All enabled sources</b> ကို ရွေးလျှင် ရင်းမြစ် 113 ခုလုံးကို ဖတ်မည်။ ကိုယ်ပိုင်စာရင်းများကိုလည်း ထည့်နိုင်သည်။
 - [မည်သည့်ပုံစံဖြင့်မဆို ကိုယ်ပိုင် ပရောက်စီများ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. စာကြောင်း၊ ဇယား၊ ရောင်းသူထံမှ စာ သို့မဟုတ် လင့်ခ်ကို ကူးထည့်ပါ။
@@ -220,7 +216,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
 - [ဖုန်းတွင်လည်း ခလုတ်တစ်ချက်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html). ကွန်ပျူတာ၊ အကောင့်မလိုဘဲ ကိုယ်ပိုင်အက်ပ်ကို ဘာသာစကား ၂၄ မျိုးဖြင့် သုံးနိုင်သည်။
 - [နိုင်ငံများ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.my.html). အမြန်ဆုံးနိုင်ငံ သို့မဟုတ် မည်သည့်နိုင်ငံကိုမဆို ရွေးနိုင်ပြီး စီစဉ်ကြည့်နိုင်သည်။ နိုင်ငံတစ်ခုစီတွင် အလုပ်လုပ်သော ဆာဗာ ၂၀ ခုအထိ ရှိသည်။
@@ -253,7 +249,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>iPhone အတွက် နည်းလမ်းသုံးမျိုး</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone အတွက် နည်းလမ်းသုံးမျိုး</b>&nbsp;·&nbsp;3</summary>
 
 - [ကိုယ်ပိုင်ဘာမှမရှိလျှင်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. ကွန်ပျူတာက အခမဲ့ဆာဗာများကို ရှာပြီး ဖုန်းသို့ စာရင်းပေးသည်။ ကွန်ပျူတာဖွင့်ထားပြီး နှစ်ခုစလုံး Wi-Fi တစ်ခုတည်းတွင် ရှိနေသရွေ့ စာရင်းက အလိုအလျောက် အသစ်ဖြစ်နေမည်။
 - [အက်ပ်မလိုဘဲ](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone သည် တူညီသော Wi-Fi မှတစ်ဆင့် ကွန်ပျူတာကို အသုံးပြုပြီး အင်တာနက်ချိတ်ဆက်သည်။
@@ -262,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>AI ဝန်ဆောင်မှုများ</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI ဝန်ဆောင်မှုများ</b>&nbsp;·&nbsp;2</summary>
 
 - [အမှန်တကယ် စစ်ဆေးမှု](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney နှင့် Mistral တို့က သင့်လိပ်စာနှင့် နိုင်ငံကို လက်ခံမလား စစ်ဆေးသည်။
 - [နည်းလမ်းရှာပြီး ချိတ်ဆက်ပါ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. လိုအပ်သော ဝန်ဆောင်မှုများကို ရွေးပါ။ ၎င်းတို့အားလုံး လက်ခံသည့် လိပ်စာကို အက်ပ်က ရှာပေးမည်။
@@ -270,7 +266,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့် ကွန်ရက်များ</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့် ကွန်ရက်များ</b>&nbsp;·&nbsp;2</summary>
 
 - [စစ်ဆေးရန်](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.my.html). သင့်ကွန်ရက်သည် ထိုကွန်ရက်မျိုး ဟုတ်မဟုတ် သိနိုင်သည်။ ယခုအခါ အက်ပ်တွင် နိုင်ငံသုံးနိုင်ငံ၏ ခွင့်ပြုထားသော ဝဘ်ဆိုက်များကို သိမ်းထားသည်။ ကိုယ်တိုင်စစ်ဆေးနည်းကို လမ်းညွှန်တွင် ပြထားသည်။
 - [အရန်](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.my.html). ကွန်ရက်ဖွင့်နေစဉ် အက်ပ်က အလုပ်လုပ်သော ဆာဗာများကို နောက်မှသုံးရန် သိမ်းထားသည် (ကွန်ပျူတာတွင် ၂၀၀ အထိ၊ ဖုန်းတွင် ၁၀၀ အထိ)။
@@ -280,7 +276,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>အခြားသူများအတွက်</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အခြားသူများအတွက်</b>&nbsp;·&nbsp;3</summary>
 
 - [အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးပါ](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. USB မှတ်ဉာဏ်ချောင်း၊ Wi-Fi သို့မဟုတ် မျက်နှာပြင်ပေါ်ရှိ ကုဒ်များကို အသုံးပြုနိုင်သည်။
 - [စကားဝှက်ဖြင့် ကာကွယ်ထားသည်](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. အလုပ်လုပ်သော ဆာဗာများကို ကာကွယ်ထားသည့် ဖိုင်တစ်ခုတည်းဖြင့် အတူပေးနိုင်သည်။
@@ -289,7 +285,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>အသုံးပြုရလွယ်ကူမှုနှင့် ကိုယ်ရေးလုံခြုံမှု</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အသုံးပြုရလွယ်ကူမှုနှင့် ကိုယ်ရေးလုံခြုံမှု</b>&nbsp;·&nbsp;7</summary>
 
 - ကွန်ပျူတာတွင် ဘာသာစကား 12 မျိုး၊ ဖုန်းတွင် 24 မျိုး၊ အမှောင်နှင့် အလင်းအပြင်အဆင်။
 - [ကိရိယာအားလုံးကို စာမျက်နှာတစ်ခုတည်းတွင်](../program/all-tools.md)<sup>EN</sup> လုပ်လိုသည့်အရာကို ရှာဖွေနိုင်သည်။
@@ -303,12 +299,12 @@ Linux · `sha256sum 'FILE'`
 
 <a id="experts"></a>
 
-## အတွေ့အကြုံရှိသူများအတွက်
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>အတွေ့အကြုံရှိသူများအတွက်</h2>
 
 စတင်အသုံးပြုရန် ဒါတွေ မလိုပါ။
 
 <details>
-<summary><b>ကိုယ်ပိုင်ဆာဗာ၊ Tor နှင့် အခြားနည်းလမ်းများ</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ကိုယ်ပိုင်ဆာဗာ၊ Tor နှင့် အခြားနည်းလမ်းများ</b>&nbsp;·&nbsp;11</summary>
 
 - [ကိုယ်ပိုင်ဆာဗာ ချိတ်ဆက်ရန်](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. လင့်ခ်များနှင့် စာရင်းသွင်းမှုများ: VLESS၊ VMess၊ Trojan၊ Shadowsocks၊ Hysteria 2၊ TUIC၊ AnyTLS၊ WireGuard နှင့် AmneziaWG။
 - [ကိုယ်ပိုင်လုံခြုံသော VPN](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. ဘယ်ဆာဗာကို ဘယ်မှာငှားရမည်၊ ဘယ်လောက်ကျမည်၊ ပြီးရင် ဘာကိုနှိပ်ရမည်။
@@ -325,7 +321,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>VPN အကြောင်း အသေးစိတ်</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN အကြောင်း အသေးစိတ်</b>&nbsp;·&nbsp;5</summary>
 
 - [မဖြစ်မနေ ဖွင့်ရမည့် ဝဘ်ဆိုက်များ](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. ရှစ်ခုအထိ အမည်ပေးပါ။ အားလုံးဖွင့်နိုင်သော နည်းလမ်းတစ်ခုဖြင့်သာ အက်ပ်က ချိတ်ဆက်မည်။
 - Mac တွင် [နာရီဘေးရှိ မီနူး](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>။ Windows တွင် <b>Advanced mode</b> ကို အရင်ဖွင့်ပါ။ ထို့နောက် <b>How it works → The background layer → Show the system tray icon</b> ကိုရွေးပြီး <b>Apply</b> ကိုနှိပ်ပါ။
@@ -336,7 +332,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>ပရောက်စီများကို အသေးစိတ်စစ်ဆေးခြင်း</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများကို အသေးစိတ်စစ်ဆေးခြင်း</b>&nbsp;·&nbsp;7</summary>
 
 - [ကိုယ်ပိုင်ပရောက်စီများစွာ](../proxies/own-proxies.md)<sup>EN</sup>. ရောင်းသူပေးထားသော စာရင်းတစ်ခုလုံးကို ကူးထည့်ပါ။ လိပ်စာက မိနစ်အနည်းငယ်တိုင်း ပြောင်းနိုင်ပြီး ဘရောက်ဇာပရိုဖိုင်တစ်ခုစီမှာ ကိုယ်ပိုင်တစ်ခုစီ သုံးနိုင်သည်။
 - [ပရောက်စီက သင့်ကို ဖော်ထုတ်နိုင်သလား](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> မှာ ပရောက်စီက သင့်လိပ်စာကို ဝဘ်ဆိုက်ဆီ ပို့ပေးမပေး ကြည့်ပါ။
@@ -349,7 +345,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>သင့်ပရိုဂရမ်များအတွက် လိပ်စာတစ်ခု</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>သင့်ပရိုဂရမ်များအတွက် လိပ်စာတစ်ခု</b>&nbsp;·&nbsp;7</summary>
 
 - [လိပ်စာတစ်ခု](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> `127.0.0.1:8899` သည် အသုံးပြုသူအမည်နှင့် စကားဝှက်ဖြင့် HTTP နှင့် SOCKS5 ကို လက်ခံပြီး ချိတ်ဆက်မှုတိုင်းအတွက် အလုပ်လုပ်သော ပရောက်စီတစ်ခုကို အလိုအလျောက် သုံးပေးသည်။
 - [အလိုအလျောက်ပြောင်းခြင်း](../gateway/exit-rotation.md)<sup>EN</sup> ကို ဖွင့်ထားလျှင် ချိတ်ဆက်မှုမအောင်မြင်သည့်အခါ သို့မဟုတ် မိနစ်အနည်းငယ်ကြာတိုင်း ပြောင်းမည်။ https:// ဝဘ်ဆိုက်က ငြင်းပယ်ပါက <b>Change now</b> ကိုနှိပ်ပါ၊ သို့မဟုတ် သင့်စခရစ်က တောင်းဆိုစေပါ။
@@ -362,7 +358,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>ထုတ်ယူရန်</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ထုတ်ယူရန်</b>&nbsp;·&nbsp;4</summary>
 
 - [ဖိုင်များ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT၊ CSV၊ JSON၊ proxychains အတွက် စာရင်း၊ PAC ဖိုင် သို့မဟုတ် ကိုယ်ပိုင်ပုံစံ။
 - [ခြေရာခံမှုရှောင်သည့် ဘရောက်ဇာများ](../gateway/antidetect.md)<sup>EN</sup>. AdsPower၊ Dolphin Anty၊ GoLogin၊ Multilogin၊ Octo Browser၊ Undetectable၊ Incogniton၊ MoreLogin နှင့် Kameleo။
@@ -372,7 +368,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>အလိုအလျောက်လုပ်ဆောင်မှု</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အလိုအလျောက်လုပ်ဆောင်မှု</b>&nbsp;·&nbsp;7</summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. စစ်ဆေးမှုများ စတင်ပြီး ရလဒ်များကို ဒေသတွင်း HTTP မှ ဖတ်ပါ။
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI အေးဂျင့်များအတွက် ဒေသတွင်းဆာဗာ။ သင်ထပ်ခွင့်မပြုမချင်း အချက်အလက်ကို ဖတ်ရုံသာလုပ်သည်။
@@ -385,9 +381,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub က အသင့်စာရင်းအစား အက်ပ်ကို ဘာကြောင့်သုံးသင့်သလဲ။</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies စာမျက်နှာ: လိပ်စာ ၂၀ ခု၊ တစ်ခုစီတွင် နိုင်ငံ၊ အမျိုးအစားနှင့် တုံ့ပြန်မြန်နှုန်းကို ဖော်ပြထားသည်" width="100%"></picture></a><br><sub>နမူနာဒေတာ။</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>GitHub က အသင့်စာရင်းအစား အက်ပ်ကို ဘာကြောင့်သုံးသင့်သလဲ။</b></summary>
 
 လိပ်စာတွေက အတူတူပါပဲ၊ အက်ပ်ကလည်း အဲဒီစာရင်းတွေကို ဖတ်နိုင်သည်။ ကွာတာက စစ်ဆေးပုံဖြစ်သည်။
 
@@ -410,7 +404,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>သင့်စခရစ်အတွက်</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>သင့်စခရစ်အတွက်</b></summary>
 
 ```sh
 # လည်ပတ်နေသော အက်ပ်မှ စစ်ဆေးပြီး ပရောက်စီတစ်ခု
@@ -428,31 +422,91 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ</h2>
 
 ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
-EN ဟု အမှတ်အသားပြုထားသော စာမျက်နှာများမှာ အင်္ဂလိပ်ဘာသာဖြစ်သည်။
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ဝဘ်ဆိုက်များဖွင့်ရန်</b></summary>
 
-- <b>ဝဘ်ဆိုက်များဖွင့်ရန်:</b> [ဒီကွန်ပျူတာတွင်](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> · [Android တွင်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html) · [iPhone တွင်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup> · [နိုင်ငံရွေးရန်](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.my.html) · [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup> · [AI ဝန်ဆောင်မှုများ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup> · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup> · [ကွန်ပျူတာတစ်ခုလုံးအတွက်](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက်](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup> · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
-- <b>ပရောက်စီများ:</b> [အခမဲ့ရှာရန်](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup> · [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup> · [စာရင်းတစ်ခု စစ်ရန်](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup> · [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
-- <b>တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်:</b> [အင်တာနက်မပါဘဲ](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-- <b>ပြဿနာ:</b> [အလုပ်မလုပ်ပါ](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.my.html) · [ဝဘ်ဆိုက်မဖွင့်ပါ](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [ဒီဆာဗာကောင်းသလား](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.my.html) · [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [အက်ပ်ဖယ်ရှားရန်](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
-- <b>အတွေ့အကြုံရှိသူများအတွက်:</b> [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဆာဗာ](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [ဆာဗာအသစ်](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [သင့်အင်တာနက်မျှဝေရန်](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [ဒီကွန်ပျူတာတွင်](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
+- [Android တွင်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html)
+- [iPhone တွင်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
+- [နိုင်ငံရွေးရန်](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.my.html)
+- [ကိုယ်ပိုင်ပရောက်စီမှတစ်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
+- [AI ဝန်ဆောင်မှုများ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
+- [ကွန်ပျူတာတစ်ခုလုံးအတွက်](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
+- [ပရိုဂရမ်တစ်ခုအတွက်](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
+- [TV၊ ဂိမ်းစက် သို့မဟုတ် ရောက်တာ](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
 
-[အသုံးပြုသူလမ်းညွှန်](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [စာရွက်စာတမ်းအားလုံး](https://davidvoitenko.github.io/proxy-workbench/guides.my.html) · [ဝဘ်ဆိုက်](https://davidvoitenko.github.io/proxy-workbench/index.my.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပရောက်စီများ</b></summary>
+
+- [အခမဲ့ရှာရန်](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
+- [၎င်းတို့မှတစ်ဆင့် ချိတ်ဆက်ရန်](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
+- [စာရင်းတစ်ခု စစ်ရန်](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
+- [ပရိုဂရမ်တစ်ခုအတွက် လိပ်စာတစ်ခု](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
+- [စခရစ်များ၊ AI အေးဂျင့်များ၊ n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>တစ်စုံတစ်ဦးကို အက်ပ်ပေးရန်</b></summary>
+
+- [အင်တာနက်မပါဘဲ](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ပြဿနာ</b></summary>
+
+- [အလုပ်မလုပ်ပါ](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.my.html)
+- [ဝဘ်ဆိုက်မဖွင့်ပါ](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
+- [ဒီဆာဗာကောင်းသလား](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
+- [ဝဘ်ဆိုက်အနည်းငယ်သာ ဖွင့်ရသည်](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.my.html)
+- [ကွန်ပျူတာအသစ်သို့ ပြောင်းရွှေ့ရန်](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
+- [အက်ပ်ဖယ်ရှားရန်](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>အတွေ့အကြုံရှိသူများအတွက်</b></summary>
+
+- [ကိုယ်ပိုင် VPN ဝယ်ယူရန်](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
+- [ကိုယ်ပိုင်ဆာဗာ](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
+- [ဆာဗာအသစ်](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
+- [ကိုယ်ပိုင်ဝင်ပေါက်ဆာဗာ](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
+- [သင့်အင်တာနက်မျှဝေရန်](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+
+</details>
 
 <a id="where-it-works"></a>
 
-## ဘယ်နေရာတွေမှာ အလုပ်လုပ်သလဲ
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ဘယ်နေရာတွေမှာ အလုပ်လုပ်သလဲ</b></summary>
 
 နိုင်ငံတစ်နိုင်ငံတည်းမှာ ကွန်ရက်အမျိုးအစားတစ်ခုတည်းအကြောင်း အဖြေငါးခုရပြီးနောက် ဘယ်နေရာတွေမှာ အလုပ်လုပ်သလဲဆိုတဲ့ ဇယား ဒီမှာပေါ်လာပါမယ်။
 
 [သင့်အတွေ့အကြုံကို ပြောပြရန်](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): မေးခွန်းလေးခု၊ နှစ်မိနစ်။ GitHub တွင် ရေးသားသမျှကို လူတိုင်းမြင်နိုင်သည်။ အဲဒါက သင့်ကို ထိခိုက်စေနိုင်ပါက မရေးပါနှင့်။
 
+</details>
+
+EN ဟု အမှတ်အသားပြုထားသော စာမျက်နှာများမှာ အင်္ဂလိပ်ဘာသာဖြစ်သည်။
+
+[အသုံးပြုသူလမ်းညွှန်](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [စာရွက်စာတမ်းအားလုံး](https://davidvoitenko.github.io/proxy-workbench/guides.my.html) · [ဝဘ်ဆိုက်](https://davidvoitenko.github.io/proxy-workbench/index.my.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## ၅ မိနစ်အတွင်း ကူညီရန်
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; ၅ မိနစ်အတွင်း ကူညီရန်
 
 - <b>၁ မိနစ်။</b> [နောက်ထပ်လုပ်ဆောင်မည့်အရာကို မဲပေးရန်](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): အကြံတစ်ခုဘေးရှိ မြှားကိုနှိပ်ပါ။
 - <b>၂ မိနစ်။</b> [သင့်ကွန်ရက်မှာ အလုပ်လုပ်မလုပ် ပြောပြရန်](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): နိုင်ငံ၊ ကွန်ရက်အမျိုးအစားနှင့် အထောက်အကူဖြစ်သည့်အရာ။
@@ -463,31 +517,16 @@ EN ဟု အမှတ်အသားပြုထားသော စာမျက
 
 ကူညီပေးခဲ့သူများ:
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## ဖန်တီးသူများအတွက်
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; ဖန်တီးသူများအတွက်
 
 ကိုယ်ပိုင်ကွန်ပျူတာပေါ်တွင် Python ဝန်ဆောင်မှုနှင့် ဝဘ်စာမျက်နှာ၊ SQLite ထဲရှိ ဒေတာ၊ VPN အတွက် Mihomo။ Android အက်ပ်ကို သီးခြား Java နှင့် Go အင်ဂျင်ဖြင့် တည်ဆောက်ထားသည်။
+
+[ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.md#en)<sup>EN</sup> · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ဘယ်အရာက ဘယ်မှာရှိသလဲ</b></summary>
 
 ```mermaid
 flowchart LR
@@ -499,12 +538,6 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-[ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.md#en)<sup>EN</sup> · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## ဘယ်အရာက ဘယ်မှာရှိသလဲ
-
 - [`proxy_workbench`](../../proxy_workbench): Python ဖြင့်ရေးထားသော ကွန်ပျူတာအက်ပ်
 - [`frontend`](../../frontend): တည်ဆောက်မပြီးမီက ၎င်း၏စာမျက်နှာများ
 - [`native`](../../native): Android အက်ပ်နှင့် Mac အက်ပ်
@@ -515,8 +548,14 @@ flowchart LR
 - [`examples`](../../examples): ကူးယူပြီး ပြင်ဆင်ရန် ဖိုင်များ
 - [`tests`](../../tests): ဗားရှင်းတိုင်းမထုတ်မီ လုပ်ဆောင်သည့် စစ်ဆေးမှုများ
 
+</details>
+
 <a id="license"></a>
 
-## လိုင်စင်
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; လိုင်စင်
 
 ပရိုဂရမ်ကုဒ်: [AGPL-3.0](../../LICENSE)။ Android အက်ပ်တစ်ခုလုံး: [GPL-3.0](../../native/android-vpn/LICENSE)၊ အတွင်းတွင် Mihomo အင်ဂျင်ပါသည်။ [အစိတ်အပိုင်းများနှင့် လိုင်စင်အားလုံး](../../THIRD_PARTY_NOTICES.md) · [အမည်နှင့် လိုဂို](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E1%80%97%E1%80%AC%E1%80%B8%E1%80%9B%E1%80%BE%E1%80%84%E1%80%BA%E1%80%B8&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E1%80%92%E1%80%B1%E1%80%AB%E1%80%84%E1%80%BA%E1%80%B8%E1%80%9C%E1%80%AF%E1%80%92%E1%80%BA%E1%80%A1%E1%80%80%E1%80%BC%E1%80%AD%E1%80%99%E1%80%BA%E1%80%9B%E1%80%B1&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E1%80%9C%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%85%E1%80%84%E1%80%BA&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.my.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

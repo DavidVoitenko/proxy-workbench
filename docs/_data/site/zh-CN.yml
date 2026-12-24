@@ -38,6 +38,12 @@ home:
   description: "适用于 Windows、Mac、Linux 和 Android 的免费开源应用。一个按钮即可打开被屏蔽的网站，无需注册账号，还能查找并检测免费代理。"
   try: "查看演示"
   more: "搜索全部功能"
+  show:
+    note: "这个按钮只展示外观。真正的按钮在应用里。"
+    lists: "免费地址有几千个。能响应的没几个。"
+    asked: "已测试代理"
+    opened: "打开了网页"
+    kept: "列入最终列表"
   phones:
     heading: "在手机上"
   shot:

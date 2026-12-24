@@ -38,6 +38,12 @@ home:
   description: "App gratuita e open source per Windows, Mac, Linux e Android. Un pulsante apre i siti bloccati, senza account. Trova e verifica anche proxy gratuiti."
   try: "Guarda la demo"
   more: "Scopri tutte le funzioni"
+  show:
+    note: "Questo pulsante mostra solo com’è. Quello vero è nell’app."
+    lists: "Migliaia di indirizzi gratis. Pochi rispondono."
+    asked: "Proxy provati"
+    opened: "Pagina aperta"
+    kept: "Nella lista finale"
   phones:
     heading: "Sul telefono"
   shot:

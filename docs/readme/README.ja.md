@@ -2,85 +2,82 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> 日本語 · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <b>日本語</b> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
 
-# Proxy Workbench
+</details>
 
-### 無料VPNと無料プロキシ。<br>アプリが見つけて、使えるか確認します。
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/hero-dark.webp"><img src="../assets/readme/ja/hero-light.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="100%"></picture></a>
 
-無料サーバーやプロキシは公開リストに載っていますが、ほとんどは応答しません。Proxy Workbench はパソコンやスマホから接続を確かめ、今使えるものだけを残します。
+<h1>無料VPNと無料プロキシ</h1>
 
-<b>サイトが開かない？</b> <b>接続</b>を押してください。ページを開けるサーバーをアプリが見つけて、VPNをオンにします。そのサーバーが応答しなくなったら、別のサーバーに切り替えます。
+<b>アプリが見つけて、使えるか確認します。</b><br>Windows、macOS、Linux、Android に対応。 iPhone はパソコン経由で接続します。<br>アカウント不要、オープンソースです。
 
-<b>自分のプログラムやスクリプトでプロキシを使いたい？</b> サイトを入力して<b>検索</b>を押してください。そのサイトを開けるプロキシが見つかり、ボタンひとつでコピーできます。
-
-Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接続します。アカウント不要、オープンソースです。
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.ja.webp"><img src="../assets/screenshots/readme/connected-light.ja.webp" alt="「ネット」の画面。接続中で、国名と大きな丸いボタンが表示されています" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.ja.webp"><img src="../assets/screenshots/readme/quick-start-found-light.ja.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="410"></picture></a>
-
-<sub>サンプルデータを使ったアプリ画面</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android 版をダウンロード"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows 版をダウンロード"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac 用のファイルを選ぶ"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux 版をダウンロード"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone の接続方法を順番に見る"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android 版をダウンロード" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows 版をダウンロード" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac 用のファイルを選ぶ" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux 版をダウンロード" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone の接続方法を順番に見る" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV と Google TV でアプリを使う" width="16.2%"></picture></a>
 
 <sub>Windows と Mac では、ファイルに発行元の署名がまだないため、警告が出ることがあります：[確認して開く方法](#check-the-file)。</sub>
 
-[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[ブラウザーで試す](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ja) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides)
 
 </div>
 
-> <b>なぜ無料？</b> サーバーはほかの人のもので、プロジェクト独自のサーバーはありません。そのため、これらのサーバー経由でパスワードを入力したり、銀行サイトを開いたりしないでください。
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br><b>なぜ無料？</b> サーバーはほかの人のもので、プロジェクト独自のサーバーはありません。そのため、これらのサーバー経由でパスワードを入力したり、銀行サイトを開いたりしないでください。
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="現在稼働中のサーバー" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="対象国" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3時間ごとに確認" height="20"></a><br>
-<sub>または、3時間ごとに確認しているリストをどうぞ： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html">地図付きのライブページ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">国別ファイル</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">サーバー</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">プロキシ</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## 無料 VPN
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>無料 VPN</h2>
+
+<b>サイトが開かない？</b> <b>接続</b>を押してください。ページを開けるサーバーをアプリが見つけて、VPNをオンにします。そのサーバーが応答しなくなったら、別のサーバーに切り替えます。
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ja.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.ja.webp" width="210"><img src="../assets/readme/ja/vpn.webp" alt="「接続」を1回押すと、アプリが自分でサーバーを探し、スマホが接続されます" width="100%"></picture></a></p>
 
 1. アプリを開きます。パソコンでは <b>ネット</b>を選びます。
 2. <b>接続</b>を押し、無料サーバーの利用に同意します。
 3. <b>接続しました</b>（スマホでは <b>接続しました</b>）と表示されたら、サイトを開きます。
 
-[接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ja.webp"><img src="../assets/screenshots/readme/android-film.ja.webp" alt="「接続」を1回押すと、アプリが自分でサーバーを探し、スマホが接続されます" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-countries.ja.webp" alt="Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-own-proxy.ja.webp" alt="Workbench VPN の「自分のサーバーまたはプロキシ」画面：「確認して接続」ボタン" width="31%"></a><br><sub>Android スマホでも同じボタン<br>バージョン4.1の実際の画面、検索は短縮されています</sub></p>
+<b>[接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)</b><br><sub>Android スマホでも同じボタン バージョン4.1の実際の画面、検索は短縮されています.</sub>
 
 <a id="free-proxies"></a>
 
-## 自分のプログラムで使える無料プロキシ
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>自分のプログラムで使える無料プロキシ</h2>
+
+<b>自分のプログラムやスクリプトでプロキシを使いたい？</b> サイトを入力して<b>検索</b>を押してください。そのサイトを開けるプロキシが見つかり、ボタンひとつでコピーできます。
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/proxies-dark.webp"><img src="../assets/readme/ja/proxies-light.webp" alt="アプリが使えるプロキシを見つけ、「コピー」ボタンが表示されています" width="100%"></picture></a>
 
 1. <b>チェック</b>を選び、プロキシで開きたいサイトを入力します。空欄でもかまいません。
 2. <b>検索</b>を押し、最初の結果が出るまで待ちます。
 3. <b>コピー</b>を押し、結果をプログラムに貼り付けます。
 
-自宅の回線では、アプリが4～5秒で使えるプロキシを20個見つけました（当社で計測）。
+<b>[プロキシの探し方を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)</b><br><sub>サンプルデータを使ったアプリ画面</sub>
 
-Android スマホでは <b>その他 → 無料プロキシ → プロキシを探す</b>。
+自宅の回線では、アプリが4～5秒で使えるプロキシを20個見つけました（当社で計測）。<br>Android スマホでは <b>その他 → 無料プロキシ → プロキシを探す</b>。
 
-[プロキシの探し方を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; または、3時間ごとに確認しているリストをどうぞ： [地図付きのライブページ](https://davidvoitenko.github.io/proxy-workbench/servers.ja.html) · [国別ファイル](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [サーバー](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [プロキシ](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="現在稼働中のサーバー" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="対象国" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ja.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="3時間ごとに確認" height="20"></a>
 
 <a id="know"></a>
 
-## 安全ですか？
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>安全ですか？</h2>
 
-| 接続方法 | 開いたサイトを見られる人 | 向いている用途 |
-| --- | --- | --- |
-| <b>他人の無料サーバーまたはプロキシ</b><br><sub>無料</sub> | 持ち主（見知らぬ人） | ログインせずにサイトや動画を見る<br><b>使わない用途:</b> パスワードや銀行 |
-| <b>購入したプロキシ</b><br><sub>有料、価格は販売元が設定</sub> | 販売元とインターネット事業者 | 普段使い<br><b>使わない用途:</b> 暗号化されていないサイト（HTTPS なし）でのパスワード |
-| <b>借りたサーバー</b><br><sub>有料、サーバーのレンタル料</sub> | 借りているサーバー会社のみ | メール、サイトへのログイン、普段使い<br><b>使わない用途:</b> その鍵を他人に渡すこと |
+| 接続方法 | 向いている用途 |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>他人の無料サーバーまたはプロキシ</b><br><sub>無料</sub> | ログインせずにサイトや動画を見る<br><b>使わない用途:</b> パスワードや銀行<br><sub>開いたサイトを見られる人: 持ち主（見知らぬ人）</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>購入したプロキシ</b><br><sub>有料、価格は販売元が設定</sub> | 普段使い<br><b>使わない用途:</b> 暗号化されていないサイト（HTTPS なし）でのパスワード<br><sub>開いたサイトを見られる人: 販売元とインターネット事業者</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>借りたサーバー</b><br><sub>有料、サーバーのレンタル料</sub> | メール、サイトへのログイン、普段使い<br><b>使わない用途:</b> その鍵を他人に渡すこと<br><sub>開いたサイトを見られる人: 借りているサーバー会社のみ</sub> |
 
 アドレスは常に隠れるわけではありません。<b>オン（サーバーなし）</b>と表示されているとき、アプリはサーバーを使わずにサイトを開くため、サイトには本当のアドレスが見えます。[常に自分のアドレスを隠す](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)をオンにすると、この接続方法は無効になります。[誰に何が見えるか、詳しく](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.ja.html)
 
 <details>
-<summary><b>知っておきたいこと</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>知っておきたいこと</b></summary>
 
 - どのネットワークでも使える方法はありません。アプリはいくつか試しますが、使えないこともあります。
 - ネットワークで許可された少数のサイトしか開けない場合、このアプリも、ほかのアプリも役に立たないことがあります。
@@ -91,10 +88,8 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 </details>
 
-[利用規約](../terms.md)<sup>EN</sup>：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。
-
 <details>
-<summary><b>安全性の確認方法</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>安全性の確認方法</b></summary>
 
 - GitHub はこのコードからファイルを作り、記録に署名します：`gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`。
 - Windows、macOS、Linux で 19 000 件以上の自動テストを実行します。[実行結果を見る](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -104,14 +99,16 @@ Android スマホでは <b>その他 → 無料プロキシ → プロキシを�
 
 </details>
 
+[利用規約](../terms.md)<sup>EN</sup>：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。
+
 <a id="download"></a>
 
-## 4.1.0 をダウンロード
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.1.0 をダウンロード</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>Windows や macOS にファイルを止められましたか？確認して開く方法</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows や macOS にファイルを止められましたか？確認して開く方法</b></summary>
 
 Mac と Windows 用の 4.1.0 には発行元の署名がないため、システムに警告が表示されます。 まず、ファイルが置き換えられていないか確認します。64 文字の指紋である SHA-256 が、[SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) の該当行と一致する必要があります。 チェックサムがない、値が違う、または知らないサイトから入手した場合は、<b>ファイルを開かないでください</b>。 チェックサムが一致しても、発行元が確認されたことにはなりません。
 
@@ -127,29 +124,28 @@ Linux · `sha256sum 'FILE'`
 
 | システム | ダウンロード |
 | --- | --- |
-| <b>Android</b> 10 以降（ARM64、ほとんどのスマホ） | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [インストール方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [パソコンを使う3つの方法を、手順に沿って紹介](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) |
-| <b>Windows</b>（x64、ほとんどのパソコン） | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| <b>Mac</b>、Apple チップ（M1 以降） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b>（ファイルのプロパティで実行を許可してから開く） | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [セットアップ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 以降<br><sub>ARM64、ほとんどのスマホ</sub> | [Workbench VPN をダウンロード（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [インストール方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [テレビ、古いスマホ、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [パソコンを使う3つの方法を、手順に沿って紹介](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64、ほとんどのパソコン</sub> | [インストーラー](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [インストール不要の ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Apple チップ<br><sub>M1 以降</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>、Intel プロセッサ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>ファイルのプロパティで実行を許可してから開く</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11 以降が使えるシステム | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [セットアップ](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [すべてのダウンロード](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [ソースコード](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-役に立ちましたか？[プロジェクトページ](https://github.com/DavidVoitenko/proxy-workbench)にスターを付けると、アプリを見つける人が増えます。誰が付けたかは公開されます。
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; 役に立ちましたか？[プロジェクトページ](https://github.com/DavidVoitenko/proxy-workbench)にスターを付けると、アプリを見つける人が増えます。誰が付けたかは公開されます。<br>アプリを探している人には、ファイルではなくこのページのリンクを送ってください。[GitHub が開けない場合](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-アプリを探している人には、ファイルではなくこのページのリンクを送ってください。[GitHub が開けない場合](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# できること
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>できること</h2>
 
-## 主な機能
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.ja.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/ja/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/ja/more-dark.webp"><img src="../assets/readme/ja/more-light.webp" alt="速度、ブロックリスト、本当のアドレスが見えるかを確認, 無料リストにある好きな国を選ぶ, AI サービスが受け付けるアドレスを探す" width="100%"></picture></a><br><sub>サンプルデータ</sub>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>主な機能</b>&nbsp;·&nbsp;22</summary>
 
 | 機能 | <sub>PC</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -176,10 +172,10 @@ Linux · `sha256sum 'FILE'`
 | 必要なサイトがプロキシで開けるか確認 | ✓ | – |
 | プロキシの速度とブラックリストを確認 | ✓ | – |
 
-各機能の詳しい説明と使い方：
+</details>
 
 <details>
-<summary><b>パソコンの VPN</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>パソコンの VPN</b>&nbsp;·&nbsp;21</summary>
 
 - [ボタンひとつ](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 アプリが使える方法を探します。サーバーを使わない方法、無料サーバー、チェック済みの無料プロキシを試します。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国、または無料リストにある好きな国を選びます。アプリがサーバーを探し、サイトからその国に見えるか確認します。
@@ -206,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>プロキシ</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ</b>&nbsp;·&nbsp;8</summary>
 
 - [無料リスト](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)。 <b>検索</b>ではすぐ使えるよう選ばれた 14 件を読み込みます。<b>その他の設定</b>で <b>有効なすべての取得元</b>を選ぶと 113 件すべてを読み込みます。自分のリストも追加できます。
 - [さまざまな形式のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)。 1 行のアドレス、表、販売元からのメッセージ、リンクを貼り付けられます。
@@ -220,7 +216,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
 - [スマホでも同じボタン](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)。 パソコンもアカウントも不要の専用アプリで、24 言語に対応しています。
 - [国](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)。 最速の国や好きな国を選べます。並べ替えもでき、国ごとに動作中のサーバーを最大20台表示します。
@@ -253,7 +249,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>iPhone、3 つの接続方法</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone、3 つの接続方法</b>&nbsp;·&nbsp;3</summary>
 
 - [自分のものを使わない](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html)。 パソコンが無料サーバーを探し、スマホに一覧を渡します。パソコンの電源が入っていて、両方が同じ Wi-Fi に接続している間、一覧は自動で更新されます。
 - [アプリを使わない](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html)。 iPhone を同じ Wi-Fi のパソコンにつないでインターネットを使います。
@@ -262,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>AI サービス</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI サービス</b>&nbsp;·&nbsp;2</summary>
 
 - [実際にチェック](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)。 ChatGPT、Claude、Gemini、Copilot、Grok、Perplexity、DeepSeek、Midjourney、Mistral が、お使いのアドレスや国から使えるか調べます。
 - [使える方法を探して接続](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)。 必要なサービスを選ぶと、すべてで使えるアドレスをアプリが探します。
@@ -270,7 +266,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>許可されたサイトだけ開けるネットワーク</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>許可されたサイトだけ開けるネットワーク</b>&nbsp;·&nbsp;2</summary>
 
 - [確認](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 ネットワークが該当するか調べます。現在、アプリは 3 か国の許可サイトを把握しています。手動で試す方法はガイドをご覧ください。
 - [サーバーを予備として保存](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)。 ネットワークがまだ使えるうちに、動作中のサーバーを保存します（パソコンは最大200台、スマホは最大100台）。
@@ -280,7 +276,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>ほかの人のために</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ほかの人のために</b>&nbsp;·&nbsp;3</summary>
 
 - [インターネットなしでアプリを渡す](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 USB メモリ、Wi-Fi、画面のコードを使えます。
 - [パスワードで保護](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)。 使えるサーバーを保護されたファイルひとつにまとめて渡せます。
@@ -289,7 +285,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>使いやすさとプライバシー</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>使いやすさとプライバシー</b>&nbsp;·&nbsp;7</summary>
 
 - パソコンは 12 言語、スマホは 24 言語に対応。ダークテーマとライトテーマを選べます。
 - [すべてのツールを 1 ページに](../program/all-tools.md)<sup>EN</sup>まとめ、したいことを検索できます。
@@ -303,12 +299,12 @@ Linux · `sha256sum 'FILE'`
 
 <a id="experts"></a>
 
-## 上級者向け
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>上級者向け</h2>
 
 始めるときに必要な機能ではありません。
 
 <details>
-<summary><b>自分のサーバー、Tor、ほかの方法</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>自分のサーバー、Tor、ほかの方法</b>&nbsp;·&nbsp;11</summary>
 
 - [自分のサーバーに接続](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.ja.html)。 VLESS、VMess、Trojan、Shadowsocks、Hysteria 2、TUIC、AnyTLS、WireGuard、AmneziaWG のリンクやサブスクリプションに対応しています。
 - [安全な自分用 VPN](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.ja.html)。 借りるサーバー、場所、費用、その後の設定方法を紹介します。
@@ -325,7 +321,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>VPN の詳細</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN の詳細</b>&nbsp;·&nbsp;5</summary>
 
 - [必ず開きたいサイト](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)。 最大 8 つ指定すると、そのすべてを開ける方法でのみ接続します。
 - [時計の横のメニュー](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)は Mac で使えます。Windows では、まず<b>詳細モード</b>をオンにし、<b>使い方 → バックグラウンド層 → システムトレイアイコンを表示</b>を選んで、<b>適用</b>を押します。
@@ -336,7 +332,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>プロキシ確認の詳細</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ確認の詳細</b>&nbsp;·&nbsp;7</summary>
 
 - [自分のプロキシをまとめて登録](../proxies/own-proxies.md)<sup>EN</sup>。 販売元のリストを貼り付けます。数分ごとに変わるアドレスにも対応。ブラウザープロファイルごとに別のものを使えます。
 - [プロキシで身元がわかるか](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 <b>詳細モード</b>で、プロキシがあなたの本当のアドレスをサイトに伝えるか確認できます。
@@ -349,7 +345,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>プログラム用のひとつのアドレス</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プログラム用のひとつのアドレス</b>&nbsp;·&nbsp;7</summary>
 
 - [ひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html)、 `127.0.0.1:8899` はログイン名とパスワードを設定して使います。HTTP と SOCKS5 を受け付け、接続ごとに使えるプロキシへつなぎます。
 - [自動で切り替え](../gateway/exit-rotation.md)<sup>EN</sup>は、オンにすると接続失敗時や数分ごとに切り替わります。https:// のサイトで拒否された場合は、<b>今すぐ切り替える</b>を押すか、スクリプトから切り替えを指示できます。
@@ -362,7 +358,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>書き出し</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>書き出し</b>&nbsp;·&nbsp;4</summary>
 
 - [ファイル](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>。 TXT、CSV、JSON、proxychains 用リスト、PAC ファイル、自分の形式に対応しています。
 - [アンチディテクトブラウザー](../gateway/antidetect.md)<sup>EN</sup>。 AdsPower、Dolphin Anty、GoLogin、Multilogin、Octo Browser、Undetectable、Incogniton、MoreLogin、Kameleo に対応しています。
@@ -372,7 +368,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>自動化</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>自動化</b>&nbsp;·&nbsp;7</summary>
 
 - [API](../automation/api.md)<sup>EN</sup>。 ローカル HTTP 経由でチェックを開始し、結果を取得できます。
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>。 AI エージェント向けのローカルサーバーです。許可するまでは読み取り専用です。
@@ -385,9 +381,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub の既成リストではなく、アプリを使う理由</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.ja.webp"><img src="../assets/screenshots/readme/proxies-light.ja.webp" alt="「プロキシ」ページ：国、種類、応答速度付きの 20 個のアドレス" width="100%"></picture></a><br><sub>サンプルデータ</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>GitHub の既成リストではなく、アプリを使う理由</b></summary>
 
 アドレスは同じで、アプリも同じリストを読み込めます。違うのは確認方法です。
 
@@ -410,7 +404,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>スクリプトで使う</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>スクリプトで使う</b></summary>
 
 ```sh
 # 起動中のアプリから確認済みプロキシを 1 つ取得
@@ -428,31 +422,91 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## 目的別ガイド
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>目的別ガイド</h2>
 
 どこから始めるか迷っていますか？[4 つの質問で必要なページが見つかります](https://davidvoitenko.github.io/proxy-workbench/start/choose.ja.html)。
 
-EN と表示されたページは英語です。
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>サイトを開く</b></summary>
 
-- <b>サイトを開く：</b> [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html) · [Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html) · [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html) · [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html) · [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html) · [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html) · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html) · [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html) · [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html) · [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html) · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.ja.html) · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.ja.html) · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.ja.html) · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html)
-- <b>プロキシ：</b> [無料のものを探す](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html) · [プロキシ経由で接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html) · [リストをチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html) · [プログラム用のひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html) · [スクリプト、AI エージェント、n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ja.html)
-- <b>アプリを人に渡す：</b> [インターネットなしで](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
-- <b>困ったとき：</b> [動かない](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html) · [サイトが開かない](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html) · [このサーバーは使える？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html) · [一部のサイトしか開かない](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html) · [新しいパソコンへ移す](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ja.html) · [アプリを削除](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.ja.html)
-- <b>上級者向け：</b> [自分用 VPN：購入するもの](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.ja.html) · [自分のサーバー](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.ja.html) · [新しいサーバー](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ja.html) · [自分の入口サーバー](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ja.html) · [インターネットを共有](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ja.html)
+- [パソコン](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)
+- [Android](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html)
+- [iPhone](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.ja.html)
+- [国を選ぶ](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.ja.html)
+- [自分のプロキシ](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.ja.html)
+- [AI サービス](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.ja.html)
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.ja.html)
+- [パソコン全体](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.ja.html)
+- [ひとつのプログラム](https://davidvoitenko.github.io/proxy-workbench/start/one-program.ja.html)
+- [テレビ、ゲーム機、ルーター](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.ja.html)
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.ja.html)
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.ja.html)
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.ja.html)
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.ja.html)
 
-[使い方ガイド](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [すべてのドキュメント](https://davidvoitenko.github.io/proxy-workbench/guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/index.ja.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>プロキシ</b></summary>
+
+- [無料のものを探す](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.ja.html)
+- [プロキシ経由で接続](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.ja.html)
+- [リストをチェック](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.ja.html)
+- [プログラム用のひとつのアドレス](https://davidvoitenko.github.io/proxy-workbench/start/one-address.ja.html)
+- [スクリプト、AI エージェント、n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.ja.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>アプリを人に渡す</b></summary>
+
+- [インターネットなしで](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.ja.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>困ったとき</b></summary>
+
+- [動かない](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.ja.html)
+- [サイトが開かない](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.ja.html)
+- [このサーバーは使える？](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.ja.html)
+- [一部のサイトしか開かない](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.ja.html)
+- [新しいパソコンへ移す](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.ja.html)
+- [アプリを削除](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.ja.html)
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>上級者向け</b></summary>
+
+- [自分用 VPN：購入するもの](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.ja.html)
+- [自分のサーバー](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.ja.html)
+- [新しいサーバー](https://davidvoitenko.github.io/proxy-workbench/start/own-server.ja.html)
+- [自分の入口サーバー](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.ja.html)
+- [インターネットを共有](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.ja.html)
+
+</details>
 
 <a id="where-it-works"></a>
 
-## 利用できる場所
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>利用できる場所</b></summary>
 
 同じ国の同じ種類のネットワークについて5件の回答が集まると、利用できる場所の表がここに表示されます。
 
 [あなたの環境も教えてください](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)：4 つの質問、2 分です。 GitHub に書いた内容は公開されます。困る可能性がある場合は書かないでください。
 
+</details>
+
+EN と表示されたページは英語です。
+
+[使い方ガイド](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [すべてのドキュメント](https://davidvoitenko.github.io/proxy-workbench/guides.ja.html) · [ウェブサイト](https://davidvoitenko.github.io/proxy-workbench/index.ja.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## 5 分でできる手伝い
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; 5 分でできる手伝い
 
 - <b>1 分。</b> [次に作る機能に投票](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop)：アイデアの横の矢印を押します。
 - <b>2 分。</b> [あなたのネットワークで使えるか教える](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)：国、ネットワークの種類、役立った方法を回答します。
@@ -463,31 +517,16 @@ EN と表示されたページは英語です。
 
 協力してくれた方々：
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## 開発者の方へ
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; 開発者の方へ
 
 パソコン上で動く Python のサービスとウェブ画面、SQLite のデータベース、VPN 用の Mihomo で構成されています。Android アプリは別で、Java と Go のエンジンを使います。
+
+[コードの構成とテスト方法](../contributing/CONTRIBUTING.ja.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [開発計画](../development/next.ja.md) · [変更履歴](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ファイルの場所</b></summary>
 
 ```mermaid
 flowchart LR
@@ -499,12 +538,6 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-[コードの構成とテスト方法](../contributing/CONTRIBUTING.ja.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [開発計画](../development/next.ja.md) · [変更履歴](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## ファイルの場所
-
 - [`proxy_workbench`](../../proxy_workbench): パソコン用アプリ（Python）
 - [`frontend`](../../frontend): ビルド前の画面
 - [`native`](../../native): Android アプリと Mac アプリ
@@ -515,8 +548,14 @@ flowchart LR
 - [`examples`](../../examples): コピーして変更できるファイル
 - [`tests`](../../tests): 各バージョンの前に実行するもの
 
+</details>
+
 <a id="license"></a>
 
-## ライセンス
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; ライセンス
 
 プログラムのコード：[AGPL-3.0](../../LICENSE)。Android アプリ全体：[GPL-3.0](../../native/android-vpn/LICENSE)。内部で使うエンジンは Mihomo です。[全構成要素とライセンス](../../THIRD_PARTY_NOTICES.md) · [名称とロゴ](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&amp;color=0f9d6b" alt="バージョン" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E3%83%80%E3%82%A6%E3%83%B3%E3%83%AD%E3%83%BC%E3%83%89%E6%95%B0&amp;color=0f9d6b" alt="ダウンロード数" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E3%83%A9%E3%82%A4%E3%82%BB%E3%83%B3%E3%82%B9&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="ライセンス" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.ja.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

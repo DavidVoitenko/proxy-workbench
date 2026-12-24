@@ -37,6 +37,12 @@ home:
   description: "Windows, Mac, Linux və Android üçün pulsuz açıq mənbəli tətbiq. Bir düymə bloklanmış saytları açır, hesab istəmir. Pulsuz proxy-ləri də tapıb yoxlayır."
   try: "Nümunəyə bax"
   more: "Bütün funksiyaları axtarın"
+  show:
+    note: "Bu düymə yalnız görünüşü göstərir. Əsl düymə tətbiqdədir."
+    lists: "Minlərlə pulsuz ünvan. Çox azı cavab verir."
+    asked: "Yoxlanmış proksilər"
+    opened: "Səhifə açdı"
+    kept: "Son siyahıya düşdü"
   phones:
     heading: "Telefonunuzda"
   shot:

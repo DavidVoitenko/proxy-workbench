@@ -2,85 +2,82 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <b>हिन्दी</b> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> हिन्दी · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <b>हिन्दी</b> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <a href="README.az.md">Azərbaycanca</a> · <a href="README.my.md">မြန်မာ</a></p>
 
-# Proxy Workbench
+</details>
 
-### मुफ़्त VPN और मुफ़्त प्रॉक्सी। एक ऐप उन्हें खुद ढूँढ़कर जाँचता है।
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/hi/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/hi/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/hi/hero-dark.webp"><img src="../assets/readme/hi/hero-light.webp" alt="Internet पेज: कनेक्ट है, देश और बड़ा गोल बटन दिख रहा है" width="100%"></picture></a>
 
-लोग सार्वजनिक सूचियों में मुफ़्त सर्वर और प्रॉक्सी डालते हैं, लेकिन उनमें से ज़्यादातर कभी जवाब नहीं देते। Proxy Workbench उन्हें सीधे आपके कंप्यूटर या फ़ोन से जाँचता है और जो अभी काम कर रहे हैं, उन्हीं को रखता है।
+<h1>मुफ़्त VPN और मुफ़्त प्रॉक्सी</h1>
 
-<b>साइट नहीं खुल रही?</b> कंप्यूटर पर <b>Connect</b> या फ़ोन पर <b>कनेक्ट करें</b> दबाएँ। ऐप ऐसा सर्वर ढूँढ़ता है जिससे पेज सच में खुलते हैं और VPN चालू कर देता है। अगर वह सर्वर जवाब देना बंद कर दे, तो ऐप दूसरे सर्वर पर चला जाता है।
+<b>एक ऐप उन्हें खुद ढूँढ़कर जाँचता है।</b><br>Windows, macOS, Linux और Android। iPhone कंप्यूटर के ज़रिए कनेक्ट होता है।<br>बिना खाते के, ओपन सोर्स।
 
-<b>अपने प्रोग्राम या स्क्रिप्ट के लिए प्रॉक्सी चाहिए?</b> अपनी साइट लिखें और <b>Find</b> दबाएँ। आपको वे प्रॉक्सी मिलेंगी जिनसे वह साइट खुलती है, और आप उन्हें एक बटन से कॉपी कर सकते हैं।
-
-Windows, macOS, Linux और Android। iPhone कंप्यूटर के ज़रिए कनेक्ट होता है। बिना खाते के, ओपन सोर्स।
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E0%A4%B5%E0%A4%B0%E0%A5%8D%E0%A4%B6%E0%A4%A8&amp;color=0f9d6b" alt="वर्शन" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1&amp;color=0f9d6b" alt="डाउनलोड" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E0%A4%B2%E0%A4%BE%E0%A4%87%E0%A4%B8%E0%A5%87%E0%A4%82%E0%A4%B8&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="लाइसेंस" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet पेज: कनेक्ट है, देश और बड़ा गोल बटन दिख रहा है" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="ऐप को काम की प्रॉक्सी मिली हैं और Copy बटन दिख रहा है" width="410"></picture></a>
-
-<sub>उदाहरण डेटा वाला ऐप।</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android के लिए डाउनलोड करें"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows के लिए डाउनलोड करें"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac के लिए फ़ाइल चुनें"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux के लिए डाउनलोड करें"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone को चरण-दर-चरण कनेक्ट करें"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac के लिए फ़ाइल चुनें" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux के लिए डाउनलोड करें" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone को चरण-दर-चरण कनेक्ट करें" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV और Google TV पर हमारा ऐप" width="16.2%"></picture></a>
 
 <sub>Windows और Mac चेतावनी दे सकते हैं कि फ़ाइल पर अभी प्रकाशक के हस्ताक्षर नहीं हैं: [जाँचकर खोलने का तरीका](#check-the-file)।</sub>
 
-[ब्राउज़र में आज़माएँ](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi) · [क्या यह सुरक्षित है?](#know) · [इसमें क्या-क्या है](#everything) · [निर्देश](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[ब्राउज़र में आज़माएँ](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi) · [क्या यह सुरक्षित है?](#know) · [इसमें क्या-क्या है](#everything) · [निर्देश](#guides)
 
 </div>
 
-> <b>यह मुफ़्त क्यों है?</b> सर्वर दूसरे लोगों के हैं, प्रोजेक्ट का अपना कोई सर्वर नहीं है। इसलिए इनके ज़रिए पासवर्ड न लिखें और बैंक न खोलें।
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br><b>यह मुफ़्त क्यों है?</b> सर्वर दूसरे लोगों के हैं, प्रोजेक्ट का अपना कोई सर्वर नहीं है। इसलिए इनके ज़रिए पासवर्ड न लिखें और बैंक न खोलें।
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="अभी काम कर रहे सर्वर" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="देश" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="हर 3 घंटे में जाँच" height="20"></a><br>
-<sub>या हर तीन घंटे में जाँची गई तैयार सूची लें: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html">नक्शे वाला लाइव पेज</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">देश के हिसाब से फ़ाइलें</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">सर्वर</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">प्रॉक्सी</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## मुफ़्त VPN
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>मुफ़्त VPN</h2>
+
+<b>साइट नहीं खुल रही?</b> कंप्यूटर पर <b>Connect</b> या फ़ोन पर <b>कनेक्ट करें</b> दबाएँ। ऐप ऐसा सर्वर ढूँढ़ता है जिससे पेज सच में खुलते हैं और VPN चालू कर देता है। अगर वह सर्वर जवाब देना बंद कर दे, तो ऐप दूसरे सर्वर पर चला जाता है।
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.hi.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.hi.webp" width="210"><img src="../assets/readme/hi/vpn.webp" alt="“कनेक्ट करें” पर एक बार दबाएँ: ऐप अपने आप सर्वर ढूँढ़ता है और फ़ोन जुड़ जाता है" width="100%"></picture></a></p>
 
 1. ऐप खोलें। कंप्यूटर पर <b>Internet</b> चुनें।
 2. कंप्यूटर पर <b>Connect</b> या फ़ोन पर <b>कनेक्ट करें</b> दबाएँ और मुफ़्त सर्वर इस्तेमाल करने की मंज़ूरी दें।
 3. कंप्यूटर पर <b>You are connected</b> या फ़ोन पर <b>कनेक्ट है</b> दिखने तक इंतज़ार करें, फिर साइट खोलें।
 
-[कनेक्ट करने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.hi.webp"><img src="../assets/screenshots/readme/android-film.hi.webp" alt="“कनेक्ट करें” पर एक बार दबाएँ: ऐप अपने आप सर्वर ढूँढ़ता है और फ़ोन जुड़ जाता है" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-countries.hi.webp" alt="Workbench VPN: देश वाला पेज, पट्टियाँ बताती हैं कि हर देश कितनी जल्दी जवाब देता है" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html"><img src="../assets/screenshots/readme/android-own-proxy.hi.webp" alt="Workbench VPN: ‘मेरा सर्वर या प्रॉक्सी’ पेज और ‘जाँचें और कनेक्ट करें’ बटन" width="31%"></a><br><sub>Android फ़ोन पर वही बटन।<br>वर्शन 4.1 की असली स्क्रीन, खोज छोटी की गई है</sub></p>
+<b>[कनेक्ट करने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)</b><br><sub>Android फ़ोन पर वही बटन। वर्शन 4.1 की असली स्क्रीन, खोज छोटी की गई है.</sub>
 
 <a id="free-proxies"></a>
 
-## अपने प्रोग्राम के लिए मुफ़्त प्रॉक्सी
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>अपने प्रोग्राम के लिए मुफ़्त प्रॉक्सी</h2>
+
+<b>अपने प्रोग्राम या स्क्रिप्ट के लिए प्रॉक्सी चाहिए?</b> अपनी साइट लिखें और <b>Find</b> दबाएँ। आपको वे प्रॉक्सी मिलेंगी जिनसे वह साइट खुलती है, और आप उन्हें एक बटन से कॉपी कर सकते हैं।
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="ऐप को काम की प्रॉक्सी मिली हैं और Copy बटन दिख रहा है" width="100%"></picture></a>
 
 1. <b>Check</b> चुनें और वह साइट लिखें जिसे प्रॉक्सी से खुलना चाहिए, या जगह खाली छोड़ें।
 2. <b>Find</b> दबाएँ और पहली प्रॉक्सी मिलने तक इंतज़ार करें।
 3. <b>Copy</b> दबाएँ और प्रॉक्सी अपने ऐप में चिपकाएँ।
 
-घर के इंटरनेट पर ऐप ने 4 से 5 सेकंड में 20 काम करने वाली प्रॉक्सी ढूँढीं (हमारा माप)।
+<b>[प्रॉक्सी खोजने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)</b><br><sub>उदाहरण डेटा वाला ऐप।</sub>
 
-Android फ़ोन पर: <b>और → मुफ़्त प्रॉक्सी → प्रॉक्सी ढूँढें</b>।
+घर के इंटरनेट पर ऐप ने 4 से 5 सेकंड में 20 काम करने वाली प्रॉक्सी ढूँढीं (हमारा माप)।<br>Android फ़ोन पर: <b>और → मुफ़्त प्रॉक्सी → प्रॉक्सी ढूँढें</b>।
 
-[प्रॉक्सी खोजने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; या हर तीन घंटे में जाँची गई तैयार सूची लें: [नक्शे वाला लाइव पेज](https://davidvoitenko.github.io/proxy-workbench/servers.hi.html) · [देश के हिसाब से फ़ाइलें](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [सर्वर](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [प्रॉक्सी](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="अभी काम कर रहे सर्वर" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="देश" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.hi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="हर 3 घंटे में जाँच" height="20"></a>
 
 <a id="know"></a>
 
-## क्या यह सुरक्षित है?
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>क्या यह सुरक्षित है?</h2>
 
-| कनेक्ट करने का तरीका | आपकी साइटें कौन देखता है | किस काम के लिए अच्छा |
-| --- | --- | --- |
-| <b>किसी अनजान व्यक्ति का मुफ़्त सर्वर या प्रॉक्सी</b><br><sub>मुफ़्त</sub> | उसका मालिक, कोई अनजान व्यक्ति | खाता खोले बिना साइटें और वीडियो<br><b>कभी नहीं:</b> पासवर्ड और बैंक |
-| <b>आपकी खरीदी हुई प्रॉक्सी</b><br><sub>पैसे लगते हैं, कीमत विक्रेता तय करता है</sub> | विक्रेता और आपका इंटरनेट सेवा प्रदाता | रोज़मर्रा के इस्तेमाल के लिए<br><b>कभी नहीं:</b> बिना एन्क्रिप्शन वाली साइटों पर पासवर्ड (HTTPS) |
-| <b>आपका किराए का सर्वर</b><br><sub>पैसे लगते हैं, सर्वर का किराया</sub> | सिर्फ़ वह कंपनी जिससे आप सर्वर किराए पर लेते हैं | ईमेल, साइटों में साइन इन करना और रोज़मर्रा का इस्तेमाल<br><b>कभी नहीं:</b> इसकी चाबी अनजान लोगों को देना |
+| कनेक्ट करने का तरीका | किस काम के लिए अच्छा |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br><b>किसी अनजान व्यक्ति का मुफ़्त सर्वर या प्रॉक्सी</b><br><sub>मुफ़्त</sub> | खाता खोले बिना साइटें और वीडियो<br><b>कभी नहीं:</b> पासवर्ड और बैंक<br><sub>आपकी साइटें कौन देखता है: उसका मालिक, कोई अनजान व्यक्ति</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br><b>आपकी खरीदी हुई प्रॉक्सी</b><br><sub>पैसे लगते हैं, कीमत विक्रेता तय करता है</sub> | रोज़मर्रा के इस्तेमाल के लिए<br><b>कभी नहीं:</b> बिना एन्क्रिप्शन वाली साइटों पर पासवर्ड (HTTPS)<br><sub>आपकी साइटें कौन देखता है: विक्रेता और आपका इंटरनेट सेवा प्रदाता</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br><b>आपका किराए का सर्वर</b><br><sub>पैसे लगते हैं, सर्वर का किराया</sub> | ईमेल, साइटों में साइन इन करना और रोज़मर्रा का इस्तेमाल<br><b>कभी नहीं:</b> इसकी चाबी अनजान लोगों को देना<br><sub>आपकी साइटें कौन देखता है: सिर्फ़ वह कंपनी जिससे आप सर्वर किराए पर लेते हैं</sub> |
 
 आपका पता हमेशा छिपा नहीं होता। अगर कंप्यूटर पर <b>On, without a server</b> या फ़ोन पर <b>चालू है, बिना सर्वर</b> लिखा है, तो साइटें आपका असली पता देखती हैं। [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (मेरा पता हमेशा छिपाएँ) इसे रोकता है। [कौन क्या देखता है, पूरी जानकारी](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
-<summary><b>और क्या जानें</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>और क्या जानें</b></summary>
 
 - कोई तरीका हर नेटवर्क पर काम नहीं करता। ऐप कई तरीके आज़माता है, और कभी-कभी कोई भी काम नहीं आता।
 - अगर आपका नेटवर्क सिर्फ़ कुछ मंज़ूर साइटें खोलता है, तो शायद ऐप काम न आए। कोई और ऐप भी शायद मदद न कर पाए।
@@ -91,10 +88,8 @@ Android फ़ोन पर: <b>और → मुफ़्त प्रॉक्
 
 </details>
 
-[उपयोग की शर्तें](../terms.md)<sup>EN</sup>: ऐप मुफ़्त है और बिना किसी वारंटी के जैसी है वैसी ही दी जाती है। सर्वर उन लोगों के हैं जिन्हें हम नहीं जानते, परियोजना के नहीं।
-
 <details>
-<summary><b>हमें कैसे जाँचें</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>हमें कैसे जाँचें</b></summary>
 
 - GitHub इस कोड से फ़ाइलें बनाता है और इसका रिकॉर्ड साइन करता है: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`।
 - Windows, macOS और Linux पर 19 000 से ज़्यादा अपने आप चलने वाली जाँचें होती हैं। [जाँच के नतीजे देखें](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -104,14 +99,16 @@ Android फ़ोन पर: <b>और → मुफ़्त प्रॉक्
 
 </details>
 
+[उपयोग की शर्तें](../terms.md)<sup>EN</sup>: ऐप मुफ़्त है और बिना किसी वारंटी के जैसी है वैसी ही दी जाती है। सर्वर उन लोगों के हैं जिन्हें हम नहीं जानते, परियोजना के नहीं।
+
 <a id="download"></a>
 
-## 4.1.0 डाउनलोड करें
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.1.0 डाउनलोड करें</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>Windows या macOS फ़ाइल के बारे में चेतावनी दे रहा है? जाँचकर खोलने का तरीका</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows या macOS फ़ाइल के बारे में चेतावनी दे रहा है? जाँचकर खोलने का तरीका</b></summary>
 
 Mac और Windows के लिए 4.1.0 बिल्ड पर प्रकाशक के हस्ताक्षर नहीं हैं, इसलिए सिस्टम चेतावनी देता है। पहले पक्का करें कि किसी ने फ़ाइल बदली नहीं है: उसका SHA-256, यानी 64 अक्षरों का फ़िंगरप्रिंट, [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) में उसकी पंक्ति से मेल खाना चाहिए। <b>फ़ाइल न खोलें</b>, अगर चेकसम मौजूद नहीं है या मेल नहीं खाता, या फ़ाइल किसी अनजान साइट से मिली है। चेकसम का मेल प्रकाशक की पुष्टि नहीं करता।
 
@@ -127,29 +124,28 @@ Linux · `sha256sum 'FILE'`
 
 | सिस्टम | डाउनलोड |
 | --- | --- |
-| <b>Android</b> 10 या नया (ARM64, ज़्यादातर फ़ोन) | [Workbench VPN डाउनलोड करें (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [इंस्टॉल करने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html) · [TV, पुराना फ़ोन, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [कंप्यूटर से: तीन तरीके, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| <b>Windows</b> (x64, लगभग हर कंप्यूटर) | [इंस्टॉलर](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [बिना इंस्टॉल किए ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| <b>Mac</b>, Apple चिप (M1 और नए) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| <b>Mac</b>, Intel प्रोसेसर | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| <b>Linux</b> (फ़ाइल के गुणों में उसे चलाने की अनुमति दें, फिर खोलें) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11+ वाला कोई भी सिस्टम | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [सेटअप](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b> 10 या नया<br><sub>ARM64, ज़्यादातर फ़ोन</sub> | [Workbench VPN डाउनलोड करें (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [इंस्टॉल करने का तरीका, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html) · [TV, पुराना फ़ोन, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone</b> | [कंप्यूटर से: तीन तरीके, चरण-दर-चरण](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows</b><br><sub>x64, लगभग हर कंप्यूटर</sub> | [इंस्टॉलर](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [बिना इंस्टॉल किए ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Apple चिप<br><sub>M1 और नए</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Mac</b>, Intel प्रोसेसर | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Linux</b><br><sub>फ़ाइल के गुणों में उसे चलाने की अनुमति दें, फिर खोलें</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ वाला कोई भी सिस्टम | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [सेटअप](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [सभी डाउनलोड](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [सोर्स कोड](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-ऐप से मदद मिली? [प्रोजेक्ट पेज](https://github.com/DavidVoitenko/proxy-workbench) पर स्टार देने से इसे ढूँढना आसान होता है। किसने स्टार दिया, यह सब देख सकते हैं।
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; ऐप से मदद मिली? [प्रोजेक्ट पेज](https://github.com/DavidVoitenko/proxy-workbench) पर स्टार देने से इसे ढूँढना आसान होता है। किसने स्टार दिया, यह सब देख सकते हैं।<br>कोई आपसे ऐप माँगे? फ़ाइल नहीं, इस पेज का लिंक भेजें। [अगर वहाँ GitHub न खुले](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-कोई आपसे ऐप माँगे? फ़ाइल नहीं, इस पेज का लिंक भेजें। [अगर वहाँ GitHub न खुले](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# यह सब कर सकता है
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>यह सब कर सकता है</h2>
 
-## मुख्य सुविधाएँ
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.hi.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="रफ़्तार, ब्लॉकलिस्ट और यह जाँचें कि आपका असली पता दिखता है या नहीं, मुफ़्त सूचियों में से कोई भी देश चुनें, ऐसा पता ढूँढें जिसे AI सेवाएँ स्वीकार करें" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>मुख्य सुविधाएँ</b>&nbsp;·&nbsp;22</summary>
 
 | काम | <sub>कंप्यूटर</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -176,10 +172,10 @@ Linux · `sha256sum 'FILE'`
 | जाँचें कि प्रॉक्सी आपकी ज़रूरत की साइट खोलती हैं या नहीं | ✓ | – |
 | प्रॉक्सी की रफ़्तार और काली सूचियाँ देखें | ✓ | – |
 
-हर सुविधा की जानकारी और उसका गाइड देखें:
+</details>
 
 <details>
-<summary><b>कंप्यूटर पर VPN</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कंप्यूटर पर VPN</b>&nbsp;·&nbsp;21</summary>
 
 - [एक बटन](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। ऐप खुद तरीका ढूँढता है: सर्वर के बिना, मुफ़्त सर्वरों से या जाँचे हुए मुफ़्त प्रॉक्सी से।
 - [देश](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html)। सबसे तेज़ देश चुनें या मुफ़्त सूचियों में से कोई भी देश चुनें। ऐप वहाँ सर्वर ढूँढेगा और जाँचेगा कि साइटों को सचमुच वही देश दिखता है।
@@ -206,7 +202,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>प्रॉक्सी</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी</b>&nbsp;·&nbsp;8</summary>
 
 - [मुफ़्त सूचियाँ](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>। <b>Find</b> जल्दी शुरू करने के लिए चुनी गई 14 सूचियाँ पढ़ता है। <b>More settings</b> में <b>All enabled sources</b> चुनें, तो यह सभी 113 पढ़ेगा। आप अपनी सूची भी जोड़ सकते हैं।
 - [अपने प्रॉक्सी किसी भी रूप में](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>। कोई लाइन, तालिका, विक्रेता का संदेश या लिंक चिपकाएँ।
@@ -220,7 +216,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
 - [फ़ोन पर वही बटन](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)। हमारा अपना ऐप, कंप्यूटर या खाते के बिना, 24 भाषाओं में।
 - [देश](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html). सबसे तेज़ या कोई भी देश चुनें, सूची को क्रम में लगाएँ और हर देश में 20 तक काम करने वाले सर्वर पाएँ।
@@ -253,7 +249,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>iPhone, तीन तरीके</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone, तीन तरीके</b>&nbsp;·&nbsp;3</summary>
 
 - [अपना कुछ भी न हो](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। कंप्यूटर मुफ़्त सर्वर ढूँढकर फ़ोन को सूची देता है। कंप्यूटर चालू रहने और दोनों एक ही Wi-Fi पर होने तक सूची अपने आप अपडेट होती रहती है।
 - [किसी ऐप के बिना](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>। iPhone उसी Wi-Fi से कंप्यूटर के ज़रिए इंटरनेट चलाता है।
@@ -262,7 +258,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>एआई सेवाएँ</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>एआई सेवाएँ</b>&nbsp;·&nbsp;2</summary>
 
 - [सही जाँच](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>। ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney और Mistral: क्या हर सेवा आपका पता और देश स्वीकार करती है?
 - [तरीका ढूँढें और कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>। ज़रूरी सेवाएँ चुनें। ऐप ऐसा पता ढूँढेगा जिसे वे सभी मंज़ूर करें।
@@ -270,7 +266,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>वे नेटवर्क जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>वे नेटवर्क जहाँ सिर्फ़ स्वीकृत साइटें खुलती हैं</b>&nbsp;·&nbsp;2</summary>
 
 - [जाँच](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.hi.html)। जानें कि आपका नेटवर्क भी ऐसा है या नहीं। अभी ऐप तीन देशों की स्वीकृत साइटों को जानता है। हाथ से जाँचने का तरीका गाइड में है।
 - [बैकअप](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.hi.html). नेटवर्क खुला रहते हुए ऐप काम करने वाले सर्वर बाद के लिए सहेजता है (कंप्यूटर पर 200 तक, फ़ोन पर 100 तक)।
@@ -280,7 +276,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>दूसरे लोगों के लिए</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>दूसरे लोगों के लिए</b>&nbsp;·&nbsp;3</summary>
 
 - [इंटरनेट के बिना ऐप आगे दें](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>। USB ड्राइव से, Wi-Fi पर या स्क्रीन पर दिखाए कोड से।
 - [पासवर्ड से सुरक्षित](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>। काम कर रहे सर्वर ऐप के साथ एक सुरक्षित फ़ाइल में दिए जा सकते हैं।
@@ -289,7 +285,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>सुविधा और निजता</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>सुविधा और निजता</b>&nbsp;·&nbsp;7</summary>
 
 - कंप्यूटर पर 12 भाषाएँ, फ़ोन पर 24, गहरी और हल्की थीम।
 - [सारे औज़ार एक पेज पर](../program/all-tools.md)<sup>EN</sup>, जो करना है उसे ढूँढने की सुविधा के साथ।
@@ -303,12 +299,12 @@ Linux · `sha256sum 'FILE'`
 
 <a id="experts"></a>
 
-## जानकार लोगों के लिए
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>जानकार लोगों के लिए</h2>
 
 शुरू करने के लिए इसकी ज़रूरत नहीं है।
 
 <details>
-<summary><b>आपका अपना सर्वर, Tor और दूसरे तरीके</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>आपका अपना सर्वर, Tor और दूसरे तरीके</b>&nbsp;·&nbsp;11</summary>
 
 - [अपना सर्वर कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. लिंक और सदस्यताएँ: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard और AmneziaWG।
 - [अपना सुरक्षित VPN](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. कौन-सा सर्वर किराए पर लें, कहाँ लें, कितना खर्च होगा और उसके बाद क्या दबाएँ।
@@ -325,7 +321,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>VPN की पूरी जानकारी</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN की पूरी जानकारी</b>&nbsp;·&nbsp;5</summary>
 
 - [ज़रूरी साइटें](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। आठ तक साइटें बताएँ। ऐप सिर्फ़ उस तरीके से कनेक्ट होगा जो सभी को खोलता हो।
 - Mac पर [घड़ी के पास मेन्यू](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>। Windows पर पहले <b>Advanced mode</b> चालू करें, फिर <b>How it works → The background layer → Show the system tray icon</b> चुनें और <b>Apply</b> दबाएँ।
@@ -336,7 +332,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>प्रॉक्सी की पूरी जाँच</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी की पूरी जाँच</b>&nbsp;·&nbsp;7</summary>
 
 - [अपने कई प्रॉक्सी](../proxies/own-proxies.md)<sup>EN</sup>. बेचने वाले से मिली पूरी सूची यहाँ पेस्ट करें। पता हर कुछ मिनट में बदल सकता है, और हर ब्राउज़र प्रोफ़ाइल का अपना प्रॉक्सी हो सकता है।
 - [क्या प्रॉक्सी आपका पता बता देती है?](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> में देखें कि प्रॉक्सी आपका पता साइट को भेजती है या नहीं।
@@ -349,7 +345,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>आपके प्रोग्रामों के लिए एक पता</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>आपके प्रोग्रामों के लिए एक पता</b>&nbsp;·&nbsp;7</summary>
 
 - [एक पता](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` लॉगिन और पासवर्ड के साथ HTTP और SOCKS5 लेता है और हर कनेक्शन के लिए काम करने वाला प्रॉक्सी चुनता है।
 - कनेक्शन टूटने पर या हर कुछ मिनट में [अपने आप बदलें](../gateway/exit-rotation.md)<sup>EN</sup>, इसे चालू करने के बाद। https:// वाली साइट मना करे, तो <b>Change now</b> दबाएँ या अपनी स्क्रिप्ट से बदलने को कहें।
@@ -362,7 +358,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>निर्यात</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>निर्यात</b>&nbsp;·&nbsp;4</summary>
 
 - [फ़ाइलें](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains के लिए सूची, PAC फ़ाइल या आपका अपना फ़ॉर्मैट।
 - [एंटी-डिटेक्ट ब्राउज़र](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin और Kameleo।
@@ -372,7 +368,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>अपने आप काम</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>अपने आप काम</b>&nbsp;·&nbsp;7</summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. स्थानीय HTTP से जाँच शुरू करें और नतीजे पढ़ें।
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. AI एजेंट के लिए स्थानीय सर्वर। जब तक आप अनुमति न दें, यह सिर्फ़ पढ़ता है।
@@ -385,9 +381,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub की तैयार सूची के बजाय ऐप क्यों इस्तेमाल करें?</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies पेज: बीस पते, हर एक के साथ उसका देश, प्रकार और जवाब देने की रफ़्तार" width="100%"></picture></a><br><sub>उदाहरण डेटा।</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>GitHub की तैयार सूची के बजाय ऐप क्यों इस्तेमाल करें?</b></summary>
 
 पते वही हैं, ऐप ऐसी सूचियाँ भी पढ़ता है। फ़र्क जाँचने के तरीके में है।
 
@@ -410,7 +404,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>आपकी स्क्रिप्ट के लिए</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>आपकी स्क्रिप्ट के लिए</b></summary>
 
 ```sh
 # चलते ऐप से एक जाँची हुई प्रॉक्सी
@@ -428,31 +422,91 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## काम के हिसाब से गाइड
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>काम के हिसाब से गाइड</h2>
 
 समझ नहीं आ रहा कहाँ से शुरू करें? [चार सवाल आपको सही पेज तक ले जाएँगे](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
-EN के निशान वाले पेज अंग्रेज़ी में हैं।
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>साइटें खोलें</b></summary>
 
-- <b>साइटें खोलें:</b> [इस कंप्यूटर पर](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> · [Android पर](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html) · [iPhone पर](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup> · [देश चुनें](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html) · [अपने प्रॉक्सी से](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup> · [AI सेवाएँ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup> · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup> · [पूरे कंप्यूटर के लिए](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup> · [एक प्रोग्राम के लिए](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [TV, गेम कंसोल या राउटर पर](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup> · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
-- <b>प्रॉक्सी:</b> [मुफ़्त ढूँढें](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup> · [इनके ज़रिए कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup> · [सूची जाँचें](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup> · [प्रोग्राम के लिए एक पता](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [स्क्रिप्ट, AI एजेंट, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
-- <b>ऐप किसी को दें:</b> [बिना इंटरनेट के](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-- <b>दिक्कत:</b> [ऐप नहीं चलता](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.hi.html) · [साइट नहीं खुलती](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [क्या यह सर्वर ठीक है?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [कुछ ही साइटें खुलती हैं](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.hi.html) · [नए कंप्यूटर पर जाएँ](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [ऐप हटाएँ](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
-- <b>जानकार लोगों के लिए:</b> [अपना VPN: क्या खरीदें](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [अपना सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [नया सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [अपना प्रवेश सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [इंटरनेट साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [इस कंप्यूटर पर](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
+- [Android पर](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.hi.html)
+- [iPhone पर](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
+- [देश चुनें](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.hi.html)
+- [अपने प्रॉक्सी से](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
+- [AI सेवाएँ](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
+- [पूरे कंप्यूटर के लिए](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
+- [एक प्रोग्राम के लिए](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
+- [TV, गेम कंसोल या राउटर पर](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
 
-[उपयोगकर्ता गाइड](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [सभी दस्तावेज़](https://davidvoitenko.github.io/proxy-workbench/guides.hi.html) · [वेबसाइट](https://davidvoitenko.github.io/proxy-workbench/index.hi.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>प्रॉक्सी</b></summary>
+
+- [मुफ़्त ढूँढें](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
+- [इनके ज़रिए कनेक्ट करें](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
+- [सूची जाँचें](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
+- [प्रोग्राम के लिए एक पता](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
+- [स्क्रिप्ट, AI एजेंट, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>ऐप किसी को दें</b></summary>
+
+- [बिना इंटरनेट के](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>दिक्कत</b></summary>
+
+- [ऐप नहीं चलता](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.hi.html)
+- [साइट नहीं खुलती](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
+- [क्या यह सर्वर ठीक है?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
+- [कुछ ही साइटें खुलती हैं](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.hi.html)
+- [नए कंप्यूटर पर जाएँ](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
+- [ऐप हटाएँ](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>जानकार लोगों के लिए</b></summary>
+
+- [अपना VPN: क्या खरीदें](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
+- [अपना सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
+- [नया सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
+- [अपना प्रवेश सर्वर](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
+- [इंटरनेट साझा करें](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+
+</details>
 
 <a id="where-it-works"></a>
 
-## कहाँ काम करता है
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कहाँ काम करता है</b></summary>
 
 कहाँ काम करता है, इसकी तालिका यहाँ तब दिखेगी जब एक देश के एक तरह के नेटवर्क पर पाँच जवाब मिलेंगे।
 
 [अपने नेटवर्क के बारे में बताएँ](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): चार सवाल, दो मिनट। GitHub पर आप जो लिखते हैं, वह सबको दिखता है। अगर इससे आपको नुकसान हो सकता है, तो न लिखें।
 
+</details>
+
+EN के निशान वाले पेज अंग्रेज़ी में हैं।
+
+[उपयोगकर्ता गाइड](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [सभी दस्तावेज़](https://davidvoitenko.github.io/proxy-workbench/guides.hi.html) · [वेबसाइट](https://davidvoitenko.github.io/proxy-workbench/index.hi.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## 5 मिनट में मदद करें
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; 5 मिनट में मदद करें
 
 - <b>1 मिनट।</b> [अगला काम चुनने में वोट दें](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): किसी सुझाव के पास वाला तीर दबाएँ।
 - <b>2 मिनट।</b> [बताएँ कि यह आपके नेटवर्क पर चलता है या नहीं](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): देश, नेटवर्क का प्रकार और किससे मदद मिली।
@@ -463,31 +517,16 @@ EN के निशान वाले पेज अंग्रेज़ी म
 
 इन लोगों ने मदद की:
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## डेवलपर के लिए
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; डेवलपर के लिए
 
 आपके कंप्यूटर पर Python सेवा और वेब पेज, SQLite में डेटा, VPN के लिए Mihomo। Android ऐप अलग है: Java और Go में बना इंजन।
+
+[कोड की बनावट और जाँच](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [योजनाएँ](../development/next.md#en)<sup>EN</sup> · [बदलावों का इतिहास](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>कहाँ क्या है</b></summary>
 
 ```mermaid
 flowchart LR
@@ -499,12 +538,6 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-[कोड की बनावट और जाँच](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [योजनाएँ](../development/next.md#en)<sup>EN</sup> · [बदलावों का इतिहास](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## कहाँ क्या है
-
 - [`proxy_workbench`](../../proxy_workbench): कंप्यूटर के लिए Python ऐप
 - [`frontend`](../../frontend): बनने से पहले इसके पेज
 - [`native`](../../native): Android और Mac ऐप
@@ -515,8 +548,14 @@ flowchart LR
 - [`examples`](../../examples): कॉपी करके बदलने वाली फ़ाइलें
 - [`tests`](../../tests): हर वर्शन से पहले चलने वाली जाँचें
 
+</details>
+
 <a id="license"></a>
 
-## लाइसेंस
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; लाइसेंस
 
 प्रोग्राम का कोड: [AGPL-3.0](../../LICENSE)। Android ऐप पूरा: [GPL-3.0](../../native/android-vpn/LICENSE), इसमें Mihomo इंजन है। [सभी हिस्से और उनके लाइसेंस](../../THIRD_PARTY_NOTICES.md) · [नाम और लोगो](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E0%A4%B5%E0%A4%B0%E0%A5%8D%E0%A4%B6%E0%A4%A8&amp;color=0f9d6b" alt="वर्शन" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1&amp;color=0f9d6b" alt="डाउनलोड" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E0%A4%B2%E0%A4%BE%E0%A4%87%E0%A4%B8%E0%A5%87%E0%A4%82%E0%A4%B8&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="लाइसेंस" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.hi.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

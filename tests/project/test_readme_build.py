@@ -47,27 +47,28 @@ class ReadmeBuild(unittest.TestCase):
                 own = next(item['name'] for item in COMMON['languages'] if item['code'] == code)
                 self.assertIn(f'<b>{own}</b>', first)
                 self.assertEqual(len(re.findall(r'href="(?:docs/readme/)?README[^"]*\.md"', first)), len(TEXTS) - 1)
-                # Languages, the three free things, the application itself, the files, and how to check a file.
-                marks = ['# Proxy Workbench', words['intro.vpn'], words['intro.proxies'].partition('{')[0], words['intro.check'], 'readme/connected',
-                         'readme/quick-start-found', 'buttons/android.svg', 'buttons/windows.svg', 'buttons/iphone.svg', '(#check-the-file)']
-                marks = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', mark) if code in BUILD['NO_SPACES'] and mark in TEXTS[code].values() else mark for mark in marks]
+                # The languages are closed: the page begins with the application itself, what it is, the files, and how to check a file.
+                self.assertTrue(first.lstrip().startswith(('<!--', '<div')) and first.index('<details>') < first.index(f'<b>{own}</b>') < first.index('</details>'))
+                promise = BUILD['SENTENCE'].split(words['intro.line'], maxsplit=1)[0].rstrip('.。।။۔')
+                marks = ['</details>', '/hero-light.webp', '<h1>', promise, BUILD['SENTENCE'].split(words['intro.check'])[0], 'signs/get-android-light.svg',
+                         'signs/get-windows-light.svg', 'signs/get-iphone-light.svg', '(#check-the-file)']
                 self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
-                for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
+                for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><picture', first):
                     self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
-                # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
-                parts = ['\n> ', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
+                # Why it is free, the VPN, the proxies, is it safe, all files, and then everything else.
+                parts = ['signs/wide-lock', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
                 self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
                 for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
                     self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
 
     def test_nothing_technical_stands_before_the_line(self):
         for code in ('en', 'ru'):
-            simple, rest = page(code, PRODUCT_VERSION).split('\n---\n')
+            simple, _, rest = page(code, PRODUCT_VERSION).partition(BUILD['RULE'])
             self.assertLess(simple.index('<a id="know"></a>'), simple.index('<a id="download"></a>'))
             for word in ('API', 'MCP', 'n8n', 'Docker', 'WARP', 'DNSBL', 'VLESS', 'PAC'):
                 self.assertNotIn(word, re.sub(r'<details>.*?</details>', '', simple, flags=re.S), word)
             for part in (*BUILD['EASY'], *BUILD['EXPERT']):
-                self.assertIn(f'<summary><b>{TEXTS[code][part + ".title"]}</b> · <b>', rest)
+                self.assertIn(f'&nbsp; <b>{TEXTS[code][part + ".title"]}</b>&nbsp;·&nbsp;', rest)
             self.assertLess(rest.index(f'<b>{TEXTS[code]["comfort.title"]}</b>'), rest.index('<a id="experts"></a>'))
             self.assertLess(rest.index('<a id="experts"></a>'), rest.index(f'<b>{TEXTS[code]["ways.title"]}</b>'))
 
@@ -81,7 +82,9 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertNotIn('/edit/main/', text)
         for code, public in (('en', 'Everybody can see'), ('ru', 'видят все')):
             self.assertIn(public, TEXTS[code]['star.give'])
-        for path in (ROOT / 'docs/assets/buttons').glob('*.svg'):
+        signs = run_path(str(ROOT / 'packaging/readme/demo/signs.py'))
+        self.assertEqual({name: (signs['OUT'] / name).read_text(encoding='utf-8') for name, _ in signs['files']()}, dict(signs['files']()))
+        for path in signs['OUT'].glob('*.svg'):
             self.assertTrue(ElementTree.parse(path).getroot().tag.endswith('svg'), path.name)
 
     def test_the_table_of_networks_shows_only_what_people_reported(self):
@@ -105,11 +108,11 @@ class ReadmeBuild(unittest.TestCase):
     def test_the_vpn_and_the_proxies_have_three_steps_a_picture_and_a_guide(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
-            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'android-on', 'connect'), ('free-proxies', 'know', '', 'find-free-proxies')):
+            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'screenshots/readme/android-film', 'connect'), ('free-proxies', 'know', '/proxies-light', 'find-free-proxies')):
                 with self.subTest(language=code, part=name):
                     part = text[text.index(f'<a id="{name}"></a>'):text.index(f'<a id="{following}"></a>')]
                     self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
-                    self.assertIn(f'screenshots/readme/{picture}' if picture else '1. ', part)
+                    self.assertIn(picture, part)
                     self.assertNotIn('<details>', part)
                     self.assertRegex(part, rf'[^\]]\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
 
@@ -118,7 +121,9 @@ class ReadmeBuild(unittest.TestCase):
             text = page(code, PRODUCT_VERSION)
             with self.subTest(language=code):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
-                self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
+                # Three scenes, each for a computer and for a phone, in the light and in the dark.
+                self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\.webp"', text)), 6)
+                self.assertEqual(len(re.findall(r'(?:src|srcset)="[^"]+-light\.webp"', text)), 6)
                 for picture in pictures:
                     if not picture.startswith((BUILD['BADGES'] + '/', BUILD['LIVE_BADGES'], AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)

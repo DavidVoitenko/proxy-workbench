@@ -68,7 +68,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-to
 .site .site-nav { display: block; margin-inline-start: auto; font-size: 1rem; }
 .site .site-nav ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(.85rem, 1.35vw, 1.5rem); margin: 0; padding: 0; list-style: none; }
 .site .site-nav a, .site .site-lang a, .site .site-brand { width: auto; font-size: inherit; }
-@media (min-width: 60rem) and (max-width: 90rem) { .site .site-nav { font-size: .9375rem; } } /* seven entries in one line, also in German */
+@media (min-width: 60rem) { .site .site-nav { font-size: .9375rem; } } /* seven entries in one line, also in German */
 .site .site-nav a { display: block; padding: .55rem 0; border-block: 3px solid transparent; color: var(--pw-text); font-weight: 500; text-decoration: none; }
 .site .site-nav a:hover { color: var(--pw-ink); border-bottom-color: var(--pw-line-strong); }
 .site .site-nav .site-code svg { display: block; }

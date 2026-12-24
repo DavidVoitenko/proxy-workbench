@@ -32,6 +32,12 @@ home:
   description: "Aplikasi sumber terbuka gratis untuk Windows, Mac, Linux, Android. Buka situs terblokir tanpa akun dengan satu tombol. Cari dan uji proxy."
   try: "Lihat demo"
   more: "Cari semua fungsi"
+  show:
+    note: "Tombol ini hanya menunjukkan tampilannya. Tombol aslinya ada di aplikasi."
+    lists: "Ribuan alamat gratis. Hanya sedikit yang merespons."
+    asked: "Proxy yang diuji"
+    opened: "Halaman terbuka"
+    kept: "Masuk daftar akhir"
   phones:
     heading: "Di ponsel Anda"
   shot:

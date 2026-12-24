@@ -68,6 +68,9 @@
   {%- endif %}
   </script>
   <link rel="stylesheet" href="{{ '/site.css' | relative_url }}?v={{ version }}">
+  {%- if key == "home" %}
+  <link rel="stylesheet" href="{{ '/home.css' | relative_url }}?v={{ version }}">
+  {%- endif %}
   {%- for file in page.styles %}
   <link rel="stylesheet" href="{{ file | prepend: '/' | relative_url }}">
   {%- endfor %}

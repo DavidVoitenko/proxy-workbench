@@ -2,85 +2,82 @@
 
 <div align="center">
 
-<sub><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <b>Azərbaycanca</b> · <a href="README.my.md">မြန်မာ</a></sub>
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="18" alt="" align="absmiddle"></picture> Azərbaycanca · English · +22</summary>
+<br>
 
-<img src="../assets/icon.png" alt="" width="88">
+<p align="center"><a href="../../README.md">English</a> · <a href="README.ru.md">Русский</a> · <a href="README.uk.md">Українська</a> · <a href="README.pl.md">Polski</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.es.md">Español</a> · <a href="README.pt.md">Português</a> · <a href="README.it.md">Italiano</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.fa.md">فارسی</a> · <a href="README.ar.md">العربية</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.ko.md">한국어</a> · <a href="README.ur.md">اردو</a> · <a href="README.bn.md">বাংলা</a> · <a href="README.uz.md">Oʻzbekcha</a> · <a href="README.kk.md">Қазақша</a> · <b>Azərbaycanca</b> · <a href="README.my.md">မြန်မာ</a></p>
 
-# Proxy Workbench
+</details>
 
-### Pulsuz VPN və pulsuz proxy-lər.<br>Tətbiq onları tapıb yoxlayır.
+<a href="https://davidvoitenko.github.io/proxy-workbench/demo.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/az/hero-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/az/hero-dark.webp"><img src="../assets/readme/az/hero-light.webp" alt="Internet səhifəsi: bağlantı qurulub, ölkə və böyük dairəvi düymə görünür" width="100%"></picture></a>
 
-İnsanlar pulsuz server və proxy-ləri açıq siyahılarda paylaşırlar, amma onların çoxu cavab vermir. Proxy Workbench onları birbaşa kompüterinizdə və ya telefonunuzda yoxlayır, hazırda işləyənləri saxlayır.
+<h1>Pulsuz VPN və pulsuz proxy-lər</h1>
 
-**Sayt açılmır?** Kompüterdə **Connect**, telefonda **Qoşulun** düyməsinə basın. Tətbiq səhifələri həqiqətən açan server tapıb VPN-i qoşur. Server cavab verməyi dayandırsa, tətbiq başqa serverə keçir.
+**Tətbiq onları tapıb yoxlayır.**<br>Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur.<br>Hesab tələb olunmur, mənbə kodu açıqdır.
 
-**Öz proqramınız və ya skriptiniz üçün proxy lazımdır?** Saytı yazın və **Find** düyməsinə basın. Həmin saytı açan proxy-lər tapılacaq, onları bir düymə ilə köçürə biləcəksiniz.
-
-Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur. Hesab tələb olunmur, mənbə kodu açıqdır.
-
-<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versiya&amp;color=0f9d6b" alt="versiya" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=y%C3%BCkl%C9%99m%C9%99&amp;color=0f9d6b" alt="yükləmə" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisenziya&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisenziya" height="20"></a>
-
-<a href="https://davidvoitenko.github.io/proxy-workbench/start/connect.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/connected-dark.webp"><img src="../assets/screenshots/readme/connected-light.webp" alt="Internet səhifəsi: bağlantı qurulub, ölkə və böyük dairəvi düymə görünür" width="410"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/quick-start-found-dark.webp"><img src="../assets/screenshots/readme/quick-start-found-light.webp" alt="Tətbiq işlək proxy-ləri tapıb, Copy düyməsi görünür" width="410"></picture></a>
-
-<sub>Nümunə məlumatları olan tətbiq.</sub>
-
-<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android üçün yüklə"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows üçün yüklə"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac üçün faylı seçin"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux üçün yüklə"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone-u addım-addım qoşun"></a>
+<a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-android-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-android-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-android-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-android-light.svg" alt="Android üçün yüklə" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-windows-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-windows-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-windows-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-windows-light.svg" alt="Windows üçün yüklə" width="16.2%"></picture></a> <a href="#download"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-mac-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-mac-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-mac-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-mac-light.svg" alt="Mac üçün faylı seçin" width="16.2%"></picture></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-linux-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-linux-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-linux-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-linux-light.svg" alt="Linux üçün yüklə" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-iphone-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-iphone-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-iphone-light.svg" alt="iPhone-u addım-addım qoşun" width="16.2%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="32.2%"><source media="(max-width: 850px)" srcset="../assets/readme/signs/get-tv-light.svg" width="32.2%"><source media="(max-width: 1279px) and (prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="15.4%"><source media="(max-width: 1279px)" srcset="../assets/readme/signs/get-tv-light.svg" width="15.4%"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/get-tv-dark.svg" width="16.2%"><img src="../assets/readme/signs/get-tv-light.svg" alt="Android TV və Google TV üçün tətbiqimiz" width="16.2%"></picture></a>
 
 <sub>Windows və Mac faylın hələ naşir imzası olmadığını bildirən xəbərdarlıq göstərə bilər: [necə yoxlamaq və açmaq olar](#check-the-file).</sub>
 
-[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+[Brauzerdə sınayın](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides)
 
 </div>
 
-> **Niyə pulsuzdur?** Serverlər başqalarına məxsusdur, layihənin öz serverləri yoxdur. Bu serverlərdən istifadə edərkən parol daxil etməyin və bank saytlarını açmayın.
+<table><tr><td>
 
-<div align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-lock-dark.svg"><img src="../assets/readme/signs/wide-lock-light.svg" width="1200" height="26" alt=""></picture><br>**Niyə pulsuzdur?** Serverlər başqalarına məxsusdur, layihənin öz serverləri yoxdur. Bu serverlərdən istifadə edərkən parol daxil etməyin və bank saytlarını açmayın.
 
-<a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="hazırda işləyən server" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ölkə" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="hər 3 saatdan bir yoxlanır" height="20"></a><br>
-<sub>Yaxud hər üç saatdan bir yoxlanan hazır siyahını götürün: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html">xəritəli canlı səhifə</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">ölkələr üzrə fayllar</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">server</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
-
-</div>
+</td></tr></table>
 
 <a id="free-vpn"></a>
 
-## Pulsuz VPN
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-power-dark.svg"><img src="../assets/readme/signs/chapter-power-light.svg" width="48" alt=""></picture><br>Pulsuz VPN</h2>
+
+**Sayt açılmır?** Kompüterdə **Connect**, telefonda **Qoşulun** düyməsinə basın. Tətbiq səhifələri həqiqətən açan server tapıb VPN-i qoşur. Server cavab verməyi dayandırsa, tətbiq başqa serverə keçir.
+
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html"><picture><source media="(max-width: 850px) and (prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.az.webp" width="210"><source media="(max-width: 850px)" srcset="../assets/screenshots/readme/android-film.az.webp" width="210"><img src="../assets/readme/az/vpn.webp" alt="«Qoşulun» düyməsinə bir dəfə basanda tətbiq serveri özü tapır və telefon qoşulur" width="100%"></picture></a></p>
 
 1. Tətbiqi açın. Kompüterdə **Internet** bölməsini seçin.
 2. Kompüterdə **Connect**, telefonda **Qoşulun** düyməsinə basın və pulsuz serverlərdən istifadəyə razılıq verin.
 3. Kompüterdə **You are connected** və ya telefonda **Qoşulub** yazısını gözləyin, sonra saytı açın.
 
-[Addım-addım qoşulma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.az.webp"><img src="../assets/screenshots/readme/android-film.az.webp" alt="«Qoşulun» düyməsinə bir dəfə basanda tətbiq serveri özü tapır və telefon qoşulur" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html"><img src="../assets/screenshots/readme/android-countries.az.webp" alt="Workbench VPN: Ölkələr səhifəsi, zolaqlar hər ölkənin cavab sürətini göstərir" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html"><img src="../assets/screenshots/readme/android-own-proxy.az.webp" alt="Workbench VPN: «Öz serveriniz və ya proxy» səhifəsi və «Yoxlayın və qoşulun» düyməsi" width="31%"></a><br><sub>Android telefonda eyni düymə.<br>4.1 versiyasının həqiqi ekranı, axtarış qısaldılıb</sub></p>
+**[Addım-addım qoşulma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)**<br><sub>Android telefonda eyni düymə. 4.1 versiyasının həqiqi ekranı, axtarış qısaldılıb.</sub>
 
 <a id="free-proxies"></a>
 
-## Öz proqramlarınız üçün pulsuz proxy-lər
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-layers-dark.svg"><img src="../assets/readme/signs/chapter-layers-light.svg" width="48" alt=""></picture><br>Öz proqramlarınız üçün pulsuz proxy-lər</h2>
+
+**Öz proqramınız və ya skriptiniz üçün proxy lazımdır?** Saytı yazın və **Find** düyməsinə basın. Həmin saytı açan proxy-lər tapılacaq, onları bir düymə ilə köçürə biləcəksiniz.
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/proxies-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/proxies-dark.webp"><img src="../assets/readme/en/proxies-light.webp" alt="Tətbiq işlək proxy-ləri tapıb, Copy düyməsi görünür" width="100%"></picture></a>
 
 1. **Check** bölməsini seçin və proxy-lərin açmalı olduğu saytı yazın, ya da xananı boş saxlayın.
 2. **Find** düyməsinə basın və ilk nəticələri gözləyin.
 3. **Copy** düyməsinə basın və onları proqramınıza yapışdırın.
 
-Ev internetində tətbiq 4–5 saniyəyə işlək 20 proxy tapdı (öz ölçümümüz).
+**[Addım-addım proxy tapma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)**<br><sub>Nümunə məlumatları olan tətbiq.</sub>
 
-Android telefonda: **Daha çox → Pulsuz proxy-lər → Proxy tapın**.
+Ev internetində tətbiq 4–5 saniyəyə işlək 20 proxy tapdı (öz ölçümümüz).<br>Android telefonda: **Daha çox → Pulsuz proxy-lər → Proxy tapın**.
 
-[Addım-addım proxy tapma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Yaxud hər üç saatdan bir yoxlanan hazır siyahını götürün: [xəritəli canlı səhifə](https://davidvoitenko.github.io/proxy-workbench/servers.az.html) · [ölkələr üzrə fayllar](https://github.com/DavidVoitenko/proxy-workbench/tree/servers) · [server](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt) · [proxy](https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt)
+
+<a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="hazırda işləyən server" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ölkə" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.az.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="hər 3 saatdan bir yoxlanır" height="20"></a>
 
 <a id="know"></a>
 
-## Təhlükəsizdirmi?
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-shield-dark.svg"><img src="../assets/readme/signs/chapter-shield-light.svg" width="48" alt=""></picture><br>Təhlükəsizdirmi?</h2>
 
-| Qoşulma üsulu | Sayt­la­rı­nızı kim görür | Nə üçün uyğundur |
-| --- | --- | --- |
-| **Baş­qa­sı­nın pulsuz serveri və ya proxy-si**<br><sub>Pulsuz</sub> | Sahibi, tanı­ma­dı­ğı­nız şəxs | Saytlar və videolar, hesaba girmədən<br>**Heç vaxt:** parollar və bank |
-| **Aldı­ğı­nız proxy**<br><sub>Ödə­niş­li­dir, qiyməti satıcı müəyyən edir</sub> | Satıcı və internet pro­vay­de­ri­niz | Gündəlik istifadə<br>**Heç vaxt:** şif­rə­lən­mə­miş sayt­lar­dakı parollar (HTTPS) |
-| **İcarəyə götür­dü­yü­nüz server**<br><sub>Ödə­niş­li­dir, server icarəsi</sub> | Yalnız serveri icarəyə götür­dü­yü­nüz şirkət | Poçt, saytlara giriş və gündəlik istifadə<br>**Heç vaxt:** serverin açarını tanı­ma­dı­ğı­nız adamlara vermək |
+| Qoşulma üsulu | Nə üçün uyğundur |
+| --- | --- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-person-dark.svg"><img src="../assets/readme/signs/wide-person-light.svg" width="420" height="26" alt=""></picture><br>**Baş­qa­sı­nın pulsuz serveri və ya proxy-si**<br><sub>Pulsuz</sub> | Saytlar və videolar, hesaba girmədən<br>**Heç vaxt:** parollar və bank<br><sub>Sayt­la­rı­nızı kim görür: sahibi, tanı­ma­dı­ğı­nız şəxs</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-tag-dark.svg"><img src="../assets/readme/signs/wide-tag-light.svg" width="420" height="26" alt=""></picture><br>**Aldı­ğı­nız proxy**<br><sub>Ödə­niş­li­dir, qiyməti satıcı müəyyən edir</sub> | Gündəlik istifadə<br>**Heç vaxt:** şif­rə­lən­mə­miş sayt­lar­dakı parollar (HTTPS)<br><sub>Sayt­la­rı­nızı kim görür: satıcı və internet pro­vay­de­ri­niz</sub> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/wide-server-dark.svg"><img src="../assets/readme/signs/wide-server-light.svg" width="420" height="26" alt=""></picture><br>**İcarəyə götür­dü­yü­nüz server**<br><sub>Ödə­niş­li­dir, server icarəsi</sub> | Poçt, saytlara giriş və gündəlik istifadə<br>**Heç vaxt:** serverin açarını tanı­ma­dı­ğı­nız adamlara vermək<br><sub>Sayt­la­rı­nızı kim görür: yalnız serveri icarəyə götür­dü­yü­nüz şirkət</sub> |
 
 Ünvanınız həmişə gizlənmir. Kompüterdə **On, without a server** və ya telefonda **Aktivdir, serversiz** yazılıbsa, saytlar həqiqi ünvanınızı görür. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Ünvanımı həmişə gizlət) seçimi bunun qarşısını alır. [Kimin nə gördüyü barədə ətraflı](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
 <details>
-<summary><b>Bilməli olduğunuz başqa məqamlar</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bilməli olduğunuz başqa məqamlar</b></summary>
 
 - Heç bir üsul bütün şəbəkələrdə işləmir. Tətbiq bir neçəsini sınayır, bəzən heç biri kömək etmir.
 - Şəbəkəniz yalnız bir neçə icazəli saytı açırsa, tətbiq kömək etməyə bilər. Başqa tətbiqlər də kömək etməyə bilər.
@@ -91,10 +88,8 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 
 </details>
 
-[İstifadə şərtləri](../terms.md)<sup>EN</sup>: tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur.
-
 <details>
-<summary><b>Bizi necə yoxlamaq olar</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Bizi necə yoxlamaq olar</b></summary>
 
 - GitHub faylları bu koddan yığır və bununla bağlı qeydi imzalayır: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Windows, macOS və Linux-da 19 000-dən çox avtomatik yoxlama aparılır. [İşə salınmalara baxın](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
@@ -104,14 +99,16 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 
 </details>
 
+[İstifadə şərtləri](../terms.md)<sup>EN</sup>: tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur.
+
 <a id="download"></a>
 
-## 4.1.0 versiyasını yüklə
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-download-dark.svg"><img src="../assets/readme/signs/chapter-download-light.svg" width="48" alt=""></picture><br>4.1.0 versiyasını yüklə</h2>
 
 <a id="check-the-file"></a>
 
 <details>
-<summary>Windows və ya macOS fayl barədə xəbərdarlıq edir? Necə yoxlamaq və açmaq olar</summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/unsigned-dark.svg"><img src="../assets/readme/signs/unsigned-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Windows və ya macOS fayl barədə xəbərdarlıq edir? Necə yoxlamaq və açmaq olar</b></summary>
 
 Mac və Windows üçün 4.1.0 yığımlarında naşir imzası yoxdur, buna görə sistem xəbərdarlıq edir. Əvvəlcə faylın dəyişdirilmədiyinə əmin olun: 64 simvoldan ibarət SHA-256 izi [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) faylında həmin faylın sətri ilə eyni olmalıdır. Yoxlama cəmi yoxdursa, uyğun gəlmirsə və ya faylı tanımadığınız saytdan almısınızsa, **faylı açmayın**. Yoxlama cəminin uyğun gəlməsi naşiri təsdiqləmir.
 
@@ -127,29 +124,28 @@ Linux · `sha256sum 'FILE'`
 
 | Sistem | Yüklə |
 | --- | --- |
-| **Android** 10 və ya daha yenisi (ARM64, tele­fon­la­rın çoxu) | [Work­bench VPN-i yüklə (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Addım-addım quraş­dırma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html) · [Tele­vi­zor, köhnə telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Kom­pü­terlə: addım-addım üç üsul](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
-| **Windows** (x64, demək olar ki, istə­ni­lən kompüter) | [Quraş­dı­rıcı](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Quraş­dır­ma­sız ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
-| **Mac**, Apple çipi (M1 və daha yenisi) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
-| **Mac**, Intel pro­ses­soru | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
-| **Linux** (faylın xüsu­siy­yət­lə­rində işlə­mə­sinə icazə verin, sonra açın) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
-| Python 3.11+ olan istə­ni­lən sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Quraş­dırma](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/robot-dark.svg"><img src="../assets/readme/signs/robot-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Android** 10 və ya daha yenisi<br><sub>ARM64, tele­fon­la­rın çoxu</sub> | [Work­bench VPN-i yüklə (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Addım-addım quraş­dırma qaydası](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html) · [Tele­vi­zor, köhnə telefon, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **iPhone** | [Kom­pü­terlə: addım-addım üç üsul](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/panes-dark.svg"><img src="../assets/readme/signs/panes-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Windows**<br><sub>x64, demək olar ki, istə­ni­lən kompüter</sub> | [Quraş­dı­rıcı](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Quraş­dır­ma­sız ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Apple çipi<br><sub>M1 və daha yenisi</sub> | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/laptop-dark.svg"><img src="../assets/readme/signs/laptop-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Mac**, Intel pro­ses­soru | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; **Linux**<br><sub>faylın xüsu­siy­yət­lə­rində işlə­mə­sinə icazə verin, sonra açın</sub> | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/box-dark.svg"><img src="../assets/readme/signs/box-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Python 3.11+ olan istə­ni­lən sistem | [Python wheel](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy_workbench-4.1.0-py3-none-any.whl) · [Quraş­dırma](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#install) |
 
 [Bütün yükləmələr](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.1.0) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/SHA256SUMS) · [Mənbə kodu](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-v4.1.0.tar.gz)
 
-Faydalı oldu? [Layihə səhifəsində](https://github.com/DavidVoitenko/proxy-workbench) ulduz qoysanız, tətbiqi tapmaq asanlaşar. Ulduz qoyanların adını hamı görə bilər.
+<picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/star-dark.svg"><img src="../assets/readme/signs/star-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; Faydalı oldu? [Layihə səhifəsində](https://github.com/DavidVoitenko/proxy-workbench) ulduz qoysanız, tətbiqi tapmaq asanlaşar. Ulduz qoyanların adını hamı görə bilər.<br>Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada GitHub açılmırsa](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
 
-<a href="https://github.com/DavidVoitenko/proxy-workbench"><img src="../assets/buttons/star.svg" height="44" alt="Star"></a>
-
-Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada GitHub açılmırsa](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
 
 <a id="everything"></a>
 
-# Bacardıqları
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-grid-dark.svg"><img src="../assets/readme/signs/chapter-grid-light.svg" width="48" alt=""></picture><br>Bacardıqları</h2>
 
-## Əsas imkanlar
+<a href="https://davidvoitenko.github.io/proxy-workbench/features.az.html"><picture><source media="(max-width: 850px) and (prefers-color-scheme: dark)" srcset="../assets/readme/en/more-narrow-dark.webp"><source media="(max-width: 850px)" srcset="../assets/readme/en/more-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/en/more-dark.webp"><img src="../assets/readme/en/more-light.webp" alt="Sürəti, blok siyahılarını və həqiqi ünvanınızın görünüb-görünmədiyini yoxlayın, Pulsuz siyahılardan istənilən ölkəni seçin, AI xidmətlərinin qəbul etdiyi ünvan tapın" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/grid-dark.svg"><img src="../assets/readme/signs/grid-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Əsas imkanlar</b>&nbsp;·&nbsp;22</summary>
 
 | Funksiya | <sub>Kompüter</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
@@ -176,10 +172,10 @@ Kimsə tətbiqi istəyir? Faylı yox, bu səhifənin linkini göndərin. [Orada 
 | Proxy-lərin sizə lazım olan saytı açıb-açma­dı­ğını yoxlayın | ✓ | – |
 | Proxy-lərin sürətinə və qara siya­hı­lara baxın | ✓ | – |
 
-Hər imkanın ətraflı izahı və təlimatı:
+</details>
 
 <details>
-<summary><b>Kompüterdə VPN</b> · <b>21</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/monitor-dark.svg"><img src="../assets/readme/signs/monitor-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Kompüterdə VPN</b>&nbsp;·&nbsp;21</summary>
 
 - [Bir düymə](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Tətbiq özü yol tapır: serversiz, pulsuz serverlərlə və ya yoxlanmış pulsuz proxy-lərlə.
 - [Ölkə](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.az.html). Ən sürətli ölkəni və ya pulsuz siyahılardan istənilən ölkəni seçin: tətbiq orada server axtarır və saytların həqiqətən həmin ölkəni gördüyünü yoxlayır.
@@ -206,7 +202,7 @@ Hər imkanın ətraflı izahı və təlimatı:
 </details>
 
 <details>
-<summary><b>Proxy-lər</b> · <b>8</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy-lər</b>&nbsp;·&nbsp;8</summary>
 
 - [Pulsuz siyahılar](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>. **Find** sürətli başlamaq üçün seçilmiş 14 siyahını oxuyur. **More settings** bölməsində **All enabled sources** seçimini işarələsəniz, 113 mənbənin hamısını oxuyur. Öz mənbələrinizi də əlavə edə bilərsiniz.
 - [Öz proxy-ləriniz, istənilən yazılışda](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>. Sətir, cədvəl, satıcıdan gələn mesaj və ya link yapışdırın.
@@ -220,7 +216,7 @@ Hər imkanın ətraflı izahı və təlimatı:
 </details>
 
 <details>
-<summary><b>Android</b> · <b>27</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/phone-dark.svg"><img src="../assets/readme/signs/phone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Android</b>&nbsp;·&nbsp;27</summary>
 
 - [Telefonda da eyni düymə](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html). Öz tətbiqimiz, kompüter və hesab olmadan, 24 dildə.
 - [Ölkələr](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.az.html). Ən sürətli ölkə və ya istənilən ölkə, sıralama və hər ölkədə işləyən 20-dək server.
@@ -253,7 +249,7 @@ Hər imkanın ətraflı izahı və təlimatı:
 </details>
 
 <details>
-<summary><b>iPhone, üç yol</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/iphone-dark.svg"><img src="../assets/readme/signs/iphone-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>iPhone, üç yol</b>&nbsp;·&nbsp;3</summary>
 
 - [Özünüzdə heç nə olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. Kompüter pulsuz serverlər tapıb telefona siyahı verir. Kompüter açıqdırsa və hər ikisi eyni Wi-Fi şəbəkəsindədirsə, siyahı özü yenilənir.
 - [Heç bir tətbiq olmadan](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>. iPhone eyni Wi-Fi üzərindən kompüter vasitəsilə internetə çıxır.
@@ -262,7 +258,7 @@ Hər imkanın ətraflı izahı və təlimatı:
 </details>
 
 <details>
-<summary><b>AI xidmətləri</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/spark-dark.svg"><img src="../assets/readme/signs/spark-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>AI xidmətləri</b>&nbsp;·&nbsp;2</summary>
 
 - [Həqiqi yoxlama](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney və Mistral: hər biri ünvanınızı və ölkənizi qəbul edirmi?
 - [Yol tap və qoşul](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>. Lazım olan xidmətləri işarələyin, tətbiq hamısının qəbul etdiyi ünvan axtaracaq.
@@ -270,7 +266,7 @@ Hər imkanın ətraflı izahı və təlimatı:
 </details>
 
 <details>
-<summary><b>Yalnız icazə verilən saytların açıldığı şəbəkələr</b> · <b>2</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gate-dark.svg"><img src="../assets/readme/signs/gate-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Yalnız icazə verilən saytların açıldığı şəbəkələr</b>&nbsp;·&nbsp;2</summary>
 
 - [Yoxlama](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.az.html). Şəbəkənizin belə olub-olmadığını öyrənin. Hələlik tətbiq üç ölkənin icazə verilən saytlarını tanıyır. Təlimatda əl ilə yoxlamaq qaydası var.
 - [Ehtiyat](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.az.html). Şəbəkə hələ açıqkən tətbiq işlək serverləri sonradan istifadə etmək üçün saxlayır (kompüterdə 200-dək, telefonda 100-dək).
@@ -280,7 +276,7 @@ Belə şəbəkədən çıxış yolu olacağına heç kim zəmanət verə bilməz
 </details>
 
 <details>
-<summary><b>Başqaları üçün</b> · <b>3</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/people-dark.svg"><img src="../assets/readme/signs/people-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Başqaları üçün</b>&nbsp;·&nbsp;3</summary>
 
 - [Tətbiqi internet olmadan başqasına verin](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. USB yaddaşla, Wi-Fi üzərindən və ya ekrandakı kodlarla.
 - [Parolla qorunan](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>. İşlək serverlər qorunan bir faylda da ötürülə bilər.
@@ -289,7 +285,7 @@ Belə şəbəkədən çıxış yolu olacağına heç kim zəmanət verə bilməz
 </details>
 
 <details>
-<summary><b>Rahatlıq və məxfilik</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/toggle-dark.svg"><img src="../assets/readme/signs/toggle-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Rahatlıq və məxfilik</b>&nbsp;·&nbsp;7</summary>
 
 - Kompüterdə 12, telefonda 24 dil, tünd və açıq mövzular.
 - İstədiyinizi axtara biləcəyiniz [bütün alətlər bir səhifədə](../program/all-tools.md)<sup>EN</sup>.
@@ -303,12 +299,12 @@ Belə şəbəkədən çıxış yolu olacağına heç kim zəmanət verə bilməz
 
 <a id="experts"></a>
 
-## Təcrübəli istifadəçilər üçün
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-sliders-dark.svg"><img src="../assets/readme/signs/chapter-sliders-light.svg" width="48" alt=""></picture><br>Təcrübəli istifadəçilər üçün</h2>
 
 Başlamaq üçün bunlar lazım deyil.
 
 <details>
-<summary><b>Öz serveriniz, Tor və başqa üsullar</b> · <b>11</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/server-dark.svg"><img src="../assets/readme/signs/server-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Öz serveriniz, Tor və başqa üsullar</b>&nbsp;·&nbsp;11</summary>
 
 - [Öz serverinizi qoşun](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>. Keçidlər və abunəliklər: VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, TUIC, AnyTLS, WireGuard və AmneziaWG.
 - [Öz təhlükəsiz VPN-iniz](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>. Hansı serveri haradan icarəyə götürmək, qiyməti və sonra nə etmək lazımdır.
@@ -325,7 +321,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>VPN haqqında ətraflı</b> · <b>5</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>VPN haqqında ətraflı</b>&nbsp;·&nbsp;5</summary>
 
 - [Açılmalı saytlar](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Ən çox səkkiz sayt yazın, tətbiq isə yalnız hamısını açan üsulla qoşulacaq.
 - Mac-da saatın yanındakı [menyu](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>. Windows-da əvvəlcə **Advanced mode** rejimini, sonra **How it works → The background layer → Show the system tray icon** seçin və **Apply** düyməsinə basın.
@@ -336,7 +332,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>Proxy-lərin yoxlanması haqqında ətraflı</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/checks-dark.svg"><img src="../assets/readme/signs/checks-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy-lərin yoxlanması haqqında ətraflı</b>&nbsp;·&nbsp;7</summary>
 
 - [Öz proxy-lərinizin çoxu](../proxies/own-proxies.md)<sup>EN</sup>. Satıcıdan aldığınız siyahının hamısını yapışdırın. Ünvan bir neçə dəqiqədən bir dəyişə bilər, hər brauzer profili üçün də ayrıca ünvan ola bilər.
 - [Proxy ünvanınızı üzə çıxarır?](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** rejimində proxy-nin ünvanınızı sayta ötürüb-ötürmədiyinə baxın.
@@ -349,7 +345,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>Proqramlarınız üçün bir ünvan</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/fork-dark.svg"><img src="../assets/readme/signs/fork-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proqramlarınız üçün bir ünvan</b>&nbsp;·&nbsp;7</summary>
 
 - [Bir ünvan](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>, `127.0.0.1:8899` giriş adı və parolla HTTP və SOCKS5 bağlantılarını qəbul edir, hər bağlantı üçün işlək proxy seçir.
 - Bağlantı kəsiləndə və ya bir neçə dəqiqədən bir, bu seçimi yandırdıqdan sonra [öz-özünə dəyişir](../gateway/exit-rotation.md)<sup>EN</sup>. https:// saytı açılmayanda **Change now** düyməsinə basın və ya skriptinizin dəyişməsini istəyin.
@@ -362,7 +358,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>İxrac</b> · <b>4</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/export-dark.svg"><img src="../assets/readme/signs/export-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>İxrac</b>&nbsp;·&nbsp;4</summary>
 
 - [Fayllar](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#export)<sup>EN</sup>. TXT, CSV, JSON, proxychains üçün siyahı, PAC faylı və ya öz sətir şablonunuz.
 - [İzlənmədən yayınan brauzerlər](../gateway/antidetect.md)<sup>EN</sup>. AdsPower, Dolphin Anty, GoLogin, Multilogin, Octo Browser, Undetectable, Incogniton, MoreLogin və Kameleo.
@@ -372,7 +368,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>Avtomatlaşdırma</b> · <b>7</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/prompt-dark.svg"><img src="../assets/readme/signs/prompt-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Avtomatlaşdırma</b>&nbsp;·&nbsp;7</summary>
 
 - [API](../automation/api.md)<sup>EN</sup>. Yoxlamaları başladın və nəticələri lokal HTTP üzərindən oxuyun.
 - [MCP](../automation/mcp-status.md)<sup>EN</sup>. Süni intellekt agentləri üçün lokal server. Daha çoxuna icazə verənədək yalnız oxuyur.
@@ -385,9 +381,7 @@ Başlamaq üçün bunlar lazım deyil.
 </details>
 
 <details>
-<summary><b>GitHub-dakı hazır siyahı əvəzinə niyə tətbiqdən istifadə etməli?</b></summary>
-
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies səhifəsi: iyirmi ünvan, hər birinin ölkəsi, növü və cavab sürəti göstərilir" width="100%"></picture></a><br><sub>Nümunə məlumatları.</sub></p>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>GitHub-dakı hazır siyahı əvəzinə niyə tətbiqdən istifadə etməli?</b></summary>
 
 Ünvanlar eynidir, tətbiq belə siyahıları da oxuyur. Fərq yoxlamadadır.
 
@@ -410,7 +404,7 @@ Bir çox pulsuz proxy bir neçə dəqiqəyə işləməz olur. Lazım olan vaxtda
 </details>
 
 <details>
-<summary><b>Skriptiniz üçün</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Skriptiniz üçün</b></summary>
 
 ```sh
 # işləyən tətbiqdən bir yoxlanmış proxy
@@ -428,31 +422,91 @@ Yaxud bir ünvan yazın, `127.0.0.1:8899`, tətbiq arxadakı proxy-ləri özü d
 
 <a id="guides"></a>
 
-## Tapşırığa uyğun təlimatlar
+<h2><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/chapter-compass-dark.svg"><img src="../assets/readme/signs/chapter-compass-light.svg" width="48" alt=""></picture><br>Tapşırığa uyğun təlimatlar</h2>
 
 Haradan başlayacağınızı bilmirsiniz? [Dörd sual sizi uyğun səhifəyə yönəldəcək](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
-EN işarəli səhifələr ingiliscədir.
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/globe-dark.svg"><img src="../assets/readme/signs/globe-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Saytları açın</b></summary>
 
-- **Saytları açın:** [bu kompüterdə](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> · [Android-də](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html) · [iPhone-da](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup> · [ölkə seçin](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.az.html) · [öz proxy-nizlə](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup> · [süni intellekt xidmətləri](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup> · [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup> · [bütün kompüterdə](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup> · [bir proqramda](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup> · [televizor, pristavka və ya routerdə](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup> · [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup> · [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup> · [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup> · [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
-- **Proxy-lər:** [pulsuz olanları tapın](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup> · [onlarla qoşulun](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup> · [siyahını yoxlayın](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup> · [proqram üçün bir ünvan](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup> · [skriptlər, süni intellekt agentləri, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
-- **Tətbiqi kiməsə verin:** [internetsiz](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
-- **Problem:** [işləmir](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.az.html) · [sayt açılmır](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup> · [bu server yaxşıdır?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup> · [yalnız bir neçə sayt açılır](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.az.html) · [yeni kompüterə köçürün](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup> · [tətbiqi silin](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
-- **Təcrübəli istifadəçilər üçün:** [öz VPN-iniz: nə almaq lazımdır](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup> · [öz serveriniz](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup> · [yeni server](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup> · [öz giriş serveriniz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup> · [internetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+- [bu kompüterdə](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup>
+- [Android-də](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.az.html)
+- [iPhone-da](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html)<sup>EN</sup>
+- [ölkə seçin](https://davidvoitenko.github.io/proxy-workbench/start/choose-country.az.html)
+- [öz proxy-nizlə](https://davidvoitenko.github.io/proxy-workbench/start/own-proxy.html)<sup>EN</sup>
+- [süni intellekt xidmətləri](https://davidvoitenko.github.io/proxy-workbench/start/ai-services.html)<sup>EN</sup>
+- [Telegram](https://davidvoitenko.github.io/proxy-workbench/start/telegram.html)<sup>EN</sup>
+- [bütün kompüterdə](https://davidvoitenko.github.io/proxy-workbench/start/whole-computer.html)<sup>EN</sup>
+- [bir proqramda](https://davidvoitenko.github.io/proxy-workbench/start/one-program.html)<sup>EN</sup>
+- [televizor, pristavka və ya routerdə](https://davidvoitenko.github.io/proxy-workbench/start/tv-console-router.html)<sup>EN</sup>
+- [PlayStation](https://davidvoitenko.github.io/proxy-workbench/start/playstation.html)<sup>EN</sup>
+- [Nintendo Switch](https://davidvoitenko.github.io/proxy-workbench/start/nintendo-switch.html)<sup>EN</sup>
+- [Xbox](https://davidvoitenko.github.io/proxy-workbench/start/xbox.html)<sup>EN</sup>
+- [Android TV](https://davidvoitenko.github.io/proxy-workbench/start/android-tv.html)<sup>EN</sup>
 
-[İstifadəçi təlimatı](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Bütün sənədlər](https://davidvoitenko.github.io/proxy-workbench/guides.az.html) · [Veb-sayt](https://davidvoitenko.github.io/proxy-workbench/index.az.html)
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/layers-dark.svg"><img src="../assets/readme/signs/layers-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Proxy-lər</b></summary>
+
+- [pulsuz olanları tapın](https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html)<sup>EN</sup>
+- [onlarla qoşulun](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>
+- [siyahını yoxlayın](https://davidvoitenko.github.io/proxy-workbench/start/check-my-list.html)<sup>EN</sup>
+- [proqram üçün bir ünvan](https://davidvoitenko.github.io/proxy-workbench/start/one-address.html)<sup>EN</sup>
+- [skriptlər, süni intellekt agentləri, n8n](https://davidvoitenko.github.io/proxy-workbench/start/api-mcp-n8n.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/gift-dark.svg"><img src="../assets/readme/signs/gift-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Tətbiqi kiməsə verin</b></summary>
+
+- [internetsiz](https://davidvoitenko.github.io/proxy-workbench/start/without-internet.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/question-dark.svg"><img src="../assets/readme/signs/question-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Problem</b></summary>
+
+- [işləmir](https://davidvoitenko.github.io/proxy-workbench/start/it-does-not-work.az.html)
+- [sayt açılmır](https://davidvoitenko.github.io/proxy-workbench/start/site-does-not-open.html)<sup>EN</sup>
+- [bu server yaxşıdır?](https://davidvoitenko.github.io/proxy-workbench/start/check-connection.html)<sup>EN</sup>
+- [yalnız bir neçə sayt açılır](https://davidvoitenko.github.io/proxy-workbench/start/allowed-sites-only.az.html)
+- [yeni kompüterə köçürün](https://davidvoitenko.github.io/proxy-workbench/start/new-computer.html)<sup>EN</sup>
+- [tətbiqi silin](https://davidvoitenko.github.io/proxy-workbench/start/remove-the-app.html)<sup>EN</sup>
+
+</details>
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/sliders-dark.svg"><img src="../assets/readme/signs/sliders-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Təcrübəli istifadəçilər üçün</b></summary>
+
+- [öz VPN-iniz: nə almaq lazımdır](https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn.html)<sup>EN</sup>
+- [öz serveriniz](https://davidvoitenko.github.io/proxy-workbench/start/i-have-a-key.html)<sup>EN</sup>
+- [yeni server](https://davidvoitenko.github.io/proxy-workbench/start/own-server.html)<sup>EN</sup>
+- [öz giriş serveriniz](https://davidvoitenko.github.io/proxy-workbench/start/own-entry-server.html)<sup>EN</sup>
+- [internetinizi paylaşın](https://davidvoitenko.github.io/proxy-workbench/start/help-relatives.html)<sup>EN</sup>
+
+</details>
 
 <a id="where-it-works"></a>
 
-## Harada işləyir
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/pulse-dark.svg"><img src="../assets/readme/signs/pulse-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Harada işləyir</b></summary>
 
 Harada işlədiyini göstərən cədvəl burada bir ölkədə eyni növ şəbəkə barədə beş cavab gələndən sonra görünəcək.
 
 [Sizdə necə işlədiyini yazın](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): dörd sual, iki dəqiqə. GitHub-da yazdıqlarınızı hamı görə bilər. Bu sizə zərər verə bilərsə, yazmayın.
 
+</details>
+
+EN işarəli səhifələr ingiliscədir.
+
+[İstifadəçi təlimatı](https://davidvoitenko.github.io/proxy-workbench/manual.en.html)<sup>EN</sup> · [Bütün sənədlər](https://davidvoitenko.github.io/proxy-workbench/guides.az.html) · [Veb-sayt](https://davidvoitenko.github.io/proxy-workbench/index.az.html)
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/rule-dark.svg"><img src="../assets/readme/signs/rule-light.svg" width="100%" alt=""></picture></p>
+
 <a id="help"></a>
 
-## 5 dəqiqəyə kömək edin
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/heart-dark.svg"><img src="../assets/readme/signs/heart-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; 5 dəqiqəyə kömək edin
 
 - **1 dəqiqə.** [Növbəti görüləcək işə səs verin](https://github.com/DavidVoitenko/proxy-workbench/discussions/categories/ideas?discussions_q=category%3AIdeas+sort%3Atop): ideyanın yanındakı oxu basın.
 - **2 dəqiqə.** [Şəbəkənizdə işləyib-işləmədiyini yazın](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): ölkəni, şəbəkə növünü və nəyin kömək etdiyini qeyd edin.
@@ -463,31 +517,16 @@ Vaxtınız çoxdur? [İlk uyğun tapşırıqda](https://github.com/DavidVoitenko
 
 Kömək edənlər:
 
-<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="48" height="48"></a>
-<a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="48" height="48"></a>
-<a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="48" height="48"></a>
-<a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="48" height="48"></a>
-<a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="48" height="48"></a>
-<a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="48" height="48"></a>
-<a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="48" height="48"></a>
-<a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="48" height="48"></a>
-<a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="48" height="48"></a>
-<a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="48" height="48"></a>
-<a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="48" height="48"></a>
-<a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="48" height="48"></a>
-<a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="48" height="48"></a>
-<a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="48" height="48"></a>
-<a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="48" height="48"></a>
-<a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="48" height="48"></a>
-<a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="48" height="48"></a>
-<a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="48" height="48"></a>
-<a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="48" height="48"></a>
-<a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="48" height="48"></a>
-<a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="48" height="48"></a>
+<a href="https://github.com/olaf6630"><img src="https://avatars.githubusercontent.com/u/218727472?s=96&amp;v=4" alt="olaf6630" title="olaf6630" width="36" height="36"></a> <a href="https://github.com/MuhammadArsalanSiddique"><img src="https://avatars.githubusercontent.com/u/354846928?s=96&amp;v=4" alt="MuhammadArsalanSiddique" title="MuhammadArsalanSiddique" width="36" height="36"></a> <a href="https://github.com/offline20"><img src="https://avatars.githubusercontent.com/u/125842988?s=96&amp;v=4" alt="offline20" title="offline20" width="36" height="36"></a> <a href="https://github.com/nextammy"><img src="https://avatars.githubusercontent.com/u/211279635?s=96&amp;v=4" alt="nextammy" title="nextammy" width="36" height="36"></a> <a href="https://github.com/Thejas10042001"><img src="https://avatars.githubusercontent.com/u/124007430?s=96&amp;v=4" alt="Thejas10042001" title="Thejas10042001" width="36" height="36"></a> <a href="https://github.com/sapeyasapeya-create"><img src="https://avatars.githubusercontent.com/u/369740036?s=96&amp;v=4" alt="sapeyasapeya-create" title="sapeyasapeya-create" width="36" height="36"></a> <a href="https://github.com/Ayuush2444"><img src="https://avatars.githubusercontent.com/u/100771119?s=96&amp;v=4" alt="Ayuush2444" title="Ayuush2444" width="36" height="36"></a> <a href="https://github.com/m7wr"><img src="https://avatars.githubusercontent.com/u/191619217?s=96&amp;v=4" alt="m7wr" title="m7wr" width="36" height="36"></a> <a href="https://github.com/gravion-ux"><img src="https://avatars.githubusercontent.com/u/257365443?s=96&amp;v=4" alt="gravion-ux" title="gravion-ux" width="36" height="36"></a> <a href="https://github.com/epangar"><img src="https://avatars.githubusercontent.com/u/27685802?s=96&amp;v=4" alt="epangar" title="epangar" width="36" height="36"></a> <a href="https://github.com/techkayacodes"><img src="https://avatars.githubusercontent.com/u/74741855?s=96&amp;v=4" alt="techkayacodes" title="techkayacodes" width="36" height="36"></a> <a href="https://github.com/Preethikka12"><img src="https://avatars.githubusercontent.com/u/228422776?s=96&amp;v=4" alt="Preethikka12" title="Preethikka12" width="36" height="36"></a> <a href="https://github.com/sapeya-dev"><img src="https://avatars.githubusercontent.com/u/371130022?s=96&amp;v=4" alt="sapeya-dev" title="sapeya-dev" width="36" height="36"></a> <a href="https://github.com/vishwajeetbedse"><img src="https://avatars.githubusercontent.com/u/224478983?s=96&amp;v=4" alt="vishwajeetbedse" title="vishwajeetbedse" width="36" height="36"></a> <a href="https://github.com/wilsonccccc"><img src="https://avatars.githubusercontent.com/u/6146503?s=96&amp;v=4" alt="wilsonccccc" title="wilsonccccc" width="36" height="36"></a> <a href="https://github.com/dantebo3010"><img src="https://avatars.githubusercontent.com/u/307646199?s=96&amp;v=4" alt="dantebo3010" title="dantebo3010" width="36" height="36"></a> <a href="https://github.com/ds0008"><img src="https://avatars.githubusercontent.com/u/174370393?s=96&amp;v=4" alt="ds0008" title="ds0008" width="36" height="36"></a> <a href="https://github.com/Pushkar-33"><img src="https://avatars.githubusercontent.com/u/311401442?s=96&amp;v=4" alt="Pushkar-33" title="Pushkar-33" width="36" height="36"></a> <a href="https://github.com/VENKATESH7569"><img src="https://avatars.githubusercontent.com/u/150264058?s=96&amp;v=4" alt="VENKATESH7569" title="VENKATESH7569" width="36" height="36"></a> <a href="https://github.com/AnandPandey"><img src="https://avatars.githubusercontent.com/u/180528986?s=96&amp;v=4" alt="AnandPandey" title="AnandPandey" width="36" height="36"></a> <a href="https://github.com/shubhranillayek"><img src="https://avatars.githubusercontent.com/u/63484792?s=96&amp;v=4" alt="shubhranillayek" title="shubhranillayek" width="36" height="36"></a>
 
-## Tərtibatçılar üçün
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/code-dark.svg"><img src="../assets/readme/signs/code-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; Tərtibatçılar üçün
 
 Kompüterinizdə Python ilə işləyən, veb-səhifəsi və SQLite-da məlumatları olan xidmət, VPN üçün Mihomo. Android tətbiqi ayrıdır: Java və Go mühərriki.
+
+[Kodun quruluşu və yoxlanması](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Planlar](../development/next.md#en)<sup>EN</sup> · [Dəyişikliklər tarixçəsi](../../CHANGELOG.md)
+
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/folder-dark.svg"><img src="../assets/readme/signs/folder-light.svg" width="20" alt="" align="absmiddle"></picture>&nbsp; <b>Nə haradadır</b></summary>
 
 ```mermaid
 flowchart LR
@@ -499,12 +538,6 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-[Kodun quruluşu və yoxlanması](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Planlar](../development/next.md#en)<sup>EN</sup> · [Dəyişikliklər tarixçəsi](../../CHANGELOG.md)
-
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
-
-## Nə haradadır
-
 - [`proxy_workbench`](../../proxy_workbench): Python-da yazılmış kompüter proqramı
 - [`frontend`](../../frontend): Yığılmamışdan əvvəlki səhifələri
 - [`native`](../../native): Android və Mac tətbiqləri
@@ -515,8 +548,14 @@ flowchart LR
 - [`examples`](../../examples): Kopyalayıb dəyişmək üçün fayllar
 - [`tests`](../../tests): Hər versiyadan əvvəl aparılan yoxlamalar
 
+</details>
+
 <a id="license"></a>
 
-## Lisenziya
+## <picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/signs/paper-dark.svg"><img src="../assets/readme/signs/paper-light.svg" width="26" alt="" align="absmiddle"></picture>&nbsp; Lisenziya
 
 Proqramın kodu: [AGPL-3.0](../../LICENSE). Android tətbiqinin bütövlükdə lisenziyası: [GPL-3.0](../../native/android-vpn/LICENSE), daxilində Mihomo mühərriki var. [Bütün hissələr və onların lisenziyaları](../../THIRD_PARTY_NOTICES.md) · [Ad və loqo](../../TRADEMARKS.md)
+
+<a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versiya&amp;color=0f9d6b" alt="versiya" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=y%C3%BCkl%C9%99m%C9%99&amp;color=0f9d6b" alt="yükləmə" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=lisenziya&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="lisenziya" height="20"></a> [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
+
+[Proxy Workbench](https://davidvoitenko.github.io/proxy-workbench/index.az.html) · [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)

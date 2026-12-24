@@ -39,6 +39,12 @@ home:
   description: "Aplicación gratuita de código abierto para Windows, Mac, Linux y Android. Un botón abre sitios bloqueados, sin cuenta. También busca y comprueba proxies gratis."
   try: "Ver la demo"
   more: "Buscar todas las funciones"
+  show:
+    note: "Este botón solo muestra cómo se ve. El de verdad está en la app."
+    lists: "Miles de direcciones gratis. Pocas responden."
+    asked: "Proxies probados"
+    opened: "Página abierta"
+    kept: "En la lista final"
   phones:
     heading: "En su teléfono"
   shot:
