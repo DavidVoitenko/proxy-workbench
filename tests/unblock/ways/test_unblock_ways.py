@@ -178,6 +178,7 @@ class Filtered(Case):
     def setUp(self):
         super().setUp()
         self.checked, self.seconds, self.passes, self.refusal = [], .01, lambda node: False, None
+        self.clock = time.monotonic()                           # Only the checks move it, so a slow machine changes nothing.
         case = self
 
         def check(data, nodes, *, want=None, cancelled=None, on_result=None, **options):
@@ -185,7 +186,7 @@ class Filtered(Case):
             for start in range(0, len(nodes), 32):              # What the real one tests at the same time.
                 if cancelled() or want and good >= want:
                     break
-                time.sleep(case.seconds)
+                case.clock += case.seconds
                 for node in nodes[start:start + 32]:
                     case.checked.append(node)
                     rows.append(result(node, case.passes(node)))
@@ -209,7 +210,8 @@ class Filtered(Case):
                     self.on_result(self.results[node.key])
         for patch in (mock.patch.object(service_sites.Sites, '_look', self.real_look),
                       mock.patch.object(service_sites, '_Scan', Scan), mock.patch.object(controller, 'check', check),
-                      mock.patch.object(controller, 'Cores', lambda data: nullcontext())):
+                      mock.patch.object(controller, 'Cores', lambda data: nullcontext()),
+                      mock.patch.object(service_sites, 'time', SimpleNamespace(**{**vars(time), 'monotonic': lambda: case.clock}))):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -266,10 +268,10 @@ class Filtered(Case):
 
     def test_more_time_only_when_somebody_answers(self):
         nodes, self.seconds = [server('tls', number) for number in range(249)], .1
-        begun = time.monotonic()
+        begun = self.clock
         with self.assertRaises(UnblockError):
             self.look(nodes, budget=.15)
-        self.assertLess(time.monotonic() - begun, 1.5)
+        self.assertLess(self.clock - begun, .3)
         quiet = len(self.checked)
         self.checked.clear()
         self.service.sites.clear()
