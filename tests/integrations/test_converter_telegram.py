@@ -42,6 +42,26 @@ class TestTelegramConverter(unittest.TestCase):
             "&user=alice&pass=secret",
         )
 
+    def test_encoded_credentials_are_not_double_encoded(self):
+        lines = ["socks5://al%40ice:p%2Fw@192.0.2.20:1080"]
+
+        self.assertEqual(
+            convert(lines),
+            "https://t.me/socks?server=192.0.2.20&port=1080"
+            "&user=al%40ice&pass=p%2Fw",
+        )
+
+    def test_broken_line_is_skipped(self):
+        lines = [
+            "socks5://[bad:1080",
+            "socks5://192.0.2.20:1080",
+        ]
+
+        self.assertEqual(
+            convert(lines),
+            "https://t.me/socks?server=192.0.2.20&port=1080",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
