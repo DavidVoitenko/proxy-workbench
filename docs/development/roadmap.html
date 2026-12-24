@@ -8,24 +8,46 @@ styles: ["development/roadmap.css"]
 scripts: ["development/roadmap-data.js", "development/roadmap.js"]
 ---
 <style>
-  /* The page keeps its own stylesheet. Here it takes the colours of the site, in both themes. */
-  .site { --bg: var(--pw-bg); --panel: var(--pw-surface); --raised: var(--pw-sunken); --line: var(--pw-line); --ink: var(--pw-ink); --muted: var(--pw-muted); --mint: var(--pw-open); }
-  .site .wrap { width: min(100% - 2.5rem, 70rem); }
+  /* The page keeps its own stylesheet. Here it takes the enamel, keys and paper of the site in both themes. */
+  :root { color-scheme: light dark; }
+  .site { --bg: var(--pw-bg); --panel: var(--pw-surface); --raised: var(--pw-sunken); --line: var(--pw-line); --ink: var(--pw-ink); --muted: var(--pw-muted); --mint: var(--pw-open); background: var(--pw-bg) radial-gradient(75rem 44rem at 12% -14rem, rgb(255 255 255 / .75), transparent 72%) no-repeat; }
+  @media (prefers-color-scheme: dark) { .site { background-image: radial-gradient(75rem 44rem at 12% -14rem, rgb(120 160 140 / .12), transparent 72%); } }
+  .site .wrap { width: min(100% - 3rem, 74rem); }
   @media (max-width: 30rem) { .site .wrap { width: calc(100% - 2rem); } }
+  .site .intro h1 { color: var(--pw-ink); font-size: clamp(2.1rem, 1.3rem + 3vw, 3.6rem); font-weight: 800; letter-spacing: -.042em; line-height: 1.05; }
+  .site .intro p:not(.eyebrow) { color: var(--pw-text); }
+  .site .summary { border: 0; border-radius: 22px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--edge); }
+  .site #statuses button { border: 0; border-radius: 12px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 3px 0 var(--key-side), 0 5px 7px -2px var(--shade-soft); color: var(--pw-ink); }
+  .site #statuses button:hover { filter: brightness(1.03); }
+  .site #statuses [aria-pressed=true] { background: color-mix(in srgb, var(--tone) 12%, var(--pw-paper)); box-shadow: inset 0 2px 5px var(--shade-soft), 0 0 0 2px var(--tone); transform: translateY(2px); }
+  .site .search { border: 0; border-radius: 14px; background: var(--pw-sunken); box-shadow: inset 0 2px 5px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 1px 0 var(--edge); color: var(--pw-ink); }
+  .site .search:focus-within { box-shadow: inset 0 2px 5px var(--shade-soft), 0 0 0 2px var(--pw-open); }
+  .site .reset { border: 0; border-radius: 12px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 3px 0 var(--key-side), 0 5px 7px -2px var(--shade-soft); color: var(--pw-ink); font-weight: 620; }
+  .site .reset:hover { background: var(--key); filter: brightness(1.03); }
+  .site #filters button { border: 0; border-radius: 10px; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint); color: var(--pw-ink); }
+  .site #rows details { border: 0; border-radius: 12px; background: var(--pw-paper); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 1px var(--shade-soft), 0 8px 18px -12px var(--shade); }
+  .site #rows details[open] { box-shadow: 0 0 0 1px var(--pw-line-strong), inset 0 1px 0 var(--edge), 0 1px 1px var(--shade-soft), 0 14px 26px -14px var(--shade); }
   .site .detail p { color: var(--pw-text); }
-  .site aside [aria-pressed=true], .site aside [aria-pressed=true] b { background: var(--pw-open-soft); }
-  .site #search::placeholder { color: var(--pw-muted); }
+  .site aside button { border: 0; border-radius: 10px; color: var(--pw-text); }
+  .site aside button:hover { background: var(--pw-sunken); }
+  .site aside [aria-pressed=true], .site aside [aria-pressed=true] b { background: var(--pw-open-soft); color: var(--pw-open); font-weight: 650; }
+  .site #search::placeholder { color: var(--pw-muted); opacity: 1; }
   .site .eyebrow { margin: 0; }
   .site .closing { margin-top: 3rem; color: var(--pw-muted); font-size: .9375rem; }
   .site .layout a, .site .plan, .site .closing a, .site noscript a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
+  .site .intro a { color: var(--pw-open); text-decoration: underline; text-underline-offset: .22em; }
+  @media (max-width: 1020px) {
+    .site aside button { background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint); }
+    .site aside [aria-pressed=true] { background: var(--pw-open-soft); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pw-open) 35%, transparent); }
+  }
   @media (prefers-color-scheme: light) {
-    .site .verified { --tone: #047857; }
-    .site .review { --tone: #0369a1; }
-    .site .partial { --tone: #a14d06; }
-    .site .open { --tone: #7e3bd0; }
-    .site .deferred { --tone: #55637a; }
-    .site .limited { --tone: #be2f3f; }
-    .site .next { background: var(--pw-open-soft); color: var(--pw-open); border-color: color-mix(in srgb, var(--pw-open) 30%, transparent); }
+    .site .verified { --tone: #066a4a; }
+    .site .review { --tone: #035c8e; }
+    .site .partial { --tone: #8f4304; }
+    .site .open { --tone: #6b2eb3; }
+    .site .deferred { --tone: #475469; }
+    .site .limited { --tone: #a82433; }
+    .site .next { background: var(--pw-open-soft); color: var(--pw-open); border-color: color-mix(in srgb, var(--pw-open) 24%, transparent); }
   }
 </style>
 <main class="wrap">

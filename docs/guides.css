@@ -1,1 +1,121 @@
-/* guides: only what this kind of page adds to site.css. */
+/* Guides index: one warm-enamel filing cabinet with flat drawer fronts and paper labels in steel frames.
+   Materials, tokens and the cable script are in site.css and site.js. */
+.guides { overflow: clip; }
+.site-wrap.guides-wrap { width: min(100% - 7.5rem, 74rem); margin-inline: auto; }
+.guides .opening { padding-block: clamp(2.75rem, 6vw, 4.75rem) clamp(1.75rem, 3.5vw, 2.75rem); }
+.guides .opening h1 { margin-bottom: .9rem; }
+.guides .opening .lead { margin-bottom: .75rem; }
+.guides .choose { margin: 0 0 .5rem; color: var(--pw-text); }
+.guides .choose a { font-weight: 640; }
+.guides .opening .small { margin: .5rem 0 0; }
+
+/* The cable enters level behind the cabinet and exits through the steel ferrule on its side. */
+.guides-stage { position: relative; isolation: isolate; overflow-x: clip; padding-block: .5rem 1.25rem; --wire-out: clamp(2.1rem, 3.6vw, 3.5rem); --wire-in-y: 5.2rem; --wire-exit-y: 13.5rem; }
+.guides-shell { position: relative; }
+.guides-wire { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.guides-wire.is-in { inset-inline-start: -1rem; top: var(--wire-in-y); }
+.guides-wire.is-back { inset-inline-start: 50%; top: var(--wire-in-y); }
+.guides-wire.is-exit { inset-inline-end: 0; top: var(--wire-exit-y); }
+.guides-wire.is-drop { inset-inline-end: calc(-1 * var(--wire-out)); top: calc(var(--wire-exit-y) + 8rem); }
+.guides-wire.is-side { inset-inline-end: calc(-1 * var(--wire-out)); bottom: 7.5rem; }
+.guides-wire.is-tuck { inset-inline-end: 2.5rem; bottom: 1.5rem; }
+.guides-ferrule { position: absolute; inset-inline-end: -13px; top: calc(var(--wire-exit-y) - 1rem); z-index: 2; width: 14px; height: 2rem; border-start-end-radius: 5px; border-end-end-radius: 5px; background: linear-gradient(180deg, #7d766b, #e9e4db 22%, #c9c2b6 46%, #f4f1ea 64%, #857d71); box-shadow: 0 0 0 1px var(--joint), 0 5px 9px -2px var(--shade); opacity: 0; visibility: hidden; pointer-events: none; }
+.guides-stage:has(> .cable:not([hidden])) .guides-ferrule { opacity: 1; visibility: visible; }
+
+/* Outer enamel casing and inner drawer seam grid. */
+.guides-cabinet { position: relative; z-index: 1; padding: 10px; border-radius: 20px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1.5px 0 var(--edge), 0 30px 48px -24px var(--shade), 0 8px 16px -8px var(--shade-soft); }
+.guides-drawers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 12px; background: var(--joint); }
+.guides-drawer { min-width: 0; padding: clamp(1.15rem, 2.2vw, 1.75rem); border-radius: 9px; background: linear-gradient(180deg, var(--pw-surface), var(--pw-glass)); box-shadow: inset 0 1px 0 var(--edge); }
+.guides-drawer.is-open, .guides-drawer.is-help { grid-column: 1 / -1; }
+
+/* Staggered warm-paper folder tabs visible inside the slightly open top drawer. */
+.guides-tabs { display: flex; align-items: flex-end; gap: 0; height: 2rem; margin: 0 0 1.1rem; padding: .42rem .9rem 0; overflow: hidden; border-radius: 7px 7px 2px 2px; background: linear-gradient(90deg, transparent 58%, rgb(0 0 0 / .35)), linear-gradient(180deg, #1b1915, #2e2a23 70%, #24211b); box-shadow: inset 0 4px 10px rgb(0 0 0 / .75), inset 0 0 0 1px rgb(0 0 0 / .45), 0 1px 0 var(--edge); }
+.guides-tabs i { position: relative; flex: 1; max-width: 11rem; margin-inline-end: -.6rem; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #f3ead4, #e3d6b8 68%, #cfc09f); box-shadow: 0 0 0 1px rgb(92 74 44 / .38), inset 0 1px 0 rgb(255 252 242 / .85), 0 -2px 5px rgb(0 0 0 / .24); }
+.guides-tabs i:nth-child(1) { z-index: 1; height: 64%; }
+.guides-tabs i:nth-child(2) { z-index: 2; height: 78%; }
+.guides-tabs i:nth-child(3) { z-index: 3; height: 88%; }
+.guides-tabs i:nth-child(4) { z-index: 4; height: 72%; }
+.guides-tabs i:nth-child(5) { z-index: 5; height: 82%; }
+.guides-tabs i::before { content: ""; position: absolute; inset-inline-start: 10%; bottom: 100%; width: 46%; height: .3rem; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #f7f0df, #ece1c6); box-shadow: 0 -1px 0 0 rgb(92 74 44 / .34), inset 0 1px 0 rgb(255 252 242 / .9); }
+
+/* Paper label set inside a brushed steel card frame. */
+.guides-label { margin: 0 0 1.25rem; padding: .68rem 1.1rem; border: 5px solid transparent; border-radius: 7px; background: linear-gradient(var(--pw-paper), var(--pw-paper)) padding-box, linear-gradient(176deg, #f7f4ee 0%, #c9c2b6 26%, #888175 50%, #e4dfd5 76%, #9d968a 100%) border-box; box-shadow: inset 0 2px 4px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 0 0 1px var(--joint), 0 4px 8px -3px var(--shade-soft), 0 1px 0 1px var(--edge); color: var(--pw-ink); font-size: clamp(1.2rem, 1rem + .65vw, 1.5rem); font-weight: 760; letter-spacing: -.024em; line-height: 1.2; }
+
+/* Instruction cards: bold title and one quiet line of explanation. */
+.guides-drawer .tasks { display: grid; gap: .7rem; margin: 0; padding: 0; border: 0; list-style: none; }
+.guides-drawer.is-open .tasks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.guides-drawer.is-open .tasks li:last-child:nth-child(3n+2) { grid-column: span 2; }
+.guides-drawer.is-open .tasks li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+.guides-drawer.is-help .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.guides-drawer.is-proxies .tasks, .guides-drawer.is-experts .tasks { grid-template-columns: minmax(0, 1fr); }
+.guides-drawer .tasks li { position: relative; display: flex; flex-direction: column; gap: .32rem; min-width: 0; max-width: none; margin: 0; padding: .95rem 1.1rem; border: 0; border-radius: 10px; background: var(--pw-paper); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 2px 5px -2px var(--shade-soft); scroll-margin-top: 6rem; }
+.guides-drawer .tasks li:hover { box-shadow: 0 0 0 1px var(--pw-line-strong), inset 0 1px 0 var(--edge), 0 5px 12px -4px var(--shade-soft); }
+.guides-drawer .tasks a { color: var(--pw-ink); font-size: 1rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.3; text-decoration: none; overflow-wrap: break-word; }
+.guides-drawer .tasks a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.guides-drawer .tasks a:hover { color: var(--tone); text-decoration: none; }
+.guides-drawer .tasks li:hover a { color: var(--tone); }
+.guides-drawer .tasks span { max-width: none; color: var(--pw-muted); font-size: .9063rem; line-height: 1.42; overflow-wrap: break-word; }
+.guides-drawer .tasks li.is-en a, .guides-drawer .tasks li.is-en span { text-align: left; }
+.guides-drawer .tasks .en-mark { margin-inline-start: .25rem; color: var(--pw-muted); font-weight: 650; vertical-align: .15em; }
+@supports selector(:has(*)) {
+  .guides-drawer .tasks li:has(> a:focus-visible) { outline: 3px solid var(--tone); outline-offset: 2px; }
+  .guides-drawer .tasks a:focus-visible { outline: 0; }
+}
+
+/* Reference appendix at the bottom: a calm list in columns. */
+.guides-ref { margin-top: clamp(3rem, 6vw, 4.75rem); padding-top: clamp(2.25rem, 5vw, 3.25rem); border-top: 1px solid var(--pw-line); }
+.guides-ref h2 { margin: 0 0 .5rem; font-size: clamp(1.35rem, 1.15rem + .9vw, 1.75rem); font-weight: 740; letter-spacing: -.025em; }
+.guides-ref > p { margin: 0 0 1.4rem; color: var(--pw-muted); font-size: 1rem; }
+.guides-ref .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 3.5vw, 3rem); margin: 0; padding: 0; columns: auto; list-style: none; }
+.guides-ref .columns li { max-width: none; padding: .68rem 0; border-top: 1px solid var(--pw-line); line-height: 1.4; }
+.guides-ref .columns a { font-weight: 560; }
+.guides-ref .columns .small { margin-inline-start: .3rem; }
+
+@media (prefers-color-scheme: dark) {
+  .guides-ferrule { filter: brightness(.74); }
+  .guides-label { background: linear-gradient(var(--pw-paper), var(--pw-paper)) padding-box, linear-gradient(176deg, #747d77 0%, #444c47 26%, #232825 50%, #5b645e 76%, #313734 100%) border-box; box-shadow: inset 0 2px 5px #000, inset 0 0 0 1px #000, 0 0 0 1px #000, 0 4px 10px -3px var(--shade), 0 1px 0 1px var(--edge); }
+  .guides-tabs { background: linear-gradient(180deg, #0b0d0c, #151816 70%, #101311); }
+  .guides-tabs i { background: linear-gradient(180deg, #423f36, #2d2b25 68%, #23211c); box-shadow: 0 0 0 1px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 248 232 / .12); }
+  .guides-tabs i::before { background: linear-gradient(180deg, #4a463c, #3b3830); box-shadow: 0 -1px 0 0 rgb(0 0 0 / .55), inset 0 1px 0 rgb(255 248 232 / .14); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guides-drawer .tasks li { transition: transform .12s ease; }
+  .guides-drawer .tasks li:hover { transform: translateY(-1px); }
+  .guides-drawer .tasks li:active { transform: translateY(0); }
+}
+@media (max-width: 60rem) {
+  .site-wrap.guides-wrap { width: min(100% - 3rem, 74rem); }
+  .guides-wire, .guides-ferrule { display: none; }
+  .guides-drawers { grid-template-columns: minmax(0, 1fr); }
+  .guides-drawer.is-open .tasks, .guides-drawer.is-proxies .tasks, .guides-drawer.is-experts .tasks, .guides-drawer.is-help .tasks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guides-drawer.is-open .tasks li:last-child:nth-child(3n+2), .guides-drawer.is-open .tasks li:last-child:nth-child(3n+1) { grid-column: auto; }
+  .guides-drawer.is-open .tasks li:last-child:nth-child(2n+1) { grid-column: 1 / -1; }
+}
+@media (max-width: 54rem) {
+  .guides-ref .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 42rem) {
+  .guides-cabinet { padding: 7px; border-radius: 16px; }
+  .guides-drawers { border-radius: 10px; }
+  .guides-drawer { padding: 1rem; border-radius: 7px; }
+  .guides-drawer.is-open .tasks, .guides-drawer.is-proxies .tasks, .guides-drawer.is-experts .tasks, .guides-drawer.is-help .tasks { grid-template-columns: minmax(0, 1fr); }
+  .guides-drawer.is-open .tasks li:last-child:nth-child(2n+1) { grid-column: auto; }
+  .guides-ref .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 30rem) {
+  .site-wrap.guides-wrap { width: calc(100% - 2rem); }
+  .guides-label { margin-bottom: 1rem; padding: .6rem .9rem; }
+  .guides-drawer .tasks li { padding: .85rem .95rem; }
+}
+@media print {
+  .guides-wire, .guides-ferrule, .guides-tabs { display: none; }
+  .guides-cabinet { box-shadow: none; }
+}
+
+/* Tall scripts need more room between lines inside labels and compact cards. */
+:lang(hi) .guides-label, :lang(bn) .guides-label, :lang(my) .guides-label { line-height: 1.45; letter-spacing: 0; }
+:lang(hi) .guides-drawer .tasks a, :lang(bn) .guides-drawer .tasks a, :lang(my) .guides-drawer .tasks a { line-height: 1.5; letter-spacing: 0; }
+:lang(hi) .guides-drawer .tasks span, :lang(bn) .guides-drawer .tasks span, :lang(my) .guides-drawer .tasks span { line-height: 1.65; }
+:lang(ur) .guides-label { line-height: 1.9; letter-spacing: 0; }
+:lang(ur) .guides-drawer .tasks a, :lang(ur) .guides-drawer .tasks span { line-height: 1.95; letter-spacing: 0; }
+:lang(ar) .guides-label, :lang(fa) .guides-label { line-height: 1.3; letter-spacing: 0; }

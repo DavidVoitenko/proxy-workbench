@@ -3,36 +3,54 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = t.open -%}
-<main>
-  <section class="opening site-wrap">
-    <h1>{{ p.heading }}</h1>
-    <p class="lead">{% include text.html s=p.lead %}</p>
-    {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ f["open.link"] }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+<main class="entry entry-open">
+  <section class="entry-hero" data-cable-home>
+    <div class="entry-ports site-wrap" aria-hidden="true"><i class="stage-in" data-cable="down 52"></i></div>
+    <div class="site-wrap entry-hero-in">
+      <div class="entry-words">
+        <h1>{{ p.heading }}</h1>
+        <p class="lead">{% include text.html s=p.lead %}</p>
+        {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="start/connect" %}<a class="button quiet" href="{{ url }}">{{ f["open.link"] }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+      </div>
+      <div class="entry-stage">
+        <i class="stage-side" data-cable="left 85" aria-hidden="true"></i>
+        <div class="stage-mount">
+          <i class="stage-plug" aria-hidden="true"><i data-cable="down 36"></i></i>
+          <div class="display">{% include shot.html name="open/connect" alt="" width="1440" height="900" loading="eager" %}</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <section class="site-wrap block" id="no-key" aria-labelledby="steps-title">
     <h2 id="steps-title">{{ p.steps.heading }}</h2>
-    <ol class="steps across">
-      {%- for number in (1..3) %}{% capture step %}open.step{{ number }}{% endcapture %}
-      <li>{% include line.html key=step %}</li>
-      {%- endfor %}
-    </ol>
-    <div class="wide devices">
-      <figure>{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
-      <figure>{% include film.html %}</figure>
+    <div class="steps-rail" data-cable-home>
+      <ol class="steps across">
+        {%- for number in (1..3) %}{% capture step %}open.step{{ number }}{% endcapture %}
+        <li><i class="step-pin is-wide" data-cable="right 24" aria-hidden="true"></i><i class="step-pin is-tall" data-cable="down 16" aria-hidden="true"></i><span class="step-text">{% include line.html key=step %}</span></li>
+        {%- endfor %}
+      </ol>
     </div>
-    <p class="small">{{ f["phone.film"] }}</p>
-    <ul class="plain">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
-    {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
+    <div class="wide devices devices-plate plate">
+      <figure class="device-screen">
+        <div class="display">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</div>
+      </figure>
+      <figure class="handset">
+        <div class="handset-body">{% include film.html %}</div>
+      </figure>
+    </div>
+    <p class="small devices-caption">{{ f["phone.film"] }}</p>
+    <ul class="plain steps-notes">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
+    {% include link.html path="start/connect" %}<p class="entry-more"><a href="{{ url }}">{{ p.steps.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
   </section>
 
   <section class="site-wrap block" aria-labelledby="ways-title">
     <h2 id="ways-title">{{ p.ways.heading }}</h2>
-    <div class="ways">
+    <div class="ways cases-cabinet">
       {%- for item in p.ways.items %}
-      <section id="{{ item.id }}">
+      <section id="{{ item.id }}" class="case-drawer">
         <h3>{{ item.title }}</h3>
-        <div>
+        <div class="case-body">
           <p>{% include text.html s=item.text %}</p>
           {%- if item.id == "ai" %}
           <div class="site-svc-chips" aria-hidden="true">
@@ -54,12 +72,12 @@ layout: base
 
   <section class="site-wrap block" id="experts" aria-labelledby="experts-title">
     <h2 id="experts-title">{{ f["expert.title"] }}</h2>
-    <p>{% include line.html key="expert.note" %}</p>
-    <div class="ways">
+    <p class="entry-intro">{% include line.html key="expert.note" %}</p>
+    <div class="ways cases-cabinet">
       {%- for item in p.experts.items %}
-      <section id="{{ item.id }}">
+      <section id="{{ item.id }}" class="case-drawer">
         <h3>{{ item.title }}</h3>
-        <div>
+        <div class="case-body">
           <p>{% include text.html s=item.text %}</p>
           <p class="more">
           {%- include link.html path=item.path %}{% unless url == "" %}<a href="{{ url }}">{{ t.common.guide }}{% if item.also %}: Android{% else %}<span class="site-hidden">: {{ item.title }}</span>{% endif %}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% endunless -%}
@@ -73,30 +91,34 @@ layout: base
 
   <section class="site-wrap block" id="why" aria-labelledby="why-title">
     <h2 id="why-title">{{ p.why.heading }}</h2>
-    <p>{% include text.html s=p.why.text %}</p>
-    <table class="stacking">
-      <thead><tr><th scope="col">{{ p.why.found }}</th><th scope="col">{{ p.why.helps }}</th></tr></thead>
-      <tbody>
-        {%- for item in p.why.items %}
-        <tr><th scope="row">{{ item.found }}</th><td data-label="{{ p.why.helps }}">{{ item.helps }}</td></tr>
-        {%- endfor %}
-      </tbody>
-    </table>
-    {% include link.html path=p.why.path %}{% unless url == "" %}<p><a href="{{ url }}">{{ p.why.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>{% endunless %}
+    <p class="entry-intro">{% include text.html s=p.why.text %}</p>
+    <div class="paper sheet">
+      <table class="stacking">
+        <thead><tr><th scope="col">{{ p.why.found }}</th><th scope="col">{{ p.why.helps }}</th></tr></thead>
+        <tbody>
+          {%- for item in p.why.items %}
+          <tr><th scope="row">{{ item.found }}</th><td data-label="{{ p.why.helps }}">{{ item.helps }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include link.html path=p.why.path %}{% unless url == "" %}<p class="entry-more"><a href="{{ url }}">{{ p.why.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>{% endunless %}
   </section>
 
   <section class="site-wrap block" id="who" aria-labelledby="who-title">
     <h2 id="who-title">{{ p.who.heading }}</h2>
-    <p>{{ p.who.text }}</p>
-    <table class="stacking">
-      <thead><tr><th scope="col">{{ p.who.way }}</th><th scope="col">{{ p.who.sees }}</th><th scope="col">{{ p.who.hides }}</th><th scope="col">{{ p.who.price }}</th></tr></thead>
-      <tbody>
-        {%- for item in p.who.items %}
-        <tr><th scope="row">{{ item.way }}</th><td data-label="{{ p.who.sees }}">{{ item.sees }}</td><td data-label="{{ p.who.hides }}">{{ item.hides }}</td><td data-label="{{ p.who.price }}">{{ item.price }}</td></tr>
-        {%- endfor %}
-      </tbody>
-    </table>
-    <p class="small">{{ p.who.note }}</p>
+    <p class="entry-intro">{{ p.who.text }}</p>
+    <div class="paper sheet">
+      <table class="stacking who-table">
+        <thead><tr><th scope="col">{{ p.who.way }}</th><th scope="col">{{ p.who.sees }}</th><th scope="col">{{ p.who.hides }}</th><th scope="col">{{ p.who.price }}</th></tr></thead>
+        <tbody>
+          {%- for item in p.who.items %}
+          <tr><th scope="row">{{ item.way }}</th><td data-label="{{ p.who.sees }}">{{ item.sees }}</td><td data-label="{{ p.who.hides }}">{{ item.hides }}</td><td data-label="{{ p.who.price }}">{{ item.price }}</td></tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small sheet-note">{{ p.who.note }}</p>
   </section>
 
   <section class="site-wrap block" aria-labelledby="limits-title">
@@ -106,7 +128,13 @@ layout: base
 
   {% include link.html path=p.stuck.path %}{% unless url == "" %}
   <section class="site-wrap block">
-    <div class="card"><h2>{{ p.stuck.heading }}</h2><p>{{ p.stuck.text }}</p><p><a class="button quiet" href="{{ url }}">{{ p.stuck.more }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p></div>
+    <div class="card entry-stuck">
+      <div class="stuck-words">
+        <h2>{{ p.stuck.heading }}</h2>
+        <p>{{ p.stuck.text }}</p>
+      </div>
+      <p class="stuck-action"><a class="button quiet" href="{{ url }}">{{ p.stuck.more }}{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a></p>
+    </div>
   </section>
   {% endunless %}
 </main>

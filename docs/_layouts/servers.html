@@ -6,8 +6,10 @@ layout: base
 {%- assign raw_base = "https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers" -%}
 {%- assign cdn_base = "https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers" -%}
 {%- assign branch_url = repo | append: "/tree/servers" -%}
-<main class="live-page" data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt" data-works-url="{{ '/works.json' | relative_url }}">
-  <section class="opening site-wrap">
+<main class="live-page" data-cable-home data-lang="{{ lang }}" data-fresh-url="{{ raw_base }}/fresh.txt" data-works-url="{{ '/works.json' | relative_url }}">
+  <div class="live-cable-top site-wrap" aria-hidden="true"><i class="live-cable-in" data-cable="down"></i></div>
+  <section class="opening site-wrap live-opening">
+    <div class="live-words">
     <h1>{{ p.heading }}</h1>
     <p class="lead">{{ p.lead }}</p>
     <p class="actions">
@@ -21,6 +23,7 @@ layout: base
         <p>{{ p.noscript_text }} <a href="{{ branch_url }}">{{ p.link_branch }}</a></p>
       </div>
     </noscript>
+    </div>
     <div class="live-stats" id="live-stats" hidden>
       <div class="card live-stat">
         <span class="live-stat-value" id="stat-servers">-</span>
@@ -38,23 +41,28 @@ layout: base
     </div>
   </section>
 
-  <section class="site-wrap block" id="map-section" aria-labelledby="map-title" hidden>
+  <section class="site-wrap block live-map-section" id="map-section" aria-labelledby="map-title" hidden>
     <div class="live-section-head">
       <h2 id="map-title">{{ p.map_heading }}</h2>
-      <div class="live-layer-group" role="group" aria-label="{{ p.map_filter_label }}">
-        <button type="button" class="live-chip" data-layer="all" aria-pressed="true">{{ p.map_all }}</button>
-        <button type="button" class="live-chip" data-layer="vpn" aria-pressed="false">{{ p.map_vpn }}</button>
-        <button type="button" class="live-chip" data-layer="proxies" aria-pressed="false">{{ p.map_proxies }}</button>
+      <div class="live-layer-group well" role="group" aria-label="{{ p.map_filter_label }}">
+        <button type="button" class="station live-chip" data-layer="all" aria-pressed="true">{{ p.map_all }}</button>
+        <button type="button" class="station live-chip" data-layer="vpn" aria-pressed="false">{{ p.map_vpn }}</button>
+        <button type="button" class="station live-chip" data-layer="proxies" aria-pressed="false">{{ p.map_proxies }}</button>
       </div>
     </div>
-    <div class="card live-map-card">
-      <div class="live-map-frame">
-        <svg id="world-map" viewBox="0 0 1000 480" role="img" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="card plate live-map-card">
+      <i class="live-cable-side" data-cable="left" aria-hidden="true"></i>
+      <i class="live-map-plug" aria-hidden="true"><i data-cable="down"></i></i>
+      <div class="live-map-stage">
+        <div class="well live-map-frame">
+          <svg id="world-map" viewBox="0 0 1000 440" role="img" aria-label="{{ p.map_aria }}" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
         <div class="map-tip" id="map-tip" role="tooltip" hidden></div>
       </div>
       <div class="live-map-legend" aria-hidden="true">
         <span>{{ p.map_legend_low }}</span>
         <span class="legend-dots">
+          <i class="legend-dot l0"></i>
           <i class="legend-dot l1"></i>
           <i class="legend-dot l2"></i>
           <i class="legend-dot l3"></i>
@@ -67,32 +75,42 @@ layout: base
 
   <section class="site-wrap block" id="countries-section" aria-labelledby="countries-title" hidden>
     <h2 id="countries-title">{{ p.table_heading }}</h2>
-    <div class="filter-bar live-filter-bar">
-      <input type="search" id="country-search" placeholder="{{ p.search_placeholder }}" aria-label="{{ p.search_label }}" autocomplete="off">
-      <label class="live-sort-wrap">
-        <span class="site-hidden">{{ p.sort_label }}</span>
-        <select id="country-sort" aria-label="{{ p.sort_label }}">
-          <option value="servers">{{ p.sort_servers }}</option>
-          <option value="name">{{ p.sort_name }}</option>
-          <option value="proxies">{{ p.sort_proxies }}</option>
-        </select>
-      </label>
-      <button type="button" class="live-chip" id="clear-country-filter" hidden>{{ p.clear_filter }}</button>
+    <div class="plate live-countries-plate">
+      <div class="filter-bar live-filter-bar">
+        <div class="live-search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input type="search" class="slot" id="country-search" placeholder="{{ p.search_placeholder }}" aria-label="{{ p.search_label }}" autocomplete="off">
+        </div>
+        <label class="live-sort-wrap">
+          <span class="site-hidden">{{ p.sort_label }}</span>
+          <select id="country-sort" aria-label="{{ p.sort_label }}">
+            <option value="servers">{{ p.sort_servers }}</option>
+            <option value="name">{{ p.sort_name }}</option>
+            <option value="proxies">{{ p.sort_proxies }}</option>
+          </select>
+        </label>
+        <div class="live-sort-keys well" role="group" aria-label="{{ p.sort_label }}" hidden>
+          <button type="button" class="station" data-sort="servers" aria-pressed="true">{{ p.sort_servers }}</button>
+          <button type="button" class="station" data-sort="name" aria-pressed="false">{{ p.sort_name }}</button>
+          <button type="button" class="station" data-sort="proxies" aria-pressed="false">{{ p.sort_proxies }}</button>
+        </div>
+        <button type="button" class="station live-chip" id="clear-country-filter" hidden>{{ p.clear_filter }}</button>
+      </div>
+      <p class="small live-found" id="country-found" role="status" aria-live="polite" hidden></p>
+      <table class="stacking live-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ p.col_country }}</th>
+            <th scope="col" class="num">{{ p.col_servers }}</th>
+            <th scope="col" class="num">{{ p.col_proxies }}</th>
+            <th scope="col" class="num">{{ p.col_best }}</th>
+            <th scope="col">{{ p.col_list }}</th>
+          </tr>
+        </thead>
+        <tbody id="country-rows"></tbody>
+      </table>
+      <p class="small" id="country-empty" hidden>{{ p.no_matches }}</p>
     </div>
-    <p class="small live-found" id="country-found" role="status" aria-live="polite" hidden></p>
-    <table class="stacking live-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ p.col_country }}</th>
-          <th scope="col" class="num">{{ p.col_servers }}</th>
-          <th scope="col" class="num">{{ p.col_proxies }}</th>
-          <th scope="col" class="num">{{ p.col_best }}</th>
-          <th scope="col">{{ p.col_list }}</th>
-        </tr>
-      </thead>
-      <tbody id="country-rows"></tbody>
-    </table>
-    <p class="small" id="country-empty" hidden>{{ p.no_matches }}</p>
   </section>
 
   <section class="site-wrap block" id="history-section" aria-labelledby="history-title" hidden>
