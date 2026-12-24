@@ -1,0 +1,28 @@
+name: Desktop renews itself
+on:
+  push:
+    branches: [ci/desktop-update]
+permissions:
+  contents: read
+jobs:
+  update:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel, macos-26, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libfuse2 xvfb
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} python -B packaging/ci_update.py 4.0.0 4.1.0
+      - if: always()
+        shell: bash
+        run: tail -40 work/program.log || true
