@@ -402,7 +402,10 @@ func masked(request *http.Request, front string, dial dialing) (*http.Response, 
 			return
 		}
 		conn = utls.UClient(raw, &utls.Config{ServerName: host, RootCAs: live{roots: testRoots}.pool(false)}, utls.HelloRandomizedALPN)
-		if err = conn.HandshakeContext(ctx); err != nil {
+		if err = conn.HandshakeContext(ctx); err == nil && !fit(conn.ConnectionState()) {
+			err = errGreeting
+		}
+		if err != nil {
 			raw.Close()
 		}
 		return
@@ -432,12 +435,30 @@ func masked(request *http.Request, front string, dial dialing) (*http.Response, 
 	return response, nil
 }
 
+// errGreeting is a connection on which the server would refuse HTTP/2, see fit.
+var errGreeting = errors.New("a greeting without a cipher for HTTP/2")
+
+// fit tells whether HTTP/2 may go over this connection. It forbids the old ciphers (RFC 9113, appendix A), and a server
+// hangs up without a word about it. An invented greeting for TLS 1.2 can lack every one of the good ones.
+func fit(state utls.ConnectionState) bool {
+	if state.NegotiatedProtocol != http2.NextProtoTLS || state.Version >= utls.VersionTLS13 {
+		return true
+	}
+	switch state.CipherSuite {
+	case utls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, utls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+		utls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, utls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+		utls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305, utls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305:
+		return true
+	}
+	return false
+}
+
 // again repeats a step that has failed only because of the dice. The library invents a new greeting for every connection,
 // and about one in seven offers a key that it cannot make when the server asks for it. Four tries in a row failed once
 // in some 2500 requests, eight fail once in six million.
 func again(step func() error) (err error) {
 	for range 8 {
-		if err = step(); err == nil || !strings.Contains(err.Error(), "unsupported curve") {
+		if err = step(); err == nil || !errors.Is(err, errGreeting) && !strings.Contains(err.Error(), "unsupported curve") {
 			return
 		}
 	}

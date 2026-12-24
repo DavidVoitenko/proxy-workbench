@@ -31,7 +31,7 @@ import unittest
 from unittest import mock
 
 from proxy_workbench.network import pace, system_proxy
-from proxy_workbench.unblock.connection import controller, runtime
+from proxy_workbench.unblock.connection import controller, pins, runtime
 from proxy_workbench.unblock.nodes import seed
 from proxy_workbench.unblock.servers import server
 from proxy_workbench.unblock.service import (
@@ -61,6 +61,15 @@ def until(ready, limit=60):         # Only a failure takes long. A busy machine 
             raise AssertionError('timeout')
         time.sleep(.01)
     return found
+
+
+def strangers_at_home(case, *more):
+    """The strangers of a test with the real core stand on 127.0.0.1 and `more`. The application refuses a server from a
+    public list with such an address (test_security_desk_nodes), so these tests have to allow it."""
+    allowed = pins._literal_allowed
+    patch = mock.patch.object(pins, '_literal_allowed', lambda text: text in ('127.0.0.1', *more) or allowed(text))
+    patch.start()
+    case.addCleanup(patch.stop)
 
 
 class Adapter:

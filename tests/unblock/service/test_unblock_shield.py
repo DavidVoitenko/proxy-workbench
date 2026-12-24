@@ -1061,6 +1061,7 @@ class LiveTests(unittest.TestCase):
     """The real core with servers on loopback. The second ones have addresses that nothing here can reach directly."""
 
     def setUp(self):
+        base.strangers_at_home(self, '198.18.5.7')
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()

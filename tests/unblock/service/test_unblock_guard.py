@@ -855,6 +855,7 @@ class Evil:
 @unittest.skipUnless(base.LIVE, 'PROXY_WORKBENCH_TEST_CORE_DATA is not set')
 class BadServerTests(unittest.TestCase):
     def setUp(self):
+        base.strangers_at_home(self)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.data = Path(folder.name).resolve()
