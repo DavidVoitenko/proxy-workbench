@@ -430,6 +430,7 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .hero { padding-top: 1.15rem; }
   .hero h1 { font-size: clamp(1.55rem, 6.8vw, 2rem); }
   .actions .button { flex: 1 1 100%; justify-content: center; }
+  .hero .lead { margin-bottom: .9rem; font-size: 1.0313rem; line-height: 1.45; }
   .hero .actions { gap: .5rem; }
   .hero .button { min-height: 2.75rem; font-size: .95rem; }
   .hero-stage { grid-template-columns: minmax(0, 1fr) minmax(0, .34fr); gap: .4rem; }
