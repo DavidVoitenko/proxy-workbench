@@ -105,6 +105,7 @@
 .entry .terminal-dots { width: .8rem; height: .8rem; border-radius: 50%; background: var(--lamp-on); box-shadow: 0 0 12px 1px rgb(52 211 153 / .5); }
 .entry .terminal-body { padding: 1.4rem clamp(1.1rem, 3vw, 1.9rem) .75rem; font: .9375rem/1.6 var(--pw-mono); }
 .entry .terminal-body pre { margin: 0; padding: .45rem 0; border-radius: 6px; background: none; box-shadow: none; color: #e9fff6; font: inherit; }
+@media (max-width: 30rem) { .entry .terminal-body pre { overflow: visible; white-space: pre-wrap; } .entry .terminal-body pre code { overflow-wrap: anywhere; } }
 .entry .terminal-body pre:focus-visible { outline: 2px solid #55d6a5; outline-offset: 4px; }
 .entry .terminal-body .is-word { max-width: none; margin: 1.45rem 0 .45rem; color: #9fc0b4; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", sans-serif; font-size: .9688rem; line-height: 1.5; }
 .entry .terminal-foot { max-width: none; margin: 1rem 0 0; padding: 1rem clamp(1.1rem, 3vw, 1.9rem) 1.3rem; border-top: 1px solid rgb(255 255 255 / .1); }

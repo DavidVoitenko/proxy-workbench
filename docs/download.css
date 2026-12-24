@@ -1,13 +1,16 @@
 /* The page with the files: the bay with its cartridges, the section of one system, and the sheet with the check. */
 .get-page { overflow: clip; }
-.get-page .opening { position: relative; isolation: isolate; padding-block: clamp(2.25rem, 4.5vw, 4rem) 0; }
+.get-page .opening { position: relative; isolation: isolate; padding-block: clamp(2rem, 3vw, 2.75rem) 0; }
 .get-page .opening .site-wrap { position: relative; }
-.get-page .opening h1 { max-width: 13ch; }
-.get-in { position: absolute; left: 88%; top: calc(-1 * clamp(2.25rem, 4.5vw, 4rem)); width: 0; height: 0; }
+.get-page .opening h1 { max-width: none; margin-bottom: .7rem; font-size: clamp(2.2rem, 1.3rem + 2.7vw, 3.5rem); }
+.get-page .opening .lead { margin-bottom: 1.15rem; }
+.get-in { position: absolute; left: 88%; top: calc(-1 * clamp(2rem, 3vw, 2.75rem)); width: 0; height: 0; }
 [dir=rtl] .get-in { left: 12%; }
-.get-page .bay { margin: clamp(6rem, 9.5vw, 8rem) 0 0; }
-.get-page .bay-bend { top: -3.9rem; }
-.site .get-page a.cartridge { grid-template-rows: auto 1fr auto; min-height: 14.5rem; }
+.get-page .bay { margin: 5.9rem 0 0; }
+.get-page .bay-bend { top: -3.3rem; }
+.get-page .cartridge .lamp { align-self: end; margin-top: .6rem; }
+.get-page .cartridge > svg { width: 3.4rem; margin-bottom: .5rem; }
+.site .get-page a.cartridge { grid-template-rows: auto auto 1fr; min-height: 11.5rem; padding-block: 1.5rem 1.1rem; }
 
 .files { margin-top: 1.25rem; }
 .files > section { display: grid; grid-template-columns: minmax(11rem, 17rem) 1fr; gap: 1rem clamp(1.5rem, 4vw, 4rem); padding: clamp(1.5rem, 3.2vw, 2.75rem); border-radius: 22px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--edge); scroll-margin-top: 6rem; }
@@ -54,6 +57,8 @@
   .get-page .bay-bend { top: -3.4rem; }
   .site .get-page a.cartridge { grid-template-rows: auto; min-height: 4.6rem; padding-block: .8rem; }
   .site .get-page .cartridge > * { grid-row: 1; align-self: center; }
+  .get-page .cartridge > svg { width: 2.6rem; margin: 0; }
+  .get-page .cartridge .lamp { margin: 0; }
   .files > section { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 1rem; }
   .check-sheet { margin-inline: -1rem; border-radius: 0; }
 }

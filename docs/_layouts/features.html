@@ -57,6 +57,13 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
         const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
         for (const row of rows) row.classList.toggle('miss', !words.every(word => row.textContent.toLowerCase().includes(word)));
         for (const group of groups) group.classList.toggle('miss', !group.querySelector('li:not(.miss)'));
+        // A theme that is not shown has no key at the side, and a level without themes has no title.
+        for (const group of groups) document.querySelector(`.themes a[href="#${group.id}"]`).parentElement.hidden = !group.offsetParent;
+        for (const level of document.querySelectorAll('.filter > .level')) {
+          let next = level.nextElementSibling, any = false;
+          for (; next && !next.matches('.level'); next = next.nextElementSibling) any ||= next.matches('.group') && !next.matches('.miss');
+          level.classList.toggle('miss', !any);
+        }
         const left = rows.filter(row => row.offsetParent).length;
         found.textContent = left ? found.dataset.found + ' ' + left : found.dataset.none;
         found.classList.toggle('site-hidden', !words.length);

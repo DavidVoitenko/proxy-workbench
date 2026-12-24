@@ -23,7 +23,7 @@ layout: base
           <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
           {% include system-sign.html id=system %}
           <b>{{ p[system].heading }}</b>
-          <svg class="cartridge-get" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/></svg>
+          <i class="lamp" aria-hidden="true"></i>
         </a></li>
         {%- endfor %}
       </ul>
@@ -164,7 +164,9 @@ layout: base
       for (const row of rows) row.hidden = row.id !== name;
       for (const item of cartridges) {
         item.classList.toggle('is-here', item.dataset.system === name);
-        item.toggleAttribute('aria-current', item.dataset.system === name);
+        if (item.dataset.system === name) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
+        item.querySelector('.lamp').classList.toggle('is-on', item.dataset.system === name);
       }
       list.prepend(document.getElementById(name));
       opening.dispatchEvent(new Event('cable'));

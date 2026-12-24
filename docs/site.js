@@ -150,6 +150,18 @@
     });
   };
 
+  // ---- The list of languages closes with Escape and with a press beside it.
+
+  const menu = document.querySelector('.site-lang');
+  if (menu) {
+    addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    });
+    addEventListener('click', event => { if (menu.open && !menu.contains(event.target)) menu.open = false; });
+  }
+
   // ---- What nobody sees does not move.
 
   const away = new IntersectionObserver(entries => {

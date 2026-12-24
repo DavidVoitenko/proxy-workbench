@@ -531,6 +531,32 @@
     return defs;
   }
 
+  // One stop of the Tab key for the whole map. The arrows lead from country to country.
+  const STEPS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+  let mapCode = '';
+  const mapPlace = active => active.some(item => item.row.code === mapCode) ? mapCode
+    : active.reduce((best, item) => !best || item.value > best.value ? item : best, null)?.row.code;
+  const goOnMap = (from, [stepX, stepY]) => {
+    let next = null, least = Infinity;
+    for (const item of els.map.querySelectorAll('.map-marker')) {
+      const x = item.dataset.x - from.dataset.x, y = item.dataset.y - from.dataset.y, along = x * stepX + y * stepY, aside = Math.abs(x * stepY) + Math.abs(y * stepX);
+      if (along > 0 && along + aside * 2.2 < least) { least = along + aside * 2.2; next = item; }
+    }
+    if (!next) return;
+    from.setAttribute('tabindex', '-1');
+    next.setAttribute('tabindex', '0');
+    mapCode = next.dataset.code;
+    next.focus({ preventScroll: true });
+  };
+  const clearCountry = code => {
+    state.selectedCountry = '';
+    if (els.clearFilter) els.clearFilter.hidden = true;
+    renderMap();
+    renderTable();
+    syncSelectedTip();
+    els.map.querySelector(`.map-marker[data-code="${code}"]`)?.focus({ preventScroll: true });
+  };
+
   function renderMap() {
     const svg = els.map;
     if (!svg) return;
@@ -609,8 +635,10 @@
 
       const g = svgEl('g', {
         class: `map-marker${isSelected ? ' is-selected' : ''}${t > 0.78 ? ' is-top' : ''}`,
-        tabindex: '0',
+        tabindex: row.code === mapPlace(active) ? '0' : '-1',
         role: 'button',
+        'data-x': x.toFixed(1),
+        'data-y': y.toFixed(1),
         'aria-label': ariaParts.join(' '),
         'aria-pressed': isSelected ? 'true' : 'false',
         'data-code': row.code,
@@ -640,6 +668,7 @@
 
       const select = restoreFocus => {
         state.selectedCountry = state.selectedCountry === row.code ? '' : row.code;
+        mapCode = row.code;
         if (els.clearFilter) els.clearFilter.hidden = !state.selectedCountry;
         renderMap();
         renderTable();
@@ -658,6 +687,11 @@
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
           select(true);
+        } else if (ev.key === 'Escape' && state.selectedCountry) {
+          clearCountry(row.code);
+        } else if (STEPS[ev.key]) {
+          ev.preventDefault();
+          goOnMap(g, STEPS[ev.key]);
         }
       });
 
@@ -836,6 +870,11 @@
     try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch { return null; }
   })();
 
+  // A history of one or two days needs the time too, or two marks would have the same date.
+  const shortTimeFormatter = (() => {
+    try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }); } catch { return null; }
+  })();
+
   const formatShortDate = ts => {
     const d = new Date(ts);
     if (shortDateFormatter) {
@@ -955,14 +994,15 @@
           { ts: xMin, anchor: 'start', x: padL },
           { ts: xMax, anchor: 'end', x: padL + plotW },
         ];
-    for (const tick of xTicks) {
+    const dates = xTicks.map(tick => formatShortDate(tick.ts)), same = new Set(dates).size < dates.length;
+    for (const [place, tick] of xTicks.entries()) {
       const lbl = svgEl('text', {
         x: tick.x.toFixed(1),
         y: h - 7,
         'text-anchor': tick.anchor,
         class: 'chart-axis',
       });
-      lbl.textContent = formatShortDate(tick.ts);
+      lbl.textContent = same && shortTimeFormatter && dates[place] === dates[place - 1] ? shortTimeFormatter.format(new Date(tick.ts)) : dates[place];
       svg.append(lbl);
     }
 

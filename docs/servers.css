@@ -25,13 +25,16 @@
   .live-opening .live-stat-value { grid-column: 2; grid-row: 1 / span 2; font-size: 2.5rem; }
   .live-opening .live-stat-label { align-self: end; font-size: 1.25rem; font-weight: 740; letter-spacing: -.025em; line-height: 1.15; }
   .live-opening .live-stat-label:last-child { grid-row: 1 / span 2; align-self: center; }
-  .live-opening .live-stat-sub { align-self: start; }
+  .live-opening .live-stat-sub { align-self: start; justify-self: start; }
+  /* The countries belong to the VPN servers: both stand on one plate. */
+  .live-opening .live-stat:nth-child(1) { border-end-start-radius: 0; border-end-end-radius: 0; }
+  .live-opening .live-stat:nth-child(2) { margin-top: calc(1px - 1rem); border-start-start-radius: 0; border-start-end-radius: 0; }
 }
 .live-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.75rem; }
 .live-stat { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; padding: clamp(1.15rem, 2.2vw, 1.5rem) clamp(1.25rem, 2.4vw, 1.65rem); border-radius: 20px; }
 .live-stat-value { display: inline-flex; align-items: center; min-height: 1.45em; color: var(--pw-ink); font-size: clamp(1.75rem, 1.25rem + 1.5vw, 2.55rem); font-weight: 760; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .live-stat-label { color: var(--pw-ink); font-weight: 660; font-size: .9688rem; }
-.live-stat-sub { color: var(--pw-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.live-stat-sub { direction: ltr; unicode-bidi: isolate; color: var(--pw-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 
 /* Section headers and recessed station key banks. */
 .live-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 1.5rem; margin-bottom: 1.25rem; }
@@ -154,10 +157,15 @@
   .live-page .live-table tbody th { margin-bottom: .15rem; }
   .live-page .live-table tbody td:last-child { margin-top: .35rem; }
   .live-page .live-table tbody td:last-child::before { display: none; }
-  .live-cable-side { display: block; }
-  .live-map-plug, [dir=rtl] .live-map-plug { left: calc(50% - 1rem); }
-  .live-map-card { margin-top: 4rem; padding: .85rem; }
+  .live-map-plug { display: none; }
+  .live-map-card { margin-top: 1.25rem; padding: .85rem; }
+  /* The map is wider than the screen. Its edges fade, so one sees that it goes on. */
   .live-map-frame { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: .5rem; }
+  .live-map-frame #world-map { display: block; }
+  .live-map-stage { position: relative; }
+  .live-map-stage::before, .live-map-stage::after { content: ""; position: absolute; z-index: 1; top: 0; width: 1.75rem; height: 100%; max-height: 21rem; pointer-events: none; }
+  .live-map-stage::before { left: 0; border-radius: 18px 0 0 18px; background: linear-gradient(90deg, var(--pw-sunken), transparent); }
+  .live-map-stage::after { right: 0; border-radius: 0 18px 18px 0; background: linear-gradient(-90deg, var(--pw-sunken), transparent); }
   #world-map { width: 42rem; min-width: 42rem; max-width: none; }
   .map-tip, .map-tip.is-pinned { position: relative; inset: auto; max-width: none; width: 100%; margin-top: .75rem; }
   .map-tip.is-pinned { padding-inline-start: 1.9rem; }
