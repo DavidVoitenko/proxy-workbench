@@ -11,7 +11,7 @@ order: 22
 
 [Русский](one-address.ru.md)
 
-You do not have to change proxies by hand. Enter the address, the login and the password in your program once. Each new connection goes through the next proxy that works, and the app skips the ones that fail.
+This is for a program that has its own proxy settings. For the sites in your browser it is easier to [press one button](connect.md). Proxy Workbench gives you one address. Enter it once: each new connection goes through the next proxy that works, and the ones that fail are skipped.
 
 First [find free proxies](find-free-proxies.md) or [check your own list](check-my-list.md): the app needs at least one that works.
 
@@ -22,8 +22,8 @@ First [find free proxies](find-free-proxies.md) or [check your own list](check-m
 1. Open Proxy Workbench and choose **Gateway** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download). At the top you see **On**, and below it an address, usually `127.0.0.1:8899`.
 2. It says **Off**? Turn on the switch next to it.
 3. Press **Copy** next to the address.
-4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**.
-5. Enter `127.0.0.1` as the address and `8899` as the port, or whatever the app shows. Copy the login and the password from the same page too: the address does not work without them. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it.
+4. Open the proxy settings of your program and choose the type **SOCKS5** or **HTTP**. Usually either works.
+5. Your program has one field for everything? Paste what you copied in step 3: the login and the password are already in it. It has several fields? Enter the address `127.0.0.1` and the port `8899`, or whatever the app shows, and copy the login and the password from the same page. The address does not work without them.
 6. In that program, open any page that shows your IP address. It should not be your own.
 
 ![The page with the address for your programs](../assets/screenshots/open/gateway.webp)
@@ -42,7 +42,7 @@ Keep Proxy Workbench running while your program works. You may close its page in
 ## If it did not work
 
 - **“Proxies in pool” shows 0.** You see it under **More settings**. No proxy works at the moment: search or check again.
-- **The program cannot connect at all.** Compare the address and the port with those in the app. Try the other type, HTTP or SOCKS5.
+- **The program cannot connect at all.** Compare the address, the port, the login and the password with those in the app, and look whether **Gateway** is on. Try the other type, HTTP or SOCKS5.
 - **Some sites open and others do not.** A proxy that opens one site may be blocked by another. Check the proxies against the site you need.
 - **Your program is a script.** See ready examples for [several languages](../automation/clients-other-languages.md) or [connect it to the API](api-mcp-n8n.md).
 - **The names on the left are different.** **Advanced mode** is on. Press it at the top to go back to the simple view that this page describes.

@@ -11,7 +11,7 @@ order: 3
 
 [Русский](phone-iphone.ru.md)
 
-We have no iPhone app of our own. Your computer prepares everything, and the iPhone scans one code. The computer and the phone must be in the same Wi-Fi.
+This is how blocked sites open on an iPhone. We have no iPhone app of our own: your computer prepares everything, and the iPhone scans one code. Both must be in the same Wi-Fi.
 
 **First on the computer:** open Proxy Workbench, choose **Internet**, press **All ways and settings**, then **Connect a phone, a TV, a console or a router** and **iPhone**. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
@@ -48,7 +48,7 @@ Strangers run these servers and see which sites you open. Do not type passwords 
 
 This works for Safari and most apps. Calls, games, mail and some messengers go past the computer. Telegram has its own button on the same page. This works until you turn it off on the computer, for up to eight devices at once: press **One more phone** for the next one. If the computer is off or has had no connection for about a minute and a half, the iPhone does not tell you: it goes online directly, and sites see your own address. When the connection is back, the same address works again. You need a new code and a new address only if the router has given the computer another one.
 
-**When you are done,** choose **Off** in the same place. Otherwise sites open very slowly or not at all once the computer is off.
+**When you are done,** choose **Off** in the same place. Otherwise, once the computer is off, sites open slowly, do not open at all, or open directly and see your own address.
 
 ## 3. With my own proxy
 
