@@ -28,7 +28,7 @@
 
 <sub>Windows 和 Mac 可能会警告文件，因为它还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。</sub>
 
-[在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)
+[在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

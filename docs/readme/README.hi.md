@@ -28,7 +28,7 @@ Windows, macOS, Linux और Android। iPhone कंप्यूटर के �
 
 <sub>Windows और Mac चेतावनी दे सकते हैं कि फ़ाइल पर अभी प्रकाशक के हस्ताक्षर नहीं हैं: [जाँचकर खोलने का तरीका](#check-the-file)।</sub>
 
-[ब्राउज़र में आज़माएँ](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi) · [क्या यह सुरक्षित है?](#know) · [इसमें क्या-क्या है](#everything) · [निर्देश](#guides)
+[ब्राउज़र में आज़माएँ](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=hi) · [क्या यह सुरक्षित है?](#know) · [इसमें क्या-क्या है](#everything) · [निर्देश](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

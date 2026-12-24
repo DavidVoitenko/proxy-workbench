@@ -28,7 +28,7 @@ Windows, macOS, Linux і Android. iPhone підключається через �
 
 <sub>Windows і Mac можуть попередити про файл: у нього ще немає підпису видавця. [Як перевірити й відкрити](#check-the-file).</sub>
 
-[Спробуйте в браузері](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk) · [Це безпечно?](#know) · [Усі можливості](#everything) · [Посібники](#guides)
+[Спробуйте в браузері](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=uk) · [Це безпечно?](#know) · [Усі можливості](#everything) · [Посібники](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

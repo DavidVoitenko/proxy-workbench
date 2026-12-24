@@ -28,7 +28,7 @@ Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır. Hesap
 
 <sub>Windows ve Mac, dosyanın yayıncı imzası henüz olmadığı için uyarı verebilir: [nasıl kontrol edip açacağınızı öğrenin](#check-the-file).</sub>
 
-[Tarayıcıda deneyin](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=tr) · [Güvenli mi?](#know) · [Tüm yapabildikleri](#everything) · [Kılavuzlar](#guides)
+[Tarayıcıda deneyin](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=tr) · [Güvenli mi?](#know) · [Tüm yapabildikleri](#everything) · [Kılavuzlar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

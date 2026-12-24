@@ -3,6 +3,7 @@ title: Proxy Workbench
 url: "https://davidvoitenko.github.io"
 baseurl: "/proxy-workbench"
 repo_url: "https://github.com/DavidVoitenko/proxy-workbench"
+youtube_url: "https://www.youtube.com/@ProxyWorkbench"
 plugins:
   - jekyll-include-cache
   - jekyll-sitemap

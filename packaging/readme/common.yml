@@ -88,6 +88,8 @@ can:
 # A string uses [text](@name). {version} works in links too.
 # A page PAGE.md is replaced by PAGE.<code>.md as soon as that file exists, so only exceptions are named here.
 links:
+  youtube:
+    default: "https://www.youtube.com/@ProxyWorkbench"
   site:
     default: "https://davidvoitenko.github.io/proxy-workbench/"
     ru: "https://davidvoitenko.github.io/proxy-workbench/index.ru.html"

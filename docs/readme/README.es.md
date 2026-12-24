@@ -28,7 +28,7 @@ Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.
 
 <sub>Windows y Mac pueden advertirle de que el archivo no tiene aún la firma del editor: [cómo comprobarlo y abrirlo](#check-the-file).</sub>
 
-[Pruébelo en el navegador](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=es) · [¿Es seguro?](#know) · [Todo lo que puede hacer](#everything) · [Guías](#guides)
+[Pruébelo en el navegador](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=es) · [¿Es seguro?](#know) · [Todo lo que puede hacer](#everything) · [Guías](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 
