@@ -10,6 +10,7 @@ intro.free: "Nega bepul? Serverlar boshqalarga tegishli, loyihaning o‘z server
 top.sample: "Namunaviy ma’lumotlar bilan ishlayotgan ilova."
 top.short: "Namunaviy ma’lumotlar."
 top.phone: "Android telefondagi xuddi shu tugma."
+phone.film: "4.1 versiyasining haqiqiy ekrani, qidiruv qisqartirilgan"
 top.files: "Fayllarda hali nashriyotchi imzosi yo‘q: [tekshirish va ochish usuli](#check-the-file)."
 top.jump: "[Brauzerda sinab ko‘ring](@demo) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides)"
 button.android: "Android uchun yuklab olish"
@@ -198,6 +199,7 @@ vpn.why: "**[Sayt nega ochilmayapti](@start_site).** Manzilni kiriting, sodda tu
 vpn.extension: "**[Brauzer kengaytmasi](@start_extension).** Dastur o‘rnatib bo‘lmaganda Chrome, Edge, Brave, Opera yoki Firefox uchun bitta tugma. Tayyor ZIP arxiv loyiha saytida bor, brauzer do‘konlarida esa hali yo‘q."
 
 phone.alt_on: "Telefondagi Workbench VPN: Ulangan, mamlakat va tezlik"
+phone.alt_film: "«Ulanish» tugmasini bir marta bosing: ilova serverni o‘zi topadi va telefon ulanadi"
 phone.alt_countries: "Workbench VPN: Mamlakatlar sahifasi, chiziqlar har birining javob tezligini ko‘rsatadi"
 phone.alt_proxy: "Workbench VPN: «O‘z serveringiz yoki proksi» sahifasi va «Tekshirib ulanish» tugmasi"
 

@@ -49,7 +49,7 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 [连接步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-on.webp" alt="手机上的 Workbench VPN：已连接，显示国家和速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN 的“自己的服务器或代理”页面，带有“检查并连接”按钮" width="31%"></a><br><sub>Android 手机上也是按一下按钮。</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.zh-CN.webp"><img src="../assets/screenshots/readme/android-film.zh-CN.webp" alt="点一下“连接”，应用就会自动找到服务器，手机也会连上" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-countries.zh-CN.webp" alt="Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html"><img src="../assets/screenshots/readme/android-own-proxy.zh-CN.webp" alt="Workbench VPN 的“自己的服务器或代理”页面，带有“检查并连接”按钮" width="31%"></a><br><sub>Android 手机上也是按一下按钮。<br>4.1 版本的真实屏幕，搜索过程已缩短</sub></p>
 
 <a id="free-proxies"></a>
 

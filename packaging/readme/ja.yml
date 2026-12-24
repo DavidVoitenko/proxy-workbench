@@ -10,6 +10,7 @@ intro.free: "無料の理由：サーバーはほかの人のもので、プロ�
 top.sample: "サンプルデータを使ったアプリ画面"
 top.short: "サンプルデータ"
 top.phone: "Android スマホでも同じボタン"
+phone.film: "バージョン4.1の実際の画面、検索は短縮されています"
 top.files: "ファイルには発行元の署名がありません：[確認して開く方法](#check-the-file)"
 top.jump: "[ブラウザーで試す](@demo) · [安全ですか？](#know) · [全機能](#everything) · [ガイド](#guides)"
 button.android: "Android 版をダウンロード"
@@ -224,6 +225,7 @@ vpn.extension: "**[ブラウザー拡張機能](@start_extension)。** Chrome、
 
 # 画像を見られない方のための説明です。
 phone.alt_on: "スマホの Workbench VPN：接続中、国、速度"
+phone.alt_film: "「接続」を1回押すと、アプリが自分でサーバーを探し、スマホが接続されます"
 phone.alt_countries: "Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示"
 phone.alt_proxy: "Workbench VPN の「自分のサーバーまたはプロキシ」画面：「確認して接続」ボタン"
 

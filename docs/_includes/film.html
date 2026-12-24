@@ -1,0 +1,8 @@
+{%- comment -%}
+The short film of one press on the phone, in the language of the page. Whoever has switched moving pictures off sees its last screen.
+{%- endcomment -%}
+{%- assign film_alt = f["phone.alt_film"] -%}
+{%- assign still = "/assets/screenshots/readme/android-on.webp" -%}
+{%- capture own_still -%}|/assets/screenshots/readme/android-on.{{ lang }}.webp|{%- endcapture -%}
+{%- if shots contains own_still -%}{%- assign still = own_still | remove: "|" -%}{%- endif -%}
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="{{ still | relative_url }}">{% include shot.html name="readme/android-film" alt=film_alt width="480" height="1066" %}</picture>
