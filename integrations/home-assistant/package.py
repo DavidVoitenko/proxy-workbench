@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 SLUG = 'proxy_workbench'
 FILES = ('config.yaml', 'Dockerfile', '.dockerignore', 'panel.py', 'LICENSE', 'README.md',
          'DOCS.md', 'CHANGELOG.md', 'translations/en.yaml', 'translations/ru.yaml',
-         'translations/pl.yaml')
+         'translations/pl.yaml', 'translations/hi.yaml')
 
 
 def package(events):

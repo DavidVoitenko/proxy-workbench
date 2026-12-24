@@ -88,7 +88,7 @@ class Installation(unittest.TestCase):
                 self.assertEqual(set(release.namelist()), {SLUG + '/' + name for name in (
                     '.dockerignore', 'Dockerfile', 'panel.py', 'config.yaml', 'LICENSE', 'CHANGELOG.md',
                     'DOCS.md', 'README.md', 'translations/en.yaml', 'translations/ru.yaml',
-                    'translations/pl.yaml')})
+                    'translations/pl.yaml', 'translations/hi.yaml')})
                 config = workspace_yaml.loads_yaml(release.read(SLUG + '/config.yaml').decode())
                 self.assertEqual(config['slug'], SLUG)
                 self.assertIn(config['version'], archive.name)
