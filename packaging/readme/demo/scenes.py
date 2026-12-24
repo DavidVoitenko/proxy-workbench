@@ -6,7 +6,7 @@
 
 Written to docs/assets/readme/<language>/:
 
-    hero, hero-narrow   the computer and the phone, connected, in the landscape of the app
+    hero, hero-narrow   the instrument of the website: the glass button, the computer and the phone, connected by the cable
     vpn                 one press on the button in three screens of the phone (a page on a phone shows the film instead)
     proxies, -narrow    free proxies in three screens: the site, the search, the list to copy
     more, -narrow       speed, countries, AI services
@@ -168,29 +168,32 @@ def phone_states(folder, code):
 
 # ---- the pictures
 
-INK = {'light': '#0a1f1d', 'dark': '#ffffff'}
+INK = {'light': '#14201c', 'dark': '#f3f1ea'}
+SITE = DOCS / 'assets' / 'site'
+#: The materials and the cable come from the website itself: site.css and site.js.
 STYLE = """* { box-sizing: border-box; margin: 0 }
 body { background: transparent; font-family: Inter, -apple-system, system-ui, sans-serif }
-#stage { position: relative; overflow: hidden }
+#stage { position: relative; isolation: isolate; overflow: hidden }
 #stage > * { position: absolute }
-.sky { inset: 0; border-radius: 20px; background-size: cover; overflow: hidden }
-.sky::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--rim) }
-.window img, .card img { display: block; width: 100% }
-.window { overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px var(--edge), 0 26px 50px -14px var(--shade), 0 6px 16px -6px var(--shade) }
-.card { overflow: hidden; border-radius: 22px; box-shadow: 0 16px 26px -14px var(--shade), 0 3px 8px -3px var(--shade) }
-.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--edge) }
-.open { box-shadow: none; mask-image: linear-gradient(#000 78%, transparent) }   /* The panel goes on below: it fades instead of ending in the middle of a line. */
-.phone { padding: 5px; border-radius: calc(var(--w) * .13); background: linear-gradient(150deg, #3b4f4c, #0a1213 24%, #0a1213 76%, #32443f);
-  box-shadow: 0 0 0 1px rgb(150 225 200 / .28), 0 18px 24px -16px var(--shade), 0 3px 8px -4px var(--shade) }
+#stage > .cable { z-index: 0 }
+.face { inset: 0; z-index: -1; border-radius: 24px; background: var(--pw-bg) radial-gradient(90% 120% at 12% -20%, var(--gleam), transparent 70%); box-shadow: inset 0 0 0 1.5px var(--joint), inset 0 2px 0 var(--edge) }
+.round { z-index: 1; border-radius: 50%; box-shadow: 0 2px 2px var(--shade-soft), 0 18px 26px -8px var(--shade) }
+.round img { display: block; width: 100%; border-radius: 50% }
+.glow { border-radius: 50%; background: radial-gradient(closest-side, rgb(62 224 160 / .5), rgb(62 224 160 / .15) 62%, transparent) }
+.sleeve { width: 19px; height: 30px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #7d766b, #e9e4db 22%, #c9c2b6 46%, #f4f1ea 64%, #857d71); box-shadow: 0 4px 6px -1px var(--shade); z-index: 1 }
+.clamp { width: 30px; height: 26px; border-radius: 5px; background: linear-gradient(#8b8478, #f1ede5 30%, #a49c8f); box-shadow: 0 4px 6px -1px var(--shade); z-index: 1 }
+.card, .window { z-index: 1; overflow: hidden; padding: 7px; border-radius: 22px; background: #121715; box-shadow: 0 0 0 1px var(--rim), 0 16px 24px -14px var(--shade) }
+.card img, .window img { display: block; width: 100%; border-radius: 15px }
+.cradle { border-radius: 30px; background: var(--pw-sunken); box-shadow: inset 0 3px 8px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 1px 0 var(--edge) }
+.phone { z-index: 1; padding: 5px; border-radius: calc(var(--w) * .13); background: linear-gradient(140deg, #5b6460, #101513 18%, #0b0f0e 80%, #48514d); box-shadow: 0 0 0 1px var(--rim), 0 16px 22px -14px var(--shade), 0 3px 6px var(--shade-soft) }
 .phone img { display: block; width: 100%; border-radius: calc(var(--w) * .105) }
-.name { display: flex; align-items: center; justify-content: center; left: 0; right: 0; font-weight: 720; letter-spacing: -.025em; color: var(--ink) }
+.name { z-index: 1; display: flex; align-items: center; font-weight: 800; letter-spacing: -.045em; color: var(--ink) }
 .name span { display: block; flex: none }
-.line { height: 2px; border-radius: 2px; background: linear-gradient(90deg, #12a876, #34d399) }
-.step { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(180deg, #14b07d, #067a52);
-  color: #fff; font-size: 15px; font-weight: 720; box-shadow: 0 0 0 4px rgb(16 185 129 / .18) }"""
-SHADE = {'light': ('rgb(8 60 52 / .30)', 'rgb(8 60 52 / .16)', 'rgb(6 80 60 / .12)'),
-         'dark': ('rgb(0 0 0 / .78)', 'rgb(150 240 210 / .26)', 'rgb(120 255 210 / .16)')}
-SKY = {'light': ('night-light.webp', '50% 34%'), 'dark': ('aurora-dark.webp', '50% 20%')}
+.lamps { z-index: 1; display: flex; gap: 18px }
+.lamps i { width: 11px; height: 11px; border-radius: 50%; background: var(--lamp-on); box-shadow: 0 0 0 2.5px var(--pw-sunken), 0 0 10px 1px rgb(52 211 153 / .6) }
+.line { height: 14px; background: url(BRAID) 0 0 / auto 14px repeat-x; filter: drop-shadow(0 3px 2px var(--shade)) }
+.step { z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(#17875f, #0a6547); color: #fff; font-size: 16px; font-weight: 780; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 0 0 1px #06402d, 0 5px 8px -2px var(--shade) }
+[data-cable] { width: 0; height: 0 }""".replace('BRAID', (SITE / 'cable.webp').as_uri())
 
 
 def image(path):
@@ -201,24 +204,31 @@ def box(kind, path, x, y, width, more=''):
     return f'<div class="{kind}" style="left:{x}px;top:{y}px;width:{width}px;--w:{width}px;{more}">{image(path)}</div>'
 
 
-def sky(theme):
-    file, place = SKY[theme]
-    dim = 'linear-gradient(rgb(2 8 14 / .12), rgb(2 8 14 / .58)), ' if theme == 'dark' else ''
-    return f'<div class="sky" style="background-image:{dim}url({(DOCS / "art" / file).as_uri()});background-position:{place}"></div>'
+def name(size, x, y):
+    return (f'<div class="name" style="left:{x}px;top:{y}px;font-size:{size}px;gap:{size * .3:.1f}px">'
+            f'<span style="width:{size * 1.2:.1f}px;height:{size * 1.2:.1f}px">{MARK}</span>Proxy Workbench</div>')
 
 
-def name(size, y):
-    return (f'<div class="name" style="top:{y}px;font-size:{size}px;gap:{size * .34:.1f}px">'
-            f'<span style="width:{size * 1.3:.1f}px;height:{size * 1.3:.1f}px">{MARK}</span>Proxy Workbench</div>')
+def button(theme, x, y, size):
+    """The lit button of the website with its light and the sleeve that holds the cable."""
+    file = SITE / ('button-on-dark.webp' if theme == 'dark' else 'button-on.webp')
+    return (f'<div class="glow" style="left:{x - size * .3}px;top:{y - size * .3}px;width:{size * 1.6}px;height:{size * 1.6}px"></div>'
+            f'<div class="round" style="left:{x}px;top:{y}px;width:{size}px;height:{size}px">{image(file)}</div>'
+            f'<div class="sleeve" style="left:{x + size / 2 - 9.5}px;top:{y + size - 4}px"></div>')
+
+
+def cable(*places):
+    """The places that the cable of site.js passes, each as (x, y, way)."""
+    return ''.join(f'<i data-cable="{way}" style="left:{x}px;top:{y}px"></i>' for x, y, way in places)
 
 
 def three(kind, files, width, gap, top=0, left=0):
-    """Three screens of one size from edge to edge, with their numbers above them when there is room."""
+    """Three screens of one size from edge to edge. When there is room above them, the cable leads through their numbers."""
     parts, step = [], width + gap
     if top:
         middle = left + width / 2
-        parts.append(f'<div class="line" style="left:{middle}px;top:18px;width:{2 * step}px"></div>')
-        parts += [f'<div class="step" style="left:{middle + number * step - 15}px;top:4px">{number + 1}</div>' for number in range(3)]
+        parts.append(f'<div class="line" style="left:{middle}px;top:14px;width:{2 * step}px"></div>')
+        parts += [f'<div class="step" style="left:{middle + number * step - 17}px;top:4px">{number + 1}</div>' for number in range(3)]
     parts += [box(kind, file, left + number * step, top, width) for number, file in enumerate(files)]
     return ''.join(parts)
 
@@ -232,21 +242,25 @@ def compose(code, folder):
         return folder / f'phone-{state}.{code}.png'
 
     for theme in THEMES:
-        # Both devices are 376 high, and the space around them is the same on three sides.
-        yield (f'hero-{theme}', 838, 488, theme, sky(theme) + name(27, 24) + box('window', screen('window', theme), 28, 84, 585.4)
-               + box('phone', phone('on'), 635.3, 84, 174.7))
-        # The phone sinks into the lower edge between two of its cards.
-        yield (f'hero-narrow-{theme}', 324, 314, theme, sky(theme) + name(21, 18) + box('phone', phone('on'), 50, 62, 224))
-    tall = round(194 * 1333 / 600) + 10
-    yield 'vpn', 838, 48 + tall + 28, 'dark', three('phone', [phone(state) for state in ('off', 'searching', 'on')], 202, 107, 48, left=9)
+        yield (f'hero-{theme}', 838, 488, theme, '<div class="face"></div>' + name(43, 38, 34) + button(theme, 42, 134, 226)
+               + box('window', screen('done', theme), 304, 138, 318) + '<div class="lamps" style="left:412px;top:384px"><i></i><i></i><i></i><i></i></div>'
+               + '<div class="cradle" style="left:656px;top:38px;width:150px;height:324px"></div>' + box('phone', phone('on'), 669, 52, 124)
+               + '<div class="sleeve" style="left:721.5px;top:320px;height:26px;border-radius:4px 4px 0 0"></div><div class="clamp" style="left:440px;top:425px"></div>'
+               + cable((155, 384, 'down 40'), (232, 438, 'right 60'), (650, 438, 'right 60'), (731, 340, 'up 60')))
+        yield (f'hero-narrow-{theme}', 324, 344, theme, '<div class="face"></div>' + name(27, 22, 22) + button(theme, 20, 96, 168)
+               + box('phone', phone('on'), 206, 74, 100) + cable((104, 278, 'down 22'), (140, 316, 'right 26'), (220, 316, 'right 26'), (256, 290, 'up 22')))
+    # The phones stand free, so their edge is the same on both themes of the page.
+    tall = round(192 * 1333 / 600) + 10
+    yield 'vpn', 838, 56 + tall + 24, 'dark', three('phone', [phone(state) for state in ('off', 'searching', 'on')], 202, 107, 56, left=9)
     if code not in COMPUTER:
         return
-    high = round(254 * CARD[1] / CARD[0])
+    ratio = CARD[1] / CARD[0]
+    high, narrow = round((254 - 14) * ratio) + 14, round((300 - 14) * ratio) + 14
     for theme in THEMES:
-        yield f'proxies-{theme}', 838, 48 + high + 26, theme, three('card', [screen(which, theme) for which in ('typed', 'found', 'listed')], 254, 38, 48)
-        yield f'more-{theme}', 838, high, theme, three('card open', [screen(which, theme) for which in ('speed', 'countries', 'ai')], 254, 38)
-        yield f'proxies-narrow-{theme}', 324, round(300 * CARD[1] / CARD[0]) + 26, theme, box('card', screen('listed', theme), 12, 0, 300)
-        yield f'more-narrow-{theme}', 324, round(300 * CARD[1] / CARD[0]), theme, box('card open', screen('ai', theme), 12, 0, 300)
+        yield f'proxies-{theme}', 838, 56 + high + 22, theme, three('card', [screen(which, theme) for which in ('typed', 'found', 'listed')], 254, 37, 56, left=1)
+        yield f'more-{theme}', 838, high + 22, theme, three('card', [screen(which, theme) for which in ('speed', 'countries', 'ai')], 254, 37, left=1)
+        yield f'proxies-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('listed', theme), 12, 2, 300)
+        yield f'more-narrow-{theme}', 324, narrow + 24, theme, box('card', screen('ai', theme), 12, 2, 300)
 
 
 def single(code, folder):
@@ -276,15 +290,17 @@ def draw(code, folder):
     (OUT / code).mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         chrome = playwright.chromium.launch(channel='chrome', headless=True)
-        page = chrome.new_page(device_scale_factor=2)
+        page = chrome.new_page(device_scale_factor=2, reduced_motion='reduce')
         for title, width, height, theme, parts in compose(code, folder):
-            shade, edge, rim = SHADE[theme]
+            page.emulate_media(color_scheme=theme, reduced_motion='reduce')
             page.set_viewport_size({'width': width, 'height': height})
             sheet = folder / f'sheet-{code}.html'
-            sheet.write_text(f'<!doctype html><meta charset="utf-8"><style>{STYLE}</style><div id="stage" style="width:{width}px;height:{height}px;'
-                             f'--shade:{shade};--edge:{edge};--rim:{rim};--ink:{INK[theme]}">{parts}</div>', encoding='utf-8')
+            sheet.write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><link rel="stylesheet" href="{(DOCS / "site.css").as_uri()}"><style>{STYLE}</style>'
+                             f'<div id="stage" data-cable-home style="width:{width}px;height:{height}px;--ink:{INK[theme]};--gleam:rgb(255 255 255 / {".75" if theme == "light" else ".07"});'
+                             f'--rim:{"#000" if theme == "light" else "rgb(150 200 180 / .3)"}">{parts}</div><script src="{(DOCS / "site.js").as_uri()}"></script>', encoding='utf-8')
             page.goto(sheet.as_uri())
             page.evaluate('Promise.all([...document.images].map(image => image.decode()))')
+            page.wait_for_timeout(250)      # the cable is laid when its braid has come
             shot = Image.open(io.BytesIO(steady(page)))
             shot.save(OUT / code / f'{title}.webp', quality=80, alpha_quality=80, method=6)
         chrome.close()

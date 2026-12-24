@@ -139,18 +139,21 @@ def wide(name, theme, side):
             f'{drawing(name, theme, 1.6)}</svg>\n')
 
 
+#: The side of a key, the upper and the lower colour of its face, and how strong the light on its edge is.
+KEYS = {'green': ('#06402d', '#17875f', '#0a6547', .45), 'light': ('#b9b1a2', '#fdfbf7', '#e9e4da', .9), 'dark': ('#07090a', '#343c38', '#242a27', .16)}
+
+
 def tile(name, theme):
     title, sign, gives_file = TILES[name]
     color, word = THEMES[theme], NAMES[title]
     ink = '#fff' if gives_file else color['ink']
-    if gives_file:
-        parts = ['<defs><linearGradient id="b" x2=".35" y2="1"><stop stop-color="#14b07d"/><stop offset="1" stop-color="#05694a"/></linearGradient>'
-                 '<radialGradient id="h" cx=".15" cy="0" r="1"><stop stop-color="#8dffd6" stop-opacity=".42"/>'
-                 '<stop offset=".62" stop-color="#8dffd6" stop-opacity="0"/></radialGradient></defs>'
-                 '<rect width="136" height="96" rx="17" fill="url(#b)"/><rect width="136" height="96" rx="17" fill="url(#h)"/>'
-                 '<rect x=".75" y=".75" width="134.5" height="94.5" rx="16.25" fill="none" stroke="#a7ffe0" stroke-opacity=".34" stroke-width="1.5"/>']
-    else:
-        parts = [f'<rect x=".75" y=".75" width="134.5" height="94.5" rx="16.25" fill="{color["face"]}" stroke="{color["line"]}" stroke-width="1.5"/>']
+    # A key: its side below, its face, the light on the upper edge.
+    side, top, low, edge = KEYS['green' if gives_file else theme]
+    parts = [f'<linearGradient id="b" x2="0" y2="1"><stop stop-color="{top}"/><stop offset="1" stop-color="{low}"/></linearGradient>'
+             f'<rect y="4" width="136" height="92" rx="16" fill="{side}"/><rect width="136" height="92" rx="16" fill="url(#b)"/>'
+             f'<path d="M1 16A15 15 0 0 1 16 1h104a15 15 0 0 1 15 15" fill="none" stroke="#fff" stroke-opacity="{edge}" stroke-width="1.6"/>']
+    if not gives_file:
+        parts.append(f'<rect x=".5" y=".5" width="135" height="91" rx="15.5" fill="none" stroke="{side}" stroke-opacity=".6"/>')
     parts.append(f'<g transform="translate(13 13) scale(1.3)">{drawing(sign, theme, white=gives_file)}</g>')
     arrow = 'M8 2.5v10M3.8 8.5 8 12.7l4.2-4.2' if gives_file else 'M3 8h9.5M8.5 3.8 12.7 8l-4.2 4.2'
     parts.append(f'<path transform="translate(105 17)" d="{arrow}" fill="none" stroke="{ink}" stroke-opacity=".{8 if gives_file else 5}" '
@@ -160,17 +163,18 @@ def tile(name, theme):
 
 
 def rule(theme):
-    """A thin northern light between the parts of the page. Its golden point travels along the line, unless the reader has switched motion off."""
-    color = THEMES[theme]
-    way = 'M0 32.5C170 23 268 42 460 32.5S712 28 838 32.5'
-    return svg(838, 64, f'<style>circle{{offset-path:path("{way}");offset-distance:50%;animation:go 9s ease-in-out infinite alternate}}'
-               '@keyframes go{from{offset-distance:12%}to{offset-distance:88%}}@media(prefers-reduced-motion:reduce){circle{animation:none}}</style><defs>'
-               f'<linearGradient id="l"><stop stop-color="{color["to"]}" stop-opacity="0"/><stop offset=".25" stop-color="{color["to"]}"/>'
-               f'<stop offset=".5" stop-color="{color["from"]}"/><stop offset="1" stop-color="{color["to"]}" stop-opacity="0"/></linearGradient>'
-               f'<radialGradient id="r"><stop stop-color="{color["glass"]}" stop-opacity="{.42 if theme == "dark" else .22}"/>'
-               f'<stop offset="1" stop-color="{color["glass"]}" stop-opacity="0"/></radialGradient></defs><ellipse cx="419" cy="32" rx="240" ry="10" fill="url(#r)"/>'
-               f'<path d="{way}" fill="none" stroke="url(#l)" stroke-width="1.5"/>'
-               f'<circle r="2.8" fill="{color["gold"]}"/>')
+    """The cable of the instrument between the parts of the page. A light runs through it, unless the reader has switched motion off."""
+    way, steel = 'M-10 30C160 14 250 46 419 32S690 18 848 34', ('#8b8478', '#f1ede5', '#a49c8f') if theme == 'light' else ('#4b4a45', '#a9a59b', '#5b5953')
+    line = lambda width, color, more='': f'<path d="{way}" fill="none" stroke="{color}" stroke-width="{width}"{more}/>'
+    clamp = lambda x, y: (f'<g transform="translate({x} {y})"><rect x="-9" y="-9.5" width="18" height="19" rx="3.5" fill="url(#s)"/>'
+                          '<rect x="-9" y="-9.5" width="18" height="19" rx="3.5" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".8"/></g>')
+    return svg(838, 64, f'<style>ellipse{{offset-path:path("{way}");offset-distance:50%;animation:go 7s linear infinite}}'
+               '@keyframes go{from{offset-distance:2%}to{offset-distance:98%}}@media(prefers-reduced-motion:reduce){ellipse{animation:none}}</style><defs>'
+               f'<linearGradient id="s" x2="0" y2="1"><stop stop-color="{steel[0]}"/><stop offset=".32" stop-color="{steel[1]}"/><stop offset="1" stop-color="{steel[2]}"/></linearGradient>'
+               '<radialGradient id="r"><stop stop-color="#eafff5"/><stop offset=".4" stop-color="#5bf0b2" stop-opacity=".8"/><stop offset="1" stop-color="#5bf0b2" stop-opacity="0"/></radialGradient></defs>'
+               + line(12, '#04301f') + line(9.5, '#0c7450') + line(9.5, '#04301f', ' stroke-opacity=".38" stroke-dasharray="1.6 3.6"')
+               + f'<g transform="translate(0 -1.6)">{line(3, "#3cc493", " stroke-opacity=\".6\" stroke-dasharray=\"3.4 1.8\"")}</g>'
+               + '<ellipse rx="17" ry="8" fill="url(#r)"/>' + clamp(150, 25.6) + clamp(690, 25.4))
 
 
 def files():
