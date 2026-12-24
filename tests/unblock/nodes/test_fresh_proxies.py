@@ -393,9 +393,9 @@ class IndependenceAndMerge(unittest.TestCase):
 class WorkflowAndCatalogIntegration(unittest.TestCase):
     def test_workflow_budgets_sequence_and_independence(self):
         timeouts = [int(x) for x in re.findall(r'timeout-minutes:\s*(\d+)', WORKFLOW)]
-        self.assertEqual(len(timeouts), 2)
-        self.assertGreaterEqual(timeouts[0] * 60, 660 + 540 + 240 + 240)
-        self.assertLessEqual(sum(timeouts), 35)
+        self.assertEqual(len(timeouts), 3)
+        self.assertGreaterEqual(timeouts[1] * 60, 660 + 540 + 240 + 240)
+        self.assertLessEqual(sum(timeouts), 36)
         self.assertIn('packaging/fresh_servers.py', WORKFLOW)
         self.assertIn('packaging/fresh_proxies.py', WORKFLOW)
         self.assertLess(WORKFLOW.index('packaging/fresh_servers.py'), WORKFLOW.index('packaging/fresh_proxies.py'))

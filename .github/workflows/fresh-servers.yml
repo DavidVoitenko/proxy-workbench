@@ -4,8 +4,10 @@ name: Fresh public servers
 # (page opens and exit country is visible without WARP), and publish fresh.txt, proxies.txt
 # and fresh.json to the single-commit orphan branch `servers`.
 on:
+  # GitHub starts a schedule hours late or not at all when it is busy (24.12.2026: one start in nine hours). So it is
+  # asked twice an hour, and the job `due` goes on only when the list is almost three hours old.
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -20,8 +22,35 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
-  collect:
+  due:
     if: github.repository == 'DavidVoitenko/proxy-workbench'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.age.outputs.run }}
+    steps:
+      - name: Is the published list old enough
+        id: age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -eu
+          run=true
+          if [ "$EVENT" = "schedule" ]; then
+            last=$(gh api "repos/$GITHUB_REPOSITORY/commits/servers" --jq .commit.committer.date || true)
+            if [ -n "$last" ] && [ "$(( $(date +%s) - $(date -d "$last" +%s) ))" -lt 9900 ]; then
+              run=false
+            fi
+            echo "Published: ${last:-never}. Renew now: $run"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  collect:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

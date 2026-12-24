@@ -51,7 +51,7 @@ Always include the date and note that public servers change every hour.
 
 ### Three-hour GitHub Actions robot (23 December 2026)
 
-Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` every 3 hours (`17 */3 * * *` UTC) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
+Workflow `.github/workflows/fresh-servers.yml` runs on `ubuntu-latest` about every 3 hours (it looks twice an hour whether the list is older than 2 hours 45 minutes) and writes `fresh.txt`, `proxies.txt`, and `fresh.json` to the single-commit orphan branch `servers`.
 
 | Run (UTC) | Asked | Opened a page | Real exit country (no WARP) | Published | Countries |
 | --- | --- | --- | --- | --- | --- |
