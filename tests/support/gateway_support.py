@@ -173,6 +173,7 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name)
         self.servers = []
+        self.handlers = set()
         self.ups = []
         self.target = await self.target_service()
         self.target6 = None
@@ -190,13 +191,24 @@ class GatewayCase(unittest.IsolatedAsyncioTestCase):
                     await running.shutdown(0)
         for server in self.servers:
             server.close()
+        for task in tuple(self.handlers):
+            task.cancel()
+        await asyncio.gather(*self.handlers, return_exceptions=True)
+        for server in self.servers:
             with contextlib.suppress(Exception):
-                await server.wait_closed()
+                await asyncio.wait_for(server.wait_closed(), 10)
 
     # --- plumbing ----------------------------------------------------------
 
     async def listen(self, handler, host='127.0.0.1', ssl=None):
-        server = await asyncio.start_server(handler, host, 0, ssl=ssl)
+        def accept(reader, writer):
+            # asyncio forgets the task of a client that hangs up. Collected halfway,
+            # it leaves the connection open, and wait_closed() never returns.
+            task = asyncio.ensure_future(handler(reader, writer))
+            self.handlers.add(task)
+            task.add_done_callback(self.handlers.discard)
+
+        server = await asyncio.start_server(accept, host, 0, ssl=ssl)
         self.servers.append(server)
         return server.sockets[0].getsockname()[1]
 

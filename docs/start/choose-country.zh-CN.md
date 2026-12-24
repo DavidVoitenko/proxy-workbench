@@ -3,6 +3,8 @@ layout: guide
 lang: zh-CN
 title: "选择国家或地区"
 description: "在电脑或 Android 手机上，选择您需要的国家或地区，使用免费的服务器连接。"
+entrance: open
+order: 14
 ---
 # 选择国家或地区
 [English](choose-country.md)

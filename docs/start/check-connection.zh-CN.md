@@ -3,6 +3,8 @@ layout: guide
 lang: zh-CN
 title: "检查网速和 IP 地址"
 description: "点一下按钮，就能查看服务器速度、网站看到的 IP 地址，以及是否有流量绕过 VPN。"
+entrance: open
+order: 15
 ---
 # 检查网速和 IP 地址
 [English](check-connection.md)
