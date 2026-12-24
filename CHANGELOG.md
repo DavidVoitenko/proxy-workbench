@@ -6,6 +6,7 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **Разрешение больше не теряется.** Если разрешить публичные серверы в ту секунду, когда поиск уже заканчивался ни с чем, программа для компьютера сразу ищет снова. Раньше приходилось нажимать кнопку ещё раз.
 - **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
+- **A glossary for Chinese.** Added `docs/development/glossary/zh.md`.
 
 ## [4.1.0] — 2026-12-24
 
