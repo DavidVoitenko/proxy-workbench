@@ -7,6 +7,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Разрешение больше не теряется.** Если разрешить публичные серверы в ту секунду, когда поиск уже заканчивался ни с чем, программа для компьютера сразу ищет снова. Раньше приходилось нажимать кнопку ещё раз.
 - **Больше банков под защитой.** Адрес программы для ваших скриптов и браузеров, `127.0.0.1:8899`, не пускает через чужие бесплатные прокси ещё 55 адресов банков Германии, Испании, Италии, Польши, Франции и Японии. [Список](docs/vpn/finance-domain-sources.md)
 - **Прокси для Telegram.** Пример [telegram.py](examples/converters/telegram.py) превращает список SOCKS5 в ссылки, которые Telegram открывает сам. Настройки для Home Assistant переведены на хинди.
+- **Прокси для Xray.** Пример [xray.py](examples/converters/xray.py) превращает список прокси HTTP и SOCKS5 в настройки для Xray.
 - **Проверка файлов для устройств не ошибается на старте.** Программа, которая ещё запускалась, изредка получала отметку «нет ответа». Теперь её сразу спрашивают ещё раз.
 - **Страница «Купить свой VPN»** открывается на языке программы, а не только на русском и английском.
 - **Windows: занятый файл не мешает.** Антивирус или другая программа на долю секунды занимает файл. Раньше из-за этого могло не сохраниться изменение или не завершиться обновление. Теперь программа пробует ещё раз.
@@ -18,6 +19,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
 - **More banks are protected.** The address of the program for your scripts and browsers, `127.0.0.1:8899`, keeps 55 more bank addresses in France, Germany, Italy, Japan, Poland and Spain away from the free proxies of strangers. [The list](docs/vpn/finance-domain-sources.md)
 - **Proxies for Telegram.** The example [telegram.py](examples/converters/telegram.py) turns a list of SOCKS5 proxies into links that Telegram opens by itself. The options for Home Assistant are translated into Hindi.
+- **Proxies for Xray.** The example [xray.py](examples/converters/xray.py) turns a list of HTTP and SOCKS5 proxies into a config for Xray.
 - **The check of files for devices is not wrong at the start.** A program that was still starting sometimes got the mark “no answer”. It is asked again at once now.
 - **The page “Buy your own VPN”** opens in the language of the program, not only in Russian and English.
 - **Windows: a file that is held is no obstacle.** An antivirus or another program holds a file for a fraction of a second. Before, a change could stay unsaved or an update unfinished because of it. The program tries again now.
