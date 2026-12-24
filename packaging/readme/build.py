@@ -392,6 +392,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
                 f'{t(f"choice.{name}.good")}<br>{bold(t("choice.row.never") + ":")} {t(f"choice.{name}.never")}'] for name in CHOICES]),
         t('limits.owner'), closed(t('more.limits'), '\n'.join(f'- {t(name)}' for name in lines('limits', english) if name != 'limits.owner'),
                                   f'{t("privacy.local")} {t("privacy.others")}'),
+        t('privacy.terms'),
         closed(t('verify.title'), '\n'.join(f'- {t(name)}' for name in lines('verify', english)), t('download.component')),
 
         '<a id="download"></a>', f'## {t("download.title")}',

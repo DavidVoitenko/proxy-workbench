@@ -91,6 +91,8 @@ Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır. [T�
 
 </details>
 
+[İstifadə şərtləri](../terms.md)<sup>EN</sup>: tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur.
+
 <details>
 <summary><b>Bizi necə yoxlamaq olar</b></summary>
 

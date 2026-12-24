@@ -10446,6 +10446,7 @@ export default {
     'workspace.unblock.safe.rules.law': "Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.",
     'workspace.unblock.safe.rules.fair': "No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.",
     'workspace.unblock.safe.rules.licence': "The app is free and comes without a warranty, as its licence says. This page is not legal advice.",
+    'workspace.unblock.safe.terms': "Terms of use",
     'workspace.unblock.safe.copied': "Strangers run free proxies: do not enter passwords through them.",
     'workspace.unblock.safe.plain': "Pages without encryption",
     'workspace.unblock.safe.plain.text': "The app does not let ordinary http:// pages through the free servers and proxies that it finds: the owner could read and change them. Through a key that you add yourself they do open.",

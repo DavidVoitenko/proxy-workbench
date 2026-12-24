@@ -54,5 +54,6 @@
     <string name="risk_rules_law">Las leyes sobre VPN y proxies varían según el país. Infórmese sobre las de su país: usted es responsable de cómo usa la aplicación.</string>
     <string name="risk_rules_fair">No haga ataques, envíe spam, acceda sin permiso ni descargue grandes cantidades de datos a través de servidores de otras personas. También los usan otras personas.</string>
     <string name="risk_rules_licence">La aplicación es gratis y no incluye ninguna garantía, tal como indica su licencia. Esta página no es asesoramiento jurídico.</string>
+    <string name="risk_terms">Términos de uso</string>
     <string name="risk_copied">Personas desconocidas gestionan los proxies gratis: no introduzca contraseñas a través de ellos.</string>
 </resources>

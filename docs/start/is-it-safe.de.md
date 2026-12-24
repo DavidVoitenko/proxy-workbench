@@ -61,7 +61,7 @@ War die Adresse der Website korrekt und hat der Browser weder „Nicht sicher“
 
 - **Das Gesetz.** Die Gesetze zu VPNs und Proxys sind von Land zu Land verschieden. Informieren Sie sich über die Regeln bei Ihnen. Sie sind für die Nutzung der App verantwortlich.
 - **Server anderer.** Keine Angriffe, kein Spam, kein Einbrechen und keine riesigen Downloads über diese Server. Andere nutzen sie ebenfalls.
-- **Keine Gewährleistung.** Die App ist kostenlos und wird laut ihren Lizenzen ohne Gewährleistung bereitgestellt: [für den Computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) und [für Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Diese Seite ist keine Rechtsberatung.
+- **Keine Gewährleistung.** Die App ist kostenlos und wird laut ihren Lizenzen ohne Gewährleistung bereitgestellt: [für den Computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) und [für Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Diese Seite ist keine Rechtsberatung. [Nutzungsbedingungen](../terms.md)
 
 ## Wo Sie das in der App finden
 

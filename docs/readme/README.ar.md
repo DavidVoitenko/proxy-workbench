@@ -93,6 +93,8 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. ب
 
 </details>
 
+[شروط الاستخدام](../terms.md)<sup>EN</sup>: التطبيق مجاني ويُقدَّم كما هو، دون أي ضمان. الخوادم ملك لأشخاص لا نعرفهم، وليست ملكًا للمشروع.
+
 <details>
 <summary><b>كيف تتحقق منا</b></summary>
 

@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Przepisy dotyczące VPN i proxy różnią się w zależności od kraju. Sprawdź przepisy u siebie: odpowiadasz za to, jak używasz aplikacji.</string>
     <string name="risk_rules_fair">Nie atakuj, nie spamuj, nie włamuj się i nie pobieraj ogromnych plików przez cudze serwery. Korzystają z nich też inni.</string>
     <string name="risk_rules_licence">Aplikacja jest darmowa i nie ma gwarancji, zgodnie z jej licencją. Ta strona nie stanowi porady prawnej.</string>
+    <string name="risk_terms">Warunki korzystania</string>
     <string name="risk_copied">Darmowe proxy prowadzą obce osoby: nie wpisuj przez nie haseł.</string>
     <string name="risk_who_note">Serwer udostępniony wszystkim na czacie lub kanale też jest darmowy: prowadzi go nieznajoma osoba.</string>
     <string name="risk_two">Dwa serwery</string>

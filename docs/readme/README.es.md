@@ -91,6 +91,8 @@ Sin cuenta, sin estadísticas de uso ni informes de fallos. [A qué se conecta l
 
 </details>
 
+[Términos de uso](../terms.md)<sup>EN</sup>: la aplicación es gratuita y se ofrece tal cual, sin garantías. Los servidores pertenecen a personas que no conocemos, no al proyecto.
+
 <details>
 <summary><b>Cómo comprobarlo</b></summary>
 

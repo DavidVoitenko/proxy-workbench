@@ -61,7 +61,7 @@ order: 15.5
 
 - <b>法律。</b> VPNやプロキシに関する法律は国によって異なります。自分の国の法律を確認してください。アプリの使い方は自分の責任です。
 - <b>他人のサーバー。</b> 攻撃、迷惑メール、不正侵入、大量ダウンロードには使わないでください。他の人も利用しています。
-- <b>保証なし。</b> アプリは無料で、ライセンスに記載のとおり保証はありません：[パソコン用](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)、[Android用](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)。このページは法律相談ではありません。
+- <b>保証なし。</b> アプリは無料で、ライセンスに記載のとおり保証はありません：[パソコン用](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)、[Android用](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)。このページは法律相談ではありません。 [利用規約](../terms.md)
 
 ## アプリ内の場所
 

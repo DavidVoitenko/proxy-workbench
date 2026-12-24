@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Le leggi su VPN e proxy cambiano da un paese all’altro. Informati sulle leggi del tuo paese: sei responsabile di come usi l’app.</string>
     <string name="risk_rules_fair">Niente attacchi, spam, intrusioni o download enormi tramite i server di altre persone. Li usano anche altri.</string>
     <string name="risk_rules_licence">L’app è gratuita e senza garanzie, come indicato nella licenza. Questa pagina non è una consulenza legale.</string>
+    <string name="risk_terms">Condizioni d’uso</string>
     <string name="risk_copied">I proxy gratuiti sono gestiti da sconosciuti: non inserire password mentre li usi.</string>
     <string name="risk_who_note">Anche un server gratuito che qualcuno pubblica per tutti in una chat o in un canale è gestito da uno sconosciuto.</string>
     <string name="risk_two">Due server</string>

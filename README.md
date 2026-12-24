@@ -91,6 +91,8 @@ No account, no usage statistics, no crash reports. [What the app contacts and wh
 
 </details>
 
+[Terms of use](docs/terms.md): the app is free and comes as it is, without a warranty. The servers belong to strangers, not to the project.
+
 <details>
 <summary><b>How to check us</b></summary>
 

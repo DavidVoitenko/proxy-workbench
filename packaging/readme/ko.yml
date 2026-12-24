@@ -333,6 +333,7 @@ limits.laws: "VPN과 차단된 사이트에 관한 법은 국가마다 달라요
 privacy.title: "개인정보 보호"
 privacy.local: "계정이 필요 없고 사용 통계나 오류 보고서를 수집하지 않아요."
 privacy.others: "[앱이 연결하는 곳과 저장하는 정보](@privacy)"
+privacy.terms: "[이용 약관](@terms): 앱은 무료이며 보증 없이 있는 그대로 제공됩니다. 서버는 프로젝트가 아니라 저희가 모르는 사람들이 소유합니다."
 verify.title: "직접 확인하는 방법"
 verify.origin: "GitHub에서 이 코드로 파일을 만들고 기록에 서명해요: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "Windows, macOS, Linux에서 자동 테스트를 {tests}개 넘게 실행해요. [실행 결과 보기](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

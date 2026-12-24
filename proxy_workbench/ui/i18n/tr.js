@@ -9731,6 +9731,7 @@
     'workspace.unblock.safe.rules.law': "VPN ve proxy yasaları ülkeden ülkeye değişir. Kendi ülkenizdeki kuralları öğrenin: uygulamayı nasıl kullandığınızdan siz sorumlusunuz.",
     'workspace.unblock.safe.rules.fair': "Saldırı, spam, izinsiz erişim veya başkalarının sunucuları üzerinden büyük indirmeler yapmayın. Onları başkaları da kullanıyor.",
     'workspace.unblock.safe.rules.licence': "Uygulama ücretsizdir ve lisansında belirtildiği gibi garantisiz sunulur. Bu sayfa hukuki tavsiye değildir.",
+    'workspace.unblock.safe.terms': "Kullanım koşulları",
     'workspace.unblock.safe.copied': "Ücretsiz proxy'leri tanımadığınız kişiler işletir: bunlar üzerinden şifre girmeyin.",
     'workspace.unblock.safe.plain': "Şifrelenmemiş sayfalar",
     'workspace.unblock.safe.plain.text': "Uygulama, bulduğu ücretsiz sunucu ve proxy'ler üzerinden normal http:// sayfalarını açmaz: sahibi bu sayfaları okuyup değiştirebilir. Kendiniz eklediğiniz bir anahtarla bu sayfalar açılır.",

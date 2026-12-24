@@ -91,6 +91,8 @@ Không cần tài khoản, không thu thập thống kê sử dụng hay báo c�
 
 </details>
 
+[Điều khoản sử dụng](../terms.md)<sup>EN</sup>: ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án.
+
 <details>
 <summary><b>Cách kiểm tra chúng tôi</b></summary>
 

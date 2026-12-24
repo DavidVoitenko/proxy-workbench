@@ -338,6 +338,8 @@ links:
     my: "https://davidvoitenko.github.io/proxy-workbench/guides.my.html"
   privacy:
     default: docs/privacy.md
+  terms:
+    default: docs/terms.md
   api:
     default: docs/automation/api.md
   mcp:

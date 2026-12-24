@@ -54,5 +54,6 @@
     <string name="risk_rules_law">Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.</string>
     <string name="risk_rules_fair">No attacks, no spam, no breaking in, no huge downloads through other people’s servers. Others use them too.</string>
     <string name="risk_rules_licence">The app is free and comes without a warranty, as its licence says. This page is not legal advice.</string>
+    <string name="risk_terms">Terms of use</string>
     <string name="risk_copied">Strangers run free proxies: do not enter passwords through them.</string>
 </resources>

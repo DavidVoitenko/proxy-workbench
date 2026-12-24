@@ -4,7 +4,7 @@
 
 **The program is under the AGPL-3.0-only license. The Android app as a whole is under the GPL-3.0, because the engine Mihomo is built into it. Versions up to 4.0.0 stay under MIT ([COPYRIGHT.md](../../COPYRIGHT.md)). `integrations/n8n`, `integrations/home-assistant`, `examples/` and integration recipes in `integrations/` stay under MIT.**
 
-This page explains what that means in practice. It is not legal advice.
+This page explains what that means in practice. It is not legal advice. Who answers for what when you use the app: [Terms of use](../terms.md).
 
 ## What you may do
 

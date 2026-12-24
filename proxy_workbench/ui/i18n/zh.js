@@ -9731,6 +9731,7 @@
     'workspace.unblock.safe.rules.law': "各国对 VPN 和代理的法律规定不同。请了解当地规定；您需对应用的使用方式负责。",
     'workspace.unblock.safe.rules.fair': "请勿通过他人服务器发动攻击、发送垃圾信息、入侵系统或大量下载。还有其他人在使用这些服务器。",
     'workspace.unblock.safe.rules.licence': "应用免费提供且不作任何保证，具体以许可证为准。本页面不构成法律建议。",
+    'workspace.unblock.safe.terms': "使用条款",
     'workspace.unblock.safe.copied': "免费代理由陌生人运营：请勿通过它们输入密码。",
     'workspace.unblock.safe.plain': "未加密的网页",
     'workspace.unblock.safe.plain.text': "应用不会让普通 http:// 页面通过自动找到的免费服务器和代理，因为所有者可能读取或篡改页面。您自行添加的密钥则可以访问这些页面。",

@@ -365,6 +365,7 @@ limits.laws: "VPN va bloklangan saytlar haqidagi qonunlar mamlakatga qarab farq 
 privacy.title: "Maxfiylik"
 privacy.local: "Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q."
 privacy.others: "[Ilova qaysi manzillarga murojaat qiladi va nimalarni saqlaydi](@privacy)"
+privacy.terms: "[Foydalanish shartlari](@terms): ilova bepul va hech qanday kafolatsiz, qanday bo‘lsa shunday taqdim etiladi. Serverlar loyihaga emas, biz tanimaydigan odamlarga tegishli."
 
 verify.title: "Bizni qanday tekshirish mumkin"
 verify.origin: "GitHub fayllarni shu koddan yig‘adi va bu haqdagi yozuvni imzolaydi: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."

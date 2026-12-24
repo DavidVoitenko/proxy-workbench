@@ -49,6 +49,7 @@
     <string name="risk_rules_law">VPN ve proxy kullanımıyla ilgili yasalar ülkeden ülkeye değişir. Kendi ülkenizdeki yasaları öğrenin: uygulamayı nasıl kullandığınızdan siz sorumlusunuz.</string>
     <string name="risk_rules_fair">Başkalarının sunucuları üzerinden saldırı, istenmeyen ileti, izinsiz erişim veya çok büyük indirmeler yapmayın. Bu sunucuları başkaları da kullanıyor.</string>
     <string name="risk_rules_licence">Lisansında belirtildiği gibi uygulama ücretsizdir ve garanti sunmaz. Bu sayfa hukuki danışmanlık değildir.</string>
+    <string name="risk_terms">Kullanım koşulları</string>
     <string name="risk_copied">Ücretsiz proxy’leri tanımadığınız kişiler işletir: bunlar üzerinden parola girmeyin.</string>
     <string name="risk_who_note">Birinin sohbet veya kanalda herkesle paylaştığı sunucu da ücretsizdir: sunucuyu tanımadığınız biri işletir.</string>
     <string name="risk_two">İki sunucu</string>

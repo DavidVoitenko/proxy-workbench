@@ -91,6 +91,8 @@ Sem cadastro, estatísticas de uso nem relatórios automáticos de falhas. [O qu
 
 </details>
 
+[Termos de uso](../terms.md)<sup>EN</sup>: o aplicativo é gratuito e fornecido como está, sem garantias. Os servidores pertencem a pessoas que não conhecemos, não ao projeto.
+
 <details>
 <summary><b>Como conferir</b></summary>
 

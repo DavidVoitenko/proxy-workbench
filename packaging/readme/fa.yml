@@ -333,6 +333,7 @@ limits.laws: "قوانین VPN و سایت‌های مسدودشده در کشو
 privacy.title: "حریم خصوصی"
 privacy.local: "بدون حساب کاربری، آمار استفاده یا گزارش خرابی."
 privacy.others: "[برنامه با چه جاهایی ارتباط می‌گیرد و چه چیزهایی را نگه می‌دارد](@privacy)"
+privacy.terms: "[شرایط استفاده](@terms): برنامه رایگان است و همان‌طور که هست، بدون هیچ ضمانتی ارائه می‌شود. سرورها متعلق به افرادی هستند که ما نمی‌شناسیم، نه به پروژه."
 verify.title: "چطور می‌توانید ما را بررسی کنید"
 verify.origin: "GitHub فایل‌ها را از روی این کد می‌سازد و گواهی آن را امضا می‌کند: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."
 verify.tests: "بیش از {tests} آزمون خودکار روی Windows، macOS و Linux اجرا می‌شود. [دیدن اجراها](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)"

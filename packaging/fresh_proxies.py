@@ -630,7 +630,9 @@ def main(
         print(f'Upstream proxy lists unavailable ({type(exc).__name__}): keeping the previous list.', file=sys.stderr)
         return 2
 
-    candidates = order_proxy_candidates(collected, limit=args.max_candidates)
+    unwanted = fresh_servers.left_out.load()
+    candidates = [row for row in order_proxy_candidates(collected, limit=args.max_candidates)
+                  if not fresh_servers.left_out.wanted_out([row.ip], unwanted)]
     if not candidates:
         print('No eligible upstream proxies found: keeping the previous list.', file=sys.stderr)
         return 2

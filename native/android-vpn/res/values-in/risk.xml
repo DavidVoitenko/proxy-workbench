@@ -49,6 +49,7 @@
     <string name="risk_rules_law">Hukum tentang VPN dan Proxy berbeda di setiap negara. Cari tahu hukum di negara Anda: Anda bertanggung jawab atas cara menggunakan Aplikasi.</string>
     <string name="risk_rules_fair">Jangan melakukan serangan, mengirim spam, membobol sistem, atau mengunduh file berukuran besar melalui Server orang lain. Orang lain juga menggunakannya.</string>
     <string name="risk_rules_licence">Aplikasi ini gratis dan tanpa jaminan, sesuai lisensinya. Halaman ini bukan nasihat hukum.</string>
+    <string name="risk_terms">Ketentuan penggunaan</string>
     <string name="risk_copied">Proxy gratis dikelola orang asing: jangan masukkan kata sandi melaluinya.</string>
     <string name="risk_who_note">Server yang dibagikan seseorang di chat atau kanal untuk digunakan semua orang juga gratis: server itu dikelola orang yang tidak Anda kenal.</string>
     <string name="risk_two">Dua server</string>

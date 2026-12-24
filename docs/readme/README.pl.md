@@ -91,6 +91,8 @@ Bez konta, statystyk użycia ani raportów o awariach. [Z czym łączy się apli
 
 </details>
 
+[Warunki korzystania](../terms.md)<sup>EN</sup>: aplikacja jest bezpłatna i udostępniana w stanie takim, w jakim jest, bez gwarancji. Serwery należą do osób, których nie znamy, a nie do projektu.
+
 <details>
 <summary><b>Jak nas sprawdzić</b></summary>
 

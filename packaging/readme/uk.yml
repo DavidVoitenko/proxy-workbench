@@ -362,6 +362,7 @@ limits.laws: "Закони про VPN і заблоковані сайти в р
 privacy.title: "Приватність"
 privacy.local: "Без облікового запису, статистики використання та звітів про збої."
 privacy.others: "[До чого звертається застосунок і що зберігає](@privacy)"
+privacy.terms: "[Умови використання](@terms): застосунок безкоштовний і надається «як є», без гарантій. Сервери належать незнайомим нам людям, а не проєкту."
 
 verify.title: "Як нас перевірити"
 verify.origin: "GitHub збирає файли з цього коду й підписує запис про це: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`."

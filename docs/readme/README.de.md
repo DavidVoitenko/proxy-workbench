@@ -91,6 +91,8 @@ Kein Konto, keine Nutzungsstatistik, keine Absturzberichte. [Wen die App kontakt
 
 </details>
 
+[Nutzungsbedingungen](../terms.md)<sup>EN</sup>: Die App ist kostenlos und wird ohne Gewährleistung so bereitgestellt, wie sie ist. Die Server gehören Personen, die wir nicht kennen, nicht dem Projekt.
+
 <details>
 <summary><b>So können Sie uns prüfen</b></summary>
 

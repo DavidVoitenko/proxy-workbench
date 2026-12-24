@@ -91,6 +91,8 @@ Pas de compte, pas de statistiques d’utilisation, pas de rapports de plantage.
 
 </details>
 
+[Conditions d’utilisation](../terms.md)<sup>EN</sup> : l’application est gratuite et fournie en l’état, sans garantie. Les serveurs appartiennent à des personnes que nous ne connaissons pas, et non au projet.
+
 <details>
 <summary><b>Comment vérifier notre travail</b></summary>
 

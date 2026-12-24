@@ -61,7 +61,7 @@ If the address of the site was right, and the browser neither marked it “Not s
 
 - **The law.** Laws on VPNs and proxies differ between countries. Find out yours: you are responsible for how you use the app.
 - **Other people's servers.** No attacks, no spam, no breaking in and no huge downloads through them. Others use them too.
-- **No warranty.** The app is free and comes without a warranty, as its licences say: [for the computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) and [for Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). This page is not legal advice.
+- **No warranty.** The app is free and comes without a warranty, as its licences say: [for the computer](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) and [for Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). This page is not legal advice. [Terms of use](../terms.md)
 
 ## Where to find this in the app
 

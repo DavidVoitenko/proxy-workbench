@@ -11444,7 +11444,8 @@
    "limits.laws": "Laws on VPNs and blocked sites differ between countries.",
    "privacy.title": "Privacy",
    "privacy.local": "No account, no usage statistics, no crash reports.",
-   "privacy.others": "[What the app contacts and what it stores](privacy.html)"
+   "privacy.others": "[What the app contacts and what it stores](privacy.html)",
+   "privacy.terms": "[Terms of use](terms.html): the app is free and comes as it is, without a warranty. The servers belong to strangers, not to the project."
   },
   "ru": {
    "intro.alt": "Открытые садовые ворота, светлая дорога к сияющему глобусу, ноутбук и телефон с большой круглой кнопкой включения",
@@ -11662,7 +11663,8 @@
    "limits.laws": "Законы о VPN и блокировках в разных странах разные.",
    "privacy.title": "Конфиденциальность",
    "privacy.local": "Нет ни регистрации, ни сбора статистики, ни отчётов о сбоях.",
-   "privacy.others": "[К кому обращается программа и что хранит](privacy.ru.html)"
+   "privacy.others": "[К кому обращается программа и что хранит](privacy.ru.html)",
+   "privacy.terms": "[Условия использования](terms.ru.html): программа бесплатная и даётся как есть, без гарантий. Серверы принадлежат незнакомым людям, а не проекту."
   },
   "uk": {
    "intro.alt": "Відчинена хвіртка, за нею світла стежка до сяйного глобуса; поруч ноутбук і телефон із великою круглою кнопкою живлення",
@@ -11880,7 +11882,8 @@
    "limits.laws": "Закони про VPN і заблоковані сайти в різних країнах відрізняються.",
    "privacy.title": "Приватність",
    "privacy.local": "Без облікового запису, статистики використання та звітів про збої.",
-   "privacy.others": "[До чого звертається застосунок і що зберігає](privacy.html)"
+   "privacy.others": "[До чого звертається застосунок і що зберігає](privacy.html)",
+   "privacy.terms": "[Умови використання](terms.html): застосунок безкоштовний і надається «як є», без гарантій. Сервери належать незнайомим нам людям, а не проєкту."
   },
   "pl": {
    "intro.alt": "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania",
@@ -12098,7 +12101,8 @@
    "limits.laws": "Przepisy dotyczące VPN-ów i zablokowanych stron różnią się w zależności od kraju.",
    "privacy.title": "Prywatność",
    "privacy.local": "Bez konta, statystyk użycia ani raportów o awariach.",
-   "privacy.others": "[Z czym łączy się aplikacja i co zapisuje](privacy.html)"
+   "privacy.others": "[Z czym łączy się aplikacja i co zapisuje](privacy.html)",
+   "privacy.terms": "[Warunki korzystania](terms.html): aplikacja jest bezpłatna i udostępniana w stanie takim, w jakim jest, bez gwarancji. Serwery należą do osób, których nie znamy, a nie do projektu."
   },
   "de": {
    "intro.alt": "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf",
@@ -12316,7 +12320,8 @@
    "limits.laws": "Die Gesetze zu VPNs und gesperrten Websites unterscheiden sich von Land zu Land.",
    "privacy.title": "Datenschutz",
    "privacy.local": "Kein Konto, keine Nutzungsstatistik, keine Absturzberichte.",
-   "privacy.others": "[Wen die App kontaktiert und was sie speichert](privacy.html)"
+   "privacy.others": "[Wen die App kontaktiert und was sie speichert](privacy.html)",
+   "privacy.terms": "[Nutzungsbedingungen](terms.html): Die App ist kostenlos und wird ohne Gewährleistung so bereitgestellt, wie sie ist. Die Server gehören Personen, die wir nicht kennen, nicht dem Projekt."
   },
   "fr": {
    "intro.alt": "Un portail de jardin ouvert, un chemin lumineux vers un globe, un ordinateur portable et un téléphone avec un grand bouton rond",
@@ -12534,7 +12539,8 @@
    "limits.laws": "Les lois sur les VPN et les sites bloqués varient selon les pays.",
    "privacy.title": "Confidentialité",
    "privacy.local": "Pas de compte, pas de statistiques d’utilisation, pas de rapports de plantage.",
-   "privacy.others": "[Ce que l’application contacte et ce qu’elle enregistre](privacy.html)"
+   "privacy.others": "[Ce que l’application contacte et ce qu’elle enregistre](privacy.html)",
+   "privacy.terms": "[Conditions d’utilisation](terms.html) : l’application est gratuite et fournie en l’état, sans garantie. Les serveurs appartiennent à des personnes que nous ne connaissons pas, et non au projet."
   },
   "es": {
    "intro.alt": "Una puerta de jardín abierta y un camino luminoso hacia un globo brillante, un portátil y un teléfono con un gran botón redondo de encendido",
@@ -12752,7 +12758,8 @@
    "limits.laws": "Las leyes sobre las VPN y los sitios bloqueados cambian según el país.",
    "privacy.title": "Privacidad",
    "privacy.local": "Sin cuenta, sin estadísticas de uso ni informes de fallos.",
-   "privacy.others": "[A qué se conecta la app y qué guarda](privacy.html)"
+   "privacy.others": "[A qué se conecta la app y qué guarda](privacy.html)",
+   "privacy.terms": "[Términos de uso](terms.html): la aplicación es gratuita y se ofrece tal cual, sin garantías. Los servidores pertenecen a personas que no conocemos, no al proyecto."
   },
   "pt": {
    "intro.alt": "Um portão aberto com um caminho iluminado até um globo brilhante, um notebook e um celular com um grande botão redondo de ligar",
@@ -12970,7 +12977,8 @@
    "limits.laws": "As leis sobre VPNs e sites bloqueados variam de um país para outro.",
    "privacy.title": "Privacidade",
    "privacy.local": "Sem cadastro, estatísticas de uso nem relatórios automáticos de falhas.",
-   "privacy.others": "[O que o aplicativo acessa e o que armazena](privacy.html)"
+   "privacy.others": "[O que o aplicativo acessa e o que armazena](privacy.html)",
+   "privacy.terms": "[Termos de uso](terms.html): o aplicativo é gratuito e fornecido como está, sem garantias. Os servidores pertencem a pessoas que não conhecemos, não ao projeto."
   },
   "it": {
    "intro.alt": "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo",
@@ -13188,7 +13196,8 @@
    "limits.laws": "Le leggi sulle VPN e sui siti bloccati cambiano da un paese all’altro.",
    "privacy.title": "Privacy",
    "privacy.local": "Nessun account, nessuna statistica d'uso, nessun rapporto sugli arresti anomali.",
-   "privacy.others": "[Cosa contatta l’app e cosa salva](privacy.html)"
+   "privacy.others": "[Cosa contatta l’app e cosa salva](privacy.html)",
+   "privacy.terms": "[Condizioni d’uso](terms.html): l’app è gratuita e viene fornita così com’è, senza garanzie. I server appartengono a persone che non conosciamo, non al progetto."
   },
   "tr": {
    "intro.alt": "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon",
@@ -13406,7 +13415,8 @@
    "limits.laws": "VPN ve engellenen sitelerle ilgili yasalar ülkeden ülkeye değişir.",
    "privacy.title": "Gizlilik",
    "privacy.local": "Hesap yok, kullanım istatistiği yok, hata raporu yok.",
-   "privacy.others": "[Uygulamanın bağlandığı ve sakladığı bilgiler](privacy.html)"
+   "privacy.others": "[Uygulamanın bağlandığı ve sakladığı bilgiler](privacy.html)",
+   "privacy.terms": "[Kullanım koşulları](terms.html): uygulama ücretsizdir ve hiçbir garanti olmadan olduğu gibi sunulur. Sunucular projeye değil, tanımadığımız kişilere aittir."
   },
   "ja": {
    "intro.alt": "開いた庭の門から光る地球へ続く道。大きな丸い電源ボタンのあるノートパソコンとスマホ",
@@ -13624,7 +13634,8 @@
    "limits.laws": "VPN やブロックされたサイトに関する法律は国によって異なります。",
    "privacy.title": "プライバシー",
    "privacy.local": "アカウント、利用統計、クラッシュレポートはありません。",
-   "privacy.others": "[アプリが接続する先と保存する情報](privacy.html)"
+   "privacy.others": "[アプリが接続する先と保存する情報](privacy.html)",
+   "privacy.terms": "[利用規約](terms.html)：アプリは無料で、保証なしの現状有姿で提供されます。サーバーはプロジェクトではなく、私たちの知らない人々が所有しています。"
   },
   "zh-CN": {
    "intro.alt": "明亮的小路通向发光的地球仪，旁边有一扇敞开的花园门、一台笔记本电脑和一部带大圆形电源按钮的手机",
@@ -13842,7 +13853,8 @@
    "limits.laws": "各国关于 VPN 和被屏蔽网站的法律规定不同。",
    "privacy.title": "隐私",
    "privacy.local": "不用注册账号，不统计使用情况，也不自动发送崩溃报告。",
-   "privacy.others": "[应用会连接哪些地方、保存哪些内容](privacy.html)"
+   "privacy.others": "[应用会连接哪些地方、保存哪些内容](privacy.html)",
+   "privacy.terms": "[使用条款](terms.html)：应用免费提供，按现状提供，不作任何保证。服务器属于我们不认识的人，而不是项目。"
   },
   "fa": {
    "intro.alt": "دروازه‌ای باز به باغ، راهی روشن به‌سوی کره‌ای درخشان، لپ‌تاپ و گوشی‌ای با دکمهٔ بزرگ و گرد روشن/خاموش",
@@ -14060,7 +14072,8 @@
    "limits.laws": "قوانین VPN و سایت‌های مسدودشده در کشورهای مختلف فرق دارند.",
    "privacy.title": "حریم خصوصی",
    "privacy.local": "بدون حساب کاربری، آمار استفاده یا گزارش خرابی.",
-   "privacy.others": "[برنامه با چه جاهایی ارتباط می‌گیرد و چه چیزهایی را نگه می‌دارد](privacy.html)"
+   "privacy.others": "[برنامه با چه جاهایی ارتباط می‌گیرد و چه چیزهایی را نگه می‌دارد](privacy.html)",
+   "privacy.terms": "[شرایط استفاده](terms.html): برنامه رایگان است و همان‌طور که هست، بدون هیچ ضمانتی ارائه می‌شود. سرورها متعلق به افرادی هستند که ما نمی‌شناسیم، نه به پروژه."
   },
   "ar": {
    "intro.alt": "بوابة حديقة مفتوحة، وممر مضيء يؤدي إلى كرة أرضية متوهجة، وحاسوب محمول وهاتف عليهما زر تشغيل دائري كبير",
@@ -14278,7 +14291,8 @@
    "limits.laws": "تختلف قوانين VPN والمواقع المحجوبة من بلد إلى آخر.",
    "privacy.title": "الخصوصية",
    "privacy.local": "لا حساب ولا إحصاءات استخدام ولا تقارير أعطال.",
-   "privacy.others": "[ما الذي يتصل به التطبيق وما الذي يخزنه](privacy.html)"
+   "privacy.others": "[ما الذي يتصل به التطبيق وما الذي يخزنه](privacy.html)",
+   "privacy.terms": "[شروط الاستخدام](terms.html): التطبيق مجاني ويُقدَّم كما هو، دون أي ضمان. الخوادم ملك لأشخاص لا نعرفهم، وليست ملكًا للمشروع."
   },
   "hi": {
    "intro.alt": "खुले बगीचे का फाटक, चमकते ग्लोब तक जाती रोशन राह, लैपटॉप और बड़े गोल पावर बटन वाला फ़ोन",
@@ -14496,7 +14510,8 @@
    "limits.laws": "VPN और बंद साइटों के बारे में क़ानून हर देश में अलग हैं।",
    "privacy.title": "निजता",
    "privacy.local": "कोई खाता नहीं, इस्तेमाल के आँकड़े नहीं, गड़बड़ी की रिपोर्ट नहीं।",
-   "privacy.others": "[ऐप किनसे जुड़ता है और क्या सेव करता है](privacy.html)"
+   "privacy.others": "[ऐप किनसे जुड़ता है और क्या सेव करता है](privacy.html)",
+   "privacy.terms": "[उपयोग की शर्तें](terms.html): ऐप मुफ़्त है और बिना किसी वारंटी के जैसी है वैसी ही दी जाती है। सर्वर उन लोगों के हैं जिन्हें हम नहीं जानते, परियोजना के नहीं।"
   },
   "id": {
    "intro.alt": "Gerbang taman yang terbuka dengan jalan terang menuju globe bercahaya, laptop, dan ponsel dengan tombol daya bulat besar",
@@ -14714,7 +14729,8 @@
    "limits.laws": "Aturan tentang VPN dan situs yang diblokir berbeda di tiap negara.",
    "privacy.title": "Privasi",
    "privacy.local": "Tanpa akun, statistik penggunaan, atau laporan kerusakan.",
-   "privacy.others": "[Kontak aplikasi dan data yang disimpannya](privacy.html)"
+   "privacy.others": "[Kontak aplikasi dan data yang disimpannya](privacy.html)",
+   "privacy.terms": "[Ketentuan penggunaan](terms.html): aplikasi ini gratis dan disediakan apa adanya, tanpa jaminan. Server dimiliki oleh orang-orang yang tidak kami kenal, bukan oleh proyek ini."
   },
   "vi": {
    "intro.alt": "Cánh cổng vườn đang mở, con đường sáng dẫn đến quả địa cầu phát sáng, một máy tính xách tay và điện thoại có nút nguồn tròn lớn",
@@ -14932,7 +14948,8 @@
    "limits.laws": "Luật về VPN và trang web bị chặn khác nhau giữa các quốc gia.",
    "privacy.title": "Quyền riêng tư",
    "privacy.local": "Không cần tài khoản, không thu thập thống kê sử dụng hay báo cáo lỗi.",
-   "privacy.others": "[Ứng dụng kết nối đến đâu và lưu những gì](privacy.html)"
+   "privacy.others": "[Ứng dụng kết nối đến đâu và lưu những gì](privacy.html)",
+   "privacy.terms": "[Điều khoản sử dụng](terms.html): ứng dụng miễn phí và được cung cấp nguyên trạng, không có bảo đảm. Máy chủ thuộc về những người chúng tôi không quen biết, không thuộc về dự án."
   },
   "ko": {
    "intro.alt": "밝은 길이 빛나는 지구본으로 이어지는 열린 정원 문, 큰 원형 전원 버튼이 있는 노트북과 휴대전화",
@@ -15150,7 +15167,8 @@
    "limits.laws": "VPN과 차단된 사이트에 관한 법은 국가마다 달라요.",
    "privacy.title": "개인정보 보호",
    "privacy.local": "계정이 필요 없고 사용 통계나 오류 보고서를 수집하지 않아요.",
-   "privacy.others": "[앱이 연결하는 곳과 저장하는 정보](privacy.html)"
+   "privacy.others": "[앱이 연결하는 곳과 저장하는 정보](privacy.html)",
+   "privacy.terms": "[이용 약관](terms.html): 앱은 무료이며 보증 없이 있는 그대로 제공됩니다. 서버는 프로젝트가 아니라 저희가 모르는 사람들이 소유합니다."
   },
   "ur": {
    "intro.alt": "چمکتے ہوئے گلوب تک جاتی روشن راہ والا کھلا باغی دروازہ، ایک لیپ ٹاپ اور فون، جس پر بجلی کا بڑا گول بٹن ہے",
@@ -15368,7 +15386,8 @@
    "limits.laws": "VPN اور بند ویب سائٹس کے قوانین ہر ملک میں مختلف ہیں۔",
    "privacy.title": "رازداری",
    "privacy.local": "کوئی اکاؤنٹ نہیں، استعمال کے اعداد و شمار نہیں، خرابی کی رپورٹیں نہیں۔",
-   "privacy.others": "[ایپ کن سے رابطہ کرتی ہے اور کیا محفوظ رکھتی ہے](privacy.html)"
+   "privacy.others": "[ایپ کن سے رابطہ کرتی ہے اور کیا محفوظ رکھتی ہے](privacy.html)",
+   "privacy.terms": "[استعمال کی شرائط](terms.html): ایپ مفت ہے اور بغیر کسی ضمانت کے جیسی ہے ویسی ہی فراہم کی جاتی ہے۔ سرور ایسے لوگوں کے ہیں جنہیں ہم نہیں جانتے، اس منصوبے کے نہیں۔"
   },
   "bn": {
    "intro.alt": "খোলা বাগানের ফটক দিয়ে আলোকিত পথ চলে গেছে উজ্জ্বল পৃথিবীর দিকে; পাশে ল্যাপটপ ও বড় গোলাকার চালু করার বোতামসহ ফোন",
@@ -15586,7 +15605,8 @@
    "limits.laws": "VPN ও আটকে থাকা সাইট নিয়ে আইন দেশভেদে আলাদা।",
    "privacy.title": "গোপনীয়তা",
    "privacy.local": "কোনো অ্যাকাউন্ট নেই, ব্যবহারের পরিসংখ্যান নেই, ত্রুটির প্রতিবেদনও নেই।",
-   "privacy.others": "[অ্যাপ কোথায় যোগাযোগ করে এবং কী সংরক্ষণ করে](privacy.html)"
+   "privacy.others": "[অ্যাপ কোথায় যোগাযোগ করে এবং কী সংরক্ষণ করে](privacy.html)",
+   "privacy.terms": "[ব্যবহারের শর্তাবলি](terms.html): অ্যাপটি বিনামূল্যে এবং কোনো নিশ্চয়তা ছাড়াই যেমন আছে তেমনই দেওয়া হয়। সার্ভারগুলো এমন লোকেদের, যাদের আমরা চিনি না; প্রকল্পের নয়।"
   },
   "uz": {
    "intro.alt": "Yorug‘ yo‘lak porlab turgan globusga eltadi, ochiq bog‘ darvozasi yonida noutbuk va katta dumaloq quvvat tugmasi bor telefon",
@@ -15804,7 +15824,8 @@
    "limits.laws": "VPN va bloklangan saytlar haqidagi qonunlar mamlakatga qarab farq qiladi.",
    "privacy.title": "Maxfiylik",
    "privacy.local": "Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q.",
-   "privacy.others": "[Ilova qaysi manzillarga murojaat qiladi va nimalarni saqlaydi](privacy.html)"
+   "privacy.others": "[Ilova qaysi manzillarga murojaat qiladi va nimalarni saqlaydi](privacy.html)",
+   "privacy.terms": "[Foydalanish shartlari](terms.html): ilova bepul va hech qanday kafolatsiz, qanday bo‘lsa shunday taqdim etiladi. Serverlar loyihaga emas, biz tanimaydigan odamlarga tegishli."
   },
   "kk": {
    "intro.alt": "Ашық бақ қақпасы, жарқыраған шарға апаратын жарық жол, ноутбук және үлкен дөңгелек қуат түймесі бар телефон",
@@ -16022,7 +16043,8 @@
    "limits.laws": "VPN мен бұғатталған сайттарға қатысты заңдар әр елде әртүрлі.",
    "privacy.title": "Құпиялылық",
    "privacy.local": "Тіркелгі де, пайдалану статистикасы да, істен шығу есебі де жоқ.",
-   "privacy.others": "[Қолданба қайда қосылады және нені сақтайды](privacy.html)"
+   "privacy.others": "[Қолданба қайда қосылады және нені сақтайды](privacy.html)",
+   "privacy.terms": "[Пайдалану шарттары](terms.html): қолданба тегін және ешқандай кепілдіксіз, бар күйінде беріледі. Серверлер жобаға емес, біз танымайтын адамдарға тиесілі."
   },
   "az": {
    "intro.alt": "Parlaq qlobusa aparan işıqlı yol, açıq bağ darvazası, böyük dairəvi güc düyməsi olan noutbuk və telefon",
@@ -16240,7 +16262,8 @@
    "limits.laws": "VPN və bloklanan saytlarla bağlı qanunlar ölkədən ölkəyə dəyişir.",
    "privacy.title": "Məxfilik",
    "privacy.local": "Hesab yoxdur, istifadə statistikası və nasazlıq hesabatları toplanmır.",
-   "privacy.others": "[Tətbiqin qoşulduğu yerlər və saxladığı məlumatlar](privacy.html)"
+   "privacy.others": "[Tətbiqin qoşulduğu yerlər və saxladığı məlumatlar](privacy.html)",
+   "privacy.terms": "[İstifadə şərtləri](terms.html): tətbiq pulsuzdur və heç bir zəmanət verilmədən olduğu kimi təqdim olunur. Serverlər layihəyə deyil, tanımadığımız insanlara məxsusdur."
   },
   "my": {
    "intro.alt": "တောက်ပသောကမ္ဘာလုံးဆီသို့ လင်းလက်နေသည့်လမ်း၊ လက်ပ်တော့တစ်လုံးနှင့် ပါဝါခလုတ်ဝိုင်းကြီးပါသော ဖုန်းတစ်လုံးရှိရာ ဖွင့်ထားသည့် ဥယျာဉ်တံခါး",
@@ -16458,7 +16481,8 @@
    "limits.laws": "VPN နှင့် ပိတ်ဆို့ထားသော ဝဘ်ဆိုက်များဆိုင်ရာ ဥပဒေများသည် နိုင်ငံအလိုက် ကွဲပြားသည်။",
    "privacy.title": "ကိုယ်ရေးလုံခြုံမှု",
    "privacy.local": "အကောင့်မလို၊ အသုံးပြုမှုစာရင်းဇယားမရှိ၊ ပျက်စီးမှုအစီရင်ခံစာမရှိပါ။",
-   "privacy.others": "[အက်ပ်က ဘယ်နေရာတွေကို ချိတ်ဆက်ပြီး ဘာတွေသိမ်းဆည်းသလဲ](privacy.html)"
+   "privacy.others": "[အက်ပ်က ဘယ်နေရာတွေကို ချိတ်ဆက်ပြီး ဘာတွေသိမ်းဆည်းသလဲ](privacy.html)",
+   "privacy.terms": "[အသုံးပြုမှု စည်းကမ်းချက်များ](terms.html)။ အက်ပ်ကို အခမဲ့ပေးထားပြီး အာမခံချက်မရှိဘဲ လက်ရှိအတိုင်း ပေးထားပါသည်။ ဆာဗာများသည် ပရောဂျက်ပိုင်မဟုတ်ဘဲ ကျွန်ုပ်တို့မသိသော လူများ၏ ပိုင်ဆိုင်မှုဖြစ်သည်။"
   }
  }
 }

@@ -184,6 +184,8 @@ jobs:
               exit "$rc"
             fi
           )
+          # A part that is kept from the last time also loses the servers whose owners asked for it.
+          env -u GH_TOKEN python packaging/left_out.py clean "$PREV"
           env -u GH_TOKEN python packaging/fresh_readme.py --new-dir "$RUNNER_TEMP/fresh" --prev-dir "$PREV" --out-dir "$OUT"
           test -s "$OUT/fresh.json"
           test -s "$OUT/history.json"

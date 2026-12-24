@@ -49,6 +49,7 @@
     <string name="risk_rules_law">VPN과 프록시에 관한 법은 나라마다 달라요. 해당 지역의 법을 확인하세요. 앱을 어떻게 사용할지는 내가 책임져요.</string>
     <string name="risk_rules_fair">다른 사람의 서버로 공격, 스팸, 침입, 대량 다운로드를 하지 마세요. 다른 사람들도 함께 사용해요.</string>
     <string name="risk_rules_licence">앱은 무료이며 라이선스에 따라 보증을 제공하지 않아요. 이 페이지는 법률 자문이 아니에요.</string>
+    <string name="risk_terms">이용 약관</string>
     <string name="risk_copied">무료 프록시는 모르는 사람들이 운영해요. 프록시를 통해 비밀번호를 입력하지 마세요.</string>
     <string name="risk_who_note">누군가 채팅이나 채널에 모두가 쓰도록 올린 서버도 무료 서버예요. 모르는 사람이 운영해요.</string>
     <string name="risk_two">서버 두 대</string>

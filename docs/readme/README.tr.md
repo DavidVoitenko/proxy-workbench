@@ -91,6 +91,8 @@ Hesap yok, kullanım istatistiği yok, hata raporu yok. [Uygulamanın bağlandı
 
 </details>
 
+[Kullanım koşulları](../terms.md)<sup>EN</sup>: uygulama ücretsizdir ve hiçbir garanti olmadan olduğu gibi sunulur. Sunucular projeye değil, tanımadığımız kişilere aittir.
+
 <details>
 <summary><b>Bizi nasıl kontrol edebilirsiniz</b></summary>
 

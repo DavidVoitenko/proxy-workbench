@@ -61,7 +61,7 @@ order: 15.5
 
 - **法律。** 不同国家和地区对 VPN 和代理的规定不同。请了解当地规定；您要对自己如何使用应用负责。
 - **他人的服务器。** 不要用它们攻击他人、发送垃圾信息、非法入侵或大量下载。其他人也在使用这些服务器。
-- **不提供保证。** 应用免费提供，不附带保证，详情见许可协议：[电脑版本](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)和 [Android 版本](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)。本页内容不构成法律建议。
+- **不提供保证。** 应用免费提供，不附带保证，详情见许可协议：[电脑版本](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE)和 [Android 版本](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)。本页内容不构成法律建议。 [使用条款](../terms.md)
 
 ## 在应用中哪里可以找到这篇说明
 

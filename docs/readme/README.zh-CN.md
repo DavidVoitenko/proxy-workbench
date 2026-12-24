@@ -91,6 +91,8 @@
 
 </details>
 
+[使用条款](../terms.md)<sup>EN</sup>：应用免费提供，按现状提供，不作任何保证。服务器属于我们不认识的人，而不是项目。
+
 <details>
 <summary><b>如何检查我们</b></summary>
 

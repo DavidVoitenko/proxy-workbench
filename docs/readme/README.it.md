@@ -91,6 +91,8 @@ Nessun account, nessuna statistica d'uso, nessun rapporto sugli arresti anomali.
 
 </details>
 
+[Condizioni d’uso](../terms.md)<sup>EN</sup>: l’app è gratuita e viene fornita così com’è, senza garanzie. I server appartengono a persone che non conosciamo, non al progetto.
+
 <details>
 <summary><b>Come puoi verificarci</b></summary>
 

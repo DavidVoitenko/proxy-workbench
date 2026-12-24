@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package org.proxyworkbench.vpn.screens;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import org.proxyworkbench.vpn.screens.keys.AddScreen;
@@ -11,6 +13,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** How safe is it: who sees what with every kind of server, what nobody can promise, and what to do afterwards. Only words, no request. */
 public final class RiskScreen extends Screen {
+    private static final String TERMS = "https://davidvoitenko.github.io/proxy-workbench/terms";
     private Parts p;
 
     @Override public String title() { return t("risk_title"); }
@@ -51,6 +54,7 @@ public final class RiskScreen extends Screen {
 
         p.section(more, t("risk_rules"));
         list(more, t("risk_rules_law"), t("risk_rules_fair"), t("risk_rules_licence"));
+        p.second(more, t("risk_terms"), () -> app.launch(new Intent(Intent.ACTION_VIEW, Uri.parse("ru".equals(t("language_code")) ? TERMS + ".ru.html" : TERMS + ".html")), -1, "error_generic"));
     }
 
     /** One kind of server with three answers. */

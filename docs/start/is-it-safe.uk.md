@@ -61,7 +61,7 @@ order: 15.5
 
 - **Закон.** Закони про VPN і проксі в різних країнах відрізняються. Дізнайтеся про правила у своїй країні: за використання застосунку відповідаєте ви.
 - **Чужі сервери.** Не використовуйте їх для атак, спаму, зламування чи великих завантажень. Ними користуються й інші люди.
-- **Гарантії.** Застосунок безкоштовний і не має гарантій, як зазначено в ліцензіях: [для комп’ютера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) і [для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ця сторінка не є юридичною консультацією.
+- **Гарантії.** Застосунок безкоштовний і не має гарантій, як зазначено в ліцензіях: [для комп’ютера](https://github.com/DavidVoitenko/proxy-workbench/blob/main/LICENSE) і [для Android](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE). Ця сторінка не є юридичною консультацією. [Умови використання](../terms.md)
 
 ## Де це знайти в застосунку
 

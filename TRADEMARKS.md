@@ -16,7 +16,7 @@ The names **Proxy Workbench** and **Workbench VPN** and the logo, the green roun
 - sell the program, a subscription, servers or support in a way that looks as if it came from this project;
 - use the name or the logo in an app store, in a domain or as the name of a channel, so that people take it for the official one.
 
-Do you want to do one of these things? [Write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions). The only official pages are [the repository](https://github.com/DavidVoitenko/proxy-workbench) and [the site](https://davidvoitenko.github.io/proxy-workbench/). If you have paid somebody for this program, you have paid a stranger: it is free.
+Do you want to do one of these things? [Write to the project](https://github.com/DavidVoitenko/proxy-workbench/discussions). The official pages are [the repository](https://github.com/DavidVoitenko/proxy-workbench), [the site](https://davidvoitenko.github.io/proxy-workbench/) and the channels on [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) and [Instagram](https://www.instagram.com/proxyworkbench/). If you have paid somebody for this program, you have paid a stranger: it is free.
 
 <a id="ru"></a>
 
@@ -36,4 +36,4 @@ Do you want to do one of these things? [Write to the project](https://github.com
 - продавать программу, подписку, серверы или поддержку так, будто это делает наш проект;
 - занимать этим названием или логотипом место в магазине приложений, домен или канал, чтобы люди приняли его за официальный.
 
-Хотите что-то из этого? [Напишите в проект](https://github.com/DavidVoitenko/proxy-workbench/discussions). Официальных страниц только две: [репозиторий](https://github.com/DavidVoitenko/proxy-workbench) и [сайт](https://davidvoitenko.github.io/proxy-workbench/). Если вы кому-то заплатили за эту программу, вы заплатили постороннему: она бесплатная.
+Хотите что-то из этого? [Напишите в проект](https://github.com/DavidVoitenko/proxy-workbench/discussions). Официальные страницы: [репозиторий](https://github.com/DavidVoitenko/proxy-workbench), [сайт](https://davidvoitenko.github.io/proxy-workbench/) и каналы на [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) и [Instagram](https://www.instagram.com/proxyworkbench/). Если вы кому-то заплатили за эту программу, вы заплатили постороннему: она бесплатная.

@@ -91,6 +91,8 @@ Tanpa akun, statistik penggunaan, atau laporan kerusakan. [Kontak aplikasi dan d
 
 </details>
 
+[Ketentuan penggunaan](../terms.md)<sup>EN</sup>: aplikasi ini gratis dan disediakan apa adanya, tanpa jaminan. Server dimiliki oleh orang-orang yang tidak kami kenal, bukan oleh proyek ini.
+
 <details>
 <summary><b>Cara memeriksa kami</b></summary>
 

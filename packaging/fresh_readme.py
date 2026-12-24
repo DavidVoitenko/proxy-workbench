@@ -495,6 +495,9 @@ def render_readme(
         'Do not enter passwords, open email or use your bank through them. '
         'A check from GitHub only shows that a server answered from GitHub at the time above; your own network can behave differently.',
         '',
+        'Is your server in the list and you do not want that? '
+        f'[We take it out](https://github.com/{repo}/blob/main/docs/terms.md#your-server).',
+        '',
         f'Open the [live page with a map and search]({LIVE_PAGE_URL}) or return to [Proxy Workbench on GitHub]({repo_url}).',
         '',
     ])

@@ -91,6 +91,8 @@ Hisob yo‘q, foydalanish statistikasi yo‘q, nosozlik hisoboti yo‘q. [Ilova 
 
 </details>
 
+[Foydalanish shartlari](../terms.md)<sup>EN</sup>: ilova bepul va hech qanday kafolatsiz, qanday bo‘lsa shunday taqdim etiladi. Serverlar loyihaga emas, biz tanimaydigan odamlarga tegishli.
+
 <details>
 <summary><b>Bizni qanday tekshirish mumkin</b></summary>
 

@@ -93,11 +93,11 @@ Please label screenshots marked "sample data" accordingly.
 - Android application as a whole (includes Mihomo engine): [GPL-3.0](https://github.com/DavidVoitenko/proxy-workbench/blob/main/native/android-vpn/LICENSE)
 - Bundled third-party components and licences: [THIRD_PARTY_NOTICES.md](https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md)
 
-## Contact through GitHub
+## Contact
 
-All public contact goes through GitHub (posts are visible to everyone next to your GitHub username):
+For the press and partnerships, write to the maintainer on Telegram: [@david1799](https://t.me/david1799). Everything else goes through GitHub, where posts are visible to everyone next to your GitHub username:
 
-- **General questions and press inquiries:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **General questions:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)

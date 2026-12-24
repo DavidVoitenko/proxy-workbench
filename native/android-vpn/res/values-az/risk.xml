@@ -54,5 +54,6 @@
     <string name="risk_rules_law">VPN və proxy qanunları ölkələrdə fərqlidir. Öz ölkənizdəki qaydaları öyrənin: tətbiqdən necə istifadə etdiyinizə görə siz məsuliyyət daşıyırsınız.</string>
     <string name="risk_rules_fair">Başqalarının serverləri ilə hücum, kütləvi lazımsız mesajlar, sındırma və böyük həcmli yükləmələr etməyin. Onlardan başqaları da istifadə edir.</string>
     <string name="risk_rules_licence">Lisenziyada yazıldığı kimi, tətbiq pulsuzdur və zəmanətsiz verilir. Bu səhifə hüquqi məsləhət deyil.</string>
+    <string name="risk_terms">İstifadə şərtləri</string>
     <string name="risk_copied">Pulsuz proxy-ləri tanımadığınız şəxslər işlədir: onlarla parol daxil etməyin.</string>
 </resources>

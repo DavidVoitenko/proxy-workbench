@@ -48,6 +48,7 @@ def _load_sibling(name: str, filename: str):
 
 
 fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
+left_out = _load_sibling('left_out', 'left_out.py')
 
 PER_COUNTRY = 100
 MAX_TOTAL = 3000
@@ -791,7 +792,8 @@ def main(
         print(f'Upstream lists unavailable ({exc.code}): keeping the previous list.', file=sys.stderr)
         return 2
 
-    candidates = order_candidates(collected.nodes, limit=args.max_candidates)
+    # Servers whose owners asked to be left out are not even asked.
+    candidates = order_candidates(left_out.keep_nodes(collected.nodes), limit=args.max_candidates)
     if not candidates:
         print('No exportable upstream servers found: keeping the previous list.', file=sys.stderr)
         return 2

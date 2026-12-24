@@ -12,6 +12,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Windows: занятый файл не мешает.** Антивирус или другая программа на долю секунды занимает файл. Раньше из-за этого могло не сохраниться изменение или не завершиться обновление. Теперь программа пробует ещё раз.
 - **Окошко расширения для групп прокси** говорит по-английски, а в русском браузере по-русски.
 - **Инструкции понятнее.** Двенадцать главных страниц сразу говорят, для чего они, и не пропускают шагов. Переводы на 22 языка сверены с английским текстом, неверные названия кнопок и одно неверное предупреждение исправлены.
+- **Условия использования.** Новая страница [простыми словами](docs/terms.ru.md) говорит, чьи это серверы, кто за что отвечает и куда писать. Ссылка есть в программе, в приложении и внизу сайта.
+- **Можно убрать свой сервер из нашего списка.** Если хозяин сервера попросит, адрес больше не попадёт в список, который публикует проект.
 - **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
 - **More banks are protected.** The address of the program for your scripts and browsers, `127.0.0.1:8899`, keeps 55 more bank addresses in France, Germany, Italy, Japan, Poland and Spain away from the free proxies of strangers. [The list](docs/vpn/finance-domain-sources.md)
 - **Proxies for Telegram.** The example [telegram.py](examples/converters/telegram.py) turns a list of SOCKS5 proxies into links that Telegram opens by itself. The options for Home Assistant are translated into Hindi.
@@ -20,6 +22,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **Windows: a file that is held is no obstacle.** An antivirus or another program holds a file for a fraction of a second. Before, a change could stay unsaved or an update unfinished because of it. The program tries again now.
 - **The popup of the extension for groups of proxies** speaks English, and Russian in a Russian browser.
 - **Clearer guides.** The twelve most important pages say at once what they are for and skip no step. The translations into 22 languages were compared with the English text, wrong names of buttons and one wrong warning are corrected.
+- **Terms of use.** A new page says [in plain words](docs/terms.md) whose servers these are, who answers for what and where to write. The app, the phone app and the site link to it.
+- **Your server can leave our list.** When the owner of a server asks for it, the address no longer enters the list that the project publishes.
 
 ## [4.1.0] — 2026-12-24
 

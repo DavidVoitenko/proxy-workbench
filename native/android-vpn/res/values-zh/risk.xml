@@ -49,6 +49,7 @@
     <string name="risk_rules_law">各国对 VPN 和代理的法律规定不同。请了解您所在地区的规定：您须对应用的使用方式负责。</string>
     <string name="risk_rules_fair">不要攻击、发送垃圾信息、入侵或通过他人的服务器大量下载。其他人也在使用这些服务器。</string>
     <string name="risk_rules_licence">应用免费提供，不附带保证，具体以许可协议为准。本页内容不构成法律建议。</string>
+    <string name="risk_terms">使用条款</string>
     <string name="risk_copied">免费代理由陌生人运营：请勿通过它们输入密码。</string>
     <string name="risk_who_note">有人在聊天或频道里公开分享的服务器也是免费服务器：它由陌生人运营。</string>
     <string name="risk_two">两台服务器</string>
