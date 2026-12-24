@@ -6,7 +6,7 @@ layout: base
 {%- assign systems = "windows mac linux android iphone docker" | split: " " -%}
 {%- assign jobs = "open proxies" | split: " " -%}
 {%- assign phones = "android iphone" | split: " " -%}
-{%- assign three = "intro.vpn intro.proxies intro.check" | split: " " -%}
+{%- assign halves = "intro.vpn intro.proxies" | split: " " -%}
 {%- assign wishes = "open proxies people trouble expert" | split: " " -%}
 <main class="front">
   <script>
@@ -26,7 +26,8 @@ layout: base
       {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
       {%- assign promise = f["intro.line"] | replace: ". ", ".|" | replace: "。", "。|" | split: "|" %}
       <h1>{% for sentence in promise %}<span>{{ sentence }}</span> {% endfor %}</h1>
-      <ul class="three">{% for key in three %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
+      <p class="lead">{% include line.html key="intro.what" %}</p>
+      <ul class="halves">{% for key in halves %}<li>{% include line.html key=key %}</li>{% endfor %}</ul>
       {% include link.html path="download" %}{% assign get = url %}
       {%- assign sd = site.data.servers[lang] | default: site.data.servers.en -%}
       {%- assign star_text = sd.btn_star | default: site.data.servers.en.btn_star -%}
@@ -37,6 +38,7 @@ layout: base
         {%- endfor %}
       </ul>
     </div>
+    <p class="site-wrap why">{% include line.html key="intro.check" %}</p>
     <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
     {%- comment -%}The start of the notice on the download page, whatever sign ends a sentence in this language. In ja and ko the warning is in the second sentence.{%- endcomment -%}
     {%- assign unsigned = t.download.notice | remove: "**" | replace: "{version}", version | replace: ". ", ".|" | replace: "。", "。|" | replace: "।", "।|" | replace: "။", "။|" | replace: "۔", "۔|" | split: "|" %}

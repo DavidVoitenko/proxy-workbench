@@ -126,11 +126,11 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .wide { margin-block: 1.75rem; }
 /* Japanese has no spaces: a line of a headline ends between two phrases and not inside a word. */
 :is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
-.three {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem;
-  max-width: 62rem; margin: 0 auto 1.15rem; padding: 0; list-style: none; font-size: .95rem; line-height: 1.4;
+.halves {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem;
+  max-width: 56rem; margin: 0 auto 1.15rem; padding: 0; list-style: none; font-size: .95rem; line-height: 1.4;
 }
-.three li {
+.halves li {
   max-width: none; margin: 0; padding: .75rem .9rem;
   border: 1px solid var(--pw-line); border-radius: 14px; background: var(--pw-glass); text-align: start;
 }
@@ -163,7 +163,7 @@ figcaption { margin-top: .6rem; color: var(--pw-muted); font-size: .9375rem; }
 .hero h1 { max-width: 24ch; margin: 0 auto .8rem; font-size: clamp(1.9rem, 1.15rem + 3vw, 3.15rem); font-weight: 780; letter-spacing: -.03em; line-height: 1.08; }
 .hero h1 span { display: block; }
 .hero h1 span + span { margin-top: .32rem; color: var(--tone); font-size: .56em; font-weight: 680; letter-spacing: -.015em; line-height: 1.2; }
-.hero .lead { margin: 0 auto 1.4rem; }
+.hero .lead { margin: 0 auto 1.1rem; }
 .lead { max-width: 58ch; font-size: clamp(1.125rem, 1.05rem + .4vw, 1.3125rem); line-height: 1.55; }
 .hero .actions { justify-content: center; margin: 0 auto .7rem; gap: .6rem .75rem; }
 .hero .button { min-height: 3rem; padding: .5rem 1.4rem; font-size: 1rem; }
@@ -402,8 +402,8 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .road p, .road .numbers { margin-bottom: 1rem; }
   .choices .card + .card { margin-top: .6rem; }
   .choices dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .2rem .8rem; padding: .45rem 0; font-size: .9375rem; line-height: 1.4; }
-  .three { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
-  .three li { padding: .6rem .8rem; font-size: .9rem; }
+  .halves { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .halves li { padding: .6rem .8rem; font-size: .9rem; }
   .hero-stage { grid-template-columns: minmax(0, 1.6fr) minmax(0, .44fr); gap: .5rem; }
   .choices dt { font-size: .875rem; }
   .pair, .functions, .across, .walk > li, .phones, .closing { grid-template-columns: minmax(0, 1fr); }
@@ -430,6 +430,7 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .hero { padding-top: 1.15rem; }
   .hero h1 { font-size: clamp(1.55rem, 6.8vw, 2rem); }
   .actions .button { flex: 1 1 100%; justify-content: center; }
+  .hero .lead { margin-bottom: .9rem; font-size: 1.0313rem; line-height: 1.45; }
   .hero .actions { gap: .5rem; }
   .hero .button { min-height: 2.75rem; font-size: .95rem; }
   .hero-stage { grid-template-columns: minmax(0, 1fr) minmax(0, .34fr); gap: .4rem; }

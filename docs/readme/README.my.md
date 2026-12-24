@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### အခမဲ့ VPN၊ အခမဲ့ ပရောက်စီများနှင့် ၎င်းတို့ကို စစ်ဆေးပေးသော အခမဲ့ရှာဖွေမှု။ အကောင့်ဖွင့်စရာမလိုသော အက်ပ်တစ်ခု။
+### အခမဲ့ VPN နဲ့ အခမဲ့ ပရောက်စီတွေ။ အက်ပ်တစ်ခုတည်းနဲ့ ရှာပြီး စစ်ဆေးနိုင်ပါတယ်။
 
-VPN: ခလုတ်တစ်ချက်နှိပ်ရုံဖြင့် အလုပ်လုပ်နေသော ဆာဗာကို ရှာပြီး ၎င်းမှတစ်ဆင့် ဝဘ်စာမျက်နှာများ ဖွင့်နိုင်လျှင် ချိတ်ဆက်ပေးသည်။
+လူတွေက အခမဲ့ဆာဗာနဲ့ ပရောက်စီတွေကို အများသုံးစာရင်းတွေမှာ မျှဝေကြပေမယ့် အများစုက တုံ့ပြန်မှုမရှိပါဘူး။ Proxy Workbench က သင့်ကွန်ပျူတာ ဒါမှမဟုတ် ဖုန်းကနေ တိုက်ရိုက်စမ်းသပ်ပြီး အခုအလုပ်လုပ်တာတွေကိုပဲ သိမ်းထားပါတယ်။
 
-ပရောက်စီများ: အများသုံးစာရင်း 113 ခုကို သိမ်းထားပြီး ယခုတုံ့ပြန်သော ပရောက်စီများကိုသာ ထားသည်။
+<b>ဝဘ်ဆိုက် ဖွင့်မရဘူးလား။</b> ကွန်ပျူတာမှာ <b>Connect</b>၊ ဖုန်းမှာ <b>ချိတ်ဆက်ရန်</b> ကိုနှိပ်ပါ။ အက်ပ်က ဝဘ်စာမျက်နှာတွေ တကယ်ဖွင့်ပေးနိုင်တဲ့ ဆာဗာကိုရှာပြီး VPN ကို ဖွင့်ပေးပါတယ်။ အဲဒီဆာဗာက တုံ့ပြန်မှုမရှိတော့ရင် နောက်တစ်ခုကို ပြောင်းပေးပါတယ်။
 
-Windows၊ macOS၊ Linux နှင့် Android။ iPhone ကို ကွန်ပျူတာမှတစ်ဆင့် ချိတ်ဆက်နိုင်သည်။
+<b>ကိုယ့်ပရိုဂရမ် ဒါမှမဟုတ် စခရစ်အတွက် ပရောက်စီလိုပါသလား။</b> ဝဘ်ဆိုက်ကို ရိုက်ထည့်ပြီး <b>Find</b> ကိုနှိပ်ပါ။ အဲဒီဆိုက်ကို ဖွင့်ပေးနိုင်တဲ့ ပရောက်စီတွေကို ရပြီး ခလုတ်တစ်ချက်နှိပ်ရုံနဲ့ ကူးယူနိုင်ပါတယ်။
+
+Windows၊ macOS၊ Linux နဲ့ Android ကို အသုံးပြုနိုင်ပါတယ်။ iPhone ကတော့ ကွန်ပျူတာကတစ်ဆင့် ချိတ်ဆက်ရပါတယ်။ အကောင့်မလိုပါဘူး၊ ဆော့ဖ်ဝဲကုဒ်ကိုလည်း အများမြင်နိုင်ပါတယ်။
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E1%80%97%E1%80%AC%E1%80%B8%E1%80%9B%E1%80%BE%E1%80%84%E1%80%BA%E1%80%B8&amp;color=0f9d6b" alt="ဗားရှင်း" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E1%80%92%E1%80%B1%E1%80%AB%E1%80%84%E1%80%BA%E1%80%B8%E1%80%9C%E1%80%AF%E1%80%92%E1%80%BA%E1%80%A1%E1%80%80%E1%80%BC%E1%80%AD%E1%80%99%E1%80%BA%E1%80%9B%E1%80%B1&amp;color=0f9d6b" alt="ဒေါင်းလုဒ်အကြိမ်ရေ" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E1%80%9C%E1%80%AD%E1%80%AF%E1%80%84%E1%80%BA%E1%80%85%E1%80%84%E1%80%BA&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="လိုင်စင်" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows၊ macOS၊ Linux နှင့် Android။ iPhone ကို ကွန�
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac အတွက် ဖိုင်ရွေးရန်"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux အတွက် ဒေါင်းလုဒ်လုပ်ရန်"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone ချိတ်ဆက်နည်း အဆင့်ဆင့်"></a>
 
-<sub>ဖိုင်များတွင် ထုတ်ဝေသူ၏ လက်မှတ် မပါသေးပါ: [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file).</sub>
+<sub>Windows နဲ့ Mac က ဖိုင်အကြောင်း သတိပေးနိုင်ပါတယ်၊ ဖိုင်မှာ ထုတ်ဝေသူရဲ့ လက်မှတ် မရှိသေးပါ: [စစ်ဆေးပြီး ဖွင့်နည်း](#check-the-file).</sub>
 
 [ဘရောက်ဇာတွင် စမ်းသုံးရန်](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [လုံခြုံပါသလား။](#know) · [လုပ်ဆောင်ချက်အားလုံး](#everything) · [လမ်းညွှန်များ](#guides)
 
 </div>
 
-> ဘာကြောင့် အခမဲ့လဲ။ ဆာဗာများသည် အခြားသူများပိုင်ပြီး ပရောဂျက်တွင် ကိုယ်ပိုင်ဆာဗာမရှိပါ။ ၎င်းတို့မှတစ်ဆင့် စကားဝှက်မထည့်ပါနှင့်၊ ဘဏ်ကိုမဖွင့်ပါနှင့်။
+> <b>ဘာကြောင့် အခမဲ့လဲ။</b> ဆာဗာတွေကို တခြားသူတွေက ပိုင်ဆိုင်လည်ပတ်ကြပြီး ပရောဂျက်မှာ ကိုယ်ပိုင်ဆာဗာမရှိပါဘူး။ ဒါကြောင့် ဒီဆာဗာတွေကတစ်ဆင့် စကားဝှက်မထည့်ပါနဲ့၊ ဘဏ်ဝဘ်ဆိုက်လည်း မဖွင့်ပါနဲ့။
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="ယခုအလုပ်လုပ်နေသော ဆာဗာများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="နိုင်ငံများ" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="၃ နာရီတစ်ကြိမ် စစ်ဆေးသည်" height="20"></a><br>
-<sub>စစ်ဆေးပြီးစာရင်း: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html">မြေပုံပါသော လက်ရှိစာမျက်နှာ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">နိုင်ငံအလိုက် ဖိုင်များ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">ဆာဗာများ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">ပရောက်စီများ</a></sub>
+<sub>ဒါမှမဟုတ် သုံးနာရီတစ်ကြိမ် စစ်ဆေးထားတဲ့ အသင့်စာရင်းကို သုံးပါ: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.my.html">မြေပုံပါသော လက်ရှိစာမျက်နှာ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">နိုင်ငံအလိုက် ဖိုင်များ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">ဆာဗာများ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">ပရောက်စီများ</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows၊ macOS၊ Linux နှင့် Android။ iPhone ကို ကွန�
 
 <a id="free-proxies"></a>
 
-## အခမဲ့ ပရောက်စီများ
+## ကိုယ့်ပရိုဂရမ်တွေအတွက် အခမဲ့ ပရောက်စီများ
 
 1. <b>Check</b> ကိုရွေးပြီး ပရောက်စီများ ဖွင့်ပေးရမည့် ဝဘ်ဆိုက်ကို ရေးပါ၊ သို့မဟုတ် ကွက်လပ်ထားပါ။
 2. <b>Find</b> ကိုနှိပ်ပြီး ပထမဆုံးတွေ့သည်အထိ စောင့်ပါ။
 3. <b>Copy</b> ကိုနှိပ်ပြီး သင့်ပရိုဂရမ်ထဲသို့ ကူးထည့်ပါ။
 
-အလုပ်လုပ်သော ပရောက်စီ ၂၀ ခုကို ၄ မှ ၅ စက္ကန့်အတွင်း တွေ့ခဲ့သည်။ ဗားရှင်း 3.3.3 တွင် ၁၀ မှ ၃၁ စက္ကန့်ကြာခဲ့သည် (အိမ်သုံးအင်တာနက်ဖြင့် တိုင်းတာချက်)။
+အိမ်သုံးအင်တာနက်နဲ့ အက်ပ်က အလုပ်လုပ်တဲ့ ပရောက်စီ ၂၀ ခုကို ၄ မှ ၅ စက္ကန့်အတွင်း ရှာတွေ့ခဲ့ပါတယ် (ကျွန်ုပ်တို့ တိုင်းတာထားတာပါ)။
 
 Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမဲ့ ပရောက်စီများ → ပရောက်စီရှာရန်</b>။
 
@@ -69,11 +71,11 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 
 ## လုံခြုံပါသလား။
 
-| သင်သုံးသည်မှာ | သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ | ဘာအတွက်လဲ |
+| ချိတ်ဆက်နည်း | သင်ဖွင့်သော ဝဘ်ဆိုက်များကို ဘယ်သူမြင်သလဲ | သင့်တော်တာ |
 | --- | --- | --- |
-| <b>အခမဲ့၊ အခြားသူပိုင်</b><br><sub>အခမဲ့</sub> | ပိုင်ရှင်ဖြစ်သော သူစိမ်းတစ်ဦး | ဝင်ရောက်စရာမလိုဘဲ ဝဘ်ဆိုက်များနှင့် ဗီဒီယိုများကြည့်ရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> စကားဝှက်များနှင့် ဘဏ်အက်ပ် |
-| <b>သင့်ပရောက်စီ</b><br><sub>ရောင်းသူသတ်မှတ်သော ဈေးနှုန်း</sub> | ရောင်းသူနှင့် သင့်အင်တာနက်ဝန်ဆောင်မှုပေးသူ | နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> HTTPS မသုံးသော စကားဝှက်များ |
-| <b>သင့်ဆာဗာ</b><br><sub>ဆာဗာငှားရမ်းခ</sub> | ဟိုစတင်းကုမ္ပဏီသာ | အီးမေးလ်နှင့် အကောင့်များကို နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> ၎င်း၏လင့်ခ်ကို မသိသူများအား ပေးခြင်း |
+| <b>သူစိမ်းတစ်ယောက်ရဲ့ အခမဲ့ဆာဗာ သို့မဟုတ် ပရောက်စီ</b><br><sub>အခမဲ့</sub> | ပိုင်ရှင်ဖြစ်တဲ့ သူစိမ်းတစ်ယောက် | ဝင်ရောက်စရာမလိုဘဲ ဝဘ်ဆိုက်များနှင့် ဗီဒီယိုများကြည့်ရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> စကားဝှက်များနှင့် ဘဏ်အက်ပ် |
+| <b>သင်ဝယ်ထားတဲ့ ပရောက်စီ</b><br><sub>ငွေပေးရသည်၊ ရောင်းသူက ဈေးသတ်မှတ်သည်</sub> | ရောင်းသူနဲ့ သင့်အင်တာနက်ဝန်ဆောင်မှုပေးသူ | နေ့စဉ်သုံးရန်<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> HTTPS မသုံးတဲ့ ဝဘ်ဆိုက်တွေမှာ စကားဝှက်များထည့်ခြင်း |
+| <b>သင်ငှားထားတဲ့ ဆာဗာ</b><br><sub>ငွေပေးရသည်၊ ဆာဗာငှားခ</sub> | သင့်ကို ငှားပေးတဲ့ ကုမ္ပဏီသာ | အီးမေးလ်၊ ဝဘ်ဆိုက်တွေကို ဝင်ခြင်း၊ နေ့စဉ်သုံးခြင်း<br><b>ဘယ်တော့မှ မသုံးပါနှင့်:</b> ဆာဗာသော့ကို သူစိမ်းတွေကို ပေးခြင်း |
 
 သင့်လိပ်စာကို အမြဲဖျောက်ထားနိုင်မည် မဟုတ်ပါ။ ကွန်ပျူတာတွင် <b>On, without a server</b> သို့မဟုတ် ဖုန်းတွင် <b>ဆာဗာမပါဘဲ ဖွင့်ထားသည်</b> ဟုပြပါက ဝဘ်ဆိုက်များက သင့်လိပ်စာအစစ်ကို မြင်နိုင်သည်။ [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (ကျွန်ုပ်၏လိပ်စာကို အမြဲဖျောက်ရန်) ကိုရွေးပါက ထိုအခြေအနေ မဖြစ်နိုင်ပါ။ [ဘယ်သူက ဘာကိုမြင်နိုင်သည် အသေးစိတ်](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +83,7 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 <summary><b>သိထားသင့်သည့် အခြားအချက်များ</b></summary>
 
 - နည်းလမ်းတိုင်းက ကွန်ရက်တိုင်းမှာ အလုပ်မလုပ်ပါ။ အက်ပ်က နည်းလမ်းအမျိုးမျိုးကို စမ်းပြီး တစ်ခါတစ်ရံ ဘာမှအဆင်မပြေနိုင်ပါ။
-- ဝဘ်ဆိုက်အနည်းငယ်ကလွဲပြီး အရာအားလုံးပိတ်ထားသောအခါ မည်သူမျှ မထွက်နိုင်သလို ဒီအက်ပ်လည်း မထွက်နိုင်ပါ။
+- သင့်ကွန်ရက်က ခွင့်ပြုထားတဲ့ ဝဘ်ဆိုက်အနည်းငယ်ကိုပဲ ဖွင့်ပေးရင် ဒီအက်ပ်လည်း မကူညီနိုင်ပါ၊ တခြားအက်ပ်တွေလည်း မကူညီနိုင်ပါ။
 - အခမဲ့ဆာဗာ သို့မဟုတ် ပရောက်စီပိုင်ရှင်က HTTPS မသုံးသော စာမျက်နှာများကို ဖတ်ရှု၊ ပြင်ဆင်နိုင်သည်။
 - VPN နှင့် ပိတ်ဆို့ထားသော ဝဘ်ဆိုက်များဆိုင်ရာ ဥပဒေများသည် နိုင်ငံအလိုက် ကွဲပြားသည်။
 
@@ -94,7 +96,7 @@ Android ဖုန်းတွင်: <b>နောက်ထပ် → အခမ�
 
 - GitHub က ဒီကုဒ်မှ ဖိုင်များကို တည်ဆောက်ပြီး မှတ်တမ်းကို လက်မှတ်ထိုးပေးသည်: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`။
 - Windows၊ macOS နှင့် Linux တွင် အလိုအလျောက်စမ်းသပ်မှု 18 000 ကျော် လုပ်ဆောင်သည်။ [စမ်းသပ်မှုလုပ်ဆောင်ချက်များကို ကြည့်ရန်](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- အားနည်းချက်တစ်ခု တွေ့ပါသလား။ အများမြင်ပြဿနာစာမျက်နှာတွင် မတင်ဘဲ [သီးသန့်အသိပေးရန်](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)။
+- လုံခြုံရေးပြဿနာ တွေ့ပါသလား။ အများမြင် issue မှာ မတင်ဘဲ [သီးသန့်အသိပေးပါ](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)။
 
 အတွင်းတွင် VPN ကို လည်ပတ်ပေးသည့် အရင်းအမြစ်ဖွင့်ထားသော ပရိုဂရမ် [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) ပါပြီးသားဖြစ်သည်။ pip သို့မဟုတ် Docker ဖြင့် တပ်ဆင်ပါက ပထမဆုံးချိတ်ဆက်ချိန်တွင် ၂၀ MB ခန့် ဒေါင်းလုဒ်လုပ်မည်။
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | စနစ် | ဒေါင်းလုဒ်လုပ်ရန် |
 | --- | --- |
 | <b>Android</b> 10 နှင့်အထက် (ARM64၊ ဖုန်းအများစု) | [Workbench VPN (APK) ဒေါင်းလုဒ်လုပ်ရန်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [တပ်ဆင်နည်း အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.my.html) · [တီဗီ၊ ဖုန်းအဟောင်း၊ Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [ကွန်ပျူတာလည်း လိုအပ်သည်: နည်းလမ်းသုံးမျိုး၊ အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <b>iPhone</b> | [ကွန်ပျူတာကနေ: နည်းလမ်းသုံးမျိုး၊ အဆင့်ဆင့်](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | <b>Windows</b> (x64၊ ကွန်ပျူတာအများစု) | [တပ်ဆင်ပရိုဂရမ်](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [တပ်ဆင်စရာမလိုသော ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>, Apple ချစ်ပ် (M1 နှင့် နောက်ပိုင်း) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>, Intel ပရိုဆက်ဆာ | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Linux · `sha256sum 'FILE'`
 
 # လုပ်ဆောင်နိုင်သမျှ
 
-## ရိုးရှင်းသည်
+## အဓိကလုပ်ဆောင်ချက်များ
 
 | လုပ်ဆောင်ချက် | <sub>ကွန်ပျူတာ</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | ခလုတ်တစ်ချက်နှိပ်ပြီး ပိတ်ထားသော ဝဘ်ဆိုက်များကို ဖွင့်ပါ | ✓ | ✓ |
 | အခမဲ့စာရင်းများထဲမှ မည်သည့်နိုင်ငံကိုမဆို ရွေးပါ | ✓ | ✓ |
-| အမြန်နှုန်း၊ လိပ်စာလုံခြုံမှုနှင့် ပေါက်ကြားမှုများကို စစ်ဆေးပါ | ✓ | ✓ |
+| အမြန်နှုန်း၊ ပိတ်ဆို့စာရင်းတွေနဲ့ သင့်လိပ်စာအစစ် ပေါ်မပေါ် စစ်ဆေးပါ | ✓ | ✓ |
 | ကိုယ်ပိုင် ပရောက်စီမှတစ်ဆင့် ချိတ်ဆက်ပါ | ✓ | ✓ |
-| AI ဝန်ဆောင်မှုများ လက်ခံသည့် နည်းလမ်းကို ရှာပါ | ✓ | ✓ |
+| AI ဝန်ဆောင်မှုတွေ လက်ခံတဲ့ လိပ်စာတစ်ခု ရှာပါ | ✓ | ✓ |
 | နိုင်ငံအလိုက် အခမဲ့ ပရောက်စီများကို ရှာပြီး တစ်ခုမှတစ်ဆင့် ချိတ်ဆက်ပါ | ✓ | ✓ |
 | ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့်မဖွင့်ရသည်ကို သိပါ | ✓ | ✓ |
 | ဘဏ်နှင့် အခြားအက်ပ်များကို VPN အပြင်တွင်ထားပါ | ✓ | ✓ |
@@ -162,17 +164,17 @@ Linux · `sha256sum 'FILE'`
 | ဝဘ်ဆိုက်များကို အတုလုပ်သော မသိသူ၏ ဆာဗာကို ဖြတ်တောက်ပါ | ✓ | ✓ |
 | ကြော်ငြာများနှင့် ခြေရာခံမှုများကို ပိတ်ပါ | ✓ | ✓ |
 | ဖုန်းခေါ်ဆိုမှုများနှင့် ဂိမ်းများ ချိတ်ဆက်ရမရ စစ်ဆေးပါ | ✓ | ✓ |
-| ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သည့် ကွန်ရက်များအတွက် ဆာဗာများကို အရန်သိမ်းပါ | ✓ | ✓ |
+| ဝဘ်ဆိုက်အနည်းငယ်ပဲ ဖွင့်တဲ့ ကွန်ရက်တွေအတွက် အလုပ်လုပ်တဲ့ ဆာဗာတွေကို အရန်ထားပါ | ✓ | ✓ |
 | အင်တာနက်မရှိဘဲ အက်ပ်ကို အခြားသူထံ ပေးနိုင်သည် | ✓ | ✓ |
 | ပြန်စတင်ပြီးနောက် ပြန်ချိတ်ဆက်ပါ | ✓ | ✓ |
 | ဂိမ်းစက် သို့မဟုတ် တီဗီကို ချိတ်ဆက်ပါ | ✓ | ✓ |
 | Android TV နှင့် Google TV အတွက် ကျွန်ုပ်တို့၏ အက်ပ် | – | ✓ |
-| ဆာဗာမပါဘဲ Telegram ကို ပြန်သုံးနိုင်သည် | ✓ | – |
+| VPN ဆာဗာမပါဘဲ Telegram ကို ပြန်သုံးပါ | ✓ | – |
 | မသုံးလိုသော နိုင်ငံများကို ဖယ်ထုတ်ပါ | ✓ | – |
-| ကိုယ်ပိုင်ဝဘ်ဆိုက်တွင် ပရောက်စီများကို စစ်ဆေးပါ | ✓ | – |
+| သင်လိုချင်တဲ့ ဝဘ်ဆိုက်ကို ပရောက်စီတွေ ဖွင့်ပေးမပေး စစ်ဆေးပါ | ✓ | – |
 | ပရောက်စီများ၏ အမြန်နှုန်းနှင့် အမည်ပျက်စာရင်းများကို ကြည့်ပါ | ✓ | – |
 
-ဒါတွေအပြင် အခြားလုပ်ဆောင်ချက်တိုင်းအတွက် လမ်းညွှန်တစ်ခုစီရှိသည်:
+လုပ်ဆောင်ချက်တိုင်းအကြောင်း အသေးစိတ်နဲ့ လမ်းညွှန်ကို ကြည့်ပါ:
 
 <details>
 <summary><b>ကွန်ပျူတာတွင် VPN</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>ပရောက်စီများကို အသေးစိတ်စစ်ဆေးခြင်း</b> · <b>7</b></summary>
 
 - [ကိုယ်ပိုင်ပရောက်စီများစွာ](../proxies/own-proxies.md)<sup>EN</sup>. ရောင်းသူပေးထားသော စာရင်းတစ်ခုလုံးကို ကူးထည့်ပါ။ လိပ်စာက မိနစ်အနည်းငယ်တိုင်း ပြောင်းနိုင်ပြီး ဘရောက်ဇာပရိုဖိုင်တစ်ခုစီမှာ ကိုယ်ပိုင်တစ်ခုစီ သုံးနိုင်သည်။
-- [အမည်ဝှက်မှု](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> တွင် ပရောက်စီက သင့်လိပ်စာအစစ်ကို ဝဘ်ဆိုက်ထံ ပေးပို့မပို့ ကြည့်ပါ။
+- [ပရောက်စီက သင့်ကို ဖော်ထုတ်နိုင်သလား](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. <b>Advanced mode</b> မှာ ပရောက်စီက သင့်လိပ်စာကို ဝဘ်ဆိုက်ဆီ ပို့ပေးမပေး ကြည့်ပါ။
 - [လက်မှတ်အတုများ](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. စစ်ဆေးထားသော ဝဘ်ဆိုက်၏ လက်မှတ်ကို အစားထိုးကြောင်း တွေ့ရှိသည့် ပရောက်စီကို ဖယ်ရှားမည်။
 - [မှတ်တမ်း](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. ယခင်စစ်ဆေးမှုများကို သိမ်းထားသဖြင့် ဘယ်ပရောက်စီတွေ ကြာကြာအလုပ်လုပ်သည်ကို မြင်နိုင်သည်။
 - [အချိန်ဇယား](../automation/schedule-cli.md)<sup>EN</sup>. သတ်မှတ်ထားသော အချိန်များတွင် အက်ပ်က ထပ်စစ်မည်။ အိမ်သုံးဆာဗာတွင်လည်း စစ်နိုင်သည်။
@@ -381,7 +383,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub မှ စာရင်းတစ်ခုကို တန်းယူသုံးရုံနဲ့ ဘာလို့မရတာလဲ။</b></summary>
+<summary><b>GitHub က အသင့်စာရင်းအစား အက်ပ်ကို ဘာကြောင့်သုံးသင့်သလဲ။</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies စာမျက်နှာ: လိပ်စာ ၂၀ ခု၊ တစ်ခုစီတွင် နိုင်ငံ၊ အမျိုးအစားနှင့် တုံ့ပြန်မြန်နှုန်းကို ဖော်ပြထားသည်" width="100%"></picture></a><br><sub>နမူနာဒေတာ။</sub></p>
 
@@ -391,8 +393,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>ဘယ်အချိန်</b> | ဖိုင်ပြုလုပ်ခဲ့ချိန်: မိနစ်၊ နာရီ သို့မဟုတ် ရက်အနည်းငယ်အကြာ | <b>Find</b> ကိုနှိပ်ပြီးနောက် ချက်ချင်း |
 | <b>ဘယ်နေရာမှ</b> | စာရင်းဖန်တီးသူ၏ ကွန်ပျူတာမှ | သင့်ကွန်ပျူတာနှင့် ကွန်ရက်မှ |
-| <b>ဘာကိုအခြေခံ၍</b> | ရှိပါက ဖန်တီးသူရွေးထားသည့် ဝဘ်ဆိုက်ကို | သင်ရေးထည့်သည့် ဝဘ်ဆိုက်ကို |
-| <b>တစ်ခု အလုပ်မလုပ်တော့လျှင်</b> | သင့်စခရစ်တွင် အမှားပေါ်မည် | ဂိတ်ဝေးက နောက်တစ်ခုကို ယူသုံးမည် |
+| <b>ဘယ်ဝဘ်ဆိုက်မှာ စစ်ထားသလဲ</b> | ရှိပါက ဖန်တီးသူရွေးထားသည့် ဝဘ်ဆိုက်ကို | သင်ရေးထည့်သည့် ဝဘ်ဆိုက်ကို |
+| <b>ပရောက်စီက တုံ့ပြန်မှုရပ်သွားသည်</b> | သင့်စခရစ်တွင် အမှားပေါ်မည် | အက်ပ်က နောက်တစ်ခုကို အလို အလျောက် ပြောင်းသုံးသည် |
 
 အခမဲ့ ပရောက်စီများစွာသည် မိနစ်ပိုင်းအတွင်း အလုပ်မလုပ်တော့ပါ။ လိုအပ်ခါနီးမှ ရှာပါ။
 
@@ -424,7 +426,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## လိုအပ်ချက်အလိုက် လမ်းညွှန်များ
+## လုပ်ဆောင်စရာအလိုက် လမ်းညွှန်များ
 
 ဘယ်ကစရမလဲ မသိဘူးလား။ [မေးခွန်းလေးခုဖြေပြီး သင့်အတွက် သင့်တော်သောစာမျက်နှာကို ရှာပါ](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -442,7 +444,7 @@ EN ဟု အမှတ်အသားပြုထားသော စာမျက
 
 ## ဘယ်နေရာတွေမှာ အလုပ်လုပ်သလဲ
 
-ဇယားမရှိသေးပါ။ နိုင်ငံတစ်နိုင်ငံတည်းရှိ ကွန်ရက်အမျိုးအစားတစ်ခုတည်းအကြောင်း အဖြေငါးခု လိုအပ်သည်။
+နိုင်ငံတစ်နိုင်ငံတည်းမှာ ကွန်ရက်အမျိုးအစားတစ်ခုတည်းအကြောင်း အဖြေငါးခုရပြီးနောက် ဘယ်နေရာတွေမှာ အလုပ်လုပ်သလဲဆိုတဲ့ ဇယား ဒီမှာပေါ်လာပါမယ်။
 
 [သင့်အတွေ့အကြုံကို ပြောပြရန်](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): မေးခွန်းလေးခု၊ နှစ်မိနစ်။ GitHub တွင် ရေးသားသမျှကို လူတိုင်းမြင်နိုင်သည်။ အဲဒါက သင့်ကို ထိခိုက်စေနိုင်ပါက မရေးပါနှင့်။
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 နှင့် နောက်ပိုင်း၊ ဒေသတွင်းဝဘ်မျက်နှာပြင်နှင့် မူရင်း Android အက်ပ်။ [ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.md#en)<sup>EN</sup> · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
+[ကုဒ်ဖွဲ့စည်းပုံနှင့် စမ်းသပ်ပုံ](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [အစီအစဉ်များ](../development/next.md#en)<sup>EN</sup> · [ပြောင်းလဲမှုမှတ်တမ်း](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

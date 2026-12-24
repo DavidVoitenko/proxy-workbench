@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### Тегін VPN, тегін проксилер және оларды тексеретін тегін іздеу.<br>Бір қолданба, тіркелгі қажет емес.
+### Тегін VPN және тегін проксилер.<br>Бір қолданба оларды тауып, сіз үшін тексереді.
 
-VPN: бір түйме жұмыс істейтін серверді іздеп, сайттар сол арқылы ашылғанда қосады.
+Адамдар тегін серверлер мен проксилерді ашық тізімдерде жариялайды, бірақ олардың көбі ешқашан жауап бермейді. Proxy Workbench оларды компьютеріңізден немесе телефоныңыздан тікелей тексеріп, қазір жұмыс істеп тұрғандарын қалдырады.
 
-Проксилер: қолданба 113 ашық тізімді біледі де, қазір жауап беретін проксилерді ғана қалдырады.
+**Сайт ашылмай тұр ма?** Компьютерде **Connect**, телефонда **Қосылу** түймесін басыңыз. Қолданба беттерді шынымен ашатын серверді тауып, VPN-ді қосады. Ол сервер жауап бермей қалса, қолданба басқа серверге ауысады.
 
-Windows, macOS, Linux және Android. iPhone компьютер арқылы қосылады.
+**Өз бағдарламаңызға немесе скриптіңізге прокси керек пе?** Сайтыңызды енгізіп, **Find** түймесін басыңыз. Сол сайтты ашатын проксилерді аласыз да, бір түймемен көшіресіз.
+
+Windows, macOS, Linux және Android. iPhone компьютер арқылы қосылады. Тіркелгі қажет емес, бастапқы коды ашық.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D0%BD%D2%B1%D1%81%D2%9B%D0%B0&amp;color=0f9d6b" alt="нұсқа" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D0%BF%20%D0%B0%D0%BB%D1%83&amp;color=0f9d6b" alt="жүктеп алу" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="лицензия" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Android үшін жүктеп алу"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Windows үшін жүктеп алу"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Mac файлын таңдау"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Linux үшін жүктеп алу"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="iPhone-ды кезең-кезеңімен қосу"></a>
 
-<sub>Файлдарда әзірге шығарушының қолтаңбасы жоқ: [тексеріп, ашу жолы](#check-the-file).</sub>
+<sub>Windows пен Mac файлға ескерту көрсетуі мүмкін, өйткені әзірге шығарушының қолтаңбасы жоқ: [тексеріп, ашу жолы](#check-the-file).</sub>
 
 [Браузерде байқап көру](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Бұл қауіпсіз бе?](#know) · [Мүмкіндіктері](#everything) · [Нұсқаулықтар](#guides)
 
 </div>
 
-> Неге тегін? Серверлер басқа адамдардікі, жобаның өз серверлері жоқ. Олар арқылы құпиясөз енгізбеңіз және банкке кірмеңіз.
+> **Неге тегін?** Серверлер басқа адамдардікі, жобаның өз серверлері жоқ. Олар арқылы құпиясөз енгізбеңіз және банкке кірмеңіз.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="қазір жұмыс істейтін сервер" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="ел" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="әр 3 сағат сайын тексеріледі" height="20"></a><br>
-<sub>Тексерілген тізім: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html">картасы бар тікелей бет</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">елдер бойынша файлдар</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">серверлер</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">проксилер</a></sub>
+<sub>Немесе әр үш сағат сайын тексерілетін дайын тізімді алыңыз: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.kk.html">картасы бар тікелей бет</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">елдер бойынша файлдар</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">серверлер</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">проксилер</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 <a id="free-proxies"></a>
 
-## Тегін проксилер
+## Өз бағдарламаларыңызға арналған тегін проксилер
 
 1. **Check** бөлімін таңдап, проксилер ашуы керек сайтты жазыңыз немесе өрісті бос қалдырыңыз.
 2. **Find** түймесін басып, алғашқы проксилер шыққанша күтіңіз.
 3. **Copy** түймесін басып, оларды бағдарламаңызға қойыңыз.
 
-20 жұмыс істейтін прокси 4–5 секундта табылды, 3.3.3 нұсқасында бұған 10–31 секунд кететін (үйдегі интернетпен өлшегеніміз).
+Үйдегі интернетпен қолданба 20 жұмыс істейтін проксиді 4–5 секундта тапты (өз өлшеміміз).
 
 Android телефонында: **Тағы → Тегін прокси → Прокси табу**.
 
@@ -69,11 +71,11 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 
 ## Бұл қауіпсіз бе?
 
-| Пай­да­ла­на­ты­ны­ңыз | Сайт­та­ры­ңызды кім көреді | Не үшін |
+| Қосылу тәсілі | Сайт­та­ры­ңызды кім көреді | Қолайлы |
 | --- | --- | --- |
-| **Тегін, басқа біреу­дікі**<br><sub>Тегін</sub> | Иесі, бейтаныс адам | Сайттар мен бейнені тір­кел­гіге кірмей ашу<br>**Болмайды:** құпия­сөз­дер мен банк |
-| **Өз прок­сиі­ңіз**<br><sub>Сатушы қойған баға</sub> | Сатушы және интернет қызметін ұсы­ну­шы­ңыз | Күн­де­лікті қол­да­нуға<br>**Болмайды:** HTTPS-сіз құпия­сөз­дер |
-| **Өз сер­ве­рі­ңіз**<br><sub>Серверді жалға алу ақысы</sub> | Тек хостинг ком­па­ниясы | Пошта мен сайт­тарға кіру, күн­де­лікті қол­да­нуға<br>**Болмайды:** сіл­те­ме­сін бейтаныс адам­дарға беру |
+| **Басқа біреудің тегін сервері немесе проксиі**<br><sub>Тегін</sub> | Иесі, бейтаныс адам | Сайттар мен бейнені тір­кел­гіге кірмей ашу<br>**Болмайды:** құпия­сөз­дер мен банк |
+| **Сатып алған прок­сиі­ңіз**<br><sub>Ақылы, бағасын сатушы қояды</sub> | Сатушы және интернет про­вай­де­рі­ңіз | Күн­де­лікті қол­да­нуға<br>**Болмайды:** шифр­лан­ба­ған сайт­тар­дағы құпия­сөз­дер (HTTPS) |
+| **Жалға алған сер­ве­рі­ңіз**<br><sub>Ақылы, серверді жалға алу ақысы</sub> | Тек сізге серверді жалға беретін компания | Поштаға, сайт­тарға кіруге және күн­де­лікті қол­да­нуға<br>**Болмайды:** оның кілтін бейтаныс адам­дарға беру |
 
 Мекенжайыңыз әрдайым жасырылмайды. Компьютерде **On, without a server** немесе телефонда **Қосулы, серверсіз** деп тұрса, сайттар нақты мекенжайыңызды көреді. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Мекенжайымды әрдайым жасыру) параметрі бұған жол бермейді. [Кім нені көретінін толық білу](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +83,7 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 <summary><b>Тағы нені білу керек</b></summary>
 
 - Барлық желіде бірдей жұмыс істейтін тәсіл жоқ. Қолданба бірнешеуін байқап көреді, бірақ кейде ешқайсысы көмектеспейді.
-- Сізге бірнеше сайттан басқасының бәрі жабық болса, ешкім сыртқа шыға алмайды, бұл қолданба да.
+- Желіде тек бірнеше рұқсат етілген сайт ашылса, қолданба да, басқа ешбір қолданба да көмектеспеуі мүмкін.
 - Тегін сервердің не проксидің иесі HTTPS қолданбайтын беттерді оқып, өзгерте алады.
 - VPN мен бұғатталған сайттарға қатысты заңдар әр елде әртүрлі.
 
@@ -94,7 +96,7 @@ Android телефонында: **Тағы → Тегін прокси → Пр�
 
 - GitHub файлдарды осы кодтан құрастырып, соны растайтын жазбаға қол қояды: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Windows, macOS және Linux жүйелерінде 18 000-тен астам автоматты сынақ орындалады. [Нәтижелерін көру](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Әлсіз тұсын таптыңыз ба? Ашық мәселе ретінде емес, [жеке хабарлаңыз](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
+- Қауіпсіздік мәселесін байқадыңыз ба? Оны ашық талқылауға жазбай, [жеке хабарлаңыз](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new).
 
 Ішінде VPN-ді жүргізетін ашық бастапқы коды бар [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo) тұр. pip арқылы орнатқанда немесе Docker қолданғанда ол алғашқы қосылым кезінде жүктеледі, шамамен 20 МБ.
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | Жүйе | Жүктеп алу |
 | --- | --- |
 | **Android** 10 не жаңасы (ARM64, теле­фон­дар­дың көбі) | [Work­bench VPN жүктеп алу (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Кезең-кезе­ңі­мен орнату жолы](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.kk.html) · [Теле­ди­дар, ескі телефон, Chro­me­book](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Комп­ью­тер де керек: үш жол, кезең-кезе­ңі­мен](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| **iPhone** | [Комп­ью­тер арқылы: үш тәсіл, қадам-қада­мы­мен](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | **Windows** (x64, кез келген дерлік комп­ью­тер) | [Орнатқыш](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Орна­ту­сыз ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple чипі (M1 және жаңасы) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, Intel про­цес­соры | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Linux · `sha256sum 'FILE'`
 
 # Қолданба не істей алады
 
-## Оңай
+## Негізгі мүмкіндіктер
 
 | Мүм­кін­дік | <sub>Комп­ью­тер</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | Бұғат­тал­ған сайт­тарды бір түймемен ашу | ✓ | ✓ |
 | Тегін тізім­дер­ден кез келген елді таңдау | ✓ | ✓ |
-| Жыл­дам­дықты, мекен­жай­дың таза­лы­ғын және дерек сыртқа шығуын тексеру | ✓ | ✓ |
+| Жыл­дам­дықты, бұғаттау тізім­де­рін және нақты мекен­жа­йы­ңыз көрі­не­тін-көрін­бей­ті­нін тексеру | ✓ | ✓ |
 | Өз прок­сиі­ңіз арқылы қосылу | ✓ | ✓ |
-| ЖИ қыз­мет­тері қабыл­дай­тын жолды табу | ✓ | ✓ |
+| ЖИ қыз­мет­тері қабыл­дай­тын мекенжай табу | ✓ | ✓ |
 | Тегін прок­си­лерді ел бойынша тауып, біреуі арқылы қосылу | ✓ | ✓ |
 | Сайт неге ашыл­май­ты­нын білу | ✓ | ✓ |
 | Банк пен басқа қол­дан­ба­ларды VPN-нен тыс қалдыру | ✓ | ✓ |
@@ -162,17 +164,17 @@ Linux · `sha256sum 'FILE'`
 | Сайт­тарды қолдан жасайтын бейтаныс адамның серверін ажырату | ✓ | ✓ |
 | Жарнама мен бақы­ла­ғыш­тарды бұғаттау | ✓ | ✓ |
 | Қоңы­рау­лар мен ойын­дар­дың өтетін-өтпей­ті­нін білу | ✓ | ✓ |
-| Тек рұқсат етілген сайттар ашылатын желі­лерге сервер қорын сақтау | ✓ | ✓ |
+| Сайт аз ашылатын желі­лерге жұмыс істейтін сер­вер­лерді қорда ұстау | ✓ | ✓ |
 | Интер­нет­сіз қол­дан­баны басқаға беру | ✓ | ✓ |
 | Қайта іске қосыл­ған­нан кейін қайта қосылу | ✓ | ✓ |
 | Ойын консолін немесе теле­ди­дарды қосу | ✓ | ✓ |
 | Android TV мен Google TV-ге арналған қол­дан­ба­мыз | – | ✓ |
-| Telegram-ды сер­вер­сіз қайта қосу | ✓ | – |
+| Telegram-ды VPN сер­ве­рін­сіз қайта қосу | ✓ | – |
 | Қажет емес елдерді алып тастау | ✓ | – |
-| Өз сай­ты­ңызда прок­си­лерді тексеру | ✓ | – |
+| Прок­си­лер керекті сай­ты­ңызды аша ма, соны тексеру | ✓ | – |
 | Прокси жыл­дам­дығы мен қара тізім­дерді көру | ✓ | – |
 
-Осы және басқа мүмкіндіктер, әрқайсысына жеке нұсқаулық бар:
+Әр мүмкіндік туралы толық мәлімет пен нұсқаулық:
 
 <details>
 <summary><b>Компьютердегі VPN</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>Прокси тексеруі туралы толық мәлімет</b> · <b>7</b></summary>
 
 - [Өз проксилеріңіз көп болса](../proxies/own-proxies.md)<sup>EN</sup>. Сатушы берген тізімді түгел қойыңыз. Мекенжай бірнеше минут сайын өзгеруі мүмкін, ал әр браузер профиліне жеке прокси тағайындауға болады.
-- [Анонимдік](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** режимінде прокси өз мекенжайыңызды сайтқа беретін-бермейтінін көріңіз.
+- [Прокси мекенжайыңызды жария ете ме](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. **Advanced mode** режимінде прокси өз мекенжайыңызды сайтқа жіберетінін көріңіз.
 - [Жалған сертификаттар](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Тексеріліп жатқан сайттың сертификатын ауыстырғаны анықталған прокси тізімнен алынады.
 - [Тарих](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Бұрынғы тексерулер сақталады, сонда қай проксилер ұзақ жұмыс істейтінін көресіз.
 - [Кесте](../automation/schedule-cli.md)<sup>EN</sup>. Қолданба өзіңіз белгілеген уақытта, үй серверінде де, қайта тексереді.
@@ -381,7 +383,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>GitHub-тан дайын тізімді ала салуға неге болмайды?</b></summary>
+<summary><b>GitHub-та дайын тізім тұрса, қолданба не үшін керек?</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Proxies беті: жиырма мекенжай, әрқайсысының елі, түрі және жауап беру жылдамдығы көрсетілген" width="100%"></picture></a><br><sub>Мысал деректері.</sub></p>
 
@@ -391,8 +393,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | **Қашан** | Файл жасал­ғанда: бірнеше минут, сағат не күн бұрын | Қазір, **Find** түймесін бас­қан­нан кейін |
 | **Қайдан** | Тізімді жасаған адамның комп­ью­те­рі­нен | Комп­ью­те­рі­ңіз бен желі­ңіз­ден |
-| **Нені тек­се­реді** | Автор таңдаған сайтты, егер таңдаса | Өзіңіз жазған сайтты |
-| **Біреуі істемей қалса** | Скрип­ті­ңіз қате береді | Шлюз келе­сі­сін алады |
+| **Қай сайтта тек­се­ріл­гені** | Автор таңдаған сайтты, егер таңдаса | Өзіңіз жазған сайтты |
+| **Прокси жауап бермей қалса** | Скрип­ті­ңіз қате береді | Қолданба келе­сі­сін өзі таңдайды |
 
 Көп тегін прокси бірнеше минутта істемей қалады. Қажет болардың алдында іздеңіз.
 
@@ -424,7 +426,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## Мақсатыңызға сай нұсқаулықтар
+## Мақсатқа сай нұсқаулықтар
 
 Неден бастарыңызды білмей тұрсыз ба? [Төрт сұрақ сізді керекті бетке бағыттайды](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -442,7 +444,7 @@ EN белгісі бар беттер ағылшын тілінде.
 
 ## Қай жерде жұмыс істейді
 
-Кесте әзірге жоқ: бір елдегі бір желі түрі туралы бес жауап керек.
+Бір елдегі бір желі түрі туралы бес жауап жиналған соң, мұнда қолданба жұмыс істейтін орындар кестесі шығады.
 
 [Өз нәтижеңізді айтыңыз](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): төрт сұрақ, екі минут. GitHub-та жазғаныңыздың бәрі көпшілікке ашық. Бұл сізге зиян келтіруі мүмкін болса, жазбаңыз.
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 және одан кейінгі нұсқалар, жергілікті веб-интерфейс және Android-қа арналған төл қолданба. [Кодтың құрылымы мен сынақтары](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Жоспарлар](../development/next.md#en)<sup>EN</sup> · [Өзгерістер тарихы](../../CHANGELOG.md)
+[Кодтың құрылымы мен сынақтары](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Жоспарлар](../development/next.md#en)<sup>EN</sup> · [Өзгерістер тарихы](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

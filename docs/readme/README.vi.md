@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### VPN miễn phí, proxy miễn phí và công cụ miễn phí để tìm proxy còn hoạt động.<br>Một ứng dụng, không cần tài khoản.
+### VPN miễn phí và proxy miễn phí.<br>Ứng dụng tự tìm và kiểm tra chúng.
 
-VPN: chỉ cần chạm một nút để tìm máy chủ đang hoạt động; ứng dụng kết nối khi các trang web mở được qua máy chủ đó.
+Mọi người đăng máy chủ và proxy miễn phí lên các danh sách công khai, nhưng phần lớn không phản hồi. Proxy Workbench kiểm tra ngay trên máy tính hoặc điện thoại của bạn và chỉ giữ lại những máy chủ, proxy còn hoạt động.
 
-Proxy: ứng dụng biết 113 danh sách công khai và chỉ giữ lại những proxy còn phản hồi.
+**Trang web không mở được?** Nhấn **Connect** trên máy tính hoặc **Kết nối** trên điện thoại. Ứng dụng tìm máy chủ thực sự mở được trang web rồi bật VPN. Nếu máy chủ đó ngừng phản hồi, ứng dụng sẽ chuyển sang máy chủ khác.
 
-Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
+**Cần proxy cho chương trình hoặc tập lệnh của bạn?** Nhập trang web rồi nhấn **Find**. Bạn sẽ nhận được các proxy mở được trang đó và có thể sao chép chỉ bằng một nút.
+
+Windows, macOS, Linux và Android. iPhone kết nối qua máy tính. Không cần tài khoản, mã nguồn mở.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=phi%C3%AAn%20b%E1%BA%A3n&amp;color=0f9d6b" alt="phiên bản" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=l%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&amp;color=0f9d6b" alt="lượt tải" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=gi%E1%BA%A5y%20ph%C3%A9p&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="giấy phép" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Tải xuống cho Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Tải xuống cho Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Chọn tệp cho Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Tải xuống cho Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Kết nối iPhone theo từng bước"></a>
 
-<sub>Các tệp chưa có chữ ký của nhà phát hành: [cách kiểm tra và mở tệp](#check-the-file).</sub>
+<sub>Windows và Mac có thể cảnh báo về tệp vì tệp chưa có chữ ký của nhà phát hành: [cách kiểm tra và mở tệp](#check-the-file).</sub>
 
 [Dùng thử trên trình duyệt](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=vi) · [Có an toàn không?](#know) · [Tất cả tính năng](#everything) · [Hướng dẫn](#guides)
 
 </div>
 
-> Vì sao miễn phí? Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc mở trang ngân hàng qua các máy chủ này.
+> **Vì sao miễn phí?** Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc truy cập ngân hàng qua các máy chủ này.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="máy chủ đang hoạt động" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="quốc gia" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="kiểm tra mỗi 3 giờ" height="20"></a><br>
-<sub>Danh sách đã kiểm tra: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html">trang trực tiếp có bản đồ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">tệp theo quốc gia</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">máy chủ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
+<sub>Hoặc dùng danh sách có sẵn, được kiểm tra ba giờ một lần: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.vi.html">trang trực tiếp có bản đồ</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">tệp theo quốc gia</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">máy chủ</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
 
 <a id="free-proxies"></a>
 
-## Proxy miễn phí
+## Proxy miễn phí cho chương trình của bạn
 
 1. Chọn **Check** rồi nhập trang web mà proxy cần mở, hoặc để trống ô này.
 2. Nhấn **Find** và đợi các proxy đầu tiên xuất hiện.
 3. Nhấn **Copy** rồi dán proxy vào ứng dụng của bạn.
 
-Tìm được 20 proxy đang hoạt động trong 4 đến 5 giây; phiên bản 3.3.3 mất 10 đến 31 giây (đo trên kết nối tại nhà).
+Với kết nối mạng tại nhà, ứng dụng tìm được 20 proxy hoạt động trong 4 đến 5 giây (đo thực tế).
 
 Trên điện thoại Android: **Thêm → Proxy miễn phí → Tìm proxy**.
 
@@ -69,11 +71,11 @@ Trên điện thoại Android: **Thêm → Proxy miễn phí → Tìm proxy**.
 
 ## Có an toàn không?
 
-| Bạn dùng | Ai thấy các trang web bạn mở | Dùng khi nào |
+| Cách kết nối | Ai thấy các trang web bạn mở | Phù hợp để |
 | --- | --- | --- |
-| **Miễn phí, của người khác**<br><sub>Miễn phí</sub> | Chủ sở hữu, một người lạ | Trang web và video không cần đăng nhập<br>**Không bao giờ:** mật khẩu và ngân hàng |
-| **Proxy của bạn**<br><sub>Giá người bán đưa ra</sub> | Người bán và nhà mạng của bạn | Hằng ngày<br>**Không bao giờ:** mật khẩu khi không có HTTPS |
-| **Máy chủ của bạn**<br><sub>Tiền thuê máy chủ</sub> | Chỉ công ty lưu trữ | Thư điện tử và tài khoản, hằng ngày<br>**Không bao giờ:** chia sẻ liên kết với người lạ |
+| **Máy chủ hoặc proxy miễn phí của người lạ**<br><sub>Miễn phí</sub> | Chủ sở hữu, một người lạ | Trang web và video không cần đăng nhập<br>**Không bao giờ:** mật khẩu và ngân hàng |
+| **Proxy bạn mua**<br><sub>Có phí, người bán đặt giá</sub> | Người bán và nhà mạng của bạn | Dùng hằng ngày<br>**Không bao giờ:** mật khẩu trên trang web không mã hóa (HTTPS) |
+| **Máy chủ bạn thuê**<br><sub>Có phí thuê máy chủ</sub> | Chỉ công ty cho bạn thuê máy chủ | Email, đăng nhập trang web, dùng hằng ngày<br>**Không bao giờ:** đưa khóa truy cập cho người lạ |
 
 Địa chỉ của bạn không phải lúc nào cũng được ẩn. Nếu máy tính hiển thị **On, without a server** hoặc điện thoại hiển thị **Đang bật, không dùng máy chủ**, các trang web sẽ thấy địa chỉ thật của bạn. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Luôn ẩn địa chỉ của tôi) sẽ ngăn việc đó. [Xem đầy đủ ai thấy thông tin gì](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -81,7 +83,7 @@ Trên điện thoại Android: **Thêm → Proxy miễn phí → Tìm proxy**.
 <summary><b>Những điều khác cần biết</b></summary>
 
 - Không có cách nào dùng được trên mọi mạng. Ứng dụng thử vài cách, đôi khi không cách nào có tác dụng.
-- Nếu mạng chặn tất cả trừ vài trang web, không ai truy cập được, kể cả ứng dụng này.
+- Nếu mạng của bạn chỉ mở được vài trang web được phép, ứng dụng có thể không giúp được. Các ứng dụng khác cũng vậy.
 - Chủ sở hữu máy chủ hoặc proxy miễn phí có thể đọc và sửa các trang không dùng HTTPS.
 - Luật về VPN và trang web bị chặn khác nhau giữa các quốc gia.
 
@@ -94,7 +96,7 @@ Không cần tài khoản, không thu thập thống kê sử dụng hay báo c�
 
 - GitHub tạo các tệp từ mã nguồn này và ký xác nhận: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Hơn 18 000 bài kiểm tra tự động chạy trên Windows, macOS và Linux. [Xem các lần chạy](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Phát hiện lỗ hổng? Hãy [báo riêng](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), đừng đăng trong vấn đề công khai.
+- Phát hiện vấn đề bảo mật? Hãy báo [riêng tư](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), đừng đăng trong vấn đề công khai.
 
 Có sẵn [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), chương trình mã nguồn mở giúp VPN hoạt động. Khi cài bằng pip hoặc Docker, chương trình sẽ được tải xuống lúc kết nối lần đầu, dung lượng khoảng 20 MB.
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | Hệ thống | Tải xuống |
 | --- | --- |
 | **Android** 10 trở lên (ARM64, hầu hết điện thoại) | [Tải Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Cách cài đặt theo từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.vi.html) · [TV, điện thoại đời cũ, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Bạn cũng cần máy tính: 3 cách, hướng dẫn từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| **iPhone** | [Dùng máy tính: ba cách, hướng dẫn từng bước](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | **Windows** (x64, hầu hết máy tính) | [Trình cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Tệp ZIP dùng không cần cài đặt](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, chip Apple (M1 trở lên) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, bộ xử lý Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, �
 
 # Tất cả tính năng
 
-## Đơn giản
+## Tính năng chính
 
 | Tính năng | <sub>Máy tính</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | Mở trang web bị chặn bằng một nút | ✓ | ✓ |
 | Chọn quốc gia bất kỳ trong các danh sách miễn phí | ✓ | ✓ |
-| Kiểm tra tốc độ, độ sạch của địa chỉ và rò rỉ | ✓ | ✓ |
+| Kiểm tra tốc độ, danh sách chặn và xem địa chỉ thật của bạn có bị lộ không | ✓ | ✓ |
 | Kết nối qua proxy riêng của bạn | ✓ | ✓ |
-| Tìm cách kết nối được các dịch vụ AI chấp nhận | ✓ | ✓ |
+| Tìm địa chỉ được các dịch vụ AI chấp nhận | ✓ | ✓ |
 | Tìm proxy miễn phí theo quốc gia rồi kết nối qua proxy | ✓ | ✓ |
 | Tìm hiểu vì sao một trang web không mở được | ✓ | ✓ |
 | Không cho ngân hàng và ứng dụng khác dùng VPN | ✓ | ✓ |
@@ -162,17 +164,17 @@ Có người hỏi xin ứng dụng? Hãy gửi liên kết đến trang này, �
 | Ngắt kết nối khỏi máy chủ lạ giả mạo trang web | ✓ | ✓ |
 | Chặn quảng cáo và công cụ theo dõi | ✓ | ✓ |
 | Kiểm tra cuộc gọi và trò chơi có hoạt động không | ✓ | ✓ |
-| Lưu máy chủ dự phòng cho mạng chỉ mở được các trang web được phép | ✓ | ✓ |
+| Dự phòng các máy chủ hoạt động cho mạng chỉ mở được ít trang web | ✓ | ✓ |
 | Chia sẻ ứng dụng khi không có Internet | ✓ | ✓ |
 | Kết nối lại sau khi khởi động lại | ✓ | ✓ |
 | Kết nối máy chơi game hoặc TV | ✓ | ✓ |
 | Ứng dụng của chúng tôi trên Android TV và Google TV | – | ✓ |
-| Dùng lại Telegram mà không cần máy chủ | ✓ | – |
+| Dùng lại Telegram mà không cần máy chủ VPN | ✓ | – |
 | Loại trừ các quốc gia bạn không muốn dùng | ✓ | – |
-| Kiểm tra proxy trên trang web của bạn | ✓ | – |
+| Kiểm tra proxy có mở được trang web bạn cần không | ✓ | – |
 | Xem tốc độ proxy và danh sách đen | ✓ | – |
 
-Có các tính năng này và hơn thế nữa, mỗi tính năng đều có hướng dẫn:
+Xem chi tiết từng tính năng kèm hướng dẫn:
 
 <details>
 <summary><b>VPN trên máy tính</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 <summary><b>Kiểm tra proxy chi tiết</b> · <b>7</b></summary>
 
 - [Nhiều proxy của bạn](../proxies/own-proxies.md)<sup>EN</sup>. Dán toàn bộ danh sách từ nhà cung cấp. Địa chỉ có thể đổi sau vài phút, và mỗi hồ sơ trình duyệt có thể dùng một proxy riêng.
-- [Ẩn danh](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Trong **Advanced mode**, xem proxy có gửi địa chỉ của bạn cho trang web hay không.
+- [Proxy có làm lộ bạn không](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Trong **Advanced mode**, xem proxy có gửi địa chỉ thật của bạn cho trang web hay không.
 - [Chứng chỉ giả](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. Proxy nào bị phát hiện thay chứng chỉ của trang web đang kiểm tra sẽ bị loại.
 - [Lịch sử](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. Các lần kiểm tra trước vẫn được lưu để bạn biết proxy nào hoạt động lâu.
 - [Lịch kiểm tra](../automation/schedule-cli.md)<sup>EN</sup>. Ứng dụng kiểm tra lại vào thời điểm bạn đặt, kể cả trên máy chủ ở nhà.
@@ -381,7 +383,7 @@ Bạn chưa cần đến phần này để bắt đầu.
 </details>
 
 <details>
-<summary><b>Sao không lấy danh sách có sẵn trên GitHub?</b></summary>
+<summary><b>Vì sao nên dùng ứng dụng thay vì danh sách có sẵn trên GitHub?</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="Trang Proxies: hai mươi địa chỉ, mỗi địa chỉ có quốc gia, loại proxy và thời gian phản hồi" width="100%"></picture></a><br><sub>Dữ liệu mẫu.</sub></p>
 
@@ -391,8 +393,8 @@ Bạn chưa cần đến phần này để bắt đầu.
 | --- | --- | --- |
 | **Thời điểm** | Khi tệp được tạo: cách đây vài phút, vài giờ hoặc vài ngày | Ngay lúc bạn nhấn **Find** |
 | **Kiểm tra từ đâu** | Máy tính của người tạo danh sách | Máy tính và mạng của bạn |
-| **Kiểm tra bằng gì** | Trang web do tác giả chọn, nếu có | Trang web bạn nhập |
-| **Khi proxy ngừng hoạt động** | Tập lệnh của bạn báo lỗi | Cổng chuyển sang proxy tiếp theo |
+| **Được kiểm tra trên trang web nào** | Trang web do tác giả chọn, nếu có | Trang web bạn nhập |
+| **Proxy ngừng phản hồi** | Tập lệnh của bạn báo lỗi | Ứng dụng tự chuyển sang proxy tiếp theo |
 
 Nhiều proxy miễn phí ngừng hoạt động chỉ sau vài phút. Hãy tìm ngay trước khi cần dùng.
 
@@ -442,7 +444,7 @@ Các trang có nhãn EN được viết bằng tiếng Anh.
 
 ## Nơi ứng dụng hoạt động
 
-Chưa có bảng: cần năm câu trả lời về cùng loại mạng ở một quốc gia.
+Bảng nơi ứng dụng hoạt động sẽ xuất hiện sau khi có năm câu trả lời về cùng một loại mạng ở một quốc gia.
 
 [Cho chúng tôi biết về mạng của bạn](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): bốn câu hỏi, hai phút. Nội dung bạn viết trên GitHub được công khai. Nếu điều đó có thể gây hại cho bạn, đừng viết.
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 trở lên, giao diện web cục bộ và ứng dụng Android gốc. [Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.md#en)<sup>EN</sup> · [Nhật ký thay đổi](../../CHANGELOG.md)
+[Cấu trúc mã nguồn và cách kiểm tra](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Kế hoạch](../development/next.md#en)<sup>EN</sup> · [Nhật ký thay đổi](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

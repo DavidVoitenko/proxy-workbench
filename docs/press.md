@@ -6,13 +6,13 @@ Facts, verified numbers, images, licensing, and contact details for writers, blo
 
 ## One-line description
 
-Proxy Workbench is a free, open-source app that opens blocked sites with one button and checks free HTTP and SOCKS5 proxies against any site you choose.
+Proxy Workbench is a free, open-source app that finds free VPN servers and free proxies in public lists, tests them from your own device and keeps the ones that work.
 
 ## Three-line description
 
-Proxy Workbench runs on Windows, macOS, Linux, and Android (with three computer-assisted ways for iPhone), with no account and no usage statistics.
-On a computer or phone it checks servers locally before connecting, and supports your own proxies and server links alongside optional public lists.
-Every three hours a GitHub Actions workflow probes open server and proxy lists and publishes the working subset with real exit countries to the `servers` branch.
+People post free servers and proxies in public lists, but most of them never answer. Proxy Workbench tests them from your own computer or phone and keeps the ones that work now.
+Someone who needs a blocked site presses one button and gets a VPN. Someone who needs proxies for a program types a site and copies the proxies that open it. Your own servers and proxies work too.
+It runs on Windows, macOS, Linux and Android, an iPhone connects through a computer. There is no account and no usage statistics, and the code is open.
 
 ## Key facts
 

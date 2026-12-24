@@ -7,7 +7,7 @@ name = "proxy-workbench"
 # Must equal proxy_workbench.base.branding.PRODUCT_VERSION: the binary advertised one
 # number and the wheel another.
 version = "4.1.0"
-description = "Free VPN and free proxies in one app, open source: one button opens blocked sites without an account, and a search finds, checks and serves working HTTP and SOCKS proxies. Desktop, command line, API, MCP"
+description = "Free VPN and free proxies in one open-source app: it finds servers and proxies in public lists, tests them from your own device and keeps the ones that work now. Desktop, command line, API, MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }

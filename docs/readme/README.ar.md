@@ -10,13 +10,15 @@
 
 # Proxy Workbench
 
-### VPN مجاني، وبروكسيات مجانية، وبحث مجاني يتحقق منها.<br>تطبيق واحد، بلا حساب.
+### VPN مجاني وبروكسيات مجانية.<br>تطبيق واحد يعثر عليها ويتحقق منها لك.
 
-VPN: زر واحد يبحث عن خادم يعمل ويتصل به لفتح الصفحات من خلاله.
+ينشر الناس خوادم وبروكسيات مجانية في قوائم عامة، لكن معظمها لا يستجيب. يختبرها Proxy Workbench مباشرة من الكمبيوتر أو الهاتف، ويُبقي على ما يعمل منها الآن.
 
-البروكسيات: يعرف التطبيق 113 قائمة عامة، ولا يحتفظ إلا بالبروكسيات التي تستجيب الآن.
+<b>موقع لا يفتح؟</b> اضغط <b>Connect</b> على الكمبيوتر أو <b>اتصال</b> على الهاتف. يعثر التطبيق على خادم يفتح الصفحات فعلًا ويشغّل VPN. وإذا توقف الخادم عن الاستجابة، ينتقل التطبيق إلى خادم آخر.
 
-Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
+<b>هل تحتاج إلى بروكسيات لبرنامجك أو للسكربت؟</b> اكتب عنوان الموقع واضغط <b>Find</b>. ستحصل على البروكسيات التي تفتحه، ويمكنك نسخها بضغطة واحدة.
+
+Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر. بلا حساب، والمصدر مفتوح.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%D8%A7%D9%84%D8%A5%D8%B5%D8%AF%D8%A7%D8%B1&amp;color=0f9d6b" alt="الإصدار" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%D8%A7%D9%84%D8%AA%D9%86%D8%B2%D9%8A%D9%84%D8%A7%D8%AA&amp;color=0f9d6b" alt="التنزيلات" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%D8%A7%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="الترخيص" height="20"></a>
 
@@ -26,18 +28,18 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="تنزيل لـ Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="تنزيل لـ Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="اختر ملف Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="تنزيل لـ Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html"><img src="../assets/buttons/iphone.svg" height="44" alt="وصّل iPhone خطوة بخطوة"></a>
 
-<sub>لا تحمل الملفات توقيع الناشر بعد: [كيفية التحقق منها وفتحها](#check-the-file).</sub>
+<sub>قد يحذّرك Windows وMac من الملف، إذ لا يحمل توقيع الناشر بعد: [كيفية التحقق منه وفتحه](#check-the-file).</sub>
 
 [جرّبه في المتصفح](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=ar) · [هل هو آمن؟](#know) · [كل ما يمكنه فعله](#everything) · [الأدلة](#guides)
 
 </div>
 
-> لماذا هو مجاني؟ الخوادم ملك لأشخاص آخرين، فالمشروع لا يملك خوادم. لا تُدخل كلمات مرورك ولا تفتح حسابك المصرفي من خلالها.
+> <b>لماذا هو مجاني؟</b> الخوادم لأشخاص لا تعرفهم، والمشروع لا يملك أيًّا منها. لذلك لا تُدخل كلمات مرورك ولا تفتح حسابك المصرفي من خلالها.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="خادمًا يعمل الآن" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="بلدًا" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="يتم التحقق كل 3 ساعات" height="20"></a><br>
-<sub>القائمة التي تم التحقق منها: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html">صفحة مباشرة مع خريطة</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">الملفات حسب البلد</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">الخوادم</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">البروكسيات</a></sub>
+<sub>أو استخدم قائمة جاهزة يتم التحقق منها كل ثلاث ساعات: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.ar.html">صفحة مباشرة مع خريطة</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">الملفات حسب البلد</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">الخوادم</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">البروكسيات</a></sub>
 
 </div>
 
@@ -55,13 +57,13 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
 
 <a id="free-proxies"></a>
 
-## بروكسيات مجانية
+## بروكسيات مجانية لبرامجك
 
 1. اختر <b>Check</b> واكتب الموقع الذي تريد أن تفتحه البروكسيات، أو اترك الحقل فارغًا.
 2. اضغط <b>Find</b> وانتظر حتى تظهر أولى النتائج.
 3. اضغط <b>Copy</b> والصقها في برنامجك.
 
-عُثر على 20 بروكسيًا يعمل خلال 4 إلى 5 ثوانٍ، بينما استغرق ذلك من 10 إلى 31 ثانية في الإصدار 3.3.3 (قياسنا على اتصال منزلي).
+على اتصال منزلي، عثر التطبيق على 20 بروكسيًا يعمل خلال 4 إلى 5 ثوانٍ (بحسب قياسنا).
 
 على هاتف Android: <b>المزيد → بروكسيات مجانية → ابحث عن بروكسيات</b>.
 
@@ -71,11 +73,11 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
 
 ## هل هو آمن؟
 
-| ما الذي تستخدمه | من يرى المواقع التي تزورها | مناسب لـ |
+| طريقة الاتصال | من يرى المواقع التي تزورها | مناسب لـ |
 | --- | --- | --- |
-| <b>مجاني، يملكه شخص آخر</b><br><sub>مجاني</sub> | مالكه، وهو شخص لا تعرفه | المواقع والفيديو من دون تسجيل الدخول<br><b>لا يصلح لـ:</b> كلمات المرور والخدمات المصرفية |
-| <b>بروكسيك</b><br><sub>سعر البائع</sub> | البائع ومزوّد الإنترنت | للاستخدام اليومي<br><b>لا يصلح لـ:</b> كلمات المرور من دون HTTPS |
-| <b>خادمك</b><br><sub>إيجار الخادم</sub> | شركة الاستضافة فقط | البريد والحسابات، كل يوم<br><b>لا يصلح لـ:</b> مشاركة رابطه مع الغرباء |
+| <b>خادم أو بروكسي مجاني لشخص آخر</b><br><sub>مجاني</sub> | مالكه، شخص لا تعرفه | المواقع والفيديو من دون تسجيل الدخول<br><b>لا يصلح لـ:</b> كلمات المرور والخدمات المصرفية |
+| <b>بروكسي اشتريته</b><br><sub>مدفوع، والبائع يحدد السعر</sub> | البائع ومزوّد الإنترنت لديك | الاستخدام اليومي<br><b>لا يصلح لـ:</b> كلمات المرور على المواقع غير المشفرة (HTTPS) |
+| <b>خادم تستأجره</b><br><sub>مدفوع، مقابل استئجار الخادم</sub> | الشركة التي تستأجره لك فقط | البريد وتسجيل الدخول إلى المواقع والاستخدام اليومي<br><b>لا يصلح لـ:</b> إعطاء مفتاحه لأشخاص لا تعرفهم |
 
 لا يكون عنوانك مخفيًا دائمًا. إذا ظهرت على شاشة الكمبيوتر عبارة <b>On, without a server</b>، أو على الهاتف <b>يعمل بلا خادم</b>، فسترى المواقع عنوانك الحقيقي. يمنع ذلك خيار [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (إخفاء عنواني دائمًا). [اعرف بالتفصيل من يرى ماذا](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -83,7 +85,7 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
 <summary><b>معلومات أخرى</b></summary>
 
 - لا تعمل أي طريقة على كل الشبكات. يجرب التطبيق عدة طرق، وقد لا تنجح أي منها أحيانًا.
-- إذا لم يُتح لك سوى بضعة مواقع، فلن يتمكن أحد من الوصول إلى غيرها، وكذلك التطبيق.
+- إذا كانت شبكتك لا تفتح إلا بضعة مواقع مسموح بها، فقد لا يساعدك التطبيق، وكذلك أي تطبيق آخر.
 - يمكن لمالك خادم مجاني أو بروكسي مجاني قراءة الصفحات التي لا تستخدم HTTPS وتغييرها.
 - تختلف قوانين VPN والمواقع المحجوبة من بلد إلى آخر.
 
@@ -96,7 +98,7 @@ Windows وmacOS وLinux وAndroid. يتصل iPhone عبر الكمبيوتر.
 
 - ينشئ GitHub الملفات من هذا الكود ويوقّع سجلًا بذلك: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - تُشغّل أكثر من 18 000 اختبارات آلية على Windows وmacOS وLinux. [اطّلع على عمليات التشغيل](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- هل وجدت ثغرة؟ أبلغنا بها [بشكل خاص](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)، لا في بلاغ علني.
+- هل وجدت مشكلة أمنية؟ أبلغنا بها [بشكل خاص](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)، لا في بلاغ علني.
 
 يتضمن [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo)، وهو برنامج مفتوح المصدر يتولى تشغيل VPN. عند التثبيت باستخدام pip أو Docker، يُنزّل عند أول اتصال، وحجمه نحو 20 ميغابايت.
 
@@ -132,7 +134,7 @@ Linux · `sha256sum 'FILE'`
 | النظام | تنزيل |
 | --- | --- |
 | <b>Android</b> 10 أو أحدث (ARM64، معظم الهواتف) | [تنزيل Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [طريقة التثبيت خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ar.html) · [التلفاز، هاتف قديم، Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [تحتاج أيضًا إلى كمبيوتر: ثلاث طرق خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
+| <b>iPhone</b> | [باستخدام الكمبيوتر: ثلاث طرق خطوة بخطوة](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.html) |
 | <b>Windows</b> (x64، معظم أجهزة الكمبيوتر) | [أداة التثبيت](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ملف ZIP محمول](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>، شريحة Apple (M1 والأحدث) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>، معالج Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -155,15 +157,15 @@ Linux · `sha256sum 'FILE'`
 
 # كل ما يقدمه التطبيق
 
-## بسهولة
+## الميزات الرئيسية
 
 | الميزة | <sub>الكمبيوتر</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | افتح المواقع المحجوبة بزر واحد | ✓ | ✓ |
 | اختر أي بلد من القوائم المجانية | ✓ | ✓ |
-| تحقق من السرعة ونظافة العنوان والتسريبات | ✓ | ✓ |
+| تحقق من السرعة وقوائم الحظر وما إذا كان عنوانك الحقيقي ظاهرًا | ✓ | ✓ |
 | اتصل عبر البروكسي الخاص بك | ✓ | ✓ |
-| اعثر على طريقة تقبلها خدمات الذكاء الاصطناعي | ✓ | ✓ |
+| اعثر على عنوان تقبله خدمات الذكاء الاصطناعي | ✓ | ✓ |
 | اعثر على بروكسيات مجانية حسب البلد واتصل بأحدها | ✓ | ✓ |
 | اعرف سبب تعذّر فتح موقع | ✓ | ✓ |
 | أبقِ الخدمات المصرفية والتطبيقات الأخرى خارج VPN | ✓ | ✓ |
@@ -172,17 +174,17 @@ Linux · `sha256sum 'FILE'`
 | افصل خادمًا غريبًا يزوّر المواقع | ✓ | ✓ |
 | احظر الإعلانات وأدوات التتبع | ✓ | ✓ |
 | اعرف إن كانت المكالمات والألعاب تعمل | ✓ | ✓ |
-| احتفظ بخوادم للشبكات التي لا تفتح إلا المواقع المسموح بها | ✓ | ✓ |
+| احتفظ بخوادم تعمل لاستخدامها على الشبكات التي لا تفتح إلا مواقع قليلة | ✓ | ✓ |
 | انقل التطبيق من دون إنترنت | ✓ | ✓ |
 | أعد الاتصال بعد إعادة التشغيل | ✓ | ✓ |
 | صِل جهاز ألعاب أو تلفازًا | ✓ | ✓ |
 | تطبيقنا على Android TV وGoogle TV | – | ✓ |
-| أعد Telegram إلى العمل من دون خادم | ✓ | – |
+| أعد Telegram إلى العمل من دون خادم VPN | ✓ | – |
 | استبعد البلدان التي لا تريدها | ✓ | – |
-| تحقق من البروكسيات على موقعك | ✓ | – |
+| تحقق مما إذا كانت البروكسيات تفتح الموقع الذي تحتاج إليه | ✓ | – |
 | اطّلع على سرعة البروكسيات وقوائم الحظر | ✓ | – |
 
-هذه الميزات وغيرها، ولكل ميزة دليلها:
+شرح مفصل لكل ميزة مع دليلها:
 
 <details>
 <summary><b>VPN على الكمبيوتر</b> · <b>21</b></summary>
@@ -345,7 +347,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>فحص البروكسيات بالتفصيل</b> · <b>7</b></summary>
 
 - [بروكسياتك الكثيرة](../proxies/own-proxies.md)<sup>EN</sup>. الصق القائمة كاملة من البائع. قد يتغير العنوان كل بضع دقائق، ويمكن أن يكون لكل ملف شخصي في المتصفح بروكسي خاص به.
-- [إخفاء الهوية](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. اعرف في <b>Advanced mode</b> ما إذا كان البروكسي يمرر عنوانك إلى الموقع.
+- [هل يكشف البروكسي عنوانك](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. اعرف في <b>Advanced mode</b> ما إذا كان البروكسي يرسل عنوانك إلى الموقع.
 - [الشهادات المزوّرة](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.html)<sup>EN</sup>. يُستبعد البروكسي إذا ضُبط وهو يستبدل شهادة موقع خاضع للفحص.
 - [السجل](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. تبقى الفحوص السابقة لتعرف أي البروكسيات تدوم.
 - [المواعيد](../automation/schedule-cli.md)<sup>EN</sup>. يعيد التطبيق الفحص في الأوقات التي تحددها، حتى على خادم منزلي.
@@ -391,7 +393,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>لماذا لا تستخدم قائمة من GitHub؟</b></summary>
+<summary><b>لماذا تستخدم التطبيق بدلًا من قائمة جاهزة من GitHub؟</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.webp"><img src="../assets/screenshots/readme/proxies-light.webp" alt="صفحة Proxies: عشرون عنوانًا، مع بلد كل منها ونوعه وسرعة استجابته" width="100%"></picture></a><br><sub>بيانات تجريبية.</sub></p>
 
@@ -401,8 +403,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>متى</b> | وقت إنشاء الملف: قبل دقائق أو ساعات أو أيام | الآن، بعد الضغط على <b>Find</b> |
 | <b>من أين</b> | كمبيوتر صاحب القائمة | كمبيوترك وشبكتك |
-| <b>على ماذا</b> | موقع يختاره صاحب القائمة، إن أجرى تحققًا | الموقع الذي تكتبه |
-| <b>إذا توقف أحدها</b> | يعرض برنامجك خطأ | تستخدم البوابة البروكسي التالي |
+| <b>الموقع الذي تم التحقق فيه</b> | موقع يختاره صاحب القائمة، إن أجرى تحققًا | الموقع الذي تكتبه |
+| <b>يتوقف بروكسي عن الاستجابة</b> | يعرض برنامجك خطأ | يختار التطبيق البروكسي التالي تلقائيًا |
 
 يتوقف كثير من البروكسيات المجانية عن العمل خلال دقائق. ابحث عنها قبل أن تحتاج إليها مباشرة.
 
@@ -438,7 +440,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## أدلة حسب ما تريد
+## أدلة حسب المهمة
 
 لا تعرف من أين تبدأ؟ [تقودك أربعة أسئلة إلى الصفحة المناسبة](https://davidvoitenko.github.io/proxy-workbench/start/choose.html)<sup>EN</sup>.
 
@@ -456,7 +458,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 ## أين يعمل
 
-لا يوجد جدول بعد. نحتاج إلى خمس إجابات عن نوع الشبكة نفسه في بلد واحد.
+سيظهر هنا جدول بالمواقع التي يعمل فيها التطبيق بعد جمع خمس إجابات عن نوع واحد من الشبكات في بلد واحد.
 
 [أخبرنا عن شبكتك](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): أربعة أسئلة في دقيقتين. ما تكتبه على GitHub متاح للجميع. إذا كان ذلك قد يضرك، فلا تكتبه.
 
@@ -511,7 +513,7 @@ flowchart LR
 
 </div>
 
-Python 3.11 وما بعده، وواجهة ويب محلية وتطبيق Android أصلي. [كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.md#en)<sup>EN</sup> · [سجل التغييرات](../../CHANGELOG.md)
+[كيف نُظّم الكود وكيف يُختبر](../../CONTRIBUTING.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [الخطط](../development/next.md#en)<sup>EN</sup> · [سجل التغييرات](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

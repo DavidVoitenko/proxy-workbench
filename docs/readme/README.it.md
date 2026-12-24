@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### VPN gratuita, proxy gratuiti e ricerca gratuita che li controlla.<br>Un’app, nessun account.
+### VPN gratis e proxy gratis.<br>Un’app li trova e li controlla per te.
 
-VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server.
+Le persone pubblicano server e proxy gratuiti in elenchi pubblici, ma la maggior parte non risponde. Proxy Workbench li prova dal tuo computer o telefono e conserva quelli che funzionano in quel momento.
 
-Proxy: l’app conosce 113 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
+**Un sito non si apre?** Premi **Connetti**. L’app trova un server che apre davvero le pagine e attiva la VPN. Se smette di rispondere, passa a un altro.
 
-Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
+**Ti servono proxy per un tuo programma o script?** Inserisci il sito e premi **Cerca**. Ottieni i proxy che lo aprono e li copi con un solo pulsante.
+
+Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer. Nessun account, codice sorgente aperto.
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=versione&amp;color=0f9d6b" alt="versione" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=download&amp;color=0f9d6b" alt="download" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=licenza&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="licenza" height="20"></a>
 
@@ -24,18 +26,18 @@ Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="Scarica per Android"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="Scarica per Windows"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="Scegli il file per Mac"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="Scarica per Linux"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.it.html"><img src="../assets/buttons/iphone.svg" height="44" alt="Connettere un iPhone, passo dopo passo"></a>
 
-<sub>I file non hanno ancora la firma dell’editore: [come controllarli e aprirli](#check-the-file).</sub>
+<sub>Windows e Mac potrebbero avvisarti del file: per ora non ha la firma dell’editore. [Come controllarlo e aprirlo](#check-the-file).</sub>
 
 [Provala nel browser](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=it) · [È sicura?](#know) · [Tutte le funzioni](#everything) · [Guide](#guides)
 
 </div>
 
-> Perché è gratuita? I server appartengono ad altre persone: il progetto non ne possiede. Non inserire password e non accedere alla banca tramite questi server.
+> **Perché è gratis?** I server appartengono a persone che non conosci, il progetto non ne possiede. Quindi non inserire password e non accedere alla banca tramite questi server.
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.it.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="server attivi adesso" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.it.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="paesi" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.it.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="controllati ogni 3 ore" height="20"></a><br>
-<sub>Elenco verificato: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.it.html">pagina aggiornata con mappa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">file per paese</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">server</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
+<sub>Oppure usa un elenco già pronto, controllato ogni tre ore: <a href="https://davidvoitenko.github.io/proxy-workbench/servers.it.html">pagina aggiornata con mappa</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">file per paese</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">server</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">proxy</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 
 <a id="free-proxies"></a>
 
-## Proxy gratuiti
+## Proxy gratuiti per i tuoi programmi
 
 1. Scegli **Verifica** e scrivi il sito che i proxy devono aprire, oppure lascia vuoto il campo.
 2. Premi **Cerca** e aspetta che compaiano i primi risultati.
 3. Premi **Copia** e incollali nel tuo programma.
 
-Abbiamo trovato 20 proxy funzionanti in 4 o 5 secondi; la versione 3.3.3 ne impiegava da 10 a 31 (misurazione su una connessione domestica).
+Con una connessione domestica, l’app ha trovato 20 proxy funzionanti in 4 o 5 secondi (nostra misurazione).
 
 Su un telefono Android: **Altro → Proxy gratuiti → Trova proxy**.
 
@@ -69,19 +71,19 @@ Su un telefono Android: **Altro → Proxy gratuiti → Trova proxy**.
 
 ## È sicuro?
 
-| Usi | Chi vede i siti che apri | A cosa serve |
+| Metodo di connes&shy;sione | Chi vede i siti che apri | Adatto per |
 | --- | --- | --- |
-| **Gratis, di qualcun altro**<br><sub>Gratis</sub> | Chi gestisce il server, uno sconosciuto | Siti e video senza accedere<br>**Mai:** password e operazioni bancarie |
-| **Il tuo proxy**<br><sub>Il prezzo deciso dal venditore</sub> | Il venditore e il tuo provider | Uso quotidiano<br>**Mai:** password senza HTTPS |
-| **Il tuo server**<br><sub>Il noleggio di un server</sub> | Solo il servizio di hosting | Posta e account, ogni giorno<br>**Mai:** dare il suo link a sconosciuti |
+| **Un server o proxy gratuito di uno scono&shy;sciuto**<br><sub>Gratis</sub> | Il proprie&shy;tario, uno scono&shy;sciuto | Siti e video senza accedere<br>**Mai:** password e opera&shy;zioni bancarie |
+| **Un proxy che hai comprato**<br><sub>A paga&shy;mento, il prezzo lo decide il vendi&shy;tore</sub> | Il vendi&shy;tore e il tuo provi&shy;der Internet | Uso quoti&shy;diano<br>**Mai:** password su siti senza cifra&shy;tura (HTTPS) |
+| **Un server che affitti**<br><sub>A paga&shy;mento, il costo dell’af&shy;fitto del server</sub> | Solo l’a&shy;zienda che te lo affitta | Email, accesso ai siti, uso quoti&shy;diano<br>**Mai:** dare la chiave a scono&shy;sciuti |
 
-Il tuo indirizzo non è sempre nascosto. Se sullo schermo leggi **Attivo, senza server**, i siti vedono il tuo indirizzo reale. [Nascondi sempre il mio indirizzo](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html) esclude questa possibilità. [Chi vede cosa, nei dettagli](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.it.html)
+Il tuo indirizzo non è sempre nascosto. Quando sullo schermo compare **Attivo, senza server**, l’app apre i siti senza un server e loro vedono il tuo indirizzo reale. [Nascondi sempre il mio indirizzo](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html) disattiva questa modalità. [Chi vede cosa, nel dettaglio](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.it.html)
 
 <details>
 <summary><b>Altre cose da sapere</b></summary>
 
 - Non c'è un metodo che funzioni su tutte le reti. L'app ne prova diversi e a volte nessuno funziona.
-- Se per te sono accessibili solo pochi siti e tutto il resto è bloccato, nessuno riesce a uscire e nemmeno questa app.
+- Se la tua rete apre solo pochi siti autorizzati, l’app potrebbe non aiutarti, come potrebbe non farlo nessun’altra.
 - Chi gestisce un server o un proxy gratuito può leggere e modificare le pagine senza HTTPS.
 - Le leggi sulle VPN e sui siti bloccati cambiano da un paese all’altro.
 
@@ -94,7 +96,7 @@ Nessun account, nessuna statistica d'uso, nessun rapporto sugli arresti anomali.
 
 - GitHub crea i file da questo codice e ne firma la registrazione: `gh attestation verify FILE --repo DavidVoitenko/proxy-workbench`.
 - Più di 18 000 test automatici vengono eseguiti su Windows, macOS e Linux. [Vedi le esecuzioni](https://github.com/DavidVoitenko/proxy-workbench/actions/workflows/ci.yml)
-- Hai trovato una vulnerabilità? Segnalacela [in privato](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), non in una discussione pubblica.
+- Hai trovato un problema di sicurezza? Segnalacelo [in privato](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new), non in una discussione pubblica.
 
 Include [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo), il programma a codice aperto che gestisce la VPN. Con l’installazione tramite pip o Docker, lo scarica alla prima connessione: circa 20 MB.
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | Sistema | Download |
 | --- | --- |
 | **Android** 10 o successivo (ARM64, la maggior parte dei telefoni) | [Scarica Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Come installare, passo dopo passo](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.it.html) · [TV, vecchio telefono, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| **iPhone** | [Serve anche un computer: tre modi, passo dopo passo](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.it.html) |
+| **iPhone** | [Da computer: tre modi, passo dopo passo](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.it.html) |
 | **Windows** (x64, quasi tutti i PC) | [Programma di installazione](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [ZIP portatile](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, chip Apple (M1 e successivi) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, processore Intel | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Qualcuno ti chiede l’app? Invia il link a questa pagina, non il file. [Se GitH
 
 # Tutto quello che puoi fare
 
-## Semplice
+## Funzioni principali
 
 | Funzione | <sub>PC</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | Aprire i siti bloccati con un pulsante | ✓ | ✓ |
 | Scegli un paese qualsiasi degli elenchi gratuiti | ✓ | ✓ |
-| Controllare la velocità, l’affidabilità dell’indirizzo e le fughe di dati | ✓ | ✓ |
+| Controllare la velocità, le liste di blocco e se il tuo indirizzo reale è visibile | ✓ | ✓ |
 | Connettersi con un proxy tuo | ✓ | ✓ |
-| Trovare un modo accettato dai servizi di IA | ✓ | ✓ |
+| Trovare un indirizzo accettato dai servizi di IA | ✓ | ✓ |
 | Trova proxy gratuiti per paese e connettiti tramite uno | ✓ | ✓ |
 | Scoprire perché un sito non si apre | ✓ | ✓ |
 | Lasciare la banca e gli altri programmi fuori dalla VPN | ✓ | ✓ |
@@ -162,17 +164,17 @@ Qualcuno ti chiede l’app? Invia il link a questa pagina, non il file. [Se GitH
 | Escludere il server di uno sconosciuto che falsifica i siti | ✓ | ✓ |
 | Blocca pubblicità e sistemi di tracciamento | ✓ | ✓ |
 | Scoprire se passano le chiamate e il traffico dei giochi | ✓ | ✓ |
-| Tieni server per le reti in cui si aprono solo i siti autorizzati | ✓ | ✓ |
+| Tenere server funzionanti di riserva per le reti che aprono pochi siti | ✓ | ✓ |
 | Passare l’app senza internet | ✓ | ✓ |
 | Riconnettersi dopo il riavvio | ✓ | ✓ |
 | Connettere una console o una TV | ✓ | ✓ |
 | La nostra app su Android TV e Google TV | – | ✓ |
-| Far funzionare di nuovo Telegram senza server | ✓ | – |
+| Usare di nuovo Telegram senza un server VPN | ✓ | – |
 | Escludi i paesi in cui non vuoi risultare | ✓ | – |
-| Controllare i proxy sui tuoi siti | ✓ | – |
+| Controllare se i proxy aprono il sito che ti serve | ✓ | – |
 | Vedere la velocità dei proxy e le liste nere | ✓ | – |
 
-Lo stesso e molto altro, con una guida per ogni funzione:
+Scopri ogni funzione nel dettaglio, con la relativa guida:
 
 <details>
 <summary><b>VPN sul computer</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Per cominciare non ti serve.
 <summary><b>Controlli dettagliati dei proxy</b> · <b>7</b></summary>
 
 - [Tanti proxy tuoi](../proxies/own-proxies.md)<sup>EN</sup>. Incolla l’elenco completo del fornitore. L’indirizzo può cambiare ogni pochi minuti e ogni profilo del browser può averne uno proprio.
-- [Anonimato](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. In **Modalità avanzata** puoi vedere se un proxy comunica al sito il tuo indirizzo.
+- [Il proxy ti smaschera?](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. In **Modalità avanzata** puoi vedere se un proxy comunica al sito il tuo indirizzo.
 - [Certificati falsificati](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.it.html). L’app scarta i proxy che vengono sorpresi a sostituire il certificato di un sito controllato.
 - [Cronologia](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>. I controlli precedenti restano, così vedi quali proxy durano.
 - [Programmazione](../automation/schedule-cli.md)<sup>EN</sup>. L’app ripete i controlli agli orari scelti, anche su un server di casa.
@@ -381,7 +383,7 @@ Per cominciare non ti serve.
 </details>
 
 <details>
-<summary><b>Perché non prendere semplicemente un elenco da GitHub?</b></summary>
+<summary><b>Perché usare l’app invece di un elenco già pronto su GitHub?</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.it.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.it.webp"><img src="../assets/screenshots/readme/proxies-light.it.webp" alt="La pagina Proxy: venti indirizzi, ciascuno con il paese, il tipo e la velocità di risposta" width="100%"></picture></a><br><sub>Dati di esempio.</sub></p>
 
@@ -391,8 +393,8 @@ Gli indirizzi sono gli stessi e l’app legge anche questi elenchi. A cambiare �
 | --- | --- | --- |
 | **Quando** | Quando è stato creato l’elenco: minuti, ore o giorni fa | Ora, dopo aver premuto **Cerca** |
 | **Da dove** | Il computer di chi l'ha creato | Il tuo computer e la tua rete |
-| **Su cosa** | Un sito scelto dall’autore, se disponibile | Il sito che digiti |
-| **Uno smette di funzionare** | Lo script dà un errore | Il gateway passa al successivo |
+| **Su quale sito è stato control&shy;lato** | Un sito scelto dall’au&shy;tore, se dispo&shy;nibile | Il sito che digiti |
+| **Un proxy smette di rispon&shy;dere** | Lo script dà un errore | L’app passa da sola al succes&shy;sivo |
 
 Molti proxy gratuiti smettono di funzionare in pochi minuti. Cercali poco prima di usarli.
 
@@ -424,7 +426,7 @@ Oppure inserisci un indirizzo, `127.0.0.1:8899`, e l’app cambia i proxy che ci
 
 <a id="guides"></a>
 
-## Guide in base a quello che ti serve
+## Guide per ogni esigenza
 
 Non sai da dove cominciare? [Quattro domande ti portano alla pagina giusta](https://davidvoitenko.github.io/proxy-workbench/start/choose.it.html).
 
@@ -442,7 +444,7 @@ Le pagine contrassegnate EN sono in inglese.
 
 ## Dove funziona
 
-Nessuna tabella per ora: servono cinque risposte sullo stesso tipo di rete in un solo paese.
+Qui apparirà una tabella dei luoghi in cui funziona, dopo cinque risposte sullo stesso tipo di rete in uno stesso paese.
 
 [Raccontaci la tua esperienza](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml): quattro domande, due minuti. Quello che scrivi su GitHub è pubblico. Se potrebbe metterti in difficoltà, non scriverlo.
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 o successivo, un’interfaccia web locale e un’app Android nativa. [Com’è organizzato e verificato il codice](../contributing/CONTRIBUTING.it.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Piani](../development/next.it.md) · [Novità](../../CHANGELOG.md)
+[Com’è organizzato e verificato il codice](../contributing/CONTRIBUTING.it.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [Piani](../development/next.it.md) · [Novità](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 

@@ -370,9 +370,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     sample = f'<sub>{t("top.sample")}</sub>'
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
-        # The first screen: what it is, in three equal parts, the app itself and the files.
+        # The first screen: what it is, one reason for both halves, the two halves, the app itself and the files.
         f'<div align="center">\n\n<sub{latin}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
-        *(t(f'intro.{name}') for name in ('vpn', 'proxies', 'check')), badges,
+        *(t(f'intro.{name}') for name in ('what', 'vpn', 'proxies', 'check')), badges,
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
         ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
         f'> {t("intro.free")}',

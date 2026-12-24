@@ -8,13 +8,15 @@
 
 # Proxy Workbench
 
-### 免费 VPN、免费代理，以及免费检测代理的搜索功能。<br>一个应用，无需账号。
+### 免费 VPN 和免费代理。<br>一个应用帮您查找并检测它们。
 
-VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通过该服务器打开时连接。
+大家会把免费服务器和代理发到公开列表里，但大多数都没有响应。Proxy Workbench 会直接用您的电脑或手机测试，只留下现在能用的。
 
-代理：应用会查询 113 个公开列表，只保留当前有响应的代理。
+<b>网站打不开？</b> 按 <b>连接</b>。应用会找到能正常打开网页的服务器，并开启 VPN。服务器没响应时，应用会自动换一个。
 
-支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。
+<b>想给自己的程序或脚本用代理？</b> 输入网站，然后按 <b>查找</b>。找到能打开该网站的代理后，一键复制即可。
+
+支持 Windows、macOS、Linux 和 Android。iPhone 需要通过电脑连接。无需账号，代码开源。
 
 <a href="#download"><img src="https://img.shields.io/github/v/release/DavidVoitenko/proxy-workbench?label=%E7%89%88%E6%9C%AC&amp;color=0f9d6b" alt="版本" height="20"></a> <a href="#download"><img src="https://img.shields.io/github/downloads/DavidVoitenko/proxy-workbench/total?label=%E4%B8%8B%E8%BD%BD%E9%87%8F&amp;color=0f9d6b" alt="下载量" height="20"></a> <a href="#license"><img src="https://img.shields.io/static/v1?label=%E8%AE%B8%E5%8F%AF%E8%AF%81&amp;message=AGPL-3.0%20%C2%B7%20GPL-3.0&amp;color=0f9d6b" alt="许可证" height="20"></a>
 
@@ -24,18 +26,18 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk"><img src="../assets/buttons/android.svg" height="44" alt="下载 Android 版"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe"><img src="../assets/buttons/windows.svg" height="44" alt="下载 Windows 版"></a> <a href="#download"><img src="../assets/buttons/mac.svg" height="44" alt="选择 Mac 版文件"></a> <a href="https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage"><img src="../assets/buttons/linux.svg" height="44" alt="下载 Linux 版"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html"><img src="../assets/buttons/iphone.svg" height="44" alt="一步步连接 iPhone"></a>
 
-<sub>这些文件目前还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。</sub>
+<sub>Windows 和 Mac 可能会警告文件，因为它还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。</sub>
 
 [在浏览器中试用](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=zh-CN) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)
 
 </div>
 
-> 为什么免费？服务器属于其他人，这个项目没有自己的服务器。请勿在使用这些服务器时输入密码或登录网银。
+> <b>为什么免费？</b> 服务器由其他人提供，项目没有自己的服务器。所以请别通过这些服务器输入密码或登录网银。
 
 <div align="center">
 
 <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/badge.svg" alt="当前可用服务器" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/countries.svg" alt="个国家/地区" height="20"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html"><img src="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/servers/checked.svg" alt="每 3 小时检查一次" height="20"></a><br>
-<sub>已检查列表： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html">实时地图页面</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">按国家/地区分类的文件</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">服务器</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">代理</a></sub>
+<sub>或者使用现成列表，每三小时检查一次： <a href="https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html">实时地图页面</a> · <a href="https://github.com/DavidVoitenko/proxy-workbench/tree/servers">按国家/地区分类的文件</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt">服务器</a> · <a href="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/proxies.txt">代理</a></sub>
 
 </div>
 
@@ -53,13 +55,13 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 <a id="free-proxies"></a>
 
-## 免费代理
+## 给您自己的程序用的免费代理
 
 1. 选择 <b>检测</b>，输入代理需要打开的网站；也可以留空。
 2. 按 <b>查找</b>，等到第一批代理出现。
 3. 按 <b>复制</b>，再粘贴到您的程序中。
 
-我们在家用网络上测试，4 到 5 秒就找到了 20 个可用代理。3.3.3 版需要 10 到 31 秒。
+在家用网络上，应用在 4 到 5 秒内找到了 20 个可用代理（这是我们的测量结果）。
 
 在 Android 手机上：<b>更多 → 免费代理 → 查找代理</b>。
 
@@ -69,19 +71,19 @@ VPN：按一下按钮，应用就会寻找可用服务器，并在网站能通�
 
 ## 安全吗？
 
-| 您使用的是 | 谁能看到您访问的网站 | 适合做什么 |
+| 连接方式 | 谁能看到您访问的网站 | 适合做什么 |
 | --- | --- | --- |
-| <b>免费，使用别人的服务器</b><br><sub>免费</sub> | 服务器的所有者，也就是陌生人 | 不登录也能浏览网站和看视频<br><b>从不:</b> 密码和网银 |
-| <b>您的代理</b><br><sub>卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br><b>从不:</b> 未使用 HTTPS 时输入密码 |
-| <b>您的服务器</b><br><sub>租用服务器的费用</sub> | 只有主机服务商 | 收发邮件、使用账号和日常工作<br><b>从不:</b> 把它的链接给陌生人 |
+| <b>陌生人的免费服务器或代理</b><br><sub>免费</sub> | 它的所有者，一个陌生人 | 不登录也能浏览网站和看视频<br><b>从不:</b> 密码和网银 |
+| <b>您购买的代理</b><br><sub>付费，卖家定价</sub> | 卖家和您的网络服务提供商 | 日常使用<br><b>从不:</b> 在不使用 HTTPS 的网站上输入密码 |
+| <b>您租用的服务器</b><br><sub>付费，服务器租金</sub> | 只有把服务器租给您的公司 | 邮件、登录网站、日常使用<br><b>从不:</b> 把它的密钥交给陌生人 |
 
-您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，网站就能看到您的真实地址。[始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) 会排除这种连接方式。[完整了解谁能看到什么](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.zh-CN.html)
+您的地址并不总是隐藏的。如果屏幕显示 <b>已开启，不经过服务器</b>，应用会在不经过服务器的情况下打开网站，网站就能看到您的真实地址。[始终隐藏我的地址](https://davidvoitenko.github.io/proxy-workbench/start/connect.zh-CN.html) 会关闭这种连接方式。[完整了解谁能看到什么](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.zh-CN.html)
 
 <details>
 <summary><b>还需要了解什么</b></summary>
 
 - 没有一种方式能在所有网络中使用。应用会尝试几种方式，有时都行不通。
-- 如果您只能访问少数网站，其他一切都被封锁，那么谁也无法连出去，这个应用也一样。
+- 如果您的网络只能打开少数获准的网站，应用可能帮不上忙，其他应用也一样。
 - 免费服务器或代理的所有者可以读取和修改未使用 HTTPS 加密的网页。
 - 各国关于 VPN 和被屏蔽网站的法律规定不同。
 
@@ -124,7 +126,7 @@ Linux · `sha256sum 'FILE'`
 | 系统 | 下载 |
 | --- | --- |
 | <b>Android</b> 10 或更高版本（ARM64，适用于大多数手机） | [下载 Workbench VPN（APK）](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [安装步骤说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.zh-CN.html) · [电视、旧手机、Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
-| <b>iPhone</b> | [您还需要一台电脑：三种方式，分步说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) |
+| <b>iPhone</b> | [通过电脑：三种方法，分步说明](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.zh-CN.html) |
 | <b>Windows</b>（x64，几乎所有电脑） | [安装程序](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [便携版 ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | <b>Mac</b>，Apple 芯片（M1 及更新型号） | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | <b>Mac</b>，Intel 处理器 | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
@@ -145,15 +147,15 @@ Linux · `sha256sum 'FILE'`
 
 # 功能一览
 
-## 简单
+## 主要功能
 
 | 功能 | <sub>电脑</sub> | <sub>Android</sub> |
 | --- | :---: | :---: |
 | 按一下按钮打开被屏蔽的网站 | ✓ | ✓ |
 | 从免费列表中选择任意国家/地区 | ✓ | ✓ |
-| 检查速度、地址是否干净，以及是否有流量泄漏 | ✓ | ✓ |
+| 检查速度、封锁名单，以及您的真实地址是否会显示 | ✓ | ✓ |
 | 通过自己的代理连接 | ✓ | ✓ |
-| 寻找 AI 服务接受的连接方式 | ✓ | ✓ |
+| 寻找 AI 服务接受的地址 | ✓ | ✓ |
 | 按国家/地区查找免费代理，并通过其中一个连接 | ✓ | ✓ |
 | 查明网站为什么打不开 | ✓ | ✓ |
 | 让网银和其他程序不经过 VPN | ✓ | ✓ |
@@ -162,17 +164,17 @@ Linux · `sha256sum 'FILE'`
 | 排除伪造网站的陌生人服务器 | ✓ | ✓ |
 | 屏蔽广告和跟踪器 | ✓ | ✓ |
 | 检查通话和游戏能否正常连接 | ✓ | ✓ |
-| 为只能访问获准网站的网络保存服务器 | ✓ | ✓ |
+| 为只能打开少数网站的网络预留可用服务器 | ✓ | ✓ |
 | 不用互联网也能把应用传给别人 | ✓ | ✓ |
 | 重启后重新连接 | ✓ | ✓ |
 | 连接游戏机或电视 | ✓ | ✓ |
 | 在 Android TV 和 Google TV 上使用我们的应用 | – | ✓ |
-| 不经过服务器，恢复 Telegram | ✓ | – |
+| 不用 VPN 服务器也能恢复 Telegram | ✓ | – |
 | 排除您不想使用的国家/地区 | ✓ | – |
-| 在您指定的网站上检查代理 | ✓ | – |
+| 检查代理能否打开您需要的网站 | ✓ | – |
 | 查看代理速度和黑名单 | ✓ | – |
 
-还有更多功能，每项都有操作说明：
+每项功能的详细说明和使用指南：
 
 <details>
 <summary><b>电脑上的 VPN</b> · <b>21</b></summary>
@@ -335,7 +337,7 @@ Linux · `sha256sum 'FILE'`
 <summary><b>详细检查代理</b> · <b>7</b></summary>
 
 - [大量自有代理](../proxies/own-proxies.md)<sup>EN</sup>。 粘贴卖家提供的完整列表。地址可能每隔几分钟变化一次，每个浏览器配置文件都可以使用自己的代理。
-- [匿名性](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。在 <b>高级模式</b> 中查看代理是否会把您的地址传给网站。
+- [代理是否会暴露您](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 在 <b>高级模式</b> 中查看代理是否会把您的地址传给网站。
 - [伪造证书](https://davidvoitenko.github.io/proxy-workbench/start/free-proxies-vpn.zh-CN.html)。 如果检测到代理替换了受检网站的证书，应用就会排除它。
 - [历史记录](https://davidvoitenko.github.io/proxy-workbench/manual.en.html#check)<sup>EN</sup>。 保留之前的检查结果，方便了解哪些代理能用得久。
 - [定时检查](../automation/schedule-cli.md)<sup>EN</sup>。 应用会按您设定的时间重新检查，也可以在家用服务器上运行。
@@ -381,7 +383,7 @@ Linux · `sha256sum 'FILE'`
 </details>
 
 <details>
-<summary><b>为什么不直接从 GitHub 下载一个列表？</b></summary>
+<summary><b>为什么使用应用，而不是 GitHub 上的现成列表？</b></summary>
 
 <p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/find-free-proxies.zh-CN.html"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/screenshots/readme/proxies-dark.zh-CN.webp"><img src="../assets/screenshots/readme/proxies-light.zh-CN.webp" alt="代理页面：显示 20 个地址，以及各自的国家、类型和响应速度" width="100%"></picture></a><br><sub>示例数据。</sub></p>
 
@@ -391,8 +393,8 @@ Linux · `sha256sum 'FILE'`
 | --- | --- | --- |
 | <b>什么时候</b> | 列表文件的制作时间：几分钟前、几小时前或几天前 | 现在，按下 <b>查找</b> 后 |
 | <b>连接位置</b> | 列表作者的电脑 | 您的电脑和网络 |
-| <b>会检查什么</b> | 由您选择的网站（如果有） | 您输入的网站 |
-| <b>有一个已经失效</b> | 您的脚本会报错 | 网关会接着尝试下一个 |
+| <b>在哪个网站检查过</b> | 由您选择的网站（如果有） | 您输入的网站 |
+| <b>代理停止响应</b> | 您的脚本会报错 | 应用会自动换下一个 |
 
 很多免费代理几分钟内就会失效。需要时再搜索。
 
@@ -424,7 +426,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 <a id="guides"></a>
 
-## 按需求查看指南
+## 按任务查看指南
 
 不知道从哪里开始？[回答四个问题，就能找到合适的页面](https://davidvoitenko.github.io/proxy-workbench/start/choose.zh-CN.html)。
 
@@ -442,7 +444,7 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 
 ## 适用情况
 
-暂时没有表格：同一国家/地区、同一类网络需要先有五份回答。
+在一个国家针对同一种网络收到五份回答后，这里会显示可用情况表。
 
 [告诉我们您的使用情况](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)：四个问题，大约两分钟。 您在 GitHub 上写的内容是公开的。如果这可能让您受影响，请不要写。
 
@@ -493,7 +495,7 @@ flowchart LR
   A["Android app<br>native/android-vpn/"] --> I
 ```
 
-Python 3.11 及更高版本、本地网页界面和原生 Android 应用。[了解代码结构和测试方法](../contributing/CONTRIBUTING.zh-CN.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [计划](../development/next.zh-CN.md) · [更新记录](../../CHANGELOG.md)
+[了解代码结构和测试方法](../contributing/CONTRIBUTING.zh-CN.md) · [API](../automation/api.md)<sup>EN</sup> · [MCP](../automation/mcp-status.md)<sup>EN</sup> · [计划](../development/next.zh-CN.md) · [更新记录](../../CHANGELOG.md)
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-davidvoitenko-proxy-workbench-5317a722/badge.svg)](https://www.tensorblock.co/mcp/servers/github-davidvoitenko-proxy-workbench-5317a722)
 
