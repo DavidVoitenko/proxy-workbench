@@ -3,6 +3,8 @@ layout: guide
 lang: zh-CN
 title: "使用 VPN 安全吗？"
 description: "了解谁能看到您访问的网站、陌生服务器适合做什么，以及如果已经输入过密码该怎么办。"
+entrance: both
+order: 15.5
 ---
 
 # 使用 VPN 安全吗？

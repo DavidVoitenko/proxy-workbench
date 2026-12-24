@@ -142,6 +142,25 @@ class SiteSources(unittest.TestCase):
                     self.assertEqual((fields['lang'], fields['key']), (code, key))
                     self.assertTrue((DOCS / '_layouts' / f'{fields["layout"]}.html').is_file())
 
+    def test_a_translated_guide_stays_in_its_language(self):
+        """A link goes to the English page only for a section that the translation may lack, or to switch the language."""
+        switch = {'english', 'in english', 'английский', 'अंग्रेज़ी', 'по-английски', 'английской версии'}
+        for path in DOCS.rglob('*.md'):
+            name = re.fullmatch(r'(.+)\.([a-z]{2}(?:-[A-Z]{2})?)\.md', path.name)
+            if not name or path.parent.name in ('readme', 'contributing'):
+                continue
+            text, code = path.read_text(encoding='utf-8'), name[2]
+            with self.subTest(page=path.name):
+                for page in re.findall(r'github\.io/proxy-workbench/([\w-]+)\.html', text):
+                    self.assertFalse((DOCS / 'pages' / f'{page}.{code}.html').is_file(), f'{page}.html')
+                for title, link in re.findall(r'\[([^\]]+)\]\(([^)#:]+)\.md\)', text):
+                    own = path.parent / f'{link}.{code}.md'
+                    self.assertFalse(own.is_file() and title.casefold() not in switch, f'{title}: {link}.md')
+                if path.parent.name == 'start' and (english := path.with_name(name[1] + '.md')).is_file():
+                    for key in ('entrance', 'order'):       # The list of guides finds a translation by these two.
+                        line = re.compile(rf'(?m)^{key}: .*$')
+                        self.assertEqual(line.findall(text), line.findall(english.read_text(encoding='utf-8')), key)
+
     def test_titles_and_descriptions_fit_a_search_result(self):
         seen = set()
         for code, data in self.languages.items():

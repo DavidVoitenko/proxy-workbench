@@ -75,7 +75,7 @@ Abra **Configurações** na janela da extensão:
 - **Um proxy parou de funcionar durante o uso.** Para proxies grátis, a extensão tenta o próximo candidato e atualiza o selo (`...` durante a busca, **ON** quando conectado, `X` em caso de falha). Seu proxy e o gateway local nunca recorrem a um servidor de outra pessoa.
 - **Seu banco ou um site local não abre.** Adicione o domínio a **Ignorar proxy** e clique em **Salvar**.
 - **Seu proxy com senha não conecta.** Confira o nome de usuário e a senha e clique em **Permitir login no proxy**.
-- **Você precisa de uma VPN para o computador inteiro.** Use o app Proxy Workbench para computador: [Abra sites bloqueados com um botão](connect.md).
+- **Você precisa de uma VPN para o computador inteiro.** Use o app Proxy Workbench para computador: [Abra sites bloqueados com um botão](connect.pt.md).
 
 ## Crie você mesmo
 
