@@ -255,6 +255,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 Expected output: `200 OK`.
 
+## Selenium (Python)
+
+```sh
+pip install selenium
+```
+
+Chrome (or Chromium) must be installed; Selenium Manager fetches the matching driver. Save as `gateway_selenium.py` and run `python gateway_selenium.py`:
+
+```python
+from selenium import webdriver
+
+options = webdriver.ChromeOptions()
+options.add_argument("--proxy-server=http://127.0.0.1:8899")
+# options.add_argument("--headless=new")  # uncomment to run without a window
+
+driver = webdriver.Chrome(options=options)
+try:
+    driver.get("https://example.org/")
+    print(driver.title)
+finally:
+    driver.quit()
+```
+
+Expected output: `Example Domain`.
+
+Chrome's `--proxy-server` flag cannot carry a password, so this form works with a gateway that needs no password on this computer, such as a [private gateway](../proxies/personal.md); the app can also copy a ready Chrome flag for it. If the page does not load, check that the gateway is started, that the port in the flag matches the gateway, and — for a password-protected gateway — use a private gateway or the flag copied from the app instead. See [If it fails](#if-it-fails) below.
+
 ## If it fails
 
 - **Connection refused:** start the gateway (`./run.sh gateway`, or **Gateway** in the desktop app) and confirm that it listens on `127.0.0.1:8899` or on your `PROXY_WORKBENCH_GATEWAY_PORT`.

@@ -34,6 +34,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **A Ruby example for the local gateway.** The other-languages client page now shows a standard-library `net/http` script.
 
+- **A Selenium example for the local gateway.** The other-languages client page now shows how to start Chrome through the gateway and print the page title.
+
 ## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
