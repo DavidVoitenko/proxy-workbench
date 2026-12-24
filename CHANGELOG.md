@@ -5,7 +5,9 @@ The format follows Keep a Changelog and semantic versioning.
 ## [Unreleased]
 
 - **Разрешение больше не теряется.** Если разрешить публичные серверы в ту секунду, когда поиск уже заканчивался ни с чем, программа для компьютера сразу ищет снова. Раньше приходилось нажимать кнопку ещё раз.
+- **Больше банков под защитой.** Адрес программы для ваших скриптов и браузеров, `127.0.0.1:8899`, не пускает через чужие бесплатные прокси ещё 55 адресов банков Германии, Испании, Италии, Польши, Франции и Японии. [Список](docs/vpn/finance-domain-sources.md)
 - **A permission is no longer lost.** If you allow public servers in the very second when a search is ending with nothing, the computer program looks again at once. Before, you had to press the button once more.
+- **More banks are protected.** The address of the program for your scripts and browsers, `127.0.0.1:8899`, keeps 55 more bank addresses in France, Germany, Italy, Japan, Poland and Spain away from the free proxies of strangers. [The list](docs/vpn/finance-domain-sources.md)
 
 ## [4.1.0] — 2026-12-24
 

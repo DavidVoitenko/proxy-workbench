@@ -17,6 +17,33 @@ _GROUPS = MappingProxyType({
         'chase.com', 'bankofamerica.com', 'wellsfargo.com', 'hsbc.com', 'barclays.co.uk',
         'revolut.com', 'wise.com', 'paypal.com', 'stripe.com', 'yoomoney.ru',
         'yookassa.ru', 'pay.google.com', 'applepay.apple.com', 'visa.com', 'mastercard.com',
+        # DE.
+        'comdirect.de', 'commerzbank.de', 'deutsche-bank.de',
+        'dkb.de', 'hypovereinsbank.de', 'ing.de',
+        'n26.com', 'postbank.de', 'sparkasse.de',
+        'berliner-sparkasse.de', 'targobank.de',
+        # ES.
+        'abanca.com', 'bancsabadell.com', 'bancosantander.es',
+        'bankinter.com', 'bbva.es', 'caixabank.es',
+        'unicajabanco.es',
+        # FR.
+        'banquepopulaire.fr', 'mabanque.bnpparibas', 'boursobank.com',
+        'caisse-epargne.fr', 'cic.fr', 'credit-agricole.fr',
+        'creditmutuel.fr', 'labanquepostale.fr', 'lcl.fr',
+        'sg.fr',
+        # IT.
+        'bancamediolanum.it', 'bmedonline.it', 'bancobpm.it',
+        'bper.it', 'credit-agricole.it', 'finecobank.com',
+        'intesasanpaolo.com', 'bancoposta.poste.it', 'unicredit.it',
+        # JP.
+        'netbk.co.jp', 'jp-bank.japanpost.jp', 'mizuhobank.co.jp',
+        'bk.mufg.jp', 'rakuten-bank.co.jp', 'resonabank.co.jp',
+        'smbc.co.jp',
+        # PL.
+        'aliorbank.pl', 'bankmillennium.pl', 'pekao.com.pl',
+        'pekao24.pl', 'erste.pl', 'centrum24.pl',
+        'ing.pl', 'ingbank.pl', 'mbank.pl',
+        'pkobp.pl', 'ipko.pl',
     ),
     'mail': (
         'mail.google.com', 'gmail.com', 'googlemail.com', 'mail.ru', 'mail.yandex.ru',
