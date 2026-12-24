@@ -17,8 +17,8 @@ order: 3.5
 
 ## 下载压缩包
 
-- 适用于 Chrome、Edge、Brave 和 Opera：[proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- 适用于 Firefox 109 或更高版本：[proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- 适用于 Chrome、Edge、Brave 和 Opera：[proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- 适用于 Firefox 109 或更高版本：[proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 浏览器商店还没有这个扩展程序，因此请手动加载。您不需要 Python 或其他程序。如果下载没有开始，请从 [GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension) 获取相同的文件。
 

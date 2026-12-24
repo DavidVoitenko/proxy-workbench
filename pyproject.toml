@@ -43,7 +43,7 @@ tray = ["pystray==0.19.5; sys_platform == 'win32' or sys_platform == 'linux'", "
 [project.urls]
 Documentation = "https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs"
 Releases = "https://github.com/DavidVoitenko/proxy-workbench/releases"
-Homepage = "https://davidvoitenko.github.io/proxy-workbench/"
+Homepage = "https://proxyworkbench.com/"
 Source = "https://github.com/DavidVoitenko/proxy-workbench"
 Changelog = "https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md"
 Issues = "https://github.com/DavidVoitenko/proxy-workbench/issues"

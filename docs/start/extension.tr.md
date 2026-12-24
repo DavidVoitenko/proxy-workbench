@@ -17,8 +17,8 @@ Uzantı, bilgisayara hiçbir şey yüklenemeyen durumlar içindir. Yalnızca bu 
 
 ## Arşivi indirin
 
-- Chrome, Edge, Brave ve Opera için: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Firefox 109 veya daha yenisi için: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Chrome, Edge, Brave ve Opera için: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Firefox 109 veya daha yenisi için: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 Tarayıcı mağazalarında uzantı henüz yok, bu yüzden onu elle yükleyin. Python veya başka bir program gerekmez. İndirme başlamazsa aynı dosyaları [GitHub'dan](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension) alın.
 

@@ -7,7 +7,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVES = ROOT / 'docs' / 'assets' / 'extension'
-ADDRESS = 'https://davidvoitenko.github.io/proxy-workbench/assets/extension/'
+ADDRESS = 'https://proxyworkbench.com/assets/extension/'
 AGAIN = ('python3 packaging/build_extension.py --out dist/extension, then copy each '
          'dist/extension/proxy-workbench-extension-<browser>-<version>.zip to '
          'docs/assets/extension/proxy-workbench-extension-<browser>.zip')

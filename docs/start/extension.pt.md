@@ -17,8 +17,8 @@ A extensão serve para um computador onde não é possível instalar nada. Ela m
 
 ## Baixe o arquivo compactado
 
-- Para Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Para Firefox 109 ou mais recente: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Para Chrome, Edge, Brave e Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Para Firefox 109 ou mais recente: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 As lojas dos navegadores ainda não têm a extensão, então carregue-a manualmente. Você não precisa de Python nem de outro programa. Se o download não começar, pegue os mesmos arquivos [no GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 

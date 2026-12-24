@@ -17,8 +17,8 @@ order: 3.5
 
 ## アーカイブをダウンロード
 
-- Chrome、Edge、Brave、Opera用：[proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Firefox 109以降用：[proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Chrome、Edge、Brave、Opera用：[proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Firefox 109以降用：[proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 ブラウザーのストアにはまだ拡張機能がないため、手動で読み込んでください。Pythonもほかのプログラムも必要ありません。ダウンロードが始まらない場合は、同じファイルを[GitHubから](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension)取得してください。
 
