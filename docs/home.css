@@ -78,6 +78,11 @@
 .site .hero-truth a { color: #ffe2a3; }
 .hero-down { display: none; }
 
+/* The offer of the page in the language of the visitor floats over the lake. The first screen makes room for it. */
+.site:has(.front) .site-offer { position: absolute; inset-inline: 0; z-index: 5; width: max-content; max-width: calc(100% - 2.5rem); margin: .7rem auto 0; padding: .4rem 1.1rem; border: 1px solid rgb(150 230 200 / .3); border-radius: 999px; background: rgb(6 24 20 / .8); color: #f0faf6; font-size: .9375rem; text-align: center; }
+.site:has(.front) .site-offer a { color: #7dffcb; }
+.site-offer ~ #main .hero { padding-top: calc(var(--bar) + 4rem); }
+
 /* 2 and 3. Parts that stay on the screen while the page goes on. */
 .story { position: relative; isolation: isolate; }
 .pin { position: relative; isolation: isolate; display: grid; align-items: center; padding: calc(var(--bar) + 2rem) 0 3rem; overflow: hidden; }
