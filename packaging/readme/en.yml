@@ -5,7 +5,7 @@
 intro.alt: "An open garden gate with a bright path to a glowing globe, a laptop and a phone with a large round power button"
 intro.line: "Free VPN, free proxies and a free search that checks them. One app, no account."
 intro.vpn: "VPN: one button looks for a live server and connects when pages open through it."
-intro.proxies: "Proxies: the app knows {sources} public lists and keeps only the proxies that answer now."
+intro.proxies: "Proxies: the app finds free ones by itself, checks them and keeps only those that answer now."
 intro.check: "Windows, macOS, Linux and Android. An iPhone connects through a computer."
 intro.free: "Why free? The servers belong to other people, the project has none of its own. Do not type passwords or open your bank through them."
 # The first screen of the README, under the pictures of the app.

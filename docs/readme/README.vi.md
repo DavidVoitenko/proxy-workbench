@@ -12,7 +12,7 @@
 
 VPN: chỉ cần chạm một nút để tìm máy chủ đang hoạt động; ứng dụng kết nối khi các trang web mở được qua máy chủ đó.
 
-Proxy: ứng dụng biết 113 danh sách công khai và chỉ giữ lại những proxy còn phản hồi.
+Proxy: ứng dụng tự tìm proxy miễn phí, kiểm tra và chỉ giữ lại những proxy còn phản hồi.
 
 Windows, macOS, Linux và Android. iPhone kết nối qua máy tính.
 

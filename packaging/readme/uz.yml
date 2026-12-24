@@ -4,7 +4,7 @@
 intro.alt: "Yorug‘ yo‘lak porlab turgan globusga eltadi, ochiq bog‘ darvozasi yonida noutbuk va katta dumaloq quvvat tugmasi bor telefon"
 intro.line: "Bepul VPN, bepul proksilar va ularni tekshiradigan bepul qidiruv. Bitta ilova, hisob ochish shart emas."
 intro.vpn: "VPN: bitta tugma ishlayotgan serverni topadi va sahifalar u orqali ochilganda ulaydi."
-intro.proxies: "Proksilar: ilova {sources} ta ochiq ro‘yxatni biladi va hozir javob berayotgan proksilarnigina qoldiradi."
+intro.proxies: "Proksilar: ilova bepul proksilarni o‘zi topadi, tekshiradi va hozir javob berayotganlarinigina qoldiradi."
 intro.check: "Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi."
 intro.free: "Nega bepul? Serverlar boshqalarga tegishli, loyihaning o‘z serverlari yo‘q. Ular orqali parollarni kiritmang va bank saytlarini ochmang."
 top.sample: "Namunaviy ma’lumotlar bilan ishlayotgan ilova."

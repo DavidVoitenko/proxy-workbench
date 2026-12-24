@@ -12,7 +12,7 @@
 
 VPN: one button looks for a live server and connects when pages open through it.
 
-Proxies: the app knows 113 public lists and keeps only the proxies that answer now.
+Proxies: the app finds free ones by itself, checks them and keeps only those that answer now.
 
 Windows, macOS, Linux and Android. An iPhone connects through a computer.
 

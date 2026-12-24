@@ -12,7 +12,7 @@
 
 VPN: con un botón busca un servidor activo y se conecta cuando puede abrir páginas a través de él.
 
-Proxies: la app conoce 113 listas públicas y conserva solo los proxies que responden ahora.
+Proxies: la app encuentra sola los gratuitos, los comprueba y conserva solo los que responden ahora.
 
 Windows, macOS, Linux y Android. El iPhone se conecta a través de un ordenador.
 

@@ -12,7 +12,7 @@
 
 VPN: bir düymə işlək server axtarır və səhifələr onun üzərindən açıldıqda qoşulur.
 
-Proxy-lər: tətbiq 113 açıq siyahını tanıyır və yalnız indi cavab verən proxy-ləri saxlayır.
+Proxy-lər: tətbiq pulsuz proxy-ləri özü tapır, yoxlayır və yalnız indi cavab verənləri saxlayır.
 
 Windows, macOS, Linux və Android. iPhone kompüter vasitəsilə qoşulur.
 

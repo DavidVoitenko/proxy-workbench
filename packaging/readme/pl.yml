@@ -4,7 +4,7 @@
 intro.alt: "Otwarta furtka ogrodowa, jasna ścieżka prowadząca do świecącego globu, laptop i telefon z dużym okrągłym przyciskiem zasilania"
 intro.line: "Darmowy VPN, darmowe proxy i darmowa wyszukiwarka, która je sprawdza. Jedna aplikacja, bez konta."
 intro.vpn: "VPN: jednym przyciskiem aplikacja szuka działającego serwera i łączy się, gdy strony się otwierają."
-intro.proxies: "Proxy: aplikacja zna {sources} publicznych list i zostawia tylko proxy, które odpowiadają."
+intro.proxies: "Proxy: aplikacja sama znajduje darmowe, sprawdza je i zostawia tylko te, które teraz odpowiadają."
 intro.check: "Windows, macOS, Linux i Android. iPhone łączy się przez komputer."
 intro.free: "Dlaczego za darmo? Serwery należą do innych osób, projekt nie ma własnych. Nie wpisuj przez nie haseł ani nie korzystaj z banku."
 top.sample: "Aplikacja z przykładowymi danymi."

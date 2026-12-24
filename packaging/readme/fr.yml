@@ -193,7 +193,7 @@ address.lan: "**[Votre réseau local](@gateway).** D’autres appareils peuvent 
 
 # Textes manquants traduits depuis en.yml.
 intro.vpn: "VPN : un bouton cherche un serveur qui répond et se connecte quand les pages s’ouvrent par lui."
-intro.proxies: "Proxys : l’application connaît {sources} listes publiques et ne garde que ceux qui répondent maintenant."
+intro.proxies: "Proxys : l’application trouve elle-même des proxys gratuits, les vérifie et ne garde que ceux qui répondent maintenant."
 intro.check: "Windows, macOS, Linux et Android. Pour connecter un iPhone, il faut un ordinateur."
 intro.free: "Pourquoi est-ce gratuit ? Les serveurs appartiennent à d’autres personnes ; le projet n’en possède aucun. N’y saisissez pas de mots de passe et n’y ouvrez pas votre banque."
 top.sample: "L’application avec des exemples."

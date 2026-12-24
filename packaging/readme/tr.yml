@@ -3,7 +3,7 @@
 intro.alt: "Parlak bir yola açılan bahçe kapısı; ışık saçan bir küre, büyük yuvarlak güç düğmeli bir dizüstü bilgisayar ve telefon"
 intro.line: "Ücretsiz VPN, ücretsiz proxy’ler ve onları kontrol eden ücretsiz arama. Tek uygulama, hesap gerekmez."
 intro.vpn: "VPN: Tek düğmeye basın; uygulama çalışan bir sunucu arar ve siteler açılıyorsa bağlanır."
-intro.proxies: "Proxy’ler: Uygulama {sources} herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar."
+intro.proxies: "Proxy’ler: Uygulama ücretsiz olanları kendisi bulur, kontrol eder ve yalnızca şu anda yanıt verenleri tutar."
 intro.check: "Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır."
 intro.free: "Neden ücretsiz? Sunucular başkalarına ait; projenin kendi sunucusu yok. Bu sunuculardan parola girmeyin, bankanızı açmayın."
 top.sample: "Örnek verilerle uygulama."

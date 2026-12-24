@@ -1,7 +1,7 @@
 intro.alt: "Ein offenes Gartentor mit einem hellen Weg zu einem leuchtenden Globus, dazu ein Laptop und ein Telefon mit großem rundem Einschaltknopf"
 intro.line: "Kostenloses VPN, kostenlose Proxys und eine kostenlose Suche, die sie prüft. Eine App, kein Konto."
 intro.vpn: "VPN: Mit einem Knopf sucht die App einen funktionierenden Server und verbindet Sie, sobald sich Webseiten darüber öffnen lassen."
-intro.proxies: "Proxys: Die App kennt {sources} öffentliche Listen und behält nur Proxys, die jetzt antworten."
+intro.proxies: "Proxys: Die App findet kostenlose selbst, prüft sie und behält nur die, die jetzt antworten."
 intro.check: "Windows, macOS, Linux und Android. Ein iPhone verbindet sich über einen Computer."
 intro.free: "Warum kostenlos? Die Server gehören anderen Menschen, das Projekt hat keine eigenen. Geben Sie dort keine Passwörter ein und rufen Sie darüber nicht Ihre Bank auf."
 top.sample: "Die App mit Beispieldaten."

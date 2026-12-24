@@ -3,7 +3,7 @@
 intro.alt: "Un cancello aperto dà su un sentiero luminoso verso un globo, un portatile e un telefono con un grande pulsante rotondo"
 intro.line: "VPN gratuita, proxy gratuiti e ricerca gratuita che li controlla. Un’app, nessun account."
 intro.vpn: "VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server."
-intro.proxies: "Proxy: l’app conosce {sources} elenchi pubblici e tiene solo quelli che rispondono in questo momento."
+intro.proxies: "Proxy: l’app trova da sola quelli gratuiti, li verifica e tiene solo quelli che rispondono in questo momento."
 intro.check: "Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer."
 intro.free: "Perché è gratuita? I server appartengono ad altre persone: il progetto non ne possiede. Non inserire password e non accedere alla banca tramite questi server."
 top.sample: "L'app con dati di esempio."

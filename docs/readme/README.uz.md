@@ -12,7 +12,7 @@
 
 VPN: bitta tugma ishlayotgan serverni topadi va sahifalar u orqali ochilganda ulaydi.
 
-Proksilar: ilova 113 ta ochiq ro‘yxatni biladi va hozir javob berayotgan proksilarnigina qoldiradi.
+Proksilar: ilova bepul proksilarni o‘zi topadi, tekshiradi va hozir javob berayotganlarinigina qoldiradi.
 
 Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi.
 

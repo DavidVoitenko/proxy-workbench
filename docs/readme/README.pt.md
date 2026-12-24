@@ -12,7 +12,7 @@
 
 VPN: pressione um botão para procurar um servidor ativo e conectar quando os sites abrirem por ele.
 
-Proxies: o aplicativo conhece 113 listas públicas e mantém apenas os proxies que respondem agora.
+Proxies: o aplicativo encontra sozinho os gratuitos, verifica e mantém apenas os que respondem agora.
 
 Windows, macOS, Linux e Android. Para conectar um iPhone, use um computador.
 

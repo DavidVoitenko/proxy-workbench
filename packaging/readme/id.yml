@@ -3,7 +3,7 @@
 intro.alt: "Gerbang taman yang terbuka dengan jalan terang menuju globe bercahaya, laptop, dan ponsel dengan tombol daya bulat besar"
 intro.line: "VPN gratis, proxy gratis, dan pencarian gratis untuk memeriksanya. Satu aplikasi, tanpa akun."
 intro.vpn: "VPN: satu tombol mencari server aktif, lalu terhubung saat halaman dapat dibuka melalui server tersebut."
-intro.proxies: "Proxy: aplikasi mengenal {sources} Daftar publik dan hanya menyimpan proxy yang saat ini merespons."
+intro.proxies: "Proxy: aplikasi menemukan sendiri proxy gratis, memeriksanya, dan hanya menyimpan yang saat ini merespons."
 intro.check: "Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer."
 intro.free: "Mengapa gratis? Server dikelola orang lain dan proyek ini tidak punya server sendiri. Jangan masukkan kata sandi atau buka situs bank melalui server tersebut."
 top.sample: "Aplikasi dengan data contoh."

@@ -12,7 +12,7 @@
 
 VPN : un bouton cherche un serveur qui répond et se connecte quand les pages s’ouvrent par lui.
 
-Proxys : l’application connaît 113 listes publiques et ne garde que ceux qui répondent maintenant.
+Proxys : l’application trouve elle-même des proxys gratuits, les vérifie et ne garde que ceux qui répondent maintenant.
 
 Windows, macOS, Linux et Android. Pour connecter un iPhone, il faut un ordinateur.
 

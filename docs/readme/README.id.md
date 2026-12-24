@@ -12,7 +12,7 @@
 
 VPN: satu tombol mencari server aktif, lalu terhubung saat halaman dapat dibuka melalui server tersebut.
 
-Proxy: aplikasi mengenal 113 Daftar publik dan hanya menyimpan proxy yang saat ini merespons.
+Proxy: aplikasi menemukan sendiri proxy gratis, memeriksanya, dan hanya menyimpan yang saat ini merespons.
 
 Windows, macOS, Linux, dan Android. iPhone terhubung melalui komputer.
 

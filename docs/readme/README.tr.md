@@ -12,7 +12,7 @@
 
 VPN: Tek düğmeye basın; uygulama çalışan bir sunucu arar ve siteler açılıyorsa bağlanır.
 
-Proxy’ler: Uygulama 113 herkese açık listeyi bilir ve yalnızca yanıt veren proxy’leri tutar.
+Proxy’ler: Uygulama ücretsiz olanları kendisi bulur, kontrol eder ve yalnızca şu anda yanıt verenleri tutar.
 
 Windows, macOS, Linux ve Android. iPhone bilgisayar üzerinden bağlanır.
 

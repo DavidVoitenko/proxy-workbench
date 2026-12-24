@@ -12,7 +12,7 @@
 
 VPN: con un solo pulsante cerca un server attivo e si connette quando le pagine si aprono tramite quel server.
 
-Proxy: l’app conosce 113 elenchi pubblici e tiene solo quelli che rispondono in questo momento.
+Proxy: l’app trova da sola quelli gratuiti, li verifica e tiene solo quelli che rispondono in questo momento.
 
 Windows, macOS, Linux e Android. L’iPhone si connette tramite un computer.
 

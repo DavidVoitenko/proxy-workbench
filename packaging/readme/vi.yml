@@ -3,7 +3,7 @@
 intro.alt: "Cánh cổng vườn đang mở, con đường sáng dẫn đến quả địa cầu phát sáng, một máy tính xách tay và điện thoại có nút nguồn tròn lớn"
 intro.line: "VPN miễn phí, proxy miễn phí và công cụ miễn phí để tìm proxy còn hoạt động. Một ứng dụng, không cần tài khoản."
 intro.vpn: "VPN: chỉ cần chạm một nút để tìm máy chủ đang hoạt động; ứng dụng kết nối khi các trang web mở được qua máy chủ đó."
-intro.proxies: "Proxy: ứng dụng biết {sources} danh sách công khai và chỉ giữ lại những proxy còn phản hồi."
+intro.proxies: "Proxy: ứng dụng tự tìm proxy miễn phí, kiểm tra và chỉ giữ lại những proxy còn phản hồi."
 intro.check: "Windows, macOS, Linux và Android. iPhone kết nối qua máy tính."
 intro.free: "Vì sao miễn phí? Máy chủ thuộc về người khác, dự án không có máy chủ riêng. Đừng nhập mật khẩu hoặc mở trang ngân hàng qua các máy chủ này."
 top.sample: "Ứng dụng với dữ liệu mẫu."

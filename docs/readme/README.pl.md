@@ -12,7 +12,7 @@
 
 VPN: jednym przyciskiem aplikacja szuka działającego serwera i łączy się, gdy strony się otwierają.
 
-Proxy: aplikacja zna 113 publicznych list i zostawia tylko proxy, które odpowiadają.
+Proxy: aplikacja sama znajduje darmowe, sprawdza je i zostawia tylko te, które teraz odpowiadają.
 
 Windows, macOS, Linux i Android. iPhone łączy się przez komputer.
 
