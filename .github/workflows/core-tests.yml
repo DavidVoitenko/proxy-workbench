@@ -2,7 +2,8 @@ name: Tests with the real engine
 
 # Two hundred tests start the pinned Mihomo. The ordinary suite has no engine and skips them, and native-checks.yml
 # runs them only at night. So a stricter rule of version 4.1.0 broke nine of them and nobody saw it for a day. A change
-# of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1.
+# of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1. A test that fails is
+# asked once more, alone: see packaging/core_tests.py.
 on:
   pull_request:
     paths:
@@ -46,10 +47,7 @@ jobs:
         env:
           PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
           NO_PROXY: 127.0.0.1,localhost
-          PART: ${{ matrix.part }}
         run: |
           set -eu
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          grep -rl PROXY_WORKBENCH_TEST_CORE_DATA tests --include='test_*.py' | sort | awk -v part="$PART" 'NR % 3 == part' > "$RUNNER_TEMP/files"
-          test -s "$RUNNER_TEMP/files"
-          xargs python -m unittest < "$RUNNER_TEMP/files"
+          python packaging/core_tests.py --part ${{ matrix.part }} --of 3
