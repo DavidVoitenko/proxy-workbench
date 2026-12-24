@@ -285,15 +285,15 @@
       if (sweep > 0 && sweep < 1) {
         const strength = Math.min(1, sweep * 9, (1 - sweep) * 9), long = Math.max(width, height) * 1.25;
         const glow = ink.createRadialGradient(lampX, lampY, 0, lampX, lampY, long);
-        glow.addColorStop(0, `rgb(170 255 222 / ${.2 * strength})`);
-        glow.addColorStop(.3, `rgb(70 225 170 / ${.075 * strength})`);
+        glow.addColorStop(0, `rgb(170 255 222 / ${.1 * strength})`);
+        glow.addColorStop(.3, `rgb(70 225 170 / ${.036 * strength})`);
         glow.addColorStop(1, 'rgb(16 185 129 / 0)');
         ink.fillStyle = glow;
         // Many thin fans over each other have no hard edge.
-        for (let fan = 1; fan <= 9; fan += 1) {
+        for (let fan = 1; fan <= 18; fan += 1) {
           ink.beginPath();
           ink.moveTo(lampX, lampY);
-          for (const side of [-fan, fan]) ink.lineTo(lampX + Math.cos(beam + side * .0125) * long, lampY + Math.sin(beam + side * .0125) * long / LOW);
+          for (const side of [-fan, fan]) ink.lineTo(lampX + Math.cos(beam + side * .006) * long, lampY + Math.sin(beam + side * .006) * long / LOW);
           ink.fill();
         }
       }
@@ -310,8 +310,9 @@
         else if (passed < 1) spot(x, y, size * 1.7, WHITE, .62 * (1 - Math.abs(passed) * .5));
         else if (alive) {
           const breath = 1 + .05 * Math.sin(time * 1.8 + item.beat), born = Math.min(1, (passed - 1) / 2.5);
-          spot(x, y, size * (size > 40 ? 1.9 : 3) * breath, GREEN, .95 * born);
-          spot(x, y, size * .8, WHITE, .55 * born);
+          const near = size > 40, quiet = near && width < 768 ? .55 : 1;       // on a phone the numbers stand over it
+          spot(x, y, size * (near ? 1.9 : 3) * breath, GREEN, .95 * born * quiet);
+          spot(x, y, size * .8, WHITE, .55 * born * quiet);
           if (size > 9) spot(x, y + size * 2, size * 1.7, GREEN, .3 * born, .55);      // its light on the water
         } else if (passed < 7) spot(x, y, size * 1.3, RED, .42 * (7 - passed) / 7);
       }
@@ -387,6 +388,11 @@
       if (live && servers && Number.isInteger(servers.published)) {
         $('[data-count="servers"]', live).textContent = number(servers.published);
         $('[data-count="countries"]', live).textContent = number(Object.keys(servers.countries || {}).length);
+        const when = $('.live-when', live), hours = Math.round((Date.now() - Date.parse(proxies.checked_at)) / 36e5);
+        if (hours >= 0 && hours < 200) {
+          const words = new Intl.RelativeTimeFormat(root.lang, { numeric: 'auto' });
+          when.textContent = `· ${when.dataset.word} ${hours < 1 ? words.format(-Math.max(1, Math.round(hours * 60)), 'minute') : hours < 48 ? words.format(-hours, 'hour') : words.format(-Math.round(hours / 24), 'day')}`;
+        }
         live.hidden = false;
       }
     }, { rootMargin: '100% 0px' }).observe(lists);
@@ -541,6 +547,21 @@
         setTimeout(() => button.classList.remove('is-done'), 1600);
       } catch { /* the text can be selected by hand */ }
     });
+  }
+
+  // ---- On a phone the way to the file stays at hand between the first screen and the files.
+
+  const bar = $('.get-bar'), first = $('.hero .actions'), files = $('#get');
+  if (bar && first && files) {
+    const near = new Map([[first, true], [files, false]]);
+    const watch = new IntersectionObserver(entries => {
+      for (const entry of entries) near.set(entry.target, entry.isIntersecting || (entry.target === files && entry.boundingClientRect.top < 0));
+      const show = ![...near.values()].some(Boolean);
+      bar.hidden = false;
+      bar.classList.toggle('is-shown', show);
+      bar.inert = !show;
+    });
+    for (const item of near.keys()) watch.observe(item);
   }
 
   // ---- The file for this device.

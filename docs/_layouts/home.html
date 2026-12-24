@@ -25,7 +25,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
     <div class="site-wrap hero-in">
       {%- comment -%}Two sentences in every language: the promise and what it takes.{%- endcomment -%}
       {%- assign promise = f["intro.line"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
-      <h1>{% for sentence in promise %}<span>{{ sentence }}</span> {% endfor %}</h1>
+      <h1><span>{{ promise[0] }}</span> <span>{{ f["can.button"] }}</span></h1>
       <div class="switch">
         <p class="orb-state" role="status">{{ app.off }}</p>
         <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
@@ -34,37 +34,16 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
           <span class="orb-word">{{ app.connect }}</span>
         </button>
         <p class="orb-clock" aria-hidden="true"></p>
+        <p class="hero-note" id="orb-note">{{ p.show.note }}</p>
         <ol class="orb-stages" aria-hidden="true"><li>{{ app.network }}</li><li>{{ app.server }}</li><li>{{ app.site }}</li><li>{{ app.ready }}</li></ol>
       </div>
       {% include link.html path="download" %}{% assign get = url %}
       {%- include link.html path=t.download.iphone.setup_path %}
-      <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ url }}">{{ t.nav.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a></p>
-      <p class="hero-facts">{% include line.html key="intro.check" %}</p>
-      <p class="hero-note" id="orb-note">{{ p.show.note }}</p>
+      <p class="actions"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a></p>
+      <p class="hero-facts">{{ promise[1] }} {% include line.html key="intro.check" %}</p>
+      <p class="hero-truth">{% include line.html key="intro.free" %} <a href="#choice">{{ f["limits.title"] }}</a></p>
     </div>
-    <a class="hero-down" href="#lists" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
-  </section>
-
-  {%- comment -%}Hundreds of lanterns: what the public lists are like, with the numbers of the last check.{%- endcomment -%}
-  {%- assign truth = f["intro.what"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
-  <section class="story night" id="lists" data-steps="3">
-    <div class="pin">
-      <div class="backdrop" data-place=".5" data-side=".64" aria-hidden="true"><img src="{{ scenes }}lanterns.webp" alt="" width="1920" height="1080" loading="lazy"><canvas class="lights" data-lanterns="{{ scenes }}lanterns.json" data-lamp-x=".693" data-lamp-y=".285"></canvas></div>
-      <div class="site-wrap story-in">
-        <h2>{{ p.show.lists }}</h2>
-        <div class="said">
-          {%- for sentence in truth %}
-          <p>{{ sentence }}</p>
-          {%- endfor %}
-        </div>
-        <dl class="counts" hidden data-sources="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/ https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/">
-          <div><dt>{{ p.show.asked }}</dt><dd data-count="asked"></dd></div>
-          <div><dt>{{ p.show.opened }}</dt><dd data-count="opened"></dd></div>
-          <div><dt>{{ p.show.kept }}</dt><dd data-count="published"></dd></div>
-        </dl>
-        <p class="live-line">{% include link.html path="servers" %}<a href="{{ url }}">{{ sd.heading }}</a><span class="live-now" hidden> · {{ sd.stat_servers }}: <b data-count="servers"></b> · {{ sd.stat_countries }}: <b data-count="countries"></b></span></p>
-      </div>
-    </div>
+    <a class="hero-down" href="#vpn" aria-hidden="true" tabindex="-1"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
   </section>
 
   {%- comment -%}The way of light: three steps of the VPN, on the real screens of the phone.{%- endcomment -%}
@@ -95,6 +74,28 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
       <div class="services" aria-label="YouTube, Instagram, X, TikTok, Facebook, Telegram, WhatsApp, Discord, ChatGPT, Claude, Gemini, Copilot, Grok, Perplexity, DeepSeek, Midjourney, Mistral" role="img">
         {%- assign all_svcs = "youtube instagram x tiktok facebook telegram whatsapp discord chatgpt claude gemini copilot grok perplexity deepseek midjourney mistral" | split: " " %}
         <div class="services-row">{% for round in (1..2) %}{% for sign in all_svcs %}{% include service-sign.html id=sign %}{% endfor %}{% endfor %}</div>
+      </div>
+    </div>
+  </section>
+
+  {%- comment -%}Hundreds of lanterns: what the public lists are like, with the numbers of the last check.{%- endcomment -%}
+  {%- assign truth = f["intro.what"] | replace: ". ", ".|" | replace: "。", "。|" | replace: "। ", "।|" | replace: "။ ", "။|" | replace: "۔ ", "۔|" | split: "|" %}
+  <section class="story night" id="lists" data-steps="3">
+    <div class="pin">
+      <div class="backdrop" data-place=".5" data-side=".64" aria-hidden="true"><img src="{{ scenes }}lanterns.webp" alt="" width="1920" height="1080" loading="lazy"><canvas class="lights" data-lanterns="{{ scenes }}lanterns.json" data-lamp-x=".693" data-lamp-y=".285"></canvas></div>
+      <div class="site-wrap story-in">
+        <h2>{{ p.show.lists }}</h2>
+        <div class="said">
+          {%- for sentence in truth %}
+          <p>{{ sentence }}</p>
+          {%- endfor %}
+        </div>
+        <dl class="counts" hidden data-sources="https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/ https://cdn.jsdelivr.net/gh/DavidVoitenko/proxy-workbench@servers/">
+          <div><dt>{{ p.show.asked }}</dt><dd data-count="asked"></dd></div>
+          <div><dt>{{ p.show.opened }}</dt><dd data-count="opened"></dd></div>
+          <div><dt>{{ p.show.kept }}</dt><dd data-count="published"></dd></div>
+        </dl>
+        <p class="live-line">{% include link.html path="servers" %}<a href="{{ url }}">{{ sd.heading }}</a><span class="live-now" hidden> · {{ sd.stat_servers }}: <b data-count="servers"></b> · {{ sd.stat_countries }}: <b data-count="countries"></b> <span class="live-when" data-word="{{ sd.checked_prefix | escape }}"></span></span></p>
       </div>
     </div>
   </section>
@@ -133,18 +134,6 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
         </dl>
         <p>{% include line.html key="better.last" %}</p>
       </div>
-
-      <div class="terminal" dir="ltr">
-        <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span><h3 dir="auto">{{ f["script.title"] }}</h3><button type="button" class="copy" data-copy="#script-one" aria-label="{{ sd.copy_url | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
-        <div class="terminal-body">
-          <p class="is-word" dir="auto"># {{ f["script.one"] }}</p>
-          <p><code id="script-one">curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></p>
-          <p class="is-answer" aria-hidden="true">socks5://203.0.113.35:1080</p>
-          <p class="is-word" dir="auto"># {{ f["script.five"] }}</p>
-          <p><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></p>
-        </div>
-        <p class="terminal-foot" dir="{{ lang_dir }}">{% include line.html key="script.more" %}</p>
-      </div>
     </div>
   </section>
 
@@ -153,7 +142,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
     <div class="backdrop" data-living data-lit="true" data-water=".5" data-place=".5" data-side=".74" data-shore=".7" data-lamp=".721 .475 1" aria-hidden="true"><img src="{{ scenes }}pier.webp" alt="" width="1920" height="1080" loading="lazy"></div>
     <div class="site-wrap">
       <div class="chapter-head is-aside rise">
-        <h2>{{ f["choice.title"] }}</h2>
+        <h2>{{ f["limits.title"] }}</h2>
         <p class="lead">{% include line.html key="choice.text" %}</p>
         <p class="caution">{% include line.html key="intro.free" %}</p>
       </div>
@@ -182,7 +171,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
         {%- endfor %}
       </div>
       <div class="plain-truth rise" id="limits">
-        <h3>{{ f["limits.title"] }}</h3>
+        <h3>{{ f["more.limits"] }}</h3>
         <ul>{% for key in front.limits %}<li>{% include line.html key=key %}</li>{% endfor %}<li>{% include line.html key="privacy.terms" %}</li></ul>
       </div>
     </div>
@@ -226,7 +215,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
     <div class="site-wrap">
       <div class="chapter-head rise">
         <h2>{% include text.html s=t.download.heading %}</h2>
-        <p class="lead">{% include text.html s=t.download.lead %}</p>
+        <p class="lead">{% include line.html key="privacy.local" %}</p>
       </div>
       <ul class="devices" id="install">
         {%- assign systems = "windows mac linux android iphone docker" | split: " " %}
@@ -234,14 +223,13 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
         <li class="rise" style="--n: {{ forloop.index0 }}"><a href="{{ get }}#{{ system }}" data-system="{{ system }}" data-name="{{ t.download[system].heading | escape }}">
           <svg viewBox="0 0 24 24" aria-hidden="true">{% case system %}{% when "windows" %}<path d="M6.200 3.800h11.600a2.400 2.400 0 0 1 2.400 2.400v11.600a2.400 2.400 0 0 1-2.400 2.400H6.200a2.400 2.400 0 0 1-2.400-2.400V6.200a2.400 2.400 0 0 1 2.400-2.400zM12 3.800v16.400M3.800 12h16.400"/>{% when "mac" %}<path d="M6.700 4.800h10.600a2 2 0 0 1 2 2v8.400H4.700V6.800a2 2 0 0 1 2-2zM2.600 18.600h18.800"/>{% when "linux" %}<path d="M5.900 4.200h12.200a2.500 2.500 0 0 1 2.500 2.500v10.600a2.500 2.500 0 0 1-2.500 2.500H5.900a2.500 2.500 0 0 1-2.500-2.500V6.700a2.500 2.500 0 0 1 2.500-2.500zM7.300 9.200l2.900 2.800-2.900 2.800M12.500 15h4"/>{% when "android" %}<path d="M3.600 18.200a8.400 8.400 0 0 1 16.800 0zM6.300 6.200l2 3.400M17.700 6.200l-2 3.400M8.600 14.700v.05M15.400 14.700v.05"/>{% when "iphone" %}<path d="M9.300 2.800h5.400a2.500 2.500 0 0 1 2.500 2.500v13.400a2.500 2.500 0 0 1-2.500 2.500H9.300a2.500 2.500 0 0 1-2.500-2.500V5.300a2.500 2.500 0 0 1 2.500-2.500zM11 5.600h2"/>{% else %}<path d="M6 4h12a2.200 2.200 0 0 1 2.200 2.200v2.400A2.200 2.200 0 0 1 18 10.800H6a2.200 2.200 0 0 1-2.200-2.200V6.200A2.200 2.200 0 0 1 6 4zM6 13.200h12a2.200 2.200 0 0 1 2.200 2.200v2.400A2.200 2.200 0 0 1 18 20H6a2.200 2.200 0 0 1-2.200-2.200v-2.400A2.200 2.200 0 0 1 6 13.200zM7.500 7.400v.05M7.500 16.600v.05"/>{% endcase %}</svg>
           <b>{{ t.download[system].heading }}</b>
-          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}{{ t.download.linux.appimage }} · {{ t.download.linux.wheel }}{% when "android" %}Workbench VPN · Android TV{% when "iphone" %}{{ f["iphone.title"] }}{% else %}Docker{% endcase %}</span>
+          <span>{% case system %}{% when "windows" %}{{ t.download.windows.installer }} · {{ t.download.windows.portable }}{% when "mac" %}{{ t.download.mac.arm }} · {{ t.download.mac.intel }}{% when "linux" %}AppImage · x86_64 · ARM64 · Python{% when "android" %}Workbench VPN · APK · Android 10+ · Android TV{% when "iphone" %}{{ f["asset.iphone"] }}{% else %}Docker{% endcase %}</span>
         </a></li>
         {%- endfor %}
       </ul>
-      {%- comment -%}The start of the notice on the download page, whatever sign ends a sentence in this language. In ja and ko the warning is in the second sentence.{%- endcomment -%}
-      {%- assign unsigned = t.download.notice | remove: "**" | replace: "{version}", version | replace: ". ", ".|" | replace: "。", "。|" | replace: "।", "।|" | replace: "။", "။|" | replace: "۔", "۔|" | split: "|" %}
-      <p class="caution rise">{{ unsigned[0] }}{% if lang == "ja" or lang == "ko" %} {{ unsigned[1] }}{% endif %} <a href="{{ get }}#check">{{ t.download.notice_link }}</a></p>
-      <p class="actions is-middle rise"><a class="button get" href="{{ get }}" data-iphone="{{ url }}">{{ t.nav.download }}</a> <a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
+      {%- capture check %}{{ get }}#check{% endcapture %}
+      <p class="caution rise">{{ f["top.files"] | replace: "#check-the-file", check | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
+      <p class="actions is-middle rise"><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a> <a class="button quiet" href="{{ site.repo_url }}"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.210.612a.75.75 0 0 1 .416 1.279l-3.046 2.970.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.980a.75.75 0 0 1-1.088-.790l.720-4.194L.818 6.374a.75.75 0 0 1 .416-1.280l4.210-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg> {{ sd.btn_star }}</a></p>
     </div>
   </section>
 
@@ -249,7 +237,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
     <div class="site-wrap">
       <div class="chapter-head rise"><h2>{{ f["guides.title"] }}</h2><p class="lead">{% include line.html key="guides.text" %}</p></div>
       <ul class="wishes">
-        {%- assign wishes = "open proxies trouble expert people" | split: " " %}{%- assign told = front.wishes[lang] | default: front.wishes.en %}
+        {%- assign wishes = "open people proxies trouble expert" | split: " " %}{%- assign told = front.wishes[lang] | default: front.wishes.en %}
         {%- for name in wishes %}
         <li class="card rise is-{{ name }}"><h3>{{ told[name][0] }}</h3><ul>{% for item in told[name][1] %}<li>{{ item | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>{% endfor %}</ul></li>
         {%- endfor %}
@@ -258,15 +246,28 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
       {% if lang != "en" and f["guides.open"] contains "<sup>EN</sup>" %}<p class="small">{{ f["guides.english"] }}</p>{% endif %}
       <div class="makers rise" id="api">
         <h2>{{ p.developers.heading }}</h2>
+      <div class="terminal night" dir="ltr">
+        <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span><h3 dir="auto">{{ f["script.title"] }}</h3><button type="button" class="copy" data-copy="#script-one" aria-label="{{ sd.copy_url | escape }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="is-sheet" d="M9 9h9.500a1.500 1.500 0 0 1 1.500 1.500v9a1.500 1.500 0 0 1-1.500 1.500H9A1.500 1.500 0 0 1 7.500 19.500v-9A1.500 1.500 0 0 1 9 9zM4 15V4.500A1.500 1.500 0 0 1 5.500 3H15"/><path class="is-tick" d="m5 12.500 4.500 4.500L19 7.500"/></svg></button></div>
+        <div class="terminal-body">
+          <p class="is-word" dir="auto"># {{ f["script.one"] }}</p>
+          <p><code id="script-one">curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></p>
+          <p class="is-answer" aria-hidden="true">socks5://203.0.113.35:1080</p>
+          <p class="is-word" dir="auto"># {{ f["script.five"] }}</p>
+          <p><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></p>
+        </div>
+        <p class="terminal-foot" dir="{{ lang_dir }}">{% include line.html key="script.more" %}</p>
+      </div>
         <ul>
           {%- for item in p.developers.items %}
           {%- include link.html path=item.path %}
           <li><a href="{{ url }}"><b>{{ item.name }}</b><span>{% include text.html s=item.text %}</span></a></li>
           {%- endfor %}
+          {%- include link.html path="guides" %}
+          <li><a class="is-all" href="{{ url }}#reference"><b>{{ p.developers.more }}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></li>
         </ul>
-        {% include link.html path="guides" %}<p class="actions"><a class="button quiet" href="{{ url }}#reference">{{ p.developers.more }}</a></p>
       </div>
     </div>
   </section>
+  <p class="get-bar" hidden><a class="button get" href="{{ get }}" data-iphone="{{ t.download.iphone.setup | escape }}">{{ t.nav.download }}</a></p>
   <script defer src="{{ '/home.js' | relative_url }}?v={{ version }}"></script>
 </main>

@@ -72,7 +72,9 @@
 .hero .actions { justify-content: center; margin: 0; }
 .hero .button.quiet { background: rgb(6 24 20 / .5); backdrop-filter: blur(10px); }
 .hero-facts { max-width: 44rem; margin: 1rem 0 0; color: #dcebe5; font-size: 1rem; line-height: 1.45; text-shadow: 0 1px 10px rgb(0 0 0 / .7); text-wrap: balance; }
-.hero-note { max-width: 40rem; margin: .35rem 0 0; color: var(--pw-muted); font-size: .875rem; text-shadow: 0 1px 8px rgb(0 0 0 / .8); }
+.hero-note { max-width: 34rem; margin: .1rem 0 0; color: #dcebe5; font-size: 1rem; line-height: 1.35; text-shadow: 0 1px 10px rgb(0 12 8 / .95), 0 0 24px rgb(0 12 8 / .8); text-wrap: balance; }
+.hero-truth { max-width: 46rem; margin: .7rem 0 0; color: #ffe2a3; font-size: .9375rem; line-height: 1.45; text-shadow: 0 1px 10px rgb(0 0 0 / .9); text-wrap: balance; }
+.site .hero-truth a { color: #ffe2a3; }
 .hero-down { display: none; }
 
 /* 2 and 3. Parts that stay on the screen while the page goes on. */
@@ -86,7 +88,8 @@
 .front .kicker { margin: 0 0 .7rem; }
 .front .lead { max-width: 42rem; margin: 1rem 0 0; font-size: clamp(1.0625rem, 1rem + .35vw, 1.25rem); line-height: 1.55; text-wrap: pretty; }
 #lists .backdrop img { object-position: 64% 50%; }
-#lists .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgb(4 16 13 / .82), rgb(4 16 13 / .28) 46%, transparent 60%), linear-gradient(#04100d, transparent 14%); }
+#lists .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(70rem 34rem at 0 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
+[dir=rtl] #lists .backdrop::before { background: radial-gradient(70rem 34rem at 100% 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
 .backdrop .lights { z-index: 2; }
 .story-in { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; }
 #lists h2 { max-width: 17ch; }
@@ -99,6 +102,7 @@
 .counts .is-seen { border-color: #4be3a8; opacity: 1; }
 .counts div:nth-child(1).is-seen { border-color: rgb(178 206 190 / .7); }
 .counts dt { color: #dcebe5; font-size: clamp(.875rem, .8rem + .3vw, 1.0625rem); line-height: 1.3; text-shadow: 0 1px 8px rgb(0 0 0 / .9); }
+.live-when { color: var(--pw-muted); }
 .counts dd { min-height: 1.05em; margin: 0; color: #fff; font-size: clamp(1.9rem, 1rem + 4.6vw, 4.5rem); font-weight: 760; font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1.05; text-shadow: 0 2px 24px rgb(0 0 0 / .8); }
 .counts div:nth-child(3) dd { color: #7dffcb; }
 .live-line { margin: 0; font-size: 1rem; text-shadow: 0 1px 8px rgb(0 0 0 / .9); }
@@ -299,6 +303,12 @@
 .makers ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin: 1.5rem 0; padding: 0; list-style: none; }
 .site .makers a:not(.button) { display: grid; gap: .3rem; height: 100%; padding: 1.2rem 1.35rem; border: 1px solid var(--pw-line); border-radius: 20px; background: var(--pw-surface); color: var(--pw-text); text-decoration: none; }
 .site .makers a:not(.button):hover { border-color: var(--tone); }
+.site .makers a.is-all { grid-template-columns: 1fr auto; align-items: center; border-color: transparent; background: var(--tone-soft); }
+.makers .is-all svg { width: 1.6rem; fill: none; stroke: var(--tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[dir=rtl] .makers .is-all svg { transform: scaleX(-1); }
+.makers .terminal { background: #06120f; backdrop-filter: none; }
+.site .makers .terminal a { display: inline; padding: 0; border: 0; background: none; color: #7dffcb; text-decoration: underline; }
+.get-bar { display: none; }
 .makers b { color: var(--pw-ink); font: 700 1.0625rem/1.3 var(--pw-mono); }
 
 @media (prefers-color-scheme: dark) {
@@ -386,11 +396,18 @@
   .handset-body { width: min(44vw, 21svh); padding: .3rem; border-radius: 1.45rem; }
   .handset-body img, .js .handset-body img { border-radius: 1.2rem; }
   .js .handset-body img { inset: .3rem; width: calc(100% - .6rem); height: calc(100% - .6rem); }
-  .services { bottom: .9rem; }
-  .js #vpn .pin { padding-bottom: 4.2rem; }
   /* Three cards side by side do not fit: they are moved with a finger. */
   .chapter-head.is-aside { align-content: end; min-height: 49rem; }
-  .chapter > .backdrop { height: min(100%, 58rem); }
+  .chapter:not(.dawn) > .backdrop { height: min(100%, 58rem); }
+  .dawn > .backdrop::before { background: linear-gradient(#04100d, rgb(5 34 28 / .94) 16%, rgb(6 52 42 / .74) 30%, rgb(9 70 56 / .3) 44%, transparent 58%); }
+  /* The way to the file stays under the thumb. */
+  .get-bar:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 15; display: block; margin: 0; padding: .7rem 1.25rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(2 10 8 / .92) 45%); transform: translateY(110%); transition: transform .35s; }
+  .get-bar.is-shown { transform: none; }
+  .get-bar .button { width: 100%; justify-content: center; min-height: 3rem; }
+  .counts dd { font-size: 1.75rem; }
+  .js #vpn .pin { padding-bottom: 7.4rem; }
+  .js #lists .pin { padding-bottom: 5.2rem; }
+  .services { bottom: 4.6rem; }
   .chapter-head.is-over { min-height: 88svh; }
   .trio { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: min(74vw, 18rem); margin-inline: -1.25rem; padding: .5rem 1.25rem 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .trio li { scroll-snap-align: center; }
@@ -413,7 +430,10 @@
 }
 @media (max-height: 50rem) and (min-width: 48.01rem) {      /* the window of a small laptop */
   .hero { padding-top: calc(var(--bar) + .75rem); padding-bottom: 1rem; }
-  .hero-facts { margin-top: .7rem; }
+  .hero-facts { margin-top: .55rem; font-size: .9375rem; }
+  .hero-truth { margin-top: .3rem; font-size: .875rem; }
+  .hero-note { font-size: .9375rem; }
+  .switch::after { display: none; }
   .orb-state, .orb-clock { font-size: 1.0625rem; }
   .orb-clock { min-height: 1.6rem; }
   .front .road .kicker { margin-bottom: .3rem; }

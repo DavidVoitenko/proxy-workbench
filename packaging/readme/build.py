@@ -58,7 +58,7 @@ MAX_COUNTRIES = 12
 APP_WORDS = {'connect': 'connect', 'disconnect': 'disconnect', 'off': 'face_off', 'network': 'step_network', 'server': 'ui_step_server',
              'site': 'ui_step_site', 'ready': 'ui_step_ready', 'on': 'health_connected'}
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('badge', 'live', 'button', 'measure', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
+README_ONLY = ('badge', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
@@ -78,7 +78,7 @@ PART_SIGNS = {'vpn': 'monitor', 'find': 'layers', 'android': 'phone', 'iphone': 
               'comfort': 'toggle', 'ways': 'server', 'fine': 'sliders', 'proof': 'checks', 'address': 'fork', 'export': 'export', 'auto': 'prompt'}
 GUIDE_SIGNS = {'open': 'globe', 'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders'}
 #: The room behind the sign in the table about safety, in pixels, where the words of the other column are short.
-WIDE_CELL = {}
+WIDE_CELL = {'ar': 470, 'fa': 490, 'it': 470, 'zh-CN': 520}
 CHOICE_SIGNS = {'free': 'person', 'paid': 'tag', 'own': 'server'}
 SYSTEM_SIGNS = {'android': 'robot', 'iphone': 'iphone', 'windows': 'panes', 'mac_arm': 'laptop', 'mac_intel': 'laptop', 'linux': 'prompt', 'python': 'box'}
 #: The end of the first sentence in every language of the page.
@@ -330,7 +330,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
     def chapter(anchor, name, title):
         """A large sign and the title below it. The air above is a part of the sign."""
-        return f'<a id="{anchor}"></a>\n\n<h2>{sign(f"chapter-{name}", 48, more="")}<br>{title}</h2>'
+        return (f'<a id="{anchor}"></a>\n\n' if anchor else '') + f'<h2>{sign(f"chapter-{name}", 48, more="")}<br>{title}</h2>'
 
     def wide_sign(name, width=0):
         """The first line of a cell: the sign at its beginning, and empty room behind it that spreads the table over the page.
@@ -338,9 +338,6 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         side = '-rtl' if is_rtl else ''
         return (f'<picture>{source(DARK, f"{SIGNS}/wide-{name}{side}-dark.svg")}'
                 f'<img src="{SIGNS}/wide-{name}{side}-light.svg" width="{width or WIDE_CELL.get(code, 420)}" height="26" alt=""></picture>')
-
-    def section(anchor, name, title):
-        return (f'<a id="{anchor}"></a>\n\n' if anchor else '') + f'## {sign(name, 26)}&nbsp; {title}'
 
     def badge(name, address, target):
         return f'<a href="{target}"><img src="{BADGES}/{address}" alt="{t(f"badge.{name}")}" height="20"></a>'
@@ -453,8 +450,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
         # The first screen: the app itself, what it is, the files.
         f'<div align="center">\n\n{language_line}', scene('hero', plain('open.alt'), link('demo')),
-        f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(''.join(more)), *([' '.join(facts_of_it)] if facts_of_it else []), last]),
-        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
+        f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(t('can.button')), ' '.join([*more, last]), *([' '.join(facts_of_it)] if facts_of_it else [])]),
+        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
         f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
@@ -501,13 +498,13 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         *(() if community[WORKS]['rows'] else ('<a id="where-it-works"></a>', closed('pulse', t('works.title'), *where()))), t('guides.line'),
 
         f'<p align="center">{RULE}</p>',
-        *([section('where-it-works', 'pulse', t('works.title')), *where()] if community[WORKS]['rows'] else ()),
-        section('help', 'heart', t('help.title')), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
+        *([chapter('where-it-works', 'pulse', t('works.title')), *where()] if community[WORKS]['rows'] else ()),
+        chapter('help', 'heart', t('help.title')), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
         t('contributing.text'), t('contributing.thanks'), faces(),
 
-        section('', 'code', t('developers.title')), t('developers.how'), t('developers.text'),
+        chapter('', 'code', t('developers.title')), t('developers.how'), t('developers.text'),
         closed('folder', t('folders.title'), ltr(DRAWING), '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english))),
-        section('license', 'paper', t('license.title')), t('license.text') + ' · ' + t('license.more'), f'{badges} {MCP_BADGE}',
+        chapter('license', 'paper', t('license.title')), t('license.text') + ' · ' + t('license.more'), f'{badges} {MCP_BADGE}',
         ' · '.join([f'[Proxy Workbench]({link("site")})', *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram'))]),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):

@@ -20,6 +20,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import io
 from pathlib import Path
+import sys
 import tempfile
 
 from PIL import Image
@@ -28,6 +29,9 @@ from playwright.sync_api import Error, sync_playwright
 import pictures
 
 DOCS = pictures.DOCS
+sys.path.insert(0, str(DOCS.parent))
+from proxy_workbench.workspace.yaml import loads_yaml
+
 OUT = DOCS / 'assets' / 'readme'
 PHONE = DOCS / 'assets' / 'screenshots' / 'readme'
 MARK = (DOCS / '_includes' / 'mark.html').read_text(encoding='utf-8').replace('width="32" height="32"', 'width="100%" height="100%"')
@@ -165,7 +169,7 @@ body { background: transparent; font-family: Inter, -apple-system, system-ui, sa
 .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--edge) }
 .open { box-shadow: none; mask-image: linear-gradient(#000 78%, transparent) }   /* The panel goes on below: it fades instead of ending in the middle of a line. */
 .phone { padding: 5px; border-radius: calc(var(--w) * .13); background: linear-gradient(150deg, #3b4f4c, #0a1213 24%, #0a1213 76%, #32443f);
-  box-shadow: 0 0 0 1px rgb(150 225 200 / .28), 0 20px 34px -14px var(--shade), 0 4px 10px -4px var(--shade) }
+  box-shadow: 0 0 0 1px rgb(150 225 200 / .28), 0 18px 24px -16px var(--shade), 0 3px 8px -4px var(--shade) }
 .phone img { display: block; width: 100%; border-radius: calc(var(--w) * .105) }
 .name { display: flex; align-items: center; justify-content: center; left: 0; right: 0; font-weight: 720; letter-spacing: -.025em; color: var(--ink) }
 .name span { display: block; flex: none }
@@ -222,7 +226,7 @@ def compose(code, folder):
         # The phone sinks into the lower edge between two of its cards.
         yield (f'hero-narrow-{theme}', 324, 314, theme, sky(theme) + name(21, 18) + box('phone', phone('on'), 50, 62, 224))
     tall = round(194 * 1333 / 600) + 10
-    yield 'vpn', 838, 48 + tall + 28, 'dark', three('phone', [phone(state) for state in ('off', 'searching', 'on')], 204, 112, 48, left=1)
+    yield 'vpn', 838, 48 + tall + 28, 'dark', three('phone', [phone(state) for state in ('off', 'searching', 'on')], 202, 107, 48, left=9)
     if code not in COMPUTER:
         return
     high = round(254 * CARD[1] / CARD[0])
@@ -269,7 +273,7 @@ def main():
     parser.add_argument('codes', nargs='*', help='languages, all when none is named')
     parser.add_argument('--screens', type=Path, help='a folder for the raw screens')
     args = parser.parse_args()
-    common = pictures.loads_yaml((DOCS.parent / 'packaging/readme/common.yml').read_bytes())
+    common = loads_yaml((DOCS.parent / 'packaging/readme/common.yml').read_bytes())
     codes = args.codes or [item['code'] for item in common['languages']]
     with tempfile.TemporaryDirectory() as temporary, pictures.site() as home, ThreadPoolExecutor(4) as pool:
         folder = (args.screens or Path(temporary)).resolve()

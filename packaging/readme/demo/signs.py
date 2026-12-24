@@ -100,7 +100,7 @@ SHAPES = {
 #: These stand for a caution and are amber.
 WARNINGS = ('lock', 'unsigned')
 #: These also stand large above a chapter.
-CHAPTERS = ('power', 'layers', 'shield', 'download', 'grid', 'sliders', 'compass')
+CHAPTERS = ('power', 'layers', 'shield', 'download', 'grid', 'sliders', 'compass', 'heart', 'code', 'paper', 'pulse')
 #: These begin the caution and the cells of the table about safety.
 WIDE = ('person', 'tag', 'server', 'lock')
 #: The tiles: a green one gives a file, a quiet one leads to the steps.

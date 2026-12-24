@@ -292,8 +292,8 @@ class SiteSources(unittest.TestCase):
             for key, text in own.items():
                 self.assertNotRegex(text, r'\]\(@|\]\(docs/|\.md[)#]|\{\w+\}', f'{code} {key}')
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
-        # The button, the public lists, the VPN, the proxies, who sees what, every function, the files, the guides.
-        order = [home.index(part) for part in ('intro.line', 'class="orb"', 'intro.what', 'id="vpn"', 'id="proxies"', 'id="choice"', 'intro.free',
+        # The button, whose servers these are, the VPN, the public lists, the proxies, who sees what, every function, the files, the guides.
+        order = [home.index(part) for part in ('intro.line', 'class="orb"', 'intro.free', 'id="vpn"', 'intro.what', 'id="proxies"', 'id="choice"',
                                                'id="limits"', 'id="functions"', 'id="install"', 'id="documentation"')]
         self.assertEqual(order, sorted(order))
         for name in ('home', 'features'):
