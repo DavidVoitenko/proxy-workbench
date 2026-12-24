@@ -11,6 +11,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import random
 import re
 import socket
 import ssl
@@ -522,6 +523,7 @@ class ProbeTests(NetworkCase):
         raw = block(*GRPC_OK, ('grpc-status', '0'))
         frames = (cdn._frame(1, 1 | 8 | 32, 1, b'\x03' + bytes(5) + raw[:20] + bytes(3))
                   + cdn._frame(9, 0, 1, raw[20:30]) + cdn._frame(9, 4, 1, raw[30:]))
+        gc.collect()                        # What other tests have left behind is not of this one.
         with warnings.catch_warnings(record=True, action='always') as caught:
             edge, _ = await self.one(node(network='grpc'), lambda _: frames)
             await asyncio.sleep(0)
@@ -785,8 +787,11 @@ CORE = installed_core()
 
 
 def free_port():
-    with socket.create_server(('127.0.0.1', 0)) as server:
-        return server.getsockname()[1]
+    """Below the ports that a system gives to outgoing connections, so that none of them takes it before the core does."""
+    while True:
+        port = random.randrange(20000, 32000)
+        with contextlib.suppress(OSError), socket.create_server(('127.0.0.1', port)):
+            return port
 
 
 @unittest.skipUnless(CORE, 'set PROXY_WORKBENCH_TEST_CORE_DATA to a data folder with a verified core')
