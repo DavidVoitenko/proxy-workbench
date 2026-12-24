@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Wählen Sie am Computer links **Internet** aus und sehen Sie sich die große Zeile an. Dort steht, was los ist. Öffnen Sie auf einem Android-Handy zuerst [Ist alles in Ordnung?](#ist-alles-in-ordnung). Wird links kein **Internet** angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter.
+Wählen Sie am Computer links **Internet** aus und sehen Sie sich die große Zeile an. Dort steht, was los ist. Öffnen Sie auf einem Android-Handy zuerst [Ist alles in Ordnung?](#ist-alles-in-ordnung). Wird links kein **Internet** angezeigt? Laden Sie Version 4.0.0 oder neuer von der [Downloadseite](https://proxyworkbench.com/download.de.html) herunter.
 
 **Die Taste, die Sie brauchen: Erneut versuchen**
 

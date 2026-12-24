@@ -1,6 +1,6 @@
 # VPN и подключение устройств
 
-[Все 31 функция VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel) · [Проверены 19](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel&state=verified) · [Нужна проверка 11](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel&state=review) · [Отложена 1](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel&state=deferred)
+[Все 31 функция VPN](https://proxyworkbench.com/roadmap.html?list=tunnel) · [Проверены 19](https://proxyworkbench.com/roadmap.html?list=tunnel&state=verified) · [Нужна проверка 11](https://proxyworkbench.com/roadmap.html?list=tunnel&state=review) · [Отложена 1](https://proxyworkbench.com/roadmap.html?list=tunnel&state=deferred)
 
 Откройте **Источники → Показать настройки VPN в этом сеансе**. Сохраните изменения перед перезагрузкой страницы. Открытие панели само по себе не меняет подключение.
 

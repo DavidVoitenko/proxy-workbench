@@ -18,7 +18,7 @@ You bought a proxy and want the computer or the phone to go online through it, a
 ## On a computer
 
 1. Copy everything the seller sent.
-2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **I have my own proxy** and paste what you copied into the box.
 4. Press **Check and connect**. The app finds out the kind of the proxy, checks that sites open through it and connects.
 5. When you see **You are connected**, look at the country. If the message of the seller named one and sites see another, the app says so.

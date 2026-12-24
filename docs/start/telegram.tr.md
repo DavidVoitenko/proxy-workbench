@@ -17,7 +17,7 @@ Bilgisayarda sunucu gerekmez. Uygulama Telegram'ı kendi sitesinin kullandığı
 
 ## Bilgisayarda
 
-1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Ücretsiz yollar: sunucusuz, Telegram** ve **Telegram** seçeneklerine basın.
 3. **Telegram için aç** düğmesine basın. Düğme **Telegram’da aç** olduğunda yeniden basın.
 4. Telegram, `127.0.0.1` adresli proxy sunucusu hakkında küçük bir pencere gösterir. Bu sizin bilgisayarınızdır. **Proxy'ye bağlan** düğmesine basın.

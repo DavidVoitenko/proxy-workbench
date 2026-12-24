@@ -30,7 +30,7 @@ Vous ne pouvez pas installer d’application VPN sur une Nintendo Switch ou une 
 
 ## Depuis un ordinateur
 
-1. Ouvrez Proxy Workbench sur l’ordinateur et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
+1. Ouvrez Proxy Workbench sur l’ordinateur et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
 2. Appuyez sur **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur**, puis sur **Télé et console**, **Console ou télé avec réglage de proxy** et **Afficher l’adresse et le port**. L’**Adresse** et le **Port** apparaissent sur cette page (le port est généralement `8888`, `8080` ou `3128`). Sur un Wi-Fi public sans mot de passe, l’application vous demande d’abord votre accord, car d’autres personnes utilisent ce réseau.
 3. Saisissez cette adresse et ce port sur la Switch ou la Switch 2, dans Paramètres proxy. Laissez Authentification automatique désactivée, puis sélectionnez Enregistrer et **OK**.
 4. Lancez Tester la connexion sur la console. Appuyez sur **Oui, autoriser** sur l’ordinateur, puis relancez Tester la connexion.

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
+Kompyuterda chap tomondan **Internet**ni tanlang va katta yozuvga qarang: unda nima bo‘layotgani aytiladi. Android telefonda [Hammasi joyidami](#hammasi-joyidami) bo‘limidan boshlang. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://proxyworkbench.com/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
 

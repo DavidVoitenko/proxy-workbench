@@ -27,4 +27,4 @@ To plany, nie obietnice: nie ma terminów, a kolejność może się zmienić. [Z
 
 VPN jednym przyciskiem na komputerze i Androidzie (w tym na Android TV z pilotem), ochrona „Szczelna” i podwójna ochrona, bezpłatne proxy na komputerze i telefonie, iPhone przez komputer, konsola, telewizor i router przez komputer. Telefon udostępnia VPN przez kod QR, sam go włącza w nieznanej sieci Wi-Fi, może ukryć się za inną ikoną i blokadą, przenosi się na nowy telefon za pomocą jednego kodu i po około trzech sekundach przełącza na inny serwer, gdy poprzedni przestaje odpowiadać. Serwer dobierany jest do zadania: filmów, rozmów, gier lub AI. GitHub co trzy godziny sprawdza listę serwerów i bezpłatnych proxy. [Wszystko, co potrafi aplikacja](../readme/README.pl.md#everything)
 
-Pełna lista funkcji i ich stan są na [interaktywnej mapie](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), po rosyjsku.
+Pełna lista funkcji i ich stan są na [interaktywnej mapie](https://proxyworkbench.com/roadmap.html), po rosyjsku.

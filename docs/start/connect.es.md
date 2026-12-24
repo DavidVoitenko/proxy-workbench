@@ -17,7 +17,7 @@ Esta VPN gratuita es para su ordenador. Pulse un botón y la aplicación buscar�
 
 ## Qué hacer
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Conectar**. La primera vez, la aplicación le preguntará si quiere usar servidores gratuitos. Los gestionan desconocidos y sus dueños ven qué sitios abre: sirven para visitar sitios y ver vídeos, pero no para usar contraseñas ni el banco. Pulse **Entendido, conectar** o **Solo sin servidores ajenos** para seguir sin ellos.
 3. Espere; normalmente tarda menos de un minuto.
 4. Cuando aparezca **Está conectado** o **Activado, sin servidor**, abra el sitio que antes no se abría.

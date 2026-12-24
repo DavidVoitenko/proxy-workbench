@@ -26,7 +26,7 @@ Kurzanleitungen nach Gerät: [PlayStation](playstation.de.md) · [Nintendo Switc
 
 ## PlayStation, Nintendo Switch, Fernseher mit Proxy-Einstellung (über einen Computer)
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Klicken Sie auf **Verbinden**.
 2. Klicken Sie auf **Alle Wege und Einstellungen → Telefon, Fernseher, Konsole oder Router verbinden**, dann auf **Fernseher und Konsole** und **Konsole oder Fernseher mit Proxy-Einstellung**.
 3. Klicken Sie auf **Adresse und Port anzeigen**. Auf dieser Seite werden **Adresse** und **Port** angezeigt (meist Port `8888`, `8080` oder `3128`). In einem öffentlichen WLAN ohne Passwort fragt die App vorher nach, weil auch Fremde dieses Netz nutzen.
 4. Öffnen Sie auf der Konsole oder dem Fernseher die Netzwerkeinstellungen, wählen Sie Ihr Heimnetzwerk, schalten Sie den Proxyserver ein und geben Sie diese Adresse und den Port ein. Lassen Sie Namen und Passwort leer.

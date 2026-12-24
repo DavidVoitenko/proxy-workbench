@@ -17,7 +17,7 @@ order: 7
 
 ## パソコン全体をVPNに通す
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>接続</b>を押し、<b>接続しました</b>と表示されるまで待ちます。
 3. <b>すべての方法と設定</b>を押して、<b>パソコン全体</b>をオンにします。<b>オン（サーバーなし）</b>と表示されていてスイッチがない場合、アプリは現在サーバーなしで動作しています。<b>サーバー経由で接続</b>を押してから、<b>パソコン全体</b>をオンにします。毎回サーバー経由にするには、<b>すべての方法と設定 → 接続を通すサイトを選ぶ</b>を選び、<b>常に自分のアドレスを隠す</b>にチェックを入れて<b>保存</b>し、もう一度接続します。
 4. システムから許可を求められます。MacまたはLinuxではパスワードを入力し、Windowsでは<b>はい</b>を押します。この画面はシステムのもので、アプリにパスワードは見えません。

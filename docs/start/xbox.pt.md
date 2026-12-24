@@ -19,7 +19,7 @@ O Xbox Series X|S e o Xbox One não têm configuração de proxy no menu de rede
 
 ## Ponto de acesso móvel no computador com Windows
 
-1. Abra o Proxy Workbench no Windows e escolha **Internet** à esquerda. Ainda não tem o app? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
+1. Abra o Proxy Workbench no Windows e escolha **Internet** à esquerda. Ainda não tem o app? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
 2. Abra **Todos os métodos e ajustes** e ative **Todo o computador**. Pressione **Sim** quando o Windows pedir permissão e aguarde aparecer **Todos os navegadores e apps**. Veja [como escolher o que passa pela VPN](whole-computer.pt.md).
 3. No Windows, abra Configurações → Rede e Internet → Ponto de acesso móvel. Escolha a conexão de internet para compartilhar, selecione Wi-Fi, anote o nome e a senha da rede e ative o Ponto de acesso móvel.
 4. No Xbox, pressione o botão Xbox e abra Perfil e sistema → Configurações → Geral → Configurações de rede. Conecte-se à rede Wi-Fi do Windows.

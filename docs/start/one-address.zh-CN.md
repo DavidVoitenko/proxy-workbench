@@ -19,7 +19,7 @@ order: 22
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **网关**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **已开启**，下方是一个地址，通常是 `127.0.0.1:8899`。
+1. 打开 Proxy Workbench，在左侧选择 **网关**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。页面顶部会显示 **已开启**，下方是一个地址，通常是 `127.0.0.1:8899`。
 2. 如果显示 **已关闭**，请打开旁边的开关。
 3. 点击地址旁边的 **复制**。
 4. 打开您所用程序的代理设置，选择 **SOCKS5** 或 **HTTP**。通常两种都可以。

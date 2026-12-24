@@ -17,7 +17,7 @@ order: 1
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Connetti**. La prima volta l’app ti chiede dei server gratuiti. Li gestiscono sconosciuti e vedono quali siti apri: vanno bene per navigare e guardare video, non per password e banca. Premi **Capito, connetti** oppure **Solo senza server altrui** per farne a meno.
 3. Aspetta, di solito meno di un minuto.
 4. Quando vedi **Sei connesso** oppure **Attivo, senza server**, apri il sito che prima non si apriva.

@@ -40,7 +40,7 @@ order: 10
 কম্পিউটারের প্রোগ্রামটি এখনও বাংলায় পাওয়া যায় না এবং ইংরেজি দেখায়। তাই এর বোতামগুলোর নাম এখানে ইংরেজিতে, বন্ধনীর মধ্যে অর্থসহ দেওয়া হয়েছে।
 
 1. ফোনে Wi-Fi ও যেকোনো VPN বন্ধ করে ব্যক্তিগত হটস্পট চালু করুন (iPhone-এ **ব্যক্তিগত হটস্পট**)। কম্পিউটারকে এতে সংযোগ করুন। এবার এটি মোবাইল ইন্টারনেট ব্যবহার করবে।
-2. Proxy Workbench খুলে বাঁ দিক থেকে **Internet** (ইন্টারনেট) বাছুন। অ্যাপটি নেই? [ডাউনলোড করুন](https://davidvoitenko.github.io/proxy-workbench/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+2. Proxy Workbench খুলে বাঁ দিক থেকে **Internet** (ইন্টারনেট) বাছুন। অ্যাপটি নেই? [ডাউনলোড করুন](https://proxyworkbench.com/download.bn.html) এবং [নিরাপদে খুলুন](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 3. **All ways and settings** (সব উপায় ও সেটিংস), তারপর **Find out why a site does not open** (কোনো সাইট কেন খোলে না জানুন) চাপুন।
 4. **Check whether only allowed sites open here** (এখানে শুধু অনুমোদিত সাইট খোলে কি না দেখুন) চাপুন এবং উত্তরটি পড়ুন।
    - **“This network has no allowed list.”** (“এই নেটওয়ার্কে অনুমোদিত সাইটের তালিকা নেই।”) [একটি বোতামই যথেষ্ট](connect.md)।

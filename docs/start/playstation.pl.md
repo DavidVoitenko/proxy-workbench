@@ -33,7 +33,7 @@ Na PlayStation nie można zainstalować aplikacji VPN, ale w ustawieniach sieci 
 
 ## Z komputera
 
-1. Otwórz Proxy Workbench na komputerze i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
+1. Otwórz Proxy Workbench na komputerze i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
 2. Naciśnij **Wszystkie sposoby i ustawienia → Połącz telefon, telewizor, konsolę lub router**, potem **Telewizor i konsola**, **Konsola lub telewizor z ustawieniem proxy** i **Pokaż adres i port**. Na tej stronie pojawią się **Adres** i **Port** (port to zwykle `8888`, `8080` lub `3128`). W publicznej sieci Wi-Fi bez hasła aplikacja najpierw zapyta o zgodę, ponieważ korzystają z niej obce osoby.
 3. Wpisz ten adres i port na PS5 lub PS4 w tym samym menu Serwer proxy i wybierz Użyj.
 4. Uruchom test połączenia internetowego na PlayStation. Naciśnij **Tak, zezwól** na komputerze, a potem ponownie uruchom test na konsoli.

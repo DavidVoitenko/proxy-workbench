@@ -11,7 +11,7 @@ order: 30
 
 [Русский](it-does-not-work.ru.md)
 
-On a computer, choose **Internet** on the left and look at the big line: it says what is going on. On an Android phone, begin with [Is everything all right](#is-everything-all-right). There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://davidvoitenko.github.io/proxy-workbench/download.html).
+On a computer, choose **Internet** on the left and look at the big line: it says what is going on. On an Android phone, begin with [Is everything all right](#is-everything-all-right). There is no **Internet** on the left? Download version 4.0.0 or later from the [download page](https://proxyworkbench.com/download.html).
 
 **The button you need: Try again**
 

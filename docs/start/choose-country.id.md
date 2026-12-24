@@ -19,7 +19,7 @@ Beberapa situs hanya terbuka bagi pengunjung dari negara tertentu. Pilih negara,
 
 Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
 
-1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Buka Proxy Workbench, lalu pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://proxyworkbench.com/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Tekan **Country** (Negara). Sudah terhubung? Tekan kartu dengan nama negara.
 3. Ketik nama negara dalam bahasa Anda atau dalam bahasa Inggris. Dua huruf kodenya juga cukup.
 4. Tekan negara itu. Aplikasi akan memeriksa server di sana, proses ini memerlukan waktu hingga satu menit. Koneksi saat ini tetap aktif sampai saat itu.

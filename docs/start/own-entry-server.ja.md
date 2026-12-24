@@ -21,7 +21,7 @@ order: 32
 
 ## 手順
 
-Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>すべての方法と設定 → サイトが開かない原因を調べる</b>、<b>ここでは一部のサイトしか開けない</b>の順に押します。アプリが 7 つの手順を案内します。
+Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。<b>すべての方法と設定 → サイトが開かない原因を調べる</b>、<b>ここでは一部のサイトしか開けない</b>の順に押します。アプリが 7 つの手順を案内します。
 
 1. <b>ネットワークを確認。</b> VPN をオフにし、パソコンを[スマホのテザリング](allowed-sites-only.ja.md#パソコンで)につなぎます。<b>このパソコンで確認</b>を押します。
 2. <b>海外のサーバー。</b> 海外にある自分のサーバーを選び、<b>続ける</b>を押します。

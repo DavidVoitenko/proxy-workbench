@@ -20,7 +20,7 @@ One file with a password takes your servers, proxies, settings and lists of site
 1. On the old computer, open Proxy Workbench and choose **Internet** on the left. Press **All ways and settings**, then **Move to another computer**.
 2. Press **Make the file** and write the password down. The browser saves the file to the Downloads folder.
 3. Bring the file to the new computer, for example on a USB stick.
-4. There, open the same page and press **Open a file from the old computer**. Choose the file and type the password. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. There, open the same page and press **Open a file from the old computer**. Choose the file and type the password. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Press **Yes, move everything**, then **Connect**. Delete the file from the stick.
 
 **What stays behind.** Results of checks, access keys to hosting companies, invitations for people close to you, Tor and the file with an SSH key. The page names the ones that you have.

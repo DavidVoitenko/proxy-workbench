@@ -17,7 +17,7 @@ Für das Handy gibt es eine eigene kostenlose App: Workbench VPN. Sie brauchen w
 
 ## So geht es
 
-1. Öffnen Sie auf dem Handy die [Downloadseite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und tippen Sie auf die Android-Datei `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
+1. Öffnen Sie auf dem Handy die [Downloadseite](https://proxyworkbench.com/download.de.html) und tippen Sie auf die Android-Datei `.apk`. Laden Sie sie nur dort herunter, niemals aus einem Chat.
 2. Öffnen Sie die Datei. Android fragt, ob Ihr Browser Apps installieren darf. Erlauben Sie es und tippen Sie auf **Installieren**.
 3. Öffnen Sie **Workbench VPN** und tippen Sie auf **Los geht’s**, dann auf **Verbinden**. Die App informiert Sie über die Server anderer. Tippen Sie auf **Verstanden, verbinden**. Wenn Ihre Websites nicht über diese Server laufen sollen, tippen Sie stattdessen auf **Ohne Server anderer**.
 4. Android warnt, dass die App Ihren Datenverkehr überwachen kann. Diese Warnung erscheint bei jeder VPN-App, weil der gesamte Datenverkehr durch sie läuft. Der Betreiber eines kostenlosen Servers kann sehen, welche Websites Sie öffnen. Wenn das für Sie in Ordnung ist, stimmen Sie zu.

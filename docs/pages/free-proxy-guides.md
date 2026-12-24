@@ -17,4 +17,4 @@ Start with an empty list: Workbench can discover free proxy candidates, check yo
 - [Configure a proxy for an n8n HTTP Request node](../automation/n8n-rotating-proxy.md). Check the response from your own staging service before connecting an n8n workflow to a proxy.
 - [Export a Clash/Mihomo profile for Android](../phone/free-proxies-android-clash.md). Check the selected proxies and app scope before turning on a client on your phone.
 
-[Installation](https://davidvoitenko.github.io/proxy-workbench/#install) · [Offline demo](../demo.html) · [Manual](../program/manual.en.md)
+[Installation](https://proxyworkbench.com/#install) · [Offline demo](../demo.html) · [Manual](../program/manual.en.md)

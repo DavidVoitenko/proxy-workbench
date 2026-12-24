@@ -26,7 +26,7 @@ Guides par appareil : [PlayStation](playstation.fr.md) · [Nintendo Switch](nint
 
 ## PlayStation, Nintendo Switch ou téléviseur avec réglage de proxy (depuis un ordinateur)
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). Appuyez sur **Se connecter**.
 2. Appuyez sur **Toutes les méthodes et réglages → Connecter un téléphone, une télé, une console ou un routeur**, puis sur **Télé et console** et **Console ou télé avec réglage de proxy**.
 3. Appuyez sur **Afficher l’adresse et le port**. L’**Adresse** et le **Port** s’affichent sur cette page (généralement le port `8888`, `8080` ou `3128`). Sur un Wi-Fi public sans mot de passe, l’application vous demande d’abord votre accord, car d’autres personnes partagent ce réseau.
 4. Sur la console ou le téléviseur, ouvrez les réglages réseau, choisissez votre réseau domestique, activez le serveur proxy et saisissez cette adresse et ce port. Laissez le nom et le mot de passe vides.

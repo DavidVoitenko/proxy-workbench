@@ -13,7 +13,7 @@ order: 3
 
 iPhoneでブロックされたサイトを開く方法です。iPhone用の独自アプリはありません。パソコンですべて準備し、iPhoneでコードを1つ読み取ります。パソコンとiPhoneを同じWi-Fiにつないでください。
 
-<b>まずパソコンで：</b> Proxy Workbenchを開き、<b>ネット</b>、<b>すべての方法と設定</b>、<b>スマートフォン、テレビ、ゲーム機、ルーターを接続</b>、<b>iPhone</b>の順に押します。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+<b>まずパソコンで：</b> Proxy Workbenchを開き、<b>ネット</b>、<b>すべての方法と設定</b>、<b>スマートフォン、テレビ、ゲーム機、ルーターを接続</b>、<b>iPhone</b>の順に押します。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 
 | | 必要なもの | 外出先でも使える |
 | --- | --- | --- |

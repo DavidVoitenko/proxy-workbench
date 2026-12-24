@@ -20,7 +20,7 @@ Jeden plik z hasłem przeniesie serwery, proxy, ustawienia i listy stron. Nowy k
 1. Na starym komputerze otwórz Proxy Workbench i wybierz po lewej **Internet**. Naciśnij **Wszystkie sposoby i ustawienia**, a potem **Przenieś na inny komputer**.
 2. Naciśnij **Utwórz plik** i zapisz hasło. Przeglądarka zapisze plik w folderze Pobrane.
 3. Przenieś plik na nowy komputer, na przykład na pendrivie.
-4. Otwórz tam tę samą stronę i naciśnij **Otwórz plik ze starego komputera**. Wybierz plik i wpisz hasło. Nie masz aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Otwórz tam tę samą stronę i naciśnij **Otwórz plik ze starego komputera**. Wybierz plik i wpisz hasło. Nie masz aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Naciśnij **Tak, przenieś wszystko**, a potem **Połącz**. Usuń plik z pendrive'a.
 
 **Co zostaje na starym komputerze.** Wyniki sprawdzania, klucze dostępu do firm hostingowych, zaproszenia dla bliskich, Tor i plik z kluczem SSH. Strona wymienia te, które masz.

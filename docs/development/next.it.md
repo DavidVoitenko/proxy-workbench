@@ -27,4 +27,4 @@ Sono progetti, non promesse: non ci sono date e l’ordine può cambiare. [Vota 
 
 VPN con un solo pulsante su computer e Android (anche Android TV con telecomando), protezione «sigillata» e protezione doppia, proxy gratuiti su computer e telefono, iPhone tramite computer, console, TV o router tramite computer. Il telefono condivide la VPN con un codice QR, la attiva da solo sulle reti Wi-Fi sconosciute, può nascondersi dietro un’altra icona e un blocco, trasferisce tutto su un nuovo telefono con un solo codice e passa a un altro server in circa tre secondi quando quello attuale smette di rispondere. Il server viene scelto in base all’uso: video, chiamate, giochi o IA. GitHub controlla ogni tre ore l’elenco dei server e dei proxy gratuiti. [Tutto quello che può fare l’app](../readme/README.it.md#everything)
 
-L’elenco completo delle funzioni e del loro stato è nella [mappa interattiva](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), in russo.
+L’elenco completo delle funzioni e del loro stato è nella [mappa interattiva](https://proxyworkbench.com/roadmap.html), in russo.

@@ -13,7 +13,7 @@ description: Install the app, check your first list, use the local gateway and A
 
 Native VPN clients require separate builds. Expand the details at the end of each section for advanced options.
 
-[Feature map · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [Personal VPN](../vpn/vpn-personal.md) · [VPN feature status · RU](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel)
+[Feature map · RU](https://proxyworkbench.com/roadmap.html) · [Personal VPN](../vpn/vpn-personal.md) · [VPN feature status · RU](https://proxyworkbench.com/roadmap.html?list=tunnel)
 
 <a id="install"></a>
 

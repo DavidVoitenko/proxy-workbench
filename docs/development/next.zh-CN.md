@@ -27,4 +27,4 @@
 
 电脑和 Android 上都能一键连接 VPN，也支持用遥控器操作 Android TV。提供“封闭”和双重防护，电脑和手机上都有免费代理；iPhone、游戏机、电视和路由器可以通过电脑连接。手机可以用二维码共享 VPN，在陌生 Wi-Fi 下自动连接，还能换个图标并加锁隐藏应用；换新手机时只需一个代码。当前服务器停止响应后，手机约三秒就会切换到另一台。应用会按用途选择服务器，例如视频、通话、游戏或 AI。GitHub 每三小时检查一次服务器和免费代理列表。[查看应用的全部功能](../readme/README.zh-CN.md#everything)
 
-完整的功能列表和状态见[互动路线图](https://davidvoitenko.github.io/proxy-workbench/roadmap.html)，目前只有俄文版。
+完整的功能列表和状态见[互动路线图](https://proxyworkbench.com/roadmap.html)，目前只有俄文版。

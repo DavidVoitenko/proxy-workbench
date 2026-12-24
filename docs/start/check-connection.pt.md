@@ -17,7 +17,7 @@ Você está conectado e quer saber se o servidor é bom? Um botão responde a tr
 
 ## No computador
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download). Pressione **Conectar**.
 2. Pressione **Velocidade e reputação**. Três cartões são preenchidos um após o outro, geralmente em menos de meio minuto.
 3. Um cartão mostra um resultado ruim? Pressione **Outro servidor** nele. O aplicativo passa para o próximo e verifica de novo.
 

@@ -17,7 +17,7 @@ Sei connesso e vuoi sapere se il server è buono? Un solo pulsante risponde a tr
 
 ## Su un computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Premi **Connetti**.
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download). Premi **Connetti**.
 2. Premi **Velocità e pulizia**. Le tre schede si compilano una dopo l’altra, di solito in meno di mezzo minuto.
 3. Un risultato non va bene? Premi **Un altro server** nella scheda: l’app passa al successivo e ripete il controllo.
 

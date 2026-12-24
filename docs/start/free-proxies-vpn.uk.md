@@ -17,7 +17,7 @@ order: 8
 
 ## Що робити
 
-1. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч оберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://proxyworkbench.com/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Безкоштовні способи: без сервера, через Telegram**.
 3. Відкрийте **Безкоштовні проксі: знайти, перевірити й підключитися**.
 4. Введіть потрібний сайт або залиште поле порожнім.

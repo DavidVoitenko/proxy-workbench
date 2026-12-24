@@ -17,7 +17,7 @@ Ponsel memiliki aplikasi gratisnya sendiri, Workbench VPN. Anda tidak perlu komp
 
 ## Yang perlu dilakukan
 
-1. Di ponsel, buka [halaman unduhan](https://davidvoitenko.github.io/proxy-workbench/download.id.html) lalu ketuk file Android, `.apk`. Ambil file hanya dari sana, jangan dari obrolan.
+1. Di ponsel, buka [halaman unduhan](https://proxyworkbench.com/download.id.html) lalu ketuk file Android, `.apk`. Ambil file hanya dari sana, jangan dari obrolan.
 2. Buka file. Android akan bertanya apakah peramban boleh menginstal aplikasi. Izinkan, lalu ketuk **Instal**.
 3. Buka **Workbench VPN**, ketuk **Mulai**, lalu **Hubungkan**. Aplikasi memberi tahu Anda tentang server milik orang yang tidak Anda kenal: ketuk **Mengerti, hubungkan**. Jika Anda tidak ingin mengakses situs melalui server tersebut, ketuk **Tanpa server milik orang lain** sebagai gantinya.
 4. Android memperingatkan bahwa aplikasi dapat memantau lalu lintas Anda. Peringatan itu muncul untuk setiap aplikasi VPN karena semua lalu lintas melewatinya. Pemilik server gratis dapat melihat situs yang Anda buka. Jika Anda tidak keberatan, setujui.

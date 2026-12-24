@@ -17,7 +17,7 @@ O celular tem um aplicativo gratuito próprio, o Workbench VPN. Você não preci
 
 ## O que fazer
 
-1. No celular, abra a [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e toque no arquivo Android, `.apk`. Baixe-o somente nessa página, nunca por um chat.
+1. No celular, abra a [página de download](https://proxyworkbench.com/download.pt.html) e toque no arquivo Android, `.apk`. Baixe-o somente nessa página, nunca por um chat.
 2. Abra o arquivo. O Android pergunta se o navegador pode instalar aplicativos. Permita e toque em **Instalar**.
 3. Abra o **Workbench VPN**, toque em **Começar** e depois em **Conectar**. O aplicativo avisa sobre os servidores de outras pessoas: toque em **Entendi, conectar**. Se não quiser que seus sites passem por eles, toque em **Sem servidores de outras pessoas**.
 4. O Android avisa que o aplicativo pode monitorar seu tráfego. Ele mostra esse aviso para todos os aplicativos de VPN, pois todo o tráfego passa por eles. O dono de um servidor gratuito pode ver quais sites você abre. Se estiver de acordo, aceite.

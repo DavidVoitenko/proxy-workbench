@@ -17,7 +17,7 @@ Manche Websites öffnen sich nur für Besucher aus bestimmten Ländern. Wählen 
 
 ## Auf dem Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Land**. Sind Sie schon verbunden? Klicken Sie auf die Karte mit dem Ländernamen.
 3. Geben Sie den Ländernamen auf Deutsch oder Englisch ein. Die zwei Buchstaben des Ländercodes reichen auch.
 4. Klicken Sie auf das Land. Die App prüft dort Server. Das dauert bis zu einer Minute. Ihre aktuelle Verbindung bleibt bis dahin bestehen.

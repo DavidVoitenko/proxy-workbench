@@ -21,7 +21,7 @@ Il vous faut Android 10 ou une version ultérieure. Prenez `android-arm64.apk`. 
 
 ### Transférer l’APK sur le téléviseur
 
-- **Avec un navigateur ou Downloader sur le téléviseur.** Ouvrez un navigateur ou l’application Downloader sur le téléviseur, allez sur la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et téléchargez l’APK Android.
+- **Avec un navigateur ou Downloader sur le téléviseur.** Ouvrez un navigateur ou l’application Downloader sur le téléviseur, allez sur la [page de téléchargement](https://proxyworkbench.com/download.fr.html) et téléchargez l’APK Android.
 - **Avec une clé USB.** Téléchargez l’APK sur un ordinateur, copiez-le sur une clé USB, branchez-la au téléviseur et ouvrez le fichier avec un gestionnaire de fichiers.
 - **Depuis un téléphone Android avec le partage par Wi-Fi.** Sur le téléphone, ouvrez **Workbench VPN**, puis **Plus → Partager l’application → GitHub ne s’ouvre pas ? → Partager par Wi-Fi**. Dans le navigateur du téléviseur ou Downloader, connecté au même Wi-Fi, ouvrez l’adresse affichée sur le téléphone, saisissez le numéro du code et téléchargez l’APK, même sans internet.
 

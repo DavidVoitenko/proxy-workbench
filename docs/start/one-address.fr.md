@@ -19,7 +19,7 @@ Commencez par [trouver des proxys gratuits](find-free-proxies.fr.md) ou [vérifi
 
 ## Que faire
 
-1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
+1. Ouvrez Proxy Workbench et choisissez **Passerelle** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download). En haut, vous voyez **Activée** et, dessous, une adresse, généralement `127.0.0.1:8899`.
 2. Vous voyez **Désactivée** ? Activez l’interrupteur à côté.
 3. Cliquez sur **Copier** à côté de l’adresse.
 4. Ouvrez les réglages de proxy de votre programme et choisissez **SOCKS5** ou **HTTP**. En général, les deux fonctionnent.

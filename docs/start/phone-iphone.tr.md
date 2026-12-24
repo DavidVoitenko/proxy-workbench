@@ -13,7 +13,7 @@ order: 3
 
 iPhone'da engellenen siteleri böyle açabilirsiniz. Kendi iPhone uygulamamız yok: her şeyi bilgisayarınız hazırlar, iPhone da bir kodu tarar. İkisi de aynı Wi-Fi ağına bağlı olmalı.
 
-**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Önce bilgisayarda:** Proxy Workbench'i açın, **İnternet** bölümünü seçin, **Tüm yöntemler ve ayarlar**, ardından **Telefon, TV, oyun konsolu veya yönlendirici bağlayın** ve **iPhone** seçeneklerine basın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Gerekenler | Ev dışındayken çalışır mı? |
 | --- | --- | --- |

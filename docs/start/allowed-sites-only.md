@@ -38,7 +38,7 @@ Our app [Workbench VPN](phone-android.md) checks the network of the phone itself
 ## On a computer
 
 1. On the phone, turn off Wi-Fi and any VPN, then turn on the hotspot (on an iPhone, **Personal Hotspot**). Connect the computer to it: now it uses the mobile internet.
-2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Open Proxy Workbench and choose **Internet** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Press **All ways and settings**, then **Find out why a site does not open**.
 4. Press **Check whether only allowed sites open here** and read the answer.
    - **“This network has no allowed list.”** [One button](connect.md) is enough.

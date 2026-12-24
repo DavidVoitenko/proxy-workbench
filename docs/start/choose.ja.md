@@ -30,7 +30,7 @@ order: 0
 - <b>特定の国：</b> [国を選ぶ](choose-country.ja.md)。
 - <b>このサーバーは大丈夫？</b> [速度とアドレスを確認する](check-connection.ja.md)。
 - <b>安全ですか？</b> [誰に何が見えるか](is-it-safe.ja.md)。
-- <b>確認済みサーバーの最新リスト：</b> [現在使えるサーバーと地図](https://davidvoitenko.github.io/proxy-workbench/servers.ja.html)。
+- <b>確認済みサーバーの最新リスト：</b> [現在使えるサーバーと地図](https://proxyworkbench.com/servers.ja.html)。
 
 ## 2. VPNではなくプロキシを使いたい
 

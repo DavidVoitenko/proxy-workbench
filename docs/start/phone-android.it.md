@@ -17,7 +17,7 @@ Sul telefono puoi usare l’app gratuita Workbench VPN. Non servono un computer 
 
 ## Cosa fare
 
-1. Sul telefono apri la [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e tocca il file Android, `.apk`. Scaricalo solo da lì, mai da una chat.
+1. Sul telefono apri la [pagina di download](https://proxyworkbench.com/download.it.html) e tocca il file Android, `.apk`. Scaricalo solo da lì, mai da una chat.
 2. Apri il file. Android ti chiede se il browser può installare app. Dai il permesso e tocca **Installa**.
 3. Apri **Workbench VPN**, tocca **Inizia**, poi **Connetti**. L’app ti avvisa dei server di altre persone: tocca **Ho capito, connetti**. Se non vuoi che i tuoi siti passino da loro, tocca invece **Senza server di altre persone**.
 4. Android avvisa che l’app può controllare il tuo traffico. Lo dice per ogni app VPN, perché tutto il traffico passa da lì. Chi gestisce un server gratuito può vedere quali siti apri. Se per te va bene, acconsenti.

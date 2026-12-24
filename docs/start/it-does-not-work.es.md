@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ahí se indica qué está pasando. En un teléfono Android, empiece por [¿Todo está bien?](#todo-está-bien). ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://davidvoitenko.github.io/proxy-workbench/download.es.html).
+En un ordenador, elija **Internet** a la izquierda y mire el mensaje grande: ahí se indica qué está pasando. En un teléfono Android, empiece por [¿Todo está bien?](#todo-está-bien). ¿No ve **Internet** a la izquierda? Descargue la versión 4.0.0 o posterior desde la [página de descarga](https://proxyworkbench.com/download.es.html).
 
 **El botón que necesita: Volver a intentarlo**
 

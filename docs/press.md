@@ -20,8 +20,8 @@ It runs on Windows, macOS, Linux and Android, an iPhone connects through a compu
 | --- | --- |
 | Name | Proxy Workbench (desktop) and Workbench VPN (Android) |
 | Repository | https://github.com/DavidVoitenko/proxy-workbench |
-| Website and guides | https://davidvoitenko.github.io/proxy-workbench/ |
-| Browser demo (no install, sample data) | https://davidvoitenko.github.io/proxy-workbench/demo.html |
+| Website and guides | https://proxyworkbench.com/ |
+| Browser demo (no install, sample data) | https://proxyworkbench.com/demo.html |
 | Platforms | Windows x64, macOS (Apple Silicon and Intel), Linux (x86_64 and ARM64), Android 10+ (ARM64, Android TV and Google TV), Docker, Python 3.11+ |
 | iPhone | Connects through a computer (three step-by-step ways) |
 | Stack | Desktop: Python + local browser UI + SQLite + Mihomo core. Android: Java + Go/Mihomo engine |

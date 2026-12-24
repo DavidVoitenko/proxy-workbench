@@ -20,7 +20,7 @@ order: 12
 1. 在旧电脑上打开 Proxy Workbench，在左侧选择 **互联网**。点击 **所有方式与设置**，再点击 **转移到另一台电脑**。
 2. 点击 **生成文件**，并记下密码。浏览器会将文件保存到“下载”文件夹。
 3. 把文件带到新电脑上，例如放进 U 盘。
-4. 在新电脑上打开同一页面，点击 **打开旧电脑上的文件**。选择文件并输入密码。还没有应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+4. 在新电脑上打开同一页面，点击 **打开旧电脑上的文件**。选择文件并输入密码。还没有应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 5. 点击 **是，全部转移**，再点击 **连接**。然后从 U 盘中删除该文件。
 
 

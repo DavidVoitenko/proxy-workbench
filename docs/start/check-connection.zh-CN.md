@@ -12,7 +12,7 @@ order: 15
 已经连接，想知道服务器好不好用？点一下按钮，就能了解三个问题：速度快不快、网站是否接受这个 IP 地址、有没有流量绕过 VPN。
 <b>要找的按钮：速度与纯净度</b>
 ## 在电脑上
-1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 <b>连接</b>。
+1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 <b>连接</b>。
 2. 点击 <b>速度与纯净度</b>。通常半分钟内，三张卡片会依次显示结果。
 3. 某项结果不好？点击卡片中的 <b>更换服务器</b>。应用会换到下一台服务器并重新检查。
 <img src="../assets/screenshots/open/speed-check.webp" alt="三张卡片：速度、地址纯净度和泄漏" width="440">

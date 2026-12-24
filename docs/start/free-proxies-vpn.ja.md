@@ -17,7 +17,7 @@ order: 8
 
 ## 手順
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。
 2. <b>すべての方法と設定</b>を押し、<b>無料で使う：サーバー不要、Telegram</b>を選びます。
 3. <b>無料プロキシ：探して確認し、接続する</b>を開きます。
 4. 使いたいサイトを入力します。指定しない場合は空欄のままにします。

@@ -21,7 +21,7 @@ Potrzebny jest Android 10 lub nowszy. Pobierz plik `android-arm64.apk`. Jeśli t
 
 ### Jak przenieść APK na telewizor
 
-- **Przez przeglądarkę lub Downloader na telewizorze.** Otwórz na telewizorze przeglądarkę albo aplikację Downloader, przejdź na [stronę pobierania](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i pobierz APK dla Androida.
+- **Przez przeglądarkę lub Downloader na telewizorze.** Otwórz na telewizorze przeglądarkę albo aplikację Downloader, przejdź na [stronę pobierania](https://proxyworkbench.com/download.pl.html) i pobierz APK dla Androida.
 - **Na pamięci USB.** Pobierz APK na komputer, skopiuj go na pamięć USB, podłącz ją do telewizora i otwórz plik w menedżerze plików.
 - **Z telefonu z Androidem przez Udostępnij przez Wi-Fi.** Na telefonie otwórz **Workbench VPN**, naciśnij **Więcej → Udostępnij aplikację → GitHub się nie otwiera? → Udostępnij przez Wi-Fi**. W przeglądarce telewizora lub aplikacji Downloader podłączonej do tej samej sieci Wi-Fi otwórz adres wyświetlony na telefonie, wpisz kod i pobierz APK nawet bez internetu.
 

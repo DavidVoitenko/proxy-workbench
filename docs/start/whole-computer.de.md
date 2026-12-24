@@ -17,7 +17,7 @@ Zu Beginn läuft das VPN für den Browser und die meisten Programme. Manche Prog
 
 ## Ganzer Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Drücken Sie **Verbinden** und warten Sie, bis **Sie sind verbunden** angezeigt wird.
 3. Klicken Sie auf **Alle Wege und Einstellungen** und schalten Sie **Ganzer Computer** ein. Sehen Sie **Eingeschaltet, ohne Server** und keinen solchen Schalter? Die App arbeitet gerade ohne Server. Klicken Sie auf **Über einen Server verbinden** und schalten Sie dann **Ganzer Computer** ein. Wenn Sie immer einen Server nutzen möchten, klicken Sie auf **Alle Wege und Einstellungen → Wählen, welche Seiten über die Verbindung gehen**, aktivieren Sie **Meine Adresse immer verbergen**, klicken Sie auf **Speichern** und verbinden Sie sich erneut.
 4. Das System fragt nach Ihrer Zustimmung. Geben Sie auf einem Mac oder unter Linux Ihr Passwort ein. Unter Windows drücken Sie **Ja**. Das Fenster gehört zum System; die App sieht Ihr Passwort nicht.

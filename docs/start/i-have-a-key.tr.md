@@ -20,7 +20,7 @@ A sunucudan `vless://`, `vmess://`, `ss://`, `trojan://`, `hysteria2://`, `tuic:
 ## Ne yapmalısınız
 
 1. Satırın tamamını, ilk harfinden son harfine kadar kopyalayın.
-2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench'i açın ve soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **Kendi proxy’m var** düğmesine basıp satırı yapıştırın. Alana sunucu bağlantıları da yazılabilir; uygulama ne olduğunu anladığını söyler.
 4. **Denetleyin ve bağlanın** düğmesine basın.
 5. **Bağlandınız** yazısını görünce daha önce açılmayan siteyi açın.

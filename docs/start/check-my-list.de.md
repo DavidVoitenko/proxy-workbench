@@ -17,7 +17,7 @@ Sie haben eine Liste mit Proxys und möchten wissen, welche davon die gewünscht
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Quellen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Quellen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Deaktivieren Sie **Alle öffentlichen Listen**. Jetzt fügt die App nichts aus offenen Listen hinzu.
 3. Öffnen Sie **Weitere Einstellungen**. Fügen Sie Ihre Proxys unter **Eigene Liste hinzufügen** ein, einen pro Zeile. Sie sehen etwa so aus: `203.0.113.5:8080` oder `socks5://203.0.113.5:1080`. Sie können auch auf **↑ TXT-Datei wählen** klicken.
 4. Wählen Sie links **Prüfen**.

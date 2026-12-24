@@ -71,7 +71,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **Новый вид.** Светлая тема сделана заново: утреннее озеро, белая бумага, глубокий изумруд. Тёмная стала глубже и спокойнее. На компьютере, на телефоне, на сайте и в расширении.
 - **Безопасность.** Приложение, программа, расширение и сборка проверены заново, найденные слабые места закрыты. Регистрация WARP, сделанная через сервер, и удаляется только через сервер.
 - **24 языка** в приложении для Android, на сайте, на главной странице GitHub и в расширении (в программе для компьютера их 12). Новые: фарси, арабский, хинди, индонезийский, вьетнамский, корейский, урду, бенгальский, узбекский, казахский, азербайджанский и бирманский.
-- **[Живая страница](https://davidvoitenko.github.io/proxy-workbench/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
+- **[Живая страница](https://proxyworkbench.com/servers.ru.html)** с картой мира: какие серверы и прокси работают сейчас, в каких странах и как меняется список.
 - **[Расширение для браузера](docs/start/extension.ru.md)** для компьютера, где нельзя ставить программы. Готовый архив лежит на сайте, в магазинах браузеров расширения пока нет.
 - **Лицензия.** Программа для компьютера теперь под AGPL-3.0, приложение для Android остаётся под GPL-3.0. Для обычных людей ничего не меняется. Свою версию можно и продавать, если её код открыт под той же лицензией: [COPYRIGHT.md](COPYRIGHT.md#ru).
 - **Пример для истории проверок.** [Блокнот Jupyter](examples/notebooks/history.ipynb) на выдуманных данных рисует долю успешных проверок, время ответа и проверки без ясного результата.
@@ -119,7 +119,7 @@ The format follows Keep a Changelog and semantic versioning.
 - **A new look.** The light theme is made anew: a lake in the morning, white paper, deep emerald. The dark one is deeper and calmer. On the computer, on the phone, on the website and in the extension.
 - **Security.** The app, the program, the extension and the build were reviewed again, and the weak places that were found are closed. A WARP registration that was made through a server is also deleted only through a server.
 - **24 languages** in the Android app, on the site, on the front page of GitHub and in the extension (the computer program has 12). New: Persian, Arabic, Hindi, Indonesian, Vietnamese, Korean, Urdu, Bengali, Uzbek, Kazakh, Azerbaijani and Burmese.
-- **[The live page](https://davidvoitenko.github.io/proxy-workbench/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
+- **[The live page](https://proxyworkbench.com/servers.html)** with a map of the world: which servers and proxies work now, in which countries, and how the list changes.
 - **[The browser extension](docs/start/extension.md)** for a computer on which programs cannot be installed. A ready archive is on the website, the browser stores do not have it yet.
 - **Licence.** The computer program is now under AGPL-3.0, the Android app stays under GPL-3.0. Nothing changes for ordinary people. You may also sell your own version, as long as its source is open under the same license: [COPYRIGHT.md](COPYRIGHT.md).
 - **An example for the history of checks.** [A Jupyter notebook](examples/notebooks/history.ipynb) with invented data draws pass rates, response times and checks without a clear result.
@@ -296,7 +296,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 - Desktop по умолчанию шифрует файл со списком серверов. Перед подключением можно проверить DNS и выбрать сервер с ответом.
 - В Windows при смене сети локальный шлюз сохраняет порт. Приложениям не нужно заново задавать адрес прокси.
 
-[Как подключиться](https://davidvoitenko.github.io/proxy-workbench/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://davidvoitenko.github.io/proxy-workbench/personal-vpn-android.html)
+[Как подключиться](https://proxyworkbench.com/vpn-preview.ru.html#личный-пул-для-android) · [Android setup](https://proxyworkbench.com/personal-vpn-android.html)
 
 
 ## Downloads · Скачать
@@ -311,7 +311,7 @@ Open the app and press **Connect**. It looks for a free server by itself. On the
 
 [Исходный код · Source](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/proxy-workbench-v3.3.3.tar.gz) · [SHA256SUMS](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v3.3.3/SHA256SUMS)
 
-APK подписан. Для Windows и Mac сверяйте контрольную сумму перед запуском. [Проверка SHA-256](https://davidvoitenko.github.io/proxy-workbench/download-warnings.html)
+APK подписан. Для Windows и Mac сверяйте контрольную сумму перед запуском. [Проверка SHA-256](https://proxyworkbench.com/download-warnings.html)
 
 The Android APK is signed. The Mac and Windows builds have no publisher signature. Check SHA-256 before opening a file.
 
@@ -328,7 +328,7 @@ The Android APK is signed. The Mac and Windows builds have no publisher signatur
 
 ## Карта возможностей и обновление Windows
 
-[Открыть карту 196 пунктов](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) · [VPN](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel) · [Планы](https://davidvoitenko.github.io/proxy-workbench/next.html#ru)
+[Открыть карту 196 пунктов](https://proxyworkbench.com/roadmap.html) · [VPN](https://proxyworkbench.com/roadmap.html?list=tunnel) · [Планы](https://proxyworkbench.com/next.html#ru)
 
 Выберите тему или статус, чтобы увидеть готовые функции, начатые работы и то, что ещё нужно проверить. У каждого пункта есть прямая ссылка. Для VPN есть отдельный раздел из 31 пункта с результатами проверок на разных устройствах.
 
@@ -353,9 +353,9 @@ On Windows ARM64 the tray icon may be missing at login. Launch the app directly.
 
 ## Feature map and Windows portable updates
 
-The [interactive map in Russian](https://davidvoitenko.github.io/proxy-workbench/roadmap.html) covers all 196 requests. Filter by topic and status or open the [31 VPN features](https://davidvoitenko.github.io/proxy-workbench/roadmap.html?list=tunnel). Updates to a Windows portable folder now compare the original files again before replacement.
+The [interactive map in Russian](https://proxyworkbench.com/roadmap.html) covers all 196 requests. Filter by topic and status or open the [31 VPN features](https://proxyworkbench.com/roadmap.html?list=tunnel). Updates to a Windows portable folder now compare the original files again before replacement.
 
-[User guide](https://davidvoitenko.github.io/proxy-workbench/manual.en.html) · [Руководство](https://davidvoitenko.github.io/proxy-workbench/manual.ru.html) · [Roadmap](https://davidvoitenko.github.io/proxy-workbench/next.html#en)
+[User guide](https://proxyworkbench.com/manual.en.html) · [Руководство](https://proxyworkbench.com/manual.ru.html) · [Roadmap](https://proxyworkbench.com/next.html#en)
 
 <!-- end release notes -->
 

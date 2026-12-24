@@ -17,7 +17,7 @@ Certains sites ne s’ouvrent que pour les visiteurs de certains pays. Choisisse
 
 ## Sur un ordinateur
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Pays**. Vous êtes déjà connecté ? Appuyez sur la carte qui indique le nom du pays.
 3. Saisissez le pays dans votre langue ou en anglais. Ses deux lettres suffisent aussi.
 4. Appuyez dessus. L’application vérifie les serveurs disponibles, ce qui peut prendre jusqu’à une minute. Votre connexion actuelle reste active pendant ce temps.
