@@ -265,8 +265,8 @@ def front(common, texts, version=PRODUCT_VERSION):
     pages = {}
     for code, own in texts.items():
         _, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
-        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>'))
-                       for key in keys}
+        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
+                       for key in keys}         # soft hyphens are for the narrow tables on GitHub
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
              for code, page in pages.items()}

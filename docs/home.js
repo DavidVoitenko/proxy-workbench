@@ -187,12 +187,10 @@
       clock.textContent = '';
       stages.forEach(item => item.className = '');
       face('off', orb.dataset.connect, orb.dataset.off);
-      orb.setAttribute('aria-pressed', 'false');
       sky?.light(false);
     };
     const switchOn = async quick => {
       const mine = run += 1;
-      orb.setAttribute('aria-pressed', 'true');
       face('search', orb.dataset.server, orb.dataset.server);
       for (const [index, item] of stages.entries()) {
         item.className = 'is-now';
@@ -526,10 +524,16 @@
       const rest = words.length ? 0 : $$('li[hidden]', parts.find(part => !part.hidden)).length;
       more.hidden = !rest;
       more.textContent = `+${number(rest)}`;
+      more.setAttribute('aria-label', `${book.dataset.all} (+${number(rest)})`);
       book.classList.toggle('is-search', words.length > 0);
     };
     for (const chip of chips) chip.addEventListener('click', () => { chosen = chip.dataset.part; whole = false; field.value = ''; update(); });
-    more.addEventListener('click', () => { whole = true; update(); });
+    more.addEventListener('click', () => {
+      const next = $$('li[hidden]', parts.find(part => !part.hidden))[0];
+      whole = true;
+      update();
+      ($('a', next) || field).focus({ preventScroll: true });       // The button is gone, the reader goes on with the first new line.
+    });
     narrow.addEventListener('change', update);
     field.addEventListener('input', update);
     book.classList.add('is-live');

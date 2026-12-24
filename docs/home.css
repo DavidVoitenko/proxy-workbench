@@ -62,7 +62,7 @@
 [data-state=on] .orb { background: radial-gradient(circle at 31% 20%, rgb(240 255 250 / .8), transparent 22%), radial-gradient(circle at 50% 116%, #7dffcb, transparent 36%), radial-gradient(circle, #0a8059, #044c33 80%);
   box-shadow: inset 0 0 0 1.5px rgb(190 255 230 / .75), inset 0 0 44px rgb(125 255 203 / .4), 0 0 90px rgb(52 230 165 / .55), 0 24px 60px rgb(0 0 0 / .4); }
 .switch::after { content: ""; width: clamp(8rem, 22svh, 12rem); height: 1.35rem; margin-top: -.2rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(160 235 208 / .28), transparent); transition: background .8s; }
-.switch:has([aria-pressed=true])::after { background: radial-gradient(closest-side, rgb(90 255 196 / .62), transparent); }
+[data-state=on] .switch::after, [data-state=search] .switch::after { background: radial-gradient(closest-side, rgb(90 255 196 / .62), transparent); }
 .orb-stages { position: absolute; inset-inline-start: calc(50% + clamp(7rem, 18svh, 9.5rem)); top: 50%; display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; font-size: 1rem; text-align: start; white-space: nowrap; opacity: 0; transform: translateY(-50%); transition: opacity .35s; }
 [data-state=search] .orb-stages { opacity: 1; }
 .orb-stages li { position: relative; padding-inline-start: 1.75rem; color: rgb(207 226 219 / .55); transition: color .3s; }

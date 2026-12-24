@@ -28,7 +28,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
       <h1><span>{{ promise[0] }}</span> <span>{{ f["can.button"] }}</span></h1>
       <div class="switch">
         <p class="orb-state" role="status">{{ app.off }}</p>
-        <button class="orb" type="button" aria-pressed="false" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
+        <button class="orb" type="button" aria-describedby="orb-note" data-connect="{{ app.connect | escape }}" data-disconnect="{{ app.disconnect | escape }}" data-off="{{ app.off | escape }}" data-server="{{ app.server | escape }}" data-on="{{ app.on | escape }}">
           <svg class="orb-ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96"/></svg>
           <svg class="orb-sign" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 14.500a14.500 14.500 0 1 0 18 0M24 6v16"/></svg>
           <span class="orb-word">{{ app.connect }}</span>
@@ -187,7 +187,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
         <li class="rise" style="--n: {{ forloop.index0 }}"><div class="lean"><img src="{{ screens }}{{ computer }}/screen-{{ name }}.webp" alt="" width="520" height="792" loading="lazy" decoding="async"></div><p>{{ f[words] }}</p></li>
         {%- endfor %}
       </ul>
-      <div class="book">
+      <div class="book" data-all="{{ sd.clear_filter | escape }}">
         <div class="book-find"><label class="site-hidden" for="book-word">{{ t.features.search }}</label><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.300 15.300 20 20"/></svg><input id="book-word" type="search" placeholder="{{ t.features.search | escape }}" autocomplete="off"></div>
         <div class="chips" role="group" aria-label="{{ f["features.title"] | escape }}">
           {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
@@ -202,7 +202,7 @@ Its light and motion are in home.js and home.css. Without scripts every text, pi
             {% if part.note %}{% capture note %}{{ part.id }}.note{% endcapture %}<p class="small">{% include line.html key=note %}</p>{% endif %}
           </details>
           {%- endfor %}
-          <p class="book-none" hidden>{{ t.features.none }}</p>
+          <p class="book-none" role="status" hidden>{{ t.features.none }}</p>
         </div>
         {% include link.html path="features" %}<p class="actions is-middle"><a class="button quiet" href="{{ url }}">{{ t.nav.features }}</a></p>
       </div>
