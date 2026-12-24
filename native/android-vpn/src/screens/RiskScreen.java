@@ -13,7 +13,7 @@ import org.proxyworkbench.vpn.ui.Ui;
 
 /** How safe is it: who sees what with every kind of server, what nobody can promise, and what to do afterwards. Only words, no request. */
 public final class RiskScreen extends Screen {
-    private static final String TERMS = "https://davidvoitenko.github.io/proxy-workbench/terms";
+    private static final String TERMS = "https://proxyworkbench.com/terms";
     private Parts p;
 
     @Override public String title() { return t("risk_title"); }

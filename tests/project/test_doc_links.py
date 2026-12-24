@@ -247,5 +247,14 @@ class DocLinksTest(unittest.TestCase):
             self.assertEqual(check_doc_links(repo), [])
 
 
+class WebsiteAddress(unittest.TestCase):
+    def test_no_text_leads_to_the_old_address(self):
+        """The old address only forwards. The privacy pages name it, because they say so."""
+        old = 'davidvoitenko.github.io' + '/proxy-workbench'
+        places = [*ROOT.glob('*.md'), ROOT / 'pyproject.toml', *(ROOT / 'docs').rglob('*.md'), *(ROOT / 'docs').rglob('*.html'),
+                  *(ROOT / 'docs').rglob('*.js'), *(ROOT / 'frontend').rglob('*.js'), *(ROOT / 'proxy_workbench' / 'ui').rglob('*.js')]
+        self.assertEqual([path.relative_to(ROOT).as_posix() for path in places if old in path.read_text(encoding='utf-8')], [])
+
+
 if __name__ == "__main__":
     unittest.main()

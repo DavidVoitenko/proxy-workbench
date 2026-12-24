@@ -17398,7 +17398,7 @@ function setupStartChoice() {
   /** The whole page about who answers for what: it is on the site, in English and in Russian. */
   function terms() {
     const link = make('a', 'pw-safe-go', label('terms'));
-    link.href = `https://davidvoitenko.github.io/proxy-workbench/terms${lang === 'ru' ? '.ru' : ''}.html`;
+    link.href = `https://proxyworkbench.com/terms${lang === 'ru' ? '.ru' : ''}.html`;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     return link;
@@ -40720,7 +40720,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el(button).focus();
   }
   function renderBuy() {
-    el('buy-guide').href = el('buy-sellers').href = `https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
+    el('buy-guide').href = el('buy-sellers').href = `https://proxyworkbench.com/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {

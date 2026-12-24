@@ -17,8 +17,8 @@ La extensión sirve para un ordenador donde no se pueden instalar programas. Cam
 
 ## Descargue el archivo ZIP
 
-- Para Chrome, Edge, Brave y Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Para Firefox 109 o posterior: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Para Chrome, Edge, Brave y Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Para Firefox 109 o posterior: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 Las tiendas de los navegadores todavía no tienen la extensión, así que debe cargarla manualmente. No necesita Python ni ningún otro programa. Si la descarga no comienza, consiga los mismos archivos [en GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 

@@ -6769,7 +6769,7 @@ const router = list(reply.router).map(String), computer = list(reply.computer).m
     el(button).focus();
   }
   function renderBuy() {
-    el('buy-guide').href = el('buy-sellers').href = `https://davidvoitenko.github.io/proxy-workbench/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
+    el('buy-guide').href = el('buy-sellers').href = `https://proxyworkbench.com/start/buy-own-vpn${lang === 'en' ? '' : lang === 'zh' ? '.zh-CN' : '.' + lang}.html`;
   }
   async function setUpBought() {
     if (!el('own-identity').value.trim()) {

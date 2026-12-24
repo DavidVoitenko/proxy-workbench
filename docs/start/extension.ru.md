@@ -17,8 +17,8 @@ order: 3.5
 
 ## Скачайте архив
 
-- Для Chrome, Edge, Brave и Opera: [proxy-workbench-extension-chrome.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-chrome.zip)
-- Для Firefox 109 и новее: [proxy-workbench-extension-firefox.zip](https://davidvoitenko.github.io/proxy-workbench/assets/extension/proxy-workbench-extension-firefox.zip)
+- Для Chrome, Edge, Brave и Opera: [proxy-workbench-extension-chrome.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-chrome.zip)
+- Для Firefox 109 и новее: [proxy-workbench-extension-firefox.zip](https://proxyworkbench.com/assets/extension/proxy-workbench-extension-firefox.zip)
 
 В магазинах браузеров расширения пока нет, поэтому его загружают вручную. Python и другие программы не нужны. Если файл не скачивается, возьмите такой же [на GitHub](https://github.com/DavidVoitenko/proxy-workbench/tree/main/docs/assets/extension).
 

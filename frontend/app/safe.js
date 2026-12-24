@@ -58,7 +58,7 @@
   /** The whole page about who answers for what: it is on the site, in English and in Russian. */
   function terms() {
     const link = make('a', 'pw-safe-go', label('terms'));
-    link.href = `https://davidvoitenko.github.io/proxy-workbench/terms${lang === 'ru' ? '.ru' : ''}.html`;
+    link.href = `https://proxyworkbench.com/terms${lang === 'ru' ? '.ru' : ''}.html`;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     return link;
