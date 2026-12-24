@@ -95,14 +95,19 @@ Please label screenshots marked "sample data" accordingly.
 
 ## Contact through GitHub
 
-All public contact goes through GitHub (posts are visible to everyone next to your GitHub username):
+Public questions and reports go through GitHub (posts are visible to everyone next to your GitHub username):
 
-- **General questions and press inquiries:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **General questions:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Bug reports and feature requests:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Security vulnerabilities (private):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Tell where it works for you (4 choices, auto-counted):** [Network report form](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Detailed network notes:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Videos:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
+For press inquiries and partnership proposals, contact the project maintainer directly:
+
+- **Email:** [david.voitenko8@gmail.com](mailto:david.voitenko8@gmail.com)
+- **Telegram (direct contact):** [@david1799](https://t.me/david1799)
 
 ## Write about us
 

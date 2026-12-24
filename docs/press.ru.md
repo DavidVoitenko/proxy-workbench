@@ -93,14 +93,19 @@ Proxy Workbench: бесплатная программа с открытым к�
 
 ## Контакты через GitHub
 
-Публичная связь идёт через GitHub (все сообщения видны рядом с вашим именем на GitHub):
+Публичные вопросы и отчёты оставляйте на GitHub (все сообщения видны рядом с вашим именем на GitHub):
 
-- **Общие вопросы и обращения от авторов:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Общие вопросы:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Ошибки и предложения:** [GitHub Issues](https://github.com/DavidVoitenko/proxy-workbench/issues)
 - **Уязвимости безопасности (закрыто):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Рассказать, где работает у вас (4 выбора, автоматический подсчёт):** [Форма отчёта о сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Подробные заметки по сетям:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
 - **Видео:** [YouTube](https://www.youtube.com/@ProxyWorkbench) · [TikTok](https://www.tiktok.com/@proxyworkbench) · [Instagram](https://www.instagram.com/proxyworkbench/)
+
+По вопросам прессы и партнёрства можно связаться с автором проекта напрямую:
+
+- **Почта:** [david.voitenko8@gmail.com](mailto:david.voitenko8@gmail.com)
+- **Telegram (личный контакт):** [@david1799](https://t.me/david1799)
 
 ## Напишите о нас
 
