@@ -71,11 +71,11 @@ Sur un téléphone Android : **Plus → Proxys gratuits → Trouver des proxys**
 
 ## Est-ce sûr ?
 
-| Mode de connexion | Qui voit les sites que vous ouvrez | Bon pour |
+| Mode de conne&shy;xion | Qui voit les sites que vous ouvrez | Bon pour |
 | --- | --- | --- |
-| **Serveur ou proxy gratuit d’un inconnu**<br><sub>Gratuit</sub> | Son propriétaire, un inconnu | Sites et vidéos, sans vous connecter<br>**À ne jamais faire:** Mots de passe et banque |
-| **Proxy que vous avez acheté**<br><sub>Payant, le vendeur fixe le prix</sub> | Le vendeur et votre fournisseur d’accès à Internet | Usage quotidien<br>**À ne jamais faire:** mots de passe sur des sites sans chiffrement (HTTPS) |
-| **Serveur que vous louez**<br><sub>Payant, location du serveur</sub> | Seulement l’entreprise qui vous le loue | E-mails, connexion aux sites, usage quotidien<br>**À ne jamais faire:** donner la clé à des inconnus |
+| **Serveur ou proxy gratuit d’un inconnu**<br><sub>Gratuit</sub> | Son proprié&shy;taire, un inconnu | Sites et vidéos, sans vous connec&shy;ter<br>**À ne jamais faire:** Mots de passe et banque |
+| **Proxy que vous avez acheté**<br><sub>Payant, le vendeur fixe le prix</sub> | Le vendeur et votre fournis&shy;seur d’accès à Internet | Usage quoti&shy;dien<br>**À ne jamais faire:** mots de passe sur des sites sans chiffre&shy;ment (HTTPS) |
+| **Serveur que vous louez**<br><sub>Payant, location du serveur</sub> | Seule&shy;ment l’entre&shy;prise qui vous le loue | E-mails, conne&shy;xion aux sites, usage quoti&shy;dien<br>**À ne jamais faire:** donner la clé à des inconnus |
 
 Votre adresse n’est pas toujours masquée. Quand l’écran indique **Activé, sans serveur**, l’application ouvre les sites sans serveur et ceux-ci voient votre vraie adresse. [Toujours masquer mon adresse](https://davidvoitenko.github.io/proxy-workbench/start/connect.fr.html) désactive ce mode. [Qui voit quoi, en détail](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.fr.html)
 
@@ -123,7 +123,7 @@ Linux · `sha256sum 'FILE'`
 
 </details>
 
-| Système | Téléchargement |
+| Système | Télé&shy;charge&shy;ment |
 | --- | --- |
 | **Android** 10 ou plus récent (ARM64, la plupart des téléphones) | [Télécharger Workbench VPN (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Installation, étape par étape](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.fr.html) · [Télévision, ancien téléphone, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Avec un ordinateur : trois façons, étape par étape](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.fr.html) |
@@ -389,12 +389,12 @@ Vous n’en avez pas besoin pour commencer.
 
 Les adresses sont les mêmes, et l’application lit aussi ces listes. C’est la vérification qui change.
 
-|  | Une liste toute faite | L’application |
+|  | Une liste toute faite | L’appli&shy;cation |
 | --- | --- | --- |
-| **Quand** | À la création du fichier : il y a quelques minutes, heures ou jours | Maintenant, après avoir appuyé sur **Chercher** |
-| **Depuis où** | L’ordinateur de son auteur | Votre ordinateur et votre réseau |
-| **Sur quel site il a été vérifié** | Un site choisi par l’auteur, s’il y en a un | Le site que vous saisissez |
-| **Un proxy cesse de répondre** | Votre script affiche une erreur | L’application passe automatiquement au suivant |
+| **Quand** | À la création du fichier : il y a quelques minutes, heures ou jours | Mainte&shy;nant, après avoir appuyé sur **Chercher** |
+| **Depuis où** | L’ordi&shy;nateur de son auteur | Votre ordi&shy;nateur et votre réseau |
+| **Sur quel site il a été vérifié** | Un site choisi par l’auteur, s’il y en a un | Le site que vous saisis&shy;sez |
+| **Un proxy cesse de répondre** | Votre script affiche une erreur | L’appli&shy;cation passe automa&shy;tique&shy;ment au suivant |
 
 Beaucoup de proxys gratuits cessent de fonctionner en quelques minutes. Cherchez juste avant d’en avoir besoin.
 

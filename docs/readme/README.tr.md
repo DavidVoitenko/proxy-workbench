@@ -71,11 +71,11 @@ Android telefonda: **Daha fazla → Ücretsiz proxy’ler → Proxy bul**.
 
 ## Güvenli mi?
 
-| Bağlantı yöntemi | Sitelerinizi kim görür? | Ne için uygun |
+| Bağ&shy;lantı yönte&shy;mi | Site&shy;lerinizi kim görür? | Ne için uygun |
 | --- | --- | --- |
-| **Ücretsiz, başkasının sunucusu veya proxy’si**<br><sub>Ücretsiz</sub> | Sahibi, tanımadığınız biri | Oturum açmadan siteler ve videolar<br>**Asla:** parolalar ve banka |
-| **Satın aldığınız proxy**<br><sub>Ücretli, fiyatı satıcı belirler</sub> | Satıcı ve internet sağlayıcınız | Günlük kullanım<br>**Asla:** HTTPS şifrelemesi olmayan sitelerde parola girmek |
-| **Kiralamış olduğunuz sunucu**<br><sub>Ücretli, sunucu kirası</sub> | Yalnızca sunucuyu kiraladığınız şirket | E-posta, sitelere giriş, günlük kullanım<br>**Asla:** sunucunun anahtarını tanımadığınız kişilere vermek |
+| **Ücretsiz, başka&shy;sının sunucusu veya proxy’si**<br><sub>Ücretsiz</sub> | Sahibi, tanıma&shy;dığınız biri | Oturum açmadan siteler ve videolar<br>**Asla:** parola&shy;lar ve banka |
+| **Satın aldı&shy;ğınız proxy**<br><sub>Ücretli, fiyatı satıcı belirler</sub> | Satıcı ve internet sağla&shy;yıcınız | Günlük kullanım<br>**Asla:** HTTPS şifre&shy;lemesi olmayan site&shy;lerde parola girmek |
+| **Kira&shy;lamış oldu&shy;ğunuz sunucu**<br><sub>Ücretli, sunucu kirası</sub> | Yalnızca sunucuyu kira&shy;ladığınız şirket | E-posta, sitelere giriş, günlük kullanım<br>**Asla:** sunu&shy;cunun anah&shy;tarını tanıma&shy;dığınız kişilere vermek |
 
 Adresiniz her zaman gizlenmez. Ekranda **Açık, sunucusuz** yazdığında uygulama siteleri sunucu kullanmadan açar ve siteler gerçek adresinizi görür. [Adresimi her zaman gizle](https://davidvoitenko.github.io/proxy-workbench/start/connect.tr.html) bu yöntemi kapatır. [Kimin neyi gördüğünü tüm ayrıntılarıyla öğrenin](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.tr.html)
 
@@ -391,10 +391,10 @@ Adresler aynı; uygulama bu listeleri de okur. Fark, kontrolün nasıl yapıldı
 
 |  | Hazır liste | Uygu&shy;lama |
 | --- | --- | --- |
-| **Ne zaman** | Dosya&shy;nın hazır&shy;landığı zaman: daki&shy;kalar, saatler veya günler önce | Şimdi, **Bulun**’a bastıktan sonra |
-| **Nereden** | Listeyi hazır&shy;layan kişinin bilgi&shy;saya&shy;rından | Sizin bilgisayarınızdan ve ağınızdan |
-| **Hangi sitede kontrol edildiği** | Varsa listeyi hazır&shy;layan kişinin seçtiği siteye göre | Sizin yazdığınız siteye göre |
-| **Proxy yanıt vermeyi keser** | Betik hata verir | Uygulama sıradakine kendisi geçer |
+| **Ne zaman** | Dosya&shy;nın hazır&shy;landığı zaman: daki&shy;kalar, saatler veya günler önce | Şimdi, **Bulun**’a bas&shy;tıktan sonra |
+| **Nereden** | Listeyi hazır&shy;layan kişinin bilgi&shy;saya&shy;rından | Sizin bilgi&shy;sayarınızdan ve ağı&shy;nızdan |
+| **Hangi sitede kontrol edildiği** | Varsa listeyi hazır&shy;layan kişinin seçtiği siteye göre | Sizin yaz&shy;dığınız siteye göre |
+| **Proxy yanıt vermeyi keser** | Betik hata verir | Uygu&shy;lama sıra&shy;dakine kendisi geçer |
 
 Ücretsiz proxy’lerin çoğu daki&shy;kalar içinde çalışmaz olur. Gerektiğinde değil, hemen öncesinde arayın.
 

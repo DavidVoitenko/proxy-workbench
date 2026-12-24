@@ -71,11 +71,11 @@ Na telefonie z Androidem: **Więcej → Darmowe proxy → Znajdź proxy**.
 
 ## Czy to bezpieczne?
 
-| Sposób połączenia | Kto widzi odwie&shy;dzane strony | Do czego się nadaje |
+| Sposób połą&shy;czenia | Kto widzi odwie&shy;dzane strony | Do czego się nadaje |
 | --- | --- | --- |
-| **Darmowy serwer lub proxy należące do obcej osoby**<br><sub>Za darmo</sub> | Jego właściciel, obca osoba | Strony i filmy bez logowania<br>**Nigdy:** hasła i bank |
-| **Kupione proxy**<br><sub>Płatne, cenę ustala sprzedawca</sub> | Sprzedawca i Twój dostawca internetu | Do codziennego użytku<br>**Nigdy:** hasła na stronach bez szyfrowania (HTTPS) |
-| **Wynajęty serwer**<br><sub>Płatne, koszt wynajmu serwera</sub> | Tylko firma, od której wynajmujesz serwer | Poczta, logowanie na stronach, codzienne korzystanie<br>**Nigdy:** udostępnianie klucza obcym osobom |
+| **Darmowy serwer lub proxy należące do obcej osoby**<br><sub>Za darmo</sub> | Jego właści&shy;ciel, obca osoba | Strony i filmy bez logo&shy;wania<br>**Nigdy:** hasła i bank |
+| **Kupione proxy**<br><sub>Płatne, cenę ustala sprze&shy;dawca</sub> | Sprze&shy;dawca i Twój dostawca inter&shy;netu | Do codzien&shy;nego użytku<br>**Nigdy:** hasła na stronach bez szyfro&shy;wania (HTTPS) |
+| **Wynajęty serwer**<br><sub>Płatne, koszt wynajmu serwera</sub> | Tylko firma, od której wynaj&shy;mujesz serwer | Poczta, logo&shy;wanie na stronach, codzien&shy;ne korzys&shy;tanie<br>**Nigdy:** udostęp&shy;nianie klucza obcym osobom |
 
 Twój adres nie zawsze jest ukryty. Gdy na ekranie widzisz **Włączone, bez serwera**, aplikacja otwiera strony bez serwera i widzą one Twój prawdziwy adres. Opcja [Zawsze ukrywaj mój adres](https://davidvoitenko.github.io/proxy-workbench/start/connect.pl.html) wyłącza ten sposób. [Kto co widzi, pełne wyjaśnienie](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.pl.html)
 
@@ -389,12 +389,12 @@ Nie musisz tego robić na początek.
 
 Adresy są te same, aplikacja też czyta takie listy. Różni się sposób sprawdzania.
 
-|  | Gotowa lista | Aplikacja |
+|  | Gotowa lista | Apli&shy;kacja |
 | --- | --- | --- |
-| **Kiedy** | Gdy utworzono plik: minuty, godziny lub dni temu | Teraz, po naciśnięciu **Szukaj** |
+| **Kiedy** | Gdy utwo&shy;rzono plik: minuty, godziny lub dni temu | Teraz, po naciś&shy;nięciu **Szukaj** |
 | **Gdzie** | Na kompu&shy;terze autora | Na Twoim kompu&shy;terze i w Twojej sieci |
-| **Na jakiej stronie je sprawdzono** | Wybranej przez autora strony, jeśli ją wskazał | Strony, którą wpiszesz |
-| **Proxy przestaje odpowiadać** | Twój skrypt zgłosi błąd | Aplikacja sama wybiera następne |
+| **Na jakiej stronie je spraw&shy;dzono** | Wybranej przez autora strony, jeśli ją wskazał | Strony, którą wpiszesz |
+| **Proxy prze&shy;staje odpo&shy;wiadać** | Twój skrypt zgłosi błąd | Apli&shy;kacja sama wybiera następne |
 
 Wiele darmowych proxy przestaje działać w ciągu kilku minut. Szukaj tuż przed użyciem.
 

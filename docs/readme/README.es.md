@@ -71,10 +71,10 @@ En un teléfono Android: **Más → Proxies gratis → Buscar proxies**.
 
 ## ¿Es seguro?
 
-| Forma de conectarse | Quién ve los sitios que visita | Adecuado para |
+| Forma de conec&shy;tarse | Quién ve los sitios que visita | Adecua&shy;do para |
 | --- | --- | --- |
-| **Un servidor o proxy gratis de otra persona**<br><sub>Gratis</sub> | Su dueño, una persona desconocida | Sitios y vídeos sin iniciar sesión<br>**Nunca:** contraseñas y datos bancarios |
-| **Un proxy que ha comprado**<br><sub>De pago, el vendedor pone el precio</sub> | El vendedor y su proveedor de internet | El uso diario<br>**Nunca:** contraseñas en sitios sin cifrado (HTTPS) |
+| **Un servidor o proxy gratis de otra persona**<br><sub>Gratis</sub> | Su dueño, una persona descono&shy;cida | Sitios y vídeos sin iniciar sesión<br>**Nunca:** contra&shy;señas y datos banca&shy;rios |
+| **Un proxy que ha comprado**<br><sub>De pago, el vende&shy;dor pone el precio</sub> | El vende&shy;dor y su provee&shy;dor de internet | El uso diario<br>**Nunca:** contra&shy;señas en sitios sin cifrado (HTTPS) |
 | **Un servidor que alquila**<br><sub>De pago, por alquilar el servidor</sub> | Solo la empresa que se lo alquila | Correo, iniciar sesión en sitios y uso diario<br>**Nunca:** dar la clave a otras personas |
 
 Su dirección no siempre queda oculta. Cuando la pantalla muestra **Activado, sin servidor**, la app abre sitios sin servidor y estos ven su dirección real. [Ocultar siempre mi dirección](https://davidvoitenko.github.io/proxy-workbench/start/connect.es.html) desactiva esta opción. [Quién ve qué, en detalle](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.es.html)
@@ -389,12 +389,12 @@ No necesita nada de esto para empezar.
 
 Las direcciones son las mismas; la app también lee esas listas. Lo que cambia es la comprobación.
 
-|  | Una lista preparada | La aplicación |
+|  | Una lista prepa&shy;rada | La apli&shy;cación |
 | --- | --- | --- |
 | **Cuándo** | Cuándo se creó el archivo: hace minutos, horas o días | Ahora, después de pulsar **Buscar** |
-| **Desde dónde** | El equipo de quien la creó | Su ordenador y su red |
+| **Desde dónde** | El equipo de quien la creó | Su orde&shy;nador y su red |
 | **En qué sitio se comprobó** | Un sitio que elija el autor, si hay alguno | El sitio que usted indique |
-| **Un proxy deja de responder** | Su script da un error | La app elige el siguiente automáticamente |
+| **Un proxy deja de respon&shy;der** | Su script da un error | La app elige el siguien&shy;te automá&shy;tica&shy;mente |
 
 Muchos proxies gratuitos dejan de funcionar en unos minutos. Búsquelos justo antes de necesitarlos.
 

@@ -71,11 +71,11 @@ Di ponsel Android: **Lainnya → Proxy gratis → Cari proxy**.
 
 ## Apakah aman?
 
-| Cara terhubung | Siapa yang melihat situs Anda | Cocok untuk |
+| Cara terhu&shy;bung | Siapa yang melihat situs Anda | Cocok untuk |
 | --- | --- | --- |
-| **Server atau proxy gratis milik orang asing**<br><sub>Gratis</sub> | Pemiliknya, orang asing | Situs dan video tanpa masuk ke akun<br>**Jangan pernah:** kata sandi dan urusan bank |
-| **Proxy yang Anda beli**<br><sub>Berbayar, harga ditentukan penjual</sub> | Penjual dan penyedia internet Anda | Pemakaian sehari-hari<br>**Jangan pernah:** kata sandi di situs tanpa enkripsi (HTTPS) |
-| **Server yang Anda sewa**<br><sub>Berbayar, biaya sewa server</sub> | Hanya perusahaan tempat Anda menyewanya | Email, masuk ke situs, pemakaian sehari-hari<br>**Jangan pernah:** memberikan kuncinya kepada orang asing |
+| **Server atau proxy gratis milik orang asing**<br><sub>Gratis</sub> | Pemi&shy;liknya, orang asing | Situs dan video tanpa masuk ke akun<br>**Jangan pernah:** kata sandi dan urusan bank |
+| **Proxy yang Anda beli**<br><sub>Berbayar, harga diten&shy;tukan penjual</sub> | Penjual dan penyedia internet Anda | Pema&shy;kaian sehari-hari<br>**Jangan pernah:** kata sandi di situs tanpa enkripsi (HTTPS) |
+| **Server yang Anda sewa**<br><sub>Berbayar, biaya sewa server</sub> | Hanya perusa&shy;haan tempat Anda menye&shy;wanya | Email, masuk ke situs, pema&shy;kaian sehari-hari<br>**Jangan pernah:** membe&shy;rikan kuncinya kepada orang asing |
 
 Alamat Anda tidak selalu tersembunyi. Jika layar komputer menampilkan **On, without a server** atau layar ponsel menampilkan **Aktif, tanpa server**, situs melihat alamat asli Anda. [Always hide my address](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)<sup>EN</sup> (Selalu sembunyikan alamat saya) mencegahnya. [Penjelasan lengkap tentang siapa yang melihat apa](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.html)<sup>EN</sup>
 
@@ -393,8 +393,8 @@ Alamatnya sama, aplikasi juga membaca Daftar seperti itu. Bedanya ada pada pemer
 | --- | --- | --- |
 | **Kapan** | Saat file dibuat: beberapa menit, jam, atau hari yang lalu | Sekarang, setelah Anda menekan **Find** |
 | **Dari mana** | Komputer pembuat Daftar | Komputer dan jaringan Anda |
-| **Diperiksa di situs mana** | Situs pilihan pembuat Daftar, jika ada | Situs yang Anda masukkan |
-| **Proxy berhenti merespons** | Skrip Anda akan mendapat pesan kesalahan | Aplikasi otomatis beralih ke proxy berikutnya |
+| **Dipe&shy;riksa di situs mana** | Situs pilihan pembuat Daftar, jika ada | Situs yang Anda masukkan |
+| **Proxy berhenti meres&shy;pons** | Skrip Anda akan mendapat pesan kesa&shy;lahan | Aplikasi otomatis beralih ke proxy berikut&shy;nya |
 
 Banyak proxy gratis berhenti berfungsi dalam hitungan menit. Cari proxy sesaat sebelum Anda memerlukannya.
 

@@ -71,11 +71,11 @@ Su un telefono Android: **Altro → Proxy gratuiti → Trova proxy**.
 
 ## È sicuro?
 
-| Metodo di connessione | Chi vede i siti che apri | Adatto per |
+| Metodo di connes&shy;sione | Chi vede i siti che apri | Adatto per |
 | --- | --- | --- |
-| **Un server o proxy gratuito di uno sconosciuto**<br><sub>Gratis</sub> | Il proprietario, uno sconosciuto | Siti e video senza accedere<br>**Mai:** password e operazioni bancarie |
-| **Un proxy che hai comprato**<br><sub>A pagamento, il prezzo lo decide il venditore</sub> | Il venditore e il tuo provider Internet | Uso quotidiano<br>**Mai:** password su siti senza cifratura (HTTPS) |
-| **Un server che affitti**<br><sub>A pagamento, il costo dell’affitto del server</sub> | Solo l’azienda che te lo affitta | Email, accesso ai siti, uso quotidiano<br>**Mai:** dare la chiave a sconosciuti |
+| **Un server o proxy gratuito di uno scono&shy;sciuto**<br><sub>Gratis</sub> | Il proprie&shy;tario, uno scono&shy;sciuto | Siti e video senza accedere<br>**Mai:** password e opera&shy;zioni bancarie |
+| **Un proxy che hai comprato**<br><sub>A paga&shy;mento, il prezzo lo decide il vendi&shy;tore</sub> | Il vendi&shy;tore e il tuo provi&shy;der Internet | Uso quoti&shy;diano<br>**Mai:** password su siti senza cifra&shy;tura (HTTPS) |
+| **Un server che affitti**<br><sub>A paga&shy;mento, il costo dell’af&shy;fitto del server</sub> | Solo l’a&shy;zienda che te lo affitta | Email, accesso ai siti, uso quoti&shy;diano<br>**Mai:** dare la chiave a scono&shy;sciuti |
 
 Il tuo indirizzo non è sempre nascosto. Quando sullo schermo compare **Attivo, senza server**, l’app apre i siti senza un server e loro vedono il tuo indirizzo reale. [Nascondi sempre il mio indirizzo](https://davidvoitenko.github.io/proxy-workbench/start/connect.it.html) disattiva questa modalità. [Chi vede cosa, nel dettaglio](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.it.html)
 
@@ -393,8 +393,8 @@ Gli indirizzi sono gli stessi e l’app legge anche questi elenchi. A cambiare �
 | --- | --- | --- |
 | **Quando** | Quando è stato creato l’elenco: minuti, ore o giorni fa | Ora, dopo aver premuto **Cerca** |
 | **Da dove** | Il computer di chi l'ha creato | Il tuo computer e la tua rete |
-| **Su quale sito è stato controllato** | Un sito scelto dall’autore, se disponibile | Il sito che digiti |
-| **Un proxy smette di rispondere** | Lo script dà un errore | L’app passa da sola al successivo |
+| **Su quale sito è stato control&shy;lato** | Un sito scelto dall’au&shy;tore, se dispo&shy;nibile | Il sito che digiti |
+| **Un proxy smette di rispon&shy;dere** | Lo script dà un errore | L’app passa da sola al succes&shy;sivo |
 
 Molti proxy gratuiti smettono di funzionare in pochi minuti. Cercali poco prima di usarli.
 

@@ -71,11 +71,11 @@ Auf einem Android-Handy: **Mehr → Kostenlose Proxys → Proxys suchen**.
 
 ## Ist das sicher?
 
-| Verbindungsweg | Wer sieht, welche Websites Sie öffnen | Geeignet für |
+| Verbin&shy;dungs&shy;weg | Wer sieht, welche Web&shy;sites Sie öffnen | Geeig&shy;net für |
 | --- | --- | --- |
-| **Ein kostenloser Server oder Proxy von einem Fremden**<br><sub>Kostenlos</sub> | Sein Besitzer, ein Fremder | Websites und Videos ohne Anmeldung<br>**Nie:** Passwörter und Bank&shy;geschäfte |
-| **Ein Proxy, den Sie gekauft haben**<br><sub>Kostenpflichtig, der Verkäufer legt den Preis fest</sub> | Der Verkäufer und Ihr Internetanbieter | Den Alltag<br>**Nie:** Passwörter auf Websites ohne Verschlüsselung (HTTPS) |
-| **Ein Server, den Sie mieten**<br><sub>Kostenpflichtig, die Servermiete</sub> | Nur das Unternehmen, bei dem Sie ihn mieten | E-Mail, Website-Anmeldungen, Alltag<br>**Nie:** den Schlüssel dafür Fremden geben |
+| **Ein kosten&shy;loser Server oder Proxy von einem Fremden**<br><sub>Kosten&shy;los</sub> | Sein Besit&shy;zer, ein Fremder | Web&shy;sites und Videos ohne Anmel&shy;dung<br>**Nie:** Pass&shy;wörter und Bank&shy;geschäf&shy;te |
+| **Ein Proxy, den Sie gekauft haben**<br><sub>Kosten&shy;pflichtig, der Verkäu&shy;fer legt den Preis fest</sub> | Der Verkäu&shy;fer und Ihr Internet&shy;anbieter | Den Alltag<br>**Nie:** Pass&shy;wörter auf Web&shy;sites ohne Verschlüs&shy;selung (HTTPS) |
+| **Ein Server, den Sie mieten**<br><sub>Kosten&shy;pflichtig, die Server&shy;miete</sub> | Nur das Unter&shy;nehmen, bei dem Sie ihn mieten | E-Mail, Website-Anmel&shy;dungen, Alltag<br>**Nie:** den Schlüs&shy;sel dafür Fremden geben |
 
 Ihre Adresse ist nicht immer verborgen. Wenn auf dem Bildschirm **Eingeschaltet, ohne Server** steht, öffnet die App Websites ohne Server, und die Websites sehen Ihre echte Adresse. [Meine Adresse immer verbergen](https://davidvoitenko.github.io/proxy-workbench/start/connect.de.html) schaltet diese Verbindungsart aus. [Wer was sieht, ausführlich](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.de.html)
 
@@ -123,11 +123,11 @@ Linux · `sha256sum 'FILE'`
 
 </details>
 
-| System | Herunterladen |
+| Sys&shy;tem | Herunter&shy;laden |
 | --- | --- |
 | **Android** 10 oder neuer (ARM64, die meisten Telefone) | [Workbench VPN herunterladen (APK)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/workbench-vpn-4.1.0-android-arm64.apk) · [Installation Schritt für Schritt](https://davidvoitenko.github.io/proxy-workbench/start/phone-android.de.html) · [Fernseher, altes Handy, Chromebook](../phone/personal-vpn-android.md#which-file-to-take)<sup>EN</sup> |
 | **iPhone** | [Über einen Computer: drei Möglichkeiten, Schritt für Schritt](https://davidvoitenko.github.io/proxy-workbench/start/phone-iphone.de.html) |
-| **Windows** (x64, fast jeder PC) | [Installationsprogramm](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable Version (ZIP)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
+| **Windows** (x64, fast jeder PC) | [Installations&shy;programm](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-setup.exe) · [Portable Version (ZIP)](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-windows-x64-portable.zip) |
 | **Mac**, Apple-Chip (M1 und neuer) | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-arm64.zip) |
 | **Mac**, Intel-Prozessor | [DMG](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.dmg) · [ZIP](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-macos-x86_64.zip) |
 | **Linux** (in den Dateieigenschaften das Ausführen erlauben, dann öffnen) | [AppImage x86_64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-x86_64.AppImage) · [AppImage ARM64](https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.1.0/proxy-workbench-4.1.0-linux-arm64.AppImage) |
@@ -393,8 +393,8 @@ Die Adressen sind dieselben; solche Listen liest die App ebenfalls. Anders ist d
 | --- | --- | --- |
 | **Wann** | Wann die Datei erstellt wurde: vor Minuten, Stunden oder Tagen | Jetzt, nachdem Sie auf **Suchen** geklickt haben |
 | **Von wo aus** | Der Computer der Person, die sie zusammen&shy;gestellt hat | Ihr Computer und Ihr Netzwerk |
-| **Auf welcher Website er geprüft wurde** | Eine Website Ihrer Wahl, falls vorhanden | Die eingegebene Website |
-| **Ein Proxy antwortet nicht mehr** | Ihr Skript meldet einen Fehler | Die App nimmt selbst den nächsten |
+| **Auf welcher Website er geprüft wurde** | Eine Website Ihrer Wahl, falls vorhan&shy;den | Die einge&shy;gebene Website |
+| **Ein Proxy antwor&shy;tet nicht mehr** | Ihr Skript meldet einen Fehler | Die App nimmt selbst den nächsten |
 
 Viele kostenlose Proxys fallen schon nach wenigen Minuten aus. Suchen Sie direkt dann, wenn Sie sie brauchen.
 

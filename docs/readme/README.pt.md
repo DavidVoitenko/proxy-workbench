@@ -71,11 +71,11 @@ No Android: **Mais → Proxies gratuitos → Encontrar proxies**.
 
 ## O que você precisa saber antes de começar
 
-| Forma de conexão | Quem vê os sites que você acessa | Bom para |
+| Forma de cone&shy;xão | Quem vê os sites que você acessa | Bom para |
 | --- | --- | --- |
-| **Servidor ou proxy grátis de outra pessoa**<br><sub>Grátis</sub> | O dono, uma pessoa desconhecida | Sites e vídeos sem entrar em contas<br>**Nunca:** senhas e banco |
-| **Proxy que você comprou**<br><sub>Pago, o vendedor define o preço</sub> | O vendedor e seu provedor de internet | Uso diário<br>**Nunca:** senhas em sites sem criptografia (HTTPS) |
-| **Servidor que você aluga**<br><sub>Pago, pelo aluguel do servidor</sub> | Só a empresa que aluga o servidor para você | E-mail, login em sites e uso diário<br>**Nunca:** dar a chave a desconhecidos |
+| **Servidor ou proxy grátis de outra pessoa**<br><sub>Grátis</sub> | O dono, uma pessoa desco&shy;nhecida | Sites e vídeos sem entrar em contas<br>**Nunca:** senhas e banco |
+| **Proxy que você comprou**<br><sub>Pago, o vende&shy;dor define o preço</sub> | O vende&shy;dor e seu prove&shy;dor de internet | Uso diário<br>**Nunca:** senhas em sites sem cripto&shy;grafia (HTTPS) |
+| **Servidor que você aluga**<br><sub>Pago, pelo aluguel do servidor</sub> | Só a empresa que aluga o servidor para você | E-mail, login em sites e uso diário<br>**Nunca:** dar a chave a desco&shy;nhecidos |
 
 Seu endereço nem sempre fica oculto. Quando a tela mostra **Ativado, sem servidor**, o aplicativo abre sites sem servidor, e eles veem seu endereço real. [Sempre ocultar meu endereço](https://davidvoitenko.github.io/proxy-workbench/start/connect.pt.html) desativa esse modo. [Quem vê o quê, em detalhes](https://davidvoitenko.github.io/proxy-workbench/start/is-it-safe.pt.html)
 
@@ -389,12 +389,12 @@ Você não precisa disso para começar.
 
 Os endereços são os mesmos; o aplicativo também lê essas listas. A diferença está na verificação.
 
-|  | Uma lista pronta | O aplicativo |
+|  | Uma lista pronta | O aplica&shy;tivo |
 | --- | --- | --- |
-| **Quando** | Quando o arquivo foi criado: há minutos, horas ou dias | Agora, depois que você pressiona **Procurar** |
-| **De onde** | Do computador de quem criou a lista | Do seu computador e da sua rede |
-| **Em qual site foi verificado** | Um site escolhido por quem criou a lista, se houver | O site que você digitar |
-| **Um proxy para de responder** | Seu script mostra um erro | O aplicativo pega o próximo automaticamente |
+| **Quando** | Quando o arquivo foi criado: há minutos, horas ou dias | Agora, depois que você pressio&shy;na **Procurar** |
+| **De onde** | Do compu&shy;tador de quem criou a lista | Do seu compu&shy;tador e da sua rede |
+| **Em qual site foi verifi&shy;cado** | Um site esco&shy;lhido por quem criou a lista, se houver | O site que você digitar |
+| **Um proxy para de respon&shy;der** | Seu script mostra um erro | O aplica&shy;tivo pega o próximo automa&shy;tica&shy;mente |
 
 Muitos proxies grátis param de funcionar em poucos minutos. Faça a busca pouco antes de precisar deles.
 
