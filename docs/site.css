@@ -188,7 +188,7 @@ figcaption { margin-top: .8rem; color: var(--pw-muted); font-size: .9375rem; }
 .drum-gap { width: .14em; }
 
 /* Japanese has no spaces: a line of a headline ends between two phrases and not inside a word. */
-:is(h1, h2, h3):lang(ja) { word-break: auto-phrase; }
+:is(h1, h2, h3, .hero-sub, .lead):lang(ja) { word-break: auto-phrase; }
 .numbers, .steps { margin: 0 0 1.5rem; padding: 0; list-style: none; counter-reset: step; }
 .numbers li, .steps > li { position: relative; counter-increment: step; }
 .numbers li::before, .steps > li::before { content: counter(step); position: absolute; inset-inline-start: 0; top: 0; z-index: 1; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--key); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 2px 4px var(--shade-soft), 0 0 0 5px var(--pw-bg); color: var(--pw-ink); font-weight: 760; }
@@ -359,10 +359,14 @@ main:not(.doc) p code, main:not(.doc) li code { overflow-wrap: anywhere; }
   .site { background: #fff; color: #000; }
 }
 
-/* Letters that stand higher or hang lower than Latin ones need more room between the lines. */
-:lang(hi), :lang(bn), :lang(my) { line-height: 1.75; }
-:lang(hi) :is(h1, h2, h3), :lang(bn) :is(h1, h2, h3), :lang(my) :is(h1, h2, h3) { line-height: 1.45; letter-spacing: 0; }
-:lang(ur) { line-height: 2.05; }
-:lang(ur) :is(h1, h2, h3) { line-height: 1.95; letter-spacing: 0; }
-:lang(ur) :is(.button, .station, .site-nav a, .site-lang) { line-height: 1.8; }
-:lang(ar) :is(h1, h2, h3), :lang(fa) :is(h1, h2, h3) { line-height: 1.3; letter-spacing: 0; }
+/* Letters that stand higher or hang lower than Latin ones need more room between the lines. These rules are stronger than
+   the line heights of the single parts, so a new part is right in these languages too. */
+.site:is(:lang(hi), :lang(bn), :lang(my)) { line-height: 1.75; }
+.site:is(:lang(hi), :lang(bn), :lang(my)) main :is(p, li, dd, dt, small, summary, label, button, a, figcaption) { line-height: 1.62; }
+.site:is(:lang(hi), :lang(bn), :lang(my)) main :is(h1, h2, h3) { line-height: 1.36; letter-spacing: 0; }
+.site:lang(ur) { line-height: 2.05; }
+.site:lang(ur) main :is(p, li, dd, dt, small, summary, label, button, a, figcaption) { line-height: 1.95; }
+.site:lang(ur) main :is(h1, h2, h3) { line-height: 1.75; letter-spacing: 0; }
+.site:lang(ur) :is(.button, .station, .site-nav a, .site-lang) { line-height: 1.8; }
+.site:is(:lang(ar), :lang(fa)) main :is(h1, h2, h3) { line-height: 1.24; letter-spacing: 0; }
+.site main .drums, .site main .drum, .site main .drum :is(i, b) { line-height: 1.3; }

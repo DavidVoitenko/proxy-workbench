@@ -403,6 +403,10 @@ html:not(.js) .display-in [data-face=wait], html:not(.js) .wall, html:not(.js) .
   .services { bottom: .8rem; }
   .services .site-svc-mark { width: 1.5rem; height: 1.5rem; }
 }
-:lang(hi) .hero h1, :lang(bn) .hero h1, :lang(my) .hero h1 { line-height: 1.35; letter-spacing: 0; }
-:lang(ur) .hero h1 { line-height: 1.8; letter-spacing: 0; }
-:lang(ar) .hero h1, :lang(fa) .hero h1 { line-height: 1.2; letter-spacing: 0; }
+/* Words of these languages are long and high: on a phone the steps take the whole width, below the phone. */
+@media (max-width: 48rem) {
+  .site:is(:lang(hi), :lang(bn), :lang(my), :lang(ur)) .hero h1 { font-size: clamp(1.9rem, 9vw, 3rem); }
+  .site:is(:lang(hi), :lang(bn), :lang(my), :lang(ur)) .road { grid-template-columns: minmax(0, 1fr); }
+  .site:is(:lang(hi), :lang(bn), :lang(my), :lang(ur)) .handset { grid-column: 1; order: 0; justify-self: center; }
+  .site:is(:lang(hi), :lang(bn), :lang(my), :lang(ur)) .walk-steps { order: 1; align-self: start; }
+}
