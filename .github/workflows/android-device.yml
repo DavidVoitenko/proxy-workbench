@@ -2,7 +2,7 @@ name: Android on a device
 on:
   push:
     branches:
-    - ci/update
+    - ci/media
 permissions:
   contents: read
 concurrency:
@@ -59,18 +59,56 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - name: '10'
-          api: 29
+        - name: 'media-0'
+          api: 34
           gpu: swiftshader_indirect
-          scenes: install,update,connect
+          codes: en,ru,de,es
+          scenes: install,media
           screen: -1
           width: 1080
           height: 2400
           density: 420
-        - name: '14'
+        - name: 'media-1'
           api: 34
           gpu: swiftshader_indirect
-          scenes: install,update,connect
+          codes: fr,it,ja,pl
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-2'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: pt,tr,uk,zh
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-3'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: ar,fa,hi,in
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-4'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: ko,vi,ur,bn
+          scenes: install,media
+          screen: -1
+          width: 1080
+          height: 2400
+          density: 420
+        - name: 'media-5'
+          api: 34
+          gpu: swiftshader_indirect
+          codes: uz,kk,az,my
+          scenes: install,media
           screen: -1
           width: 1080
           height: 2400
@@ -113,10 +151,8 @@ jobs:
           'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' || { tail -40 "$OUT_DIR/emulator.log"; exit 1; }
     - name: Open every page and connect
       env:
-        WALK_APP: org.proxyworkbench.vpn
-        WALK_WANTED: 4.1.0
+        WALK_CODES: ${{ matrix.codes }}
       run: |
-        curl -sSfL -o "$OUT_DIR/built/test.apk" https://github.com/DavidVoitenko/proxy-workbench/releases/download/v4.0.0/workbench-vpn-4.0.0-android-x86_64.apk
         python3 -I -B native/android-vpn/tests/device/walk.py "$OUT_DIR/built/test.apk" "$OUT_DIR/first" \
           --adb "$ANDROID_HOME/platform-tools/adb" --eyes "$OUT_DIR/built/eyes.jar" --api "${{ matrix.api }}" --scenes ${{ matrix.scenes }} --screen ${{ matrix.screen }}
     - name: Keep the first pictures

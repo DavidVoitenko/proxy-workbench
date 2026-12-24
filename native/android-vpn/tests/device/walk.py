@@ -27,7 +27,7 @@ def texts():
     for folder in folders:
         for file in sorted((RES / folder).glob('*.xml')):
             for item in ET.parse(file).getroot().iter('string'):
-                if folder not in folders[:2] and not re.fullmatch(r'language|face_countries|\w+_title|(menu|help)_\w+|more_apps|seal_page|own_all|safe_now|bypass_test', item.get('name')):
+                if folder not in folders[:2] and not re.fullmatch(r'language|face_countries|connect|disconnect|health_connected|\w+_title|(menu|help)_\w+|more_apps|seal_page|own_all|safe_now|bypass_test', item.get('name')):
                     continue
                 raw = ''.join(item.itertext()).strip().strip('"')
                 raw = raw.replace("\\'", "'").replace('\\"', '"').replace('\\n', '\n').replace('\\@', '@')
@@ -867,6 +867,75 @@ class Walk:
             self.step('another tab', wait=3)
         alive('the other tabs')
 
+    def media(self):
+        """The pictures of the front page and a short film of one press, in every language."""
+        self.sh('cmd overlay enable com.android.internal.systemui.navbar.gestural; settings put global sysui_demo_allowed 1')
+        for line in ('enter', 'clock -e hhmm 1200', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4', 'notifications -e visible false'):
+            self.sh(f'am broadcast -a com.android.systemui.demo -e command {line}')
+        self.begin()
+        if not self.connect():
+            raise AssertionError('no connection, so there is nothing to show')
+        times, folder = {}, self.out / 'media'
+        folder.mkdir(exist_ok=True)
+        saved = f'/data/data/{APP}/shared_prefs/screen.xml'
+        for code in os.environ['WALK_CODES'].split(','):
+            self.start()
+            self.tab(0)
+            time.sleep(1)
+            if self.tunnel():
+                self.press('disconnect', scroll=False)
+                time.sleep(3)
+            self.sh(f'am force-stop {APP}')
+            text = self.sh(f'cat {saved}')
+            text = re.sub(r'\s*<string name="language">[^<]*</string>', '', text if '<map' in text else "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>")
+            text = text.replace('<map />', '<map>\n</map>').replace('</map>', f'    <string name="language">{code}</string>\n</map>')
+            (self.temp / 'screen.xml').write_text(text, encoding='utf-8')
+            owner = self.sh(f'stat -c %u:%g /data/data/{APP}').strip()
+            self.adb('push', self.temp / 'screen.xml', saved)
+            self.sh(f'chown {owner} {saved}; chmod 660 {saved}; restorecon {saved}')
+            (self.temp / 'screen.xml').unlink()
+            self.start()
+            time.sleep(4)
+            self.tab(0)
+            width, height = self.size()
+            for turn in range(3):
+                film = folder / f'{code}.webm'
+                film.unlink(missing_ok=True)
+                self.adb('emu', 'screenrecord', 'start', '--size', '540x1200', '--fps', '30', '--bit-rate', '3000000', '--time-limit', '100', film)
+                began = time.time()
+                time.sleep(1.6)
+                press = time.time() - began
+                nodes = self.dump()
+                if not self.press('connect', nodes=nodes, scroll=False):
+                    self.tap(width // 2, height * 40 // 100)
+                press = time.time() - began
+                for _ in range(70):
+                    if self.find(self.dump(), 'health_connected'):
+                        break
+                    time.sleep(.5)
+                else:
+                    self.adb('emu', 'screenrecord', 'stop')
+                    print('    not connected:', code, turn, flush=True)
+                    continue
+                joined = time.time() - began
+                time.sleep(5)
+                countries = time.time() - began
+                self.tab(1)
+                time.sleep(4)
+                self.adb('emu', 'screenrecord', 'stop')
+                times[code] = dict(press=round(press, 2), connected=round(joined, 2), countries=round(countries, 2), end=round(time.time() - began, 2))
+                break
+            time.sleep(1.5)
+            self.step(f'{code} countries', wait=2)
+            self.tab(0)
+            self.step(f'{code} on', wait=3)
+            self.tab(2)
+            time.sleep(1)
+            if self.press('help_own_server'):
+                self.step(f'{code} own', wait=1.5)
+            print('    film:', code, times.get(code), flush=True)
+            (folder / 'times.json').write_text(json.dumps(times, indent=1), encoding='utf-8')
+
     def version(self):
         found = re.search(r'versionName=(\S+)', self.sh(f'dumpsys package {APP}'))
         return found and found[1]
@@ -1006,7 +1075,7 @@ def main():
     scenes = {'install': (walk.install,), 'pages': (walk.pages,), 'connect': (walk.connect,), 'countries': (walk.countries,), 'news': (walk.fresh_pages,),
               'looks': (walk.looks,), 'layout': (walk.layout,), 'start': (walk.begin,),
               'proxies': (walk.proxies,), 'everything': (walk.crawl, args.crawl), 'life': (walk.life,),
-              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'update': (walk.update,), 'probe': (walk.probe,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
+              'outside': (walk.outside,), 'quiet': (walk.quiet,), 'task': (walk.task,), 'day': (walk.day,), 'update': (walk.update,), 'media': (walk.media,), 'probe': (walk.probe,), 'english': (walk.english,), 'monkey': (walk.monkey, (11, 42, 2026), args.events)}
     for name in args.scenes.split(',') if args.scenes else scenes:
         if not walk.gone:
             walk.scene(name, *scenes[name])
