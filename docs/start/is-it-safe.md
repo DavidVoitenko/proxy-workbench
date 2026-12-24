@@ -20,7 +20,7 @@ Strangers run the free servers and proxies. We do not know them and cannot vouch
 | Way | Who sees which sites you open | Good for | Not for |
 | --- | --- | --- | --- |
 | **Free server** | Its owner, a stranger. The owner also sees your address. | Sites and videos without signing in | Passwords, your bank, work, documents, torrents |
-| **Free proxy** | Its owner, a stranger, who also sees your address. Your provider too: the link to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
+| **Free proxy** | Its owner, a stranger, who also sees your address. Your provider too: the connection to a proxy is usually not encrypted. | Public pages, and seeing how a site looks from another country | Passwords, your bank, work, documents, torrents |
 | **Paid proxy or VPN** | The seller, who also sees your address and usually knows who paid. With a proxy without encryption, your provider too. | Whatever you would trust the seller with | Your bank and documents, unless you are sure of the seller |
 | [**Your own server**](own-server.md) | The hosting company sees where the traffic of the server goes and usually knows who pays. No strangers. | Accounts, mail and everyday things. A bank may refuse the address of a server. | Sharing it with strangers: whatever they do will look as if you did it |
 | **Without a server** | Your provider, as usual. | Everything you do on the ordinary internet, your bank included | Hiding your address: sites see it |

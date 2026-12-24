@@ -10426,7 +10426,7 @@ const messages = {
     'workspace.unblock.safe.free.good': "Sites and videos without signing in",
     'workspace.unblock.safe.free.never': "Passwords, your bank, work, documents, torrents",
     'workspace.unblock.safe.proxy': "Free proxy",
-    'workspace.unblock.safe.proxy.sees': "Its owner, a stranger, who also sees your address. Your provider too: the link to a proxy is usually not encrypted.",
+    'workspace.unblock.safe.proxy.sees': "Its owner, a stranger, who also sees your address. Your provider too: the connection to a proxy is usually not encrypted.",
     'workspace.unblock.safe.proxy.good': "Public pages, and seeing how a site looks from another country",
     'workspace.unblock.safe.paid': "Paid proxy or VPN",
     'workspace.unblock.safe.paid.sees': "The seller, who also sees your address and usually knows who paid. With a proxy without encryption, your provider too.",
