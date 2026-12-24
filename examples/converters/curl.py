@@ -34,8 +34,10 @@ def convert(lines):
         if not proxy or not _valid_proxy(proxy):
             continue
         # The proxy goes into a shell script, so quote it for both spots:
-        # inside the -w format string and as the -x argument.
-        in_format = proxy.replace("'", "'\\''")
+        # inside the -w format string and as the -x argument. In the -w
+        # format curl reads % commands of its own (for example
+        # %output{name} writes a file), so double every % there first.
+        in_format = proxy.replace("%", "%%").replace("'", "'\\''")
         script.append(
             "curl -s -o /dev/null -m 10 "
             f"-w '%{{http_code}} {in_format}\\n' "
