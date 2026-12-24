@@ -23,10 +23,10 @@
   --tone-soft: var(--pw-open-soft);
   color: var(--pw-text);
 }
-.front { --bar: 4.25rem; overflow: clip; background: #04100d; }
+.site:has(.front) { --bar: 4.25rem; scroll-padding-top: var(--bar); }
+.front { overflow: clip; background: #04100d; }
 .front h1, .front h2, .front h3 { color: var(--pw-ink); }
 .site:has(.front) .site-header { position: sticky; top: 0; z-index: 20; border-bottom-color: rgb(150 230 200 / .1); background: rgb(4 16 13 / .93); backdrop-filter: blur(16px) saturate(1.5); }
-.site:has(.front) { scroll-padding-top: var(--bar); }
 
 /* A picture that fills its part. home.js lays a living one over it. */
 .backdrop { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -45,7 +45,8 @@
 .hero h1, .orb-state, .orb-clock { text-shadow: 0 2px 26px rgb(0 24 16 / .6); }
 .hero h1 span + span { margin-top: .55em; color: #d2ffeb; font-size: .37em; font-weight: 600; letter-spacing: -.012em; line-height: 1.3; }
 .switch { position: relative; display: grid; align-content: center; justify-items: center; gap: .35rem; min-height: 14.5rem; padding: .5rem 0; }
-.orb-state, .orb-clock { margin: 0; color: var(--pw-ink); font-size: 1.25rem; font-weight: 680; letter-spacing: -.012em; }
+.orb-state, .orb-clock { margin: 0; color: #fff; font-size: 1.1875rem; font-weight: 680; letter-spacing: -.012em; }
+.orb-state { padding: .2rem .95rem .25rem; border-radius: 999px; background: rgb(4 18 14 / .62); }
 .orb-clock { min-height: 1.9rem; font-variant-numeric: tabular-nums; }
 .orb { position: relative; display: grid; place-content: center; justify-items: center; gap: .3rem; width: clamp(9.5rem, 25svh, 13.5rem); aspect-ratio: 1; margin: .5rem 0 .1rem; padding: 0; border: 0; border-radius: 50%;
   background: radial-gradient(circle at 31% 20%, rgb(255 255 255 / .42), transparent 24%), radial-gradient(circle at 50% 118%, rgb(150 235 205 / .3), transparent 52%), radial-gradient(circle, rgb(34 62 56 / .72), rgb(9 26 23 / .9) 72%);
@@ -58,7 +59,7 @@
 .orb-ring { position: absolute; inset: -7%; overflow: visible; fill: none; stroke: rgb(170 255 220 / .3); stroke-width: 1; transform: rotate(-90deg); }
 .orb::before, .orb::after { content: ""; position: absolute; inset: -4%; border-radius: 50%; box-shadow: 0 0 0 1.5px rgb(150 255 214 / .5); opacity: 0; pointer-events: none; }
 [data-state=search] .orb-ring { stroke: #7dffcb; stroke-width: 3; stroke-dasharray: 120 484; stroke-linecap: round; }
-[data-state=on] .orb { background: radial-gradient(circle at 31% 20%, rgb(240 255 250 / .8), transparent 22%), radial-gradient(circle at 50% 112%, #7dffcb, transparent 46%), radial-gradient(circle, #12a876, #04603f 78%);
+[data-state=on] .orb { background: radial-gradient(circle at 31% 20%, rgb(240 255 250 / .8), transparent 22%), radial-gradient(circle at 50% 116%, #7dffcb, transparent 36%), radial-gradient(circle, #0a8059, #044c33 80%);
   box-shadow: inset 0 0 0 1.5px rgb(190 255 230 / .75), inset 0 0 44px rgb(125 255 203 / .4), 0 0 90px rgb(52 230 165 / .55), 0 24px 60px rgb(0 0 0 / .4); }
 .switch::after { content: ""; width: clamp(8rem, 22svh, 12rem); height: 1.35rem; margin-top: -.2rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(160 235 208 / .28), transparent); transition: background .8s; }
 .switch:has([aria-pressed=true])::after { background: radial-gradient(closest-side, rgb(90 255 196 / .62), transparent); }
@@ -90,7 +91,7 @@
 #lists .backdrop img { object-position: 64% 50%; }
 #lists .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(70rem 34rem at 0 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
 [dir=rtl] #lists .backdrop::before { background: radial-gradient(70rem 34rem at 100% 18%, rgb(4 16 13 / .92), rgb(4 16 13 / .55) 48%, transparent 74%), linear-gradient(#04100d, transparent 14%); }
-.backdrop .lights { z-index: 2; }
+.backdrop .lights { z-index: 0; }      /* below the shade that the words stand on */
 .story-in { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; }
 #lists h2 { max-width: 17ch; }
 .said { display: grid; gap: .75rem; max-width: 40rem; margin-top: 1.25rem; }
@@ -112,11 +113,11 @@
 #vpn .backdrop { filter: brightness(calc(.42 + .3 * var(--step, 0))); transition: filter 1.2s; }
 #vpn[data-now="2"] .backdrop { --step: 1; }
 #vpn[data-now="3"] .backdrop { --step: 2.2; }
-#vpn .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 16 13 / .86), rgb(4 16 13 / .35) 46%, transparent 62%), linear-gradient(#04100d, transparent 16%); }
-[dir=rtl] #vpn .backdrop::before { background: linear-gradient(-90deg, rgb(4 16 13 / .86), rgb(4 16 13 / .35) 46%, transparent 62%), linear-gradient(#04100d, transparent 16%); }
+#vpn .backdrop::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .84) 36%, rgb(4 16 13 / .4) 52%, transparent 66%), linear-gradient(#04100d, transparent 16%); }
+[dir=rtl] #vpn .backdrop::before { background: linear-gradient(-90deg, rgb(4 16 13 / .94), rgb(4 16 13 / .84) 36%, rgb(4 16 13 / .4) 52%, transparent 66%), linear-gradient(#04100d, transparent 16%); }
 .front .road { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: center; padding: 0; }
 .walk-steps { position: relative; display: grid; gap: .3rem; margin: 1.6rem 0 1.5rem; padding: 0; list-style: none; }
-.walk-steps li { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; padding: .55rem 0; color: var(--pw-muted); line-height: 1.5; transition: color .5s; }
+.walk-steps li { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: start; padding: .55rem 0; color: #b3cac2; line-height: 1.5; transition: color .5s; }
 .walk-steps button { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border: 0; border-radius: 50%; background: rgb(11 32 27 / .9); box-shadow: inset 0 0 0 1.5px var(--pw-line-strong); color: inherit; font: inherit; font-weight: 720; cursor: pointer; transition: background .5s, color .5s, box-shadow .5s; }
 .walk-steps span { padding-top: .35rem; }
 .walk-steps .is-now { color: #fff; }
@@ -273,7 +274,7 @@
 .dawn { padding-top: clamp(6rem, 20vh, 13rem); }
 .dawn > .backdrop { height: 100%; }
 .dawn > .backdrop img { object-position: 50% 60%; }
-.dawn > .backdrop::before { background: linear-gradient(#04100d, rgb(5 34 28 / .9) 12%, rgb(9 70 56 / .5) 30%, transparent 52%); }
+.dawn > .backdrop::before { background: linear-gradient(#04100d, rgb(4 26 21 / .95) 12rem, rgb(4 34 28 / .86) 23rem, rgb(5 44 36 / .4) 31rem, transparent 40rem); }
 .dawn > .backdrop::after { height: 22%; background: linear-gradient(transparent, var(--pw-bg)); }
 .dawn .chapter-head h2 { text-shadow: 0 2px 30px rgb(0 20 14 / .6); }
 .dawn .chapter-head .lead { color: #e9f7f1; text-shadow: 0 1px 14px rgb(0 20 14 / .8); }
@@ -368,12 +369,12 @@
 @keyframes travel { 0% { inset-inline-start: 0; opacity: 0; } 12%, 88% { opacity: 1; } 100% { inset-inline-start: calc(100% - 10px); opacity: 0; } }
 @keyframes arrive { from { opacity: 0; transform: translateY(.9rem); } }
 
+@media (max-width: 64rem) { .site:has(.front) { --bar: 6.15rem; } }      /* the menu takes a second line */
 @media (max-width: 60rem) {
   .devices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .who-panel dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 48rem) {
-  .front { --bar: 6.2rem; }
   .site:has(.front) { scroll-padding-top: 0; }
   .site:has(.front) .site-header { position: relative; }
   .js .pin, .js #lists .pin { padding-top: 2.25rem; }
@@ -399,13 +400,16 @@
   /* Three cards side by side do not fit: they are moved with a finger. */
   .chapter-head.is-aside { align-content: end; min-height: 49rem; }
   .chapter:not(.dawn) > .backdrop { height: min(100%, 58rem); }
-  .dawn > .backdrop::before { background: linear-gradient(#04100d, rgb(5 34 28 / .94) 16%, rgb(6 52 42 / .74) 30%, rgb(9 70 56 / .3) 44%, transparent 58%); }
   /* The way to the file stays under the thumb. */
   .get-bar:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 15; display: block; margin: 0; padding: .7rem 1.25rem calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(2 10 8 / .92) 45%); transform: translateY(110%); transition: transform .35s; }
   .get-bar.is-shown { transform: none; }
   .get-bar .button { width: 100%; justify-content: center; min-height: 3rem; }
   .counts dd { font-size: 1.75rem; }
   .js #vpn .pin { padding-bottom: 7.4rem; }
+  #vpn .backdrop { filter: brightness(calc(.42 + .17 * var(--step, 0))); }
+  #vpn .backdrop::before, [dir=rtl] #vpn .backdrop::before { background: linear-gradient(rgb(4 16 13 / .92), rgb(4 16 13 / .8) 36%, rgb(4 16 13 / .55) 62%, rgb(4 16 13 / .3)); }
+  #lists .backdrop::before, [dir=rtl] #lists .backdrop::before { background: linear-gradient(rgb(4 16 13 / .9), rgb(4 16 13 / .74) 34%, transparent 52%); }
+  #choice .backdrop::before { background: linear-gradient(#04100d, transparent 22% 42%, rgb(4 16 13 / .84) 62%); }
   .js #lists .pin { padding-bottom: 5.2rem; }
   .services { bottom: 4.6rem; }
   .chapter-head.is-over { min-height: 88svh; }

@@ -311,7 +311,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         return own_picture if (ROOT / own_picture).is_file() else f'{ART}/en/{name}.webp'
 
     def source(media, address, width=''):
-        return f'<source media="{media}" srcset="{address}"{width and f' width="{width}"'}>'
+        size = f' width="{width}"' if width else ''
+        return f'<source media="{media}" srcset="{address}"{size}>'
 
     def scene(name, words, target):
         """One picture of the series: a wide one and one for a phone, both in the light and in the dark."""
@@ -407,7 +408,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     def faces():
         """Everybody who has helped, with the picture of the profile. Served by GitHub, not by a third party."""
         return ' '.join(f'<a href="https://github.com/{person["login"]}"><img src="https://avatars.githubusercontent.com/u/'
-                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="36" height="36"></a>'
+                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="35" height="35"></a>'
                          for person in community[PEOPLE]['people'])
 
     names = {item['code']: item['name'] for item in common['languages']}
@@ -431,6 +432,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     ])
     promise, *more = SENTENCE.split(t('intro.line'), maxsplit=1)
     *facts_of_it, last = SENTENCE.split(t('intro.check'))
+
+    def way_on(key, target):
+        return bold(f'[{t(key)}]({link(target)})')
 
     def cell_text(key):
         """A string in a cell that is wide enough for whole words."""
@@ -457,10 +461,10 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),
         f'<p align="center">{steps_of_the_phone(plain("phone.alt_film"), link("start_android"))}</p>',
-        steps('open'), f'{bold(f"[{t("open.link")}]({link("start_connect")})")}<br><sub>{t("top.phone")} {t("phone.film")}.</sub>',
+        steps('open'), f'{way_on("open.link", "start_connect")}<br><sub>{t("top.phone")} {t("phone.film")}.</sub>',
 
         chapter('free-proxies', 'layers', t('proxies.heading')), t('intro.proxies'), scene('proxies', plain('proxies.alt'), link('start_find')),
-        steps('proxies'), f'{bold(f"[{t("proxies.link")}]({link("start_find")})")}<br><sub>{t("top.sample")}</sub>', f'{t("proxies.fast")}<br>{t("proxies.phone")}',
+        steps('proxies'), f'{way_on("proxies.link", "start_find")}<br><sub>{t("top.sample")}</sub>', f'{t("proxies.fast")}<br>{t("proxies.phone")}',
         f'{sign("pulse")}&nbsp; {t("live.label")} [{t("live.page")}]({live_url}) · [{t("live.branch")}]({LIVE_BRANCH}) · '
         f'[{t("live.servers")}]({LIVE_RAW}fresh.txt) · [{t("live.proxies")}]({LIVE_RAW}proxies.txt)', live_badges,
 

@@ -265,7 +265,7 @@ class ReadmeBuild(unittest.TestCase):
             # The measures of GitHub on a phone 390 px wide.
             window.set_content('<style>body{margin:0;width:324px;font:16px/1.5 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}'
                                'table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}'
-                               'td{padding:6px 13px;border:1px solid}sub{font-size:75%}</style>' + html)
+                               'td{padding:6px 13px;border:1px solid}sub{font-size:75%}img{max-width:100%}</style>' + html)
             wide = window.evaluate('[...document.querySelectorAll("table")].map(table => table.scrollWidth - table.clientWidth)')
             self.assertEqual([extra for extra in wide if extra > 0], [], code)
 
