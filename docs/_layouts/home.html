@@ -144,8 +144,8 @@ layout: base
     {%- assign screens = "on countries proxy" | split: " " %}
     <div class="screens">
       {%- for screen in screens %}{% capture alt %}phone.alt_{{ screen }}{% endcapture %}{% assign text = f[alt] %}
-      {%- if screen == "proxy" %}{% assign shot = "open/android-own-proxy" %}{% else %}{% capture shot %}open/android-{{ screen }}{% endcapture %}{% endif %}
-      <figure>{% include shot.html name=shot alt=text width="1080" height="2400" %}</figure>
+      {%- if screen == "proxy" %}{% assign shot = "readme/android-own-proxy" %}{% else %}{% capture shot %}readme/android-{{ screen }}{% endcapture %}{% endif %}
+      <figure>{% if screen == "on" %}{% include film.html %}{% else %}{% include shot.html name=shot alt=text width="600" height="1333" %}{% endif %}</figure>
       {%- endfor %}
     </div>
     <div class="phones">

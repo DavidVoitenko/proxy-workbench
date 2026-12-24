@@ -19,8 +19,9 @@ layout: base
     </ol>
     <div class="wide devices">
       <figure>{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure>
-      <figure>{% assign text = f["phone.alt_on"] %}{% include shot.html name="open/android-on" alt=text width="1080" height="2400" %}</figure>
+      <figure>{% include film.html %}</figure>
     </div>
+    <p class="small">{{ f["phone.film"] }}</p>
     <ul class="plain">{% for item in p.steps.notes %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
     {% include link.html path="start/connect" %}<p><a href="{{ url }}">{{ p.steps.more }}</a>{% if url_foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</p>
   </section>

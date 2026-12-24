@@ -137,6 +137,7 @@ vpn.why: "**[Pourquoi un site ne s’ouvre pas](@start_site).** Saisissez son ad
 vpn.extension: "**[Extension de navigateur](@start_extension).** Un bouton pour Chrome, Edge, Brave, Opera ou Firefox quand vous ne pouvez pas installer de programmes. Un fichier ZIP prêt à l’emploi est sur le site du projet, mais pas encore dans les boutiques de navigateurs."
 
 phone.alt_on: "Workbench VPN sur un téléphone : connecté, avec le pays et la vitesse"
+phone.alt_film: "Un appui sur « Se connecter » : l’appli trouve un serveur toute seule et le téléphone est connecté"
 phone.alt_countries: "Workbench VPN : la page Pays, des barres indiquent la vitesse de réponse"
 phone.alt_proxy: "Workbench VPN : la page Mon serveur ou proxy avec le bouton Vérifier et se connecter"
 
@@ -198,6 +199,7 @@ intro.free: "Pourquoi est-ce gratuit ? Les serveurs appartiennent à d’autres 
 top.sample: "L’application avec des exemples."
 top.short: "Données d’exemple."
 top.phone: "Le même bouton sur un téléphone Android."
+phone.film: "Le véritable écran de la version 4.1, la recherche est raccourcie"
 top.files: "Les fichiers n’ont pas encore de signature d’éditeur : [comment les vérifier et les ouvrir](#check-the-file)."
 top.jump: "[Essayer dans le navigateur](@demo) · [Est-ce sûr ?](#know) · [Toutes les fonctions](#everything) · [Guides](#guides)"
 button.android: "Télécharger pour Android"

@@ -49,7 +49,7 @@ Windows、macOS、Linux、Android に対応。iPhone はパソコン経由で接
 
 [接続方法を順番に見る](https://davidvoitenko.github.io/proxy-workbench/start/connect.ja.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-on.webp" alt="スマホの Workbench VPN：接続中、国、速度" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN の「自分のサーバーまたはプロキシ」画面：「確認して接続」ボタン" width="31%"></a><br><sub>Android スマホでも同じボタン</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ja.webp"><img src="../assets/screenshots/readme/android-film.ja.webp" alt="「接続」を1回押すと、アプリが自分でサーバーを探し、スマホが接続されます" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-countries.ja.webp" alt="Workbench VPN の国の画面：国ごとの応答速度を棒グラフで表示" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ja.html"><img src="../assets/screenshots/readme/android-own-proxy.ja.webp" alt="Workbench VPN の「自分のサーバーまたはプロキシ」画面：「確認して接続」ボタン" width="31%"></a><br><sub>Android スマホでも同じボタン<br>バージョン4.1の実際の画面、検索は短縮されています</sub></p>
 
 <a id="free-proxies"></a>
 

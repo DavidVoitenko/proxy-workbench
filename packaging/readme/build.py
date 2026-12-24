@@ -268,6 +268,9 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     def picture(name, words, width):
         """A page of the computer has a light and a dark picture, a page of the phone is always dark."""
         words = plain(words)
+        if name == 'android-film':          # It moves only for those who like that. The others see its last picture.
+            return (f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="{shot("android-on")}">'
+                    f'<img src="{shot(name)}" alt="{words}" width="{width}"></picture>')
         if name.startswith('android-'):
             return f'<img src="{shot(name)}" alt="{words}" width="{width}">'
         return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{shot(name + "-dark")}">'
@@ -378,7 +381,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
         '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'[{t("open.link")}]({link("start_connect")})',
         '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
-                                 for name, words in (('android-on', 'on'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}</sub></p>',
+                                 for name, words in (('android-film', 'film'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}<br>{t("phone.film")}</sub></p>',
 
         '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.fast'), t('proxies.phone'), f'[{t("proxies.link")}]({link("start_find")})',
 

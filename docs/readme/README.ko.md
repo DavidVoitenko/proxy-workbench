@@ -49,7 +49,7 @@ Windows, macOS, Linux, Android를 지원해요. iPhone은 컴퓨터를 통해 �
 
 [연결 방법 보기](https://davidvoitenko.github.io/proxy-workbench/start/connect.html)
 
-<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-on.webp" alt="Workbench VPN 휴대폰 화면: 연결 상태, 국가, 속도" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-countries.webp" alt="Workbench VPN 국가 페이지: 막대가 각 국가 서버의 응답 속도를 보여 줘요" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-own-proxy.webp" alt="Workbench VPN ‘내 서버 또는 프록시’ 페이지: ‘확인하고 연결’ 버튼" width="31%"></a><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요.</sub></p>
+<p align="center"><a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><picture><source media="(prefers-reduced-motion: reduce)" srcset="../assets/screenshots/readme/android-on.ko.webp"><img src="../assets/screenshots/readme/android-film.ko.webp" alt="‘연결’을 한 번 누르면 앱이 알아서 서버를 찾고 휴대폰이 연결됩니다" width="31%"></picture></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-countries.ko.webp" alt="Workbench VPN 국가 페이지: 막대가 각 국가 서버의 응답 속도를 보여 줘요" width="31%"></a> <a href="https://davidvoitenko.github.io/proxy-workbench/start/phone-android.ko.html"><img src="../assets/screenshots/readme/android-own-proxy.ko.webp" alt="Workbench VPN ‘내 서버 또는 프록시’ 페이지: ‘확인하고 연결’ 버튼" width="31%"></a><br><sub>Android 휴대전화에서도 같은 버튼을 사용할 수 있어요.<br>버전 4.1의 실제 화면, 검색은 짧게 편집했습니다</sub></p>
 
 <a id="free-proxies"></a>
 

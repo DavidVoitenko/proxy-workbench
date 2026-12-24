@@ -10,6 +10,7 @@ intro.free: "为什么免费？服务器属于其他人，这个项目没有自�
 top.sample: "带示例数据的应用。"
 top.short: "示例数据。"
 top.phone: "Android 手机上也是按一下按钮。"
+phone.film: "4.1 版本的真实屏幕，搜索过程已缩短"
 top.files: "这些文件目前还没有发布者签名：[了解如何检查并打开文件](#check-the-file)。"
 top.jump: "[在浏览器中试用](@demo) · [安全吗？](#know) · [全部功能](#everything) · [指南](#guides)"
 button.android: "下载 Android 版"
@@ -198,6 +199,7 @@ vpn.why: "**[网站为什么打不开](@start_site)。** 输入网址，应用�
 vpn.extension: "**[浏览器扩展](@start_extension)。** 无法安装程序时，可在 Chrome、Edge、Brave、Opera 或 Firefox 中按一下按钮。项目网站上有现成的 ZIP 文件，浏览器商店里暂时还没有。"
 
 phone.alt_on: "手机上的 Workbench VPN：已连接，显示国家和速度"
+phone.alt_film: "点一下“连接”，应用就会自动找到服务器，手机也会连上"
 phone.alt_countries: "Workbench VPN 的“国家/地区”页面：进度条显示各地的响应速度"
 phone.alt_proxy: "Workbench VPN 的“自己的服务器或代理”页面，带有“检查并连接”按钮"
 

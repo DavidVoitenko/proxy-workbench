@@ -10,6 +10,7 @@ intro.free: "Dlaczego za darmo? Serwery należą do innych osób, projekt nie ma
 top.sample: "Aplikacja z przykładowymi danymi."
 top.short: "Przykładowe dane."
 top.phone: "Ten sam przycisk na telefonie z Androidem."
+phone.film: "Prawdziwy ekran wersji 4.1, wyszukiwanie jest skrócone"
 top.files: "Pliki nie mają jeszcze podpisu wydawcy: [jak je sprawdzić i otworzyć](#check-the-file)."
 top.jump: "[Wypróbuj w przeglądarce](@demo) · [Czy to bezpieczne?](#know) · [Wszystkie funkcje](#everything) · [Instrukcje](#guides)"
 button.android: "Pobierz na Androida"
@@ -197,6 +198,7 @@ vpn.why: "**[Dlaczego strona się nie otwiera](@start_site).** Wpisz adres, a ap
 vpn.extension: "**[Rozszerzenie do przeglądarki](@start_extension).** Jeden przycisk dla Chrome, Edge, Brave, Opery lub Firefoksa, gdy nie można zainstalować programów. Gotowy plik ZIP jest na stronie projektu, w sklepach z rozszerzeniami jeszcze go nie ma."
 
 phone.alt_on: "Workbench VPN na telefonie: połączenie, kraj i szybkość"
+phone.alt_film: "Jedno naciśnięcie „Połącz”: aplikacja sama znajduje serwer, a telefon jest połączony"
 phone.alt_countries: "Workbench VPN: strona Kraje, paski pokazują szybkość odpowiedzi"
 phone.alt_proxy: "Workbench VPN: strona Mój własny serwer lub proxy z przyciskiem Sprawdź i połącz"
 

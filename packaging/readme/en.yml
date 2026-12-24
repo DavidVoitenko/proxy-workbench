@@ -12,6 +12,7 @@ intro.free: "Why free? The servers belong to other people, the project has none 
 top.sample: "The app with example data."
 top.short: "Example data."
 top.phone: "The same button on an Android phone."
+phone.film: "The real screen of version 4.1, the search is shortened"
 top.files: "The files have no publisher signature yet: [how to check and open them](#check-the-file)."
 top.jump: "[Try it in the browser](@demo) · [Is it safe?](#know) · [Everything it can do](#everything) · [Guides](#guides)"
 button.android: "Download for Android"
@@ -204,6 +205,7 @@ vpn.extension: "**[Browser extension](@start_extension).** One button for Chrome
 
 # The words for a person who does not see the pictures.
 phone.alt_on: "Workbench VPN on a phone: Connected, the country and the speed"
+phone.alt_film: "One press on Connect: the app finds a server by itself, and the phone is connected"
 phone.alt_countries: "Workbench VPN: the page Countries, bars show how fast each one answers"
 phone.alt_proxy: "Workbench VPN: the page My own server or proxy with the button Check and connect"
 

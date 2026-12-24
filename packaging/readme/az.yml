@@ -10,6 +10,7 @@ intro.free: "Niyə pulsuzdur? Serverlər başqalarına məxsusdur, layihənin ö
 top.sample: "Nümunə məlumatları olan tətbiq."
 top.short: "Nümunə məlumatları."
 top.phone: "Android telefonda eyni düymə."
+phone.film: "4.1 versiyasının həqiqi ekranı, axtarış qısaldılıb"
 top.files: "Faylların hələ naşir imzası yoxdur: [necə yoxlamaq və açmaq olar](#check-the-file)."
 top.jump: "[Brauzerdə sınayın](@demo) · [Təhlükəsizdirmi?](#know) · [Bütün imkanları](#everything) · [Təlimatlar](#guides)"
 button.android: "Android üçün yüklə"
@@ -198,6 +199,7 @@ vpn.why: "**[Sayt niyə açılmır](@start_site).** Ünvanı yazın, səbəbi sa
 vpn.extension: "**[Brauzer əlavəsi](@start_extension).** Proqram quraşdırmaq mümkün olmayanda Chrome, Edge, Brave, Opera və ya Firefox üçün bir düymə. Hazır ZIP arxivi layihənin saytındadır, brauzer mağazalarında isə hələ yoxdur."
 
 phone.alt_on: "Workbench VPN telefonda: qoşulma, ölkə və sürət"
+phone.alt_film: "«Qoşulun» düyməsinə bir dəfə basanda tətbiq serveri özü tapır və telefon qoşulur"
 phone.alt_countries: "Workbench VPN: Ölkələr səhifəsi, zolaqlar hər ölkənin cavab sürətini göstərir"
 phone.alt_proxy: "Workbench VPN: «Öz serveriniz və ya proxy» səhifəsi və «Yoxlayın və qoşulun» düyməsi"
 
