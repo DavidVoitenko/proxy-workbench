@@ -1,16 +1,11 @@
-name: Tests with the real engine
+name: Repeat the tests with the real engine
 
 # Two hundred tests start the pinned Mihomo. The ordinary suite has no engine and skips them, and native-checks.yml
 # runs them only at night. So a stricter rule of version 4.1.0 broke nine of them and nobody saw it for a day. A change
 # of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1.
 on:
-  pull_request:
-    paths:
-      - .github/workflows/core-tests.yml
-      - proxy_workbench/**.py
-      - tests/**.py
-      - requirements.txt
-  workflow_dispatch:
+  push:
+    branches: [ci/probe2]
 
 permissions:
   contents: read
@@ -27,13 +22,14 @@ env:
 
 jobs:
   linux:
-    name: Real engine / part ${{ matrix.part }}
+    name: part ${{ matrix.part }} turn ${{ matrix.turn }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         part: [0, 1, 2]
+        turn: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
