@@ -5,9 +5,12 @@ title: "This page is not here"
 description: "The address is wrong or the page has moved. The front page, the downloads and the source code of Proxy Workbench are one click away."
 permalink: /404.html
 sitemap: false
+styles: ["notfound.css"]
 ---
 {%- assign repo = site.repo_url -%}
-<main class="site-wrap">
+<main class="nowhere" data-cable-home>
+  <div class="site-wrap nowhere-in">
+  <p class="nowhere-number" aria-hidden="true">404</p>
   <section class="lost" lang="en">
     <h1>This page is not here</h1>
     <p>The address is wrong or the page has moved. What people usually look for:</p>
@@ -20,6 +23,9 @@ sitemap: false
     <p class="actions"><a class="button" href="{{ '/index.ru.html' | relative_url }}">Бесплатный VPN и бесплатные прокси</a> <a class="button quiet" href="{{ '/download.ru.html' | relative_url }}">Скачать приложение</a></p>
     <p>Все руководства собраны <a href="{{ '/guides.ru.html' | relative_url }}">в одном списке</a>. У программы открытый код: <a href="{{ repo }}">он лежит на GitHub</a>. Если сюда привела наша ссылка, <a href="{{ repo }}/issues">напишите нам</a>.</p>
   </section>
+  </div>
+  <div class="loose" aria-hidden="true"><img class="loose-socket" src="{{ '/assets/site/socket.webp' | relative_url }}" alt="" width="480" height="480">
+    <i class="loose-in" data-cable="left 260"></i><span class="loose-plug"><img src="{{ '/assets/site/plug.webp' | relative_url }}" alt="" width="423" height="91"></span><i class="loose-end" data-cable="up 210"></i></div>
 </main>
 <script>
   // One page answers for every address, so it takes the language from the address or from the browser.

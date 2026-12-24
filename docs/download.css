@@ -1,1 +1,63 @@
-/* download: only what this kind of page adds to site.css. */
+/* The page with the files: the bay with its cartridges, the section of one system, and the sheet with the check. */
+.get-page { overflow: clip; }
+.get-page .opening { position: relative; isolation: isolate; padding-block: clamp(2.25rem, 4.5vw, 4rem) 0; }
+.get-page .opening .site-wrap { position: relative; }
+.get-page .opening h1 { max-width: 13ch; }
+.get-in { position: absolute; left: 88%; top: calc(-1 * clamp(2.25rem, 4.5vw, 4rem)); width: 0; height: 0; }
+[dir=rtl] .get-in { left: 12%; }
+.get-page .bay { margin: clamp(6rem, 9.5vw, 8rem) 0 0; }
+.get-page .bay-bend { top: -3.9rem; }
+.site .get-page a.cartridge { grid-template-rows: auto 1fr auto; min-height: 14.5rem; }
+
+.files { margin-top: 1.25rem; }
+.files > section { display: grid; grid-template-columns: minmax(11rem, 17rem) 1fr; gap: 1rem clamp(1.5rem, 4vw, 4rem); padding: clamp(1.5rem, 3.2vw, 2.75rem); border-radius: 22px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge), 0 1px 0 1px var(--edge); scroll-margin-top: 6rem; }
+.files > section + section { margin-top: 1rem; }
+.files > section[hidden] { display: none; }
+.files h2 { margin: 0; }
+.files .site-tag { margin-top: .55rem; }
+.files > section > div { max-width: 46rem; }
+.files .actions { margin: 0 0 1.15rem; }
+.files .actions:last-child { margin: 0; }
+.files .actions > a:not(.button) { font-weight: 600; }
+.files p:not(.actions) + .actions { margin-top: 1.35rem; }
+
+/* The check of a file stands on paper. */
+.check-sheet { padding: clamp(1.5rem, 5vw, 4.25rem); }
+.check-sheet h2 { margin: 0 0 2.25rem; font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); font-weight: 800; letter-spacing: -.042em; line-height: 1.05; }
+.check-sheet .steps > li::before { box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--joint), 0 2px 4px var(--shade-soft), 0 0 0 5px var(--pw-paper); }
+.commands { margin: .5rem 0 0; }
+.commands dt { color: var(--pw-muted); font-size: .9375rem; }
+.commands dd { margin: 0; max-width: none; }
+.commands pre { margin: .3rem 0 .9rem; }
+#picked:focus-visible + .button { outline: 3px solid var(--tone); outline-offset: 3px; }
+#verdict:empty { display: none; }
+#verdict { position: relative; padding: 1rem 1.2rem 1rem 3rem; border-radius: 13px; background: var(--pw-sunken); box-shadow: inset 0 2px 5px var(--shade-soft), inset 0 0 0 1px var(--joint), 0 1px 0 var(--edge); color: var(--pw-ink); overflow-wrap: anywhere; }
+[dir=rtl] #verdict { padding: 1rem 3rem 1rem 1.2rem; }
+#verdict::before { content: ""; position: absolute; inset-inline-start: 1.2rem; top: 1.35rem; width: .8rem; height: .8rem; border-radius: 50%; background: radial-gradient(circle at 40% 34%, #fff8e6, #f1b44c 44%, #a8690c); }
+#verdict.match::before { background: var(--lamp-on); box-shadow: 0 0 14px 2px rgb(52 211 153 / .55); }
+#verdict.differs::before { background: radial-gradient(circle at 40% 34%, #ffe9e2, #e2604a 44%, #8d2413); }
+#verdict.differs { font-weight: 650; }
+#by-hand { margin: 1.25rem 0; padding: .9rem 1.2rem; border-radius: 13px; background: var(--pw-glass); box-shadow: 0 0 0 1px var(--joint), inset 0 1px 0 var(--edge); }
+#by-hand summary { color: var(--pw-ink); font-weight: 640; cursor: pointer; }
+#by-hand ol { margin: .8rem 0 0; padding-inline-start: 1.4rem; }
+#by-hand li { margin-bottom: .9rem; }
+.sums { margin: .8rem 0; border-collapse: collapse; font-size: .9375rem; }
+.sums caption { padding-bottom: .3rem; color: var(--pw-muted); text-align: start; }
+.sums tr { display: block; padding: .5rem 0; border-top: 1px solid var(--pw-line); }
+.sums th, .sums td { display: block; padding: 0; color: var(--pw-ink); font-weight: 500; text-align: start; overflow-wrap: anywhere; }
+.sums th, .sums td code { direction: ltr; text-align: left; unicode-bidi: isolate; }
+.sums code { padding: 0; background: none; color: var(--pw-text); }
+
+@media (max-width: 48rem) {
+  .get-in { display: none; }
+  .get-page .bay { margin-top: 7rem; }
+  .get-page .bay-bend { top: -3.4rem; }
+  .site .get-page a.cartridge { grid-template-rows: auto; min-height: 4.6rem; padding-block: .8rem; }
+  .site .get-page .cartridge > * { grid-row: 1; align-self: center; }
+  .files > section { grid-template-columns: minmax(0, 1fr); scroll-margin-top: 1rem; }
+  .check-sheet { margin-inline: -1rem; border-radius: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .js .files > section { animation: files-in .35s both; }
+}
+@keyframes files-in { from { opacity: 0; transform: translateY(.6rem); } }
