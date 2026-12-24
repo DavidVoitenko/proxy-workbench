@@ -38,10 +38,10 @@ Proxy Workbench — бесплатный VPN и бесплатные прокс�
 
 Писать можно на любом языке.
 
-## announcements: Version 4.0 is out / Вышла версия 4.0
+## announcements: Version 4.1 is out / Вышла версия 4.1
 Proxy Workbench is now a free VPN as well. Press one button on the computer or the phone: the app looks for a way that opens blocked sites and connects by itself. No account. Free proxies are still here, with a check on your own sites.
 
-- [Download](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) and [everything that is new](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
+- [Download](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) and [everything that is new](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
 - [Which guide do I need?](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/choose.md)
 
 **What helps most:** a word about networks with real blocking. If you can write about it without danger, [four choices](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) help everybody in your country. What you post is public.
@@ -52,7 +52,7 @@ Everybody who has sent changes for this version is named at the end of the relea
 
 Теперь Proxy Workbench ещё и бесплатный VPN. Нажмите одну кнопку на компьютере или телефоне: программа поищет способ, который открывает заблокированные сайты, и подключится сама. Без регистрации. Бесплатные прокси остались, с проверкой на ваших сайтах.
 
-- [Скачать](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v4.0.0) и [всё, что нового](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
+- [Скачать](https://github.com/DavidVoitenko/proxy-workbench/releases/latest) и [всё, что нового](https://github.com/DavidVoitenko/proxy-workbench/blob/main/CHANGELOG.md)
 - [Какое руководство мне нужно?](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/choose.ru.md)
 
 **О чём мы знаем слишком мало:** о сетях с настоящими блокировками. Если вам не опасно об этом писать, [четыре ответа на выбор](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml) помогут всем в вашей стране. Ответ видно всем.
@@ -63,7 +63,7 @@ Everybody who has sent changes for this version is named at the end of the relea
 Three things help most:
 
 1. **What you pressed and what you saw.** The exact words on the page are better than a description.
-2. **The version and the system**, for example "4.0.0, Windows 11".
+2. **The version and the system**, for example "4.1.0, Windows 11".
 3. **What you have already tried.** The guide [It does not work](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.md) solves the most common cases.
 
 Please leave out passwords, links to your servers, your address and the names of sites that you do not want to show. Everybody can read this page.
@@ -75,7 +75,7 @@ Did somebody help you? Press **Mark as answer**, and the next person finds it at
 Быстрее всего помогают три вещи:
 
 1. **Что вы нажали и что увидели.** Точные слова со страницы лучше пересказа.
-2. **Версия и система**, например «4.0.0, Windows 11».
+2. **Версия и система**, например «4.1.0, Windows 11».
 3. **Что вы уже пробовали.** Частые случаи разобраны в руководстве [«Не работает»](https://github.com/DavidVoitenko/proxy-workbench/blob/main/docs/start/it-does-not-work.ru.md).
 
 Не пишите пароли, ссылки на свои серверы, свой адрес и названия сайтов, которые не хотите показывать. Эту страницу видят все.

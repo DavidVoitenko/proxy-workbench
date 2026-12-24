@@ -8,7 +8,13 @@ Links between pages are already addresses of the site here. Pictures stand one f
 {%- endcomment -%}
 {%- capture root -%}href="{{ repo }}/blob/main/{%- endcapture -%}{%- capture docs -%}{{ root }}docs/{%- endcapture -%}
 {%- capture assets -%}src="{{ '/assets/' | relative_url }}{%- endcapture -%}
-{%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
+{%- assign level = page.path | split: "/" | size -%}
+{%- if level == 1 -%}
+  {%- capture readme -%}{{ docs }}readme/{%- endcapture -%}
+  {%- assign body = content | replace: 'href="../', root | replace: 'href="readme/', readme -%}
+{%- else -%}
+  {%- assign body = content | replace: 'href="../../', root | replace: 'href="../', docs | replace: 'src="../assets/', assets -%}
+{%- endif -%}
 {%- if key == "guides" -%}
 <main>
   {% include guides-index.html %}

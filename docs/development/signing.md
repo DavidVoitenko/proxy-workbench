@@ -52,7 +52,7 @@ covers the local file comparison only.
 
 ## Release 3.3.0
 
-All 22 attachments in [3.3.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.3.0) were downloaded on 20 December 2026. Each file matched the GitHub SHA-256 digest and its build attestation for commit `fc6f583ae0b70fc430fe0e5dcf667a049ccf3380` from the [release workflow](https://github.com/DavidVoitenko/proxy-workbench/actions/runs/50562376316). The publication job skipped the combined index, so the complete-release command that requires an attested `SHA256SUMS` cannot be used for this version.
+All 22 attachments in 3.3.0 were downloaded on 20 December 2026. Each file matched the GitHub SHA-256 digest and its build attestation for commit `fc6f583ae0b70fc430fe0e5dcf667a049ccf3380` from the [release workflow](https://github.com/DavidVoitenko/proxy-workbench/actions/runs/50562376316). The publication job skipped the combined index, so the complete-release command that requires an attested `SHA256SUMS` cannot be used for this version.
 
 Use the [separate checksum list](../checksums-v3.3.0.txt) from a trusted checkout to compare the original files offline. Keep only the 22 attachments in the download directory. Leave out GitHub’s automatically generated archives.
 

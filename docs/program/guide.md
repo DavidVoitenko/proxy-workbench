@@ -246,7 +246,7 @@ marks eligibility for a later scheduled run.
 
 ## Explore saved results
 
-These features are included in [version 3.1.0](https://github.com/DavidVoitenko/proxy-workbench/releases/tag/v3.1.0).
+These features are included in version 3.1.0 and later.
 
 - **Getting started** guides you through comparing results, reviewing failures, importing a list, or transferring settings. To try the interactive demo offline, open `docs/demo.html` in your browser. Keep `demo.js` and `demo.css` beside it. The demo uses fictional measurements and never contacts a proxy.
 - In **Results**, select two to five rows and click **Compare**. The comparison uses saved checks. A dash means the measurement is missing. **Details → Recent checks** shows up to 20 comparable observations. The strip runs from oldest to newest, and the table lists the newest first.
