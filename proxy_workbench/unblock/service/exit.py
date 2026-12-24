@@ -353,10 +353,12 @@ class Exits:
         address, here = self._address(), self.here()
 
         async def all_of(rows):
-            seen = await asyncio.gather(*(look(address, *login) for _, *login in rows))
-            for (way, *_), found in zip(rows, seen):
-                self.keep(way, found, here)
-        session.beside(ways, lambda rows: asyncio.run(all_of(rows)))
+            return [*zip([way for way, *_ in rows], await asyncio.gather(*(look(address, *login) for _, *login in rows)))]
+        for _ in range(3):                      # None: the connection has changed, and nobody knows whose answer it was.
+            if (seen := session.beside(ways, lambda rows: asyncio.run(all_of(rows)))) is not None:
+                break
+        for way, found in seen or ():
+            self.keep(way, found, here)
 
     # Once a second
 

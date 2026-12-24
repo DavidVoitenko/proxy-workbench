@@ -1,6 +1,6 @@
 {
   "description": "Free VPN and free proxies in one open-source app. It finds servers and proxies in public lists, tests them from your own device and keeps the ones that work now. One button turns the VPN on, no account. The proxy checker tries proxies on the sites you need and says why each one failed. Windows, macOS, Linux, Android. API, MCP, n8n, Docker.",
-  "homepage_from_pages": true,
+  "homepage": "https://proxyworkbench.com/",
   "has_discussions": true,
   "has_issues": true,
   "has_wiki": false,

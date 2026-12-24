@@ -30,7 +30,6 @@ jobs:
           import json, os, urllib.error, urllib.request
 
           repo = os.environ['GITHUB_REPOSITORY']
-          owner, name = repo.split('/')
           api = f'https://api.github.com/repos/{repo}'
           settings = json.load(open('.github/repo-settings.json', encoding='utf-8'))
 
@@ -56,9 +55,7 @@ jobs:
               status = call('PUT', f'{api}/pages', {'build_type': 'legacy', 'source': source}, ok=(204,))
           print('pages', status)
 
-          fields = {key: settings[key] for key in ('description', 'has_discussions', 'has_issues', 'has_wiki', 'has_projects')}
-          if settings.get('homepage_from_pages'):
-              fields['homepage'] = f'https://{owner.lower()}.github.io/{name}/'
+          fields = {key: settings[key] for key in ('description', 'homepage', 'has_discussions', 'has_issues', 'has_wiki', 'has_projects')}
           print('repository', call('PATCH', api, fields))
           print('topics', call('PUT', f'{api}/topics', {'names': settings['topics']}))
           if settings.get('private_vulnerability_reporting'):

@@ -594,6 +594,7 @@ class LiveTests(unittest.TestCase):
     """The owner's order of things with the real worker and the real core: find, check, connect, move on, stop."""
 
     def setUp(self):
+        base.strangers_at_home(self)
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name).resolve()

@@ -92,9 +92,10 @@ class Workflow(unittest.TestCase):
         for name, value in conditions:
             self.assertIn(f' {name}={value} ', relay)
         self.assertIn('grep -qx OK ', relay)
-        # The modules are searched by the variable that names the folder of the core.
+        # The script finds the modules by the variable that names the folder of the core.
         core = JOBS['pinned-core']
-        name = re.search(r'grep -rl (\w+) tests --include=', core)[1]
+        self.assertRegex(core, r'(?m)^ +python packaging/core_tests\.py$')
+        name = re.search(r"(?m)^MARK = '(\w+)'$", (ROOT / 'packaging/core_tests.py').read_text(encoding='utf-8'))[1]
         self.assertIn(f'{name}: ${{{{ runner.temp }}}}/', core)
         self.assertIn(f'vpn_distribution --data "${name}" --download', core)
         for module in ('friend', 'runtime', 'warp', 'whitelist'):

@@ -1,0 +1,53 @@
+name: Tests with the real engine
+
+# Two hundred tests start the pinned Mihomo. The ordinary suite has no engine and skips them, and native-checks.yml
+# runs them only at night. So a stricter rule of version 4.1.0 broke nine of them and nobody saw it for a day. A change
+# of the program now runs them on Linux, where GitHub has machines enough. They stay on 127.0.0.1. A test that fails is
+# asked once more, alone: see packaging/core_tests.py.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/core-tests.yml
+      - proxy_workbench/**.py
+      - tests/**.py
+      - requirements.txt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHON_KEYRING_BACKEND: keyring.backends.null.Keyring
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  linux:
+    name: Real engine / part ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --requirement requirements.txt
+      - name: Download the engine and run a third of the tests that need it
+        env:
+          PROXY_WORKBENCH_TEST_CORE_DATA: ${{ runner.temp }}/pinned-core
+          NO_PROXY: 127.0.0.1,localhost
+        run: |
+          set -eu
+          python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
+          python packaging/core_tests.py --part ${{ matrix.part }} --of 3

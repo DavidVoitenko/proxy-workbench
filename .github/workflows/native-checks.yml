@@ -280,7 +280,7 @@ jobs:
           NO_PROXY: 127.0.0.1,localhost
         run: |
           python -m proxy_workbench.vpn_distribution --data "$PROXY_WORKBENCH_TEST_CORE_DATA" --download
-          python -m unittest $(grep -rl PROXY_WORKBENCH_TEST_CORE_DATA tests --include='test_*.py')
+          python packaging/core_tests.py
 
   # The release builds these files only after its tag exists, so rehearse the same command here.
   # The images must stay equal to those of linux-appimage in release.yml.

@@ -179,15 +179,6 @@ jobs:
       ubuntu-314-1: >-
         ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.14' &&
         matrix.shard-index == 1 && matrix.shard-count == 2 && steps.tests.outcome || '' }}
-      macos-311-0: >-
-        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
-      macos-311-1: >-
-        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 1 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
-      macos-311-2: >-
-        ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.11' &&
-        matrix.shard-index == 2 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
       macos-314-0: >-
         ${{ matrix.os == 'macos-15-intel' && matrix.python-version == '3.14' &&
         matrix.shard-index == 0 && matrix.shard-count == 3 && steps.tests.outcome || '' }}
@@ -229,8 +220,9 @@ jobs:
       matrix:
         # GitHub runs five macOS jobs at a time for the whole project and drops
         # Apple silicon jobs when arm64 capacity is exhausted (run 51324941834).
-        # The oldest and the newest Python run in thirds on Intel Macs here,
-        # matching nightly.yml, which runs all three versions on macOS.
+        # Intel Macs are few too: on 24 December 2026 four jobs of one run got no
+        # machine in three hours. So only the newest Python runs in thirds on
+        # Intel Macs here, and nightly.yml runs all three versions on macOS.
         include:
           - {os: ubuntu-latest, python-version: "3.11", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.11", shard-index: 1, shard-count: 2}
@@ -238,9 +230,6 @@ jobs:
           - {os: ubuntu-latest, python-version: "3.12", shard-index: 1, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 0, shard-count: 2}
           - {os: ubuntu-latest, python-version: "3.14", shard-index: 1, shard-count: 2}
-          - {os: macos-15-intel, python-version: "3.11", shard-index: 0, shard-count: 3}
-          - {os: macos-15-intel, python-version: "3.11", shard-index: 1, shard-count: 3}
-          - {os: macos-15-intel, python-version: "3.11", shard-index: 2, shard-count: 3}
           - {os: macos-15-intel, python-version: "3.14", shard-index: 0, shard-count: 3}
           - {os: macos-15-intel, python-version: "3.14", shard-index: 1, shard-count: 3}
           - {os: macos-15-intel, python-version: "3.14", shard-index: 2, shard-count: 3}
@@ -860,7 +849,7 @@ jobs:
           targets = {
               "local-mock-unit-tests": [
                   f"{system}-{version}-{index}"
-                  for system, count, versions in (("ubuntu", 2, ("311", "312", "314")), ("macos", 3, ("311", "314")),
+                  for system, count, versions in (("ubuntu", 2, ("311", "312", "314")), ("macos", 3, ("314",)),
                                                   ("windows", 3, ("311", "312", "314")))
                   for version in versions
                   for index in range(count)
