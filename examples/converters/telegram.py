@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-from urllib.parse import urlencode, urlparse
+from urllib.parse import unquote, urlencode, urlparse
 
 
 def convert(lines):
@@ -17,21 +17,21 @@ def convert(lines):
         if not proxy:
             continue
 
-        parsed = urlparse(proxy)
-        if parsed.scheme != "socks5" or not parsed.hostname:
-            continue
         try:
+            parsed = urlparse(proxy)
             port = parsed.port
         except ValueError:
+            continue
+        if parsed.scheme != "socks5" or not parsed.hostname:
             continue
         if not port:
             continue
 
         query = {"server": parsed.hostname, "port": port}
         if parsed.username:
-            query["user"] = parsed.username
+            query["user"] = unquote(parsed.username)
         if parsed.password:
-            query["pass"] = parsed.password
+            query["pass"] = unquote(parsed.password)
 
         links.append(f"https://t.me/socks?{urlencode(query)}")
 
