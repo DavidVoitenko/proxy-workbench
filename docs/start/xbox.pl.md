@@ -19,7 +19,7 @@ Xbox Series X|S i Xbox One nie mają ustawienia proxy w menu sieci. W Ustawienia
 
 ## Hotspot mobilny na komputerze z Windows
 
-1. Otwórz Proxy Workbench w Windows i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
+1. Otwórz Proxy Workbench w Windows i wybierz po lewej **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). Naciśnij **Połącz**.
 2. Otwórz **Wszystkie sposoby i ustawienia** i włącz **Cały komputer**. Gdy Windows poprosi o zgodę, naciśnij **Tak** i poczekaj na informację **Wszystkie przeglądarki i aplikacje**. Zobacz [wybór ruchu kierowanego przez VPN](whole-computer.pl.md).
 3. W Windows otwórz Ustawienia → Sieć i Internet → Hotspot mobilny. Wybierz połączenie internetowe do udostępnienia, wybierz Wi-Fi, zanotuj nazwę sieci i hasło, a następnie włącz hotspot mobilny.
 4. Na Xbox naciśnij przycisk Xbox, otwórz Profil i system → Ustawienia → Ogólne → Ustawienia sieci i połącz się z tą siecią Wi-Fi z komputera.

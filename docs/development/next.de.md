@@ -27,4 +27,4 @@ Das sind Pläne, keine Versprechen: Es gibt keine Termine, und die Reihenfolge k
 
 VPN mit einem Knopf auf Computern und Android, auch auf Android TV mit Fernbedienung, „Abgeschirmt“ und doppelter Schutz, kostenlose Proxys auf Computer und Handy, iPhone über den Computer, Spielekonsole, Fernseher und Router über den Computer. Das Handy teilt seine VPN-Verbindung per QR-Code, schaltet sie in einem fremden WLAN selbst ein, kann sich hinter einem anderen Symbol und einer Sperre verbergen, zieht mit einem Code auf ein neues Handy um und wechselt in etwa drei Sekunden zu einem anderen Server, wenn der bisherige nicht mehr antwortet. Der Server richtet sich nach der Aufgabe: Videos, Anrufe, Spiele oder KI. GitHub prüft alle drei Stunden eine Liste mit Servern und kostenlosen Proxys. [Alles, was die App kann](../readme/README.de.md#everything)
 
-Die vollständige Funktionsliste und ihren Stand finden Sie in der [interaktiven Übersicht](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), auf Russisch.
+Die vollständige Funktionsliste und ihren Stand finden Sie in der [interaktiven Übersicht](https://proxyworkbench.com/roadmap.html), auf Russisch.

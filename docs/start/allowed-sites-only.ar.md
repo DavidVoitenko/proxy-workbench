@@ -40,7 +40,7 @@ order: 10
 البرنامج على الكمبيوتر غير متاح باللغة العربية بعد، ويعرض الإنجليزية. لذلك ترد أسماء أزراره هنا بالإنجليزية، ومعناها بين قوسين.
 
 1. أوقف Wi-Fi وأي VPN على الهاتف، ثم شغّل نقطة الاتصال. على iPhone، اسمها **نقطة الاتصال الشخصية**. وصّل الكمبيوتر بها، وسيستخدم عندها بيانات الهاتف المحمول.
-2. افتح Proxy Workbench واختر **Internet** (الإنترنت) من القائمة على اليسار. لم تثبّت التطبيق بعد؟ [نزّله](https://davidvoitenko.github.io/proxy-workbench/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. افتح Proxy Workbench واختر **Internet** (الإنترنت) من القائمة على اليسار. لم تثبّت التطبيق بعد؟ [نزّله](https://proxyworkbench.com/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. اضغط على **All ways and settings** (كل الطرق والإعدادات)، ثم **Find out why a site does not open** (اكتشف سبب عدم فتح موقع).
 4. اضغط على **Check whether only allowed sites open here** (تحقق هل تُفتح هنا المواقع المسموح بها فقط) واقرأ النتيجة.
    - **“This network has no allowed list.”** («لا توجد قائمة مسموح بها لهذه الشبكة») يكفي [زر واحد](connect.md).

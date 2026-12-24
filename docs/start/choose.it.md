@@ -30,7 +30,7 @@ Scegli la frase che descrive meglio la tua situazione. Ogni pagina ha pochi pass
 - **Un paese preciso:** [scegli un paese](choose-country.it.md).
 - **Questo server è valido?** [Controlla velocità e indirizzo](check-connection.it.md).
 - **È sicuro?** [Chi vede cosa](is-it-safe.it.md).
-- **Elenco in tempo reale dei server verificati:** [server funzionanti ora con una mappa](https://davidvoitenko.github.io/proxy-workbench/servers.it.html).
+- **Elenco in tempo reale dei server verificati:** [server funzionanti ora con una mappa](https://proxyworkbench.com/servers.it.html).
 
 ## 2. Mi servono proxy, non una VPN
 

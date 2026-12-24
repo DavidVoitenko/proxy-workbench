@@ -15,7 +15,7 @@ Un jeu ou un logiciel bancaire refuse de fonctionner avec le VPN ? Laissez-le se
 
 ## Exclure un programme du VPN sur ordinateur
 
-1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html), puis [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Appuyez sur **Toutes les méthodes et réglages**, puis sur **Choisir les sites passant par la connexion**.
 3. Sous **Programmes sans VPN**, appuyez sur **Choisir un programme** et sélectionnez son fichier. Le choix est enregistré aussitôt.
 4. Le programme en lance un autre, par exemple un jeu depuis son lanceur ? Ajoutez aussi celui-là.

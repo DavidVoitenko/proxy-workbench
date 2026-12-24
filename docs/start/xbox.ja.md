@@ -19,7 +19,7 @@ Xbox Series X|SとXbox Oneのネットワークメニューにはプロキシ設
 
 ## Windowsパソコンのモバイルホットスポット
 
-1. WindowsでProxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。<b>接続</b>を押します。
+1. WindowsでProxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。<b>接続</b>を押します。
 2. <b>すべての方法と設定</b>を開き、<b>パソコン全体</b>をオンにします。Windowsから許可を求められたら<b>はい</b>を押し、<b>すべてのブラウザとアプリ</b>と表示されるまで待ちます。[VPNを通す通信を選ぶ](whole-computer.ja.md)もご覧ください。
 3. Windowsで「設定 → ネットワークとインターネット → モバイル ホットスポット」を開きます。共有するインターネット接続を選び、Wi-Fiを指定します。ネットワーク名とパスワードを確認し、モバイル ホットスポットをオンにします。
 4. Xboxボタンを押し、「プロフィールとシステム → 設定 → 全般 → ネットワーク設定」を開き、WindowsのWi-Fiネットワークに接続します。

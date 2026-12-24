@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Sur ordinateur, choisissez **Internet** à gauche et regardez la grande ligne : elle indique ce qui se passe. Sur un téléphone Android, commencez par [Tout va bien ?](#health). **Internet** n’apparaît pas à gauche ? Téléchargez la version 4.0.0 ou plus récente depuis la [page de téléchargement](https://davidvoitenko.github.io/proxy-workbench/download.fr.html).
+Sur ordinateur, choisissez **Internet** à gauche et regardez la grande ligne : elle indique ce qui se passe. Sur un téléphone Android, commencez par [Tout va bien ?](#health). **Internet** n’apparaît pas à gauche ? Téléchargez la version 4.0.0 ou plus récente depuis la [page de téléchargement](https://proxyworkbench.com/download.fr.html).
 
 **Le bouton qu’il vous faut : Réessayer**
 

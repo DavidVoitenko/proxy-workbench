@@ -19,7 +19,7 @@ order: 14
 
 کمپیوٹر کا پروگرام ابھی اردو میں دستیاب نہیں ہے اور انگریزی دکھاتا ہے۔ اس لیے اس کے بٹنوں کے نام یہاں انگریزی میں، اور معنی قوسین میں دیے گئے ہیں۔
 
-1. Proxy Workbench کھولیں اور بائیں طرف **Internet** (انٹرنیٹ) منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://davidvoitenko.github.io/proxy-workbench/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔
+1. Proxy Workbench کھولیں اور بائیں طرف **Internet** (انٹرنیٹ) منتخب کریں۔ ایپ ابھی نہیں ہے؟ [ڈاؤن لوڈ کریں](https://proxyworkbench.com/download.ur.html) اور [محفوظ طریقے سے کھولیں](../program/download-warnings.md#if-your-system-warns-about-a-download)۔
 2. **Country** (ملک) دبائیں۔ پہلے سے کنیکٹ ہیں؟ ملک کے نام والے کارڈ کو دبائیں۔
 3. ملک کا نام اردو یا انگریزی میں لکھیں۔ اس کے دو حروف بھی کافی ہیں۔
 4. اسے دبائیں۔ ایپ وہاں کے سرور جانچتی ہے، اس میں ایک منٹ تک لگ سکتا ہے۔ تب تک آپ کا موجودہ کنکشن چالو رہتا ہے۔

@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Trên điện thoại Android, bắt đầu từ mục [Mọi thứ ổn chứ](#mọi-thứ-ổn-chứ). Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://davidvoitenko.github.io/proxy-workbench/download.vi.html).
+Trên máy tính, chọn **Internet** ở bên trái và xem dòng chữ lớn. Dòng này cho biết điều gì đang xảy ra. Trên điện thoại Android, bắt đầu từ mục [Mọi thứ ổn chứ](#mọi-thứ-ổn-chứ). Không thấy **Internet** ở bên trái? Tải phiên bản 4.0.0 trở lên từ [trang tải xuống](https://proxyworkbench.com/download.vi.html).
 
 Chương trình trên máy tính chưa có tiếng Việt và hiển thị bằng tiếng Anh. Các tên trong hướng dẫn này trông như sau:
 

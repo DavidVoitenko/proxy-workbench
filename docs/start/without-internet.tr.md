@@ -19,7 +19,7 @@ Diğer kişi indirme sayfasını açamıyor. Uygulamayı ve çalışan sunucular
 
 ## Aynı odadasınız: Wi-Fi ile
 
-1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Tüm yöntemler ve ayarlar** düğmesine, ardından **Uygulamayı paylaşın** seçeneğine basın. **GitHub açılmıyor mu?** bölümünü açıp **İnternet olmadan ver** düğmesine basın.
 3. **Uygulamayı şunun için ekle** alanında diğer cihazın sistemini seçin.
 4. **Wi-Fi ile paylaş** düğmesine basın. Bir QR kodu ve sayı görürsünüz.
@@ -32,7 +32,7 @@ Android telefondan işlem daha kısadır: **Daha fazla**, ardından **Uygulamay�
 
 ## USB bellekle götürün
 
-1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../program/download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
+1. Diğer bilgisayar için uygulamayı [indirme sayfasından](https://proxyworkbench.com/download.tr.html) indirin. [Sağlama toplamını karşılaştırın](../program/download-warnings.md#step-2-compare-the-checksum) ve dosyayı belleğe kopyalayın.
 2. Proxy Workbench'i açın, **İnternet** bölümünü, ardından **Tüm yöntemler ve ayarlar** ve **Uygulamayı paylaşın** seçeneklerini seçin. **GitHub açılmıyor mu?** bölümünü açın, **İnternet olmadan ver** düğmesine basın ve **Hangi sunucular verilsin** bölümünden sunucuları seçin.
 3. **Dosya oluştur** düğmesine basın. Adı `.pwopen` ile biten bir dosya ve bir parola görürsünüz.
 4. Dosyayı belleğe kopyalayın. Parolayı kâğıda yazıp ayrı yerde saklayın.

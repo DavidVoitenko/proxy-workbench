@@ -20,7 +20,7 @@ order: 30
 ## 操作步骤
 
 1. 从第一个字符到最后一个字符，复制整行内容。
-2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+2. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 3. 点击 **我有自己的代理** 并粘贴链接。输入框也接受服务器链接，应用会告诉您识别出了什么。
 4. 点击 **检查并连接**。
 5. 看到 **您已连接** 后，打开之前打不开的网站。

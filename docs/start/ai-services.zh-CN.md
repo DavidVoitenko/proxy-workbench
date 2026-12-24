@@ -17,7 +17,7 @@ AI 服务可能打开了页面，却仍然拒绝您所在的地区或当前地�
 
 ## 在电脑上
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 **所有方式与设置**，再点击 **用于 AI 服务：ChatGPT、Claude、Gemini**。
 3. 只选择需要的服务，然后点击 **从这里检查**。如果都显示 **可用**，问题就不在网络。
 4. 点击 **寻找方式并连接**。应用会先尝试您自己的服务器；使用陌生人的服务器前会先征求您的同意。

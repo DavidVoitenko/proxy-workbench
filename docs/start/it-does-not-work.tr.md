@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne olduğunu söyler. Android telefonda [Her şey yolunda mı](#her-şey-yolunda-mı) ile başlayın. Solda **İnternet** yok mu? [İndirme sayfasından](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
+Bilgisayarda soldan **İnternet** bölümünü seçip büyük yazıya bakın: ne olduğunu söyler. Android telefonda [Her şey yolunda mı](#her-şey-yolunda-mı) ile başlayın. Solda **İnternet** yok mu? [İndirme sayfasından](https://proxyworkbench.com/download.tr.html) 4.0.0 veya daha yeni bir sürüm indirin.
 
 **Size gereken düğme: Yeniden deneyin**
 

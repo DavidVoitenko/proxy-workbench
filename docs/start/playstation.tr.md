@@ -33,7 +33,7 @@ PlayStation'a VPN uygulaması yükleyemezsiniz, ancak ağ ayarlarında proxy kul
 
 ## Bilgisayarla
 
-1. Bilgisayarda Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
+1. Bilgisayarda Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
 2. **Tüm yöntemler ve ayarlar → Telefon, TV, oyun konsolu veya yönlendirici bağlayın**'a, ardından **TV ve oyun konsolu**, **Oyun konsolu veya proxy ayarı olan TV** ve **Adresi ve bağlantı noktasını gösterin** seçeneklerine basın. Bu sayfada **Adres** ve **Bağlantı noktası** görünür (bağlantı noktası genellikle `8888`, `8080` veya `3128` olur). Parolasız bir halka açık Wi-Fi kullanıyorsanız, ağı başkalarıyla paylaştığınız için uygulama önce izin ister.
 3. Bu adresi ve bağlantı noktasını PS5 veya PS4'te aynı **Proxy Sunucusu** menüsüne girin ve **Kullan**'ı seçin.
 4. PlayStation'da **İnternet Bağlantısını Test Et**'i çalıştırın. Bilgisayarda **Evet, izin verin**'e basın, ardından konsolda **İnternet Bağlantısını Test Et**'i yeniden çalıştırın.

@@ -19,7 +19,7 @@ Bu, kendi proxy ayarları olan bir program içindir. Tarayıcınızdaki siteler 
 
 ## Ne yapmalısınız
 
-1. Proxy Workbench'i açıp soldan **Geçit** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). En üstte **Açık** yazısını, hemen altında da genellikle `127.0.0.1:8899` olan adresi görürsünüz.
+1. Proxy Workbench'i açıp soldan **Geçit** bölümünü seçin. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download). En üstte **Açık** yazısını, hemen altında da genellikle `127.0.0.1:8899` olan adresi görürsünüz.
 2. **Kapalı** mı yazıyor? Yanındaki anahtarı açın.
 3. Adresin yanındaki **Kopyala** düğmesine basın.
 4. Programınızın proxy ayarlarını açıp tür olarak **SOCKS5** veya **HTTP** seçin. Genellikle ikisi de çalışır.

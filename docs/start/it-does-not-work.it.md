@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Sul computer, a sinistra scegli **Internet** e guarda la riga grande: spiega cosa sta succedendo. Su un telefono Android, inizia da [Va tutto bene](#va-tutto-bene). A sinistra non c’è **Internet**? Scarica la versione 4.0.0 o una successiva dalla [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html).
+Sul computer, a sinistra scegli **Internet** e guarda la riga grande: spiega cosa sta succedendo. Su un telefono Android, inizia da [Va tutto bene](#va-tutto-bene). A sinistra non c’è **Internet**? Scarica la versione 4.0.0 o una successiva dalla [pagina di download](https://proxyworkbench.com/download.it.html).
 
 **Il pulsante che ti serve: Riprova**
 

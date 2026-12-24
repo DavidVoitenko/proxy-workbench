@@ -17,7 +17,7 @@ Hai un elenco di proxy e vuoi sapere quali aprono il sito che ti serve.
 
 ## Cosa fare
 
-1. Apri Proxy Workbench e a sinistra scegli **Fonti**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Fonti**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Disattiva **Tutti gli elenchi pubblici**. Così l’app non aggiunge proxy dagli elenchi pubblici.
 3. Apri **Altre impostazioni**. In **Aggiungi il tuo elenco**, incolla i proxy, uno per riga. Per esempio `203.0.113.5:8080` o `socks5://203.0.113.5:1080`. Puoi anche premere **↑ Scegli file TXT**.
 4. A sinistra scegli **Verifica**.

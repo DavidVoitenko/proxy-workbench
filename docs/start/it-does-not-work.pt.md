@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-No computador, escolha **Internet** à esquerda e veja a mensagem grande: ela explica o que está acontecendo. Em um celular Android, comece por [Está tudo certo](#está-tudo-certo). Não aparece **Internet** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://davidvoitenko.github.io/proxy-workbench/download.pt.html).
+No computador, escolha **Internet** à esquerda e veja a mensagem grande: ela explica o que está acontecendo. Em um celular Android, comece por [Está tudo certo](#está-tudo-certo). Não aparece **Internet** à esquerda? Baixe a versão 4.0.0 ou mais recente na [página de download](https://proxyworkbench.com/download.pt.html).
 
 **O botão que você precisa: Tentar de novo**
 

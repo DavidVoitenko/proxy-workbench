@@ -17,7 +17,7 @@ order: 21
 
 ## 操作步骤
 
-1. 打开 Proxy Workbench，在左侧选择 **来源**。还没有应用？[下载应用](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 **来源**。还没有应用？[下载应用](https://proxyworkbench.com/download.zh-CN.html)，并[安全地打开](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 关闭 **所有公共列表**。这样应用就不会从公开列表添加代理。
 3. 打开 **更多设置**。在 **添加您自己的列表** 下粘贴代理地址，每行一个。格式如 `203.0.113.5:8080` 或 `socks5://203.0.113.5:1080`。也可以点击 **↑ 选择 TXT 文件**。
 4. 在左侧选择 **检测**。

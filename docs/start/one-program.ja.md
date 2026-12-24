@@ -15,7 +15,7 @@ VPNにつなぐとゲームや銀行アプリが使えませんか。そのア�
 
 ## パソコンで1つのアプリをVPNの外にする
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>すべての方法と設定</b>、続いて<b>接続を通すサイトを選ぶ</b>を押します。
 3. <b>VPNを経由しないアプリ</b>で<b>アプリを選択</b>を押し、ファイルを選びます。すぐに保存されます。
 4. そのアプリがゲームランチャーなど別のアプリを起動する場合は、そちらも追加します。

@@ -13,7 +13,7 @@ order: 3
 
 So öffnen Sie gesperrte Websites auf einem iPhone. Wir haben keine eigene iPhone-App: Ihr Computer bereitet alles vor, und das iPhone scannt einen Code. Beide müssen mit demselben WLAN verbunden sein.
 
-**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden** und **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Zuerst am Computer:** Öffnen Sie Proxy Workbench, wählen Sie **Internet**, drücken Sie **Alle Wege und Einstellungen** und dann **Telefon, Fernseher, Konsole oder Router verbinden** und **iPhone**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Was Sie brauchen | Unterwegs nutzbar |
 | --- | --- | --- |

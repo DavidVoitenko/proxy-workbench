@@ -19,7 +19,7 @@ Die andere Person kann die Download-Seite nicht öffnen. Geben Sie ihr die App u
 
 ## Sie sind im selben Raum: über WLAN
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen**, dann auf **App teilen**. Öffnen Sie **GitHub nicht erreichbar?** und klicken Sie auf **Ohne Internet weitergeben**.
 3. Wählen Sie unter **App hinzufügen für** das System des anderen Geräts aus.
 4. Klicken Sie auf **Über WLAN teilen**. Sie sehen einen QR-Code und eine Zahl.
@@ -32,7 +32,7 @@ Mit einem Android-Handy geht es kürzer: Tippen Sie auf **Mehr**, dann auf **App
 
 ## Sie nehmen alles auf einem USB-Stick mit
 
-1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://davidvoitenko.github.io/proxy-workbench/download.de.html) herunter. [Prüfen Sie die Prüfsumme](../program/download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
+1. Laden Sie die App für den anderen Computer von der [Download-Seite](https://proxyworkbench.com/download.de.html) herunter. [Prüfen Sie die Prüfsumme](../program/download-warnings.md#step-2-compare-the-checksum) und kopieren Sie die Datei auf den Stick.
 2. Öffnen Sie Proxy Workbench, wählen Sie **Internet**, dann **Alle Wege und Einstellungen** und **App teilen**. Öffnen Sie **GitHub nicht erreichbar?**, klicken Sie auf **Ohne Internet weitergeben** und wählen Sie die Server unter **Welche Server mitgeben** aus.
 3. Klicken Sie auf **Datei erstellen**. Es erscheint eine Datei mit der Endung `.pwopen` und ein Passwort.
 4. Kopieren Sie die Datei auf den Stick. Schreiben Sie das Passwort auf Papier und bewahren Sie es getrennt davon auf.

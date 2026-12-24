@@ -23,7 +23,7 @@ Das funktioniert am Computer und [auf einem Android-Handy](#auf-einem-android-ha
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Prüfen**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Geben Sie die Website ein, die die Proxys öffnen sollen, oder lassen Sie das Feld leer. Prüfen Sie nur Websites, die Sie prüfen dürfen.
 3. Klicken Sie auf **Suchen**. Die Zeile darunter zählt mit: **Gefunden 7 / 20**. Die Suche dauert bis zu drei Minuten.
 4. Klicken Sie auf **Kopieren**. Die funktionierenden Adressen stehen jetzt einzeln in der Zwischenablage.

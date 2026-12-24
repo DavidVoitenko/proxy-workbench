@@ -17,7 +17,7 @@ Telefonlar uchun o‘zining bepul Workbench VPN ilovasi bor. Kompyuter ham, hiso
 
 ## Nima qilish kerak
 
-1. Telefonda [yuklab olish sahifasini](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang.
+1. Telefonda [yuklab olish sahifasini](https://proxyworkbench.com/download.uz.html) oching va Android fayliga, `.apk` ga teging. Faylni faqat shu yerdan oling, hech qachon suhbatdan olmang.
 2. Faylni oching. Android brauzeringiz ilovalarni o‘rnatishiga ruxsat berishni so‘raydi. Ruxsat bering va **O‘rnatish** tugmasini bosing.
 3. **Workbench VPN** ilovasini oching, **Boshlash**, keyin **Ulanish**ni bosing. Ilova begonalarning serverlari haqida ogohlantiradi: **Tushundim, ulanish**ni bosing. Saytlaringiz ular orqali o‘tishini istamasangiz, uning o‘rniga **Begonalar serverlarisiz**ni bosing.
 4. Android ilova trafigingizni kuzatishi mumkinligi haqida ogohlantiradi. Barcha VPN ilovalari haqida shunday deydi, chunki barcha trafik ilova orqali o‘tadi. Bepul server egasi qaysi saytlarni ochganingizni ko‘rishi mumkin. Bu sizga ma’qul bo‘lsa, rozilik bering.

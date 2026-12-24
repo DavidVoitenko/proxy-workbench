@@ -18,7 +18,7 @@ Vous avez acheté un proxy et voulez que votre ordinateur ou votre téléphone s
 ## Sur un ordinateur
 
 1. Copiez tout ce que le vendeur vous a envoyé.
-2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Ouvrez Proxy Workbench et choisissez **Internet** à gauche. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la en toute sécurité](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Appuyez sur **J’ai déjà un proxy** et collez dans le champ ce que vous avez copié.
 4. Appuyez sur **Vérifier et se connecter**. L’application reconnaît le type de proxy, vérifie que vos sites s’ouvrent et se connecte.
 5. Quand le message **Vous êtes connecté** apparaît, regardez le pays. Si le vendeur en a indiqué un et que les sites en voient un autre, l’application vous le signale.

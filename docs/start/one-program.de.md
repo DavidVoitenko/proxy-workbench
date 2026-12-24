@@ -15,7 +15,7 @@ Ein Spiel oder ein Banking-Programm funktioniert mit dem VPN nicht? Lassen Sie e
 
 ## Ein Programm am VPN vorbei leiten, am Computer
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Internet**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Klicken Sie auf **Alle Wege und Einstellungen** und dann auf **Wählen, welche Seiten über die Verbindung gehen**.
 3. Klicken Sie unter **Programme ohne VPN** auf **Programm auswählen** und wählen Sie die Programmdatei aus. Die Auswahl wird sofort gespeichert.
 4. Startet das Programm noch ein anderes, zum Beispiel ein Spiel über einen Launcher? Fügen Sie auch dieses hinzu.

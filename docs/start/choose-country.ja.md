@@ -17,7 +17,7 @@ order: 14
 
 ## パソコンの場合
 
-1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbenchを開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>国</b>を押します。すでに接続中なら、国名が書かれたカードを押します。
 3. 国名を日本語または英語で入力します。国を表す2文字でも検索できます。
 4. 国を押します。アプリがその国のサーバーを確認します。最大1分ほどかかります。その間も今の接続は続きます。

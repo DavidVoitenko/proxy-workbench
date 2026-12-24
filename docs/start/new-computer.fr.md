@@ -20,7 +20,7 @@ Un seul fichier protégé par un mot de passe emporte vos serveurs, proxys, rég
 1. Sur l’ancien ordinateur, ouvrez Proxy Workbench et choisissez **Internet** à gauche. Appuyez sur **Toutes les méthodes et réglages**, puis **Transférer sur un autre ordinateur**.
 2. Appuyez sur **Créer le fichier** et notez le mot de passe. Le navigateur enregistre le fichier dans Téléchargements.
 3. Apportez le fichier sur le nouvel ordinateur, par exemple sur une clé USB.
-4. Sur ce nouvel ordinateur, ouvrez la même page et appuyez sur **Ouvrir un fichier de l’ancien ordinateur**. Choisissez le fichier et saisissez le mot de passe. Vous n’avez pas encore l’application ? [Téléchargez-la](https://davidvoitenko.github.io/proxy-workbench/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Sur ce nouvel ordinateur, ouvrez la même page et appuyez sur **Ouvrir un fichier de l’ancien ordinateur**. Choisissez le fichier et saisissez le mot de passe. Vous n’avez pas encore l’application ? [Téléchargez-la](https://proxyworkbench.com/download.fr.html) et [ouvrez-la sans risque](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Appuyez sur **Oui, tout transférer**, puis sur **Se connecter**. Supprimez le fichier de la clé USB.
 
 **Ce qui ne suit pas.** Résultats des vérifications, clés d’accès aux hébergeurs, invitations pour vos proches, Tor et fichier contenant une clé SSH. La page vous indique lesquels vous avez.

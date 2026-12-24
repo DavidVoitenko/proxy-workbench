@@ -26,7 +26,7 @@ order: 18
 
 ## PlayStation、Nintendo Switch 或可设置代理的电视（使用电脑）
 
-1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
+1. 打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
 2. 点击 **所有方式与设置 → 连接手机、电视、游戏机或路由器**，再点击 **电视和游戏机**，然后点击 **游戏机，或可设置代理的电视**。
 3. 点击 **显示地址和端口**。此页面会显示 **地址** 和 **端口**（通常为 `8888`、`8080` 或 `3128`）。在没有密码的公共 Wi-Fi 上，应用会先询问，因为其他人也在使用该网络。
 4. 在游戏机或电视上打开网络设置，选择家庭网络，启用代理服务器并输入此地址和端口。用户名和密码留空。

@@ -30,7 +30,7 @@ Wählen Sie die Zeile, die zu Ihnen passt. Jede Seite erklärt die nächsten Sch
 - **Ein bestimmtes Land:** [Ein Land auswählen](choose-country.de.md).
 - **Ist dieser Server gut?** [Geschwindigkeit und Adresse prüfen](check-connection.de.md).
 - **Ist es sicher?** [Wer sieht was?](is-it-safe.de.md).
-- **Live-Liste geprüfter Server:** [Jetzt funktionierende Server mit Karte](https://davidvoitenko.github.io/proxy-workbench/servers.de.html).
+- **Live-Liste geprüfter Server:** [Jetzt funktionierende Server mit Karte](https://proxyworkbench.com/servers.de.html).
 
 ## 2. Ich brauche Proxys, kein VPN
 

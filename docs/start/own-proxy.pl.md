@@ -18,7 +18,7 @@ Kupiłeś proxy i chcesz, żeby komputer lub telefon łączył się przez nie z 
 ## Na komputerze
 
 1. Skopiuj wszystko, co przysłał sprzedawca.
-2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Otwórz Proxy Workbench i po lewej wybierz **Internet**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Naciśnij **Mam własne proxy** i wklej do pola skopiowany tekst.
 4. Naciśnij **Sprawdź i połącz**. Aplikacja rozpozna rodzaj proxy, sprawdzi, czy otwierają się przez nie strony, i połączy się.
 5. Gdy zobaczysz komunikat **Połączono**, sprawdź kraj. Jeśli sprzedawca podał jeden kraj, a strony widzą inny, aplikacja Ci o tym powie.

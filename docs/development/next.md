@@ -29,7 +29,7 @@ These are plans, not promises: there are no dates, and the order may change. [Vo
 
 One button for the VPN on computers and on Android (including Android TV with a remote), “sealed” and double protection, free proxies on the computer and on the phone, iPhone through the computer, a console, a TV or a router through the computer. The phone shares its VPN by a QR code, turns it on by itself in a strange Wi-Fi, can hide behind another sign and a lock, moves to a new phone with one code, and changes to another server in about three seconds when one falls silent. The server is chosen by the task: video, calls, games or AI. GitHub checks a list of servers and free proxies every three hours. [Everything the app can do](../../README.md#everything)
 
-The complete list of functions and their state is in the [interactive map](https://davidvoitenko.github.io/proxy-workbench/roadmap.html), in Russian.
+The complete list of functions and their state is in the [interactive map](https://proxyworkbench.com/roadmap.html), in Russian.
 
 <a id="ru"></a>
 
@@ -58,4 +58,4 @@ The complete list of functions and their state is in the [interactive map](https
 
 VPN одной кнопкой на компьютере и на Android (включая Android TV с пультом), «Закрытая» и двойная защита, бесплатные прокси на компьютере и на телефоне, iPhone через компьютер, приставка, телевизор и роутер через компьютер. Телефон раздаёт свой VPN по QR-коду, сам включает его в чужом Wi-Fi, умеет прятаться за другим значком и блокировкой, переезжает на новый телефон одним кодом и примерно за три секунды переходит на другой сервер, если прежний замолчал. Сервер подбирается по задаче: видео, звонки, игры или ИИ. GitHub каждые три часа проверяет список серверов и бесплатных прокси. [Всё, что умеет программа](../readme/README.ru.md#everything)
 
-Полный список функций и их состояние есть в [интерактивной карте](https://davidvoitenko.github.io/proxy-workbench/roadmap.html).
+Полный список функций и их состояние есть в [интерактивной карте](https://proxyworkbench.com/roadmap.html).

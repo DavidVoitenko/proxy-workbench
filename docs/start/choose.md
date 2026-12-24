@@ -30,7 +30,7 @@ Pick the line that sounds like you. Every page has a few short steps.
 - **A certain country:** [choose a country](choose-country.md).
 - **Is this server any good?** [Check the speed and the address](check-connection.md).
 - **Is it safe?** [Who sees what](is-it-safe.md).
-- **Live list of checked servers:** [servers working now with a map](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+- **Live list of checked servers:** [servers working now with a map](https://proxyworkbench.com/servers.html).
 
 ## 2. I need proxies, not a VPN
 

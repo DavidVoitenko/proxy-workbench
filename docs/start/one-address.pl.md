@@ -19,7 +19,7 @@ Najpierw [znajdź darmowe proxy](find-free-proxies.pl.md) albo [sprawdź własn�
 
 ## Co zrobić
 
-1. Otwórz Proxy Workbench i wybierz po lewej **Brama**. Nie masz jeszcze aplikacji? [Pobierz ją](https://davidvoitenko.github.io/proxy-workbench/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). U góry zobaczysz **Włączona**, a pod spodem adres, zwykle `127.0.0.1:8899`.
+1. Otwórz Proxy Workbench i wybierz po lewej **Brama**. Nie masz jeszcze aplikacji? [Pobierz ją](https://proxyworkbench.com/download.pl.html) i [bezpiecznie otwórz](../program/download-warnings.md#if-your-system-warns-about-a-download). U góry zobaczysz **Włączona**, a pod spodem adres, zwykle `127.0.0.1:8899`.
 2. Widzisz **Wyłączona**? Włącz przełącznik obok.
 3. Naciśnij **Kopiuj** obok adresu.
 4. Otwórz ustawienia proxy swojego programu i wybierz typ **SOCKS5** lub **HTTP**. Zwykle oba działają.

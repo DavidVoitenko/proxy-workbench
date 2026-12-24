@@ -30,7 +30,7 @@ Nintendo SwitchとSwitch 2にはVPNアプリをインストールできません
 
 ## パソコンを使う
 
-1. パソコンでProxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。**接続**を押します。
+1. パソコンでProxy Workbenchを開き、左側の**ネット**を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)して、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)（英語）を確認してください。**接続**を押します。
 2. **すべての方法と設定 → スマートフォン、テレビ、ゲーム機、ルーターを接続**、**テレビとゲーム機**、**ゲーム機、またはプロキシ設定のあるテレビ**、**アドレスとポートを表示**の順に押します。そのページに**アドレス**と**ポート**が表示されます（通常、ポートは`8888`、`8080`または`3128`です）。パスワードのない公衆Wi-Fiでは、同じネットワークを知らない人も使うため、アプリが先に確認します。
 3. SwitchまたはSwitch 2の「プロキシ設定」にアドレスとポートを入力します。「認証用プロキシ」はオフのままにし、「保存する」を選んでから**OK**を押します。
 4. ゲーム機で「接続テスト」を実行します。パソコンに表示された確認で**はい、許可**を押し、ゲーム機でもう一度「接続テスト」を実行します。

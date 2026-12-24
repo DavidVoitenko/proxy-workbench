@@ -20,7 +20,7 @@ Um arquivo com senha leva seus servidores, proxies, ajustes e listas de sites pa
 1. No computador antigo, abra o Proxy Workbench e escolha **Internet** à esquerda. Pressione **Todos os métodos e ajustes** e depois **Mudar para outro computador**.
 2. Pressione **Criar arquivo** e anote a senha. O navegador salva o arquivo na pasta Downloads.
 3. Leve o arquivo para o computador novo, por exemplo, em um pendrive.
-4. Lá, abra a mesma página e pressione **Abrir arquivo do computador antigo**. Escolha o arquivo e digite a senha. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Lá, abra a mesma página e pressione **Abrir arquivo do computador antigo**. Escolha o arquivo e digite a senha. Ainda não tem o aplicativo? [Baixe-o](https://proxyworkbench.com/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. Pressione **Sim, transferir tudo** e depois **Conectar**. Apague o arquivo do pendrive.
 
 **O que fica para trás.** Resultados das verificações, chaves de acesso a empresas de hospedagem, convites para pessoas próximas, Tor e o arquivo com uma chave SSH. A página informa quais desses itens você tem.

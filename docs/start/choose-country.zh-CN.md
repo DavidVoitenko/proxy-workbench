@@ -12,7 +12,7 @@ order: 14
 有些网站只对特定国家或地区的访客开放。选好国家或地区后，应用会在那里寻找免费服务器。只有网站确实能看到您选择的国家或地区时，应用才会连接。
 <b>要找的按钮：国家</b>
 ## 在电脑上
-1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
+1. 打开 Proxy Workbench，在左侧选择 <b>互联网</b>。还没有安装应用？请先[下载](https://proxyworkbench.com/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。
 2. 点击 <b>国家</b>。如果已经连接，请点击显示国家名称的卡片。
 3. 用中文或英文输入国家名称，也可以只输入国家代码的两个字母。
 4. 点击这个国家或地区。应用会检查那里的服务器，最多需要一分钟。在找到新服务器前，当前连接会保持不变。

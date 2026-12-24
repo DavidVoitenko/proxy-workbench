@@ -21,7 +21,7 @@ Serve Android 10 o successivo. Scegli `android-arm64.apk`. Se la TV non lo accet
 
 ### Come trasferire l’APK sulla TV
 
-- **Con un browser o Downloader sulla TV.** Apri un browser o l’app Downloader sulla TV, vai alla [pagina di download](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e scarica l’APK per Android.
+- **Con un browser o Downloader sulla TV.** Apri un browser o l’app Downloader sulla TV, vai alla [pagina di download](https://proxyworkbench.com/download.it.html) e scarica l’APK per Android.
 - **Con una chiavetta USB.** Scarica l’APK su un computer, copialo su una chiavetta USB, collegala alla TV e apri il file con un file manager.
 - **Da un telefono Android con Condividi via Wi-Fi.** Sul telefono apri **Workbench VPN**, tocca **Altro → Condividi l’app → GitHub non si apre? → Condividi via Wi-Fi**. Nel browser della TV o in Downloader, collegati alla stessa rete Wi-Fi, apri l’indirizzo mostrato sul telefono, inserisci il codice e scarica l’APK anche senza internet.
 

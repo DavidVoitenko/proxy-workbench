@@ -19,7 +19,7 @@ order: 11
 
 ## 同じ部屋にいる場合：Wi-Fi で渡す
 
-1. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の<b>ネット</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>すべての方法と設定</b>、<b>アプリを共有</b>の順に押します。<b>GitHubが開きませんか？</b>を開き、<b>オフラインで渡す</b>を押します。
 3. <b>アプリを付ける</b>で、相手の端末のシステムを選びます。
 4. <b>Wi-Fi で共有</b>を押します。QRコードと番号が表示されます。
@@ -32,7 +32,7 @@ Android スマホからなら、<b>その他</b>、<b>アプリを共有</b>、<
 
 ## USB メモリーで渡す
 
-1. [ダウンロードページ](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../program/download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
+1. [ダウンロードページ](https://proxyworkbench.com/download.ja.html)から相手のパソコン用のアプリをダウンロードします。[チェックサムを確認](../program/download-warnings.md#step-2-compare-the-checksum)し、ファイルを USB メモリーにコピーします。
 2. アプリで<b>ネット</b>を選び、<b>すべての方法と設定</b>、<b>アプリを共有</b>の順に開きます。<b>GitHubが開きませんか？</b>を開き、<b>オフラインで渡す</b>を押して、<b>渡すサーバー</b>からサーバーを選びます。
 3. <b>ファイルを作る</b>を押します。名前が `.pwopen` で終わるファイルと、パスワードが表示されます。
 4. ファイルを USB メモリーにコピーします。パスワードは紙に書き、USB メモリーとは別に保管します。

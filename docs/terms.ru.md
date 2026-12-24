@@ -84,7 +84,7 @@ Proxy Workbench и Workbench VPN — бесплатные программы с 
 
 ## Чужие копии
 
-Официальные страницы: [проект на GitHub](https://github.com/DavidVoitenko/proxy-workbench), [этот сайт](https://davidvoitenko.github.io/proxy-workbench/) и каналы на [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) и [Instagram](https://www.instagram.com/proxyworkbench/).
+Официальные страницы: [проект на GitHub](https://github.com/DavidVoitenko/proxy-workbench), [этот сайт](https://proxyworkbench.com/) и каналы на [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) и [Instagram](https://www.instagram.com/proxyworkbench/).
 
 Лицензии разрешают другим менять, публиковать и продавать код под своим названием и со своим значком. Такие копии — не от нас. [Правила для названия и логотипа](https://github.com/DavidVoitenko/proxy-workbench/blob/main/TRADEMARKS.md#ru)
 

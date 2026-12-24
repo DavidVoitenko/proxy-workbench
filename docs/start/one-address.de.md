@@ -19,7 +19,7 @@ Diese Anleitung ist für ein Programm mit eigenen Proxy-Einstellungen. Für Webs
 
 ## So geht es
 
-1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://davidvoitenko.github.io/proxy-workbench/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und eine Adresse, meistens `127.0.0.1:8899`.
+1. Öffnen Sie Proxy Workbench und wählen Sie links **Gateway**. Sie haben die App noch nicht? [Laden Sie sie herunter](https://proxyworkbench.com/download.de.html) und [öffnen Sie sie sicher](../program/download-warnings.md#if-your-system-warns-about-a-download). Oben sehen Sie **Eingeschaltet** und eine Adresse, meistens `127.0.0.1:8899`.
 2. Dort steht **Ausgeschaltet**? Schalten Sie den Schalter daneben ein.
 3. Klicken Sie neben der Adresse auf **Kopieren**.
 4. Öffnen Sie die Proxy-Einstellungen Ihres Programms und wählen Sie **SOCKS5** oder **HTTP**. Meistens funktionieren beide.

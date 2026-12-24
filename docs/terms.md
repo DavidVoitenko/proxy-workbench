@@ -84,7 +84,7 @@ Do you think that something published by the project breaks your rights? Write t
 
 ## Copies of others
 
-The official pages are [the project on GitHub](https://github.com/DavidVoitenko/proxy-workbench), [this site](https://davidvoitenko.github.io/proxy-workbench/) and the channels on [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) and [Instagram](https://www.instagram.com/proxyworkbench/).
+The official pages are [the project on GitHub](https://github.com/DavidVoitenko/proxy-workbench), [this site](https://proxyworkbench.com/) and the channels on [YouTube](https://www.youtube.com/@ProxyWorkbench), [TikTok](https://www.tiktok.com/@proxyworkbench) and [Instagram](https://www.instagram.com/proxyworkbench/).
 
 The licences let others change, publish and sell the code under a name and an icon of their own. Such copies are not from us. [Rules for the name and the logo](https://github.com/DavidVoitenko/proxy-workbench/blob/main/TRADEMARKS.md)
 

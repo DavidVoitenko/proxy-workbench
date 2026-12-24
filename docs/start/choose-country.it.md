@@ -17,7 +17,7 @@ Alcuni siti si aprono solo per chi arriva da certi paesi. Scegline uno: l’app 
 
 ## Su un computer
 
-1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://davidvoitenko.github.io/proxy-workbench/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Apri Proxy Workbench e a sinistra scegli **Internet**. Non hai ancora l’app? [Scaricala](https://proxyworkbench.com/download.it.html) e [aprila in sicurezza](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Premi **Paese**. Sei già connesso? Premi la scheda con il nome del paese.
 3. Scrivi il paese nella tua lingua o in inglese. Puoi anche inserire le sue due lettere.
 4. Selezionalo. L’app controlla i server disponibili: può volerci fino a un minuto. Nel frattempo la connessione attuale resta attiva.

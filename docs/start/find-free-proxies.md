@@ -23,7 +23,7 @@ This works on a computer and [on an Android phone](#on-an-android-phone).
 
 ## What to do
 
-1. Open Proxy Workbench and choose **Check** on the left. No app yet? [Download it](https://davidvoitenko.github.io/proxy-workbench/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Open Proxy Workbench and choose **Check** on the left. No app yet? [Download it](https://proxyworkbench.com/download.html) and [open it safely](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Type the site that the proxies must open, or leave the field empty. Check only sites that you are allowed to check.
 3. Press **Find**. The line below counts: **Found 7 / 20**. The search takes up to three minutes.
 4. Press **Copy**. The addresses that work are now on your clipboard, one per line.

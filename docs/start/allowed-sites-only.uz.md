@@ -40,7 +40,7 @@ Siz uchun bir nechta saytdan boshqasi yopiq bo‘lsa, hech kim tashqariga chiqa 
 Kompyuterdagi dastur hozircha o‘zbek tilida mavjud emas va inglizcha ko‘rsatiladi. Shuning uchun uning tugmalari nomi bu yerda inglizcha, ma’nosi esa qavs ichida berilgan.
 
 1. Telefonda Wi-Fi va VPN’ni o‘chiring, keyin internet ulashish nuqtasini yoqing (iPhone’da **Shaxsiy ulanish nuqtasi**). Kompyuterni telefonga ulang. Endi u mobil internetdan foydalanadi.
-2. Proxy Workbench’ni ochib, chap tomondan **Internet** bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench’ni ochib, chap tomondan **Internet** bo‘limini tanlang. Ilova hali yo‘qmi? [Yuklab oling](https://proxyworkbench.com/download.uz.html) va [xavfsiz oching](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (Barcha usullar va sozlamalar), keyin **Find out why a site does not open** (Sayt nega ochilmayotganini aniqlash) tugmasini bosing.
 4. **Check whether only allowed sites open here** (Bu yerda faqat ruxsat berilgan saytlar ochilayotganini tekshiring) tugmasini bosib, javobni o‘qing.
    - **“This network has no allowed list.”** (“Bu tarmoqda ruxsat berilgan saytlar ro‘yxati yo‘q.”) [Bitta tugma](connect.md) yetarli.

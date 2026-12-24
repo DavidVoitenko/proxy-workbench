@@ -15,7 +15,7 @@ order: 17
 
 ## Un programa sin VPN, en un ordenador
 
-1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra Proxy Workbench y elija **Internet** a la izquierda. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala con seguridad](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pulse **Todas las opciones y ajustes** y después **Elegir qué sitios pasan por la conexión**.
 3. En **Programas sin VPN**, pulse **Elegir un programa** y seleccione su archivo. Se guardará al momento.
 4. ¿El programa abre otro, como un juego desde un lanzador? Añada también ese otro.

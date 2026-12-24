@@ -13,7 +13,7 @@ order: 3
 
 Así se abren los sitios bloqueados en un iPhone. No tenemos una aplicación propia para iPhone: el ordenador lo prepara todo y el iPhone escanea un código. Ambos deben estar conectados a la misma red Wi-Fi.
 
-**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://davidvoitenko.github.io/proxy-workbench/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
+**Primero, en el ordenador:** abra Proxy Workbench, elija **Internet**, pulse **Todas las opciones y ajustes** y después **Conectar un teléfono, televisor, consola o router** y **iPhone**. ¿Aún no tiene la aplicación? [Descárguela](https://proxyworkbench.com/download.es.html) y [ábrala de forma segura](../program/download-warnings.md#if-your-system-warns-about-a-download).
 
 | | Qué necesita | Funciona fuera de casa |
 | --- | --- | --- |

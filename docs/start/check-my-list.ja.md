@@ -17,7 +17,7 @@ order: 21
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の<b>取得元</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
+1. Proxy Workbench を開き、左側の<b>取得元</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。
 2. <b>すべての公開リスト</b>をオフにします。公開リストからは追加されなくなります。
 3. <b>その他の設定</b>を開きます。<b>独自リストを追加</b>の下に、プロキシを 1 行ずつ貼り付けます。`203.0.113.5:8080` や `socks5://203.0.113.5:1080` のような形式です。<b>↑ TXTファイルを選択</b>も使えます。
 4. 左側の<b>チェック</b>を選びます。

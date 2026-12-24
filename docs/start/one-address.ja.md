@@ -19,7 +19,7 @@ order: 22
 
 ## 手順
 
-1. Proxy Workbench を開き、左側の<b>ゲートウェイ</b>を選びます。アプリがまだない場合は、[ダウンロード](https://davidvoitenko.github.io/proxy-workbench/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。上部に<b>オン</b>、その下にアドレスが表示されます。通常は `127.0.0.1:8899` です。
+1. Proxy Workbench を開き、左側の<b>ゲートウェイ</b>を選びます。アプリがまだない場合は、[ダウンロード](https://proxyworkbench.com/download.ja.html)し、[安全に開く方法](../program/download-warnings.md#if-your-system-warns-about-a-download)を確認してください。上部に<b>オン</b>、その下にアドレスが表示されます。通常は `127.0.0.1:8899` です。
 2. <b>オフ</b>と表示されている場合は、横のスイッチをオンにします。
 3. アドレスの横にある<b>コピー</b>を押します。
 4. プログラムのプロキシ設定を開き、種類に<b>SOCKS5</b>または<b>HTTP</b>を選びます。通常はどちらでも使えます。

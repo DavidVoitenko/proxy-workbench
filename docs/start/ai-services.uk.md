@@ -17,7 +17,7 @@ order: 5
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://proxyworkbench.com/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, потім **Для ШІ-сервісів: ChatGPT, Claude, Gemini**.
 3. Виберіть лише потрібні сервіси й натисніть **Перевірити звідси**. Якщо всюди написано **працює**, проблема не в мережі.
 4. Натисніть **Знайти спосіб і підключитися**. Спершу застосунок спробує ваші сервери, а перед використанням чужих запитає дозволу.

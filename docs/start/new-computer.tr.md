@@ -20,7 +20,7 @@ Parolalı tek bir dosya sunucularınızı, proxy'lerinizi, ayarlarınızı ve si
 1. Eski bilgisayarda Proxy Workbench'i açıp soldan **İnternet** bölümünü seçin. **Tüm yöntemler ve ayarlar**, ardından **Başka bilgisayara taşıyın** düğmesine basın.
 2. **Dosyayı oluşturun** düğmesine basın ve parolayı bir yere yazın. Tarayıcı dosyayı İndirilenler klasörüne kaydeder.
 3. Dosyayı örneğin bir USB belleğe koyup yeni bilgisayara götürün.
-4. Yeni bilgisayarda aynı sayfayı açıp **Eski bilgisayardaki dosyayı açın** düğmesine basın. Dosyayı seçip parolayı yazın. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+4. Yeni bilgisayarda aynı sayfayı açıp **Eski bilgisayardaki dosyayı açın** düğmesine basın. Dosyayı seçip parolayı yazın. Uygulama henüz yok mu? [İndirin](https://proxyworkbench.com/download.tr.html) ve [güvenle açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 5. **Evet, her şeyi taşıyın** düğmesine, ardından **Bağlan** düğmesine basın. Dosyayı USB bellekten silin.
 
 **Taşınmayanlar.** Denetim sonuçları, barındırma şirketlerindeki erişim anahtarları, yakınlarınıza yönelik davetler, Tor ve SSH anahtarı içeren dosya. Sayfada sizde bulunanlar gösterilir.
