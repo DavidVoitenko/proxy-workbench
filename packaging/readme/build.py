@@ -374,7 +374,7 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<div align="center">\n\n<sub{latin}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
         *(t(f'intro.{name}') for name in ('what', 'vpn', 'proxies', 'check')), badges,
         ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
-        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump'), '</div>',
+        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump') + f' · [YouTube]({link("youtube")})', '</div>',
         f'> {t("intro.free")}',
         live_block,
 

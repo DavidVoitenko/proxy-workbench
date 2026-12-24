@@ -28,7 +28,7 @@ Windows, macOS, Linux et Android. Pour connecter un iPhone, il faut un ordinateu
 
 <sub>Windows et Mac peuvent vous avertir au sujet du fichier, qui n’a pas encore de signature d’éditeur : [comment le vérifier et l’ouvrir](#check-the-file).</sub>
 
-[Essayer dans le navigateur](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fr) · [Est-ce sûr ?](#know) · [Toutes les fonctions](#everything) · [Guides](#guides)
+[Essayer dans le navigateur](https://davidvoitenko.github.io/proxy-workbench/demo.html?lang=fr) · [Est-ce sûr ?](#know) · [Toutes les fonctions](#everything) · [Guides](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

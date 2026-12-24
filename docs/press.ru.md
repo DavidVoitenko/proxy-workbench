@@ -100,6 +100,7 @@ Proxy Workbench: бесплатная программа с открытым к�
 - **Уязвимости безопасности (закрыто):** [GitHub Security Advisories](https://github.com/DavidVoitenko/proxy-workbench/security/advisories/new)
 - **Рассказать, где работает у вас (4 выбора, автоматический подсчёт):** [Форма отчёта о сети](https://github.com/DavidVoitenko/proxy-workbench/issues/new?template=where-it-works.yml)
 - **Подробные заметки по сетям:** [GitHub Discussions](https://github.com/DavidVoitenko/proxy-workbench/discussions)
+- **Видео:** [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 ## Напишите о нас
 

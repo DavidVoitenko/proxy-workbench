@@ -28,7 +28,7 @@ Windows, macOS, Linux va Android. iPhone kompyuter orqali ulanadi. Hisob kerak e
 
 <sub>Windows va Mac fayl haqida ogohlantirishi mumkin; unda hali nashriyotchi imzosi yo‘q: [tekshirish va ochish usuli](#check-the-file).</sub>
 
-[Brauzerda sinab ko‘ring](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides)
+[Brauzerda sinab ko‘ring](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Xavfsizmi?](#know) · [Barcha imkoniyatlari](#everything) · [Qo‘llanmalar](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 

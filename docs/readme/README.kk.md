@@ -28,7 +28,7 @@ Windows, macOS, Linux және Android. iPhone компьютер арқылы �
 
 <sub>Windows пен Mac файлға ескерту көрсетуі мүмкін, өйткені әзірге шығарушының қолтаңбасы жоқ: [тексеріп, ашу жолы](#check-the-file).</sub>
 
-[Браузерде байқап көру](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Бұл қауіпсіз бе?](#know) · [Мүмкіндіктері](#everything) · [Нұсқаулықтар](#guides)
+[Браузерде байқап көру](https://davidvoitenko.github.io/proxy-workbench/demo.html) · [Бұл қауіпсіз бе?](#know) · [Мүмкіндіктері](#everything) · [Нұсқаулықтар](#guides) · [YouTube](https://www.youtube.com/@ProxyWorkbench)
 
 </div>
 
