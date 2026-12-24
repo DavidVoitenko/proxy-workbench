@@ -1,7 +1,3 @@
-# Trial designs of the project page
+# Pictures for the pull request about the project page
 
-Temporary. Nothing here belongs to the app.
-
-- [A](a/README.md)
-- [C](c/README.md)
-- [D](d/README.md)
+Nothing here belongs to the app.
