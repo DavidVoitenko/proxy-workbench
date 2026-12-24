@@ -32,6 +32,8 @@ The format follows Keep a Changelog and semantic versioning.
 
 - **An index of the examples.** `examples/README.md` now says what every example file and folder is for and links its guide.
 
+- **A Ruby example for the local gateway.** The other-languages client page now shows a standard-library `net/http` script.
+
 ## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
