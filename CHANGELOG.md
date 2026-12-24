@@ -30,6 +30,8 @@ The format follows Keep a Changelog and semantic versioning.
 - **“Hide my address” does not mix servers up.** When the connection changed in the very moment in which the app checked a new server, the new one could get the answer of another. Such an answer is thrown away now and the server is asked again.
 -  **A glossary for Chinese.** Added `docs/development/glossary/zh.md`.
 
+- **An index of the examples.** `examples/README.md` now says what every example file and folder is for and links its guide.
+
 ## [4.1.0] — 2026-12-24
 
 **Понятно, что происходит: какие есть страны и серверы, что проверяется сейчас и что открывается.**
