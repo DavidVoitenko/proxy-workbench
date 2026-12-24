@@ -40,7 +40,7 @@ Aplikasi [Workbench VPN](phone-android.id.md) kami memeriksa jaringan ponsel itu
 Program di komputer belum tersedia dalam bahasa Indonesia dan menampilkan bahasa Inggris. Jadi, nama tombolnya ditulis di sini dalam bahasa Inggris, dengan artinya dalam tanda kurung.
 
 1. Di ponsel, matikan Wi-Fi dan VPN apa pun, lalu aktifkan fitur berbagi internet (di iPhone, **Berbagi Internet Pribadi**). Hubungkan komputer ke fitur itu: sekarang komputer menggunakan internet seluler.
-2. Buka Proxy Workbench dan pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Buka Proxy Workbench dan pilih **Internet** di sebelah kiri. Belum punya aplikasinya? [Unduh](https://davidvoitenko.github.io/proxy-workbench/download.id.html) dan [buka dengan aman](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. Tekan **All ways and settings** (Semua cara dan setelan), lalu **Find out why a site does not open** (Cari tahu mengapa situs tidak bisa dibuka).
 4. Tekan **Check whether only allowed sites open here** (Periksa apakah hanya situs yang diizinkan yang dapat dibuka di sini) dan baca jawabannya.
    - **“This network has no allowed list.”** (“Jaringan ini tidak memakai daftar situs yang diizinkan.”) Cukup tekan [satu tombol](connect.md).

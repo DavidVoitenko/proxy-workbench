@@ -15,7 +15,7 @@ order: 17
 
 ## Одна програма без VPN на комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Натисніть **Усі способи й налаштування**, а потім **Вибрати, які сайти йдуть через підключення**.
 3. У розділі **Програми без VPN** натисніть **Виберіть програму** й виберіть її файл. Зміни збережуться відразу.
 4. Програма запускає ще одну, наприклад гру з лаунчера? Додайте і її.

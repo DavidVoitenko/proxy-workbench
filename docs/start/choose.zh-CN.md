@@ -30,7 +30,7 @@ order: 0
 - <b>指定国家：</b>[选择国家](choose-country.zh-CN.md)。
 - **这个服务器好用吗？**[检查速度和地址](check-connection.zh-CN.md)。
 - **安全吗？**[谁能看到什么](is-it-safe.zh-CN.md)。
-- <b>已检查服务器实时列表：</b>[当前可用的服务器和地图](https://davidvoitenko.github.io/proxy-workbench/servers.html)。
+- <b>已检查服务器实时列表：</b>[当前可用的服务器和地图](https://davidvoitenko.github.io/proxy-workbench/servers.zh-CN.html)。
 
 ## 2. 我需要代理，不需要 VPN
 

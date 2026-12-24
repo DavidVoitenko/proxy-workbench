@@ -11,7 +11,7 @@ order: 30
 
 [English](it-does-not-work.md)
 
-Chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
+Chap tomondan **Internet** bo‘limini tanlang va katta yozuvga qarang. Unda nima bo‘layotgani aytiladi. Chap tomonda **Internet** yo‘qmi? [Yuklab olish sahifasidan](https://davidvoitenko.github.io/proxy-workbench/download.uz.html) 4.0.0 yoki undan keyingi versiyani yuklab oling.
 
 Kompyuter dasturida hali o‘zbek tili yo‘q, u ingliz tilini ko‘rsatadi. Ushbu qo‘llanmadagi nomlar unda quyidagicha ko‘rinadi:
 

@@ -19,7 +19,7 @@ order: 14
 
 कंप्यूटर का प्रोग्राम अभी हिंदी में उपलब्ध नहीं है और अंग्रेज़ी दिखाता है। इसलिए उसके बटनों के नाम यहाँ अंग्रेज़ी में दिए हैं और अर्थ कोष्ठक में है।
 
-1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://davidvoitenko.github.io/proxy-workbench/download.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
+1. Proxy Workbench खोलें और बाईं ओर **Internet** (इंटरनेट) चुनें। ऐप अभी नहीं है? [इसे डाउनलोड करें](https://davidvoitenko.github.io/proxy-workbench/download.hi.html) और [सुरक्षित रूप से खोलें](../program/download-warnings.md#if-your-system-warns-about-a-download)।
 2. **Country** (देश) दबाएँ। पहले से कनेक्ट हैं? देश के नाम वाला कार्ड दबाएँ।
 3. देश का नाम अंग्रेज़ी में लिखें। उसके दो अक्षर भी काफ़ी हैं।
 4. देश चुनें। ऐप वहाँ के सर्वर जाँचेगा, इसमें एक मिनट तक लग सकता है। तब तक आपका मौजूदा कनेक्शन चालू रहेगा।

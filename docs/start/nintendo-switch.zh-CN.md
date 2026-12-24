@@ -30,7 +30,7 @@ Nintendo Switch 和 Switch 2 不能安装 VPN 应用，但网络设置支持手�
 
 ## 使用电脑
 
-1. 在电脑上打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
+1. 在电脑上打开 Proxy Workbench，在左侧选择 **互联网**。还没有安装应用？请先[下载](https://davidvoitenko.github.io/proxy-workbench/download.zh-CN.html)，再[按说明安全地打开它](../program/download-warnings.md#if-your-system-warns-about-a-download)。点击 **连接**。
 2. 点击 **所有方式与设置 → 连接手机、电视、游戏机或路由器**，再点击 **电视和游戏机**、**游戏机，或可设置代理的电视**，然后点击 **显示地址和端口**。该页面会显示 **地址** 和 **端口**（端口通常为 `8888`、`8080` 或 `3128`）。在没有密码的公共 Wi-Fi 上，应用会先询问，因为其他人也在使用该网络。
 3. 在 Switch 或 Switch 2 的**代理设置**中输入该地址和端口，将**自动验证**保持为**关闭**，然后选择**保存**，再选择 **确定**。
 4. 在主机上运行连接测试。在电脑上点击 **是，允许**，然后再次运行连接测试。

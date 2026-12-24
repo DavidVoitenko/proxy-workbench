@@ -17,7 +17,7 @@ order: 15
 
 ## На комп’ютері
 
-1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download). Натисніть **Підключити**.
+1. Відкрийте Proxy Workbench і ліворуч виберіть **Інтернет**. Ще не маєте застосунку? [Завантажте його](https://davidvoitenko.github.io/proxy-workbench/download.uk.html) і [відкрийте безпечно](../program/download-warnings.md#if-your-system-warns-about-a-download). Натисніть **Підключити**.
 2. Натисніть **Швидкість і чистота**. Три картки заповняться одна за одною, зазвичай за пів хвилини.
 3. У картці поганий результат? Натисніть у ній **Інший сервер**. Застосунок перейде до наступного й перевірить знову.
 

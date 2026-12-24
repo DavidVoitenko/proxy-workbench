@@ -30,7 +30,7 @@ layout: base
       {% include link.html path="download" %}{% assign get = url %}
       {%- assign sd = site.data.servers[lang] | default: site.data.servers.en -%}
       {%- assign star_text = sd.btn_star | default: site.data.servers.en.btn_star -%}
-      <p class="actions"><a class="button" id="hero-download" href="{{ get }}"><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a> <a class="button quiet site-star-btn" href="{{ site.repo_url }}"><svg class="site-star-ico" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span>{{ star_text }}</span></a></p>
+      {% include link.html path=t.download.iphone.setup_path %}<p class="actions"><a class="button" id="hero-download" href="{{ get }}" data-iphone="{{ url }}" data-iphone-text="{{ t.download.iphone.setup | escape }}"><span>{{ t.nav.download }}</span></a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.try }}</a> <a class="button quiet site-star-btn" href="{{ site.repo_url }}"><svg class="site-star-ico" width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg><span>{{ star_text }}</span></a></p>
       <ul class="systems" id="install" aria-label="{{ t.nav.download }}">
         {%- for system in systems %}
         <li><a href="{{ get }}#{{ system }}">{{ t.download[system].heading }}</a></li>
@@ -38,6 +38,9 @@ layout: base
       </ul>
     </div>
     <p class="site-wrap why">{% include line.html key="intro.free" %}</p>
+    {%- comment -%}The start of the notice on the download page, whatever sign ends a sentence in this language. In ja and ko the warning is in the second sentence.{%- endcomment -%}
+    {%- assign unsigned = t.download.notice | remove: "**" | replace: "{version}", version | replace: ". ", ".|" | replace: "。", "。|" | replace: "।", "।|" | replace: "။", "။|" | replace: "۔", "۔|" | split: "|" %}
+    <p class="site-wrap why" id="hero-unsigned">{{ unsigned[0] }}{% if lang == "ja" or lang == "ko" %} {{ unsigned[1] }}{% endif %} <a href="{{ get }}#check">{{ t.download.notice_link }}</a></p>
     {%- assign hero_light = "/assets/screenshots/readme/connected-light.webp" -%}
     {%- assign hero_dark = "/assets/screenshots/readme/connected-dark.webp" -%}
     {%- assign hero_phone = "/assets/screenshots/readme/android-on.webp" -%}
@@ -61,12 +64,18 @@ layout: base
       : /Linux|X11/.test(a) ? 'linux' : '';
     const btn = document.getElementById('hero-download');
     const link = id && document.querySelector(`.systems a[href$="#${id}"]`);
+    if (id && id !== 'windows' && id !== 'mac') document.getElementById('hero-unsigned')?.remove();
     if (!btn || !link) return;
+    link.closest('li')?.classList.add('is-here');
+    if (id === 'iphone') {                      // There is no app of ours to download, but there are three ways.
+      btn.href = btn.dataset.iphone;
+      btn.textContent = btn.dataset.iphoneText;
+      return;
+    }
     btn.href = link.href;
     const small = document.createElement('small');
     small.textContent = link.textContent;
     btn.append(' ', small);
-    link.closest('li')?.classList.add('is-here');
   })();</script>
 
   <div class="site-wrap" id="workflow">

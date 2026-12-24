@@ -19,7 +19,7 @@ Xbox Series X|S ve Xbox One'ın ağ menüsünde proxy ayarı yoktur. Ayarlar →
 
 ## Windows bilgisayarda mobil erişim noktası
 
-1. Windows'ta Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlanın**'a basın.
+1. Windows'ta Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlanın**'a basın.
 2. **Tüm yöntemler ve ayarlar** bölümünü açıp **Tüm bilgisayar**'ı etkinleştirin. Windows izin istediğinde **Evet**'e basın ve **Tüm tarayıcılar ve uygulamalar** görünene kadar bekleyin. [VPN'den geçecekleri seçin](whole-computer.tr.md).
 3. Windows'ta Ayarlar → Ağ ve internet → Mobil etkin nokta bölümünü açın. Paylaşacağınız internet bağlantısını seçin, Wi-Fi'yi belirleyin, ağ adını ve parolasını not edin, ardından Mobil etkin noktayı açın.
 4. Xbox'ta Xbox düğmesine basın, Profil ve sistem → Ayarlar → Genel → Ağ ayarları bölümünü açın ve Windows'un Wi-Fi ağına bağlanın.

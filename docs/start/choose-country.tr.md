@@ -17,7 +17,7 @@ Bazı siteler yalnızca belirli ülkelerden gelen ziyaretçilere açılır. Bir 
 
 ## Bilgisayarda
 
-1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. **Ülke**'ye basın. Zaten bağlıysanız ülke adının yazdığı karta basın.
 3. Ülke adını kendi dilinizde ya da İngilizce yazın. İki harfli kısaltması da yeterlidir.
 4. Ülkeyi seçin. Uygulama oradaki sunucuları kontrol eder; bu işlem bir dakikaya kadar sürebilir. O sırada mevcut bağlantınız kesilmez.

@@ -15,7 +15,7 @@ Um jogo ou aplicativo de banco não funciona com a VPN? Deixe-o acessar a intern
 
 ## Um programa fora da VPN, no computador
 
-1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. Abra o Proxy Workbench e escolha **Internet** à esquerda. Ainda não tem o aplicativo? [Baixe-o](https://davidvoitenko.github.io/proxy-workbench/download.pt.html) e [abra-o com segurança](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. Pressione **Todos os métodos e ajustes** e depois **Escolher quais sites usam a conexão**.
 3. Em **Apps sem VPN**, pressione **Escolher um aplicativo** e escolha o arquivo dele. A alteração é salva na hora.
 4. O programa abre outro, como um jogo aberto por um inicializador? Adicione esse outro também.

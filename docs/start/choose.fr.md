@@ -30,7 +30,7 @@ Choisissez la phrase qui vous ressemble. Chaque guide explique les étapes en qu
 - **Un pays précis :** [choisir un pays](choose-country.fr.md).
 - **Ce serveur est-il correct ?** [Vérifier sa vitesse et son adresse](check-connection.fr.md).
 - **Est-ce sûr ?** [Qui voit quoi](is-it-safe.fr.md).
-- **Liste des serveurs vérifiés en direct :** [serveurs actifs maintenant et carte](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+- **Liste des serveurs vérifiés en direct :** [serveurs actifs maintenant et carte](https://davidvoitenko.github.io/proxy-workbench/servers.fr.html).
 
 ## 2. Il me faut des proxys, pas un VPN
 

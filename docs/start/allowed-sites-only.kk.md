@@ -40,7 +40,7 @@ order: 10
 Компьютердегі бағдарлама әзірге қазақ тілінде жоқ, сондықтан ағылшынша көрсетіледі. Сол себепті оның батырмаларының атаулары мұнда ағылшынша, мағынасы жақша ішінде берілген.
 
 1. Телефонда Wi-Fi мен VPN-ді өшіріп, интернетті бөлісуді қосыңыз (iPhone-да **Жеке кіру нүктесі**). Компьютерді телефонға қосыңыз. Енді ол мобильді интернетті пайдаланады.
-2. Proxy Workbench қолданбасын ашып, сол жақтан **Internet** (Интернет) бөлімін таңдаңыз. Қолданба әлі жоқ па? [Жүктеп алыңыз](https://davidvoitenko.github.io/proxy-workbench/download.html) және [қауіпсіз ашыңыз](../program/download-warnings.md#if-your-system-warns-about-a-download).
+2. Proxy Workbench қолданбасын ашып, сол жақтан **Internet** (Интернет) бөлімін таңдаңыз. Қолданба әлі жоқ па? [Жүктеп алыңыз](https://davidvoitenko.github.io/proxy-workbench/download.kk.html) және [қауіпсіз ашыңыз](../program/download-warnings.md#if-your-system-warns-about-a-download).
 3. **All ways and settings** (Барлық тәсілдер мен баптаулар), содан кейін **Find out why a site does not open** (Сайт неге ашылмайтынын анықтау) түймесін басыңыз.
 4. **Check whether only allowed sites open here** (Мұнда тек рұқсат етілген сайттар ашылатынын тексеру) түймесін басып, жауапты оқыңыз.
    - **“This network has no allowed list.”** («Бұл желіде рұқсат етілген сайттар тізімі жоқ») [Бір түймені басу](connect.md) жеткілікті.

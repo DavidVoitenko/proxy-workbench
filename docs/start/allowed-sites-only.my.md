@@ -40,7 +40,7 @@ order: 10
 ကွန်ပျူတာပရိုဂရမ်ကို မြန်မာဘာသာဖြင့် မရရှိသေးသဖြင့် အင်္ဂလိပ်လို ပြသထားသည်။ ထို့ကြောင့် ၎င်း၏ခလုတ်အမည်များကို ဤနေရာတွင် အင်္ဂလိပ်လိုရေးပြီး အဓိပ္ပာယ်ကို ကွင်းအတွင်း ထည့်ထားသည်။
 
 1. ဖုန်းတွင် Wi-Fi နဲ့ VPN တစ်ခုခုကို ပိတ်ပြီး ဟော့စပေါ့ကို ဖွင့်ပါ (iPhone တွင် **ကိုယ်ပိုင် ဟော့စပေါ့**)။ ကွန်ပျူတာကို ဖုန်းဟော့စပေါ့နှင့် ချိတ်ပါ။ ယခု ကွန်ပျူတာက မိုဘိုင်းအင်တာနက်ကို သုံးနေမည်။
-2. Proxy Workbench ကိုဖွင့်ပြီး ဘယ်ဘက်ရှိ **Internet** (အင်တာနက်) ကို ရွေးပါ။ အက်ပ် မရှိသေးဘူးလား။ [ဒေါင်းလုဒ်လုပ်ပါ](https://davidvoitenko.github.io/proxy-workbench/download.html)၊ ထို့နောက် [ဘေးကင်းစွာ ဖွင့်ပါ](../program/download-warnings.md#if-your-system-warns-about-a-download)။
+2. Proxy Workbench ကိုဖွင့်ပြီး ဘယ်ဘက်ရှိ **Internet** (အင်တာနက်) ကို ရွေးပါ။ အက်ပ် မရှိသေးဘူးလား။ [ဒေါင်းလုဒ်လုပ်ပါ](https://davidvoitenko.github.io/proxy-workbench/download.my.html)၊ ထို့နောက် [ဘေးကင်းစွာ ဖွင့်ပါ](../program/download-warnings.md#if-your-system-warns-about-a-download)။
 3. **All ways and settings** (နည်းလမ်းများနှင့် ဆက်တင်များအားလုံး) ကိုနှိပ်ပြီး **Find out why a site does not open** (ဝဘ်ဆိုက်တစ်ခု ဘာကြောင့် မဖွင့်သလဲ သိရန်) ကိုနှိပ်ပါ။
 4. **Check whether only allowed sites open here** (ဤနေရာတွင် ခွင့်ပြုထားသော ဝဘ်ဆိုက်များသာ ဖွင့်နိုင်သလား စစ်ဆေးရန်) ကိုနှိပ်ပြီး အဖြေကိုဖတ်ပါ။
    - **“This network has no allowed list.”** (“ဤကွန်ရက်တွင် ခွင့်ပြုထားသောစာရင်း မရှိပါ။”) [ခလုတ်တစ်ခု](connect.md) ကိုနှိပ်ရုံဖြင့် ရပါသည်။

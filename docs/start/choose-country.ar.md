@@ -19,7 +19,7 @@ order: 14
 
 البرنامج على الكمبيوتر غير متاح باللغة العربية بعد، ويعرض الإنجليزية. لذلك ترد أسماء أزراره هنا بالإنجليزية، ومعناها بين قوسين.
 
-1. افتح Proxy Workbench واختر **Internet** (الإنترنت) على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://davidvoitenko.github.io/proxy-workbench/download.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
+1. افتح Proxy Workbench واختر **Internet** (الإنترنت) على اليسار. هل التطبيق غير مثبت بعد؟ [نزّله](https://davidvoitenko.github.io/proxy-workbench/download.ar.html) و[افتحه بأمان](../program/download-warnings.md#if-your-system-warns-about-a-download).
 2. اضغط **Country** (البلد). هل أنت متصل بالفعل؟ اضغط البطاقة التي تحمل اسم البلد.
 3. اكتب اسم البلد بالإنجليزية. ويكفي أيضًا إدخال حرفيه.
 4. اضغط عليه. سيفحص التطبيق الخوادم هناك، وقد يستغرق ذلك دقيقة. سيظل اتصالك الحالي قائمًا حتى ذلك الحين.

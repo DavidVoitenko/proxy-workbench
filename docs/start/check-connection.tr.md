@@ -17,7 +17,7 @@ Bağlandınız ve sunucunun iyi çalışıp çalışmadığını mı merak ediyo
 
 ## Bilgisayarda
 
-1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
+1. Proxy Workbench'i açın ve soldan **İnternet**'i seçin. Uygulama henüz yok mu? [İndirin](https://davidvoitenko.github.io/proxy-workbench/download.tr.html) ve [güvenli biçimde açın](../program/download-warnings.md#if-your-system-warns-about-a-download). **Bağlan**'a basın.
 2. **Hız ve adres temizliği**'e basın. Üç kart sırayla dolar. Genellikle yarım dakikadan kısa sürer.
 3. Bir karttaki sonuç kötü mü? O kartta **Başka sunucu**'ya basın. Uygulama sıradaki sunucuya geçip yeniden kontrol eder.
 

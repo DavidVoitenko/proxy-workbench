@@ -30,7 +30,7 @@ order: 0
 - **Певна країна:** [обрати країну](choose-country.uk.md).
 - **Чи добрий цей сервер?** [Перевірити швидкість і адресу](check-connection.uk.md).
 - **Чи це безпечно?** [Хто що бачить](is-it-safe.uk.md).
-- **Актуальний список перевірених серверів:** [сервери, які працюють зараз, і мапа](https://davidvoitenko.github.io/proxy-workbench/servers.html).
+- **Актуальний список перевірених серверів:** [сервери, які працюють зараз, і мапа](https://davidvoitenko.github.io/proxy-workbench/servers.uk.html).
 
 ## 2. Мені потрібні проксі, а не VPN
 
