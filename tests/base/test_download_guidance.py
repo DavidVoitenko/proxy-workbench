@@ -47,10 +47,12 @@ class DownloadGuidance(unittest.TestCase):
         for lang, name in [('en', 'README.md'), ('ru', 'docs/readme/README.ru.md')]:
             with self.subTest(lang=lang):
                 text = (ROOT / name).read_text(encoding='utf-8')
-                # The five buttons on the first screen lead straight to the files. The line under them leads to the check.
+                # The buttons on the first screen lead straight to the files. The line under them leads to the check.
                 buttons, line, rest = text.partition('](#check-the-file)')
                 self.assertTrue(line)
-                self.assertLess(len(buttons) - buttons.rindex('/proxy-workbench/releases'), 700)
+                # Counted as the reader sees it: a button is a picture for each theme and width, which takes much markup.
+                between = re.sub(r'<[^>]*>', '', '<a href="' + buttons[buttons.rindex('/proxy-workbench/releases'):])
+                self.assertLess(len(between), 300)
                 self.assertNotIn('\n## ', buttons)
                 self.check_guidance(rest, [lang])
         guide = (ROOT / 'docs' / 'program/download-warnings.md').read_text(encoding='utf-8')

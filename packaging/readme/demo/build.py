@@ -39,6 +39,7 @@ NOTE = {
     'zh': '这是演示：没有真实连接，数据均为虚构。',
 }
 RELEASES = 'https://github.com/DavidVoitenko/proxy-workbench/releases/latest'
+NOTICES = 'https://github.com/DavidVoitenko/proxy-workbench/blob/main/THIRD_PARTY_NOTICES.md'
 ENTRY = re.compile(r"""^\s+(['"])([\w.-]+)\1:\s""")
 #: The first layer of a style wins with !important, so this one stands before the style of the app.
 FIRST = '''@layer demo {
@@ -108,6 +109,9 @@ def collect(app):
     policy = re.sub(r"connect-src [^;]+", "connect-src 'none'", gui_http._GUI_CSP).replace("frame-ancestors 'none'; ", '')
     page = re.sub(r'\s*<script\b[^>]*></script>', '', page)
     page = re.sub(r'<link rel="stylesheet"[^>]*>', '<link rel="stylesheet" href="demo.css">', page)
+    # The app writes this page itself. The website has no such file, the repository has the same texts.
+    assert page.count('href="/licences.txt"') == 1
+    page = page.replace('href="/licences.txt"', f'href="{NOTICES}"')
     page = re.sub(r'<title>.*?</title>', '<title>Demo · Proxy Workbench</title>', page, count=1)
     page = page.replace('</head>', f'<meta http-equiv="Content-Security-Policy" content="{policy}">\n'
                         '<meta name="referrer" content="no-referrer">\n<script src="demo.js" defer></script>\n</head>', 1)

@@ -17,11 +17,11 @@
   const LON_MIN = -170;
   const LON_MAX = 180;
   const LAT_MAX = 74;
-  const LAT_MIN = -56;
+  const LAT_MIN = -50;
   const VIEW_W = 1000;
-  const VIEW_H = 480;
-  const PAD_X = 24;
-  const PAD_Y = 20;
+  const VIEW_H = 440;
+  const PAD_X = 14;
+  const PAD_Y = 14;
 
   // 96x44 equirectangular world land-mask bitmap (generated offline from continent/island polygons).
   const LAND_ROWS = [
@@ -383,7 +383,10 @@
     countriesSection: document.getElementById('countries-section'),
     search: document.getElementById('country-search'),
     sort: document.getElementById('country-sort'),
+    sortWrap: document.querySelector('.live-sort-wrap'),
+    sortKeys: document.querySelector('.live-sort-keys'),
     clearFilter: document.getElementById('clear-country-filter'),
+    mapFrame: document.querySelector('.live-map-frame'),
     found: document.getElementById('country-found'),
     rows: document.getElementById('country-rows'),
     empty: document.getElementById('country-empty'),
@@ -411,7 +414,15 @@
     return row.servers > 0 ? row.servers : row.proxies * 0.4;
   }
 
-  function showTip(row, markerX, markerY) {
+  const setDrum = (node, value) => {
+    if (!node) return;
+    if (typeof globalThis.roll === 'function') globalThis.roll(node, value);
+    else node.textContent = fmtNum(value);
+  };
+
+  let mapCentered = false;
+
+  function showTip(row, markerX, markerY, pinned = false) {
     const tip = els.mapTip;
     if (!tip) return;
     tip.textContent = '';
@@ -431,17 +442,20 @@
     if (row.servers === 0 && row.proxies === 0) {
       tip.append(el('span', null, T.map_tip_none || 'none'));
     }
+    tip.classList.toggle('is-pinned', pinned);
     tip.hidden = false;
 
-    if (window.matchMedia('(max-width: 30rem)').matches) {
+    if (window.matchMedia('(max-width: 48rem)').matches || pinned) {
       tip.style.left = '';
+      tip.style.right = '';
       tip.style.top = '';
+      tip.style.bottom = '';
       return;
     }
     const leftPct = (markerX / VIEW_W) * 100;
     const topPct = (markerY / VIEW_H) * 100;
-    const placeRight = leftPct > 68;
-    const placeAbove = topPct > 65;
+    const placeRight = leftPct > 66;
+    const placeAbove = topPct > 62;
     tip.style.left = placeRight ? 'auto' : `calc(${leftPct.toFixed(1)}% + 14px)`;
     tip.style.right = placeRight ? `calc(${(100 - leftPct).toFixed(1)}% + 14px)` : 'auto';
     tip.style.top = placeAbove ? 'auto' : `calc(${topPct.toFixed(1)}% + 12px)`;
@@ -449,13 +463,105 @@
   }
 
   function hideTip() {
-    if (els.mapTip) els.mapTip.hidden = true;
+    if (!els.mapTip) return;
+    els.mapTip.hidden = true;
+    els.mapTip.classList.remove('is-pinned');
   }
+
+  function syncSelectedTip() {
+    if (!state.selectedCountry) {
+      hideTip();
+      return;
+    }
+    const row = state.rows.find(r => r.code === state.selectedCountry);
+    const coord = row && COORDS[row.code];
+    if (!row || !coord) {
+      hideTip();
+      return;
+    }
+    const [x, y] = project(coord[0], coord[1]);
+    showTip(row, x, y, true);
+  }
+
+  function buildMapDefs() {
+    const defs = svgEl('defs');
+    const makeRadial = (id, cx, cy, r, stops) => {
+      const grad = svgEl('radialGradient', { id, cx, cy, r });
+      for (const [offset, color, opacity] of stops) {
+        const attrs = { offset, 'stop-color': color };
+        if (opacity !== undefined) attrs['stop-opacity'] = opacity;
+        grad.append(svgEl('stop', attrs));
+      }
+      return grad;
+    };
+    defs.append(
+      makeRadial('map-lamp-off', '36%', '30%', '68%', [
+        ['0%', 'var(--map-off-hi)'],
+        ['52%', 'var(--map-off-mid)'],
+        ['100%', 'var(--map-off-lo)'],
+      ]),
+      makeRadial('map-lamp-near', '38%', '32%', '68%', [
+        ['0%', '#628577'],
+        ['52%', '#284037'],
+        ['100%', '#182420'],
+      ]),
+      makeRadial('map-lamp-on', '38%', '32%', '68%', [
+        ['0%', '#eafff4'],
+        ['36%', '#2ec98e'],
+        ['76%', '#0a764f'],
+        ['100%', '#05442e'],
+      ]),
+      makeRadial('map-lamp-amber', '38%', '32%', '68%', [
+        ['0%', '#fff8e6'],
+        ['38%', '#f1b44c'],
+        ['78%', '#ad6708'],
+        ['100%', '#6b3e03'],
+      ]),
+      makeRadial('map-glow-green', '50%', '50%', '50%', [
+        ['0%', '#28c98a', '0.5'],
+        ['45%', '#1ca873', '0.18'],
+        ['100%', '#1ca873', '0'],
+      ]),
+      makeRadial('map-glow-amber', '50%', '50%', '50%', [
+        ['0%', '#f4bc58', '0.65'],
+        ['45%', '#e09822', '0.2'],
+        ['100%', '#e09822', '0'],
+      ]),
+    );
+    return defs;
+  }
+
+  // One stop of the Tab key for the whole map. The arrows lead from country to country.
+  const STEPS = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+  let mapCode = '';
+  const mapPlace = active => active.some(item => item.row.code === mapCode) ? mapCode
+    : active.reduce((best, item) => !best || item.value > best.value ? item : best, null)?.row.code;
+  const goOnMap = (from, [stepX, stepY]) => {
+    let next = null, least = Infinity;
+    for (const item of els.map.querySelectorAll('.map-marker')) {
+      const x = item.dataset.x - from.dataset.x, y = item.dataset.y - from.dataset.y, along = x * stepX + y * stepY, aside = Math.abs(x * stepY) + Math.abs(y * stepX);
+      if (along > 0 && along + aside * 2.2 < least) { least = along + aside * 2.2; next = item; }
+    }
+    if (!next) return;
+    from.setAttribute('tabindex', '-1');
+    next.setAttribute('tabindex', '0');
+    mapCode = next.dataset.code;
+    next.focus({ preventScroll: true });
+  };
+  const clearCountry = code => {
+    state.selectedCountry = '';
+    if (els.clearFilter) els.clearFilter.hidden = true;
+    renderMap();
+    renderTable();
+    syncSelectedTip();
+    els.map.querySelector(`.map-marker[data-code="${code}"]`)?.focus({ preventScroll: true });
+  };
 
   function renderMap() {
     const svg = els.map;
     if (!svg) return;
     while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.append(buildMapDefs());
 
     const active = state.rows
       .map(row => ({ row, value: metricFor(row), coord: COORDS[row.code] }))
@@ -482,32 +588,46 @@
           const dx = x - activePts[k].x;
           const dy = y - activePts[k].y;
           const distSq = dx * dx + dy * dy;
-          if (distSq < 1100) {
-            const strength = (1 - distSq / 1100) * activePts[k].t;
+          if (distSq < 900) {
+            const strength = (1 - distSq / 900) * activePts[k].t;
             if (strength > near) near = strength;
           }
         }
+        const isNear = near > 0.28;
         const dot = svgEl('circle', {
           cx: x.toFixed(1),
           cy: y.toFixed(1),
-          r: near > 0.25 ? '2.5' : '2.1',
-          class: near > 0.2 ? 'map-dot-near' : 'map-dot-land',
+          r: isNear ? '2.65' : '2.45',
+          fill: isNear ? 'url(#map-lamp-near)' : 'url(#map-lamp-off)',
+          class: isNear ? 'map-dot-near' : 'map-dot-land',
         });
-        if (near > 0.2) dot.setAttribute('opacity', (0.22 + near * 0.34).toFixed(2));
         landGroup.append(dot);
       }
     }
     svg.append(landGroup);
 
+    const glowGroup = svgEl('g', { 'aria-hidden': 'true' });
     const markerGroup = svgEl('g');
     const ordered = [...active].sort((a, b) => a.value - b.value);
     for (const item of ordered) {
       const { row, value, coord } = item;
       const [x, y] = project(coord[0], coord[1]);
       const t = Math.log1p(value) / Math.log1p(maxVal);
-      const coreR = 2.6 + t * 3.8;
-      const haloR = coreR * (1.5 + t * 0.65);
+      const coreR = 3.1 + t * 3.7;
       const isSelected = state.selectedCountry === row.code;
+
+      if (t > 0.22 || isSelected) {
+        const glow = svgEl('circle', {
+          cx: x.toFixed(1),
+          cy: y.toFixed(1),
+          r: (coreR * (2.3 + t * 1.4)).toFixed(1),
+          fill: isSelected ? 'url(#map-glow-amber)' : 'url(#map-glow-green)',
+          class: 'map-dot-halo',
+          opacity: isSelected ? '0.85' : (0.22 + t * 0.55).toFixed(2),
+        });
+        glowGroup.append(glow);
+      }
+
       const ariaParts = [`${row.name}:`];
       if (row.servers > 0) ariaParts.push(fmt(T.map_tip_servers || '{n} VPN servers', { n: fmtNum(row.servers) }));
       if (row.proxies > 0) ariaParts.push(fmt(T.map_tip_proxies || '{n} proxies', { n: fmtNum(row.proxies) }));
@@ -515,63 +635,78 @@
 
       const g = svgEl('g', {
         class: `map-marker${isSelected ? ' is-selected' : ''}${t > 0.78 ? ' is-top' : ''}`,
-        tabindex: '0',
+        tabindex: row.code === mapPlace(active) ? '0' : '-1',
         role: 'button',
+        'data-x': x.toFixed(1),
+        'data-y': y.toFixed(1),
         'aria-label': ariaParts.join(' '),
         'aria-pressed': isSelected ? 'true' : 'false',
         'data-code': row.code,
       });
 
-      const haloOuter = svgEl('circle', {
+      const socket = svgEl('circle', {
         cx: x.toFixed(1),
         cy: y.toFixed(1),
-        r: (haloR * 1.25).toFixed(1),
-        class: 'map-dot-halo map-dot-pulse',
-        opacity: (0.05 + t * 0.1).toFixed(2),
-      });
-      const haloInner = svgEl('circle', {
-        cx: x.toFixed(1),
-        cy: y.toFixed(1),
-        r: haloR.toFixed(1),
-        class: 'map-dot-halo',
-        opacity: (0.12 + t * 0.18).toFixed(2),
+        r: (coreR + 0.9).toFixed(1),
+        class: 'map-dot-socket',
       });
       const core = svgEl('circle', {
         cx: x.toFixed(1),
         cy: y.toFixed(1),
         r: coreR.toFixed(1),
+        fill: isSelected ? 'url(#map-lamp-amber)' : 'url(#map-lamp-on)',
         class: 'map-dot-core',
-        opacity: (0.52 + t * 0.48).toFixed(2),
+        opacity: isSelected ? '1' : (0.78 + t * 0.22).toFixed(2),
       });
       const hit = svgEl('circle', {
         cx: x.toFixed(1),
         cy: y.toFixed(1),
-        r: Math.max(11, haloR).toFixed(1),
+        r: Math.max(12, coreR * 2).toFixed(1),
         fill: 'transparent',
       });
-      g.append(haloOuter, haloInner, core, hit);
+      g.append(socket, core, hit);
 
-      const select = () => {
+      const select = restoreFocus => {
         state.selectedCountry = state.selectedCountry === row.code ? '' : row.code;
+        mapCode = row.code;
         if (els.clearFilter) els.clearFilter.hidden = !state.selectedCountry;
         renderMap();
         renderTable();
+        syncSelectedTip();
+        if (restoreFocus) {
+          const next = svg.querySelector(`.map-marker[data-code="${row.code}"]`);
+          if (next) next.focus({ preventScroll: true });
+        }
       };
-      g.addEventListener('mouseenter', () => showTip(row, x, y));
-      g.addEventListener('mouseleave', hideTip);
-      g.addEventListener('focus', () => showTip(row, x, y));
-      g.addEventListener('blur', hideTip);
-      g.addEventListener('click', select);
+      g.addEventListener('mouseenter', () => showTip(row, x, y, isSelected));
+      g.addEventListener('mouseleave', syncSelectedTip);
+      g.addEventListener('focus', () => showTip(row, x, y, isSelected));
+      g.addEventListener('blur', syncSelectedTip);
+      g.addEventListener('click', () => select(false));
       g.addEventListener('keydown', ev => {
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
-          select();
+          select(true);
+        } else if (ev.key === 'Escape' && state.selectedCountry) {
+          clearCountry(row.code);
+        } else if (STEPS[ev.key]) {
+          ev.preventDefault();
+          goOnMap(g, STEPS[ev.key]);
         }
       });
 
       markerGroup.append(g);
     }
-    svg.append(markerGroup);
+    svg.append(glowGroup, markerGroup);
+
+    if (!mapCentered && els.mapFrame && window.matchMedia('(max-width: 48rem)').matches) {
+      mapCentered = true;
+      requestAnimationFrame(() => {
+        if (els.mapFrame.scrollWidth > els.mapFrame.clientWidth) {
+          els.mapFrame.scrollLeft = Math.round((els.mapFrame.scrollWidth - els.mapFrame.clientWidth) * 0.44);
+        }
+      });
+    }
   }
 
   function filteredRows() {
@@ -625,9 +760,10 @@
       if (row.servers > 0) {
         const barWrap = el('span', { class: 'live-bar-wrap' });
         const bar = el('span', { class: 'live-bar', 'aria-hidden': 'true' });
-        const fill = el('i');
-        fill.style.width = `${Math.max(8, Math.round((row.servers / state.maxServers) * 100))}%`;
-        bar.append(fill);
+        const lit = Math.max(1, Math.min(5, Math.ceil((row.servers / state.maxServers) * 5)));
+        for (let i = 0; i < 5; i += 1) {
+          bar.append(el('i', { class: `live-meter-lamp${i < lit ? ' is-on' : ''}` }));
+        }
         barWrap.append(bar, document.createTextNode(fmtNum(row.servers)));
         tdServers.append(barWrap);
       } else {
@@ -678,8 +814,8 @@
         for (const other of document.querySelectorAll('.live-layer-group .live-chip')) {
           other.setAttribute('aria-pressed', other === chip ? 'true' : 'false');
         }
-        hideTip();
         renderMap();
+        syncSelectedTip();
       });
     }
     if (els.search) {
@@ -687,13 +823,33 @@
         state.selectedCountry = '';
         if (els.clearFilter) els.clearFilter.hidden = true;
         state.search = els.search.value;
+        hideTip();
         renderMap();
         renderTable();
       });
     }
+    const sortButtons = els.sortKeys ? [...els.sortKeys.querySelectorAll('[data-sort]')] : [];
+    const syncSortButtons = value => {
+      for (const btn of sortButtons) {
+        btn.setAttribute('aria-pressed', btn.dataset.sort === value ? 'true' : 'false');
+      }
+    };
+    if (sortButtons.length) {
+      els.sortKeys.hidden = false;
+      if (els.sortWrap) els.sortWrap.hidden = true;
+      for (const btn of sortButtons) {
+        btn.addEventListener('click', () => {
+          state.sort = btn.dataset.sort || 'servers';
+          if (els.sort) els.sort.value = state.sort;
+          syncSortButtons(state.sort);
+          renderTable();
+        });
+      }
+    }
     if (els.sort) {
       els.sort.addEventListener('change', () => {
         state.sort = els.sort.value;
+        syncSortButtons(state.sort);
         renderTable();
       });
     }
@@ -703,6 +859,7 @@
         state.search = '';
         if (els.search) els.search.value = '';
         els.clearFilter.hidden = true;
+        hideTip();
         renderMap();
         renderTable();
       });
@@ -711,6 +868,11 @@
 
   const shortDateFormatter = (() => {
     try { return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch { return null; }
+  })();
+
+  // A history of one or two days needs the time too, or two marks would have the same date.
+  const shortTimeFormatter = (() => {
+    try { return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }); } catch { return null; }
   })();
 
   const formatShortDate = ts => {
@@ -725,7 +887,7 @@
   function buildChartSvg({ id, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
     const w = 360;
     const h = 156;
-    const padL = 40;
+    const padL = 44;
     const padR = 14;
     const padT = 14;
     const padB = 26;
@@ -739,6 +901,7 @@
       role: 'img',
       'aria-label': ariaLabel,
       preserveAspectRatio: 'xMidYMid meet',
+      'data-chart': id,
     });
 
     const values = points.map(p => p.v);
@@ -763,41 +926,51 @@
     };
     const yOf = v => baseY - ((v - yMin) / (yMax - yMin)) * plotH;
 
-    const gradId = `chart-grad-${id}`;
-    const defs = svgEl('defs');
-    const grad = svgEl('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
-    grad.append(
-      svgEl('stop', { offset: '0%', class: 'chart-stop-top' }),
-      svgEl('stop', { offset: '100%', class: 'chart-stop-bot' }),
-    );
-    defs.append(grad);
-    svg.append(defs);
+    svg.append(svgEl('rect', {
+      x: padL,
+      y: padT,
+      width: plotW,
+      height: plotH,
+      class: 'chart-frame',
+    }));
 
-    const gridTicks = [yMin, Math.round((yMin + yMax) / 2), yMax];
-    for (const val of gridTicks) {
+    for (let i = 1; i < 6; i += 1) {
+      const gx = padL + (plotW * i) / 6;
+      svg.append(svgEl('line', {
+        x1: gx.toFixed(1),
+        y1: padT,
+        x2: gx.toFixed(1),
+        y2: baseY,
+        class: 'chart-grid',
+      }));
+    }
+
+    for (let i = 0; i <= 4; i += 1) {
+      const val = yMin + ((yMax - yMin) * i) / 4;
       const y = yOf(val);
+      const isMajor = i === 0 || i === 2 || i === 4;
       svg.append(svgEl('line', {
         x1: padL,
         y1: y.toFixed(1),
         x2: padL + plotW,
         y2: y.toFixed(1),
-        class: 'chart-grid',
+        class: isMajor ? 'chart-grid chart-grid-major' : 'chart-grid',
       }));
-      const lbl = svgEl('text', {
-        x: padL - 7,
-        y: (y + 3.5).toFixed(1),
-        'text-anchor': 'end',
-        class: 'chart-axis',
-      });
-      lbl.textContent = `${fmtNum(val)}${suffix}`;
-      svg.append(lbl);
+      if (isMajor) {
+        const lbl = svgEl('text', {
+          x: padL - 7,
+          y: (y + 3.5).toFixed(1),
+          'text-anchor': 'end',
+          class: 'chart-axis',
+        });
+        lbl.textContent = `${fmtNum(Math.round(val))}${suffix}`;
+        svg.append(lbl);
+      }
     }
 
     const coords = points.map(p => [xOf(p.ts), yOf(p.v)]);
     if (coords.length >= 2) {
       const linePath = coords.map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L${coords[coords.length - 1][0].toFixed(1)} ${baseY.toFixed(1)} L${coords[0][0].toFixed(1)} ${baseY.toFixed(1)} Z`;
-      svg.append(svgEl('path', { d: areaPath, fill: `url(#${gradId})`, class: 'chart-area' }));
       svg.append(svgEl('path', { d: linePath, class: 'chart-line' }));
     }
 
@@ -821,14 +994,15 @@
           { ts: xMin, anchor: 'start', x: padL },
           { ts: xMax, anchor: 'end', x: padL + plotW },
         ];
-    for (const tick of xTicks) {
+    const dates = xTicks.map(tick => formatShortDate(tick.ts)), same = new Set(dates).size < dates.length;
+    for (const [place, tick] of xTicks.entries()) {
       const lbl = svgEl('text', {
         x: tick.x.toFixed(1),
         y: h - 7,
         'text-anchor': tick.anchor,
         class: 'chart-axis',
       });
-      lbl.textContent = formatShortDate(tick.ts);
+      lbl.textContent = same && shortTimeFormatter && dates[place] === dates[place - 1] ? shortTimeFormatter.format(new Date(tick.ts)) : dates[place];
       svg.append(lbl);
     }
 
@@ -836,7 +1010,7 @@
   }
 
   function renderChartCard({ id, title, points, suffix = '', minFixed = null, maxFixed = null, ariaLabel = '' }) {
-    const card = el('article', { class: 'card live-chart-card' });
+    const card = el('article', { class: 'paper live-chart-card' });
     const head = el('div', { class: 'live-chart-head' });
     head.append(el('h3', { class: 'live-chart-title' }, title));
 
@@ -1008,16 +1182,16 @@
     state.maxProxies = state.rows.reduce((m, r) => Math.max(m, r.proxies), 1);
 
     const serverCountryCount = Object.values(serverCountries).filter(v => v > 0).length;
-    if (els.statServers) els.statServers.textContent = fresh ? fmtNum(fresh.published) : '0';
-    if (els.statCountries) els.statCountries.textContent = fmtNum(serverCountryCount || codes.size);
-    if (els.statProxies) els.statProxies.textContent = proxies ? fmtNum(proxies.published) : '0';
+    if (els.stats) els.stats.hidden = false;
+    setDrum(els.statServers, fresh ? fresh.published : 0);
+    setDrum(els.statCountries, serverCountryCount || codes.size);
+    setDrum(els.statProxies, proxies ? proxies.published : 0);
     if (els.statProxiesSub && proxies && proxies.kinds) {
       els.statProxiesSub.textContent = fmt(T.stat_proxies_sub || '{http} HTTP · {socks5} SOCKS5', {
         http: fmtNum(proxies.kinds.http),
         socks5: fmtNum(proxies.kinds.socks5),
       });
     }
-    if (els.stats) els.stats.hidden = false;
 
     const statusParts = [];
     if (fresh && fresh.checked_at) {
@@ -1030,13 +1204,17 @@
       statusParts.push(`${T.checked_proxies_prefix || 'proxies'} ${pRel}`);
     }
     if (usedMirror && T.from_mirror) statusParts.push(T.from_mirror);
-    if (els.status) els.status.textContent = statusParts.join(' · ');
+    if (els.status) {
+      els.status.textContent = statusParts.join(' · ');
+      els.status.classList.add('is-live');
+    }
 
     if (els.mapSection) els.mapSection.hidden = false;
     if (els.countriesSection) els.countriesSection.hidden = false;
     wireControls();
     renderMap();
     renderTable();
+    if (els.mapSection) els.mapSection.dispatchEvent(new Event('cable'));
   }
 
   init();

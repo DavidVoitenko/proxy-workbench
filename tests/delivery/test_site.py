@@ -151,7 +151,7 @@ class SiteSources(unittest.TestCase):
                 continue
             text, code = path.read_text(encoding='utf-8'), name[2]
             with self.subTest(page=path.name):
-                for page in re.findall(r'github\.io/proxy-workbench/([\w-]+)\.html', text):
+                for page in re.findall(r'(?:github\.io/proxy-workbench|proxyworkbench\.com)/([\w-]+)\.html', text):
                     self.assertFalse((DOCS / 'pages' / f'{page}.{code}.html').is_file(), f'{page}.html')
                 for title, link in re.findall(r'\[([^\]]+)\]\(([^)#:]+)\.md\)', text):
                     own = path.parent / f'{link}.{code}.md'
@@ -177,8 +177,7 @@ class SiteSources(unittest.TestCase):
         for code, data in self.languages.items():
             with self.subTest(code=code):
                 self.assertEqual(set(data['jobs']), {'open', 'proxies'})
-        self.assertIn('t.jobs[job]', (DOCS / '_layouts/home.html').read_text(encoding='utf-8'))
-        for name in ('_includes/header.html', '_includes/guides-index.html', '_layouts/features.html'):
+        for name in ('_layouts/home.html', '_includes/header.html', '_includes/guides-index.html', '_layouts/features.html'):
             text = (DOCS / name).read_text(encoding='utf-8')
             self.assertIn('t.jobs.open', text, name)
             self.assertIn('t.jobs.proxies', text, name)
@@ -232,7 +231,9 @@ class SiteSources(unittest.TestCase):
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
         for anchor in ('install', 'api', 'workflow', 'workspace', 'documentation'):
             self.assertEqual(home.count(f'id="{anchor}"'), 1, anchor)
-        self.assertIn('assign anchor = "vpn"', home)
+        for anchor in ('vpn', 'proxies', 'choice', 'functions', 'limits'):       # The README and older pages lead to them.
+            self.assertEqual(home.count(f'id="{anchor}"'), 1, anchor)
+        self.assertIn('== "iphone" %} id="phones"', home)
 
     def test_download_page_warns_first_and_names_real_files(self):
         page = (DOCS / '_layouts/download.html').read_text(encoding='utf-8')
@@ -291,8 +292,9 @@ class SiteSources(unittest.TestCase):
             for key, text in own.items():
                 self.assertNotRegex(text, r'\]\(@|\]\(docs/|\.md[)#]|\{\w+\}', f'{code} {key}')
         home = (DOCS / '_layouts/home.html').read_text(encoding='utf-8')
-        order = [home.index(part) for part in ('intro.line', 'readme/connected-light', 'id="workflow"', 'id="choice"', 'id="functions"',
-                                               'id="phones"', 'id="limits"')]
+        # The button, whose servers these are, the VPN, the public lists, the proxies, who sees what, every function, the files, the guides.
+        order = [home.index(part) for part in ('intro.line', 'class="orb"', 'intro.free', 'id="vpn"', 'intro.what', 'id="proxies"', 'id="choice"',
+                                               'id="limits"', 'id="functions"', 'id="install"', 'id="documentation"')]
         self.assertEqual(order, sorted(order))
         for name in ('home', 'features'):
             self.assertIn('front.parts', (DOCS / f'_layouts/{name}.html').read_text(encoding='utf-8'), name)

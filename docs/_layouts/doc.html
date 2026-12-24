@@ -24,37 +24,78 @@ Links between pages are already addresses of the site here. Pictures stand one f
   </section>
 </main>
 {%- else -%}
+{%- assign body = body | replace: '<table>', '<div class="doc-table" tabindex="0"><table>' | replace: '</table>', '</table></div>' -%}
 {%- assign parts = body | split: '<h2 id="' -%}
 <main class="site-wrap doc{% if parts.size > 3 %} has-contents{% endif %}">
-  {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
-  {%- if parts.size > 3 %}
-  <details class="contents">
-    <summary>{{ t.doc.contents }}</summary>
-    <ul>
-      {%- for part in parts offset: 1 %}
-      {%- assign anchor = part | split: '"' | first %}
-      {%- capture opening -%}{{ anchor }}">{%- endcapture %}
-      <li><a href="#{{ anchor }}">{{ part | split: "</h2>" | first | remove_first: opening | strip_html | strip }}</a></li>
-      {%- endfor %}
-    </ul>
-  </details>
-  {%- endif %}
-  <article class="prose">
-    {{ body }}
-  </article>
-  <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
+  <div class="doc-sheet paper">
+    <div class="doc-cord" aria-hidden="true"></div>
+    <span class="doc-clamp is-top" aria-hidden="true"></span>
+    <span class="doc-clamp is-bottom" aria-hidden="true"></span>
+    {% include link.html path="guides" %}<p class="crumb"><a href="{{ url }}">{{ t.doc.back }}</a></p>
+    {%- if parts.size > 3 %}
+    <nav class="doc-toc" aria-label="{{ t.doc.contents }}">
+      <details class="contents">
+        <summary>{{ t.doc.contents }}</summary>
+        <ul>
+          {%- for part in parts offset: 1 %}
+          {%- assign anchor = part | split: '"' | first %}
+          {%- capture opening -%}{{ anchor }}">{%- endcapture %}
+          <li><a href="#{{ anchor }}"><span class="lamp" aria-hidden="true"></span><span>{{ part | split: "</h2>" | first | remove_first: opening | strip_html | strip }}</span></a></li>
+          {%- endfor %}
+        </ul>
+      </details>
+    </nav>
+    {%- endif %}
+    <article class="prose">
+      {{ body }}
+    </article>
+    <p class="after"><a href="{{ repo }}/discussions">{{ t.doc.ask }}</a> <a href="{{ repo }}/blob/main/docs/{{ page.path }}">{{ t.doc.edit }}</a></p>
+  </div>
 </main>
 <script>
-  // Another language opens at the same section, and long pages open their contents on wide screens.
+  // Another language opens at the same section, long pages open their contents on wide screens,
+  // and a small lamp marks the section being read.
   (() => {
     const contents = document.querySelector('.contents');
-    if (contents && matchMedia('(min-width: 70rem)').matches) contents.open = true;
+    const toc = document.querySelector('.doc-toc');
+    if (contents && matchMedia('(min-width: 62rem)').matches) contents.open = true;
     const links = [...document.querySelectorAll('.site-lang a')].map(link => [link, link.href]);
     const keep = () => {
-      const passed = [...document.querySelectorAll('.prose a[id]')].filter(item => item.getBoundingClientRect().top <= 90).pop();
+      const passed = [...document.querySelectorAll('.prose :is(h2[id], a[id])')].filter(item => item.getBoundingClientRect().top <= 110).pop();
       for (const [link, address] of links) link.href = address + (passed ? '#' + passed.id : location.hash);
     };
     document.querySelector('.site-lang').addEventListener('toggle', keep);
+    if (!toc) return;
+    const entries = [...toc.querySelectorAll('a[href^="#"]')].map(link => {
+      const id = decodeURIComponent(link.getAttribute('href').slice(1));
+      return { link, lamp: link.querySelector('.lamp'), target: document.getElementById(id) };
+    }).filter(entry => entry.target);
+    if (!entries.length) return;
+    let active = null, frame = 0;
+    const mark = () => {
+      frame = 0;
+      const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+      let next = entries[0];
+      if (atBottom) next = entries[entries.length - 1];
+      else for (const entry of entries) if (entry.target.getBoundingClientRect().top <= 130) next = entry;
+      if (next === active) return;
+      if (active) {
+        active.link.removeAttribute('aria-current');
+        if (active.lamp) active.lamp.classList.remove('is-on');
+      }
+      active = next;
+      active.link.setAttribute('aria-current', 'location');
+      if (active.lamp) active.lamp.classList.add('is-on');
+      if (toc.scrollHeight > toc.clientHeight + 4) {
+        const box = toc.getBoundingClientRect(), item = active.link.getBoundingClientRect();
+        if (item.top < box.top + 24) toc.scrollTop += item.top - box.top - 24;
+        else if (item.bottom > box.bottom - 24) toc.scrollTop += item.bottom - box.bottom + 24;
+      }
+    };
+    const ask = () => { frame ||= requestAnimationFrame(mark); };
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', ask, { passive: true });
+    mark();
   })();
 </script>
 {%- endif -%}

@@ -35,7 +35,7 @@ from report_form import countries
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
-WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
+WEBSITE = 'https://proxyworkbench.com/'
 BADGES = 'https://img.shields.io'
 LIVE_RAW = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/'
 LIVE_BADGES = LIVE_RAW + 'servers/'
@@ -43,13 +43,22 @@ LIVE_BRANCH = 'https://github.com/DavidVoitenko/proxy-workbench/tree/servers'
 SITE = 'docs/_data/front.json'
 SOURCES = 'translated.json'
 SHOTS = 'docs/assets/screenshots/readme'
-STAR = 'docs/assets/buttons/star.svg'
+#: The large pictures of scenes.py, one folder for each language, and the signs of signs.py. Both scripts are in demo/.
+ART = 'docs/assets/readme'
+SIGNS = f'{ART}/signs'
+STAR = f'{SIGNS}/star-light.svg'
+#: Up to this width of the window the page takes the pictures made for a phone.
+NARROW = '(max-width: 850px)'
+DARK = '(prefers-color-scheme: dark)'
 #: What people reported, written by packaging/community/where_it_works.py, and who has helped, by thanks.py.
 WORKS, PEOPLE = 'works.json', 'people.json'
 #: More rows than these make the page long. The rest is behind the link to all reports.
 MAX_COUNTRIES = 12
+#: The words of the button and of the four things that the app does after it is pressed.
+APP_WORDS = {'connect': 'connect', 'disconnect': 'disconnect', 'off': 'face_off', 'network': 'step_network', 'server': 'ui_step_server',
+             'site': 'ui_step_site', 'ready': 'ui_step_ready', 'on': 'health_connected'}
 #: Strings of the README that the website has no place for or says in its own words.
-README_ONLY = ('top', 'badge', 'live', 'button', 'can', 'better', 'measure', 'script', 'verify', 'star', 'more', 'table', 'system', 'asset', 'unsigned',
+README_ONLY = ('badge', 'live', 'button', 'measure', 'verify', 'star', 'table', 'system', 'unsigned',
                'download', 'developers', 'contributing', 'license', 'works', 'help', 'folders')
 FIELD = re.compile(r'\{([^{}]*)\}')
 LINK = re.compile(r'\]\(@([a-z0-9_]+)\)')
@@ -62,9 +71,24 @@ CHOICE_ROWS = ('price', 'sees', 'hides', 'good', 'never', 'begin')
 #: The buttons under the first pictures: a file of the release or the name of a link.
 BUTTONS = {'android': 'workbench-vpn-{version}-android-arm64.apk', 'iphone': '@start_iphone', 'windows': 'proxy-workbench-{version}-windows-x64-setup.exe',
            'mac': '#download', 'linux': 'proxy-workbench-{version}-linux-x86_64.AppImage'}
-BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone')
+BUTTONS['tv'] = '@start_androidtv'
+BUTTON_ORDER = ('android', 'windows', 'mac', 'linux', 'iphone', 'tv')
+#: The sign beside each closed part, and beside each way to connect and each system in the tables.
+PART_SIGNS = {'vpn': 'monitor', 'find': 'layers', 'android': 'phone', 'iphone': 'iphone', 'ai': 'spark', 'allowed': 'gate', 'people': 'people',
+              'comfort': 'toggle', 'ways': 'server', 'fine': 'sliders', 'proof': 'checks', 'address': 'fork', 'export': 'export', 'auto': 'prompt'}
+GUIDE_SIGNS = {'open': 'globe', 'proxies': 'layers', 'people': 'gift', 'trouble': 'question', 'expert': 'sliders'}
+#: The room behind the sign in the table about safety, in pixels, where the words of the other column are short.
+WIDE_CELL = {'ar': 470, 'fa': 490, 'it': 470, 'zh-CN': 520}
+CHOICE_SIGNS = {'free': 'person', 'paid': 'tag', 'own': 'server'}
+SYSTEM_SIGNS = {'android': 'robot', 'iphone': 'iphone', 'windows': 'panes', 'mac_arm': 'laptop', 'mac_intel': 'laptop', 'linux': 'prompt', 'python': 'box'}
+#: The end of the first sentence in every language of the page.
+SENTENCE = re.compile(r'(?<=[.。।။۔])\s*(?=\S)')
+#: A line of a language from right to left that begins with a Latin word, such as VPN.
+LATIN_FIRST = re.compile(r'[^\w<]*[A-Za-z]')
 #: GitHub does not close ** between a sign and a letter of these languages, so their bold words are written as HTML.
 NO_SPACES = ('ja', 'zh-CN', 'fa', 'ar', 'hi', 'ko', 'ur', 'bn', 'my')
+#: shields.io pulls the joined letters of these languages apart, so their badges have English words.
+PLAIN_BADGES = ('ar', 'bn', 'fa', 'hi', 'my', 'ur')
 SCRIPT = """```sh
 # {one}
 curl 'http://127.0.0.1:8765/random?protocol=socks5&format=txt'
@@ -75,6 +99,8 @@ proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --c
 HASH_COMMANDS = """Windows · `(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash`<br>
 macOS · `shasum -a 256 'FILE'`<br>
 Linux · `sha256sum 'FILE'`"""
+#: The thin northern light between the parts of the page.
+RULE = (f'<picture><source media="{DARK}" srcset="{SIGNS}/rule-dark.svg"><img src="{SIGNS}/rule-light.svg" width="100%" alt=""></picture>')
 # GitHub draws it in the light and in the dark theme.
 DRAWING = """```mermaid
 flowchart LR
@@ -221,6 +247,27 @@ def function_name(text):
     return [link[1], link[2]] if link else [bold.rstrip(' ,.:。、，'), '']
 
 
+def app_words(code):
+    """What the app itself says on a phone, for the button on the front page of the website."""
+    folder = ROOT / 'native/android-vpn/res' / ('values' if code == 'en' else 'values-' + {'zh-CN': 'zh', 'id': 'in'}.get(code, code))
+    found = {name: words for path in sorted(folder.glob('*.xml')) for name, words in re.findall(r'<string name="(\w+)">([^<]+)</string>', path.read_text(encoding='utf-8'))}
+    return {key: found[name].replace("\\'", "'").replace('\\"', '"') for key, name in APP_WORDS.items()}
+
+
+def wish(text):
+    """[title, links] of a line such as **Trouble:** [it does not work](...) · [a site does not open](...)"""
+    title, links = re.split(r'\s*[:：]\s*', text.replace('**', ''), maxsplit=1)
+    return [title, links.split(' · ')]
+
+
+def tied(text):
+    """The headline, its first sentence: a short word such as "and" goes to the next line with the word after it."""
+    first, *more = SENTENCE.split(text, maxsplit=1)
+    held = re.sub(r'(?<= )([^\W\d_]{1,3}) ', lambda match: match[0] if match[1] != match[1].lower() else f'{match[1]}\u00a0', first)
+    held = held.replace('ပရောက်စီ', 'ပ\u2060ရောက်စီ')      # browsers do not know this word and break it after the first letter
+    return text.replace(first, held, 1)
+
+
 def front(common, texts, version=PRODUCT_VERSION):
     """Everything the website takes from the README, as one JSON file for all languages."""
     english = texts['en']
@@ -228,13 +275,15 @@ def front(common, texts, version=PRODUCT_VERSION):
     pages = {}
     for code, own in texts.items():
         _, t = reader(code, own, english, common, version, mark_prefix='docs/start/')
-        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>'))
-                       for key in keys}
+        pages[code] = {key: re.sub(r'\]\(([^)]+)\)', lambda match: f']({site_address(match[1], code)})', t(key, '<sup>EN</sup>')).replace('\u00ad', '').replace('&shy;', '')
+                       for key in keys}         # soft hyphens are for the narrow tables on GitHub
+        pages[code]['intro.line'] = tied(pages[code]['intro.line'])
     # The front page names every function in a word or two: the bold words of its line.
     names = {code: {key: function_name(page[key]) for part in FEATURES for key in lines(part, english)}
              for code, page in pages.items()}
     parts = [{'id': part, 'lines': lines(part, english), 'note': f'{part}.note' in english, 'expert': part in EXPERT} for part in FEATURES]
-    data = {'parts': parts, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'texts': pages}
+    wishes = {code: {name: wish(page[f'guides.{name}']) for name in GUIDE_SIGNS} for code, page in pages.items()}
+    data = {'parts': parts, 'wishes': wishes, 'limits': lines('limits', english), 'choices': CHOICES, 'rows': CHOICE_ROWS, 'names': names, 'app': {code: app_words(code) for code in texts}, 'texts': pages}
     return json.dumps(data, ensure_ascii=False, indent=1) + '\n'
 
 
@@ -254,6 +303,8 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     def t(key):
         """A string of the README: a link to a page only in English is marked, and bold words are safe on GitHub."""
         text = plain(key, '<sup>EN</sup>')
+        if is_rtl and LATIN_FIRST.match(text):       # GitHub takes the direction of a line from its first letter.
+            text = '\u200f' + text
         return re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', text) if code in NO_SPACES and key in own else text
 
     def items(part):
@@ -265,26 +316,51 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         own_picture = f'{SHOTS}/{name}.{code}.webp'
         return own_picture if (ROOT / own_picture).is_file() else f'{SHOTS}/{name}.webp'
 
-    def picture(name, words, width):
-        """A page of the computer has a light and a dark picture, a page of the phone is always dark."""
-        words = plain(words)
-        if name == 'android-film':          # It moves only for those who like that. The others see its last picture.
-            return (f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="{shot("android-on")}">'
-                    f'<img src="{shot(name)}" alt="{words}" width="{width}"></picture>')
-        if name.startswith('android-'):
-            return f'<img src="{shot(name)}" alt="{words}" width="{width}">'
-        return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{shot(name + "-dark")}">'
-                f'<img src="{shot(name + "-light")}" alt="{words}" width="{width}"></picture>')
+    def drawn(name):
+        """A large picture in this language. The computer speaks 12 languages, a page in another one shows its English screens."""
+        own_picture = f'{ART}/{code}/{name}.webp'
+        return own_picture if (ROOT / own_picture).is_file() else f'{ART}/en/{name}.webp'
 
-    def linked(name, words, width, target):
-        return f'<a href="{link(target)}">{picture(name, words, width)}</a>'
+    def source(media, address, width=''):
+        size = f' width="{width}"' if width else ''
+        return f'<source media="{media}" srcset="{address}"{size}>'
+
+    def scene(name, words, target):
+        """One picture of the series: a wide one and one for a phone, both in the light and in the dark."""
+        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", drawn(f"{name}-narrow-dark"))}'
+                f'{source(NARROW, drawn(f"{name}-narrow-light"))}{source(DARK, drawn(f"{name}-dark"))}'
+                f'<img src="{drawn(f"{name}-light")}" alt="{words}" width="100%"></picture></a>')
+
+    def steps_of_the_phone(words, target):
+        """Three screens beside each other. A page on a phone shows them one after another, as a film: it moves only for those who like that."""
+        return (f'<a href="{target}"><picture>{source(f"{NARROW} and (prefers-reduced-motion: reduce)", shot("android-on"), 210)}'
+                f'{source(NARROW, shot("android-film"), 210)}<img src="{drawn("vpn")}" alt="{words}" width="100%"></picture></a>')
+
+    def sign(name, size=20, words='', more=' align="absmiddle"'):
+        return (f'<picture>{source(DARK, f"{SIGNS}/{name}-dark.svg")}'
+                f'<img src="{SIGNS}/{name}-light.svg" width="{size}" alt="{words}"{more}></picture>')
+
+    def chapter(anchor, name, title):
+        """A large sign and the title below it. The air above is a part of the sign."""
+        return (f'<a id="{anchor}"></a>\n\n' if anchor else '') + f'<h2>{sign(f"chapter-{name}", 48, more="")}<br>{title}</h2>'
+
+    def wide_sign(name, width=0):
+        """The first line of a cell: the sign at its beginning, and empty room behind it that spreads the table over the page.
+        A browser makes this room smaller when the window is narrow."""
+        side = '-rtl' if is_rtl else ''
+        return (f'<picture>{source(DARK, f"{SIGNS}/wide-{name}{side}-dark.svg")}'
+                f'<img src="{SIGNS}/wide-{name}{side}-light.svg" width="{width or WIDE_CELL.get(code, 420)}" height="26" alt=""></picture>')
 
     def badge(name, address, target):
         return f'<a href="{target}"><img src="{BADGES}/{address}" alt="{t(f"badge.{name}")}" height="20"></a>'
 
     def button(name, place):
+        """Six tiles in one row, on a phone three and three. The widths leave room for the spaces between them."""
         target = link(place[1:]) if place[0] == '@' else place if place[0] == '#' else download + asset(place)
-        return f'<a href="{target}"><img src="docs/assets/buttons/{name}.svg" height="44" alt="{t(f"button.{name}")}"></a>'
+        words, light, dark = plain('can.television' if name == 'tv' else f'button.{name}'), *(f'{SIGNS}/get-{name}-{theme}.svg' for theme in ('light', 'dark'))
+        return (f'<a href="{target}"><picture>{source(f"{NARROW} and {DARK}", dark, "32.2%")}{source(NARROW, light, "32.2%")}'
+                f'{source(f"(max-width: 1279px) and {DARK}", dark, "15.4%")}{source("(max-width: 1279px)", light, "15.4%")}'
+                f'{source(DARK, dark, "16.2%")}<img src="{light}" alt="{words}" width="16.2%"></picture></a>')
 
     def asset(name):
         name = name.format(version=version)
@@ -295,13 +371,17 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
     def steps(name):
         return '\n'.join(f'{number}. {t(f"{name}.step{number}")}' for number in (1, 2, 3))
 
-    def closed(title, *parts):
-        """A long part of the page, closed until somebody wants it."""
-        return '\n\n'.join([f'<details>\n<summary><b>{title}</b></summary>', *parts, '</details>'])
+    def closed(name, title, *parts, count=0):
+        """A long part of the page, closed until somebody wants it: its sign, its name and how many functions it has."""
+        return '\n\n'.join([f'<details>\n<summary>{sign(name)}&nbsp; <b>{title}</b>{count and f"&nbsp;·&nbsp;{count}" or ""}</summary>', *parts, '</details>'])
 
     def fold(part):
-        """A long list, closed: its name and how many functions it has."""
-        return closed(f'{t(f"{part}.title")}</b> · <b>{len(lines(part, english))}', *items(part))
+        return closed(PART_SIGNS[part], t(f'{part}.title'), *items(part), count=len(lines(part, english)))
+
+    def guide(name):
+        """The guides for one wish, one below the other."""
+        title, links = wish(re.sub(r'</?b>', '', t(f'guides.{name}')))
+        return closed(GUIDE_SIGNS[name], title, '\n'.join(f'- {item}' for item in links))
 
     def works():
         """What the app can do and where, one short line each. Small words over the marks: with large ones a phone cuts the last column."""
@@ -338,14 +418,17 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
 
     def faces():
         """Everybody who has helped, with the picture of the profile. Served by GitHub, not by a third party."""
-        return '\n'.join(f'<a href="https://github.com/{person["login"]}"><img src="https://avatars.githubusercontent.com/u/'
-                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="48" height="48"></a>'
+        return ' '.join(f'<a href="https://github.com/{person["login"]}"><img src="https://avatars.githubusercontent.com/u/'
+                         f'{person["id"]}?s=96&amp;v=4" alt="{person["login"]}" title="{person["login"]}" width="35" height="35"></a>'
                          for person in community[PEOPLE]['people'])
 
-    languages = ' · '.join(f'<b>{item["name"]}</b>' if item['code'] == code
-                           else f'<a href="{readme_name(item["code"])}">{item["name"]}</a>'
-                           for item in common['languages'])
-    label = {name: quote(t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
+    names = {item['code']: item['name'] for item in common['languages']}
+    others = [other for other in names if other not in (code, 'en' if code != 'en' else 'ru')]
+    second = 'en' if code != 'en' else 'ru'
+    languages = ' · '.join(f'<b>{name}</b>' if other == code else f'<a href="{readme_name(other)}">{name}</a>' for other, name in names.items())
+    language_line = (f'<details>\n<summary>{sign("globe", 18)} {names[code]} · {names[second]} · +{len(others)}</summary>\n<br>\n\n'
+                     f'<p align="center"{latin}>{languages}</p>\n\n</details>')
+    label = {name: quote(english[f'badge.{name}'] if code in PLAIN_BADGES else t(f'badge.{name}')) for name in ('version', 'downloads', 'license')}
     project = REPOSITORY.removeprefix('https://github.com/')
     badges = ' '.join([
         badge('version', f'github/v/release/{project}?label={label["version"]}&color=0f9d6b', '#download'),
@@ -358,81 +441,89 @@ def render(code, own, english, common, version=PRODUCT_VERSION, assets=None, com
         f'<a href="{live_url}"><img src="{LIVE_BADGES}countries{live_suffix}" alt="{t("live.badge_countries")}" height="20"></a>',
         f'<a href="{live_url}"><img src="{LIVE_BADGES}checked{live_suffix}" alt="{t("live.badge_checked")}" height="20"></a>',
     ])
-    live_block = (
-        '<div align="center">\n\n'
-        f'{live_badges}<br>\n'
-        f'<sub>{t("live.label")} <a href="{live_url}">{t("live.page")}</a> · '
-        f'<a href="{LIVE_BRANCH}">{t("live.branch")}</a> · '
-        f'<a href="{LIVE_RAW}fresh.txt">{t("live.servers")}</a> · '
-        f'<a href="{LIVE_RAW}proxies.txt">{t("live.proxies")}</a></sub>\n\n'
-        '</div>'
-    )
-    sample = f'<sub>{t("top.sample")}</sub>'
+    promise, *more = SENTENCE.split(tied(t('intro.line')), maxsplit=1)
+    *facts_of_it, last = SENTENCE.split(t('intro.check'))
+
+    def way_on(key, target):
+        return bold(f'[{t(key)}]({link(target)})')
+
+    def cell_text(key):
+        """A string in a cell that is wide enough for whole words."""
+        return t(key).replace('&shy;', '').replace('\u00ad', '')
+
+    def after_colon(text):
+        """The words after a colon begin small, but not in German and not in an abbreviation."""
+        return text if code == 'de' or text[1:2].isupper() else text[0].lower() + text[1:]
+
+    ways = [[f'{wide_sign(CHOICE_SIGNS[name])}<br>{bold(cell_text(f"choice.{name}"))}<br><sub>{cell_text(f"choice.{name}.price")}</sub>',
+             f'{cell_text(f"choice.{name}.good")}<br>{bold(t("choice.row.never") + ":")} {cell_text(f"choice.{name}.never")}<br>'
+             f'<sub>{t("choice.row.sees")}: {after_colon(cell_text(f"choice.{name}.sees"))}</sub>'] for name in CHOICES]
+    # What stands in brackets after the name of a system is a detail: smaller, below the name.
+    systems = [[f'{sign(SYSTEM_SIGNS[row["system"].partition(".")[2]])}&nbsp; ' + re.sub(r'\s*[(（]([^()（）]+)[)）]$', r'<br><sub>\1</sub>', t(row['system'])), ' · '.join(map(cell, row['files']))]
+               for row in common['downloads']]
     blocks = [
         f'<!-- Generated. Edit packaging/readme/{code}.yml and run python packaging/readme/build.py -->',
-        # The first screen: what it is, one reason for both halves, the two halves, the app itself and the files.
-        f'<div align="center">\n\n<sub{latin}>{languages}</sub>', f'<img src="{common["icon"]}" alt="" width="88">', '# Proxy Workbench', '### ' + re.sub(r'([.。]) ?(?=\S)', r'\1<br>', t('intro.line'), count=1),
-        *(t(f'intro.{name}') for name in ('what', 'vpn', 'proxies', 'check')), badges,
-        ' '.join([linked('connected', 'open.alt', 410, 'start_connect'), linked('quick-start-found', 'proxies.alt', 410, 'start_find')]), sample,
-        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}</sub>', t('top.jump') + f' · [YouTube]({link("youtube")}) · [TikTok]({link("tiktok")}) · [Instagram]({link("instagram")})', '</div>',
-        f'> {t("intro.free")}',
-        live_block,
+        # The first screen: the app itself, what it is, the files.
+        f'<div align="center">\n\n{language_line}', scene('hero', plain('open.alt'), link('demo')),
+        f'<h1>{promise.rstrip(".。।။۔")}</h1>', '<br>'.join([bold(t('can.button')), ' '.join([*more, last]), *([' '.join(facts_of_it)] if facts_of_it else [])]),
+        ' '.join(button(name, BUTTONS[name]) for name in BUTTON_ORDER), f'<sub>{t("top.files")}<br>Android: [{t("asset.howto")}]({link("start_android")})</sub>', t('top.jump'), '</div>',
+        f'<table><tr><td>\n\n{wide_sign("lock", 1200)}<br>{t("intro.free")}\n\n</td></tr></table>',
 
         # Two roads of three steps. Whoever knows nothing about networks needs nothing below the files.
-        '<a id="free-vpn"></a>', f'## {t("open.heading")}', steps('open'), f'[{t("open.link")}]({link("start_connect")})',
-        '<p align="center">' + ' '.join(linked(name, f'phone.alt_{words}', '31%', 'start_android')
-                                 for name, words in (('android-film', 'film'), ('android-countries', 'countries'), ('android-own-proxy', 'proxy'))) + f'<br><sub>{t("top.phone")}<br>{t("phone.film")}</sub></p>',
+        chapter('free-vpn', 'power', t('open.heading')), t('intro.vpn'),
+        f'<p align="center">{steps_of_the_phone(plain("phone.alt_film"), link("start_android"))}</p>',
+        steps('open'), f'{way_on("open.link", "start_connect")}<br><sub>{t("top.phone")} {t("phone.film")}.</sub>',
 
-        '<a id="free-proxies"></a>', f'## {t("proxies.heading")}', steps('proxies'), t('proxies.fast'), t('proxies.phone'), f'[{t("proxies.link")}]({link("start_find")})',
+        chapter('free-proxies', 'layers', t('proxies.heading')), t('intro.proxies'), scene('proxies', plain('proxies.alt'), link('start_find')),
+        steps('proxies'), f'{way_on("proxies.link", "start_find")}<br><sub>{t("top.sample")}</sub>', f'{t("proxies.fast")}<br>{t("proxies.phone")}',
+        f'{sign("pulse")}&nbsp; {t("live.label")} [{t("live.page")}]({live_url}) · [{t("live.branch")}]({LIVE_BRANCH}) · '
+        f'[{t("live.servers")}]({LIVE_RAW}fresh.txt) · [{t("live.proxies")}]({LIVE_RAW}proxies.txt)', live_badges,
 
         # Everything about safety in one place: a small table, the one surprise, the rest closed.
-        '<a id="know"></a>', f'## {t("limits.title")}',
-        table([t('choice.what'), t('choice.row.sees'), t('choice.row.good')],
-              [[f'{bold(t(f"choice.{name}"))}<br><sub>{t(f"choice.{name}.price")}</sub>', t(f'choice.{name}.sees'),
-                f'{t(f"choice.{name}.good")}<br>{bold(t("choice.row.never") + ":")} {t(f"choice.{name}.never")}'] for name in CHOICES]),
-        t('limits.owner'), closed(t('more.limits'), '\n'.join(f'- {t(name)}' for name in lines('limits', english) if name != 'limits.owner'),
-                                  f'{t("privacy.local")} {t("privacy.others")}'),
+        chapter('know', 'shield', t('limits.title')), table([t('choice.what'), t('choice.row.good')], ways), t('limits.owner'),
+        closed('question', t('more.limits'), '\n'.join(f'- {t(name)}' for name in lines('limits', english) if name != 'limits.owner'),
+               f'{t("privacy.local")} {t("privacy.others")}'),
+        closed('checks', t('verify.title'), '\n'.join(f'- {t(name)}' for name in lines('verify', english)), t('download.component')),
         t('privacy.terms'),
-        closed(t('verify.title'), '\n'.join(f'- {t(name)}' for name in lines('verify', english)), t('download.component')),
 
-        '<a id="download"></a>', f'## {t("download.title")}',
+        chapter('download', 'download', t('download.title')),
         # The way to check a file stands before the table of the files.
-        f'<a id="check-the-file"></a>\n\n<details>\n<summary>{t("unsigned.title")}</summary>',
-        ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
-        t('unsigned.file'), ltr(HASH_COMMANDS), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}',
-        '</details>',
-        ltr(table([t('table.system'), t('table.download')],
-                  [[t(row['system']), ' · '.join(map(cell, row['files']))] for row in common['downloads']])),
+        '<a id="check-the-file"></a>', closed('unsigned', t('unsigned.title'),
+                                              ' '.join(t(f'unsigned.{name}') for name in ('warning', 'compare', 'stop', 'meaning')),
+                                              t('unsigned.file'), ltr(HASH_COMMANDS), f'{t("unsigned.link")}. {t("unsigned.mac")} {t("unsigned.update")}'),
+        table([t('table.system'), t('table.download')], systems),
         ' · '.join([f'[{t("asset.all")}]({REPOSITORY}/releases/tag/v{version})', f'[SHA256SUMS]({link("sums")})',
                     f'[{t("asset.source")}]({download}proxy-workbench-v{version}.tar.gz)']),
         # Asked once, after everything a beginner needs.
-        t('star.give'), f'<a href="{REPOSITORY}"><img src="{STAR}" height="44" alt="Star"></a>', t('download.pass'),
+        f'{sign("star")}&nbsp; {t("star.give")}<br>{t("download.pass")}',
 
         # Below this line stands everything, first for everybody, then for experienced people.
-        '---', '<a id="everything"></a>', f'# {t("features.title")}',
-        f'## {t("easy.title")}', works(), t('easy.text'), *map(fold, EASY),
+        f'<p align="center">{RULE}</p>', chapter('everything', 'grid', t('features.title')),
+        scene('more', ', '.join(plain(f'can.{name}') for name in ('speed', 'country', 'ai')), link('features')) + f'<br><sub>{t("top.short")}</sub>',
+        closed('grid', t('easy.title'), works(), count=sum(places != 'later' for places in common['can'].values())), *map(fold, EASY),
 
-        '<a id="experts"></a>', f'## {t("expert.title")}', t('expert.text'), *map(fold, EXPERT),
-        closed(t('better.title'), f'<p align="center">{linked("proxies", "proxies.alt_list", "100%", "start_find")}<br><sub>{t("top.short")}</sub></p>', t('better.text'),
+        chapter('experts', 'sliders', t('expert.title')), t('expert.text'), *map(fold, EXPERT),
+        closed('question', t('better.title'), t('better.text'),
                table(['', t('better.list'), t('better.app')], [[bold(t(f'better.{row}')), t(f'better.{row}.list'), t(f'better.{row}.app')] for row in ('when', 'where', 'what', 'dead')]),
                t('better.last'), bold(t('measure.title')), '\n'.join(f'- {t(f"measure.{name}")}' for name in ('always', 'button', 'country', 'advanced'))),
-        closed(t('script.title'), ltr(SCRIPT.format(one=t('script.one'), five=t('script.five'))), t('script.more')),
+        closed('code', t('script.title'), ltr(SCRIPT.format(one=t('script.one'), five=t('script.five'))), t('script.more')),
         t('more.all'),
 
-        '<a id="guides"></a>', f'## {t("guides.title")}', t('guides.text'),
-        '\n'.join(f'- {t(f"guides.{name}")}' for name in ('open', 'proxies', 'people', 'trouble', 'expert')), t('guides.line'),
+        chapter('guides', 'compass', t('guides.title')), t('guides.text'), *map(guide, GUIDE_SIGNS),
+        *(() if community[WORKS]['rows'] else ('<a id="where-it-works"></a>', closed('pulse', t('works.title'), *where()))), t('guides.line'),
 
-        '<a id="where-it-works"></a>', f'## {t("works.title")}', *where(),
-
-        '<a id="help"></a>', f'## {t("help.title")}', '\n'.join(f'- {t(name)}' for name in lines('help', english)),
+        f'<p align="center">{RULE}</p>',
+        *([chapter('where-it-works', 'pulse', t('works.title')), *where()] if community[WORKS]['rows'] else ()),
+        chapter('help', 'heart', t('help.title')), '\n'.join(f'- {t(name)}' for name in lines('help', english)),
         t('contributing.text'), t('contributing.thanks'), faces(),
 
-        f'## {t("developers.title")}', t('developers.how'), ltr(DRAWING), t('developers.text'), MCP_BADGE,
-        f'## {t("folders.title")}', '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english)),
-        '<a id="license"></a>', f'## {t("license.title")}', t('license.text') + ' · ' + t('license.more'),
+        chapter('', 'code', t('developers.title')), t('developers.how'), t('developers.text'),
+        closed('folder', t('folders.title'), ltr(DRAWING), '\n'.join(f'- [`{name[8:]}`]({name[8:]}): {t(name)}' for name in lines('folders', english))),
+        chapter('license', 'paper', t('license.title')), t('license.text') + ' · ' + t('license.more'), f'{badges} {MCP_BADGE}',
+        ' · '.join([f'[Proxy Workbench]({link("site")})', *(f'[{name}]({link(name.lower())})' for name in ('YouTube', 'TikTok', 'Instagram'))]),
     ]
     if any('<sup>EN</sup>' in block for block in blocks):
-        blocks.insert(blocks.index('<a id="guides"></a>') + 3, t('guides.english'))
+        blocks.insert(blocks.index(t('guides.line')), t('guides.english'))
     if is_rtl:
         blocks = [blocks[0], '<div dir="rtl">', *blocks[1:], '</div>']
     if code == 'en':

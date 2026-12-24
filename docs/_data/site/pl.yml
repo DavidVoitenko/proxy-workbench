@@ -38,6 +38,12 @@ home:
   description: "Darmowa aplikacja open source na Windows, Maca, Linuxa i Androida. Jeden przycisk otwiera zablokowane strony, bez konta. Aplikacja znajduje też darmowe proxy i je sprawdza."
   try: "Zobacz demo"
   more: "Znajdź funkcję"
+  show:
+    note: "Ten przycisk tylko pokazuje, jak to wygląda. Prawdziwy jest w aplikacji."
+    lists: "Darmowych adresów są tysiące. Odpowiada niewiele."
+    asked: "Sprawdzone proxy"
+    opened: "Otworzyły stronę"
+    kept: "Trafiły na gotową listę"
   phones:
     heading: "Na telefonie"
   shot:

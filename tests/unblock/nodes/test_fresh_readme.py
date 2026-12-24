@@ -208,7 +208,7 @@ class BadgesAndReadme(unittest.TestCase):
         self.assertIn('Proxy Workbench', first_line)
         self.assertIn('free VPN with one button', first_line)
         self.assertIn('a star helps others to find the list', first_line.lower())
-        self.assertIn('https://davidvoitenko.github.io/proxy-workbench/servers.html', first_line)
+        self.assertIn('https://proxyworkbench.com/servers.html', first_line)
         self.assertIn(f'1308 servers, {len(countries)} countries, 149 proxies', md)
         self.assertIn('2026-12-23 13:15 UTC', md)
         self.assertIn('raw.githubusercontent.com/DavidVoitenko/proxy-workbench/servers/fresh.txt', md)

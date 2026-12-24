@@ -18,7 +18,7 @@ order come from the front matter of start/*.md, so a link to a missing guide is 
         {%- assign foreign = true -%}
       {%- endif -%}
     {%- endunless %}
-  <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a>{% if foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% if include.promise %}<span>{{ guide.description }}</span>{% endif %}</li>
+  <li{% if foreign %} class="is-en"{% endif %}><a href="{{ guide.url | relative_url }}"{% if foreign %} dir="ltr"{% endif %}>{{ guide.title }}{% if foreign %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</a>{% if include.promise %}<span{% if foreign %} dir="ltr"{% endif %}>{{ guide.description }}</span>{% endif %}</li>
   {%- endif -%}
 {%- endfor %}
 </ul>

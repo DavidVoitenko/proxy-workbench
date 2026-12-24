@@ -141,27 +141,27 @@ def ico(images):
 
 SOCIAL = """<style>
 * { margin: 0; box-sizing: border-box }
-body { width: 1280px; height: 640px; overflow: hidden; color: #f8fafc; background: #05080d;
+body { width: 1280px; height: 640px; overflow: hidden; color: #14201c; background: #ece8e0 radial-gradient(900px 520px at 8% -10%, #fbf9f5, transparent 75%);
   font-family: "SF Pro Display", "Helvetica Neue", Arial, sans-serif }
-.sky { position: absolute; inset: 0; background: url(SCENE) 50% 30% / cover }
-.shade { position: absolute; inset: 0; background: linear-gradient(90deg, #05080df5 0 38%, #05080dc4 60%, #05080d24 84%), linear-gradient(0deg, #05080dd0, #05080d00 40%) }
-.text { position: absolute; left: 84px; top: 0; height: 640px; width: 700px; display: flex; flex-direction: column; justify-content: center }
-b { font-size: 34px; font-weight: 600; color: #a7f3d0 }
-h1 { margin: 26px 0 0; font-size: 66px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em }
-h1 + h1 { margin-top: 18px; color: #6ee7b7 }
-p { margin-top: 38px; font-size: 29px; color: #cbd5d1 }
-img { position: absolute; left: 770px; top: 60px; width: 520px }
-</style><div class="sky"></div><div class="shade"></div>
-<div class="text"><b>TITLE</b><h1>LINE1</h1><h1>LINE2</h1><p>NOTE</p></div><img src="ICON">"""
+.text { position: absolute; left: 76px; top: 0; height: 640px; width: 700px; display: flex; flex-direction: column; justify-content: center }
+b { font-size: 34px; font-weight: 700; letter-spacing: -.02em; color: #0a6a4a }
+h1 { margin: 24px 0 0; font-size: 72px; line-height: 1.02; font-weight: 800; letter-spacing: -.045em }
+h1 + h1 { margin-top: 20px; font-size: 48px; font-weight: 500; letter-spacing: -.03em; line-height: 1.12 }
+p { margin-top: 38px; font-size: 28px; color: #4b554f }
+.light { position: absolute; left: 594px; top: -128px; width: 800px; height: 800px; border-radius: 50%; background: radial-gradient(closest-side, #3ee0a080, #3ee0a026 62%, transparent) }
+.sleeve { position: absolute; left: 971px; top: 518px; width: 46px; height: 66px; border-radius: 0 0 9px 9px; background: linear-gradient(90deg, #7d766b, #e9e4db 22%, #c9c2b6 46%, #f4f1ea 64%, #857d71); box-shadow: 0 10px 14px -2px #4a38184d }
+.cord { position: absolute; left: 975px; top: 578px; width: 420px; height: 38px; background: url(BRAID) 0 0 / auto 38px repeat-x; transform-origin: 0 0; transform: translate(38px) rotate(90deg); filter: drop-shadow(0 -9px 6px #4a38184d) }
+img { position: absolute; left: 756px; top: 52px; width: 476px; border-radius: 50%; box-shadow: 0 4px 4px #4a381826, 0 34px 50px -14px #4a38186b }
+</style><div class="light"></div><div class="cord"></div><div class="sleeve"></div><img src="BUTTON">
+<div class="text"><b>TITLE</b><h1>LINE1</h1><h1>LINE2</h1><p>NOTE</p></div>"""
 
 
-def social(page, icon):
-    """The picture of a link in a chat, with the words of packaging/readme/repository.yml."""
+def social(page):
+    """The picture of a link in a chat: the button of the website with the words of packaging/readme/repository.yml."""
     words = yaml.safe_load((ROOT / 'packaging/readme/repository.yml').read_text(encoding='utf-8'))['social_preview']
-    data = lambda kind, raw: f'data:image/{kind};base64,{base64.b64encode(raw).decode()}'
-    values = {'SCENE': data('webp', (ROOT / 'proxy_workbench/ui/art/shell-scene-dark.webp').read_bytes()),
-              'ICON': data('png', png(icon)), **{name.upper(): html.escape(words[name]) for name in ('title', 'line1', 'line2', 'note')}}
-    page.set_content(re.sub('SCENE|ICON|TITLE|LINE1|LINE2|NOTE', lambda match: values[match[0]], SOCIAL))
+    part = lambda name: f'data:image/webp;base64,{base64.b64encode((ROOT / "docs/assets/site" / name).read_bytes()).decode()}'
+    values = {'BRAID': part('cable.webp'), 'BUTTON': part('button-on.webp'), **{name.upper(): html.escape(words[name]) for name in ('title', 'line1', 'line2', 'note')}}
+    page.set_content(re.sub('BRAID|BUTTON|TITLE|LINE1|LINE2|NOTE', lambda match: values[match[0]], SOCIAL))
     page.wait_for_function('[...document.images].every(image => image.complete)')
     page.wait_for_timeout(300)
     return Image.open(io.BytesIO(page.screenshot())).convert('RGB')
@@ -191,7 +191,7 @@ def main():
         draw.cut(432, 58 / 108, clear=True).save(
             ROOT / 'native/android-vpn/res/drawable-nodpi/launcher_sphere.webp', quality=92, alpha_quality=95, method=6)
         page = browser.new_page(viewport=dict(width=1280, height=640))
-        (ROOT / 'docs/assets/social-preview.png').write_bytes(png(social(page, draw.cut(1040, .62, clear=True))))
+        (ROOT / 'docs/assets/social-preview.png').write_bytes(png(social(page)))
         browser.close()
 
 

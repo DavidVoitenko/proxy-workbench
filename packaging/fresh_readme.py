@@ -44,7 +44,7 @@ fresh_life = _load_sibling('fresh_life', 'fresh_life.py')
 
 DEFAULT_REPO = 'DavidVoitenko/proxy-workbench'
 DEFAULT_BRANCH = 'servers'
-LIVE_PAGE_URL = 'https://davidvoitenko.github.io/proxy-workbench/servers.html'
+LIVE_PAGE_URL = 'https://proxyworkbench.com/servers.html'
 _FLAG_RE = re.compile(r'[\U0001F1E6-\U0001F1FF]{2}')
 _DELAY_RE = re.compile(r'(\d+)\s*ms\s*$')
 _LIFE_RE = re.compile(r'^(\d+)\s*h$')

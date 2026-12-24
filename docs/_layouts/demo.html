@@ -9,6 +9,7 @@ and the app shows the same file. Here it stands under the common header in the l
 <main class="stage">
   <h1 class="site-hidden">{{ t.try.title | split: " · " | first }}</h1>
   <iframe src="{{ '/demo.html' | relative_url }}?lang={{ lang }}" title="{{ t.try.title | split: " · " | first | escape }}"></iframe>
+  <noscript><figure class="site-wrap">{% assign text = f["open.alt"] %}{% include shot.html name="open/connected" alt=text width="1440" height="900" %}</figure></noscript>
 </main>
 <script>
   // The demo takes exactly what the header leaves of the window.

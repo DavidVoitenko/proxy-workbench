@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from runpy import run_path
 import unittest
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from proxy_workbench.base.branding import PRODUCT_VERSION
@@ -16,6 +17,8 @@ from proxy_workbench.delivery.release_provenance import asset_names
 ROOT = Path(__file__).resolve().parents[2]
 BUILD = run_path(str(ROOT / 'packaging' / 'readme' / 'build.py'))
 COMMON, TEXTS = BUILD['catalog']()
+#: The address of the website, for the patterns below.
+WEBSITE = re.escape(BUILD['WEBSITE'])
 ENGLISH = TEXTS['en']
 AVATARS = 'https://avatars.githubusercontent.com/u/'
 
@@ -47,27 +50,28 @@ class ReadmeBuild(unittest.TestCase):
                 own = next(item['name'] for item in COMMON['languages'] if item['code'] == code)
                 self.assertIn(f'<b>{own}</b>', first)
                 self.assertEqual(len(re.findall(r'href="(?:docs/readme/)?README[^"]*\.md"', first)), len(TEXTS) - 1)
-                # Languages, the three free things, the application itself, the files, and how to check a file.
-                marks = ['# Proxy Workbench', words['intro.vpn'], words['intro.proxies'].partition('{')[0], words['intro.check'], 'readme/connected',
-                         'readme/quick-start-found', 'buttons/android.svg', 'buttons/windows.svg', 'buttons/iphone.svg', '(#check-the-file)']
-                marks = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', mark) if code in BUILD['NO_SPACES'] and mark in TEXTS[code].values() else mark for mark in marks]
+                # The languages are closed: the page begins with the application itself, what it is, the files, and how to check a file.
+                self.assertTrue(first.lstrip().startswith(('<!--', '<div')) and first.index('<details>') < first.index(f'<b>{own}</b>') < first.index('</details>'))
+                promise = BUILD['SENTENCE'].split(BUILD['tied'](words['intro.line']), maxsplit=1)[0].rstrip('.。।။۔')
+                marks = ['</details>', '/hero-light.webp', '<h1>', promise, BUILD['SENTENCE'].split(words['intro.check'])[0], 'signs/get-android-light.svg',
+                         'signs/get-windows-light.svg', 'signs/get-iphone-light.svg', '(#check-the-file)']
                 self.assertEqual([first.index(mark) for mark in marks], sorted(first.index(mark) for mark in marks))
-                for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><img', first):
+                for file in re.findall(r'releases/download/v[^/]+/([^"]+)"><picture', first):
                     self.assertIn(file, asset_names('v' + PRODUCT_VERSION))
-                # Why it is free, the VPN, the proxies, all files, who sees what, is it safe.
-                parts = ['\n> ', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
+                # Why it is free, the VPN, the proxies, is it safe, all files, and then everything else.
+                parts = ['signs/wide-lock', *(f'<a id="{name}"></a>' for name in ('free-vpn', 'free-proxies', 'know', 'download', 'everything', 'experts', 'guides', 'where-it-works', 'help', 'license'))]
                 self.assertEqual([text.index(part) for part in parts], sorted(text.index(part) for part in parts))
                 for anchor in re.findall(r'\]\(#([a-z-]+)\)|href="#([a-z-]+)"', text):
                     self.assertIn(f'<a id="{anchor[0] or anchor[1]}"></a>', text)
 
     def test_nothing_technical_stands_before_the_line(self):
         for code in ('en', 'ru'):
-            simple, rest = page(code, PRODUCT_VERSION).split('\n---\n')
+            simple, _, rest = page(code, PRODUCT_VERSION).partition(BUILD['RULE'])
             self.assertLess(simple.index('<a id="know"></a>'), simple.index('<a id="download"></a>'))
             for word in ('API', 'MCP', 'n8n', 'Docker', 'WARP', 'DNSBL', 'VLESS', 'PAC'):
                 self.assertNotIn(word, re.sub(r'<details>.*?</details>', '', simple, flags=re.S), word)
             for part in (*BUILD['EASY'], *BUILD['EXPERT']):
-                self.assertIn(f'<summary><b>{TEXTS[code][part + ".title"]}</b> · <b>', rest)
+                self.assertIn(f'&nbsp; <b>{TEXTS[code][part + ".title"]}</b>&nbsp;·&nbsp;', rest)
             self.assertLess(rest.index(f'<b>{TEXTS[code]["comfort.title"]}</b>'), rest.index('<a id="experts"></a>'))
             self.assertLess(rest.index('<a id="experts"></a>'), rest.index(f'<b>{TEXTS[code]["ways.title"]}</b>'))
 
@@ -81,7 +85,9 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertNotIn('/edit/main/', text)
         for code, public in (('en', 'Everybody can see'), ('ru', 'видят все')):
             self.assertIn(public, TEXTS[code]['star.give'])
-        for path in (ROOT / 'docs/assets/buttons').glob('*.svg'):
+        signs = run_path(str(ROOT / 'packaging/readme/demo/signs.py'))
+        self.assertEqual({name: (signs['OUT'] / name).read_text(encoding='utf-8') for name, _ in signs['files']()}, dict(signs['files']()))
+        for path in signs['OUT'].glob('*.svg'):
             self.assertTrue(ElementTree.parse(path).getroot().tag.endswith('svg'), path.name)
 
     def test_the_table_of_networks_shows_only_what_people_reported(self):
@@ -105,20 +111,22 @@ class ReadmeBuild(unittest.TestCase):
     def test_the_vpn_and_the_proxies_have_three_steps_a_picture_and_a_guide(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
-            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'android-on', 'connect'), ('free-proxies', 'know', '', 'find-free-proxies')):
+            for name, following, picture, guide in (('free-vpn', 'free-proxies', 'screenshots/readme/android-film', 'connect'), ('free-proxies', 'know', '/proxies-light', 'find-free-proxies')):
                 with self.subTest(language=code, part=name):
                     part = text[text.index(f'<a id="{name}"></a>'):text.index(f'<a id="{following}"></a>')]
                     self.assertEqual(re.findall(r'^([0-9])\. \S', part, re.M), ['1', '2', '3'])
-                    self.assertIn(f'screenshots/readme/{picture}' if picture else '1. ', part)
+                    self.assertIn(picture, part)
                     self.assertNotIn('<details>', part)
-                    self.assertRegex(part, rf'[^\]]\]\(https://davidvoitenko\.github\.io/proxy-workbench/start/{guide}\S*\.html\)')
+                    self.assertRegex(part, rf'[^\]]\]\({WEBSITE}start/{guide}\S*\.html\)')
 
     def test_the_pictures_are_real_files(self):
         for code in TEXTS:
             text = page(code, PRODUCT_VERSION)
             with self.subTest(language=code):
                 pictures = re.findall(r'(?:src|srcset)="([^"]+)"', text)
-                self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\S*\.webp"', text)), 3)
+                # Three scenes, each for a computer and for a phone, in the light and in the dark.
+                self.assertEqual(len(re.findall(r'srcset="[^"]+-dark\.webp"', text)), 6)
+                self.assertEqual(len(re.findall(r'(?:src|srcset)="[^"]+-light\.webp"', text)), 6)
                 for picture in pictures:
                     if not picture.startswith((BUILD['BADGES'] + '/', BUILD['LIVE_BADGES'], AVATARS)):
                         self.assertTrue((ROOT / picture).is_file(), picture)
@@ -160,7 +168,7 @@ class ReadmeBuild(unittest.TestCase):
                     self.assertIn(line.partition('{')[0], text.replace('**', ''), key)
             own = {path.name for path in (ROOT / 'docs/start').glob('*.ru.md')}
             guides = own if code == 'ru' else {name.replace('.ru.md', '.md') for name in own}
-            linked = {name + '.md' for name in re.findall(r'\(https://davidvoitenko\.github\.io/proxy-workbench/start/([^)#]+)\.html', text)}
+            linked = {name + '.md' for name in re.findall(rf'\({WEBSITE}start/([^)#]+)\.html', text)}
             # The short page no-key only leads to connect.
             self.assertEqual(guides - linked, {'no-key.ru.md' if code == 'ru' else 'no-key.md'})
 
@@ -170,7 +178,7 @@ class ReadmeBuild(unittest.TestCase):
             text = page(code, PRODUCT_VERSION)
             for name in re.findall(r'\]\((docs/[^)#]+\.md)', text):
                 self.assertFalse((ROOT / name).read_text(encoding='utf-8').startswith('---'), name)
-            for name in re.findall(r'https://davidvoitenko\.github\.io/proxy-workbench/([^)#"]+)\.html', text):
+            for name in re.findall(rf'{WEBSITE}([^)#"]+)\.html', text):
                 self.assertTrue(list((ROOT / 'docs').rglob(f'{name.removeprefix("start/")}.md')) + list((ROOT / 'docs').rglob(f'{name}.html')), f'{code} {name}')
 
     def test_a_link_to_an_english_page_says_so(self):
@@ -207,7 +215,7 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertTrue((ROOT / 'packaging/readme' / f'{code}.yml').is_file())
                 self.assertTrue((ROOT / BUILD['readme_name'](code)).is_file())
 
-    def test_rtl_readmes_use_one_rtl_block_and_keep_code_and_files_ltr(self):
+    def test_rtl_readmes_use_one_rtl_block_and_keep_code_ltr(self):
         front = json.loads((ROOT / BUILD['SITE']).read_text(encoding='utf-8'))
         rtl_codes = [item['code'] for item in COMMON['languages'] if item.get('dir') == 'rtl']
         self.assertTrue({'fa', 'ar'} <= set(rtl_codes))
@@ -219,19 +227,15 @@ class ReadmeBuild(unittest.TestCase):
                 self.assertTrue(text.endswith('\n\n</div>\n'))
                 self.assertIn('<div align="center">', text)
                 self.assertIn('<p align="center">', text)
-                # Commands, code blocks, mermaid drawing, and download table stay LTR with blank lines around Markdown.
-                dl_start = text.index('<a id="download"></a>')
-                for marker, start in (
-                    ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", 0),
-                    ('```sh', 0),
-                    ('```mermaid', 0),
-                    ('windows-x64-setup.exe', dl_start),
-                ):
-                    pos = text.index(marker, start)
-                    before = text[:pos]
-                    last_ltr = before.rfind('<div dir="ltr">\n\n')
-                    last_close = before.rfind('\n\n</div>')
-                    self.assertGreater(last_ltr, last_close, f'{code}: {marker} is not wrapped in <div dir="ltr">')
+                # Commands, code blocks and the mermaid drawing stay LTR with blank lines around Markdown.
+                def is_ltr(marker, start=0):
+                    before = text[:text.index(marker, start)]
+                    return before.rfind('<div dir="ltr">\n\n') > before.rfind('\n\n</div>')
+
+                for marker in ("(Get-FileHash -Algorithm SHA256 -LiteralPath 'FILE').Hash", '```sh', '```mermaid'):
+                    self.assertTrue(is_ltr(marker), f'{code}: {marker} is not wrapped in <div dir="ltr">')
+                # The table of files has words in both columns, so it begins on the right like every other table of the page.
+                self.assertFalse(is_ltr('windows-x64-setup.exe', text.index('<a id="download"></a>')), code)
                 # Every **...** from own strings is converted to HTML <b>...</b>.
                 self.assertNotRegex(text, r'\*\*[^*]+\*\*')
                 # Missing docs/start pages lead to English with <sup>EN</sup> in both README and front.json.
@@ -260,7 +264,7 @@ class ReadmeBuild(unittest.TestCase):
             # The measures of GitHub on a phone 390 px wide.
             window.set_content('<style>body{margin:0;width:324px;font:16px/1.5 -apple-system,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}'
                                'table{display:block;width:max-content;max-width:100%;overflow:auto;border-collapse:collapse}'
-                               'td{padding:6px 13px;border:1px solid}sub{font-size:75%}</style>' + html)
+                               'td{padding:6px 13px;border:1px solid}sub{font-size:75%}img{max-width:100%}</style>' + html)
             wide = window.evaluate('[...document.querySelectorAll("table")].map(table => table.scrollWidth - table.clientWidth)')
             self.assertEqual([extra for extra in wide if extra > 0], [], code)
 
@@ -300,6 +304,16 @@ class ReadmeBuild(unittest.TestCase):
                               ('ru', r'100 ?%|любые сайты|(?<!без )гарант|анонимн(?!ость)|госуслуг|рубл')):
             for key, text in TEXTS[code].items():
                 self.assertNotRegex(text.lower(), pattern, key)
+
+    def test_the_headline_keeps_a_short_word_with_the_next_one(self):
+        self.assertEqual(BUILD['tied']('Free VPN and free proxies. One app finds them and checks them.'),
+                         'Free VPN and\u00a0free proxies. One app finds them and checks them.')
+        self.assertIn('<h1>Free VPN and\u00a0free proxies</h1>', page('en', PRODUCT_VERSION))
+
+    def test_badges_have_letters_that_the_service_can_draw(self):
+        for code in TEXTS:
+            for label in re.findall(r'shields\.io/[^"]*?label=([^&"]+)', page(code, PRODUCT_VERSION)):
+                self.assertNotRegex(unquote(label), r'[\u0590-\u109f]', code)       # Arabic, Indic and Burmese letters come out torn apart
 
     def test_repository_card_fits_github_limits(self):
         card = BUILD['load']('repository.yml')

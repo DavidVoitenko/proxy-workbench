@@ -16,8 +16,8 @@ from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = 'https://github.com/DavidVoitenko/proxy-workbench'
-WEBSITE = 'https://davidvoitenko.github.io/proxy-workbench/'
-PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/screenshots/readme/'
+WEBSITE = 'https://proxyworkbench.com/'
+PICTURES = 'https://raw.githubusercontent.com/DavidVoitenko/proxy-workbench/{tag}/docs/assets/readme/en/'
 FEW = 8         # News that fit on the page without folding.
 WORDS = dict(
     en=dict(short='In short', all='Everything new in {version}', new='What is new in {version}', get='Download', phone='Android 10 or later',
@@ -74,8 +74,7 @@ def page(tag, changelog, strings, thanks=''):
         if rest:
             folded.append(f'<details>\n<summary><b>{words["all"].format(version=version)}</b></summary>\n\n{rest}\n\n</details>')
     place = PICTURES.format(tag=tag)
-    pictures = (f'<p align="center"><img src="{place}connected-dark.webp" alt="{strings["en"]["open.alt"]}" width="66%"> '
-                f'<img src="{place}android-film.webp" alt="{strings["en"]["phone.alt_film"]}" width="22%"></p>')
+    pictures = f'<p align="center"><img src="{place}hero-dark.webp" alt="{strings["en"]["open.alt"]}" width="838"></p>'
     return '\n\n---\n\n'.join(part for part in (pictures + '\n\n' + opened[0], opened[1], '\n\n'.join(folded), thanks.strip()) if part) + '\n'
 
 

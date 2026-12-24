@@ -38,6 +38,12 @@ home:
   description: "Windows, Mac, Linux ve Android için ücretsiz, açık kaynaklı uygulama. Tek düğmeyle engellenen siteleri açar, hesap gerekmez. Ücretsiz proxy’leri de bulur ve kontrol eder."
   try: "Demoyu görün"
   more: "Tüm özelliklerde arayın"
+  show:
+    note: "Bu düğme sadece nasıl göründüğünü gösterir. Gerçeği uygulamada."
+    lists: "Binlerce ücretsiz adres. Çok azı yanıt verir."
+    asked: "Deneyen proxy sayısı"
+    opened: "Sayfa açtı"
+    kept: "Son listeye girdi"
   phones:
     heading: "Telefonunuzda"
   shot:

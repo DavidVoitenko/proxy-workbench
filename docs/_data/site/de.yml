@@ -39,6 +39,12 @@ home:
   description: "Kostenlose Open-Source-App für Windows, Mac, Linux und Android. Ein Klick öffnet gesperrte Websites, ohne Konto. Außerdem findet und prüft sie kostenlose Proxys."
   try: "Demo ansehen"
   more: "Alle Funktionen durchsuchen"
+  show:
+    note: "Diese Schaltfläche zeigt nur, wie es aussieht. Die echte ist in der App."
+    lists: "Tausende kostenlose Adressen. Nur wenige antworten."
+    asked: "Proxys getestet"
+    opened: "Seite geöffnet"
+    kept: "In der fertigen Liste"
   phones:
     heading: "Auf Ihrem Telefon"
   shot:

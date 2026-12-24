@@ -32,6 +32,12 @@ home:
   description: "Ứng dụng mã nguồn mở miễn phí cho Windows, Mac, Linux và Android. Mở trang bị chặn bằng một nút, không cần tài khoản. Tìm và kiểm tra proxy."
   try: "Xem bản dùng thử"
   more: "Tìm tất cả tính năng"
+  show:
+    note: "Nút này chỉ cho thấy giao diện. Nút thật nằm trong ứng dụng."
+    lists: "Hàng nghìn địa chỉ miễn phí. Chỉ vài địa chỉ phản hồi."
+    asked: "Proxy đã thử"
+    opened: "Mở được trang"
+    kept: "Có trong danh sách cuối"
   phones:
     heading: "Trên điện thoại"
   shot:

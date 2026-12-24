@@ -32,6 +32,12 @@ home:
   description: "Windows, Mac, Linux, Android용 무료 오픈 소스 앱이에요. 계정 없이 버튼 하나로 차단된 사이트를 열고 무료 프록시도 찾아 확인해요."
   try: "체험판 보기"
   more: "모든 기능 검색"
+  show:
+    note: "이 버튼은 모양만 보여 줍니다. 실제 버튼은 앱에 있습니다."
+    lists: "무료 주소는 수천 개. 응답하는 건 얼마 안 됩니다."
+    asked: "테스트한 프록시"
+    opened: "페이지를 연 프록시"
+    kept: "최종 목록에 포함"
   phones:
     heading: "휴대전화에서"
   shot:

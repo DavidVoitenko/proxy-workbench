@@ -3,62 +3,82 @@ layout: base
 ---
 {%- include setup.html -%}
 {%- assign p = t.proxies -%}
-<main>
-  <section class="opening site-wrap">
-    <h1>{{ p.heading }}</h1>
-    <p class="lead">{% include text.html s=p.lead %}</p>
-    {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
-    {% include link.html path="open" %}<p class="small"><a href="{{ url }}">{{ p.vpn }}</a></p>
+<main class="entry entry-proxies">
+  <section class="entry-hero" data-cable-home>
+    <div class="entry-ports site-wrap" aria-hidden="true"><i class="stage-in" data-cable="down 52"></i></div>
+    <div class="site-wrap entry-hero-in">
+      <div class="entry-words">
+        <h1>{{ p.heading }}</h1>
+        <p class="lead">{% include text.html s=p.lead %}</p>
+        {% include link.html path="download" %}<p class="actions"><a class="button" href="{{ url }}">{{ p.download }}</a> {% include link.html path="try" %}<a class="button quiet" href="{{ url }}">{{ p.demo }}</a></p>
+        {% include link.html path="open" %}<p class="small entry-alt"><a href="{{ url }}">{{ p.vpn }}</a></p>
+      </div>
+      <div class="entry-stage">
+        <i class="stage-side" data-cable="left 85" aria-hidden="true"></i>
+        <figure class="entry-figure">
+          <div class="stage-mount">
+            <i class="stage-plug" aria-hidden="true"><i data-cable="down 36"></i></i>
+            <div class="display">{% include shot.html name="open/proxies" alt=t.home.shot.alt loading="eager" %}</div>
+          </div>
+          <figcaption>{{ t.home.shot.caption }}</figcaption>
+        </figure>
+      </div>
+    </div>
   </section>
 
-  <figure class="site-wrap wide">
-    {% include shot.html name="open/proxies" alt=t.home.shot.alt loading="eager" %}
-    <figcaption>{{ t.home.shot.caption }}</figcaption>
-  </figure>
-
-  <div class="site-wrap site-svc-chips site-svc-center" aria-hidden="true">
+  <div class="site-wrap site-svc-chips site-svc-center entry-svcs" aria-hidden="true">
     {%- assign px_svcs = "youtube:YouTube,telegram:Telegram,discord:Discord,instagram:Instagram,x:X,chatgpt:ChatGPT,claude:Claude" | split: "," -%}
     {%- for pair in px_svcs %}{% assign kv = pair | split: ":" %}{% assign sign = kv[0] %}<span class="site-svc-chip">{% include service-sign.html id=sign %}<span>{{ kv[1] }}</span></span>{% endfor -%}
   </div>
 
-  <ol class="walk site-wrap">
-    {%- for item in p.steps %}
-    <li id="{{ item.id }}">
-      <div>
-        <h2>{{ item.title }}</h2>
-        <p>{% include text.html s=item.text %}</p>
-      </div>
-      {% if item.id == "check" %}<figure class="panel">{% include shot.html name=item.shot alt=item.alt width="880" height="1280" %}</figure>{% else %}<figure>{% include shot.html name=item.shot alt=item.alt %}</figure>{% endif %}
-    </li>
-    {%- endfor %}
-  </ol>
+  <section class="site-wrap block walk-band" data-cable-home>
+    <ol class="walk entry-walk">
+      {%- for item in p.steps %}
+      <li id="{{ item.id }}" class="walk-step{% if forloop.index == 2 %} is-flip{% endif %}">
+        <div class="walk-words">
+          <h2>{{ item.title }}</h2>
+          <p>{% include text.html s=item.text %}</p>
+        </div>
+        <span class="walk-node" aria-hidden="true">{{ forloop.index }}<i class="walk-pin" data-cable="down 55"></i></span>
+        <div class="walk-media">
+          {% if item.id == "check" %}<figure class="panel walk-panel well"><div class="display">{% include shot.html name=item.shot alt=item.alt width="880" height="1544" %}</div></figure>{% else %}<figure class="walk-shot"><div class="display">{% include shot.html name=item.shot alt=item.alt %}</div></figure>{% endif %}
+        </div>
+      </li>
+      {%- endfor %}
+    </ol>
+  </section>
 
   <section class="site-wrap block" aria-labelledby="uses-title">
     <h2 id="uses-title">{{ p.uses.heading }}</h2>
-    <ul class="rows">
+    <ul class="rows entry-rows">
       {%- for item in p.uses.items %}
       {%- if item.path == "export-templates" %}{% include link.html path="manual" %}{% assign url = url | append: "#export" %}{% else %}{% include link.html path=item.path %}{% endif %}{% assign item_prefix = item.path | slice: 0, 6 %}
-      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<a href="{{ url }}">{{ item.title }}</a>{% if url_foreign and item_prefix == "start/" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}{% endif %}<span>{% include text.html s=item.text %}</span></li>
+      <li>{% if url == "" %}<b>{{ item.title }}</b>{% else %}<span class="row-name"><a href="{{ url }}">{{ item.title }}</a>{% if url_foreign and item_prefix == "start/" %} <sup class="en-mark" dir="ltr">EN</sup>{% endif %}</span>{% endif %}<span>{% include text.html s=item.text %}</span></li>
       {%- endfor %}
     </ul>
   </section>
 
   <section class="site-wrap block" id="terminal" aria-labelledby="code-title">
     <h2 id="code-title">{{ p.code.heading }}</h2>
-    <p>{% include text.html s=p.code.text %}</p>
-    <pre tabindex="0"><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></pre>
-    <p>{{ p.code.api }}</p>
-    <pre tabindex="0"><code>curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></pre>
-    {% include link.html path=p.code.path %}<p><a href="{{ url }}">{{ p.code.more }}</a></p>
+    <p class="entry-intro">{% include text.html s=p.code.text %}</p>
+    <div class="terminal" dir="ltr">
+      <div class="terminal-head"><span class="terminal-dots" aria-hidden="true"></span></div>
+      <div class="terminal-body">
+        <pre tabindex="0"><code>proxy-workbench run --url https://example.com/ --check-as-collected --want 5 --cancel-on-goal</code></pre>
+        <p class="is-word" dir="{{ lang_dir }}">{{ p.code.api }}</p>
+        <pre tabindex="0"><code>curl 'http://127.0.0.1:8765/random?protocol=socks5&amp;format=txt'</code></pre>
+      </div>
+      {% include link.html path=p.code.path %}<p class="terminal-foot" dir="{{ lang_dir }}"><a href="{{ url }}">{{ p.code.more }}</a></p>
+    </div>
   </section>
 
   <section class="site-wrap block" aria-labelledby="limits-title">
     <h2 id="limits-title">{{ p.limits.heading }}</h2>
-    <ul class="plain">{% for item in p.limits.items %}<li>{% include text.html s=item %}</li>{% endfor %}</ul>
+    <div class="card calm"><ul class="plain">{% for item in p.limits.items %}<li>{% include text.html s=item %}</li>{% endfor %}</ul></div>
   </section>
 
   <section class="site-wrap block" aria-labelledby="guides-title">
     <h2 id="guides-title">{{ p.guides }}</h2>
-    {% include guide-list.html entrance="proxies" promise=true %}
+    {% include guide-list.html entrance="proxies" promise=true class="rows entry-rows entry-guides" %}
   </section>
 </main>

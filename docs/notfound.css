@@ -1,0 +1,26 @@
+/* The page that does not exist: the plug has come out of its socket. */
+.nowhere { position: relative; isolation: isolate; overflow: clip; min-height: calc(100svh - 4.6rem); display: grid; align-items: center; }
+.nowhere-in { padding-block: 3rem 5rem; }
+.nowhere-number { margin: 0; color: var(--pw-ink); font-size: clamp(8rem, 27vw, 25rem); font-weight: 830; letter-spacing: -.07em; line-height: .82; }
+.lost { max-width: 34rem; }
+.lost h1 { margin: 1.6rem 0 1rem; font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.1rem); font-weight: 800; letter-spacing: -.042em; line-height: 1.04; }
+.lost .actions { margin: 1.6rem 0; }
+.loose { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.loose-socket { position: absolute; left: 72%; top: 13%; width: clamp(8rem, 14vw, 13rem); height: auto; border-radius: 50%; box-shadow: 0 2px 3px var(--shade), 0 14px 20px -10px var(--shade); }
+/* The plug looks up to the socket. The cable comes from the edge of the screen and holds its lower end. */
+.loose-plug { position: absolute; left: 66%; top: 55%; width: clamp(10rem, 17vw, 17rem); transform: rotate(-62deg); transform-origin: 0 50%; transition: transform .6s cubic-bezier(.3, 1.4, .4, 1); }
+.loose-plug img { display: block; width: 100%; height: auto; filter: drop-shadow(9px 7px 7px var(--shade)); }
+.loose-in { position: absolute; left: calc(100% + 2rem); top: 74%; width: 0; height: 0; }
+.loose-end { position: absolute; left: 66.4%; top: calc(55% + 1.4rem); width: 0; height: 0; }
+@media (prefers-color-scheme: dark) { .loose-socket, .loose-plug img { filter: brightness(.72); } }
+@media (max-width: 64rem) {
+  .nowhere { min-height: 0; }
+  .nowhere-in { padding-block: 2.5rem 24rem; }
+  .loose-socket { left: 58%; top: auto; bottom: 13rem; width: 8rem; }
+  .loose-plug { left: 34%; top: auto; bottom: 7rem; width: 10rem; }
+  .loose-end { left: 34.6%; top: auto; bottom: 7.4rem; }
+  .loose-in { top: auto; bottom: 3rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nowhere:has(.button:hover) .loose-plug, .nowhere:has(.button:focus-visible) .loose-plug { transform: rotate(-62deg) translateX(7%); }
+}

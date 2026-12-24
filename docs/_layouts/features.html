@@ -7,7 +7,8 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
 {%- endcomment -%}
 {%- include setup.html -%}
 {%- assign p = t.features -%}
-<main>
+<main class="all-page" data-cable-home>
+  <i class="all-in" data-cable="down" aria-hidden="true"></i>
   <section class="opening site-wrap">
     <h1>{{ f["features.title"] }}</h1>
     <p class="lead">{{ p.lead }}</p>
@@ -16,12 +17,20 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
     <input class="site-hidden" type="radio" name="job" id="job-all" autocomplete="off" checked>
     <input class="site-hidden" type="radio" name="job" id="job-open" autocomplete="off">
     <input class="site-hidden" type="radio" name="job" id="job-proxies" autocomplete="off">
-    <div class="filter-bar" role="group" aria-label="{{ p.filter }}">
+    <div class="filter-bar plate" role="group" aria-label="{{ p.filter }}">
+      <i class="all-out" data-cable="down" aria-hidden="true"></i>
       <label for="job-all">{{ p.all }}</label>
       <label for="job-open">{{ t.jobs.open }}</label>
       <label for="job-proxies">{{ t.jobs.proxies }}</label>
-      <input type="search" id="find" placeholder="{{ p.search }}" aria-label="{{ p.search }}" autocomplete="off" hidden>
+      <input class="slot" type="search" id="find" placeholder="{{ p.search }}" aria-label="{{ p.search }}" autocomplete="off" hidden>
     </div>
+    <nav class="themes" aria-label="{{ f["features.title"] | escape }}">
+      <ul>
+        {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}
+        <li><a href="#{{ part.id }}"><i class="lamp" aria-hidden="true"></i><span>{{ f[title] }}</span> <small>{{ part.lines.size }}</small></a></li>
+        {%- endfor %}
+      </ul>
+    </nav>
     <p id="found" role="status" class="site-hidden" data-found="{{ p.found }}" data-none="{{ p.none }}"></p>
     {%- for part in front.parts %}{% capture title %}{{ part.id }}.title{% endcapture %}{% capture note %}{{ part.id }}.note{% endcapture %}
     {%- if part.expert and level != true %}{% assign level = true %}
@@ -29,8 +38,8 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
     {%- elsif forloop.first %}
     <h2 class="level">{{ f["easy.title"] }}</h2>
     {%- endif %}
-    <section class="group{% unless 'find proof address export auto' contains part.id %} has-open{% endunless %}{% if 'find proof address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
-      <h2>{{ f[title] }}</h2>
+    <section class="group plate{% unless 'find proof address export auto' contains part.id %} has-open{% endunless %}{% if 'find proof address export auto comfort' contains part.id %} has-proxies{% endif %}" id="{{ part.id }}">
+      <h2>{{ f[title] }} <small aria-hidden="true">{{ part.lines.size }}</small></h2>
       <ul class="functions">
         {%- for key in part.lines %}
         <li id="{{ key | replace: '.', '-' }}">{% include line.html key=key %}</li>
@@ -48,6 +57,13 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
         const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
         for (const row of rows) row.classList.toggle('miss', !words.every(word => row.textContent.toLowerCase().includes(word)));
         for (const group of groups) group.classList.toggle('miss', !group.querySelector('li:not(.miss)'));
+        // A theme that is not shown has no key at the side, and a level without themes has no title.
+        for (const group of groups) document.querySelector(`.themes a[href="#${group.id}"]`).parentElement.hidden = !group.offsetParent;
+        for (const level of document.querySelectorAll('.filter > .level')) {
+          let next = level.nextElementSibling, any = false;
+          for (; next && !next.matches('.level'); next = next.nextElementSibling) any ||= next.matches('.group') && !next.matches('.miss');
+          level.classList.toggle('miss', !any);
+        }
         const left = rows.filter(row => row.offsetParent).length;
         found.textContent = left ? found.dataset.found + ' ' + left : found.dataset.none;
         found.classList.toggle('site-hidden', !words.length);
@@ -55,6 +71,17 @@ from the strings of the README. The filter is made of radio buttons and CSS, the
       find.hidden = false;
       find.addEventListener('input', update);
       document.querySelector('.filter').addEventListener('change', update);
+      // The lamp beside the theme that is being read.
+      const links = new Map([...document.querySelectorAll('.themes a')].map(link => [link.hash.slice(1), link]));
+      const near = new IntersectionObserver(entries => {
+        for (const { target, isIntersecting } of entries) if (isIntersecting) {
+          for (const link of links.values()) link.querySelector('.lamp').classList.remove('is-on');
+          const link = links.get(target.id), row = link.closest('ul');
+          link.querySelector('.lamp').classList.add('is-on');
+          if (row.scrollWidth > row.clientWidth) row.scrollTo({ left: row.scrollLeft + link.getBoundingClientRect().left - row.getBoundingClientRect().left - 16 });
+        }
+      }, { rootMargin: '-28% 0px -66% 0px' });
+      for (const group of groups) near.observe(group);
     })();
   </script>
   <section class="site-wrap block">

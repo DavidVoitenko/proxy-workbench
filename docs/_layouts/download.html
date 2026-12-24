@@ -6,11 +6,28 @@ layout: base
 {%- capture stamp -%}-{{ version }}-{%- endcapture -%}
 {%- assign sums = false -%}
 {%- if site.release.checksums[0] contains stamp -%}{%- assign sums = true -%}{%- endif -%}
-<main>
-  <section class="opening site-wrap">
-    <h1>{% include text.html s=p.heading %}</h1>
-    <p class="lead">{% include text.html s=p.lead %}</p>
-    <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
+<main class="get-page">
+  <script>document.documentElement.classList.add('js');</script>
+  <section class="opening" data-cable-home>
+    <div class="site-wrap">
+      <i class="get-in" data-cable="down" aria-hidden="true"></i>
+      <h1>{% include text.html s=p.heading %}</h1>
+      <p class="lead">{% include text.html s=p.lead %}</p>
+      <div class="caution" id="unsigned" role="note"><p>{% include text.html s=p.notice %} <a href="#check">{{ p.notice_link }}</a></p></div>
+      {%- comment -%}Six cartridges in one bay. Without a script they lead to the sections below, with it they show the section of one system.{%- endcomment %}
+      <ul class="bay well">
+        <li class="bay-bend" aria-hidden="true"><i data-cable="left 150"></i></li>
+        {%- assign systems = "windows mac linux android iphone docker" | split: " " %}
+        {%- for system in systems %}
+        <li><a class="cartridge" href="#{{ system }}" data-system="{{ system }}">
+          <i class="plug" aria-hidden="true"><i data-cable="down 64"></i></i>
+          {% include system-sign.html id=system %}
+          <b>{{ p[system].heading }}</b>
+          <i class="lamp" aria-hidden="true"></i>
+        </a></li>
+        {%- endfor %}
+      </ul>
+    </div>
   </section>
 
   <div class="site-wrap files" id="files" data-label="{{ p.recommended }}">
@@ -72,6 +89,7 @@ layout: base
   </div>
 
   <section class="site-wrap block" id="check" aria-labelledby="check-title">
+    <div class="paper check-sheet">
     <h2 id="check-title">{{ p.check.heading }}</h2>
     <ol class="steps">
       <li>
@@ -120,6 +138,7 @@ layout: base
       </li>
     </ol>
     {% include link.html path=p.update_path %}<p>{{ p.update }} <a href="{{ url }}#{{ p.update_anchor }}">{{ p.update_more }}</a>{% if url_foreign %} ({{ t.common.foreign }}){% endif %}.</p>
+    </div>
   </section>
 
   <section class="site-wrap block" aria-labelledby="other-title">
@@ -132,22 +151,44 @@ layout: base
   </section>
 </main>
 <script>
-  // Moves the section for this device to the top. Everything stays usable without it.
+  // The cartridge of this device is green, the cable goes into it, and only its files are shown. Every other cartridge
+  // shows its own, and so does an address with the name of a system, such as download.html#android.
   (async () => {
     const agent = navigator.userAgent, hints = navigator.userAgentData;
     const id = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'iphone'
       : /Android/.test(agent) ? 'android' : /Windows/.test(agent) ? 'windows' : /Macintosh/.test(agent) ? 'mac'
       : /Linux|X11/.test(agent) ? 'linux' : '';
-    const list = document.getElementById('files'), row = document.getElementById(id);
-    if (!row) return;
-    const badge = document.createElement('span');
-    badge.className = 'site-tag';
-    badge.textContent = list.dataset.label;
-    row.querySelector('h2').append(' ', badge);
-    row.classList.add('chosen');
-    if (!location.hash) list.prepend(row);
-    // The warning belongs to the files for Windows and Mac: on a phone it stands above them and not above its own file.
-    if (id === 'android' || id === 'iphone') document.getElementById('windows').before(document.getElementById('unsigned'));
+    const list = document.getElementById('files'), rows = [...list.children], cartridges = [...document.querySelectorAll('.cartridge')];
+    const opening = document.querySelector('.get-page .opening');
+    const show = name => {
+      for (const row of rows) row.hidden = row.id !== name;
+      for (const item of cartridges) {
+        item.classList.toggle('is-here', item.dataset.system === name);
+        if (item.dataset.system === name) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
+        item.querySelector('.lamp').classList.toggle('is-on', item.dataset.system === name);
+      }
+      list.prepend(document.getElementById(name));
+      opening.dispatchEvent(new Event('cable'));
+    };
+    // The place in the address: a system, or a key inside of its section.
+    const asked = () => rows.find(row => location.hash.length > 1 && (row.id === location.hash.slice(1) || row.querySelector(`[id="${CSS.escape(location.hash.slice(1))}"]`)));
+    const own = document.getElementById(id);
+    if (own) {
+      const badge = document.createElement('span');
+      badge.className = 'site-tag';
+      badge.textContent = list.dataset.label;
+      own.querySelector('h2').append(' ', badge);
+    }
+    show((asked() || own || rows[0]).id);
+    for (const item of cartridges) item.addEventListener('click', event => {
+      event.preventDefault();
+      show(item.dataset.system);
+      history.replaceState(null, '', `#${item.dataset.system}`);
+      // On a phone the files stand below the cartridges.
+      list.scrollIntoView({ block: list.getBoundingClientRect().top > innerHeight * .8 ? 'start' : 'nearest' });
+    });
+    addEventListener('hashchange', () => { const row = asked(); if (row) show(row.id); });
     // Only some browsers tell an Apple chip from Intel. Otherwise both buttons stay equal.
     if (id === 'mac' && hints?.getHighEntropyValues) {
       const { architecture } = await hints.getHighEntropyValues(['architecture']);
